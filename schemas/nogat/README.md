@@ -33,10 +33,12 @@ from its DEV-15.3 header, which names `14466a1`, its last change).
 
 The GUI holds another copy of Nogat files, in `src/obserwator/gui/web/nogat/`: the files
 of Nogat's `design/kit/` listed in its `nogat-kit.json` and `marks/` of `design/marks/`
-(ADR-011, ADR-013). The kit's files are those of kit 1.3.0 at Nogat `ff18ee8`
-(`nogat-sources.js` with PIG-PIB's W, WP and WK, and the terms with the block `pig`,
-copied from there on 2026-11-25; the others unchanged since kit 1.1.0). Its
-`nogat-kit.json` is Nogat's at `ff18ee8` with the files the GUI does not use left out
-(the base maps, the charts and the command form of kit 1.3.0), so `drift` names it
-modified until the GUI copies them too.
+(ADR-011, ADR-013). The kit's files are those of kit 1.4.0 at Nogat `3c2d7dc`, the same
+as at `ff18ee8` (kit 1.3.0: `nogat-sources.js` with PIG-PIB's W, WP and WK, and the terms
+with the block `pig`, copied from there on 2026-11-25; the others unchanged since kit
+1.1.0); kit 1.4.0 changed only files the GUI does not carry (ECO-099: the charts; K1: the
+command form). Its `nogat-kit.json` is Nogat's at `3c2d7dc` with the files the GUI does
+not use left out (the base maps, the charts and the command form), so `drift` names it
+modified until the GUI copies them too; the GUI's own charts (`src/charts/`) follow the
+kit chart's readout of ECO-099.
 Nogat's `scripts/ecosystem.py drift` reports every copy as current, behind or modified.

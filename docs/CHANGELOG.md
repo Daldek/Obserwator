@@ -22,6 +22,12 @@ Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.
   `nogat/tokens.css` Nogat's `design/tokens.css` at `14466a1` (the tool colours of Goniec and
   Latarnik) under its DEV-15.3 header, with `nogat.json`. Obserwator's catalog and
   `ERROR_CODES` agree with them unchanged.
+- **Nogat's kit 1.4.0 (Nogat `3c2d7dc`, ECO-099).** The GUI's `nogat/nogat-kit.json` is kit
+  1.4.0's without the files the GUI does not use (the base maps, the charts and the command
+  form), as before; the 11 files it lists, those the GUI carries, are byte for byte those of
+  kit 1.3.0, which kit 1.4.0 did not change (its chart readout and the K1 fix of
+  `nogat-command-form.js` are in files the GUI does not carry). `drift` names the manifest
+  `modified` for the files it leaves out.
 
 ### Fixed
 
