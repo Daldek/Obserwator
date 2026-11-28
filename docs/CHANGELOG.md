@@ -14,6 +14,14 @@ Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.
   byte copies of `standards/ci/` of the Nogat standard: Windows jobs are run and reported, not
   blocking, Linux being the priority platform (ECO-097); `astral-sh/setup-uv` v10.4.0; the
   audit leaves Latarnik's distributions out as the other projects' (git tags, no hashes).
+- **Nogat's copies that `drift` reported behind (DEV-15.6).** `schemas/nogat/commands-1.schema.json`
+  is Nogat's at `14466a1` (ECO-095: a command's optional `rest` route; the groups `server` and
+  `jobs` reserved), `schemas/nogat/error_registry.json` Nogat's at `118bb5b` (standard 1.4: the
+  meanings of `not_found`, `conflict` and `forbidden` name the jobs' and the providers'
+  credential reasons; codes, exit codes and statuses unchanged), byte for byte, and the GUI's
+  `nogat/tokens.css` Nogat's `design/tokens.css` at `14466a1` (the tool colours of Goniec and
+  Latarnik) under its DEV-15.3 header, with `nogat.json`. Obserwator's catalog and
+  `ERROR_CODES` agree with them unchanged.
 
 ### Fixed
 

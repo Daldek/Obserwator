@@ -1,16 +1,18 @@
 # Copies of the Nogat standard
 
-Verbatim copies (ERR-3, AGI-4.1) of the files below, from the standard 1.1 (tag
-`std-1.1`) of the [Nogat](https://github.com/Daldek/Nogat) repository, copied at the
-commits named below:
+Verbatim copies (ERR-3, AGI-4.1) of the files below, from the
+[Nogat](https://github.com/Daldek/Nogat) repository, copied at the commits named below:
 
-- `error_registry.json` (Nogat `standards/error_registry.json`), copied again from
-  Nogat commit `975136e` (standard 1.1, which changes only its `standard_version`):
+- `error_registry.json` (Nogat `standards/error_registry.json`), copied again on
+  2026-11-29 from Nogat commit `118bb5b` (standard 1.4: the meanings of `not_found`,
+  `conflict` and `forbidden` name the jobs' and the providers' credential reasons):
   error codes, exit codes, HTTP statuses and titles.
   `tests/contract/test_nogat_registry.py` checks that `ERROR_CODES`
   (`src/obserwator/exceptions.py`) agrees with it.
-- `result-1.schema.json`, `error-1.schema.json`, `commands-1.schema.json` (Nogat
-  `schemas/agent/`, copied from Nogat commit `6d3bb4a` and unchanged in Nogat since):
+- `result-1.schema.json`, `error-1.schema.json` (Nogat `schemas/agent/`, copied from
+  Nogat commit `6d3bb4a` and unchanged in Nogat since) and `commands-1.schema.json`
+  (copied again on 2026-11-29 from Nogat commit `14466a1`, ECO-095: a command's optional
+  `rest` route, the groups `server` and `jobs` reserved):
   the schemas of the result envelope, the error document and the
   command catalog. `tests/contract/nogat.py` validates Obserwator's documents
   against them.
@@ -25,9 +27,9 @@ commits named below:
   and `tests/unit/gui/` validate the records both servers write against the schema.
 
 Do not edit these files; copy them again when the standard changes (DEV-15.6).
-On 2026-11-22 all six, `src/obserwator/nogat_logging.py` and the GUI's copies below were byte
-for byte equal to Nogat's `develop` at commit `f9a9677` (`tokens.css` apart from its DEV-15.3
-header).
+On 2026-11-29 all six, `src/obserwator/nogat_logging.py` and the GUI's `tokens.css` and
+`marks/` were byte for byte equal to Nogat's `develop` at commit `1b92b2a` (`tokens.css` apart
+from its DEV-15.3 header, which names `14466a1`, its last change).
 
 The GUI holds another copy of Nogat files, in `src/obserwator/gui/web/nogat/`: the files
 of Nogat's `design/kit/` listed in its `nogat-kit.json` and `marks/` of `design/marks/`
