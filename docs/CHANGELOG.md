@@ -49,6 +49,15 @@ Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.
   cursor by its estimated width and kept that side once its text was measured, so in the
   station panel (330 px) a box measured wider than estimated ran past the chart's right edge
   and was cut off. The side is chosen again by the measured width (`charts/draw.js`).
+- **The chart readout reads every series, the hourly chart's live tail too (Nogat ECO-099).**
+  Without `readout.series` the readout stepped over the points of the first line alone, so on
+  the hourly chart of „Pomiary bieżące” the cursor, by pointer and by End, stopped at the last
+  stored hour and the hours fetched now after it could not be read (found on 2026-11-28). As
+  kit 1.4.0's chart, the readout now steps over the x values of all the series it reads (each
+  but a rug and one with `readout: false`), and at each x shows every series' point there,
+  else its value as drawn, with no row beyond its first or last point or in a gap; every row
+  keeps its series' label, on the hourly chart with its tier (DEV-20.8). A chart naming
+  `readout.series` steps over that series alone, as before (`charts/draw.js`).
 
 ## [3.3.1] - 2026-11-27
 

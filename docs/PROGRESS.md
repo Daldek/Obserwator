@@ -138,7 +138,7 @@ A patch from the tag `v3.3.0` on `fix/state-services-class` (REL-2.4), after the
 
 ### Release 3.3.2 (Nogat's release set with member patches, approved by the author on 2026-11-29)
 
-A patch from the tag `v3.3.1` on `fix/3.3.2` (REL-2.4): `series read` and the parser of a provider file's Parquet series read without Arrow's C++ thread pools, whose threads alive at exit aborted `series read --json` after its output (#3); the chart readout writes Q with digits by magnitude and keeps its box within a narrow chart; `ci.yml` and `live.yml` are Nogat's templates again (Windows not blocking, ECO-097); the commands-1 schema, the error registry and `tokens.css` are Nogat's current copies ([CHANGELOG 3.3.2](CHANGELOG.md)). Next: the copy of Nogat's kit 1.4.0 and the port of its chart readout on the same branch, then the merge into `main` and `develop` with the author's approval.
+A patch from the tag `v3.3.1` on `fix/3.3.2` (REL-2.4): `series read` and the parser of a provider file's Parquet series read without Arrow's C++ thread pools, whose threads alive at exit aborted `series read --json` after its output (#3); the chart readout writes Q with digits by magnitude and keeps its box within a narrow chart; `ci.yml` and `live.yml` are Nogat's templates again (Windows not blocking, ECO-097); the commands-1 schema, the error registry and `tokens.css` are Nogat's current copies; `nogat-kit.json` is kit 1.4.0's (its 11 files the GUI carries unchanged), and the GUI's charts read every series as kit 1.4.0's chart does, so the hourly chart's live tail is readable (ECO-099; [CHANGELOG 3.3.2](CHANGELOG.md)). Next: the merge into `main` and `develop` with the author's approval.
 
 ### Known defects, open after 3.2.0 (the author's decision of 2026-11-16)
 
