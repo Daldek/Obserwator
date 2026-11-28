@@ -24,6 +24,10 @@ Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.
   thousand. Q now has the analyses' digits by magnitude (0 from 1000, 1 from 100, 2 from 1,
   else 3: „3,40 m³/s”, „300,0 m³/s”); every other variable, H in whole centimetres among them,
   and the tables are unchanged (`variableInfo(name).readoutDigits` of `words.js`).
+- **The chart readout's box stays within a narrow chart.** The box chose its side of the
+  cursor by its estimated width and kept that side once its text was measured, so in the
+  station panel (330 px) a box measured wider than estimated ran past the chart's right edge
+  and was cut off. The side is chosen again by the measured width (`charts/draw.js`).
 
 ## [3.3.1] - 2026-11-27
 

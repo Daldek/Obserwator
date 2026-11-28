@@ -298,9 +298,11 @@ export function drawChart(container, spec) {
     const lineHeight = size + 4;
     const width = Math.max(...lines.map((line) => line.length)) * size * 0.56 + 16;
     const height = lines.length * lineHeight + 8;
-    // Right of the cursor when it fits, else left of it, never past the chart's left edge
-    const right = reading.at + 10 + width <= plot.right;
-    const left = right ? reading.at + 10 : Math.max(0, reading.at - 10 - width);
+    // Right of the cursor when it fits, else left of it, never past the chart's left edge;
+    // chosen again by the measured width, which may pass the plot's right edge where the
+    // estimate did not (wide glyphs in a narrow panel)
+    const place = (boxWidth) => (reading.at + 10 + boxWidth <= plot.right ? reading.at + 10 : Math.max(0, reading.at - 10 - boxWidth));
+    const left = place(width);
     const boxTop = top + 4;
     layer.append(svgEl("rect", { class: "readout-box", x: left, y: boxTop, width, height, rx: 4 }));
     lines.forEach((line, row) => {
@@ -312,7 +314,7 @@ export function drawChart(container, spec) {
         const measured = Math.max(...texts.map((text) => text.getComputedTextLength())) + 16;
         if (measured > 16) {
           const box = layer.querySelector(".readout-box");
-          const fitLeft = right ? reading.at + 10 : Math.max(0, reading.at - 10 - measured);
+          const fitLeft = place(measured);
           box.setAttribute("width", String(c1(measured)));
           box.setAttribute("x", String(c1(fitLeft)));
           for (const text of texts) text.setAttribute("x", String(c1(fitLeft + 8)));

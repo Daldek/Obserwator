@@ -442,6 +442,40 @@ def test_readout_moves_by_keys(open_page, theme, width):
     assert hidden["index"] is None and hidden["at"] is None and hidden["live"] == ""
 
 
+def test_the_readout_box_stays_within_a_narrow_chart(open_page):
+    # The station panel is 330 px wide: the side chosen by the estimated width put a box
+    # of wide glyphs, measured wider, past the chart's right edge.
+    page = _open(open_page, "pl", width=1440)
+    found = page.evaluate(
+        """() => {
+          const host = document.createElement("div");
+          host.className = "chart-probe";
+          host.style.cssText = "position: fixed; left: 16px; top: 0; width: 330px; z-index: 10000";
+          document.body.append(host);
+          const start = window.dayOf(2020, 0);
+          const data = Array.from({ length: 200 }, (_, at) => [start + at, 1000 + at]);
+          const chart = window.charts.drawChart(host, {
+            x: { scale: "date" },
+            y: { label: "Q", unit: "m³/s", zero: false },
+            series: [{ id: "q", kind: "line", label: "MMMMMMMMMMMMMMMMMMMMMMM", data }],
+            readout: true,
+            fit: { ratio: 0.5, minHeight: 200 },
+          });
+          const width = host.querySelector("svg").getBoundingClientRect().width;
+          const past = [];
+          for (let at = 0; at < 200; at += 1) {
+            chart.readout.show(at);
+            const box = host.querySelector(".readout-box");
+            const right = Number(box.getAttribute("x")) + Number(box.getAttribute("width"));
+            if (right > width) past.push([at, right]);
+          }
+          return { width, past };
+        }"""
+    )
+    assert found["width"] == 330
+    assert found["past"] == []
+
+
 @pytest.mark.parametrize(
     ("lang", "reset"), [("pl", "Pokaż całość"), ("en", "Show all")]
 )
