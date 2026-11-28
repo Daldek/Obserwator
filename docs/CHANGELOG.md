@@ -8,6 +8,13 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches, approved by the author on 2026-11-29).
 
+### Changed
+
+- **CI from Nogat's current templates.** `.github/workflows/ci.yml` and `live.yml` are again
+  byte copies of `standards/ci/` of the Nogat standard: Windows jobs are run and reported, not
+  blocking, Linux being the priority platform (ECO-097); `astral-sh/setup-uv` v10.4.0; the
+  audit leaves Latarnik's distributions out as the other projects' (git tags, no hashes).
+
 ### Fixed
 
 - **`series read` no longer aborts at exit after its output (#3).** Nogat's candidate run saw

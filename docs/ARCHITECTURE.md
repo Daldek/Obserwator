@@ -407,7 +407,8 @@ gate's first step).
 
 **CI:** GitHub Actions run the gate on Linux, macOS and Windows with Python 3.12
 (required) and 3.15 (reported, not blocking) on pushes and pull requests to `main`
-and `develop` (`.github/workflows/ci.yml`, DEV-7.7); its commit step checks commits
+and `develop` (`.github/workflows/ci.yml`, DEV-7.7); Windows is run and reported, not
+blocking, Linux being the priority platform (Nogat ECO-097); its commit step checks commits
 only of pull requests into `develop` and of `hotfix/*` into `main` (DEV-4.5). The
 same workflow audits the locked PyPI dependencies with `pip-audit`, also weekly
 (informative, DEV-13.6). The `live` tests run weekly and on demand
