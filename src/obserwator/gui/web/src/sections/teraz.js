@@ -220,13 +220,13 @@ function nowSpec({ doc, name, range, station, nowMs }) {
       const joins = kind === "line" && !own && row.tier > 0 && before !== null && before.tier === level && row.x - before.x < 1.5 * HOUR;
       return { x: row.x, y: own || joins ? row.y : NaN };
     });
-    series.push({ id: `${name}-${tier}`, kind, data: withBreaks(data), label: `${name} (${t(`station.data.tier.${tier}`)})`, unit: unitText, digits: info.digits, cls: `s1 tier-${tier}` });
+    series.push({ id: `${name}-${tier}`, kind, data: withBreaks(data), label: `${name} (${t(`station.data.tier.${tier}`)})`, unit: unitText, digits: info.readoutDigits, cls: `s1 tier-${tier}` });
   }
   if (live.some((point) => Number.isFinite(point.y))) {
     const last = rows.length ? rows[rows.length - 1] : null;
     const joins = kind === "line" && last !== null && Number.isFinite(last.y) && live[0].x - last.x < 1.5 * HOUR;
     const data = withBreaks([...(joins ? [{ x: last.x, y: last.y }] : []), ...live]);
-    series.push({ id: `${name}-live`, kind, data, label: `${name} (${t("station.now.chart.live")})`, unit: unitText, digits: info.digits, cls: "s3 tier-live" });
+    series.push({ id: `${name}-live`, kind, data, label: `${name} (${t("station.now.chart.live")})`, unit: unitText, digits: info.readoutDigits, cls: "s3 tier-live" });
   }
   const props = station.properties;
   const marks =
@@ -243,7 +243,7 @@ function nowSpec({ doc, name, range, station, nowMs }) {
     fit: { ratio: 0.5, minHeight: 220 },
     size: "small",
     x: { scale: "datetime", min: start, max: end },
-    y: { label: `${name} [${unitText}]`, unit: unitText, zero: name === "Q", digits: info.digits },
+    y: { label: `${name} [${unitText}]`, unit: unitText, zero: name === "Q", digits: info.readoutDigits },
     series,
     marks,
     legend: true,

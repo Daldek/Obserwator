@@ -18,6 +18,12 @@ Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.
   parser of a Parquet series file of a provider fed by files now read with
   `ParquetFile.read(use_threads=False)`, which starts no pool. A series file without a column
   the read needs stays an invalid Parquet file (`data_error`, „lacks the columns …”).
+- **The chart readout writes Q with digits by magnitude.** The readout of the station panel's
+  charts („Pomiary bieżące”, „Dane pomiarowo-obserwacyjne” and its characteristics) wrote Q
+  with the three decimals of its table, so „300,000 m³/s” read in Polish as three hundred
+  thousand. Q now has the analyses' digits by magnitude (0 from 1000, 1 from 100, 2 from 1,
+  else 3: „3,40 m³/s”, „300,0 m³/s”); every other variable, H in whole centimetres among them,
+  and the tables are unchanged (`variableInfo(name).readoutDigits` of `words.js`).
 
 ## [3.3.1] - 2026-11-27
 
