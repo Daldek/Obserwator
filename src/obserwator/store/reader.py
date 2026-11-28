@@ -3100,8 +3100,13 @@ def _version_records(
         *(["period"] if half_year else []),
     ]
     try:
+        # ``ParquetFile.read(use_threads=False)`` starts none of Arrow's C++ thread pools,
+        # which ``pq.read_table`` (the dataset scanner) starts even without threads; a pool
+        # alive at interpreter exit can abort the process after its output (issue #3).
+        # It skips an absent column silently, so the columns are checked here.
+        file = pq.ParquetFile(pa.BufferReader(data))
         # ``<V>_occurrences`` is an additive obserwator-series/1 column; older files lack it.
-        present = set(pq.read_schema(pa.BufferReader(data)).names)
+        present = set(file.schema_arrow.names)
         for name in names:
             columns += [f"{name}_value", f"{name}_flag"]
             columns += [f"{name}_{field}" for field in descriptor.measurement_fields]
@@ -3112,7 +3117,12 @@ def _version_records(
                 columns += [f"{name}_start", f"{name}_end"]
                 if f"{name}_occurrences" in present:
                     columns.append(f"{name}_occurrences")
-        table = pq.read_table(pa.BufferReader(data), columns=columns)
+        missing = [column for column in columns if column not in present]
+        if missing:
+            raise ValueError(
+                message("reader.parquet_columns_missing", columns=", ".join(missing))
+            )
+        table = file.read(columns=columns, use_threads=False)
         metadata = table.schema.metadata or {}
         if (
             metadata.get(b"obserwator_schema") != SERIES_SCHEMA.encode()

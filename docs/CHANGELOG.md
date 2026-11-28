@@ -4,6 +4,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.3.2] - 2026-11-29
+
+Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches, approved by the author on 2026-11-29).
+
+### Fixed
+
+- **`series read` no longer aborts at exit after its output (#3).** Nogat's candidate run saw
+  `obserwator series read --json` print its complete answer and die with SIGABRT
+  (`terminate called without an active exception`): `pq.read_table` reads through Arrow's
+  dataset scanner, which starts Arrow's C++ thread pools, even with `use_threads=False`, and a
+  pool alive at interpreter exit can abort the process. The store's reader of a series and the
+  parser of a Parquet series file of a provider fed by files now read with
+  `ParquetFile.read(use_threads=False)`, which starts no pool. A series file without a column
+  the read needs stays an invalid Parquet file (`data_error`, „lacks the columns …”).
+
 ## [3.3.1] - 2026-11-27
 
 Changes since 3.3.0, in 3.3.1: the source classes and one fix of the night's timer, released from `fix/state-services-class` off the tag `v3.3.0` (REL-2.4; Nogat plan `2026-11-27-state-services-class.md`, step O1, approved by the author on 2026-11-27; the fix approved by him the same day).
