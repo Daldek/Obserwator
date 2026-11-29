@@ -76,9 +76,20 @@ gui = [
     "uvicorn[standard]>=0.24",
 ]
 
+# CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037): Kartograf
+# is a Git tag, not on PyPI, so `[tool.uv.sources]` pins its tag (REL-5.1); the name on
+# PyPI is another project's, which the bound <1 keeps out. The build calls the geometry
+# libraries itself (GeoPackage, WGS84, repair, simplification), declared here as well.
+catchments = [
+    "kartograf>=0.9.0,<1",
+    "pyogrio>=0.10",
+    "pyproj>=3.6",
+    "shapely>=2.1",
+]
+
 # Full installation with all features
 full = [
-    "obserwator[api,cli,gui,mcp,pandas,store]",
+    "obserwator[api,catchments,cli,gui,mcp,pandas,store]",
 ]
 
 [project.scripts]
@@ -91,6 +102,11 @@ obserwator = "obserwator.gui:gui_module"
 Homepage = "https://github.com/Daldek/Obserwator"
 Repository = "https://github.com/Daldek/Obserwator"
 Issues = "https://github.com/Daldek/Obserwator/issues"
+
+[tool.uv.sources]
+# Kartograf 0.9.0, the tag of Nogat's release set v0.3.0 with the CAMELS-PL product
+# (its ADR-062, `kartograf.testing.build_camels_store`); within the range of the extra.
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.9.0" }
 
 [tool.hatch.version]
 path = "src/obserwator/_version.py"
@@ -142,8 +158,18 @@ plugins = ["pydantic.mypy"]
 exclude = ['^\.claude/']
 
 [[tool.mypy.overrides]]
-# pyarrow and jsonschema (contract tests) ship no type information.
-module = ["pyarrow", "pyarrow.*", "jsonschema", "jsonschema.*"]
+# pyarrow, jsonschema (contract tests), shapely and pyogrio (extra catchments) ship no
+# type information.
+module = [
+    "pyarrow",
+    "pyarrow.*",
+    "jsonschema",
+    "jsonschema.*",
+    "shapely",
+    "shapely.*",
+    "pyogrio",
+    "pyogrio.*",
+]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
