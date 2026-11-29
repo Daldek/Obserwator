@@ -33,7 +33,11 @@
  *   `"stroke"` a line styled as the curves are: its classes' colour and dashes, `"break"` the
  *   start of a new line of the legend).
  * - `readout`: `true` or `{series, x: (x) => text, value: (value, series) => text}`: a cursor
- *   by pointer and by keys (arrows, Shift or Page for ten steps, Home, End, Esc).
+ *   by pointer and by keys (arrows, Shift or Page for ten steps, Home, End, Esc) that steps
+ *   over the x values of all the series it reads together (each but a rug and one with
+ *   `readout: false`), or over those of `series` alone (Nogat ECO-099). At an x a series
+ *   shows its point there, else its value as drawn (`valueAt` of series.js); no row beyond
+ *   its first and last point or in a gap.
  * - `zoom`: whether a range of x can be shown (`true` by default on a `date` axis; a
  *   linear, log or time axis with `true`): a mouse drag over the plot chooses the range,
  *   `+` and `−` halve and double it, the readout's arrows move it past its edge, `0`, a

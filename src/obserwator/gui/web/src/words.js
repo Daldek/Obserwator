@@ -264,17 +264,28 @@ const DIGITS = {
 };
 
 /**
- * What a variable is: its label in the page's language and the decimals shown. A monthly
- * or half-year statistic (`Q_max`) has the label of its variable and `stat` ("max").
+ * The variables whose chart readout has digits by magnitude (`readoutNumber` of
+ * charts/draw.js: 0 from 1000, 1 from 100, 2 from 1, else 3), as the analyses' Q
+ * (`digitsOf` of sections/hydro/util.js): a flow of "300,000 m³/s" is read in Polish as
+ * three hundred thousand.
+ */
+const READOUT_BY_MAGNITUDE = new Set(["Q"]);
+
+/**
+ * What a variable is: its label in the page's language, the decimals shown in a table and
+ * those of a chart's readout (`undefined`: by magnitude). A monthly or half-year statistic
+ * (`Q_max`) has the label of its variable and `stat` ("max").
  *
  * @param {string} name the store's name (H, Q, Tmax, Q_max, …)
- * @returns {{label: string, digits: number, stat: string|null}}
+ * @returns {{label: string, digits: number, readoutDigits: number|undefined, stat: string|null}}
  */
 export function variableInfo(name) {
   const [base, stat] = /^(.+)_(min|mean|max)$/.test(name) ? name.split(/_(?=(?:min|mean|max)$)/) : [name, null];
+  const digits = DIGITS[base] ?? (base.endsWith("_duration") ? 1 : 2);
   return {
     label: word(`words.variable.${slug(base)}`, base),
-    digits: DIGITS[base] ?? (base.endsWith("_duration") ? 1 : 2),
+    digits,
+    readoutDigits: READOUT_BY_MAGNITUDE.has(base) ? undefined : digits,
     stat: stat || null,
   };
 }

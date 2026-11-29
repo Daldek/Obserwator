@@ -606,6 +606,41 @@ def test_a_value_of_a_month_of_several_tiers_without_its_tier_is_invalid(months)
         list(read_series(months.november, station=GLOGOW))
 
 
+def test_a_month_without_a_column_of_its_variables_is_invalid(months):
+    parquet = months.november.parent / "stations" / f"{GLOGOW}.parquet"
+    table = pq.read_table(parquet)
+    pq.write_table(table.drop_columns(["H_flag"]), parquet)
+    digest = hashlib.sha256(parquet.read_bytes()).hexdigest()
+    rewrite(
+        months.november,
+        lambda document: document["stations"][GLOGOW].update(sha256=digest),
+    )
+
+    with pytest.raises(ObserwatorDataError, match="lacks the columns H_flag"):
+        list(read_series(months.november, station=GLOGOW, variables=["H"]))
+
+
+def test_a_series_is_read_without_arrows_thread_pools(months, monkeypatch):
+    # Issue #3: Arrow's C++ pools alive at exit aborted ``series read`` after its output.
+    # The dataset scanner of ``pq.read_table`` starts them even with ``use_threads=False``.
+    reads = []
+    original = pq.ParquetFile.read
+
+    def recording(self, *args, **kwargs):
+        reads.append(kwargs.get("use_threads", True))
+        return original(self, *args, **kwargs)
+
+    def refused(*args, **kwargs):
+        raise AssertionError("pq.read_table starts Arrow's thread pools")
+
+    monkeypatch.setattr(pq.ParquetFile, "read", recording)
+    monkeypatch.setattr(pq, "read_table", refused)
+
+    assert list(read_series(months.november, station=GLOGOW, variables=["H"]))
+    assert reads
+    assert not any(reads)
+
+
 # --------------------------------------------------------------------------
 # Summary
 # --------------------------------------------------------------------------

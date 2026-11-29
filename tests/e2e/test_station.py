@@ -168,6 +168,27 @@ def test_the_hydrological_series_shows_h_q_t_with_flags_and_both_kinds_of_year(
     assert row_of(rows, "29.02.2024")[1][0] == "2024"
 
 
+def test_the_readout_writes_q_with_digits_by_magnitude_and_h_whole(
+    open_page: Any,
+) -> None:
+    # „3,400 m³/s” reads in Polish as three thousand four hundred: Q has digits by
+    # magnitude, as the analyses' readout (0 from 1000, 1 from 100, 2 from 1, else 3);
+    # H keeps whole cm.
+    page = open_page(f"?station={HYDRO}&section=dane")
+    data = card(page, "dane")
+    show_every_variable(data)
+    charts = data.locator(".data-chart")
+    expect(charts.locator("svg")).to_have_count(3)
+    for index, reading in (
+        (0, "H — stan wody: 154\u00a0cm"),
+        (1, "Q — przepływ: 3,40\u00a0m³/s"),
+    ):
+        chart = charts.nth(index)
+        chart.locator("svg").focus()
+        page.keyboard.press("End")
+        expect(chart.locator(".chart-sr")).to_have_text(f"29.02.2024 · {reading}")
+
+
 @pytest.mark.parametrize(
     ("code", "dataset"),
     [(HYDRO, "pl.imgw.hydro_daily"), (METEO, "pl.imgw.meteo_precip_daily")],

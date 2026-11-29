@@ -11,6 +11,7 @@ sources are private by default; a test sets hydro-back ``public`` in ``nogat.tom
 
 from __future__ import annotations
 
+import re
 import shutil
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
@@ -111,6 +112,61 @@ def test_an_imgw_station_draws_its_tiers_the_live_tail_and_its_levels(
     card.get_by_role("radio", name="T", exact=True).click()
     expect(figure.locator("g.emp circle").first).to_be_visible()
     expect(figure.locator("g.mark.hline")).to_have_count(0)
+
+
+def test_the_readout_reads_the_live_tail_past_the_stored_hours(
+    open_page: Any, chart_url: str, public: None
+) -> None:
+    # The stored hours end yesterday; the live tail after them is a series of its own,
+    # which the readout, stepping over the first line only, never reached (ECO-099)
+    page = open_page(f"?station={HYDRO}&section=teraz", base=chart_url)
+    _, figure = _chart(page)
+    # The answer the chart drew (the server keeps a live tail for 10 minutes), its hours
+    # as the readout writes them
+    hours = page.evaluate(
+        """async (code) => {
+          const doc = await (await fetch(`api/station/${code}/subdaily`)).json();
+          const { formatDateTime } = await import("./src/charts/scale.js");
+          const text = (iso) => formatDateTime(Date.parse(iso) / 86400000);
+          return {
+            stored: text(doc.stored.dates.at(-1)),
+            live: doc.live.dates.map((date, at) => [text(date), doc.live.values.H[at]]),
+          };
+        }""",
+        HYDRO,
+    )
+    heading, value = hours["live"][-1]
+    assert heading != hours["stored"]
+    svg = figure.locator("svg.chart-svg")
+    readout = figure.locator(".chart-sr")
+    live_row = re.compile(r"H \(pobrane teraz: [^)]*\): (\d+)\u00a0cm")
+
+    def read() -> tuple[str, list[str]]:
+        text = readout.text_content() or ""
+        first, *rows = text.split(" · ")
+        return first, rows
+
+    # End: the last hour of the tail, its H on the row of its tier, no stored tier there
+    svg.focus()
+    page.keyboard.press("End")
+    first, rows = read()
+    assert first == heading
+    found = [live_row.fullmatch(row) for row in rows]
+    assert [match for match in found if match], rows
+    assert abs(int(next(m for m in found if m).group(1)) - value) <= 0.5
+    assert not [row for row in rows if "zapisane odpowiedzi" in row]
+
+    # The pointer over that hour reads the same
+    at = page.evaluate(
+        """([svg, line]) => new DOMPoint(Number(line.getAttribute("x1")), 0)
+          .matrixTransform(svg.getScreenCTM()).x""",
+        [svg.element_handle(), figure.locator(".readout-line").element_handle()],
+    )
+    page.keyboard.press("Home")
+    assert read()[0] != heading
+    box = svg.bounding_box()
+    page.mouse.move(at, box["y"] + box["height"] / 2)
+    assert read() == (first, rows)
 
 
 def test_a_private_source_draws_no_chart_and_asks_nothing(

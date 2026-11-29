@@ -1,8 +1,9 @@
 # CI (DEV-7.7), template from Nogat standards/ci/ci.yml.
 # Copy to .github/workflows/ci.yml. Runs scripts/gate.sh on Linux, macOS and
 # Windows, on Python 3.12 (required) and the newest stable Python (reported,
-# not blocking: wheels of geospatial dependencies often lag), and audits the
-# locked PyPI dependencies (DEV-13.6; informative, not a required check).
+# not blocking: wheels of geospatial dependencies often lag). Windows is run
+# and reported, not blocking; Linux is the priority platform (ECO-097). Audits
+# the locked PyPI dependencies (DEV-13.6; informative, not a required check).
 # Commit messages are checked once, on pull requests into develop and from
 # hotfix/* into main (DEV-4.5).
 # Actions are pinned by commit SHA; Dependabot updates them
@@ -30,7 +31,7 @@ jobs:
     if: github.event_name != 'schedule'
     name: gate (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.experimental }}
+    continue-on-error: ${{ matrix.experimental || matrix.os == 'windows-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -46,7 +47,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0   # the commit step needs history
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -78,7 +79,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           python-version: "3.12"
       - name: pip-audit
@@ -87,7 +88,7 @@ jobs:
         # add `--ignore-vuln <ID>` with a comment giving the reason (DEV-13.6).
         run: |
           skip=()
-          for p in kartograf obserwator hydrolog retman archiwista hydraulik hydrograf; do
+          for p in kartograf obserwator hydrolog retman archiwista hydraulik hydrograf latarnik; do
             skip+=(--no-emit-package "$p" --no-emit-package "nogat-$p")
           done
           uv export --locked --all-extras --no-emit-project --format requirements.txt \

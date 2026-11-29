@@ -442,6 +442,81 @@ def test_readout_moves_by_keys(open_page, theme, width):
     assert hidden["index"] is None and hidden["at"] is None and hidden["live"] == ""
 
 
+def test_the_readout_box_stays_within_a_narrow_chart(open_page):
+    # The station panel is 330 px wide: the side chosen by the estimated width put a box
+    # of wide glyphs, measured wider, past the chart's right edge.
+    page = _open(open_page, "pl", width=1440)
+    found = page.evaluate(
+        """() => {
+          const host = document.createElement("div");
+          host.className = "chart-probe";
+          host.style.cssText = "position: fixed; left: 16px; top: 0; width: 330px; z-index: 10000";
+          document.body.append(host);
+          const start = window.dayOf(2020, 0);
+          const data = Array.from({ length: 200 }, (_, at) => [start + at, 1000 + at]);
+          const chart = window.charts.drawChart(host, {
+            x: { scale: "date" },
+            y: { label: "Q", unit: "m³/s", zero: false },
+            series: [{ id: "q", kind: "line", label: "MMMMMMMMMMMMMMMMMMMMMMM", data }],
+            readout: true,
+            fit: { ratio: 0.5, minHeight: 200 },
+          });
+          const width = host.querySelector("svg").getBoundingClientRect().width;
+          const past = [];
+          for (let at = 0; at < 200; at += 1) {
+            chart.readout.show(at);
+            const box = host.querySelector(".readout-box");
+            const right = Number(box.getAttribute("x")) + Number(box.getAttribute("width"));
+            if (right > width) past.push([at, right]);
+          }
+          return { width, past };
+        }"""
+    )
+    assert found["width"] == 330
+    assert found["past"] == []
+
+
+@pytest.mark.parametrize(("series", "end"), [(None, "15.01.2020"), ("a", "10.01.2020")])
+def test_the_readout_steps_over_every_series_or_the_one_named(open_page, series, end):
+    # Two lines of different ranges, a from 1 to 10 January, b from 6 to 15 January at
+    # 06:00: without readout.series the readout steps over both, b's days past a's end too
+    page = _open(open_page, "pl")
+    page.evaluate(
+        """(series) => {
+          const host = document.createElement("div");
+          host.className = "chart-probe";
+          host.style.cssText = "position: fixed; left: 16px; top: 0; width: 600px; z-index: 10000";
+          document.body.append(host);
+          const start = window.dayOf(2020, 0);
+          const a = Array.from({ length: 10 }, (_, at) => [start + at, 10 + at]);
+          const b = Array.from({ length: 10 }, (_, at) => [start + 5.25 + at, 50 + at]);
+          window.chart = window.charts.drawChart(host, {
+            x: { scale: "date" },
+            y: { label: "H", unit: "cm", zero: false, digits: 0 },
+            series: [{ id: "a", label: "A", data: a }, { id: "b", label: "B", data: b }],
+            readout: series ? { series } : true,
+            zoom: false,
+          });
+        }""",
+        series,
+    )
+    page.focus(".chart-probe svg")
+    page.keyboard.press("End")
+    state = _state(page)
+    assert state["live"].split(" · ")[0] == end
+    if series is None:
+        # 10 days of a and 10 of b, none at one x: 20 stops; b alone at its last day
+        assert state["index"] == 19
+        assert state["live"] == "15.01.2020 · B: 59\u00a0cm"
+        page.keyboard.press("ArrowLeft")
+        # 14 January: b's point, nothing of a (past its last point)
+        assert _state(page)["live"] == "14.01.2020 · B: 58\u00a0cm"
+    else:
+        assert state["index"] == 9
+        # a's last day, b as drawn between its points of 9 and 10 January (53.75)
+        assert state["live"] == "10.01.2020 · A: 19\u00a0cm · B: 54\u00a0cm"
+
+
 @pytest.mark.parametrize(
     ("lang", "reset"), [("pl", "Pokaż całość"), ("en", "Show all")]
 )
