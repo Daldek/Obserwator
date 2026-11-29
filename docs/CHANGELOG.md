@@ -4,6 +4,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Added
+
+- **CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037; Nogat plan 2026-11-22, step 3).**
+  The extra `catchments` (Kartograf 0.9 from its tag, shapely, pyproj, pyogrio) and
+  `build_catchments`/`check_catchments` read the catchments and gauging stations of a
+  CAMELS-PL release from Kartograf's store (`kartograf hydro download --product camels
+  --country pl --whole-country`), checked against their sidecars, into one version of
+  `catchments:pl.imgw.catchments` in the data root (`catchments/versions/imgw_catchments/`,
+  `obserwator-catchments/1`): per gauge the catchment at full resolution in WGS 84, two
+  outlines simplified for the map (20 m and 200 m), the area on the GRS 1980 ellipsoid, the
+  gauges upstream (a smaller catchment within it by at least 99 %) and the release; an
+  invalid published geometry is repaired with the warning `catchment_repaired` (3 in 2.1.0).
+  `list_catchments` and `export_catchments` (GeoJSON `obserwator-catchments-export/1` or a
+  GeoPackage, layer `catchments`, EPSG:4326) carry CAMELS-PL's citation with IMGW-PIB's
+  lines S and P and the terms line RD (ECO-088). The package exports the four functions,
+  `CatchmentsReport` and `CatchmentSummary`.
+- **Commands `catchments build`, `catchments list` and `catchments export`** in Python, the
+  CLI, REST (`POST /api/v1/catchments/build`, `GET /api/v1/catchments/list`,
+  `GET /api/v1/catchments/export`) and MCP; the catalog counts 40 commands. A GeoPackage needs
+  `output`; REST attaches it (`application/geopackage+sqlite3`) and names the files
+  `obserwator_catchment_<code>.<format>`, all of them `obserwator_catchments.<format>`
+  (`_file_names.catchment_file_name`, shared with the GUI). A REST server reads Kartograf's
+  store of `KARTOGRAF_ROOT` and refuses `kartograf_root`; an instance refuses
+  `catchments build` while IMGW-PIB is `off` and serves only the gauges it keeps (filter and
+  clip, ADR-025). `store scan --kind catchments`; `command_for_version` gives
+  `catchments build` for a catchments version or one of its gauge files.
+- **The GUI shows a gauge's catchment (ADR-037 C9).** In „Stacje” the chosen IMGW-PIB gauge's
+  catchment (an outline with a light fill) and, faint, the catchments of the gauges upstream,
+  none downstream, at the level a budget of 100,000 vertices allows (20 m, else 200 m); the
+  panel's section „Zlewnia” gives the area, „Wodowskazy powyżej” as links, „Granice zlewni:
+  CAMELS-PL <release>” with the DOI and the downloads GeoJSON and GeoPackage
+  (`obserwator_catchment_<code>.<format>`); a gauge outside CAMELS-PL says it has none. The
+  strip carries CAMELS-PL's citation („CAMELS-PL 2.1.0, CC BY 4.0” on screen); the private API
+  adds `root.catchments` to the session, `api/catchments/{code}` and
+  `api/files/catchment/{code}`; the guide adds „Zlewnia”, its files and CAMELS-PL.
+
+### Changed
+
+- The catalog narrowed to a provider other than IMGW-PIB (`data_commands(provider=…)`) leaves
+  out the group `catchments`, as it leaves out `current` and `pmaxtp`.
+- `AGENTS.md` and `llms.txt` are regenerated; the wording of their templates is tightened so
+  that `AGENTS.md` stays within 16 KiB (DOC-1.7).
+
 ## [3.3.2] - 2026-11-29
 
 Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches, approved by the author on 2026-11-29).

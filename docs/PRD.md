@@ -59,7 +59,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-2.1 | CLI | Implemented | `obserwator` command: catalog groups `datasets`, `stations`, `current`, `pmaxtp`, `store`, `series`, `analyses`, `commands` plus `version`, `server`, `mcp`, `gui serve`, `admin`, `config show`; help in Polish or English (`OBSERWATOR_LANG`) |
 | FR-2.2 | GUI | Implemented (ADR-013) | `obserwator gui serve` (extra `gui`, with `cli` for the command): a Starlette app of its own on the data root, reading data only through public functions; every station of both providers on a map, the station panel with series, Hydrolog's stored analyses and downloads, PMAXTP of a point |
 | FR-2.3 | REST API | Implemented | FastAPI with OpenAPI documentation; routes generated from the same command catalog; `Accept-Language`; `GET /llms.txt` |
-| FR-2.4 | Python command catalog | Implemented (3.0.0) | 37 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
+| FR-2.4 | Python command catalog | Implemented (3.0.0) | 40 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
 | FR-2.5 | MCP server | Implemented (3.0.0) | `obserwator[mcp]`: `obserwator mcp` (stdio, read and plan by default, writes with `--allow-writes`) and `/mcp` in the REST server (read and plan only); tools = catalog commands |
 
 ### 3.3. Visualization
@@ -80,6 +80,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-4.4 | GeoJSON | Implemented | Versioned `stations.geojson` station catalogs per provider (RFC 7946) in the store; exposed by `export_stations` / `obserwator stations export` / `GET /api/v1/stations/export` (`obserwator-stations-export/1`) and the GUI („Pobierz listę stacji”) |
 | FR-4.5 | Markdown | Implemented | Agent guide `AGENTS.md`/`llms.txt` (`obserwator commands guide`, `GET /api/v1/commands/guide`, `GET /llms.txt`) |
 | FR-4.6 | Parquet | Implemented (store) | Station series per dataset (`obserwator-series/1`, `obserwator[store]`) |
+| FR-4.7 | GeoPackage | Implemented (unreleased, ADR-037) | CAMELS-PL's catchments of IMGW-PIB's gauges (`export_catchments`, `obserwator catchments export --format gpkg`, a REST attachment of `GET /api/v1/catchments/export`), also as GeoJSON, with CAMELS-PL's citation and IMGW-PIB's lines |
 
 ---
 
@@ -91,7 +92,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 |---|-------------|--------|
 | FR-6.1 | OpenAPI/Swagger documentation | Implemented |
 | FR-6.2 | API versioning (`/api/v1/`) | Implemented |
-| FR-6.3 | Catalog routes `/api/v1/<group>/<command>` (datasets, stations, current, pmaxtp, store, series, analyses, commands) | Implemented — 34 routes generated from `command_schema()` (every catalog command but `datasets download`, `store init` and `current poll`) |
+| FR-6.3 | Catalog routes `/api/v1/<group>/<command>` (datasets, stations, current, pmaxtp, store, series, analyses, catchments, commands) | Implemented — 37 routes generated from `command_schema()` (every catalog command but `datasets download`, `store init` and `current poll`) |
 | FR-6.4 | Paging of list commands (`limit`/`cursor`, maximum `OBSERWATOR_API_MAX_LIMIT`) | Implemented |
 | FR-6.5 | Errors as `application/problem+json` with registry codes | Implemented |
 | FR-6.6 | Health check | Implemented |
