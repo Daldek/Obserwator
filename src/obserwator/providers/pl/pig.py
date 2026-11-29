@@ -991,6 +991,10 @@ class PigAdapter(ProviderAdapter):
         """
         The hours of a capture of ``mwp_auto`` (W8, W9): depth and ``H_asl``.
 
+        A point the build's points version lacks keeps its depth, without
+        ``H_asl``, and is told once the build's files are read (`series_read`,
+        ``station_unknown``).
+
         Read with the captures before it in the build (`SeriesContext.state`), so of
         two rows of one point and hour the later ``OBJECTID`` gives the value; each
         point and hour this capture holds is given with that value.
@@ -1010,10 +1014,16 @@ class PigAdapter(ProviderAdapter):
             month=None if context is None else context.month,
         )
         ground = _ground(context)
+        known = None if ground is None else ground[0]
         elevations = {} if ground is None else ground[1]
+        unknown: set[str] = (
+            set() if context is None else context.state.setdefault("unknown", set())
+        )
         depths: dict[str, list[tuple[object, object]]] = {}
         levels: dict[str, list[tuple[object, object]]] = {}
         for point, hour in sorted(touched):
+            if known is not None and point not in known:
+                unknown.add(point)
             value = state.values[(point, hour)][1]
             stamp = hour.isoformat()
             depths.setdefault(point, []).append((stamp, value))
