@@ -112,14 +112,6 @@ def imgw():
         yield FakeImgw(router)
 
 
-@pytest.fixture(scope="session")
-def kartograf_root(tmp_path_factory):
-    """A Kartograf store of CAMELS-PL's catchments and gauges (Kartograf's fixture)."""
-    from kartograf.testing import build_camels_store
-
-    return build_camels_store(tmp_path_factory.mktemp("kartograf") / "kartograf").root
-
-
 @pytest.fixture(autouse=True)
 def kartografs_default_store(monkeypatch, kartograf_root):
     """Kartograf's default store (KARTOGRAF_ROOT) is the fixture's in every interface."""

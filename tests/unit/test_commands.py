@@ -1044,7 +1044,7 @@ def test_cancelled_error_gives_cancelled_envelope_with_notices_before_it(monkeyp
 
 
 def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
-    tmp_path, fixture_root, fixture_raw_root, monkeypatch
+    tmp_path, fixture_root, fixture_raw_root, monkeypatch, kartograf_root
 ):
     root, raw = tmp_path / "data", tmp_path / "raw"
     shutil.copytree(fixture_root, root)
@@ -1052,10 +1052,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
     use_fake_hydrolog(monkeypatch)
     store.build_analyses(root)  # the analyses the reading commands plan to read
     # The catchments the reading commands plan to read, from Kartograf's fixture.
-    kartograf = pytest.importorskip("kartograf.testing").build_camels_store(
-        tmp_path / "kartograf"
-    )
-    store.build_catchments(root, kartograf_root=kartograf.root)
+    store.build_catchments(root, kartograf_root=kartograf_root)
     version = store.current_version(
         raw, slot="archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
     ).version
@@ -1122,7 +1119,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "format": "csv",
             "output": tmp_path / "analyses.csv",
         },
-        "catchments build": {"root": root, "kartograf_root": kartograf.root},
+        "catchments build": {"root": root, "kartograf_root": kartograf_root},
         "catchments list": {"root": root, "stations": "149180100"},
         "catchments export": {
             "root": root,
