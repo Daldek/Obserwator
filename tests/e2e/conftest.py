@@ -35,6 +35,10 @@ uvicorn in a thread, on a free port of 127.0.0.1:
 * ``basemap_url``: the fixture root as ``gui_url`` with the basemap `BASEMAP` (a TileJSON
   on an origin no request leaves the machine for: the test answers it and its tiles
   through Playwright's routes).
+* ``catchments_url``: a read-only copy of the fixture data root with the CAMELS-PL
+  catchments of ``kartograf.testing`` built and their gauges in IMGW-PIB's catalog
+  (``tests/unit/gui/catchments.py``, ADR-037), the rest as ``gui_url``; skipped without
+  the extra ``catchments``.
 
 A server without ``OBSERWATOR_HYDROLOG_COMMAND`` finds no ``hydrolog`` on ``PATH`` either:
 it computes nothing for its whole life.
@@ -383,6 +387,22 @@ def stored_url(stored_root, tmp_path_factory) -> Iterator[str]:
     work = tmp_path_factory.mktemp("gui-stored")
     with _start(stored_root, work) as server:
         yield server.url
+
+
+@pytest.fixture(scope="session")
+def catchments_url(fixture_root, tmp_path_factory) -> Iterator[str]:
+    """The GUI on the fixture root with CAMELS-PL's catchments and their gauges (ADR-037)."""
+    pytest.importorskip("kartograf")
+    from tests.unit.gui.catchments import add_catchments
+
+    base = tmp_path_factory.mktemp("gui-catchments")
+    root = base / "root"
+    shutil.copytree(fixture_root, root)
+    add_catchments(root, base)
+    _read_only(root)
+    with _start(root, base / "work") as server:
+        yield server.url
+    _read_only(root, writable=True)
 
 
 @pytest.fixture(scope="session")

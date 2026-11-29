@@ -51,6 +51,7 @@ import obserwator
 from obserwator._borders import CZECHIA, POLAND
 from obserwator._file_names import (
     analyses_file_name,
+    catchment_file_name,
     pmaxtp_file_name,
     series_file_name,
     stations_file_name,
@@ -91,6 +92,13 @@ from obserwator.gui._admin import (
     admin_status,
 )
 from obserwator.gui._analyses import PROCESSES, TIMEOUT_S, Analyses, definition_of
+from obserwator.gui._catchments import (
+    CatchmentFormat,
+    ServedCatchments,
+    catchment_document,
+    catchment_file,
+    screen_line,
+)
 from obserwator.gui._config import GuiConfig
 from obserwator.gui._feedback import Feedback, post_feedback
 from obserwator.gui._http import (
@@ -142,6 +150,8 @@ from obserwator.messages.gui import MESSAGES as TEXTS
 from obserwator.nogat_logging import AccessLog, ServerLog
 from obserwator.store import read_meta
 from obserwator.store.catalog import _catalog_lines as _catalog_attribution
+from obserwator.store.catchments import FORMATS as CATCHMENT_FORMATS
+from obserwator.store.reader import CATCHMENTS_PROVIDER
 from obserwator.store.series import _version_lines
 from obserwator.store.types import StationFeature
 
@@ -176,6 +186,7 @@ SEXT = {
     "json": "application/json",
     "parquet": "application/vnd.apache.parquet",
     "geojson": "application/geo+json",
+    "gpkg": "application/geopackage+sqlite3",
 }
 QUIET = (
     r"^/(css|src|vendor|nogat|data|instrukcja|v)/|^/(admin/)?theme-init\.js$"
@@ -598,10 +609,12 @@ async def session(request: Request) -> Response:
     filled lines take their place (ADR-035) and the ``screen_lines`` the kit's strip
     shows beside its own (each provider fed by files: its line, Nogat kit 1.2.0,
     ADR-033). ``root.analyses`` names the providers whose stations an analysis applies
-    to (`ANALYSES_SLOTS`). On an instance (ADR-025) only what it serves: its providers
-    (the featured one first), their datasets, the origins of their lines (the featured
-    provider's lines first in ``order``) and ``instance`` (`_instance_document`); null
-    without one.
+    to (`ANALYSES_SLOTS`); ``root.catchments`` the current CAMELS-PL catchments (ADR-037:
+    their version, ``release`` and the ``provider`` whose hydrological stations have
+    them), null without any or on an instance that does not serve that provider. On an
+    instance (ADR-025) only what it serves: its providers (the featured one first),
+    their datasets, the origins of their lines (the featured provider's lines first in
+    ``order``) and ``instance`` (`_instance_document`); null without one.
     """
     params.only(request.query_params, ())
     state = _gui(request)
@@ -633,6 +646,17 @@ async def session(request: Request) -> Response:
             for provider in shown
         }
     )
+    # The catchments follow their provider (ADR-037): none on an instance without it
+    catchments = (
+        snapshot.catchments
+        if instance is None or instance.serves(CATCHMENTS_PROVIDER)
+        else None
+    )
+    catchment_line = (
+        None
+        if catchments is None
+        else await _thread(lambda: _catchment_line(state, snapshot))
+    )
 
     def lines_of(origin: Origin) -> Attribution:
         """An origin's lines, a provider's with the filled W of its catalog."""
@@ -659,6 +683,13 @@ async def session(request: Request) -> Response:
                 else {**version.to_dict(), "hydrolog": version.hydrolog}
                 for provider in ANALYSES_SLOTS
                 if instance is None or instance.serves(provider)
+            },
+            "catchments": None
+            if catchments is None
+            else {
+                **catchments.to_dict(),
+                "release": catchments.release,
+                "provider": CATCHMENTS_PROVIDER,
             },
             "error": None
             if snapshot.error is None
@@ -690,9 +721,12 @@ async def session(request: Request) -> Response:
             ),
             "fillable": [line for line in every.attribution if fillable(line)],
             "screen_lines": [
-                file.screen_line()
-                for provider in shown
-                if (file := provider.adapter.provider_file) is not None
+                *(
+                    file.screen_line()
+                    for provider in shown
+                    if (file := provider.adapter.provider_file) is not None
+                ),
+                *([] if catchment_line is None else [catchment_line]),
             ],
         },
         "basemap": None
@@ -1028,6 +1062,91 @@ async def analyses_file(request: Request) -> Response:
         body,
         filename=analyses_file_name(code, name, fmt),
         media_type="text/csv" if fmt == "csv" else "application/json",
+        etag=etag,
+    )
+
+
+# --- catchments (ADR-037) ---------------------------------------------------------------
+
+
+def _catchment_line(state: GuiState, snapshot: Snapshot) -> dict[str, object] | None:
+    """
+    CAMELS-PL's line for the strip of the session (`screen_line`).
+
+    None when the catchments cannot be read: the page still opens, and their routes
+    answer the error.
+    """
+    try:
+        served = state.root.catchments(snapshot)
+    except ObserwatorError:
+        return None
+    return None if served is None else screen_line(served)
+
+
+async def _served_catchments(request: Request, snapshot: Snapshot) -> ServedCatchments:
+    """The current catchments as the deployment serves them; else ``not_found``."""
+    served = await _thread(lambda: _gui(request).root.catchments(snapshot))
+    if served is None:
+        raise GuiError(
+            "not_found",
+            message("gui.errors.no_catchments"),
+            details={"option": "root", "reason": "no_catchments"},
+        )
+    return served
+
+
+@_route
+async def catchment(request: Request) -> Response:
+    """
+    A gauge's CAMELS-PL catchment: area, the gauges upstream, the map's outlines, files.
+
+    The document of `catchment_document`: only the gauges upstream that the deployment
+    serves (its instance's ``keep``), the outlines at the stored levels within
+    `MAP_VERTICES`, the release and the catchments' lines (L, S and P with RD).
+    """
+    params.only(request.query_params, ())
+    snapshot = await _thread(lambda: _snapshot(request))
+    code = _station(request, snapshot)
+    served = await _served_catchments(request, snapshot)
+    version = snapshot.catchments
+    assert version is not None
+    etag = _etag(request, "catchment", snapshot.key, version.sha256, code)
+    unchanged = not_modified(request, etag)
+    if unchanged is not None:
+        return unchanged
+    document = await _thread(
+        lambda: catchment_document(served, code, snapshot.features, version.to_dict())
+    )
+    return json_response(request, document, etag=etag)
+
+
+@_route
+async def catchment_file_route(request: Request) -> Response:
+    """A gauge's CAMELS-PL catchment as a file, made by `export_catchments` (GeoJSON, GPKG)."""
+    query = request.query_params
+    params.only(query, ("format",))
+    fmt = cast(
+        "CatchmentFormat",
+        params.choice(query.get("format"), "format", CATCHMENT_FORMATS, "geojson"),
+    )
+    state = _gui(request)
+    snapshot = await _thread(lambda: _snapshot(request))
+    code = _station(request, snapshot)
+    served = await _served_catchments(request, snapshot)
+    served.summary(code)
+    version = snapshot.catchments
+    assert version is not None
+    etag = _etag(request, "catchment-file", snapshot.key, version.sha256, code, fmt)
+    unchanged = not_modified(request, etag)
+    if unchanged is not None:
+        return unchanged
+    body = await _thread(lambda: catchment_file(served, code, fmt))
+    state.traffic.count("downloads")
+    return attachment(
+        request,
+        body,
+        filename=catchment_file_name(code, fmt),
+        media_type=SEXT[fmt],
         etag=etag,
     )
 
@@ -2249,6 +2368,8 @@ def build_app(
         Route("/api/files/series/{dataset}/{code}", series_file),
         Route("/api/files/analysis/{code}/{analysis}", analysis_file),
         Route("/api/files/analyses/{code}", analyses_file),
+        Route("/api/catchments/{code}", catchment),
+        Route("/api/files/catchment/{code}", catchment_file_route),
         Route("/api/files/pmaxtp", pmaxtp_file),
         Route("/api/handoff/{code}", handoff),
         Route("/api/prototype/stripes/{code}", _route(stripes_prototype)),
