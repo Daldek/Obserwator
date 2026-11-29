@@ -173,6 +173,7 @@ def serve(
             if config.instance.area is None
             else config.instance.area.mode,
             "pmaxtp": config.instance.pmaxtp,
+            "e_obs": config.instance.e_obs,
         },
     }
     return run(

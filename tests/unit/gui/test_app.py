@@ -200,7 +200,14 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
     # The fixture root stores no analyses; no analysis applies to PIG-PIB's groundwater
     # objects, so it has no analyses to store
     assert root["analyses"] == {"IMGW": None, "CHMU": None}
-    assert set(session["providers"]) == {"IMGW", "CHMU", "PIG"}
+    assert set(session["providers"]) == {"IMGW", "CHMU", "PIG", "CAMELS"}
+    # CAMELS-PL's catalog describes IMGW-PIB's gauges (ADR-036): no station of its own
+    assert {p: found["joins"] for p, found in session["providers"].items()} == {
+        "IMGW": None,
+        "CHMU": None,
+        "PIG": None,
+        "CAMELS": "IMGW",
+    }
     assert session["providers"]["CHMU"]["attribution"] == list(
         attribution("chmu").attribution
     )
@@ -215,6 +222,7 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
         "IMGW": ("PL", "state", None),
         "CHMU": ("CZ", "state", None),
         "PIG": ("PL", "state", pig_notice),
+        "CAMELS": ("PL", "state", None),
     }
     origins = session["attribution"]["origins"]
     assert set(origins) == {
@@ -225,6 +233,9 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
         "gugik",
         "cuzk",
         "pig",
+        "camels_pl",
+        "e_obs",
+        "g2dc_pl",
     }
     assert session["basemap"] is None
     assert session["terms"] is None

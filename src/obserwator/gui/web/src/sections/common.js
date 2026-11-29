@@ -18,7 +18,7 @@
 import { api } from "../api.js";
 import { has } from "../i18n.js";
 import { BadgeLine, createContext, fmt, fmtDateTime, html, t, tn, useContext, useEffect, useState } from "../lib.js";
-import { unverified } from "../words.js";
+import { modelOutput, unverified } from "../words.js";
 import { intervalNoticeKey, intervalNoticeText, isIntervalNotice } from "./intervals.js";
 
 /**
@@ -38,6 +38,18 @@ export const ResultLines = createContext(null);
  */
 export function UnverifiedFlag({ dataset }) {
   return unverified(dataset) ? html` <span class="flag" data-part="unverified">${t("station.unverified")}</span>` : null;
+}
+
+/**
+ * „wynik modelu, nie obserwacje” beside a dataset whose values are a model's output
+ * (CAMELS-PL's simulations, ADR-036; words.js `modelOutput`): in the station's record and
+ * by the title of „Dane pomiarowo-obserwacyjne”; nothing for any other.
+ *
+ * @param {{dataset: string}} props the dataset's key
+ * @returns {object|null}
+ */
+export function ModelFlag({ dataset }) {
+  return modelOutput(dataset) ? html` <span class="flag" data-part="model-output">${t("station.model_output")}</span>` : null;
 }
 
 function clean(overrides) {

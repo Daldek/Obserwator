@@ -177,10 +177,11 @@ export function groundwaterKindName(kind) {
  * order of the registry; none until the session answers.
  *
  * @returns {Record<string, {provider: string, kind: string, step: string, tier: string,
- *   unverified: boolean, title: string, short: string}>} by key: its provider, the kind of
- *   its stations, its time step ("day", "week", "month", "half_year", "hour"), its tier
- *   ("verified", "telemetry", "operational"), whether its series are unverified as a whole
- *   (`unverified`) and its title and short label in the page's language
+ *   unverified: boolean, model_output: boolean, title: string, short: string}>} by key: its
+ *   provider, the kind of its stations, its time step ("day", "week", "month", "half_year",
+ *   "hour"), its tier ("verified", "telemetry", "operational"), whether its series are
+ *   unverified as a whole (`unverified`), whether its values are a model's output
+ *   (`model_output`) and its title and short label in the page's language
  */
 export function seriesDatasets() {
   return registry.datasets;
@@ -225,10 +226,19 @@ export function unverified(key) {
   return dataset !== null && dataset.unverified === true;
 }
 
+/**
+ * Whether a dataset's values are a model's output, never observations: the session's
+ * `model_output` (CAMELS-PL's simulations, ADR-036).
+ */
+export function modelOutput(key) {
+  const dataset = datasetOf(key);
+  return dataset !== null && dataset.model_output === true;
+}
+
 /** Whether a dataset holds daily hydrological series: a provider's `<key prefix>.hydro_daily`. */
 export function hydroDaily(key) {
   const dataset = datasetOf(key);
-  return dataset !== null && dataset.kind === "hydro" && dataset.step === "day";
+  return dataset !== null && dataset.kind === "hydro" && dataset.step === "day" && key.endsWith(".hydro_daily");
 }
 
 /** The decimals shown of each variable of the store; the synoptic durations [h] have one. */
@@ -261,6 +271,8 @@ const DIGITS = {
   H_asl: 2,
   depth_to_water: 2,
   spring_yield: 2,
+  Q_lstm: 3,
+  Q_hbv: 3,
 };
 
 /**
@@ -269,7 +281,16 @@ const DIGITS = {
  * (`digitsOf` of sections/hydro/util.js): a flow of "300,000 m³/s" is read in Polish as
  * three hundred thousand.
  */
-const READOUT_BY_MAGNITUDE = new Set(["Q"]);
+const READOUT_BY_MAGNITUDE = new Set(["Q", "Q_lstm", "Q_hbv"]);
+
+/**
+ * The catalog's form of a variable's name: its key in lower case; a specific discharge
+ * of CAMELS-PL [mm/d], named with a small q (`q_lstm`), as `specific_q_lstm`, apart from its
+ * discharge [m³/s] (`Q_lstm`, `q_lstm`), which lower case would merge with it (ADR-036).
+ */
+function variableSlug(name) {
+  return /^q_/.test(name) ? `specific_${slug(name)}` : slug(name);
+}
 
 /**
  * What a variable is: its label in the page's language, the decimals shown in a table and
@@ -283,7 +304,7 @@ export function variableInfo(name) {
   const [base, stat] = /^(.+)_(min|mean|max)$/.test(name) ? name.split(/_(?=(?:min|mean|max)$)/) : [name, null];
   const digits = DIGITS[base] ?? (base.endsWith("_duration") ? 1 : 2);
   return {
-    label: word(`words.variable.${slug(base)}`, base),
+    label: word(`words.variable.${variableSlug(base)}`, base),
     digits,
     readoutDigits: READOUT_BY_MAGNITUDE.has(base) ? undefined : digits,
     stat: stat || null,

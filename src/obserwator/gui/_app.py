@@ -72,6 +72,7 @@ from obserwator.attribution import (
 from obserwator.captures import publication
 from obserwator.config import check_credentials
 from obserwator.datasets import (
+    _CATALOG_DATASETS,
     KINDS,
     Kind,
     ProviderDescriptor,
@@ -139,6 +140,7 @@ from obserwator.gui._root import (
     StationsFormat,
     record_years,
     series_datasets,
+    shown_providers,
 )
 from obserwator.gui._state import GuiState
 from obserwator.gui._stripes import stripes as stripes_prototype
@@ -231,15 +233,17 @@ def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
     The origins of the data a deployment serves: every one without an instance.
 
     Those of the packaged providers and borders, then those of the providers fed by
-    files (`obserwator.attribution.origins`, ADR-033), in the order of their lines.
+    files (`obserwator.attribution.origins`, ADR-033), in the order of their lines; on
+    an instance those of the providers the GUI shows (`shown_providers`).
     """
     every = origins()
     if instance is None:
         return every
+    shown = shown_providers(instance)
     dropped: set[str] = {
         origin
         for provider, kept in PROVIDER_ORIGINS.items()
-        if not instance.serves(provider)
+        if provider not in shown
         for origin in kept
     }
     if not instance.pmaxtp:
@@ -337,7 +341,8 @@ def _instance_document(
 
     ``title``, ``logo`` (the address of `logo` or null), ``featured`` (a provider or
     null), ``others_opacity`` (the opacity of the other providers' stations while they
-    are faded), ``providers`` (the state of each provider served, the featured one first),
+    are faded), ``providers`` (the state of each provider shown, `shown_providers`, the
+    featured one first),
     ``start`` (``view`` and ``box`` [west, south, east, north] or null for the whole
     data set), ``area`` (``mode``, ``box``, ``bounds`` of the map in ``clip`` and the
     address of its ``outline``, `area_outline`) and whether ``pmaxtp`` and the
@@ -354,7 +359,8 @@ def _instance_document(
         "featured": instance.featured,
         "others_opacity": instance.others_opacity,
         "providers": {
-            provider: instance.providers[provider] for provider in instance.served
+            provider: instance.providers[provider]
+            for provider in shown_providers(instance)
         },
         "start": {"view": view, "box": None if box is None else list(box)},
         "area": None
@@ -489,13 +495,14 @@ def _served_w(
     snapshot: Snapshot, dataset: str, *, labels: Iterable[str] | None = None
 ) -> Attribution:
     """
-    The lines the served versions of a dataset's series hold, of PIG-PIB's only.
+    The filled lines the served versions of a dataset's series hold: PIG-PIB's W, L.
 
-    PIG-PIB's W names the years and days of each version (ADR-035), so its lines are
-    those the current versions were written with (`_version_lines`): of an hourly
-    series the months whose labels ``labels`` gives, every month without it. Every
-    other dataset gives none (its lines are its origins'). Reads ``series.json`` once
-    per version (`_held_lines`): call it in a worker thread.
+    PIG-PIB's W names the years and days of each version (ADR-035) and CAMELS-PL's L
+    the release it was built from (ADR-036), so their lines are those the current
+    versions were written with (`_version_lines`): of an hourly series the months
+    whose labels ``labels`` gives, every month without it. Every other dataset gives
+    none (its lines are its origins'). Reads ``series.json`` once per version
+    (`_held_lines`): call it in a worker thread.
     """
     descriptor = get_dataset(dataset)
     served = snapshot.series.get(dataset)
@@ -521,13 +528,14 @@ def _held_lines(dataset: str, paths: tuple[Path, ...]) -> Attribution:
 
 def _catalog_w(snapshot: Snapshot, provider: str) -> Attribution:
     """
-    PIG-PIB's W of a provider's current catalog, filled; none of another provider.
+    The filled W or L of a provider's current catalog: PIG-PIB's, CAMELS-PL's.
 
     PIG-PIB's W names the years and days of the station sources its catalog was built
-    from (ADR-035), as the catalog's sidecar records them (``extra.catalog``) and as
-    ``stations find`` and the stations file fill it; it joins the provider's lines,
-    where its filled W takes the place of the table's. Reads the sidecar once per
-    version (`_held_catalog_w`): call it in a worker thread.
+    from (ADR-035), CAMELS-PL's L the release (ADR-036), as the catalog's sidecar
+    records them (``extra.catalog``) and as ``stations find`` and the stations file
+    fill them; it joins the provider's lines, where the filled line takes the place of
+    the table's. Every other provider gives none. Reads the sidecar once per version
+    (`_held_catalog_w`): call it in a worker thread.
     """
     version = snapshot.catalogs.get(provider)
     if version is None or not fillable(get_provider(provider).license.attribution):
@@ -537,17 +545,44 @@ def _catalog_w(snapshot: Snapshot, provider: str) -> Attribution:
 
 @functools.lru_cache(maxsize=16)
 def _held_catalog_w(provider: str, path: Path) -> Attribution:
-    """The filled W of a catalog version (`_catalog_w`), read once: none ever changes."""
+    """The filled W or L of a catalog version (`_catalog_w`), read once: none ever changes."""
     sources = cast("list[dict[str, Any]]", read_meta(path).extra.get("catalog") or ())
     lines = _catalog_attribution(get_provider(provider), {}, sources=sources)
     return Attribution(filled(lines.attribution))
+
+
+def _joined_lines(snapshot: Snapshot, code: str) -> dict[str, Attribution]:
+    """
+    The lines of each catalog joined to a station (ADR-036), by its provider in lower case.
+
+    A provider whose catalog joins another's stations (`ProviderAdapter.joins`:
+    CAMELS-PL's attributes, ``camels``) adds its groups to the station's properties
+    (`DataRoot`); their lines are those of its current catalog's data (CAMELS-PL's and
+    E-OBS's), its L filled with the release the catalog was built from, without the
+    border's: the station keeps its own location. Reads the sidecar once per version
+    (`_held_joined_lines`): call it in a worker thread.
+    """
+    return {
+        provider.lower(): _held_joined_lines(provider, snapshot.catalogs[provider].path)
+        for provider, codes in snapshot.joined.items()
+        if code in codes
+    }
+
+
+@functools.lru_cache(maxsize=16)
+def _held_joined_lines(provider: str, path: Path) -> Attribution:
+    """The lines of a joined catalog's version (`_joined_lines`), read once."""
+    descriptor = get_provider(provider)
+    own = descriptor.adapter.dataset_origins(_CATALOG_DATASETS[provider])
+    lines = attribution(*(own or (provider_origin(provider),)))
+    return lines | _held_catalog_w(provider, path)
 
 
 # --- the session and the texts ------------------------------------------------------
 
 
 def _session_datasets(
-    shown: Sequence[ProviderDescriptor], lang: Lang
+    shown: Sequence[ProviderDescriptor], lang: Lang, *, e_obs: bool = False
 ) -> dict[str, dict[str, object]]:
     """
     The series datasets the GUI serves of the providers shown, in the registry's order.
@@ -556,19 +591,23 @@ def _session_datasets(
     its tier, whether its series are unverified as a whole (``unverified``: a tier other
     than ``verified`` and, of an hourly series, every input of that one tier, as
     PIG-PIB's automatic hours; an hourly series of several tiers names each hour's own,
-    ADR-031) and its title and short label in ``lang`` without the words of its tier,
-    which the page labels itself: the GUI catalog's (``words.dataset.<key>``), or, for
-    a provider fed by files, which the catalog cannot know, its provider file's
-    (ADR-033). A series of a private source is not served (`series_datasets`).
+    ADR-031), whether its values are a model's output (``model_output``: CAMELS-PL's
+    simulations, `ProviderAdapter.model_output`, ADR-036) and its title and short label
+    in ``lang`` without the words of its tier, which the page labels itself: the GUI
+    catalog's (``words.dataset.<key>``), or, for a provider fed by files, which the
+    catalog cannot know, its provider file's (ADR-033). A series of a private source
+    is not served, nor one under the E-OBS data policy without ``e_obs``
+    (`series_datasets`).
     """
     texts = _texts(lang)["texts"]
     served = {provider.id for provider in shown}
     found: dict[str, dict[str, object]] = {}
-    for key in series_datasets():
+    for key in series_datasets(e_obs):
         descriptor = get_dataset(key)
         if descriptor.provider not in served:
             continue
-        file = get_provider(descriptor.provider).adapter.provider_file
+        adapter = get_provider(descriptor.provider).adapter
+        file = adapter.provider_file
         slug = key.replace(".", "_")
         if file is None or descriptor.kind is None:
             title = texts.get(
@@ -586,6 +625,7 @@ def _session_datasets(
             "tier": descriptor.tier,
             "unverified": descriptor.tier != "verified"
             and (descriptor.time_unit != "hour" or inputs == {descriptor.tier}),
+            "model_output": key in adapter.model_output,
             "title": str(title),
             "short": str(short),
         }
@@ -601,12 +641,14 @@ async def session(request: Request) -> Response:
     3166-1 alpha-2 code, the prefix of its keys, the families of its stations
     (``kinds``), the origins of its lines and of the border its stations were checked
     against, the class of its source, P11 (``state`` or ``other``, Nogat plan
-    2026-11-27, S1), and P8's notice in the page's language, of a source of the class
-    ``other`` and of PIG-PIB, null for IMGW-PIB and ČHMÚ) and ``datasets`` each
-    series dataset served (`_session_datasets`), so the page names no provider (P1);
-    ``attribution`` holds the lines of each origin (PIG-PIB's W filled as its current
-    catalog's, `_catalog_w`), their order, the ``fillable`` formulas among them whose
-    filled lines take their place (ADR-035) and the ``screen_lines`` the kit's strip
+    2026-11-27, S1), P8's notice in the page's language, of a source of the class
+    ``other`` and of PIG-PIB, null for IMGW-PIB and ČHMÚ, and ``joins``, the provider
+    whose stations its catalog describes, CAMELS-PL's IMGW-PIB, ADR-036, null for any
+    other) and ``datasets`` each series dataset served (`_session_datasets`), so the
+    page names no provider (P1); ``attribution`` holds the lines of each origin
+    (PIG-PIB's W and CAMELS-PL's L filled as its current catalog's, `_catalog_w`),
+    their order, the ``fillable`` formulas among them whose filled lines take their
+    place (ADR-035, ADR-036) and the ``screen_lines`` the kit's strip
     shows beside its own (each provider fed by files: its line, Nogat kit 1.2.0,
     ADR-033). ``root.analyses`` names the providers whose stations an analysis applies
     to (`ANALYSES_SLOTS`); ``root.catchments`` the current CAMELS-PL catchments (ADR-037:
@@ -634,12 +676,9 @@ async def session(request: Request) -> Response:
         if instance is None or instance.featured is None
         else attribution(provider_origin(instance.featured))
     )
-    shown = (
-        providers()
-        if instance is None
-        else tuple(get_provider(provider) for provider in instance.served)
-    )
-    datasets_shown = await _thread(lambda: _session_datasets(shown, lang))
+    shown = tuple(get_provider(provider) for provider in shown_providers(instance))
+    e_obs = instance is not None and instance.e_obs
+    datasets_shown = await _thread(lambda: _session_datasets(shown, lang, e_obs=e_obs))
     catalog_w = await _thread(
         lambda: {
             provider_origin(provider.id): _catalog_w(snapshot, provider.id)
@@ -708,6 +747,7 @@ async def session(request: Request) -> Response:
                 "source_notice": None
                 if (notice := provider.adapter.source_notice) is None
                 else localize(notice, lang),
+                "joins": provider.adapter.joins,
                 **lines_of(provider_origin(provider.id)).fields(),
             }
             for provider in shown
@@ -807,7 +847,10 @@ async def station(request: Request) -> Response:
     ``subdaily`` says whether ``api/station/{code}/subdaily`` serves the station's
     chart of „teraz” (O6, `_hourly_chart`), so the page asks it only then. The lines of
     its catalog part fill PIG-PIB's W as its catalog's (`_catalog_w`), those of its
-    series as their versions' (`_served_w`).
+    series as their versions' (`_served_w`). A catalog joined to the station
+    (CAMELS-PL's attributes, ``properties.camels``, ADR-036) adds its lines to the
+    document's and as a part of their own, named by its provider in lower case
+    (``attribution_parts.camels``, `_joined_lines`).
     """
     params.only(request.query_params, ())
     snapshot = await _thread(lambda: _snapshot(request))
@@ -820,15 +863,23 @@ async def station(request: Request) -> Response:
     catalog = (
         _station_origins(feature.provider, props, location=True, details=True) | own_w
     )
+    joined = await _thread(lambda: _joined_lines(snapshot, code))
+    shown = catalog
+    for lines in joined.values():
+        shown = shown | lines
+    # The analyses apply to the station's own series: a joined provider's series
+    # (CAMELS-PL's, ADR-036) add their lines to „Dane” alone.
     series_lines = Attribution()
-    for entry in held:
-        series_lines = series_lines | attribution(*dataset_origins(entry["dataset"]))
+    results_lines = Attribution()
     if held:
         served = await _thread(
             lambda: [_served_w(snapshot, entry["dataset"]) for entry in held]
         )
-        for lines in served:
+        for entry, filled_lines in zip(held, served, strict=True):
+            lines = attribution(*dataset_origins(entry["dataset"])) | filled_lines
             series_lines = series_lines | lines
+            if entry["provider"] == feature.provider:
+                results_lines = results_lines | lines
     chart = _serves_chart(feature)
     document = {
         "code": code,
@@ -839,11 +890,12 @@ async def station(request: Request) -> Response:
         "datasets": held,
         "subdaily": chart,
         **record_years(held),
-        **catalog.fields(),
+        **shown.fields(),
         "attribution_parts": {
             "catalog": catalog.fields(),
             "series": series_lines.fields() if held else None,
-            "results": series_lines.fields() if held else None,
+            "results": results_lines.fields() if held else None,
+            **{name: lines.fields() for name, lines in joined.items()},
         },
     }
     _gui(request).traffic.count("stations_opened")

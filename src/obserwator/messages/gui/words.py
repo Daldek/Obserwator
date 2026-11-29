@@ -122,6 +122,63 @@ MESSAGES: dict[str, Text] = {
         "są łączone z odczytami: odczyt punktu to jego wartość z godz. 6:00 UTC, "
         "sprawdzona i zaokrąglona do centymetra.",
     ),
+    # CAMELS-PL's catchment series of IMGW-PIB's gauges (ADR-036): the E-OBS and G2DC-PL+
+    # forcings and the simulations, a model's output
+    "words.dataset.pl_camels_forcing_eobs_daily.title": Text(
+        "Daily catchment meteorology from E-OBS (CAMELS-PL)",
+        "Dobowa meteorologia zlewni z E-OBS (CAMELS-PL)",
+    ),
+    "words.dataset.pl_camels_forcing_eobs_daily.short": Text(
+        "E-OBS meteorology", "Meteorologia E-OBS"
+    ),
+    "words.dataset.pl_camels_forcing_eobs_daily.note": Text(
+        "CAMELS-PL's daily means of E-OBS over the gauge's catchment, as published: "
+        "precipitation P with its minimum, maximum and standard deviation over the "
+        "catchment's cells, temperatures, wind speed, relative humidity, global "
+        "irradiance and pressure at sea level. Gridded values, not measurements at "
+        "the gauge; under the E-OBS data policy.",
+        "Dobowe średnie E-OBS dla zlewni wodowskazu z CAMELS-PL, jak je opublikowano: "
+        "opad P z minimum, maksimum i odchyleniem standardowym po komórkach zlewni, "
+        "temperatury, prędkość wiatru, wilgotność względna, promieniowanie całkowite i "
+        "ciśnienie na poziomie morza. Wartości z siatki, nie pomiary na wodowskazie; "
+        "na zasadach E-OBS.",
+    ),
+    "words.dataset.pl_camels_forcing_g2dc_daily.title": Text(
+        "Daily catchment meteorology from G2DC-PL+ (CAMELS-PL)",
+        "Dobowa meteorologia zlewni z G2DC-PL+ (CAMELS-PL)",
+    ),
+    "words.dataset.pl_camels_forcing_g2dc_daily.short": Text(
+        "G2DC-PL+ meteorology", "Meteorologia G2DC-PL+"
+    ),
+    "words.dataset.pl_camels_forcing_g2dc_daily.note": Text(
+        "CAMELS-PL's daily means of G2DC-PL+ over the gauge's catchment, as published: "
+        "precipitation P with its minimum, maximum and standard deviation over the "
+        "catchment's cells, temperatures, wind speed and relative humidity. Gridded "
+        "values, not measurements at the gauge.",
+        "Dobowe średnie G2DC-PL+ dla zlewni wodowskazu z CAMELS-PL, jak je opublikowano: "
+        "opad P z minimum, maksimum i odchyleniem standardowym po komórkach zlewni, "
+        "temperatury, prędkość wiatru i wilgotność względna. Wartości z siatki, nie "
+        "pomiary na wodowskazie.",
+    ),
+    "words.dataset.pl_camels_simulations_daily.title": Text(
+        "Simulated daily discharge (CAMELS-PL)",
+        "Symulowany przepływ dobowy (CAMELS-PL)",
+    ),
+    "words.dataset.pl_camels_simulations_daily.short": Text(
+        "Simulations (CAMELS-PL)", "Symulacje (CAMELS-PL)"
+    ),
+    "words.dataset.pl_camels_simulations_daily.note": Text(
+        "A model's output, not observations: CAMELS-PL's discharge simulated by an LSTM "
+        "network and the HBV model (the ensemble's median and its standard deviation; "
+        "q as specific discharge in mm a day, Q in m³/s; LSTM values below zero kept as "
+        "published) and potential evapotranspiration by Hargreaves and by "
+        "Penman-Monteith. For the measured discharge see IMGW-PIB's daily data.",
+        "Wynik modelu, nie obserwacje: przepływ z CAMELS-PL symulowany siecią LSTM i "
+        "modelem HBV (mediana zespołu i jej odchylenie standardowe; q jako odpływ "
+        "jednostkowy w mm na dobę, Q w m³/s; ujemne wartości LSTM zostawione, jak je "
+        "opublikowano) oraz ewapotranspiracja potencjalna według Hargreavesa i "
+        "Penmana-Monteitha. Zmierzony przepływ podają dane dobowe IMGW-PIB.",
+    ),
     "words.variable.h": Text("water level", "stan wody"),
     "words.variable.q": Text("discharge", "przepływ"),
     "words.variable.t": Text("water temperature", "temperatura wody"),
@@ -132,6 +189,40 @@ MESSAGES: dict[str, Text] = {
         "depth to water", "głębokość do zwierciadła wody"
     ),
     "words.variable.spring_yield": Text("spring yield", "wydajność źródła"),
+    # CAMELS-PL's series (ADR-036): a specific discharge (q_lstm, mm a day) has the key
+    # specific_<name>, apart from the discharge (Q_lstm, m³/s), in lower case the same
+    "words.variable.p_sd": Text(
+        "standard deviation of precipitation", "odchylenie standardowe opadu"
+    ),
+    "words.variable.irradiance": Text("global irradiance", "promieniowanie całkowite"),
+    "words.variable.q_lstm": Text(
+        "discharge simulated by LSTM", "przepływ symulowany LSTM"
+    ),
+    "words.variable.specific_q_lstm": Text(
+        "specific discharge simulated by LSTM", "odpływ jednostkowy symulowany LSTM"
+    ),
+    "words.variable.specific_q_lstm_sd": Text(
+        "standard deviation of the LSTM specific discharge",
+        "odchylenie standardowe odpływu jednostkowego LSTM",
+    ),
+    "words.variable.q_hbv": Text(
+        "discharge simulated by HBV", "przepływ symulowany HBV"
+    ),
+    "words.variable.specific_q_hbv": Text(
+        "specific discharge simulated by HBV", "odpływ jednostkowy symulowany HBV"
+    ),
+    "words.variable.specific_q_hbv_sd": Text(
+        "standard deviation of the HBV specific discharge",
+        "odchylenie standardowe odpływu jednostkowego HBV",
+    ),
+    "words.variable.pet_hargreaves": Text(
+        "potential evapotranspiration (Hargreaves)",
+        "ewapotranspiracja potencjalna (Hargreaves)",
+    ),
+    "words.variable.pet_penman": Text(
+        "potential evapotranspiration (Penman-Monteith)",
+        "ewapotranspiracja potencjalna (Penman-Monteith)",
+    ),
     "words.variable.tmax": Text("maximum temperature", "temperatura maksymalna"),
     "words.variable.tmin": Text("minimum temperature", "temperatura minimalna"),
     "words.variable.tmean": Text("mean temperature", "temperatura średnia"),

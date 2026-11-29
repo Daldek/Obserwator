@@ -6,18 +6,19 @@
 // one (state services S5); the record of its series, a dataset's unverified data
 // labelled), then its sections as an accordion in the author's order: „Informacje o
 // stacji”, „Zlewnia” (ADR-037: of a hydrological station of the provider whose gauges the
-// data root's CAMELS-PL catchments cover), „Pomiary bieżące” (not of a groundwater object:
-// no current data are served for one, ADR-032), „Dane pomiarowo-obserwacyjne”, the
+// data root's CAMELS-PL catchments cover), „Atrybuty zlewni CAMELS-PL” (only of an IMGW-PIB
+// gauge CAMELS-PL describes, ADR-036), „Pomiary bieżące” (not of a groundwater object: no
+// current data are served for one, ADR-032), „Dane pomiarowo-obserwacyjne”, the
 // hydrological (HYDRO_SECTIONS) or meteorological (METEO_SECTIONS) analyses that apply to
-// the station, then „Pobierz”; every
-// chart and table of a station of another source carries the chip „Inne źródło” too
-// (`ChartBadge` of charts/chart.js). A registry entry is `{id, title, component,
-// available?, shown?, part?}`: `title` is a key of the catalog, drawn as the card's
-// header; the open card draws `component({station, session, analyses, onSelect})`, where
-// `analyses` is the list of api/analyses/{code}, fetched here once, and `onSelect` selects
-// another station (a link of „Zlewnia”); `available(station, ids)`, given the Set of the
-// list's ids, leaves out a section no analysis of which applies, `shown(station, session)`
-// a section before the analyses the station has no data of. A station without series
+// the station, then „Pobierz”; every chart and table of a station of another source carries
+// the chip „Inne źródło” too (`ChartBadge` of charts/chart.js). A registry entry is `{id,
+// title, component, available?, shown?, part?}`: `title` is a key of the catalog, drawn as
+// the card's header; the open card draws `component({station, session, analyses,
+// onSelect})`, where `analyses` is the list of api/analyses/{code}, fetched here once, and
+// `onSelect` selects another station (a link of „Zlewnia”); `available(station, ids)`, given
+// the Set of the list's ids, leaves out a section no analysis of which applies, or of a lead
+// section a station it says nothing of, `shown(station, session)` a section before the
+// analyses the station has no data of. A station without series
 // shows its catalog data and says the data root holds none. A section that throws shows its
 // error in its card; the others go on.
 //
@@ -33,7 +34,8 @@ import { api } from "./api.js";
 import { catalogSources, compose, merge, useTexts } from "./attribution.js";
 import { scopeOf } from "./instance.js";
 import { ChartBadge, fmt, fmtDateTime, html, t, tn, useCallback, useEffect, useMemo, useRef, useState } from "./lib.js";
-import { ResultLines, Section, UnverifiedFlag } from "./sections/common.js";
+import { ModelFlag, ResultLines, Section, UnverifiedFlag } from "./sections/common.js";
+import { CAMELS } from "./sections/camels.js";
 import { DANE } from "./sections/dane.js";
 import { HYDRO_SECTIONS } from "./sections/hydro/index.js";
 import { METEO_SECTIONS } from "./sections/meteo/index.js";
@@ -66,14 +68,23 @@ function analysisSections(kind) {
   return kind === "hydro" ? HYDRO_SECTIONS : kind === "meteo" ? METEO_SECTIONS : [];
 }
 
-/** The sections before the analyses: „Zlewnia” only of a hydrological station, „Pomiary bieżące” only of a station with current data, none of a groundwater object. */
+/**
+ * The sections before the analyses: „Zlewnia” only of a hydrological station,
+ * „Atrybuty zlewni CAMELS-PL” only of a gauge CAMELS-PL describes, „Pomiary bieżące” only of
+ * a station with current data, none of a groundwater object.
+ */
 function leadSections(kind) {
-  return kind === "groundwater" ? [STACJA, DANE] : kind === "hydro" ? [STACJA, ZLEWNIA, TERAZ, DANE] : [STACJA, TERAZ, DANE];
+  return kind === "groundwater" ? [STACJA, DANE] : kind === "hydro" ? [STACJA, ZLEWNIA, CAMELS, TERAZ, DANE] : [STACJA, CAMELS, TERAZ, DANE];
 }
 
-/** The sections before the analyses that a station shows (`shown`, given api/session). */
+/**
+ * The sections before the analyses that a station shows: those it says something of
+ * (`available`, given the station) and has data of (`shown`, given api/session).
+ */
 function shownLead(station, session) {
-  return leadSections(station.properties.kind).filter((entry) => !entry.shown || entry.shown(station, session));
+  return leadSections(station.properties.kind).filter(
+    (entry) => (!entry.available || entry.available(station)) && (!entry.shown || entry.shown(station, session)),
+  );
 }
 
 /**
@@ -156,7 +167,7 @@ function Record({ station }) {
   return html`<p class="station-record small">
     ${t("station.record", { years: `${station.first}–${station.last}` })}${" "}
     ${parts.map(
-      (part, at) => html`${at ? " · " : ""}<span title=${datasetTitle(part.key)}>${datasetShort(part.key)} ${part.years.first}–${part.years.last}<${UnverifiedFlag} dataset=${part.key} /></span>`,
+      (part, at) => html`${at ? " · " : ""}<span title=${datasetTitle(part.key)}>${datasetShort(part.key)} ${part.years.first}–${part.years.last}<${UnverifiedFlag} dataset=${part.key} /><${ModelFlag} dataset=${part.key} /></span>`,
     )}
   </p>`;
 }
@@ -391,7 +402,9 @@ export function NoStation({ session, stations, provider = null, kind = "all", on
   const analyses = (root && root.analyses) || {};
   const series = Object.entries(held);
   const scope = scopeOf(session);
-  const providers = [...new Set([...scope.providers, ...stations.map((s) => s.provider)])];
+  // A provider whose catalog joins another's stations (CAMELS-PL's of IMGW-PIB's gauges,
+  // the session's `joins`) has no station of its own to count
+  const providers = [...new Set([...scope.providers, ...stations.map((s) => s.provider)])].filter((id) => !(providerOf(id) || {}).joins);
   // The kinds some of the providers publish (the session's `kinds`) that the views offer
   // for their stations (`shownKinds`): groundwater only where a catalog has an object
   const published = (ids) => KINDS.filter((kind) => ids.some((id) => providerKinds(id).includes(kind)));

@@ -31,6 +31,8 @@ HEADINGS = {
     "imgw-hydro": "<h3>IMGW-PIB: serwis hydrologiczny</h3>",
     "pmaxtp": "<h3>IMGW-PIB: opady maksymalne PMAXTP</h3>",
     "chmu": "<h3>ČHMÚ</h3>",
+    "camels-pl": "<h3>CAMELS-PL</h3>",
+    "e-obs": "<h3>E-OBS</h3>",
     "pig": "<h3>PIG-PIB: monitoring wód podziemnych</h3>",
     "gugik": "<h3>GUGiK</h3>",
     "cuzk": "<h3>ČÚZK</h3>",
