@@ -1376,23 +1376,31 @@ def _lines(
     *,
     years: Iterable[int] = (),
     days: Iterable[date] = (),
+    release: str | None = None,
 ) -> Attribution:
     """
     The lines of a series: data parsed, harmonised and reformatted (ADR-012).
 
     A sub-daily series has the lines of every dataset it is built from (ADR-031). A
     dataset whose license formula names when its data were created and acquired
-    (PIG-PIB's W, `obserwator.attribution.fillable`, ADR-035) has it filled with
+    (PIG-PIB's W, `obserwator.attribution.fills`, ADR-035) has it filled with
     ``years``, those of the data a version holds, and ``days``, the UTC days its
-    source files were downloaded, when both are given; without them, and for every
-    other dataset, the lines are those of its origins.
+    source files were downloaded, when both are given; one whose formula names a
+    release (CAMELS-PL's L, ADR-036) has it filled with ``release``, the release its
+    input is. Without them, and for every other dataset, the lines are those of its
+    origins.
     """
     chosen, downloaded = tuple(years), tuple(days)
-    filling = _filling(descriptor, chosen, downloaded) if chosen and downloaded else {}
+    filling = (
+        _filling(descriptor, chosen, downloaded, release=release)
+        if (chosen and downloaded) or release is not None
+        else {}
+    )
     return attribution(
         *dataset_origins(descriptor.key),
         period=filling.get("period"),
         date=filling.get("date"),
+        release=filling.get("release"),
     )
 
 
@@ -1416,7 +1424,8 @@ def _series_lines(
     The lines of a series version built from ``read`` and the station ``sources``.
 
     PIG-PIB's W (ADR-035) names the calendar years of the periods read, cut to a
-    subset's years, and the days of every version among the ``source_files``.
+    subset's years, and the days of every version among the ``source_files``;
+    CAMELS-PL's L (ADR-036) the release read.
     """
     spans = _cut(
         (
@@ -1427,10 +1436,15 @@ def _series_lines(
         ),
         _windows(descriptor, subset),
     )
+    adapter = get_provider(descriptor.provider).adapter
+    release = next(
+        (found for item in read if (found := adapter.release(item.archive))), None
+    )
     return _lines(
         descriptor,
         years=_span_years(spans),
         days=_downloaded_days([*read, *sources]),
+        release=release,
     )
 
 

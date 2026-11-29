@@ -47,6 +47,7 @@ from obserwator.attribution import (
     fill,
     fillable,
     filled,
+    fills,
     provider_origin,
 )
 from obserwator.config import store_root
@@ -3450,16 +3451,19 @@ def _import_lines(options: Options, result: object) -> Attribution:
 
 def _found_w(provider: str, root: object) -> Attribution:
     """
-    PIG-PIB's W of the stations a search found (ADR-035).
+    PIG-PIB's W, or CAMELS-PL's L, of the stations a search found (ADR-035, ADR-036).
 
     A store search (``root``) read the provider's current catalog: its W names the
-    years and days of the station sources it was built from, as `store catalog`'s
-    does; a live search (``root`` None) asked the points now: its W names the day of
-    the search and its year.
+    years and days of the station sources it was built from, its L the release, as
+    `store catalog`'s does; a live search (``root`` None) asked the points now: its W
+    names the day of the search and its year, and an L, which names no release
+    without a catalog, gives no line.
     """
     descriptor = get_provider(provider)
     formula = descriptor.license.attribution
     if root is None:
+        if fills(formula) != "W":
+            return Attribution()
         today = datetime.now(UTC).date()
         return Attribution(
             (fill(formula, period=str(today.year), date=today.isoformat()),)

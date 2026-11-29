@@ -143,7 +143,9 @@ SeriesKind = Literal["eobs", "g2dc", "simulations"]
 
 _GAUGE = r"([0-9]{9})"
 SERIES_FILES: dict[SeriesKind, re.Pattern[str]] = {
-    "eobs": re.compile(rf"(?:^|/)timeseries/CAMELS_PL_hydromet_timeseries_{_GAUGE}\.csv"),
+    "eobs": re.compile(
+        rf"(?:^|/)timeseries/CAMELS_PL_hydromet_timeseries_{_GAUGE}\.csv"
+    ),
     "g2dc": re.compile(
         rf"(?:^|/)Supplementary_meteorologic_time_series_G2DC_PL/"
         rf"CAMELS_PL_g2dc_pl_{_GAUGE}\.csv"

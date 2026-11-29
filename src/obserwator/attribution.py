@@ -85,7 +85,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from obserwator._borders import CZECHIA, POLAND, border
 from obserwator._camels import release as known_release
@@ -109,6 +109,7 @@ __all__ = [
     "fill",
     "fillable",
     "filled",
+    "fills",
     "origins",
     "provider_origin",
     "provisional",
@@ -327,8 +328,9 @@ def _border_lines() -> dict[Origin, str]:
 @cache
 def _attribution_order() -> tuple[str, ...]:
     """
-    The attribution lines in the order of DEV-20.4: S, P, PS, PP, M, C, CP, L, LP, E,
-    D, W, WP, G, Z.
+    The attribution lines in the order of DEV-20.4.
+
+    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, G, Z.
 
     PIG-PIB's P8 notice follows WP (a filled W takes the place of the table's W, a
     filled L that of the table's L, `_key`). Gdańskie Wody's drafts follow (Nogat's
@@ -557,6 +559,35 @@ def fillable(formula: str, /) -> bool:
         CAMELS-PL's L with ``<version>``, ``<year>`` and ``<doi>`` (ADR-036).
     """
     return formula in (_W, _L)
+
+
+def fills(formula: str, /) -> Literal["W", "L"] | None:
+    """
+    Which line of the table a license formula with placeholders is.
+
+    Parameters
+    ----------
+    formula : str
+        The attribution formula of a dataset's license (`obserwator.datasets.License`).
+
+    Returns
+    -------
+    {"W", "L"} or None
+        ``W`` for PIG-PIB's W, filled with the period and the date of a product's
+        data (ADR-035); ``L`` for CAMELS-PL's L, filled with the release they come
+        from (ADR-036); None for a formula without placeholders (`fillable`).
+
+    Examples
+    --------
+    >>> from obserwator.datasets import get_dataset
+    >>> fills(get_dataset("pl.camels.forcing_g2dc_daily").license.attribution)
+    'L'
+    >>> fills(get_dataset("pl.imgw.hydro_daily").license.attribution) is None
+    True
+    """
+    if formula == _W:
+        return "W"
+    return "L" if formula == _L else None
 
 
 def fill(

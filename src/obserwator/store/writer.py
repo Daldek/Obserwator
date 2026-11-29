@@ -24,9 +24,10 @@ from obserwator._version import __version__
 from obserwator.attribution import (
     attribution,
     dataset_origin,
+    dataset_origins,
     days_text,
     fill,
-    fillable,
+    fills,
     years_text,
 )
 from obserwator.datasets import (
@@ -1436,17 +1437,26 @@ def _content_fields(
 
 
 def _filling(
-    descriptor: DatasetDescriptor, years: Iterable[int], days: Iterable[date]
+    descriptor: DatasetDescriptor,
+    years: Iterable[int],
+    days: Iterable[date],
+    *,
+    release: str | None = None,
 ) -> dict[str, str]:
     """
-    ``period`` and ``date`` of a version's W (PIG-PIB, ADR-035); empty for other data.
+    What fills a version's license formula: W's or L's placeholders; empty for others.
 
-    The years of the data the version holds and the days of the captures it comes
-    from fill the placeholders of a license formula that has them (`fillable`).
+    PIG-PIB's W (ADR-035): ``period`` and ``date``, the years of the data the version
+    holds and the days of the captures it comes from. CAMELS-PL's L (ADR-036):
+    ``release``, the supported release its data come from
+    (`obserwator.providers.base.ProviderAdapter.release`); L stays unfilled without.
     """
-    if not fillable(descriptor.license.attribution):
-        return {}
-    return {"period": years_text(years), "date": days_text(days)}
+    kind = fills(descriptor.license.attribution)
+    if kind == "W":
+        return {"period": years_text(years), "date": days_text(days)}
+    if kind == "L" and release is not None:
+        return {"release": release}
+    return {}
 
 
 def _filled_license(
@@ -1455,9 +1465,7 @@ def _filled_license(
     """The ``license`` object of a sidecar, its formula filled (`_filling`)."""
     document = _license_document(descriptor.license)
     if filling:
-        document["attribution"] = fill(
-            document["attribution"], period=filling["period"], date=filling["date"]
-        )
+        document["attribution"] = fill(document["attribution"], **filling)
     return document
 
 
@@ -1817,8 +1825,13 @@ def write_archive(
         now = datetime.now(UTC) if downloaded_at is None else downloaded_at
         stamp = _utc(now)
         # PIG-PIB's W (ADR-035): the years of the file's period, else of the
-        # download; the day of the download.
-        filling = _filling(descriptor, _archive_years(archive, now.year), (now.date(),))
+        # download; the day of the download. CAMELS-PL's L: the release (ADR-036).
+        filling = _filling(
+            descriptor,
+            _archive_years(archive, now.year),
+            (now.date(),),
+            release=provider.adapter.release(archive),
+        )
         if response.last_modified:
             try:
                 published = parsedate_to_datetime(response.last_modified).astimezone(
@@ -1947,13 +1960,14 @@ def write_archive(
                 )
             )
         if on_notice is not None:
-            # The lines of the dataset's origin; the station metadata kept of an
+            # The lines of the dataset's origins; the station metadata kept of an
             # answer with operational data are processed data.
             lines = attribution(
-                dataset_origin(descriptor.key),
+                *dataset_origins(descriptor.key),
                 processed=bool(descriptor.kept_fields),
                 period=filling.get("period"),
                 date=filling.get("date"),
+                release=filling.get("release"),
             )
             on_notice(Notice("info", _ATTRIBUTION_CODE, provider.license_notice(lines)))
         return VersionResult(

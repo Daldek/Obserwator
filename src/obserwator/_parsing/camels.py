@@ -293,7 +293,9 @@ def check_headers(
             header = _header(archive, member)
             if not header or header[0] != "gauge_id":
                 raise layout_error(
-                    version, name, message("camels.layout_attribute_header", member=member)
+                    version,
+                    name,
+                    message("camels.layout_attribute_header", member=member),
                 )
     except (BadZipFile, OSError, UnicodeDecodeError, EOFError) as exc:
         raise layout_error(version, name, message("camels.layout_no_zip")) from exc
@@ -334,9 +336,7 @@ def _rows(
     header = next(reader, [])
     if tuple(header) != expected:
         raise ObserwatorDataError(
-            message(
-                "camels.layout_header", member=member, expected=",".join(expected)
-            ),
+            message("camels.layout_header", member=member, expected=",".join(expected)),
             details={"reason": "release_layout", "file": member},
         )
     for line, row in enumerate(reader, start=2):
@@ -448,7 +448,7 @@ def series_records(
 def parse_camels_series(
     content: bytes, /, *, filename: str, dataset: str, station: str
 ) -> Iterator[NormalizedRecord]:
-    """
+    r"""
     Parse one member file of a CAMELS-PL release into the records of a series dataset.
 
     Parameters
@@ -483,8 +483,8 @@ def parse_camels_series(
     --------
     >>> text = b"time,precipitation_mean,precipitation_min,precipitation_max,"
     >>> text += b"precipitation_stdev,minimum_temperature_mean,"
-    >>> text += b"maximum_temperature_mean,relative_humidity_mean,wind_speed_mean\\n"
-    >>> text += b"2019-12-31,1.5,1.5,1.5,0.0,1.7,5.8,77.0,5.7\\n"
+    >>> text += b"maximum_temperature_mean,relative_humidity_mean,wind_speed_mean\n"
+    >>> text += b"2019-12-31,1.5,1.5,1.5,0.0,1.7,5.8,77.0,5.7\n"
     >>> record = next(parse_camels_series(text, filename="CAMELS_PL_g2dc_pl_153220310.csv",
     ...     dataset="pl.camels.forcing_g2dc_daily", station="153220310"))
     >>> record.measurements["Tmax"].value

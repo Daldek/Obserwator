@@ -1152,6 +1152,8 @@ def build_camels_archive(
         return info, text.encode("utf-8")
 
     entries: list[tuple[ZipInfo, bytes]] = []
+    header: tuple[str, ...]
+    rows: list[tuple[str, ...]]
     for name, columns in _CAMELS_ATTRIBUTES:
         chosen = gauges[:1] if "BDOT10K" in name else gauges
         if not columns:

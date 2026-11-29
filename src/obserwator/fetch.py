@@ -32,9 +32,9 @@ from pydantic import ValidationError
 from obserwator._version import __version__
 from obserwator.attribution import (
     attribution,
-    dataset_origin,
+    dataset_origins,
     days_text,
-    fillable,
+    fills,
     provider_origin,
     years_text,
 )
@@ -1168,24 +1168,27 @@ def _archive_years(archive: ArchiveFile, fallback: int) -> tuple[int, ...]:
     return (fallback if archive.year is None else archive.year,)
 
 
-def _w_filling(
+def _filling(
     files: Iterable[ArchiveFile], day: date
-) -> tuple[str | None, str | None]:
+) -> tuple[str | None, str | None, str | None]:
     """
-    ``period`` and ``date`` of PIG-PIB's W of files written on ``day`` (ADR-035).
+    What fills the formulas of files written on ``day``: W's period and date, L's release.
 
-    The years of the files whose license formula has placeholders (`fillable`) and
-    the day; None and None when no file has them.
+    PIG-PIB's W (ADR-035): the years of the files whose formula is W and the day, else
+    None and None; CAMELS-PL's L (ADR-036): the release of the first file whose
+    formula is L and that is a supported release, else None.
     """
-    years = {
-        year
-        for archive in files
-        if fillable(get_dataset(archive.dataset).license.attribution)
-        for year in _archive_years(archive, day.year)
-    }
+    years: set[int] = set()
+    release: str | None = None
+    for archive in files:
+        kind = fills(get_dataset(archive.dataset).license.attribution)
+        if kind == "W":
+            years.update(_archive_years(archive, day.year))
+        elif kind == "L" and release is None:
+            release = _origin(archive)[0].adapter.release(archive)
     if not years:
-        return None, None
-    return years_text(years), days_text((day,))
+        return None, None, release
+    return years_text(years), days_text((day,)), release
 
 
 def _download_files(
@@ -1272,7 +1275,7 @@ def _download_loop(
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
-    filling: tuple[str | None, str | None] = (None, None),
+    filling: tuple[str | None, str | None, str | None] = (None, None, None),
 ) -> tuple[list[DownloadItem], list[FileResult]]:
     """
     Download every archive with ``save`` and report each file as an item.
@@ -1282,8 +1285,9 @@ def _download_loop(
     file the service does not publish now (PIG-PIB's readings of another month or
     none, ``details.reason`` ``other_file`` or ``nothing_published``), is a
     successful ``not_published`` item; ``cancel`` is polled before every file.
-    ``filling`` is the period and the date of PIG-PIB's W in the ``license_terms``
-    notice (`_w_filling`).
+    ``filling`` is the period and the date of PIG-PIB's W and the release of
+    CAMELS-PL's L in the ``license_terms`` notice (`_filling`); a provider whose
+    dataset has several origins names them (`ProviderAdapter.dataset_origins`).
     """
     # store.types is imported lazily: the obserwator.store package imports this module.
     from obserwator.store.types import DownloadItem, Notice, Progress
@@ -1374,11 +1378,13 @@ def _download_loop(
             if item.path is not None and provider.id not in licensed:
                 licensed.add(provider.id)
                 if on_notice is not None:
+                    origins = provider.adapter.dataset_origins(archive.dataset)
                     lines = attribution(
-                        provider_origin(provider.id),
+                        *(origins or (provider_origin(provider.id),)),
                         processed=False,
                         period=filling[0],
                         date=filling[1],
+                        release=filling[2],
                     )
                     on_notice(
                         Notice("info", "license_terms", provider.license_notice(lines))
@@ -1420,12 +1426,15 @@ def _download_plain(
         If the output directory cannot be created.
     """
     refuse_directory(directory)
-    period, day = _w_filling(files, datetime.now(UTC).date())
+    period, day, release = _filling(files, datetime.now(UTC).date())
     lines = attribution(
-        *dict.fromkeys(dataset_origin(archive.dataset) for archive in files),
+        *dict.fromkeys(
+            origin for archive in files for origin in dataset_origins(archive.dataset)
+        ),
         processed=False,
         period=period,
         date=day,
+        release=release,
     )
     attribution_entry = plan_attribution(directory, lines)
     refuse(
@@ -1461,7 +1470,7 @@ def _download_plain(
             on_progress=on_progress,
             on_notice=on_notice,
             cancel=cancel,
-            filling=(period, day),
+            filling=(period, day, release),
         )
     if written and (noted := write_attribution(directory, lines)) is not None:
         written = [*written, noted]
@@ -1528,7 +1537,7 @@ def _download_store(
         on_progress=on_progress,
         on_notice=on_notice,
         cancel=cancel,
-        filling=_w_filling(files, datetime.now(UTC).date()),
+        filling=_filling(files, datetime.now(UTC).date()),
     )
 
 
