@@ -4,8 +4,9 @@ The section ``[obserwator.instance]`` of ``nogat.toml``: what one deployment ser
 One table describes an instance of the servers (I1, I2): the state of each provider
 (``visible``, ``hidden`` or ``off``), the provider it features and how strongly the
 others are drawn beside it (``others_opacity``), its area (one GeoJSON Polygon or
-MultiPolygon in WGS84, ``focus`` or ``clip``), its start view, PMAXTP (``on`` or ``off``)
-and the operator's title, logo and regulamin. `load_instance` reads and checks the table
+MultiPolygon in WGS84, ``focus`` or ``clip``), its start view, PMAXTP (``on`` or ``off``),
+E-OBS (``e_obs``, ``on`` or ``off``) and the operator's title, logo and regulamin.
+`load_instance` reads and checks the table
 once, when a server starts (I7): an unknown field or provider, a featured provider that
 is ``off``, an area file that is missing, too large, no polygon or outside the WGS84
 range, a logo that is no PNG, WebP or SVG, a regulamin without its title, any wrong value
@@ -16,7 +17,10 @@ the servers serve everything, as before, but the providers off by default
 `Instance` leaves out (`default_instance`). A provider whose attribution lines are
 drafts (`obserwator.attribution.provisional`: its terms are not known) is never served:
 a state other than ``off`` for it is ``validation_error`` (``details.reason``
-``terms_unknown``), so both servers refuse to start (fail closed).
+``terms_unknown``), so both servers refuse to start (fail closed). A dataset under the
+E-OBS data policy (`ProviderAdapter.restricted`: CAMELS-PL's E-OBS series, its
+simulations and its release, ADR-036) is served only with ``e_obs = "on"``
+(`Instance.serves_dataset`); ``off`` is the default, also without the table.
 
 `Instance` is the one filter of both servers (I3). `Instance.keeps` says whether a
 station of a catalog is served: its provider is not ``off`` and, with ``area_mode =
@@ -48,6 +52,7 @@ from obserwator.datasets import (
     _CATALOG_DATASETS,
     ProviderDescriptor,
     get_dataset,
+    get_provider,
     providers,
 )
 from obserwator.exceptions import ObserwatorValidationError
@@ -92,6 +97,7 @@ FIELDS: tuple[str, ...] = (
     "area",
     "area_mode",
     "pmaxtp",
+    "e_obs",
     "terms",
     "providers",
 )
@@ -100,6 +106,7 @@ PROVIDER_STATES: tuple[ProviderState, ...] = ("visible", "hidden", "off")
 START_VIEWS: tuple[StartView, ...] = ("all", "featured", "area")
 AREA_MODES: tuple[AreaMode, ...] = ("focus", "clip")
 PMAXTP_STATES: tuple[str, ...] = ("on", "off")
+E_OBS_STATES: tuple[str, ...] = ("on", "off")
 TITLE_MAX = 80
 """The longest title [characters]."""
 AREA_MAX_BYTES = 1_000_000
@@ -639,6 +646,9 @@ class Instance:
         The area and its mode (I4).
     pmaxtp : bool
         Whether PMAXTP is served (I8).
+    e_obs : bool
+        Whether the datasets under the E-OBS data policy are served
+        (`ProviderAdapter.restricted`, ADR-036): ``e_obs = "on"``; off by default.
     title : str or None
         The operator's name in the page's title and the top bar (I14).
     logo : Logo or None
@@ -658,6 +668,7 @@ class Instance:
     start_view: StartView = "all"
     area: Area | None = None
     pmaxtp: bool = True
+    e_obs: bool = False
     title: str | None = None
     logo: Logo | None = None
     terms: Terms | None = None
@@ -676,6 +687,25 @@ class Instance:
     def serves(self, provider: str) -> bool:
         """Whether the provider's data are served (``visible`` or ``hidden``)."""
         return self.state(provider) in ("visible", "hidden")
+
+    def serves_dataset(self, key: str) -> bool:
+        """
+        Whether a dataset's data are served (ADR-036).
+
+        Its provider is served (`serves`) and, for a dataset under the E-OBS data
+        policy (`ProviderAdapter.restricted`), ``e_obs`` is on: such a dataset answers
+        False while ``e_obs`` is off, the default.
+
+        Parameters
+        ----------
+        key : str
+            A dataset key of the registry.
+        """
+        descriptor = get_dataset(key)
+        if not self.serves(descriptor.provider):
+            return False
+        restricted = get_provider(descriptor.provider).adapter.restricted
+        return self.e_obs or key not in restricted
 
     @property
     def served(self) -> tuple[str, ...]:
@@ -755,7 +785,7 @@ class Instance:
         kept = {code: item for code, item in features.items() if self.keeps(item)}
         reduced: dict[str, _S] = {}
         for key, entry in series.items():
-            if not self.serves(get_dataset(key).provider):
+            if not self.serves_dataset(key):
                 continue
             if self.clips:
                 plain: Any = entry
@@ -824,6 +854,7 @@ class Instance:
             "start_view": self.start_view,
             "area": None if self.area is None else [self.area.mode, self.area.sha256],
             "pmaxtp": self.pmaxtp,
+            "e_obs": self.e_obs,
             "title": self.title,
             "logo": None if self.logo is None else self.logo.sha256,
             "terms": None if self.terms is None else self.terms.sha256,
@@ -909,6 +940,7 @@ class Instance:
             "others_opacity": self.others_opacity,
             "start_view": self.start_view,
             "pmaxtp": "on" if self.pmaxtp else "off",
+            "e_obs": "on" if self.e_obs else "off",
             "providers": dict(self.providers),
             "area": None
             if area is None
@@ -993,13 +1025,16 @@ def default_instance() -> Instance | None:
     Returns
     -------
     Instance or None
-        None while every provider is served by default (the servers serve
-        everything, as before ADR-034); else an undeclared `Instance` (``declared``
-        False) with each provider at its default state, which leaves the providers
-        off by default out of both servers and changes nothing else.
+        None while every provider is served by default and none has a dataset under
+        the E-OBS data policy (the servers serve everything, as before ADR-034); else
+        an undeclared `Instance` (``declared`` False) with each provider at its
+        default state and ``e_obs`` off, which leaves the providers off by default and
+        the restricted datasets (`ProviderAdapter.restricted`, ADR-036) out of both
+        servers and changes nothing else.
     """
     states = {provider.id: _default_state(provider) for provider in providers()}
-    if all(state == "visible" for state in states.values()):
+    restricted = any(provider.adapter.restricted for provider in providers())
+    if all(state == "visible" for state in states.values()) and not restricted:
         return None
     return Instance(providers=states, declared=False)
 
@@ -1170,6 +1205,7 @@ def parse_instance(table: object, *, base: Path) -> Instance:
     start_view = cast(StartView, _choice(table, "start_view", START_VIEWS, "all"))
     area_mode = cast(AreaMode, _choice(table, "area_mode", AREA_MODES, "focus"))
     pmaxtp = _choice(table, "pmaxtp", PMAXTP_STATES, "on") == "on"
+    e_obs = _choice(table, "e_obs", E_OBS_STATES, "off") == "on"
     if all(state == "off" for state in states.values()) and not pmaxtp:
         raise _invalid("providers", message("instance.nothing_served"))
     title = _text(table, "title")
@@ -1200,6 +1236,7 @@ def parse_instance(table: object, *, base: Path) -> Instance:
         start_view=start_view,
         area=area,
         pmaxtp=pmaxtp,
+        e_obs=e_obs,
         title=title,
         logo=logo,
         terms=terms,
