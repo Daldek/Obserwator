@@ -15,7 +15,7 @@ import uuid
 import zlib
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path, PurePosixPath
@@ -75,6 +75,7 @@ from obserwator.store.writer import (
     _fsync_dir,
     _is_register,
     _publish_dir,
+    _sha256_file,
     _tier_fields,
     _utc,
     _validate_slot,
@@ -321,6 +322,9 @@ def _scan_inputs(
     keeping only the files the provider gives the series
     (`ProviderAdapter.series_reads`: a month file of a quantity whose daily variable
     the series holds, never a water-quality file); a file left out is never opened.
+    Of those, the provider keeps the ones a build reads
+    (`ProviderAdapter.series_inputs`: CAMELS-PL's newest supported release held,
+    ADR-036, so a series comes from one release); every one by default.
     """
     inputs: list[_Input] = []
     problems: list[str] = []
@@ -329,7 +333,9 @@ def _scan_inputs(
         inputs.extend(found)
         problems.extend(failed)
     inputs.sort(key=lambda item: item.version.slot)
-    return inputs, problems
+    adapter = get_provider(descriptor.provider).adapter
+    kept = set(adapter.series_inputs(descriptor, [item.archive for item in inputs]))
+    return [item for item in inputs if item.archive in kept], problems
 
 
 def _dataset_inputs(
@@ -1637,10 +1643,16 @@ def _unseen(
 
 
 def _series_context(
-    sources: Iterable[_Input], on_notice: NoticeHook | None
+    sources: Iterable[_Input],
+    on_notice: NoticeHook | None,
+    *,
+    series: str | None = None,
 ) -> SeriesContext:
     """
     What a build gives the parsers beside each file: the station sources read.
+
+    ``series`` is the key of the series being built (CAMELS-PL's release feeds three,
+    ADR-036).
 
     Raises
     ------
@@ -1663,7 +1675,39 @@ def _series_context(
                 )
             )
         found[item.archive.dataset] = data
-    return SeriesContext(sources=found, on_notice=on_notice)
+    return SeriesContext(sources=found, on_notice=on_notice, series=series)
+
+
+def _input_data(
+    item: _Input, context: SeriesContext, *, large: bool
+) -> tuple[bytes, SeriesContext]:
+    """
+    The bytes of a stored input and the context its parser gets, its checksum verified.
+
+    A file of a dataset too large for memory (`ProviderAdapter.large`: CAMELS-PL's
+    release, ADR-036) is hashed as it streams and read in place by its parser
+    (`SeriesContext.file`, its bytes empty); every other file is read whole.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the file does not match its sidecar's checksum.
+    OSError
+        If the file cannot be read.
+    """
+    if large:
+        found, data = _sha256_file(item.version.file), b""
+    else:
+        data = item.version.file.read_bytes()
+        found = hashlib.sha256(data).hexdigest()
+    if found != item.version.sha256:
+        raise ObserwatorDataError(
+            message(
+                "series.checksum_does_not_match_sidecar",
+                relative=item.version.relative,
+            )
+        )
+    return data, replace(context, file=item.version.file) if large else context
 
 
 def _coverage_index(coverage: Iterable[StationCoverage]) -> dict[str, dict[str, Any]]:
@@ -1995,8 +2039,12 @@ def build_series(
     adapter = get_provider(descriptor.provider).adapter
     # Per-station files (ČHMÚ, ADR-003 D10; the synop archives of IMGW-PIB,
     # ADR-022; Gdańskie Wody's month files, ADR-034 D8): known periods of every
-    # station, of a month file the days its answers hold.
-    per_station = descriptor.archive_scope != "country"
+    # station, of a month file the days its answers hold. A release's ZIP (CAMELS-PL,
+    # ADR-036) holds every gauge's whole record and names no period: each gauge's
+    # period is the days from its first to its last record, as of a file of no station.
+    per_station = descriptor.archive_scope != "country" or any(
+        get_dataset(key).time_unit == "release" for key in descriptor.inputs or ()
+    )
     by_records = descriptor.inputs is not None
     spans: dict[str, list[tuple[date, date]]] = defaultdict(list)
     superseded = _superseded(inputs) if per_station else set()
@@ -2045,18 +2093,13 @@ def build_series(
     with tempfile.TemporaryDirectory(prefix="obserwator-series-") as local:
         spill = _Spill(Path(local), descriptor)
         try:
-            context = _series_context(station_sources, on_notice)
+            context = _series_context(station_sources, on_notice, series=descriptor.key)
             for index, item in enumerate(order, start=1):
                 if cancelled():
                     return _report("cancelled", sources=sources)
-                data = item.version.file.read_bytes()
-                if hashlib.sha256(data).hexdigest() != item.version.sha256:
-                    raise ObserwatorDataError(
-                        message(
-                            "series.checksum_does_not_match_sidecar",
-                            relative=item.version.relative,
-                        )
-                    )
+                data, given = _input_data(
+                    item, context, large=item.archive.dataset in adapter.large
+                )
                 # Records go to their station files and are dropped: neither the
                 # parsed records nor the values of all stations stay in memory.
                 records = normalize_in_sequence(
@@ -2065,7 +2108,7 @@ def build_series(
                     carry=carry,
                     stations=chosen,
                     skipped_months=skipped,
-                    context=context,
+                    context=given,
                 )
                 if index - 1 in overlapping:
                     records = _unseen(records, seen)
