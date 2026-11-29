@@ -82,8 +82,9 @@ STATIONS_EXPORT_SCHEMA = "obserwator-stations-export/1"
 _SERIES_FORMATS = ("csv", "json", "parquet")
 _STATIONS_FORMATS = ("geojson", "csv")
 _ARCHIVE_FORMATS = ("csv", "jsonl")
-# Formats that are no text lines: one file, so they need output (REST attaches it).
-_BINARY_FORMATS = ("parquet",)
+# Formats that are no text lines: one file, so they need output (REST attaches it):
+# a series' Parquet, the catchments' GeoPackage (ADR-037).
+_BINARY_FORMATS = ("parquet", "gpkg")
 _YEAR_TYPES = ("hydrological", "calendar")
 _PROGRESS_ROWS = 256
 _CANCELLED = message("export.cancelled")

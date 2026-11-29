@@ -22,11 +22,13 @@ without an instance:
   area is ``not_found`` (``outside_area``); a command whose answer would hold stations
   outside a clipped area and cannot be reduced exactly is ``forbidden``
   (``instance_clip``); ``stations find`` and ``stations export`` without a provider name
-  the one provider served;
+  the one provider served; ``catchments build`` while IMGW-PIB is ``off`` is
+  ``forbidden`` (``not_served``; the catchments are of IMGW-PIB's gauges, ADR-037);
 - the run (`Scope.run`): a list keeps the items served before it is paged with the
   catalog's own cursors, and its lines are derived from the page as `run_command`
-  derives them; ``store info`` names the providers served, ``stations export`` exports
-  the stations `Instance.keeps` and ``pmaxtp read`` refuses a cell outside a clipped area.
+  derives them; ``store info`` names the providers served, ``stations export``,
+  ``catchments list`` and ``catchments export`` keep the stations `Instance.keeps` and
+  ``pmaxtp read`` refuses a cell outside a clipped area.
 
 The CLI and the MCP server never apply an instance.
 """
@@ -57,6 +59,7 @@ from obserwator.messages import message
 from obserwator.models import PMaXTPResult
 from obserwator.store import analysis_definitions, current_version
 from obserwator.store.export import _catalogs
+from obserwator.store.reader import CATCHMENTS_PROVIDER
 from obserwator.store.types import (
     CommandResult,
     DataCommand,
@@ -446,9 +449,12 @@ def _version_provider(parts: Sequence[str]) -> str | None:
 
     ``series/versions/<slug>/`` names its dataset, ``analyses/versions/<key prefix>/``
     its provider, ``archives/versions/<server path>`` the dataset whose server
-    directory it lies in; PMAXTP has its own switch (`scope_of`).
+    directory it lies in, ``catchments/versions/`` IMGW-PIB (ADR-037); PMAXTP has its
+    own switch (`scope_of`).
     """
     tree, rest = parts[0], parts[2:]
+    if tree == "catchments":
+        return CATCHMENTS_PROVIDER
     try:
         if tree == "series":
             return get_dataset(rest[0]).provider
@@ -548,6 +554,25 @@ def _analyses_build(scope: Scope, options: dict[str, object]) -> None:
             )
 
 
+def _catchments_build(scope: Scope, options: dict[str, object]) -> None:
+    """
+    ``catchments build`` while IMGW-PIB is ``off``: it writes catchments of its gauges.
+
+    The catchments follow the IMGW-PIB filter (ADR-037), so a build (and its plan) is
+    refused as ``analyses build`` is with data of a provider that is ``off``.
+    """
+    if not scope.instance.serves(CATCHMENTS_PROVIDER):
+        raise ObserwatorError(
+            message(
+                "api.command_touches_off_provider",
+                command=scope.spec.name,
+                provider=get_provider(CATCHMENTS_PROVIDER).short_name,
+            ),
+            code="forbidden",
+            details={"reason": "not_served"},
+        )
+
+
 def _provider_file(scope: Scope, options: dict[str, object]) -> None:
     """
     ``store import`` of a provider that is ``off``, by the provider its file adds.
@@ -575,6 +600,7 @@ _RULES: dict[str, Callable[[Scope, dict[str, object]], None]] = {
     "pmaxtp check": _point,
     "pmaxtp sync": _point,
     "analyses build": _analyses_build,
+    "catchments build": _catchments_build,
 }
 """What a command refuses or narrows beyond the options every command guards."""
 

@@ -851,6 +851,42 @@ MESSAGES = {
         "identifier ČHMÚ",
         "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ",
     ),
+    "catchments_build_description": Text(
+        "Build the CAMELS-PL catchments. They are read from Kartograf's store for "
+        "IMGW-PIB's gauges: each gets its catchment at full resolution and simplified "
+        "for the map, its area and the gauges upstream; unchanged Kartograf files keep "
+        "the current version.",
+        "Zbuduj zlewnie CAMELS-PL. Są czytane z magazynu Kartografa dla wodowskazów "
+        "IMGW-PIB: każdy dostaje zlewnię w pełnej rozdzielczości i uproszczoną do "
+        "mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa "
+        "zostawiają bieżącą wersję.",
+    ),
+    "catchments_list_description": Text(
+        "List the catchments. Each gives the gauge's area, the gauges upstream and the "
+        "CAMELS-PL release.",
+        "Wypisz zlewnie. Każda podaje powierzchnię, wodowskazy powyżej i wydanie "
+        "CAMELS-PL.",
+    ),
+    "catchments_export_description": Text(
+        "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the "
+        "file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.",
+        "Wyeksportuj zlewnie do GeoJSON albo GeoPackage. Jednego wodowskazu albo "
+        "wszystkie; plik niesie atrybucję: cytowanie CAMELS-PL z liniami IMGW-PIB.",
+    ),
+    "catchments_rule_kartograf": Text(
+        "Kartograf's store: kartograf_root, else Kartograf's default store "
+        "(KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else "
+        "<data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product "
+        "camels --country pl --whole-country) and the extra catchments",
+        "magazyn Kartografa: kartograf_root, inaczej domyślny magazyn Kartografa "
+        "(KARTOGRAF_ROOT, potem root w nogat.toml w sekcji kartograf, inaczej "
+        "<data_dir>/kartograf); potrzebuje CAMELS-PL (kartograf hydro download "
+        "--product camels --country pl --whole-country) i dodatku catchments",
+    ),
+    "catchments_export_rule_gpkg": Text(
+        "format=gpkg needs output; REST answers every format as an attachment",
+        "format=gpkg wymaga output; REST zwraca każdy format jako załącznik",
+    ),
     "commands_list_description": Text(
         "List the catalog commands. Each gives its tool name, effects and routes; start "
         "here, then get the options of one command with commands schema.",
@@ -943,10 +979,10 @@ MESSAGES = {
         "root (domyślnie bieżąca)",
     ),
     "store_scan_kind_help": Text(
-        "Entry kind: archive, series, catalog, pmaxtp, analyses, observation or "
-        "problem; none = all",
-        "Rodzaj wpisów: archive, series, catalog, pmaxtp, analyses, observation albo "
-        "problem; brak = wszystkie",
+        "Entry kind: archive, series, catalog, pmaxtp, analyses, catchments, "
+        "observation or problem; none = all",
+        "Rodzaj wpisów: archive, series, catalog, pmaxtp, analyses, catchments, "
+        "observation albo problem; brak = wszystkie",
     ),
     "store_scan_provider_help": Text(
         "Entry provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; "
@@ -1076,6 +1112,50 @@ MESSAGES = {
         "Reads the analyses of the station {station} in {path}",
         "Odczyt analiz stacji {station} w {path}",
     ),
+    "catchments_version_help": Text(
+        "Catchments version: version directory, catchments.json or sidecar; absolute "
+        "or relative to root (default: the current version)",
+        "Wersja zlewni: katalog wersji, catchments.json albo sidecar; bezwzględna albo "
+        "względna do root (domyślnie bieżąca wersja)",
+    ),
+    "catchments_root_help": Text(
+        "Data root: base of a relative version or the root whose current catchments "
+        "are read",
+        "Katalog danych: podstawa względnej wersji albo katalog, którego bieżące "
+        "zlewnie są czytane",
+    ),
+    "kartograf_root_help": Text(
+        "Kartograf's store to read CAMELS-PL's catchments and gauges from; default: "
+        "Kartograf's default store (KARTOGRAF_ROOT)",
+        "Magazyn Kartografa, z którego czytane są zlewnie i wodowskazy CAMELS-PL; "
+        "domyślnie: domyślny magazyn Kartografa (KARTOGRAF_ROOT)",
+    ),
+    "catchments_stations_help": Text(
+        "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: "
+        "every gauge by code)",
+        "Tylko te wodowskazy (kody IMGW-PIB rozdzielone przecinkami), w tej kolejności "
+        "(domyślnie wszystkie według kodu)",
+    ),
+    "catchments_station_help": Text(
+        "One gauge's catchment (IMGW-PIB code; default: every catchment)",
+        "Zlewnia jednego wodowskazu (kod IMGW-PIB; domyślnie wszystkie zlewnie)",
+    ),
+    "catchments_export_format_help": Text(
+        "Export format: geojson or gpkg (a GeoPackage, needs output)",
+        "Format eksportu: geojson albo gpkg (GeoPackage, wymaga output)",
+    ),
+    "export_catchments": Text(
+        "{count} catchments as {format}",
+        "{count} zlewni jako {format}",
+    ),
+    "export_catchment": Text(
+        "the catchment of the gauge {station} as {format}",
+        "zlewni wodowskazu {station} jako {format}",
+    ),
+    "read_catchments": Text(
+        "Reads {count} catchments in {path}",
+        "Odczyt {count} zlewni w {path}",
+    ),
     "commands_schema_command_help": Text(
         "Name of a catalog command; none = the whole obserwator-commands/1 catalog",
         "Nazwa komendy katalogu; brak = cały katalog obserwator-commands/1",
@@ -1125,6 +1205,10 @@ MESSAGES = {
     "group_analyses": Text(
         "Analyses of the stations computed by Hydrolog",
         "Analizy stacji obliczone przez Hydrologa",
+    ),
+    "group_catchments": Text(
+        "CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store",
+        "Zlewnie CAMELS-PL wodowskazów IMGW-PIB, czytane z magazynu Kartografa",
     ),
     "group_commands": Text(
         "Description of the command catalog",
@@ -1365,6 +1449,10 @@ MESSAGES = {
         "Stored version of the analyses of a provider's stations",
         "Zapisana wersja analiz stacji dostawcy",
     ),
+    "meaning_kind_catchments": Text(
+        "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
+        "Zapisana wersja zlewni CAMELS-PL wodowskazów IMGW-PIB",
+    ),
     "meaning_kind_series": Text(
         "Stored version of a normalized series",
         "Zapisana wersja znormalizowanej serii",
@@ -1411,6 +1499,10 @@ MESSAGES = {
     "meaning_format_parquet": Text(
         "A typed Parquet file (needs output)",
         "Plik Parquet z typami kolumn (wymaga output)",
+    ),
+    "meaning_format_gpkg": Text(
+        "A GeoPackage (OGC, SQLite) with the layer catchments (needs output)",
+        "GeoPackage (OGC, SQLite) z warstwą catchments (wymaga output)",
     ),
     "meaning_format_geojson": Text(
         "An RFC 7946 GeoJSON FeatureCollection",

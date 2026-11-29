@@ -1286,7 +1286,7 @@ class ImgwAdapter(ProviderAdapter):
     origin: Origin = "imgw"
     origins: tuple[Origin, ...] = ("imgw", "imgw_hydro")
     border = POLAND
-    groups = frozenset({"current", "pmaxtp"})
+    groups = frozenset({"current", "pmaxtp", "catchments"})
     current: Mapping[str, Callable[[], Any]] = MappingProxyType(
         {
             "states": fetch_hydro_states,

@@ -49,6 +49,9 @@ if TYPE_CHECKING:
 DAILY = "pl.imgw.hydro_daily"
 PRECIP = "pl.imgw.meteo_precip_daily"
 RABA, BEZ_Q = "149190310", "149190311"  # fictional stations of the synthetic fixtures
+# Gauges of Kartograf's CAMELS-PL fixture (kartograf.testing.build_camels_store, ADR-037):
+# Wisła's catchment lies within Skoczów's.
+SKOCZOW, WISLA = "149180100", "149180140"
 # The IMGW-PIB lines S and P (ADR-012), as the products carry them.
 SOURCE, PROCESSED = attribution("imgw").attribution
 (H2023,) = archive_files(DAILY, years=[2023])

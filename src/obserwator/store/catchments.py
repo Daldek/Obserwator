@@ -80,7 +80,13 @@ from obserwator.exceptions import (
 )
 from obserwator.messages import message, reason
 from obserwator.output import FileResult, OutputReport
-from obserwator.store.export import _check_cancel, _format, _target, _write
+from obserwator.store.export import (
+    _check_cancel,
+    _format,
+    _needs_output,
+    _target,
+    _write,
+)
 from obserwator.store.reader import (
     CATCHMENTS_DIR,
     CATCHMENTS_FILE,
@@ -1814,11 +1820,7 @@ def export_catchments(
         If the version or a geometry file differs from its SHA-256.
     """
     _format(format, FORMATS)
-    if format == "gpkg" and output is None:
-        raise ObserwatorValidationError(
-            message("export.binary_format_needs_output", format=format),
-            details={"option": "output", "reason": "output_required"},
-        )
+    _needs_output(format, output)
     if station is not None and not _CODE.fullmatch(str(station)):
         raise ObserwatorValidationError(
             message("catchments.station_code", station=station),

@@ -4,9 +4,9 @@
 
 ## What Obserwator is
 
-Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP server for public hydrological and meteorological data. Archives go into a versioned raw root (immutable versions identified by SHA-256) or plain files; series, station catalogs and analyses are built from it into a data root and read offline.
+Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP server for public hydrological and meteorological data. Archives go into a versioned raw root (immutable SHA-256 versions) or plain files; series, station catalogs and analyses built from it go into a data root, read offline.
 
-Use it for archive and current data of the providers' stations, reproducible local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install: `pip install obserwator[cli]` (`[mcp]` adds the MCP server, `[store]` the Parquet series).
+Use it for archive and current data of the providers' stations, local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install: `pip install obserwator[cli]` (`[mcp]`: MCP server, `[store]`: Parquet series).
 
 - `IMGW` (IMGW-PIB) — Poland: keys `pl.imgw.*`, station code `^[0-9]{9}$`, license [IMGW-PIB](https://danepubliczne.imgw.pl/regulations)
 - `CHMU` (ČHMÚ) — Czechia: keys `cz.chmu.*`, station code `^0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}$`, license [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
@@ -30,15 +30,15 @@ Use it for archive and current data of the providers' stations, reproducible loc
 | REST `/api/v1` | 200 + envelope, also for `partial` and `failed` | `application/problem+json` (with `hint`) |
 | MCP | `structuredContent` = envelope | `isError: true` + error document `obserwator-error/1` |
 
-One command in every interface: CLI `obserwator <group> <command> --option value --json` (flag: `--` + the option name, `-` for `_`); Python `run_command("<group> <command>", options={...})`; REST `/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body); MCP tool `obserwator_<group>_<command>`.
+One command in every interface: CLI `obserwator <group> <command> --option value --json` (flag: `--` + option name, `-` for `_`); Python `run_command("<group> <command>", options={...})`; REST `/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body); MCP tool `obserwator_<group>_<command>`.
 
 - **REST:** the server sets the roots (`OBSERWATOR_ROOT`, `OBSERWATOR_RAW_ROOT`); no local options; writing (POST without `?check=true`) must be enabled on the server and needs `X-API-Key`.
-- **MCP:** `obserwator mcp` (stdio): writing commands only plan (`check` fixed to `true`) until the user allows writes (`--allow-writes`). `/mcp` of the REST server (`OBSERWATOR_MCP_ENABLED=true`) only reads and plans.
+- **MCP:** `obserwator mcp` (stdio): writing commands only plan (`check` fixed to `true`) until `--allow-writes`. `/mcp` of the REST server (`OBSERWATOR_MCP_ENABLED=true`) only reads and plans.
 - **Language:** machine output is English; Polish on request: `--lang pl` (`commands list|schema|guide`, else the CLI summary without `--json`), `lang: "pl"` (MCP), `Accept-Language: pl` (REST).
 
 ## Envelope, statuses and errors
 
-A command returns the envelope `obserwator-result/1` `{schema, tool, version, command, check, status, result, attribution, terms_notice, notices}`: `result` is a document with its own `schema` (`obserwator-<kind>/1`), a list of them or null; `attribution` and `terms_notice` come with provider data; `notices` are `{level, code, message}`. A list command's `result` is the list, with the envelope's `page` `{total, next_cursor, truncated}`: while `truncated`, pass `next_cursor` as `cursor`. A stream without `output` gives only data lines: on the CLI's stdout, as a REST attachment (headers `X-Obserwator-Status`, `X-Obserwator-Notices`).
+A command returns the envelope `obserwator-result/1` `{schema, tool, version, command, check, status, result, attribution, terms_notice, notices}`: `result` is a document with its own `schema` (`obserwator-<kind>/1`), a list of them or null; `attribution` and `terms_notice` come with provider data; `notices` are `{level, code, message}`. A list command's `result` is the list, with the envelope's `page` `{total, next_cursor, truncated}`: while `truncated`, pass `next_cursor` as `cursor`. A stream without `output` gives only data lines: CLI stdout or a REST attachment (headers `X-Obserwator-Status`, `X-Obserwator-Notices`).
 
 | Status | CLI exit code | Meaning |
 |---|---|---|
@@ -51,7 +51,7 @@ An error has a code from a closed registry, the same in every interface; `detail
 
 ## Datasets
 
-A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) and a legacy alias (`hydro/dobowe`) are accepted on input only. Datasets of the store:
+A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) and a legacy alias (`hydro/dobowe`) are input only. Datasets of the store:
 
 | Key | Variables | First year |
 |---|---|---|
@@ -93,7 +93,7 @@ Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_mon
 
 ## Commands
 
-One line per command, by effect. Marks: `[output: …]` — the option writes a file when given; `[is a check]` — the command plans itself; `[local]` — no REST route.
+One line per command, by effect. Marks: `[output: …]` — the option writes a file; `[is a check]` — the command plans itself; `[local]` — no REST route.
 
 **Read — no network, no writes**
 
@@ -114,6 +114,8 @@ One line per command, by effect. Marks: `[output: …]` — the option writes a 
 - `analyses list` — List the stored analyses of a station.
 - `analyses read` — Read one stored analysis of a station.
 - `analyses export` — Export the stored analyses of a station as JSON or CSV. [output: write; force: overwrite]
+- `catchments list` — List the catchments.
+- `catchments export` — Export catchments as GeoJSON or GeoPackage. [output: write; force: overwrite]
 - `commands list` — List the catalog commands.
 - `commands schema` — Describe a command or the whole catalog as obserwator-commands/1.
 - `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output: write; force: overwrite]
@@ -140,6 +142,7 @@ One line per command, by effect. Marks: `[output: …]` — the option writes a 
 - `store import` — Import the files of a provider fed by files.
 - `series build` — Build the Parquet series of a dataset from the raw root.
 - `analyses build` — Compute and store the analyses of every station with Hydrolog.
+- `catchments build` — Build the CAMELS-PL catchments.
 
 ## Flags and values
 
@@ -149,7 +152,7 @@ One line per command, by effect. Marks: `[output: …]` — the option writes a 
 
 ## Typical flows
 
-Replace `STATION_CODE` and `WIGOS_ID` with the values of earlier steps.
+`STATION_CODE` and `WIGOS_ID` are values of earlier steps.
 
 ### 1. Daily precipitation at the Poznań station, 2010–2020
 
@@ -171,14 +174,14 @@ Replace `STATION_CODE` and `WIGOS_ID` with the values of earlier steps.
 
 ## What not to do
 
-1. Do not build or crawl the providers' server URLs by hand — use `datasets files|download`, `store sync`.
+1. Do not build or crawl the providers' URLs — use `datasets files|download`, `store sync`.
 2. Do not run writes (`store sync`, `series build`, `datasets download`) without a plan and the user's consent.
 3. Do not guess a station or a dataset: with several `stations find` hits, ask; check with `series summary` that a dataset has the station.
 4. Do not edit, move or delete files of a store — it only grows.
 5. Do not download "just in case": narrow `years`, `months` and `stations`.
 6. Read long lists in pages (`limit`, `cursor`); use `series read` or `series export --output`, not CSV in the context.
-7. Do not poll `current …` in a loop — it is a live API; keep the result.
+7. Do not poll `current …` in a loop (a live API); keep the result.
 8. Show the `attribution` and `terms_notice` lines verbatim with the data and in what you make of it (the `license_terms` notice too).
-9. Point `version` only below `*/versions/` of a root, without `..`; over REST and MCP over HTTP relative to the command's root.
+9. Point `version` only below `*/versions/` of a root, without `..`; over REST and MCP over HTTP relative to the root.
 
 Developing this repository? Read CLAUDE.md.

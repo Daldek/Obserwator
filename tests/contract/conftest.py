@@ -21,7 +21,7 @@ from typer.testing import CliRunner, Result
 from obserwator.api.main import app as rest_app
 from obserwator.cli.main import app as cli_app
 from obserwator.config import settings
-from obserwator.store import open_store, sync_pmaxtp
+from obserwator.store import build_catchments, open_store, sync_pmaxtp
 from obserwator.testing import FixtureRoots
 from tests.contract.support import FakeImgw, build_served_analyses, use_fake_hydrolog
 
@@ -35,6 +35,7 @@ _CLOCKED = (
     "obserwator.store.sync",
     "obserwator.store.pmaxtp",
     "obserwator.store.analyses",
+    "obserwator.store.catchments",
     "obserwator.commands",
 )
 
@@ -112,10 +113,24 @@ def imgw():
 
 
 @pytest.fixture(scope="session")
-def served_roots(tmp_path_factory, fixture_roots):
+def kartograf_root(tmp_path_factory):
+    """A Kartograf store of CAMELS-PL's catchments and gauges (Kartograf's fixture)."""
+    from kartograf.testing import build_camels_store
+
+    return build_camels_store(tmp_path_factory.mktemp("kartograf") / "kartograf").root
+
+
+@pytest.fixture(autouse=True)
+def kartografs_default_store(monkeypatch, kartograf_root):
+    """Kartograf's default store (KARTOGRAF_ROOT) is the fixture's in every interface."""
+    monkeypatch.setenv("KARTOGRAF_ROOT", str(kartograf_root))
+
+
+@pytest.fixture(scope="session")
+def served_roots(tmp_path_factory, fixture_roots, kartograf_root):
     """
     Read-only roots of the read commands: copies of the fixture roots with a
-    PMAXTP cell in the raw root and the analyses in the data root.
+    PMAXTP cell in the raw root and the analyses and the catchments in the data root.
     """
     base = tmp_path_factory.mktemp("served")
     raw, data = base / "raw", base / "data"
@@ -125,6 +140,7 @@ def served_roots(tmp_path_factory, fixture_roots):
         FakeImgw(router).publish_pmaxtp("pmaxtp_pot_first")
         sync_pmaxtp(raw, latitude=52.23, longitude=21.01)
     build_served_analyses(data)
+    assert build_catchments(data, kartograf_root=kartograf_root).status == "new"
     return FixtureRoots(open_store(raw, kind="raw"), open_store(data, kind="data"))
 
 
