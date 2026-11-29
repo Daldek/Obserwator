@@ -4,6 +4,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Fixed
+
+- **PIG-PIB's hourly points missing from its points layers are told (#4).** The build of
+  `pl.pig.groundwater_subdaily` kept the depth of a point PIG-PIB's points version lacks (such
+  as 9390, 9551–9554) without `H_asl` and said nothing; it now warns `station_unknown` with the
+  same message as the readings series (`pig.station_unknown`, naming the points).
+
 ## [3.3.2] - 2026-11-29
 
 Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches, approved by the author on 2026-11-29).
