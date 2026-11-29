@@ -13,7 +13,8 @@ without an instance:
 - before the root: a route of IMGW-PIB's current data while IMGW-PIB is ``off`` and a
   route of PMAXTP with ``pmaxtp = "off"`` are ``not_found`` before any request;
   `Scope.version` refuses a ``version`` of a provider that is ``off`` by its path alone,
-  so a version that exists answers like one that does not;
+  so a version that exists answers like one that does not, and so a version of a
+  dataset under the E-OBS data policy while ``e_obs`` is off (``restricted``);
 - after `validate_command` (`Scope.guard`, also for ``?check=true``): a provider, a
   dataset or a station an option names and the instance does not serve is ``not_found``
   (``details.reason`` ``not_served``; a station by `Instance.serves_station`, which
@@ -22,11 +23,17 @@ without an instance:
   area is ``not_found`` (``outside_area``); a command whose answer would hold stations
   outside a clipped area and cannot be reduced exactly is ``forbidden``
   (``instance_clip``); ``stations find`` and ``stations export`` without a provider name
-  the one provider served;
+  the one provider served; a dataset under the E-OBS data policy
+  (`ProviderAdapter.restricted`: CAMELS-PL's release, E-OBS series and simulations,
+  ADR-036) that an option or a plan item names is ``not_found`` (``restricted``) while
+  ``e_obs`` is off (`Instance.serves_dataset`), also without the section: the default
+  instance has it off;
 - the run (`Scope.run`): a list keeps the items served before it is paged with the
   catalog's own cursors, and its lines are derived from the page as `run_command`
-  derives them; ``store info`` names the providers served, ``stations export`` exports
-  the stations `Instance.keeps` and ``pmaxtp read`` refuses a cell outside a clipped area.
+  derives them (``datasets list`` and ``store scan`` leave out the restricted datasets
+  while ``e_obs`` is off); ``store info`` names the providers served, ``stations
+  export`` exports the stations `Instance.keeps` and ``pmaxtp read`` refuses a cell
+  outside a clipped area.
 
 The CLI and the MCP server never apply an instance.
 """
@@ -183,7 +190,10 @@ class Scope:
 
     def version(self, parts: Sequence[str]) -> None:
         """
-        Refuse a ``version`` of a provider that is ``off``, by its path alone.
+        Refuse a ``version`` the instance does not serve, by its path alone.
+
+        A version of a provider that is ``off``, or of a dataset under the E-OBS data
+        policy while ``e_obs`` is off (`Instance.serves_dataset`, ADR-036).
 
         Parameters
         ----------
@@ -196,12 +206,20 @@ class Scope:
         ------
         ObserwatorError
             ``not_found`` (``details.option`` ``version``, ``reason``
-            ``not_served``).
+            ``not_served`` or ``restricted``).
         """
         owner = _version_provider(parts)
         if owner is not None and not self.instance.serves(owner):
             raise _not_found(
                 _not_served(owner), "not_served", "version", "/".join(parts)
+            )
+        restricted = _version_restricted(self.instance, parts)
+        if restricted is not None:
+            raise _not_found(
+                message("api.dataset_restricted", dataset=restricted),
+                "restricted",
+                "version",
+                "/".join(parts),
             )
 
     def guard(self, options: dict[str, object]) -> None:
@@ -222,11 +240,11 @@ class Scope:
         ------
         ObserwatorError
             ``not_found`` for a provider, dataset, station or PMAXTP point not
-            served (``details.option`` the option, ``details.reason`` ``not_served``
-            or ``outside_area``); ``forbidden`` (``instance_clip``) for a command
-            whose answer a clipped area cannot reduce exactly, or (``not_served``)
-            for ``analyses build`` while the data root holds data of a provider that
-            is ``off``.
+            served (``details.option`` the option, ``details.reason`` ``not_served``,
+            ``restricted`` or ``outside_area``); ``forbidden`` (``instance_clip``)
+            for a command whose answer a clipped area cannot reduce exactly, or
+            (``not_served``) for ``analyses build`` while the data root holds data of
+            a provider that is ``off``.
         ObserwatorValidationError
             Option ``provider``: several providers are served and none is named.
         """
@@ -325,8 +343,12 @@ class Scope:
         return code in self._codes
 
     def serves_dataset(self, descriptor: DatasetDescriptor) -> bool:
-        """Whether a dataset is served: its provider is, and PMAXTP's needs ``pmaxtp``."""
-        return self.instance.serves(descriptor.provider) and (
+        """
+        Whether a dataset is served: its provider is, PMAXTP's needs ``pmaxtp``.
+
+        One under the E-OBS data policy needs ``e_obs`` (`Instance.serves_dataset`).
+        """
+        return self.instance.serves_dataset(descriptor.key) and (
             descriptor.time_unit != "cell" or self.instance.pmaxtp
         )
 
@@ -342,6 +364,13 @@ class Scope:
         if not self.instance.serves(descriptor.provider):
             raise _not_found(
                 _not_served(descriptor.provider), "not_served", option, descriptor.key
+            )
+        if not self.instance.serves_dataset(descriptor.key):
+            raise _not_found(
+                message("api.dataset_restricted", dataset=descriptor.key),
+                "restricted",
+                option,
+                descriptor.key,
             )
         if not self.serves_dataset(descriptor):
             raise _not_found(
@@ -465,6 +494,44 @@ def _version_provider(parts: Sequence[str]) -> str | None:
         }
         return owners.pop() if len(owners) == 1 else None
     return None
+
+
+def _version_restricted(instance: Instance, parts: Sequence[str]) -> str | None:
+    """
+    The dataset a version's path names that only ``e_obs`` would serve (ADR-036).
+
+    ``series/versions/<slug>/`` names its dataset, ``archives/versions/<server path>``
+    the datasets whose server directory it lies in (every one of them must be refused
+    for that alone); None when the path names a dataset served, one of a provider
+    that is ``off`` (`Scope.version` refuses it as ``not_served``) or none.
+    """
+    tree, rest = parts[0], parts[2:]
+    keys: list[str] = []
+    if tree == "series":
+        try:
+            keys = [get_dataset(rest[0]).key]
+        except ObserwatorValidationError:
+            return None
+    elif tree == "archives":
+        path = "/".join(rest)
+        keys = [
+            item.key
+            for item in datasets()
+            if item.server_dir is not None and path.startswith(f"{item.server_dir}/")
+        ]
+    refused = [
+        key
+        for key in keys
+        if instance.serves(get_dataset(key).provider)
+        and not instance.serves_dataset(key)
+    ]
+    return refused[0] if refused and len(refused) == len(keys) else None
+
+
+def _slot_dataset(slot: str | None) -> str | None:
+    """The dataset key of an archive or series slot (`StoreEntry.slot`); None else."""
+    kind, _, rest = (slot or "").partition(":")
+    return rest.split(":", 1)[0] if kind in ("archive", "series") else None
 
 
 # --------------------------------------------------------------------------
@@ -596,15 +663,20 @@ def _found(scope: Scope, item: Any) -> bool:
 
 def _scanned(scope: Scope, item: Any) -> bool:
     """
-    A version or problem of ``store scan``: by its provider.
+    A version or problem of ``store scan``: by its provider and its dataset.
 
     A problem that names no slot (an unknown directory, a stale staging directory)
     names no provider either: kept only while every provider served by default is
-    served (`Instance.complete`).
+    served (`Instance.complete`). One of a dataset under the E-OBS data policy is
+    kept only with ``e_obs`` (`Instance.serves_dataset`, ADR-036).
     """
     instance = scope.instance
     if item.provider is None:
         return instance.complete
+    key = _slot_dataset(item.slot)
+    restricted = {k for owner in providers() for k in owner.adapter.restricted}
+    if key is not None and key in restricted and not instance.serves_dataset(key):
+        return False
     return instance.serves(item.provider)
 
 
