@@ -139,8 +139,9 @@ def test_catalog_has_37_commands_and_datasets_providers_lists_every_provider():
         "CHMU",
         "GDANSKIEWODY",
         "PIG",
+        "CAMELS",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 4)
+    assert (listed.result, listed.page.total) == (providers(), 5)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -172,11 +173,11 @@ def _values(option):
 def test_command_schema_publishes_provider_stations_and_their_rules():
     for name in ("datasets list", "stations find", "store scan"):
         provider = _options(name)["provider"]
-        assert _values(provider) == ["IMGW", "CHMU", "GDANSKIEWODY", "PIG"]
+        assert _values(provider) == ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS"]
         assert "default" not in provider
     catalog = _options("store catalog")["provider"]
     assert (_values(catalog), catalog["default"]) == (
-        ["IMGW", "CHMU", "GDANSKIEWODY", "PIG"],
+        ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS"],
         "IMGW",
     )
     for name in ("datasets files", "datasets download", "store check", "store sync"):
