@@ -2,10 +2,13 @@
 // flood-frequency` of the annual maxima (`flood_frequency.Q`: IMGW-PIB's half-years where the
 // store has them, else the daily series), `stats homogeneity` of the same maxima
 // (`homogeneity.Q`) and `stats low-flow` of the annual minima of the daily series
-// (`low_flow.Q`). The curves are Hydrolog's quantiles at the registry's return periods.
+// (`low_flow.Q`). The curves are Hydrolog's quantiles at the registry's return periods, with
+// Hydrolog's intervals at the stored level the person chooses (ADR-038, sections/intervals.js):
+// a band under the best fit's curve and the low-flow curve, „Q_p [dolna–górna]” in the tables.
 
 import { Chart, fmt, html, lang, t, useEffect, useMemo, useState } from "../../lib.js";
 import { Figures, Notices, Section, Table, useAnalysis } from "../common.js";
+import { IntervalCaption, LevelSwitch, bandLabel, bandPoints, boundsAt, figureNote, intervalAt, levelShown, levelText, levelsOf, withInterval } from "../intervals.js";
 import { HALF_YEARS, Handoff, Option, Select, Years, analysisIds, dailyDataset, fmtV, useOptions, withUnit } from "./util.js";
 
 /** The return periods of the quantile tables by default [years]: p = 50 … 0,1 %. */
@@ -43,6 +46,14 @@ function percent(fraction) {
   return `${fmt(p, p >= 1 ? 0 : 1)} %`;
 }
 
+/** A discharge as the tables write it: digits by size. */
+const fmtQ = (value) => fmtV(value, "Q");
+
+/** The bounds of an item's interval at a level and a return period, or null. */
+function boundsOf(item, level, period) {
+  return boundsAt(intervalAt(item.intervals, level), at(item.return_periods, period));
+}
+
 /** The return periods typed by the person: numbers above 1, at most 20; null when not valid. */
 function parsePeriods(text) {
   const parts = text
@@ -72,22 +83,32 @@ function PeriodsForm({ periods, onApply }) {
   </form>`;
 }
 
-function QuantileTable({ periods, items, many }) {
+/**
+ * The quantiles of each fit at the tables' periods: „Q_p [dolna–górna]” at the level shown,
+ * the point alone where the fit has no interval there (stored before Hydrolog 0.10.0, a
+ * method without one, a bound left out).
+ */
+function QuantileTable({ periods, items, many, level }) {
   const first = items[0];
   const columns = [
     { key: "p", label: "p", format: (v) => v },
     { key: "T", label: t("hydro.extremes.col_t"), format: (v) => fmt(v, Number.isInteger(v) ? 0 : 1) },
-    ...items.map((item, column) => ({ key: `d${column}`, label: label(item, many), format: (v) => fmtV(v, "Q") })),
+    ...items.map((item, column) => ({ key: `d${column}`, label: label(item, many), format: (v, row) => withInterval(fmtQ(v), row[`b${column}`], fmtQ) })),
   ];
   const rows = periods
     .map((period) => ({ period, row: at(first.return_periods, period) }))
     .filter((item) => item.row >= 0)
     .map(({ period, row }) => {
       const out = { p: percent(first.exceedance_probabilities[row]), T: period };
-      items.forEach((item, column) => (out[`d${column}`] = item.quantiles[at(item.return_periods, period)]));
+      items.forEach((item, column) => {
+        out[`d${column}`] = item.quantiles[at(item.return_periods, period)];
+        out[`b${column}`] = boundsOf(item, level, period);
+      });
       return out;
     });
-  return html`<${Table} columns=${columns} rows=${rows} className="tbl hy-quantiles" />`;
+  const bracketed = rows.some((row) => items.some((item, column) => row[`b${column}`]));
+  return html`<${Table} columns=${columns} rows=${rows} className="tbl hy-quantiles" />
+    ${bracketed && html`<${IntervalCaption} level=${level} />`}`;
 }
 
 function FitTable({ items, many }) {
@@ -144,41 +165,46 @@ function Homogeneity({ state }) {
   </${Section}>`;
 }
 
-function LowFlow({ state, code, session, periods }) {
+function LowFlow({ state, code, session, periods, level }) {
   const result = state.result;
   const fitted = result && result.fisher_tippett;
   // A discharge quantile below 0 m³/s is null in Hydrolog's result (notice `negative_quantiles`)
   const notices = (state.data && state.data.envelope && state.data.envelope.notices) || [];
   const negative = notices.find((notice) => notice.code === "negative_quantiles");
   const zero = negative && negative.details ? negative.details.zero_return_period : null;
+  // The interval of the quantiles at the level shown (Hydrolog 0.10.0: the delta method)
+  const interval = fitted ? intervalAt(fitted.intervals, level) : null;
   const spec = useMemo(() => {
     if (!fitted) return null;
+    const series = [
+      { id: "ft", kind: "line", cls: "s3", label: t("hydro.extremes.low_curve"), data: fitted.non_exceedance_probabilities.map((p, i) => [p * 100, fitted.quantiles[i]]).filter(([, q]) => Number.isFinite(q)).sort((a, b) => b[0] - a[0]) },
+      { id: "emp", kind: "points", label: t("hydro.extremes.low_points"), data: result.empirical.non_exceedance_probabilities.map((p, i) => [p * 100, result.empirical.values_ascending[i]]), readout: false },
+    ];
+    const band = bandPoints(interval, fitted.non_exceedance_probabilities.map((p) => p * 100));
+    if (band.length) series.splice(1, 0, { id: "ci", kind: "band", cls: "s3", label: bandLabel(level), unit: "m³/s", data: band });
     return {
       x: { scale: "gumbel", domain: [99, 0.1], label: t("hydro.extremes.low_axis") },
       y: { label: "NQ [m³/s]", unit: "m³/s" },
-      series: [
-        { id: "ft", kind: "line", cls: "s3", label: t("hydro.extremes.low_curve"), data: fitted.non_exceedance_probabilities.map((p, i) => [p * 100, fitted.quantiles[i]]).filter(([, q]) => Number.isFinite(q)).sort((a, b) => b[0] - a[0]) },
-        { id: "emp", kind: "points", label: t("hydro.extremes.low_points"), data: result.empirical.non_exceedance_probabilities.map((p, i) => [p * 100, result.empirical.values_ascending[i]]), readout: false },
-      ],
+      series,
       legend: true,
       readout: { series: "ft" },
       fit: { ratio: 0.6, minHeight: 220 },
       title: t("hydro.extremes.low_chart"),
     };
-  }, [result, lang()]);
+  }, [result, level, lang()]);
   const lowest = result && result.empirical.values_ascending[0];
   const lowestYear = result && result.hydrological_years[result.annual_minima.indexOf(lowest)];
   const ten = fitted ? at(fitted.return_periods, 10) : -1;
   const columns = [
     { key: "f", label: "F", format: (v) => v },
     { key: "T", label: t("hydro.extremes.col_t"), format: (v) => fmt(v, Number.isInteger(v) ? 0 : 1) },
-    { key: "q", label: "NQ_T [m³/s]", format: (v) => fmtV(v, "Q") },
+    { key: "q", label: "NQ_T [m³/s]", format: (v, row) => withInterval(fmtQ(v), row.bounds, fmtQ) },
   ];
   const rows = fitted
     ? periods
         .map((period) => at(fitted.return_periods, period))
         .filter((row) => row >= 0)
-        .map((row) => ({ f: percent(fitted.non_exceedance_probabilities[row]), T: fitted.return_periods[row], q: fitted.quantiles[row] }))
+        .map((row) => ({ f: percent(fitted.non_exceedance_probabilities[row]), T: fitted.return_periods[row], q: fitted.quantiles[row], bounds: boundsAt(interval, row) }))
     : [];
   const tenMissing = ten >= 0 && !Number.isFinite(fitted.quantiles[ten]);
   const years = result ? result.hydrological_years : [];
@@ -188,12 +214,18 @@ function LowFlow({ state, code, session, periods }) {
         items=${[
           { label: t("hydro.extremes.fig_years"), value: fmt(result.n_years, 0), note: years.length ? `${years[0]}–${years[years.length - 1]}` : "" },
           { label: "NNQ", value: withUnit(lowest, "Q"), note: lowestYear ? t("hydro.common.year_n", { year: lowestYear }) : "" },
-          { label: t("hydro.extremes.fig_low_10"), value: ten >= 0 ? withUnit(fitted.quantiles[ten], "Q") : "–", note: tenMissing ? t("hydro.extremes.low_below_zero") : "F = 10 %" },
+          {
+            label: t("hydro.extremes.fig_low_10"),
+            value: ten >= 0 ? withUnit(fitted.quantiles[ten], "Q") : "–",
+            note: tenMissing ? t("hydro.extremes.low_below_zero") : "F = 10 %",
+            interval: tenMissing ? null : figureNote(level, boundsAt(interval, ten), fmtQ),
+          },
           { label: t("hydro.extremes.col_parameters"), value: Object.entries(fitted.parameters).map(([k, v]) => `${k} ${fmt(v, 3)}`).join(", ") },
         ]}
       />
       <${Chart} spec=${spec} />
       <${Table} columns=${columns} rows=${rows} />
+      ${rows.some((row) => row.bounds) && html`<${IntervalCaption} level=${level} />`}
       ${rows.some((row) => !Number.isFinite(row.q))
         ? html`<p class="muted hy-caption">${Number.isFinite(zero) ? t("hydro.extremes.low_negative", { years: fmt(zero, 1) }) : t("hydro.extremes.low_negative_any")}</p>`
         : null}
@@ -213,7 +245,8 @@ export function Extremes({ station, session, analyses }) {
   const list = Array.isArray(analyses) ? analyses : (analyses && analyses.analyses) || [];
   const entry = list.find((item) => item.analysis === "flood_frequency.Q");
   const maximaDataset = entry && entry.inputs && entry.inputs[0] ? entry.inputs[0].dataset : dailyDataset(station);
-  const [opt, setOpt] = useOptions({ distribution: "all", fit_method: "l_moments", from: undefined, to: undefined, periods: TABLE_PERIODS }, code);
+  // `level` is the stored confidence level shown, never an option of Hydrolog's call
+  const [opt, setOpt] = useOptions({ distribution: "all", fit_method: "l_moments", from: undefined, to: undefined, periods: TABLE_PERIODS, level: undefined }, code);
   const returnPeriods = periodsOverride(opt.periods);
   const years = { first_year: opt.from, last_year: opt.to };
   const overrides = {
@@ -227,6 +260,10 @@ export function Extremes({ station, session, analyses }) {
   const low = useAnalysis(code, ids.has("low_flow.Q") ? "low_flow.Q" : null, { return_periods: returnPeriods, ...years });
   const result = state.result;
   const many = result && result.fit_method === "all";
+  const best = result && result.distributions[0];
+  const fitted = low.result && low.result.fisher_tippett;
+  const levels = levelsOf(best && best.intervals, fitted && fitted.intervals);
+  const level = levelShown(levels, opt.level);
   const spec = useMemo(() => {
     if (!result) return null;
     const series = result.distributions.map((item, row) => ({
@@ -236,25 +273,31 @@ export function Extremes({ station, session, analyses }) {
       label: label(item, many),
       data: item.exceedance_probabilities.map((p, i) => [p * 100, item.quantiles[i]]).sort((a, b) => b[0] - a[0]),
     }));
+    // One band, of the best fit's interval, so bands do not overlap (Nogat plan 2026-11-24)
+    const top = result.distributions[0];
+    const bandClass = DIST_CLASS[top.distribution_name] || "s4";
+    const band = bandPoints(
+      intervalAt(top.intervals, level),
+      top.exceedance_probabilities.map((p) => p * 100),
+    );
+    if (band.length) series.splice(1, 0, { id: "ci", kind: "band", cls: bandClass, label: bandLabel(level), unit: "m³/s", data: band });
     series.push({ id: "emp", kind: "points", label: t("hydro.extremes.max_points"), data: result.empirical.exceedance_prob.map((p, i) => [p * 100, result.empirical.values_sorted[i]]), readout: false });
+    const legend = result.distributions.map((item, row) => ({
+      label: row === 0 ? t("hydro.extremes.best_label", { name: label(item, many) }) : label(item, many),
+      kind: "stroke",
+      cls: `${DIST_CLASS[item.distribution_name] || "s4"} ${METHOD_CLASS[item.fit_method] || ""}`,
+    }));
+    if (band.length) legend.splice(1, 0, { label: bandLabel(level), kind: "band", cls: bandClass });
     return {
       x: { scale: "gumbel", domain: [99, 0.1], label: t("hydro.extremes.max_axis") },
       y: { label: "WQ [m³/s]", unit: "m³/s" },
       series,
-      legend: [
-        ...result.distributions.map((item, row) => ({
-          label: row === 0 ? t("hydro.extremes.best_label", { name: label(item, many) }) : label(item, many),
-          kind: "stroke",
-          cls: `${DIST_CLASS[item.distribution_name] || "s4"} ${METHOD_CLASS[item.fit_method] || ""}`,
-        })),
-        { label: t("hydro.extremes.max_points_legend"), kind: "points" },
-      ],
+      legend: [...legend, { label: t("hydro.extremes.max_points_legend"), kind: "points" }],
       readout: { series: series[0].id },
       fit: { ratio: 0.66, minHeight: 240 },
       title: t("hydro.extremes.max_chart"),
     };
-  }, [result, lang()]);
-  const best = result && result.distributions[0];
+  }, [result, level, lang()]);
   const hundred = best ? at(best.return_periods, 100) : -1;
   const highest = result && result.empirical.values_sorted[0];
   const highestYear = result && result.hydrological_years[result.annual_maxima.indexOf(highest)];
@@ -268,6 +311,10 @@ export function Extremes({ station, session, analyses }) {
       to=${opt.to}
       onApply=${(from, to) => setOpt({ from, to })}
     />
+    ${levels.length > 0 &&
+    html`<div class="hy-options">
+      <${LevelSwitch} levels=${levels} value=${level} onChange=${(value) => setOpt({ level: value })} info=${t("sections.interval.info_flood", { level: levelText(level) })} />
+    </div>`}
     <${Section} title=${t("hydro.extremes.max_title")} info=${t("hydro.extremes.max_info")} guide="metody-extremes-maksima" states=${[state]}>
       <div class="hy-options">
         <${Option} label=${t("hydro.extremes.distribution")}><${Select}
@@ -290,13 +337,18 @@ export function Extremes({ station, session, analyses }) {
             { label: t("hydro.extremes.fig_years"), value: fmt(result.n_years, 0), note: `${result.hydrological_years[0]}–${result.hydrological_years[result.hydrological_years.length - 1]}` },
             { label: "WWQ", value: withUnit(highest, "Q"), note: highestYear ? t("hydro.common.year_n", { year: highestYear }) : "" },
             { label: t("hydro.extremes.fig_best"), value: label(best, many) },
-            { label: "Q1% (T = 100)", value: hundred >= 0 ? withUnit(best.quantiles[hundred], "Q") : "–", note: label(best, many) },
+            {
+              label: "Q1% (T = 100)",
+              value: hundred >= 0 ? withUnit(best.quantiles[hundred], "Q") : "–",
+              note: label(best, many),
+              interval: figureNote(level, boundsAt(intervalAt(best.intervals, level), hundred), fmtQ),
+            },
           ]}
         />
         <${Chart} spec=${spec} />
         <h4 class="hy-sub">${t("hydro.extremes.quantiles_title")}</h4>
         <${PeriodsForm} periods=${opt.periods} onApply=${(periods) => setOpt({ periods })} />
-        <${QuantileTable} periods=${opt.periods} items=${result.distributions} many=${many} />
+        <${QuantileTable} periods=${opt.periods} items=${result.distributions} many=${many} level=${level} />
         <${FitTable} items=${result.distributions} many=${many} />
         ${result.incomplete_years && result.incomplete_years.length
           ? html`<p class="muted hy-caption">${t("hydro.extremes.incomplete", { years: result.incomplete_years.join(", ") })}</p>`
@@ -306,6 +358,6 @@ export function Extremes({ station, session, analyses }) {
       <${Notices} states=${[state]} />
     </${Section}>
     ${ids.has("homogeneity.Q") && html`<${Homogeneity} state=${homogeneity} />`}
-    ${ids.has("low_flow.Q") && html`<${LowFlow} state=${low} code=${code} session=${session} periods=${opt.periods} />`}
+    ${ids.has("low_flow.Q") && html`<${LowFlow} state=${low} code=${code} session=${session} periods=${opt.periods} level=${level} />`}
   </div>`;
 }

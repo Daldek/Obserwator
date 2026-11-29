@@ -261,6 +261,28 @@ def test_every_reason_and_constraint_of_hydrologs_rating_curve_is_worded():
     assert [key for key in keys if key not in known] == []
 
 
+# Hydrolog 0.10.0's reasons of the notice `interval_not_computed` (Hydrolog ADR-0074,
+# `IntervalNotComputed`): the page words the notice by its reason at run time, so a
+# reason without its entry would fall back to the general sentence.
+INTERVAL_REASONS = (
+    "fit_method",
+    "bootstrap_failures",
+    "nonregular_fit",
+    "too_few_complete_years",
+    "below_physical_range",
+)
+
+
+def test_every_reason_of_an_interval_not_computed_is_worded():
+    known = dict(entries())
+    keys = [
+        f"gui.sections.notice.interval_not_computed.{name}" for name in INTERVAL_REASONS
+    ]
+
+    assert [key for key in keys if key not in known] == []
+    assert "gui.sections.notice.interval_not_computed" in known
+
+
 # --------------------------------------------------------------------------
 # Rendering
 # --------------------------------------------------------------------------

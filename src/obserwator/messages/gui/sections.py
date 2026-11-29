@@ -254,4 +254,110 @@ MESSAGES: dict[str, Text] = {
         "źródła ani niezależnego sprawdzenia: jego wyniku nie zweryfikowano względem "
         "źródła.",
     ),
+    # --- intervals beside Hydrolog's point estimates (Hydrolog 0.10.0, Nogat ECO-091,
+    # ADR-038): the level shown, the band, the brackets of the tables and figures --------
+    "sections.interval.level": Text("Confidence level", "Poziom ufności"),
+    "sections.interval.band": Text(
+        "confidence interval {level}", "przedział ufności {level}"
+    ),
+    "sections.interval.caption": Text(
+        "[lower–upper]: confidence interval {level}",
+        "[dolna–górna]: przedział ufności {level}",
+    ),
+    "sections.interval.figure": Text("CI {level}: {range}", "PU {level}: {range}"),
+    "sections.interval.info_flood": Text(
+        "Confidence interval {level} of a quantile: an interval found by a method that, "
+        "over many repetitions of observations of the same length, would cover the true "
+        "quantile in about {level} of the cases. Computed by a parametric bootstrap "
+        "(L-moments) or by the delta method (maximum likelihood, also NQ_T); the method "
+        "of moments and least squares give none. The upper bound at 68 % is KZGW's "
+        "one-sided 84 % bound. For T longer than the record the interval widens "
+        "quickly.\n\n"
+        "Sources: Efron and Tibshirani 1993; Coles 2001; KZGW 2017",
+        "Przedział ufności {level} kwantyla: przedział wyznaczony metodą, która przy "
+        "wielokrotnym powtórzeniu obserwacji tej samej długości obejmowałaby prawdziwy "
+        "kwantyl w około {level} przypadków. Liczony bootstrapem parametrycznym "
+        "(L-momenty) albo metodą delta (największa wiarygodność, także NQ_T); metody "
+        "momentów i najmniejszych kwadratów go nie dają. Górna granica przy 68 % to "
+        "jednostronna granica 84 % wg KZGW. Dla T dłuższego niż ciąg obserwacji "
+        "przedział szybko się rozszerza.\n\n"
+        "Źródła: Efron i Tibshirani 1993; Coles 2001; KZGW 2017",
+    ),
+    "sections.interval.info_precipitation": Text(
+        "Confidence interval {level} of a precipitation quantile: an interval found by a "
+        "method that, over many repetitions of observations of the same length, would "
+        "cover the true quantile in about {level} of the cases. Computed by a parametric "
+        "bootstrap (L-moments) or by the delta method (maximum likelihood); the method "
+        "of moments and least squares give none. The upper bound at 68 % is the "
+        "one-sided 84 % bound, as in KZGW. For T longer than the record of maxima the "
+        "interval widens quickly.\n\n"
+        "Sources: Efron and Tibshirani 1993; Coles 2001; KZGW 2017",
+        "Przedział ufności {level} kwantyla opadu: przedział wyznaczony metodą, która "
+        "przy wielokrotnym powtórzeniu obserwacji tej samej długości obejmowałaby "
+        "prawdziwy kwantyl w około {level} przypadków. Liczony bootstrapem "
+        "parametrycznym (L-momenty) albo metodą delta (największa wiarygodność); metody "
+        "momentów i najmniejszych kwadratów go nie dają. Górna granica przy 68 % to "
+        "jednostronna granica 84 %, jak w KZGW. Dla T dłuższego niż ciąg maksimów "
+        "przedział szybko się rozszerza.\n\n"
+        "Źródła: Efron i Tibshirani 1993; Coles 2001; KZGW 2017",
+    ),
+    "sections.interval.info_duration": Text(
+        "Median annual curve: for each p the median of the values of the duration "
+        "curves of the single complete hydrological years, the curve of a typical year, "
+        "beside the period-of-record curve. Its confidence interval {level}: the "
+        "narrowest symmetric pair of order statistics of these values that covers the "
+        "median with a probability of at least {level}, the years taken as independent; "
+        "it needs at least 6 complete years at 95 % and 3 at 68 %.\n\n"
+        "Sources: Vogel and Fennessey 1994; Helsel and Hirsch 2002",
+        "Mediana roczna: dla każdego p mediana wartości krzywych czasu trwania "
+        "poszczególnych pełnych lat hydrologicznych, czyli krzywa typowego roku, obok "
+        "krzywej z całego okresu. Jej przedział ufności {level}: najwęższa symetryczna "
+        "para statystyk pozycyjnych tych wartości, która obejmuje medianę z "
+        "prawdopodobieństwem co najmniej {level}, przy latach traktowanych jako "
+        "niezależne; wymaga co najmniej 6 pełnych lat przy 95 % i 3 przy 68 %.\n\n"
+        "Źródła: Vogel i Fennessey 1994; Helsel i Hirsch 2002",
+    ),
+    # --- an interval, or bounds of it, not computed: Hydrolog's notice
+    # interval_not_computed by its details.reason (Hydrolog ADR-0074); the general
+    # sentence for a reason not worded here --------------------------------------------
+    "sections.notice.interval_not_computed": Text(
+        "The confidence interval at the confidence level {levels} is not computed.",
+        "Przedziału ufności przy poziomie ufności {levels} nie wyznaczono.",
+    ),
+    "sections.notice.interval_not_computed.fit_method": Text(
+        "No confidence interval is computed for the method of moments and least "
+        "squares.",
+        "Dla metody momentów i najmniejszych kwadratów przedział ufności nie jest "
+        "wyznaczany.",
+    ),
+    "sections.notice.interval_not_computed.bootstrap_failures": Text(
+        "{fit}: the confidence interval at the confidence level {levels} is not "
+        "computed: too few samples of the parametric bootstrap could be fitted again.",
+        "{fit}: przedziału ufności przy poziomie ufności {levels} nie wyznaczono, bo "
+        "zbyt mało prób bootstrapu parametrycznego dało się ponownie dopasować.",
+    ),
+    "sections.notice.interval_not_computed.nonregular_fit": Text(
+        "{fit}: the confidence interval at the confidence level {levels} is not "
+        "computed: the likelihood is not regular at the estimate, so the delta method "
+        "gives none.",
+        "{fit}: przedziału ufności przy poziomie ufności {levels} nie wyznaczono, bo "
+        "funkcja wiarygodności nie jest regularna w oszacowaniu, więc metoda delta go "
+        "nie daje.",
+    ),
+    "sections.notice.interval_not_computed.too_few_complete_years": Text(
+        "Median annual curve: its confidence interval at the confidence level {level} "
+        "needs at least {required} complete hydrological years and the record has "
+        "{complete}; it is not computed.",
+        "Mediana roczna: przedział ufności przy poziomie ufności {level} wymaga co "
+        "najmniej {required} pełnych lat hydrologicznych, a jest ich {complete}; nie "
+        "wyznaczono go.",
+    ),
+    "sections.notice.interval_not_computed.below_physical_range": Text(
+        "{fit}: the bounds of the confidence interval at the confidence level {levels} "
+        "that lie below zero, at T = {periods} years, are left out: a discharge or a "
+        "precipitation is never negative.",
+        "{fit}: granice przedziału ufności przy poziomie ufności {levels}, które leżą "
+        "poniżej zera, dla T = {periods} lat, pominięto, bo przepływ ani opad nie bywa "
+        "ujemny.",
+    ),
 }
