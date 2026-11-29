@@ -643,6 +643,10 @@ MESSAGES = {
         "the column time has no time zone (UTC)",
         "kolumna time nie ma strefy czasowej (UTC)",
     ),
+    "parquet_columns_missing": Text(
+        "the Parquet file lacks the columns {columns}",
+        "w pliku Parquet brak kolumn {columns}",
+    ),
     "number_rows_differs_from_index": Text(
         "the number of rows {num_rows} differs from the index ({rows})",
         "liczba wierszy {num_rows} różni się od spisu ({rows})",

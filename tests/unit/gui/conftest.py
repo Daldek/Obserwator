@@ -128,6 +128,14 @@ def read_only(path: Path, *, writable: bool = False) -> None:
         item.chmod(mode | stat.S_IWUSR if writable else mode & ~0o222)
 
 
+@pytest.fixture(autouse=True)
+def empty_nogat_toml(tmp_path_factory, monkeypatch) -> None:
+    """An empty ``nogat.toml`` for every test: the user's file stays out. A test's own wins."""
+    config = tmp_path_factory.mktemp("config") / "nogat.toml"
+    config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
+
+
 @pytest.fixture(scope="session")
 def imgw_root(tmp_path_factory):
     """The data root of IMGW-PIB alone (variant ``complete``: no ČHMÚ catalog)."""

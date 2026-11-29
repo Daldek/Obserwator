@@ -342,6 +342,18 @@ def _start(
     return _Server(app, port)
 
 
+@pytest.fixture(autouse=True)
+def empty_nogat_toml(tmp_path_factory, monkeypatch) -> None:
+    """
+    An empty ``nogat.toml`` for the requests of every test: a server reads the file on
+    each request, after `_start` has given the environment back, so the user's file
+    would answer them. A test's own file wins.
+    """
+    config = tmp_path_factory.mktemp("config") / "nogat.toml"
+    config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
+
+
 @pytest.fixture(scope="session")
 def gui_root(fixture_root, tmp_path_factory) -> Iterator[Path]:
     """A read-only copy of the fixture data root of both providers."""

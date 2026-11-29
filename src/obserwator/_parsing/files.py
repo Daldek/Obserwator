@@ -599,7 +599,9 @@ def _parquet_rows(
             )
         ) from exc
     try:
-        table = pyarrow.parquet.read_table(pyarrow.BufferReader(data))
+        # Without Arrow's C++ thread pools, as the store's reader (issue #3).
+        file = pyarrow.parquet.ParquetFile(pyarrow.BufferReader(data))
+        table = file.read(use_threads=False)
     except (pyarrow.ArrowException, OSError, ValueError) as exc:
         raise _broken(
             filename, message("parsing.series_not_parquet", reason=str(exc))

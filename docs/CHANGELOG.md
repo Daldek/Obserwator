@@ -4,6 +4,61 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.3.2] - 2026-11-29
+
+Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches, approved by the author on 2026-11-29).
+
+### Changed
+
+- **CI from Nogat's current templates.** `.github/workflows/ci.yml` and `live.yml` are again
+  byte copies of `standards/ci/` of the Nogat standard: Windows jobs are run and reported, not
+  blocking, Linux being the priority platform (ECO-097); `astral-sh/setup-uv` v10.4.0; the
+  audit leaves Latarnik's distributions out as the other projects' (git tags, no hashes).
+- **Nogat's copies that `drift` reported behind (DEV-15.6).** `schemas/nogat/commands-1.schema.json`
+  is Nogat's at `14466a1` (ECO-095: a command's optional `rest` route; the groups `server` and
+  `jobs` reserved), `schemas/nogat/error_registry.json` Nogat's at `118bb5b` (standard 1.4: the
+  meanings of `not_found`, `conflict` and `forbidden` name the jobs' and the providers'
+  credential reasons; codes, exit codes and statuses unchanged), byte for byte, and the GUI's
+  `nogat/tokens.css` Nogat's `design/tokens.css` at `14466a1` (the tool colours of Goniec and
+  Latarnik) under its DEV-15.3 header, with `nogat.json`. Obserwator's catalog and
+  `ERROR_CODES` agree with them unchanged.
+- **Nogat's kit 1.4.0 (Nogat `3c2d7dc`, ECO-099).** The GUI's `nogat/nogat-kit.json` is kit
+  1.4.0's without the files the GUI does not use (the base maps, the charts and the command
+  form), as before; the 11 files it lists, those the GUI carries, are byte for byte those of
+  kit 1.3.0, which kit 1.4.0 did not change (its chart readout and the K1 fix of
+  `nogat-command-form.js` are in files the GUI does not carry). `drift` names the manifest
+  `modified` for the files it leaves out.
+
+### Fixed
+
+- **`series read` no longer aborts at exit after its output (#3).** Nogat's candidate run saw
+  `obserwator series read --json` print its complete answer and die with SIGABRT
+  (`terminate called without an active exception`): `pq.read_table` reads through Arrow's
+  dataset scanner, which starts Arrow's C++ thread pools, even with `use_threads=False`, and a
+  pool alive at interpreter exit can abort the process. The store's reader of a series and the
+  parser of a Parquet series file of a provider fed by files now read with
+  `ParquetFile.read(use_threads=False)`, which starts no pool. A series file without a column
+  the read needs stays an invalid Parquet file (`data_error`, „lacks the columns …”).
+- **The chart readout writes Q with digits by magnitude.** The readout of the station panel's
+  charts („Pomiary bieżące”, „Dane pomiarowo-obserwacyjne” and its characteristics) wrote Q
+  with the three decimals of its table, so „300,000 m³/s” read in Polish as three hundred
+  thousand. Q now has the analyses' digits by magnitude (0 from 1000, 1 from 100, 2 from 1,
+  else 3: „3,40 m³/s”, „300,0 m³/s”); every other variable, H in whole centimetres among them,
+  and the tables are unchanged (`variableInfo(name).readoutDigits` of `words.js`).
+- **The chart readout's box stays within a narrow chart.** The box chose its side of the
+  cursor by its estimated width and kept that side once its text was measured, so in the
+  station panel (330 px) a box measured wider than estimated ran past the chart's right edge
+  and was cut off. The side is chosen again by the measured width (`charts/draw.js`).
+- **The chart readout reads every series, the hourly chart's live tail too (Nogat ECO-099).**
+  Without `readout.series` the readout stepped over the points of the first line alone, so on
+  the hourly chart of „Pomiary bieżące” the cursor, by pointer and by End, stopped at the last
+  stored hour and the hours fetched now after it could not be read (found on 2026-11-28). As
+  kit 1.4.0's chart, the readout now steps over the x values of all the series it reads (each
+  but a rug and one with `readout: false`), and at each x shows every series' point there,
+  else its value as drawn, with no row beyond its first or last point or in a gap; every row
+  keeps its series' label, on the hourly chart with its tier (DEV-20.8). A chart naming
+  `readout.series` steps over that series alone, as before (`charts/draw.js`).
+
 ## [3.3.1] - 2026-11-27
 
 Changes since 3.3.0, in 3.3.1: the source classes and one fix of the night's timer, released from `fix/state-services-class` off the tag `v3.3.0` (REL-2.4; Nogat plan `2026-11-27-state-services-class.md`, step O1, approved by the author on 2026-11-27; the fix approved by him the same day).

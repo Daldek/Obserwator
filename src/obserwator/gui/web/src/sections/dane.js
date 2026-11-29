@@ -173,11 +173,11 @@ function dailySpec({ names, units, prepared, window, title, weekly }) {
     const info = variableInfo(name);
     const cls = CLASSES[order % CLASSES.length];
     if (hourly) {
-      series.push(...tierSeries({ name, points, tiers: prepared.tiers[name], unitText: unit(units[name]), digits: info.digits, cls }));
+      series.push(...tierSeries({ name, points, tiers: prepared.tiers[name], unitText: unit(units[name]), digits: info.readoutDigits, cls }));
       return;
     }
     const drawn = name === "P" ? (shownDays <= 1100 ? "bars" : "area") : name === "snow_cover" || name === "fresh_snow" ? "area" : "line";
-    series.push({ id: name, kind: drawn, data: points, label: variableLabel(name), unit: unit(units[name]), digits: info.digits, cls });
+    series.push({ id: name, kind: drawn, data: points, label: variableLabel(name), unit: unit(units[name]), digits: info.readoutDigits, cls });
     const summed = [];
     for (const [index, flag] of prepared.flags[name]) {
       if (flag === "accumulated" && index >= first && index <= last) summed.push(prepared.days[index]);
@@ -192,7 +192,7 @@ function dailySpec({ names, units, prepared, window, title, weekly }) {
     fit: { ratio: 0.42, minHeight: 210 },
     size: "small",
     x: { scale: hourly ? "datetime" : "date", min: lo, max: hi },
-    y: { label: `${names.join(", ")} [${shownUnit}]`, unit: shownUnit, zero: names.every(fromZero), digits: variableInfo(names[0]).digits },
+    y: { label: `${names.join(", ")} [${shownUnit}]`, unit: shownUnit, zero: names.every(fromZero), digits: variableInfo(names[0]).readoutDigits },
     series: [...series, ...marks],
     legend: hourly || series.length + marks.length > 1,
     readout: true,
@@ -474,7 +474,7 @@ function Characteristics({ station, entry, data }) {
     x: half
       ? { label: t("station.data.hydrological_year"), short: t("station.data.year_short"), digits: 0, min: rows.length ? rows[0].x : undefined, max: rows.length ? rows[rows.length - 1].x : undefined }
       : { scale: "date" },
-    y: { label: `${group} [${shownUnit}]`, unit: shownUnit, zero: group === "Q", digits: info.digits },
+    y: { label: `${group} [${shownUnit}]`, unit: shownUnit, zero: group === "Q", digits: info.readoutDigits },
     series: [
       { id: "range", kind: "band", data: rows.map((row) => [row.x, row.min, row.max]), label: t("station.data.range"), cls: "s1" },
       { id: "mean", kind: "line", data: rows.map((row) => [row.x, row.mean]), label: t("station.data.mean"), cls: "s1" },
