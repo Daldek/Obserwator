@@ -4,9 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.4.0] - 2026-11-29
 
-Toward 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2026-11-22-camels-pl.md` step 3, approved by the author on 2026-11-22): its data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037); and (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24) intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
+Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2026-11-22-camels-pl.md` step 3, approved by the author on 2026-11-22): its data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037); and (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24) intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). Released from `chore/release-3.4.0` off `develop`, outside Nogat's release set (approved by the author on 2026-11-29). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
 
 ### Added
 
