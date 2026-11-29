@@ -92,6 +92,11 @@ SPEC_FUNCTIONS = (
     "read_analysis",
     "export_analyses",
     "compute_analysis",
+    # ADR-037: CAMELS-PL's catchments of IMGW-PIB's gauges, read from Kartograf's store.
+    "check_catchments",
+    "build_catchments",
+    "list_catchments",
+    "export_catchments",
     # ADR-030 D9: the hourly poll into the capture spool.
     "poll_current",
     # ADR-031 D2: the current version of each month of a sub-daily series.
@@ -164,6 +169,8 @@ SPEC_TYPES = (
     "AnalysisInput",
     "AnalysisPick",
     "AnalysisOption",
+    "CatchmentsReport",
+    "CatchmentSummary",
     "PollReport",
     "HarvestReport",
     "PolledAnswer",
