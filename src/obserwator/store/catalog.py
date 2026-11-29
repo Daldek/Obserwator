@@ -46,6 +46,7 @@ from obserwator.datasets import (
     ProviderDescriptor,
     _license_document,
     builds_series,
+    catalog_name,
     datasets,
     get_provider,
     providers,
@@ -97,10 +98,10 @@ RootArg = PathArg | StoreHandle
 CATALOG_FILE = "stations.geojson"
 # Version directory of each provider's station catalog (ADR-003 D5, ADR-028, P2): a
 # directory of ``stations/versions/`` named by the provider's acronym, as its slugs
-# are.
+# are, and its catalog's name (`catalog_name`: CAMELS-PL's ``attributes``, ADR-036).
 _CATALOG_DIRS: Mapping[str, str] = MappingProxyType(
     {
-        provider.id: f"stations/versions/{provider.acronym}_stations"
+        provider.id: f"stations/versions/{provider.acronym}_{catalog_name(provider.id)}"
         for provider in providers()
     }
 )

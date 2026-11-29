@@ -157,13 +157,17 @@ def test_the_catalog_holds_every_gauge_with_its_attributes_and_the_release(tmp_p
         stored_release(raw, zipped, release)
         report = build_catalog(data, raw_root=raw, provider="CAMELS")
     features = {item.station_code: item for item in read_catalog(root=data)}
-    document = json.loads(report.path.read_text(encoding="utf-8"))
+    assert report.version is not None
+    document = json.loads(report.version.read_text(encoding="utf-8"))
     sidecar = json.loads(
-        report.path.with_name("stations.geojson.meta.json").read_text(encoding="utf-8")
+        report.version.with_name("stations.geojson.meta.json").read_text(
+            encoding="utf-8"
+        )
     )
 
-    assert report.status == "new" and report.count == 2 and report.without == 1
-    assert report.path.parent.parent.name == "camels_attributes"
+    assert report.status == "new"
+    assert (report.station_count, report.without_location) == (2, 1)
+    assert report.version.parent.parent.name == "camels_attributes"
     assert sidecar["dataset"] == "pl.camels.attributes"
     assert sidecar["extra"]["catalog"][0]["release"] == "2.1.0"
     first, second = (features[code] for code in GAUGES)
