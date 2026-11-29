@@ -94,6 +94,9 @@ SPEC_COMMANDS = [
     "analyses list",
     "analyses read",
     "analyses export",
+    "catchments build",
+    "catchments list",
+    "catchments export",
     "commands list",
     "commands schema",
     "commands guide",
@@ -272,6 +275,19 @@ VALID: dict[str, list[dict[str, object]]] = {
             "force": True,
         }
     ],
+    "catchments build": [{"root": ROOT, "kartograf_root": "/data/kartograf"}],
+    "catchments list": [
+        {"root": ROOT},
+        {
+            "version": "catchments/versions/imgw_catchments/v",
+            "root": ROOT,
+            "stations": [RABA],
+        },
+    ],
+    "catchments export": [
+        {"root": ROOT, "station": RABA},
+        {"root": ROOT, "format": "gpkg", "output": "/tmp/zlewnie.gpkg", "force": True},
+    ],
     "commands list": [{}, {"lang": "en"}],
     "commands schema": [{}, {"command": "stations find"}],
     "commands guide": [
@@ -379,6 +395,11 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     "analyses export": [
         ({"root": ROOT, "station": RABA, "format": "xlsx"}, "format"),
         ({"root": ROOT, "station": RABA, "analyses": ["x"]}, "analyses"),
+    ],
+    "catchments list": [({"root": ROOT, "stations": ["0-203-1-001000"]}, "stations")],
+    "catchments export": [
+        ({"root": ROOT, "format": "shp"}, "format"),
+        ({"root": ROOT, "station": "15301"}, "station"),
     ],
     "commands list": [({"lang": "de"}, "lang")],
     "commands schema": [({"command": "store delete"}, "command")],
@@ -1023,13 +1044,15 @@ def test_cancelled_error_gives_cancelled_envelope_with_notices_before_it(monkeyp
 
 
 def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
-    tmp_path, fixture_root, fixture_raw_root, monkeypatch
+    tmp_path, fixture_root, fixture_raw_root, monkeypatch, kartograf_root
 ):
     root, raw = tmp_path / "data", tmp_path / "raw"
     shutil.copytree(fixture_root, root)
     shutil.copytree(fixture_raw_root, raw)
     use_fake_hydrolog(monkeypatch)
     store.build_analyses(root)  # the analyses the reading commands plan to read
+    # The catchments the reading commands plan to read, from Kartograf's fixture.
+    store.build_catchments(root, kartograf_root=kartograf_root)
     version = store.current_version(
         raw, slot="archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
     ).version
@@ -1095,6 +1118,14 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "station": RABA,
             "format": "csv",
             "output": tmp_path / "analyses.csv",
+        },
+        "catchments build": {"root": root, "kartograf_root": kartograf_root},
+        "catchments list": {"root": root, "stations": "149180100"},
+        "catchments export": {
+            "root": root,
+            "station": "149180100",
+            "format": "gpkg",
+            "output": tmp_path / "catchment.gpkg",
         },
         "commands list": {"lang": "en"},
         "commands schema": {"command": "store sync"},

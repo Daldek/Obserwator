@@ -9,13 +9,15 @@ comma-separated text), POST from a JSON body checked by a model built with
 list, object). Values are normalized only by `validate_command`; the answer is
 the ``obserwator-result/1`` envelope of `run_command` (on POST with ``?check=true``
 of `check_command`) with the store root written as ``"."``, or an attachment for
-``store export``, ``stations export``, ``series export``, ``analyses export`` and
-``commands guide``: the text stream, or for a binary format (Parquet) the file the
-export wrote to a private directory outside the store, removed after the answer is
-read. An attachment of a series, the stations or the analyses is named as the GUI
-names it (Nogat DEV-19.21, `obserwator._file_names`): ``obserwator_series_<dataset
-key>_<station>``, ``obserwator_stations[_<provider>][_<kind>]``,
-``obserwator_analyses_<station>``; a stored unit keeps its name, the guides theirs.
+``store export``, ``stations export``, ``series export``, ``analyses export``,
+``catchments export`` and ``commands guide``: the text stream, or for a binary format
+(Parquet, GeoPackage) the file the export wrote to a private directory outside the
+store, removed after the answer is read. An attachment of a series, the stations, the
+analyses or the catchments is named as the GUI names it (Nogat DEV-19.21,
+`obserwator._file_names`): ``obserwator_series_<dataset key>_<station>``,
+``obserwator_stations[_<provider>][_<kind>]``, ``obserwator_analyses_<station>``,
+``obserwator_catchment_<station>`` (all of them: ``obserwator_catchments``); a stored
+unit keeps its name, the guides theirs.
 
 Server rules: the root of a command comes only from the setting of its kind
 (ADR-017 D7): ``OBSERWATOR_ROOT`` for the data root (series, catalogs, analyses,
@@ -25,7 +27,9 @@ also get as ``raw_root`` (503 ``store_unavailable`` when the setting is missing,
 relative or unsupported; ``store info`` and ``store scan`` answer diagnostically
 for an unsupported root); ``version`` is a path relative to the root under the
 ``*/versions/`` directory of the command; ``user_locations`` is a file name from
-``OBSERWATOR_USER_LOCATIONS_DIR``; the ``store sync`` plan is an ``obserwator-plan/1``
+``OBSERWATOR_USER_LOCATIONS_DIR``; ``kartograf_root`` of ``catchments build`` is the
+server's Kartograf store (``KARTOGRAF_ROOT``, ADR-037); the ``store sync`` plan is an
+``obserwator-plan/1``
 object. Server and local options in a request are refused. Writes (POST
 without ``?check=true``) need ``OBSERWATOR_STORE_WRITES_ENABLED``, a configured
 ``OBSERWATOR_STORE_WRITE_TOKEN`` (or ``OBSERWATOR_STORE_WRITE_TOKEN_FILE``, read on
@@ -77,6 +81,7 @@ from pydantic import (
 import obserwator
 from obserwator._file_names import (
     analyses_file_name,
+    catchment_file_name,
     series_file_name,
     stations_file_name,
 )
@@ -132,6 +137,7 @@ _VERSION_DIRS = {
     "series": "series",
     "pmaxtp": "pmaxtp",
     "analyses": "analyses",
+    "catchments": "catchments",
 }
 # Commands answering diagnostically also for an unsupported store root.
 _DIAGNOSTIC = ("store info", "store scan")
@@ -140,12 +146,15 @@ _VARIABLES: Mapping[RootKind, str] = {
     "data": "OBSERWATOR_ROOT",
     "raw": "OBSERWATOR_RAW_ROOT",
 }
+# Kartograf's store that ``catchments build`` reads: the server's default one (ADR-037).
+_KARTOGRAF_VARIABLE = "KARTOGRAF_ROOT"
 _MEDIA_TYPES = {
     "csv": "text/csv; charset=utf-8",
     "jsonl": "application/x-ndjson",
     "json": "application/json",
     "geojson": "application/geo+json",
     "parquet": "application/vnd.apache.parquet",
+    "gpkg": "application/geopackage+sqlite3",
     "agents": "text/markdown; charset=utf-8",
     "llms": "text/markdown; charset=utf-8",
 }
@@ -156,6 +165,7 @@ _ATTACHMENT_EXAMPLES = {
     "series export": "obserwator_series_pl.imgw.hydro_daily_150160180.csv",
     "stations export": "obserwator_stations_chmu_hydro.csv",
     "analyses export": "obserwator_analyses_149190310.json",
+    "catchments export": "obserwator_catchment_149190310.geojson",
     "store export": "codz_2024.csv",
     "commands guide": "AGENTS.md",
 }
@@ -651,6 +661,8 @@ def _attachment(route: _Route, options: Mapping[str, object]) -> str:
         )
     if route.spec.name == "analyses export":
         return analyses_file_name(cast(str, options["station"]), None, format_)
+    if route.spec.name == "catchments export":
+        return catchment_file_name(cast(str | None, options.get("station")), format_)
     version = cast(Path, options["version"])
     name = version.name.removesuffix(".meta.json")
     stem = version.parent.name if version.is_dir() else PurePosixPath(name).stem
@@ -850,7 +862,9 @@ class _Endpoint:
 
 
 def _variable(route: _Route, name: str) -> str:
-    """The setting of the server option ``name`` (``root`` or ``raw_root``)."""
+    """The setting of the server option ``name``: a root's, or Kartograf's store's."""
+    if name == "kartograf_root":
+        return _KARTOGRAF_VARIABLE
     kind: RootKind = "raw" if name == "raw_root" else _root_kind(route.spec, {})
     return _VARIABLES[kind]
 
@@ -1019,7 +1033,8 @@ def _add_route(route: _Route) -> None:
     if route.spec.result == "stream":
         responses[200] = {
             "description": "The data (an attachment: text lines, or the file of a "
-            "binary format such as Parquet) with the headers X-Obserwator-Status and "
+            "binary format such as Parquet or GeoPackage) with the headers "
+            "X-Obserwator-Status and "
             "X-Obserwator-Notices and, for data of a provider, X-Obserwator-Attribution "
             "and X-Obserwator-Terms-Notice (JSON arrays of the lines, non-ASCII "
             "escaped; the data carry them too)",
@@ -1034,10 +1049,12 @@ def _add_route(route: _Route) -> None:
             "headers": {
                 "Content-Disposition": {
                     "description": "attachment; the file name of a series, the "
-                    "stations or a station's analyses follows Nogat DEV-19.21: "
-                    "obserwator_series_<dataset key>_<station>.<format>, "
+                    "stations, a station's analyses or the catchments follows Nogat "
+                    "DEV-19.21: obserwator_series_<dataset key>_<station>.<format>, "
                     "obserwator_stations[_<provider acronym>][_<kind>].<format>, "
-                    "obserwator_analyses_<station>.<format>; a stored unit keeps its "
+                    "obserwator_analyses_<station>.<format>, "
+                    "obserwator_catchment_<station>.<format> (all of them: "
+                    "obserwator_catchments.<format>); a stored unit keeps its "
                     "name in the store, a guide is AGENTS.md or llms.txt",
                     "schema": {"type": "string"},
                     "example": "attachment; "

@@ -205,8 +205,8 @@ class ProviderAdapter(Protocol):
         Whether its requests name the library (``User-Agent: obserwator/<version>``,
         spec 2026-10-18 §4.5) whatever the files asked.
     groups : frozenset of str
-        Command groups that read its sources only (``current``, ``pmaxtp``): the
-        catalog narrowed to another provider leaves them out.
+        Command groups of its data only (``current``, ``pmaxtp``, ``catchments``):
+        the catalog narrowed to another provider leaves them out.
     current : Mapping of str to callable
         Its live current data by source name, the sources of the GUI's view of the
         current measurements (``states``, ``hydro``, ``meteo``, ``synop``); empty

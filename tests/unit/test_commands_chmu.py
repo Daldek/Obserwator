@@ -127,8 +127,8 @@ def chmu():
 # --------------------------------------------------------------------------
 
 
-def test_catalog_has_37_commands_and_datasets_providers_lists_every_provider():
-    assert len(data_commands()) == 37
+def test_catalog_has_40_commands_and_datasets_providers_lists_every_provider():
+    assert len(data_commands()) == 40
 
     listed = run_command("datasets providers", options={})
     planned = check_command("datasets providers", options={})
@@ -216,8 +216,9 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     view = data_commands(provider="CHMU")
 
     groups = {command.name.split()[0] for command in view}
-    assert not groups & {"current", "pmaxtp"}
-    # 37 without six current and five pmaxtp commands and store import (fed by files)
+    assert not groups & {"current", "pmaxtp", "catchments"}
+    # 40 without six current, five pmaxtp and three catchments commands and store
+    # import (fed by files)
     assert len(view) == 25
     for command in view:
         for option in command.options:

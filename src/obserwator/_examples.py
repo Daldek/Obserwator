@@ -58,6 +58,24 @@ _RABA_ANALYSIS = {
     "status": "ok",
     "analyses_version": "2026-11-13_5d1e0a27",
 }
+_CATCHMENTS_VERSION = (
+    "catchments/versions/imgw_catchments/2026-10-07_f002980a/catchments.json"
+)
+_STROZA_CATCHMENT = {
+    "station_code": "149190310",
+    "water_body": "Raba",
+    "area_km2": 644.611,
+    "upstream": [
+        "149190340",
+        "149190350",
+        "149190370",
+        "149200040",
+        "149200060",
+        "149200080",
+    ],
+    "release": "2.1.0",
+}
+_STROZA_GPKG = "/data/obserwator_catchment_149190310.gpkg"
 
 
 def _page(item: Mapping[str, object], schema: str) -> list[dict[str, object]]:
@@ -647,6 +665,50 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             {
                 "output": "/data/raba-analyses.csv",
                 "files": [{"path": "/data/raba-analyses.csv", "status": "written"}],
+            },
+        ),
+    ),
+    "catchments build": (
+        Example(
+            "obserwator catchments build --root /data/obserwator "
+            "--kartograf-root /data/kartograf --json",
+            {
+                "status": "new",
+                "version": _CATCHMENTS_VERSION,
+                "release": "2.1.0",
+                "catchments": 869,
+                "gauges": 869,
+                "repaired": ["151230030", "152210030", "154169997"],
+                "upstream_pairs": 11597,
+            },
+        ),
+        Example(
+            "obserwator catchments build --root /data/obserwator --check --json",
+            {
+                "schema": "obserwator-plan/1",
+                "root": _ROOT,
+                "actions": [{"command": "catchments build", "status": "current"}],
+            },
+        ),
+    ),
+    "catchments list": (
+        Example(
+            "obserwator catchments list --root /data/obserwator --stations 149190310 "
+            "--json",
+            _page(_STROZA_CATCHMENT, "obserwator-catchment-summary/1"),
+        ),
+    ),
+    "catchments export": (
+        Example(
+            "obserwator catchments export --root /data/obserwator --station 149190310",
+            '{"type":"FeatureCollection","schema":"obserwator-catchments-export/1",',
+        ),
+        Example(
+            "obserwator catchments export --root /data/obserwator --station 149190310 "
+            f"--format gpkg --output {_STROZA_GPKG} --json",
+            {
+                "output": _STROZA_GPKG,
+                "files": [{"path": _STROZA_GPKG, "status": "written"}],
             },
         ),
     ),

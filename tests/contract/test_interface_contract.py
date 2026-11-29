@@ -53,7 +53,9 @@ from tests.contract.support import (
     NEW,
     PRECIP,
     RABA,
+    SKOCZOW,
     V3,
+    WISLA,
     FakeImgw,
     as_served,
     canonical,
@@ -141,9 +143,11 @@ class Roots:
 
 # Placeholders of versions relative to the command's root, resolved in the served roots.
 ARCHIVE, SERIES, ANALYSES = "<archive>", "<series>", "<analyses>"
+CATCHMENTS = "<catchments>"
 PLACEHOLDERS = {
     ARCHIVE: f"archive:{PRECIP}:2001/2001_01_o.zip",
     SERIES: f"series:{DAILY}",
+    CATCHMENTS: "catchments:pl.imgw.catchments",
 }
 
 
@@ -277,6 +281,13 @@ CASES: dict[str, list[Case]] = {
             "served",
         ),
     ],
+    # Kartograf's store is the fixture's (KARTOGRAF_ROOT) in every interface.
+    "catchments build": [Case({}, "fixture")],
+    "catchments list": [
+        Case({"stations": [WISLA, SKOCZOW]}, "served"),
+        Case({"version": CATCHMENTS, "limit": 2, "cursor": page_cursor(1)}, "served"),
+    ],
+    "catchments export": [Case({"station": SKOCZOW}, "served"), Case({}, "served")],
     "commands list": [Case({}), Case({"lang": "en"})],
     "commands schema": [
         Case({"command": "series export"}),
@@ -704,6 +715,7 @@ READERS = {
     "pmaxtp": ("pmaxtp read", {"ind_x": 751, "ind_y": 317}),
     "series": ("series summary", {"limit": 50}),
     "analyses": ("analyses list", {}),
+    "catchments": ("catchments list", {}),
 }
 
 
@@ -742,8 +754,14 @@ def test_scanned_versions_work_as_obserwator_version_with_the_root_of_their_kind
             read.append(kind)
     # The record archives (ČHMÚ's snow files SCE and SNO of station 0-203-0-90001
     # among them), the PMAXTP cell, the series and the analyses versions of
-    # IMGW-PIB and ČHMÚ in the served roots.
-    assert Counter(read) == {"archive": 19, "pmaxtp": 1, "series": 6, "analyses": 2}
+    # IMGW-PIB and ČHMÚ, and the catchments version in the served roots.
+    assert Counter(read) == {
+        "archive": 19,
+        "pmaxtp": 1,
+        "series": 6,
+        "analyses": 2,
+        "catchments": 1,
+    }
 
 
 # --------------------------------------------------------------------------

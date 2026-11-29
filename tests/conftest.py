@@ -65,6 +65,14 @@ def fixture_raw_root(fixture_roots):
 
 
 @pytest.fixture(scope="session")
+def kartograf_root(tmp_path_factory):
+    """A Kartograf store of CAMELS-PL's catchments and gauges (Kartograf's fixture, ADR-037)."""
+    from kartograf.testing import build_camels_store
+
+    return build_camels_store(tmp_path_factory.mktemp("kartograf") / "kartograf").root
+
+
+@pytest.fixture(scope="session")
 def groundwater_roots(tmp_path_factory):
     """
     The ``groundwater`` roots of ``obserwator.testing``, built once per session.

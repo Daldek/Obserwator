@@ -19,7 +19,13 @@ from typing import Any, cast
 import pytest
 import respx
 
-from obserwator import init_store, run_command, sync_pmaxtp, sync_store
+from obserwator import (
+    build_catchments,
+    init_store,
+    run_command,
+    sync_pmaxtp,
+    sync_store,
+)
 from obserwator.commands import command_schema, data_commands
 from obserwator.testing import FixtureRoots
 from tests.contract.support import (
@@ -85,6 +91,9 @@ EFFECTS = {
     "analyses list": ("none", False, {}),
     "analyses read": ("none", False, {}),
     "analyses export": ("none", False, {"output": "add", "force": "replace"}),
+    "catchments build": ("add", False, {}),
+    "catchments list": ("none", False, {}),
+    "catchments export": ("none", False, {"output": "add", "force": "replace"}),
     "commands list": ("none", False, {}),
     "commands schema": ("none", False, {}),
     "commands guide": ("none", False, {"output": "add", "force": "replace"}),
@@ -102,13 +111,14 @@ LOCAL_WRITES = {
     ("series export", "force"),
     ("stations export", "force"),
     ("analyses export", "force"),
+    ("catchments export", "force"),
     ("commands guide", "force"),
 }
 
 
 @pytest.fixture(scope="module")
-def served_roots(tmp_path_factory, fixture_roots):
-    """The fixture roots plus a PMAXTP cell and analyses, as served to the contract cases."""
+def served_roots(tmp_path_factory, fixture_roots, kartograf_root):
+    """The fixture roots plus a PMAXTP cell, analyses and catchments, as the contract's."""
     base = tmp_path_factory.mktemp("served")
     roots = Roots(base / "data", base / "raw")
     shutil.copytree(fixture_roots.data.root, roots.data)
@@ -117,7 +127,14 @@ def served_roots(tmp_path_factory, fixture_roots):
         FakeImgw(router).publish_pmaxtp("pmaxtp_pot_first")
         sync_pmaxtp(roots.raw, latitude=52.23, longitude=21.01)
     build_served_analyses(roots.data)
+    build_catchments(roots.data, kartograf_root=kartograf_root)
     return roots
+
+
+@pytest.fixture(autouse=True)
+def kartografs_default_store(monkeypatch, kartograf_root):
+    """Kartograf's default store (KARTOGRAF_ROOT) is the fixture's: catchments build."""
+    monkeypatch.setenv("KARTOGRAF_ROOT", str(kartograf_root))
 
 
 @pytest.fixture(autouse=True)

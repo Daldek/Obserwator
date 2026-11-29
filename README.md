@@ -12,7 +12,7 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 - Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
 - Store the analyses Hydrolog computes for every station (87: characteristic levels and discharges, frequencies, regimes, trends, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
 - Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([USAGE.md "A provider fed by files"](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#a-provider-fed-by-files), ADR-033).
-- Let an AI agent call the same 37 commands through MCP, the CLI, REST or Python, with one result envelope and stable error codes.
+- Let an AI agent call the same 40 commands through MCP, the CLI, REST or Python, with one result envelope and stable error codes.
 
 ## When not to use
 
@@ -43,8 +43,11 @@ The lines install the CLI of the release 3.2.0, add the library to a project pin
 | `store` | Parquet series of the versioned store (pyarrow) |
 | `mcp` | the MCP server `obserwator mcp` (includes `cli`; SDK `mcp>=2.3,<3`) |
 | `gui` | the web GUI (`obserwator gui serve` with `cli`; includes `store`) |
+| `catchments` | CAMELS-PL's catchments of IMGW-PIB's gauges built from Kartograf's store (`catchments build`: Kartograf 0.9, shapely, pyproj, pyogrio) |
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
+
+Kartograf is installed from its tag, not from PyPI (a project of that name there is another one): with `catchments` (or `full`) add `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.9.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
 
 Writing to the versioned store needs a file system with hard links, as Kartograf's store (its ADR-036): ext4, APFS, NTFS and SMB shares that support them work; on FAT/exFAT, some NAS and FUSE file systems, and on an SMB share mounted on macOS, `store init` and every write end with `conflict` (`details.reason="not_atomic"`). Reading the store and writing plain files (`--output-dir`, `--output`) need no hard links.
 

@@ -1,5 +1,5 @@
 """
-Catalog of the 37 data commands and the single dispatcher of public functions.
+Catalog of the 40 data commands and the single dispatcher of public functions.
 
 ``data_commands`` describes every operation of Obserwator (spec §13.3). Each
 command calls exactly one public function whose parameters carry the option
@@ -86,6 +86,7 @@ from obserwator.messages import LANGS, Lang, localize, message, reason
 from obserwator.models import StationListEntry
 from obserwator.output import ATTRIBUTION_FILE, DATA_MARKER, STORE_MARKER
 from obserwator.store import analyses as _analyses
+from obserwator.store import catchments as _catchments
 from obserwator.store import export as _export
 from obserwator.store import reader as _reader
 from obserwator.store import series as _series
@@ -222,6 +223,7 @@ _GROUPS = {
     "store": message("commands.group_store"),
     "series": message("commands.group_series"),
     "analyses": message("commands.group_analyses"),
+    "catchments": message("commands.group_catchments"),
     "commands": message("commands.group_commands"),
 }
 _STORE_FUNCTIONS = (
@@ -250,6 +252,10 @@ _STORE_FUNCTIONS = (
     "list_analyses",
     "read_analysis",
     "export_analyses",
+    "build_catchments",
+    "check_catchments",
+    "list_catchments",
+    "export_catchments",
 )
 # Public module of every function the catalog dispatches to (resolved per call).
 _MODULES = {
@@ -647,6 +653,14 @@ _ANALYSES_VERSION = _option(
 _ANALYSES_ROOT = replace(_ROOT, help=message("commands.analyses_root_help"))
 _ANALYSES_STATION = replace(_STATION_OPTION, required=True)
 _ANALYSES_RULES = (message("commands.analyses_rule_station"),)
+# CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037), read from Kartograf's store.
+_CATCHMENTS_VERSION = _option(
+    "version",
+    "path",
+    message("commands.catchments_version_help"),
+    path_role="input",
+)
+_CATCHMENTS_ROOT = replace(_ROOT, help=message("commands.catchments_root_help"))
 
 _CATALOG: tuple[tuple[DataCommand, str], ...] = (
     _command(
@@ -1026,6 +1040,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                     "catalog",
                     "pmaxtp",
                     "analyses",
+                    "catchments",
                     "observation",
                     "problem",
                 ),
@@ -1432,6 +1447,78 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         requires=_NEEDS_OUTPUT,
         rules=(*_ANALYSES_RULES, _OUTPUT_RULE),
     ),
+    _command(
+        "catchments build",
+        message("commands.catchments_build_description"),
+        (
+            _ROOT,
+            # Kartograf's store: a server reads its own (KARTOGRAF_ROOT).
+            _option(
+                "kartograf_root",
+                "path",
+                message("commands.kartograf_root_help"),
+                rest="server",
+                path_role="input",
+            ),
+        ),
+        function="build_catchments",
+        result_type="CatchmentsReport",
+        root="data",
+        store_only=True,
+        check="check_catchments",
+        method="POST",
+        rules=(message("commands.catchments_rule_kartograf"),),
+        writes="add",
+    ),
+    _command(
+        "catchments list",
+        message("commands.catchments_list_description"),
+        (
+            _CATCHMENTS_VERSION,
+            _CATCHMENTS_ROOT,
+            replace(
+                _STATIONS,
+                help=message("commands.catchments_stations_help"),
+                pattern=_IMGW_STATION,
+            ),
+        ),
+        function="list_catchments",
+        result_type="CatchmentSummary",
+        root="data",
+        result="list",
+        method="GET",
+    ),
+    _command(
+        "catchments export",
+        message("commands.catchments_export_description"),
+        (
+            _CATCHMENTS_VERSION,
+            _CATCHMENTS_ROOT,
+            replace(
+                _STATION_OPTION,
+                help=message("commands.catchments_station_help"),
+                pattern=_IMGW_STATION,
+            ),
+            _option(
+                "format",
+                "choice",
+                message("commands.catchments_export_format_help"),
+                choices=("geojson", "gpkg"),
+                default="geojson",
+                aliases=("-f",),
+            ),
+            _OUTPUT,
+            _EXPORT_FORCE,
+        ),
+        function="export_catchments",
+        result_type="str",
+        root="data",
+        check="check_command",
+        result="stream",
+        method="GET",
+        requires=_NEEDS_OUTPUT,
+        rules=(message("commands.catchments_export_rule_gpkg"), _OUTPUT_RULE),
+    ),
 )
 # The description commands close the catalog: commands schema names every command.
 _GUIDE = _command(
@@ -1544,7 +1631,7 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
 
 def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
     """
-    Return the catalog of all 37 data commands or its view for one provider.
+    Return the catalog of all 40 data commands or its view for one provider.
 
     Parameters
     ----------
@@ -1554,17 +1641,18 @@ def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
         and ``datasets`` options keep only its datasets, the ``provider``
         option becomes required with that provider as its only choice, and
         commands without any data of the provider are left out (for
-        ``CHMU``: ``current …``, ``pmaxtp …`` and ``store import``; for a
-        provider fed by files: ``current …``, ``pmaxtp …``, ``datasets
-        files|download`` and ``store check|sync``, ADR-033). `validate_command`
+        ``CHMU``: ``current …``, ``pmaxtp …``, ``catchments …`` and ``store
+        import``; for a provider fed by files: ``current …``, ``pmaxtp …``,
+        ``catchments …``, ``datasets files|download`` and ``store check|sync``,
+        ADR-033). `validate_command`
         and the other functions always use the whole catalog.
 
     Returns
     -------
     tuple of DataCommand
         Commands in catalog order (groups ``datasets``, ``stations``,
-        ``current``, ``pmaxtp``, ``store``, ``series``,
-        ``commands``) with their options, the public function they call,
+        ``current``, ``pmaxtp``, ``store``, ``series``, ``analyses``,
+        ``catchments``, ``commands``) with their options, the public function they call,
         the check twin, the result shape, the REST method, the validation
         rules and the effects of a run (``writes``, ``network``,
         ``env_root_when``); the texts for humans are catalog messages (English,
@@ -2081,6 +2169,12 @@ def _rules_result_file(options: Options) -> None:
         _export._file(output)
 
 
+def _rules_catchments_export(options: Options) -> None:
+    _rules_result_file(options)
+    # A GeoPackage is one binary file: there are no lines to stream without output.
+    _export._needs_output(options.get("format"), options.get("output"))
+
+
 _RULES: dict[str, Rule] = {
     "datasets files": _rules_archives,
     "datasets download": _rules_download,
@@ -2099,6 +2193,7 @@ _RULES: dict[str, Rule] = {
     "series summary": _rules_series,
     "series export": _rules_series,
     "analyses export": _rules_result_file,
+    "catchments export": _rules_catchments_export,
     "commands guide": _rules_result_file,
 }
 
@@ -2712,6 +2807,7 @@ _TREE_KINDS: Mapping[str, RootKind] = {
     "series": "data",
     "stations": "data",
     "analyses": "data",
+    "catchments": "data",
 }
 # The analyses slot of each provider: ``analyses/versions/<key prefix>/``.
 _ANALYSES_PREFIXES = frozenset(provider.key_prefix for provider in providers())
@@ -2766,11 +2862,19 @@ def _locate_version(base: Path, relative: str, path: Path) -> tuple[str, Path, s
     """
     parts = PurePosixPath(relative).parts
     monthly_file = parts[:2] == ("series", "versions") and parts[5:6] == ("stations",)
-    station_file = (monthly_file and len(parts) == 7) or (
-        parts[4:5] == ("stations",)
-        and (
-            (parts[:2] == ("series", "versions") and len(parts) == 6)
-            or (parts[:2] == ("analyses", "versions") and len(parts) in (6, 7))
+    catchment_file = parts[:2] == ("catchments", "versions") and (
+        (parts[4:5] == ("stations",) and len(parts) == 6)
+        or (parts[4:5] == ("map",) and len(parts) == 7)
+    )
+    station_file = (
+        catchment_file
+        or (monthly_file and len(parts) == 7)
+        or (
+            parts[4:5] == ("stations",)
+            and (
+                (parts[:2] == ("series", "versions") and len(parts) == 6)
+                or (parts[:2] == ("analyses", "versions") and len(parts) in (6, 7))
+            )
         )
     )
     given: str | None = None
@@ -2779,7 +2883,7 @@ def _locate_version(base: Path, relative: str, path: Path) -> tuple[str, Path, s
     elif path.name.endswith(_reader._SIDECAR):
         directory, given = path.parent, path.name.removesuffix(_reader._SIDECAR)
     elif station_file:
-        # The version directory holds ``stations/``.
+        # The version directory holds ``stations/`` (a catchments version ``map/``).
         directory = path.parents[len(parts) - (6 if monthly_file else 5)]
     else:
         directory, given = path.parent, path.name
@@ -2831,6 +2935,8 @@ def _locate_version(base: Path, relative: str, path: Path) -> tuple[str, Path, s
         and where[2] in _ANALYSES_PREFIXES
     ):
         slot, name = f"analyses:{where[2]}.analyses", _reader.ANALYSES_FILE
+    elif where[:3] == tuple(_reader.CATCHMENTS_DIR.split("/")) and len(where) == 4:
+        slot, name = _reader.CATCHMENTS_SLOT, _reader.CATCHMENTS_FILE
     else:
         _not_a_version(relative)
     if given is not None and given not in (name, *attachments):
@@ -3018,11 +3124,12 @@ def command_for_version(
                                             --dataset <key> --start <first day>
                                             --end <last day>``
     analyses version (or a station file)    ``analyses build``
+    catchments version (or a gauge's file)  ``catchments build``
     ======================================  ========================================
 
     The tree of the version gives the kind of its root (ADR-017 D6):
-    ``archives/`` and ``pmaxtp/`` lie in a raw root, ``series/``,
-    ``stations/`` and ``analyses/`` in a data root. The call is the narrowest
+    ``archives/`` and ``pmaxtp/`` lie in a raw root, ``series/``, ``stations/``,
+    ``analyses/`` and ``catchments/`` in a data root. The call is the narrowest
     one that selects the version's file; it may select files beside it that
     the same options cover (the ``H``, ``Q`` and ``T`` files of a half-year,
     every element of a ČHMÚ meteorological station, the analyses of every
@@ -3039,10 +3146,11 @@ def command_for_version(
     version : str or os.PathLike
         A stored version: its directory, its main file (``StoreEntry.version``),
         its sidecar, the PMAXTP ``response.json`` or a station file of a
-        series or an analyses version. A relative path lies in ``root``, else
-        in the default root of its kind (`config.store_root`); an absolute one
-        lies in ``root``, else in its nearest ancestor with the marker of a
-        raw or a data root. The main file need not exist: the sidecar gives
+        series, an analyses or a catchments version. A relative path lies in
+        ``root``, else in the default root of its kind (`config.store_root`); an
+        absolute one lies in ``root``, else in its nearest ancestor with the
+        marker of a raw or a data root. The main file need not exist: the
+        sidecar gives
         the call.
     root : str, os.PathLike or None, optional
         The root of the version, raw or data by its tree.
@@ -3081,8 +3189,11 @@ def command_for_version(
     slot, directory, name = _locate_version(base, relative, path)
     meta = _version_meta(base, relative, directory / f"{name}{_reader._SIDECAR}")
     kind, key = slot.split(":")[:2]
-    # Analyses are no dataset of the registry: their sidecar names the slot's key.
-    if (meta.dataset if kind == "analyses" else meta.dataset_key) != key:
+    # Analyses and catchments are no dataset of the registry: their sidecar names the
+    # slot's key.
+    if (
+        meta.dataset if kind in ("analyses", "catchments") else meta.dataset_key
+    ) != key:
         _mismatch(relative, "dataset", meta.dataset, key)
     if kind == "archive":
         server_path = slot.removeprefix(f"archive:{key}:")
@@ -3115,6 +3226,9 @@ def command_for_version(
     elif kind == "analyses":
         # One build computes the analyses of every provider (ADR-016).
         command, options = "analyses build", {}
+    elif kind == "catchments":
+        # One build reads every gauge's catchment from Kartograf's store (ADR-037).
+        command, options = "catchments build", {}
     else:
         command, options = _pmaxtp_call(relative, meta, slot)
     given: Options = {"root": base, **options}
@@ -3211,7 +3325,10 @@ def _status(result: object) -> Status:
             months.count("failed"),
             sum(status in _DONE for status in months),
         )
-    if isinstance(result, SeriesReport | CatalogReport | PMaXTPStoreResult):
+    if isinstance(
+        result,
+        SeriesReport | CatalogReport | PMaXTPStoreResult | _catchments.CatchmentsReport,
+    ):
         return _outcome(result.status == "cancelled", int(result.status == "failed"), 0)
     if isinstance(result, ImportReport):
         # Every file kept is done; a build that failed after them makes it partial.
@@ -3572,6 +3689,28 @@ def _analyses_lines(options: Options, result: object) -> Attribution:
     )
 
 
+def _catchments_lines(options: Options, result: object) -> Attribution:
+    """
+    The lines of the catchments a command builds, lists or exports: L, S and P with RD.
+
+    The version holds them, taken from Kartograf's sidecar (ADR-037, ECO-088); a
+    cancelled build and an empty list have none.
+    """
+    if isinstance(result, _catchments.CatchmentsReport):
+        version = result.version
+    elif isinstance(result, tuple):
+        summaries = cast(tuple[_catchments.CatchmentSummary, ...], result)
+        version = summaries[0].catchments_version if summaries else None
+    else:
+        return _catchments.read_catchments_index(
+            cast("PathArg | None", options.get("version")),
+            root=cast("PathArg | None", options.get("root")),
+        ).lines
+    if version is None:
+        return Attribution()
+    return _catchments.read_catchments_index(version).lines
+
+
 # The lines of the data a command returns, reads or writes (ADR-012); commands
 # without provider data (the registry, URLs, plans, the store state) have none.
 _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
@@ -3600,6 +3739,9 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "analyses list": _analyses_lines,
     "analyses read": _analyses_lines,
     "analyses export": _analyses_lines,
+    "catchments build": _catchments_lines,
+    "catchments list": _catchments_lines,
+    "catchments export": _catchments_lines,
 }
 
 
@@ -4233,6 +4375,55 @@ def _check_analyses(command: str) -> Checker:
     return check
 
 
+def _check_catchments(command: str) -> Checker:
+    """Plan of listing or exporting catchments: the version's index is read."""
+
+    def check(options: Options, hooks: Hooks) -> StorePlan:
+        root, version = options.get("root"), options.get("version")
+        station = options.get("station")
+        stations = options.get("stations") if station is None else (station,)
+        try:
+            summaries = _catchments.list_catchments(
+                version, root=root, stations=stations
+            )
+        except ObserwatorError as exc:
+            missing = exc.code == "not_found" and command != "catchments export"
+            actions = [
+                PlanAction(
+                    command, "missing" if missing else "check_failed", reason(exc)
+                )
+            ]
+        else:
+            path = summaries[0].catchments_version if summaries else None
+            format_ = options.get("format", "geojson")
+            what = (
+                message(
+                    "commands.export_catchments", count=len(summaries), format=format_
+                )
+                if station is None
+                else message(
+                    "commands.export_catchment", station=station, format=format_
+                )
+            )
+            actions = (
+                _export_actions(command, what, options)
+                if command == "catchments export"
+                else [
+                    PlanAction(
+                        command,
+                        "current",
+                        message(
+                            "commands.read_catchments", count=len(summaries), path=path
+                        ),
+                    )
+                ]
+            )
+        base = root if isinstance(root, Path) else _store_root(cast(Path, version))
+        return _plan(base, actions)
+
+    return check
+
+
 def _check_commands_guide(options: Options, hooks: Hooks) -> StorePlan:
     # The guide is rendered offline from the package; the plan names its target.
     format_, language = options.get("format", "agents"), options.get("lang", "en")
@@ -4291,6 +4482,9 @@ _CHECKS: dict[str, Checker] = {
     "analyses list": _check_analyses("analyses list"),
     "analyses read": _check_analyses("analyses read"),
     "analyses export": _check_analyses("analyses export"),
+    "catchments build": _twin("check_catchments"),
+    "catchments list": _check_catchments("catchments list"),
+    "catchments export": _check_catchments("catchments export"),
     "commands list": lambda options, hooks: _reading(
         "commands list", message("commands.command_list_description")
     ),
@@ -4530,6 +4724,7 @@ _MEANINGS = {
     ("kind", "catalog"): message("commands.meaning_kind_catalog"),
     ("kind", "pmaxtp"): message("commands.meaning_kind_pmaxtp"),
     ("kind", "analyses"): message("commands.meaning_kind_analyses"),
+    ("kind", "catchments"): message("commands.meaning_kind_catchments"),
     ("kind", "observation"): message("commands.meaning_kind_observation"),
     ("kind", "problem"): message("commands.meaning_kind_problem"),
     ("params", "H"): message("commands.meaning_params_h"),
@@ -4543,6 +4738,7 @@ _MEANINGS = {
     ("format", "json"): message("commands.meaning_format_json"),
     ("format", "jsonl"): message("commands.meaning_format_jsonl"),
     ("format", "parquet"): message("commands.meaning_format_parquet"),
+    ("format", "gpkg"): message("commands.meaning_format_gpkg"),
     ("format", "geojson"): message("commands.meaning_format_geojson"),
     ("format", "agents"): message("commands.meaning_format_agents"),
     ("format", "llms"): message("commands.meaning_format_llms"),
