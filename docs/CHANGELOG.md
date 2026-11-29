@@ -86,8 +86,8 @@ Toward 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2026-11-22-camels-
   version naming one `not_found` with `details.reason` `restricted`, `datasets list` and
   `store scan` leave them out, and the GUI offers only the G2DC-PL+ forcing. The CLI, the
   library and MCP on stdio read every dataset.
-- **The GUI:** the card „Atrybuty zlewni CAMELS-PL” after „Informacje o stacji” on the IMGW-PIB
-  gauges CAMELS-PL describes (`api/stations/{code}`: `properties.camels`,
+- **The GUI:** the card „Atrybuty zlewni CAMELS-PL” after „Informacje o stacji” and „Zlewnia”
+  on the IMGW-PIB gauges CAMELS-PL describes (`api/stations/{code}`: `properties.camels`,
   `attribution_parts.camels`), CAMELS-PL's series under „Dane” with „wynik modelu, nie
   obserwacje” by the simulations, the session's `datasets[*].model_output` and
   `providers[*].joins`, the regulamin's blocks `camels-pl` and `e-obs`, and the instrukcja's
