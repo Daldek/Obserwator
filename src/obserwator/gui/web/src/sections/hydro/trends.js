@@ -8,6 +8,7 @@
 
 import { Chart, dayNumber, fmt, html, t, tn, useMemo } from "../../lib.js";
 import { Figures, Notices, Section, Seg, Table, YearRange, pValueMethod, useAnalysis } from "../common.js";
+import { IntervalCaption, signed, withInterval } from "../intervals.js";
 import { recordOf } from "./duration.js";
 import { DOY_TICKS, HYDRO_MONTHS, Option, Select, UNITS, VariableSeg, dailyDataset, digitsOf, doyLabel, fmtV, useOptions, useSeries } from "./util.js";
 
@@ -81,11 +82,15 @@ function TrendTable({ variable, states }) {
       trend: t(`hydro.trends.direction.${result.trend_direction}`),
       alpha: result.significance_level,
       slope: result.sen_slope,
-      low: result.sen_slope_lower,
-      high: result.sen_slope_upper,
+      // Sen's interval is null below 10 values (Hydrolog 0.9.0, Gilbert 1987, p. 218)
+      bounds:
+        Number.isFinite(result.sen_slope_lower) && Number.isFinite(result.sen_slope_upper)
+          ? [result.sen_slope_lower * 10, result.sen_slope_upper * 10]
+          : null,
     };
   });
   if (!rows.length) return null;
+  const format = (value) => fmtV(value, variable);
   const columns = [
     { key: "name", label: t("hydro.trends.col.series"), format: (v) => v },
     { key: "period", label: t("hydro.trends.col.years"), format: (v) => v },
@@ -97,16 +102,14 @@ function TrendTable({ variable, states }) {
     {
       key: "slope",
       label: t("hydro.trends.col.sen", { unit: UNITS[variable] }),
-      // Sen's interval is null below 10 values (Hydrolog 0.9.0, Gilbert 1987, p. 218)
-      format: (v, row) =>
-        v === null || v === undefined
-          ? "–"
-          : row.low === null || row.low === undefined
-            ? fmtV(v * 10, variable)
-            : `${fmtV(v * 10, variable)} (${fmtV(row.low * 10, variable)} … ${fmtV(row.high * 10, variable)})`,
+      // „slope [dolna–górna]”, the common form of an interval (ADR-038)
+      format: (v, row) => (v === null || v === undefined ? "–" : withInterval(signed(v * 10, format), row.bounds, format)),
     },
   ];
-  return html`<${Table} columns=${columns} rows=${rows} />`;
+  // Gilbert's interval of Sen's slope is two-sided at the test's α: its level is 1 − α
+  const shown = rows.find((row) => row.bounds);
+  return html`<${Table} columns=${columns} rows=${rows} />
+    ${shown && Number.isFinite(shown.alpha) && html`<${IntervalCaption} level=${1 - shown.alpha} />`}`;
 }
 
 /** The runoff volumes: the years, the months, and one year's cumulative volume against the mean. */

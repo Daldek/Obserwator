@@ -14,11 +14,13 @@
 // deployment also links „Regulamin” at the bottom of the left panel (Nogat DEV-15.7):
 // `TermsLink`.
 //
-// PIG-PIB's W names the years and days of each product's data (ADR-035): the session's
-// `fillable` are the formulas whose `<period>` and `<date>` each product fills. A filled
-// line takes its formula's place in the order, and the W lines of what a view shows merge
-// into one naming the first and the last year and day of them all, an unfilled one giving
-// way to any filled (the server's `_canonical` and `_merged_w`).
+// PIG-PIB's W names the years and days of each product's data (ADR-035) and CAMELS-PL's L
+// the release it comes from (ADR-036): the session's `fillable` are the formulas whose
+// placeholders each product fills (`<period>` and `<date>`, `<version>`, `<year>` and
+// `<doi>`). A filled line takes its formula's place in the order. The W lines of what a
+// view shows merge into one naming the first and the last year and day of them all, while
+// the L of each release stays a line of its own, in the order they come; either way an
+// unfilled line gives way to any filled one (the server's `_canonical` and `_merged_w`).
 //
 // main.js hands the session's `attribution` over with `setTexts` once api/session answers;
 // `useTexts` gives it to every component that composes lines (null until then). The origins
@@ -59,14 +61,23 @@ export function useTexts() {
   return texts;
 }
 
-/** A fillable formula's pattern: its text byte for byte, `<period>` a year or the first and
- * the last joined by an en dash, `<date>` a day or two joined by a spaced en dash. */
+/** A fillable formula's pattern: its text byte for byte; PIG-PIB's `<period>` a year or the
+ * first and the last joined by an en dash and `<date>` a day or two joined by a spaced en
+ * dash, CAMELS-PL's `<version>` a release, `<year>` a year and `<doi>` a DOI. */
 function fillPattern(formula) {
   const source = formula
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace("<period>", "(?<period>[0-9]{4}(?:–[0-9]{4})?)")
-    .replace("<date>", "(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2}(?: – [0-9]{4}-[0-9]{2}-[0-9]{2})?)");
+    .replace("<date>", "(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2}(?: – [0-9]{4}-[0-9]{2}-[0-9]{2})?)")
+    .replace("<version>", "[0-9]+\\.[0-9]+\\.[0-9]+")
+    .replace("<year>", "[0-9]{4}")
+    .replace("<doi>", "10\\.[0-9]{4,9}/[^\\s,()]+");
   return new RegExp(`^${source}$`);
+}
+
+/** Whether a fillable formula's filled lines stay apart, one per release: CAMELS-PL's L. */
+function apart(formula) {
+  return formula.includes("<version>");
 }
 
 /** The patterns of the session's fillable formulas, made once per session. */
@@ -108,8 +119,9 @@ function mergedLine(formula, pattern, lines) {
 
 /**
  * The lines once each: those the standard orders in its order, a filled line in its
- * formula's place, any other after them; the lines of each fillable formula merged into
- * one in the place of the first (`mergedLine`).
+ * formula's place, any other after them; the lines of a fillable formula merged into one
+ * in the place of the first (`mergedLine`), or, of CAMELS-PL's L, each filled line kept in
+ * the order they come and the formula itself only while none fills it.
  */
 function ordered(texts, order, lines) {
   const found = patterns(texts);
@@ -119,7 +131,9 @@ function ordered(texts, order, lines) {
   for (const line of given) {
     const formula = found.length ? formulaOf(found, line) : null;
     if (formula === null) merged.push(line);
-    else if (!done.has(formula)) {
+    else if (apart(formula)) {
+      if (line !== formula || !given.some((other) => other !== formula && formulaOf(found, other) === formula)) merged.push(line);
+    } else if (!done.has(formula)) {
       done.add(formula);
       const { pattern } = found.find((item) => item.formula === formula);
       merged.push(mergedLine(formula, pattern, given.filter((other) => formulaOf(found, other) === formula)));
@@ -165,7 +179,7 @@ export function allLines(texts) {
 /**
  * The lines and terms of several sets, each line once: those the standard orders in its
  * order, any other after them in the order it first appears; the W lines of PIG-PIB merged
- * into one (`ordered`).
+ * into one, the L lines of CAMELS-PL kept one per release (`ordered`).
  *
  * @param {object|null} texts from useTexts; without them the order the lines come in, no
  *   line merged

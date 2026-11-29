@@ -449,6 +449,23 @@ _FIT = (
     ),
 )
 _FREQUENCY = (*_FIT, *_YEARS)
+# The confidence levels of the intervals every stored result of the quantiles and of
+# the median annual flow-duration curve carries (Nogat ECO-091; the author's answer 1
+# of Nogat's plan 2026-11-24-interval-estimation): 95 % two-sided, as the monthly means
+# and Sen's slope, and 68 %, whose upper bound is KZGW's one-sided 84 % bound. One
+# Hydrolog call gives both levels, in this order (ADR-038).
+_INTERVAL_LEVELS = (0.95, 0.68)
+# Other levels computed on request: one or a list of distinct levels in (0, 1),
+# which Hydrolog gives in the order asked (it refuses a repeated level).
+_CONFIDENCE = AnalysisOption(
+    "confidence_level",
+    "array",
+    items="number",
+    exclusive_minimum=0.0,
+    exclusive_maximum=1.0,
+    min_items=1,
+    max_items=5,
+)
 
 
 def _daily(
@@ -713,8 +730,9 @@ def _hydro() -> list[AnalysisDefinition]:
                 "distribution": "all",
                 "fit_method": "l_moments",
                 "return_periods": list(_RETURN_PERIODS),
+                "confidence_level": list(_INTERVAL_LEVELS),
             },
-            overridable=_FREQUENCY,
+            overridable=(*_FREQUENCY, _CONFIDENCE),
         ),
         _define(
             "low_flow.Q",
@@ -722,8 +740,11 @@ def _hydro() -> list[AnalysisDefinition]:
             "analyses.title_low_flow",
             "stats low-flow",
             (_daily("Q"),),
-            options={"return_periods": list(_RETURN_PERIODS)},
-            overridable=(_FIT[2], *_YEARS),
+            options={
+                "return_periods": list(_RETURN_PERIODS),
+                "confidence_level": list(_INTERVAL_LEVELS),
+            },
+            overridable=(_FIT[2], *_YEARS, _CONFIDENCE),
         ),
         _define(
             "homogeneity.Q",
@@ -790,7 +811,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 title,
                 "stats duration-curve",
                 (_daily(variable),),
-                options=bins,
+                options={**bins, "confidence_level": list(_INTERVAL_LEVELS)},
                 overridable=(
                     *_YEARS,
                     AnalysisOption("month", "integer", minimum=1, maximum=12),
@@ -806,6 +827,7 @@ def _hydro() -> list[AnalysisDefinition]:
                     AnalysisOption("bin_width", "number", exclusive_minimum=0.0)
                     if variable == "H"
                     else AnalysisOption("bin_count", "integer", minimum=2),
+                    _CONFIDENCE,
                 ),
             )
         )
@@ -1048,6 +1070,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
                     "distribution": "all",
                     "fit_method": "l_moments",
                     "return_periods": list(_RETURN_PERIODS),
+                    "confidence_level": list(_INTERVAL_LEVELS),
                 },
                 picks=(
                     AnalysisPick(
@@ -1058,7 +1081,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
                         where="/complete",
                     ),
                 ),
-                overridable=_FIT,
+                overridable=(*_FIT, _CONFIDENCE),
                 locked=("durations_days",) if position else (),
             )
         )

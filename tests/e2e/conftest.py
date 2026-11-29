@@ -35,6 +35,10 @@ uvicorn in a thread, on a free port of 127.0.0.1:
 * ``basemap_url``: the fixture root as ``gui_url`` with the basemap `BASEMAP` (a TileJSON
   on an origin no request leaves the machine for: the test answers it and its tiles
   through Playwright's routes).
+* ``catchments_url``: a read-only copy of the fixture data root with the CAMELS-PL
+  catchments of ``kartograf.testing`` built and their gauges in IMGW-PIB's catalog
+  (``tests/unit/gui/catchments.py``, ADR-037), the rest as ``gui_url``; skipped without
+  the extra ``catchments``.
 
 A server without ``OBSERWATOR_HYDROLOG_COMMAND`` finds no ``hydrolog`` on ``PATH`` either:
 it computes nothing for its whole life.
@@ -117,6 +121,10 @@ others_opacity = {FEATURED_OTHERS_OPACITY}
 NO_PMAXTP_INSTANCE = """[obserwator.instance]
 pmaxtp = "off"
 """
+E_OBS_INSTANCE = """[obserwator.instance]
+e_obs = "on"
+"""
+"""An instance that serves CAMELS-PL's series under the E-OBS data policy (ADR-036)."""
 BASEMAP = "https://tiles.e2e.test/planet.json"
 """The basemap of ``basemap_url``: its TileJSON, whose tiles stay on its origin."""
 
@@ -386,6 +394,22 @@ def stored_url(stored_root, tmp_path_factory) -> Iterator[str]:
 
 
 @pytest.fixture(scope="session")
+def catchments_url(fixture_root, tmp_path_factory) -> Iterator[str]:
+    """The GUI on the fixture root with CAMELS-PL's catchments and their gauges (ADR-037)."""
+    pytest.importorskip("kartograf")
+    from tests.unit.gui.catchments import add_catchments
+
+    base = tmp_path_factory.mktemp("gui-catchments")
+    root = base / "root"
+    shutil.copytree(fixture_root, root)
+    add_catchments(root, base)
+    _read_only(root)
+    with _start(root, base / "work") as server:
+        yield server.url
+    _read_only(root, writable=True)
+
+
+@pytest.fixture(scope="session")
 def gui_url(gui_root, tmp_path_factory) -> Iterator[str]:
     """The GUI on the fixture root, not public."""
     hydrolog = os.environ.get("OBSERWATOR_HYDROLOG_COMMAND") or None
@@ -420,6 +444,31 @@ def groundwater_url(tmp_path_factory) -> Iterator[str]:
     with _start(root, base / "work") as server:
         yield server.url
     _read_only(root, writable=True)
+
+
+@pytest.fixture(scope="session")
+def camels_gui_root(camels_root, tmp_path_factory) -> Iterator[Path]:
+    """A read-only copy of the CAMELS root (`camels_root`, ADR-036)."""
+    root = tmp_path_factory.mktemp("gui-camels") / "root"
+    shutil.copytree(camels_root, root)
+    _read_only(root)
+    yield root
+    _read_only(root, writable=True)
+
+
+@pytest.fixture(scope="session")
+def camels_url(camels_gui_root, tmp_path_factory) -> Iterator[str]:
+    """The GUI on the CAMELS root without an instance: E-OBS off, as by default."""
+    with _start(camels_gui_root, tmp_path_factory.mktemp("gui-camels-work")) as server:
+        yield server.url
+
+
+@pytest.fixture(scope="session")
+def camels_eobs_url(camels_gui_root, tmp_path_factory) -> Iterator[str]:
+    """The GUI on the CAMELS root with ``e_obs = "on"`` (`E_OBS_INSTANCE`)."""
+    work = tmp_path_factory.mktemp("gui-camels-eobs-work")
+    with _start(camels_gui_root, work, instance=E_OBS_INSTANCE) as server:
+        yield server.url
 
 
 @pytest.fixture(scope="session")

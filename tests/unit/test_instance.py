@@ -108,9 +108,18 @@ def test_without_the_section_only_the_providers_off_by_default_are_left_out(
         "CHMU": "visible",
         "GDANSKIEWODY": "off",
         "PIG": "visible",
+        "CAMELS": "visible",
     }
-    assert instance.complete and instance.served == ("IMGW", "CHMU", "PIG")
+    assert instance.complete and instance.served == ("IMGW", "CHMU", "PIG", "CAMELS")
     assert (instance.featured, instance.area, instance.pmaxtp) == (None, None, True)
+    # E-OBS is off without the section (ADR-036): CAMELS-PL's series derived from
+    # E-OBS and its release are not served, its G2DC-PL+ series is.
+    assert not instance.e_obs
+    assert not instance.serves_dataset("pl.camels.forcing_eobs_daily")
+    assert not instance.serves_dataset("pl.camels.simulations_daily")
+    assert not instance.serves_dataset("pl.camels.release")
+    assert instance.serves_dataset("pl.camels.forcing_g2dc_daily")
+    assert instance.serves_dataset("pl.imgw.hydro_daily")
     report = environment_report()
     assert report["instance"] is None
     assert report["problems"] == []
@@ -124,7 +133,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         '[obserwator.instance]\ntitle = " Wody Testowe "\nfeatured_provider = "CHMU"\n'
         'others_opacity = 0.3\nstart_view = "featured"\narea = "area.geojson"\n'
         'area_mode = "clip"\n'
-        'pmaxtp = "off"\nlogo = "logo.svg"\nterms = "terms.md"\n\n'
+        'pmaxtp = "off"\nlogo = "logo.svg"\nterms = "terms.md"\ne_obs = "on"\n\n'
         '[obserwator.instance.providers]\nIMGW = "hidden"\n',
         area__geojson=polygon(SQUARE),
         logo__svg=SVG,
@@ -140,10 +149,12 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "CHMU": "visible",
         "GDANSKIEWODY": "off",
         "PIG": "visible",
+        "CAMELS": "visible",
     }
     # Hidden is served: every provider served by default still is.
     assert instance.declared and instance.complete
-    assert instance.served == ("CHMU", "IMGW", "PIG")
+    assert instance.served == ("CHMU", "IMGW", "PIG", "CAMELS")
+    assert instance.e_obs and instance.serves_dataset("pl.camels.simulations_daily")
     assert (instance.featured, instance.start_view, instance.pmaxtp) == (
         "CHMU",
         "featured",
@@ -159,10 +170,11 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "CHMU": "visible",
         "GDANSKIEWODY": "off",
         "PIG": "visible",
+        "CAMELS": "visible",
     }
     assert report["area"]["mode"] == "clip" and report["area"]["vertices"] == 5
     assert report["logo"]["media_type"] == "image/svg+xml"
-    assert report["pmaxtp"] == "off"
+    assert (report["pmaxtp"], report["e_obs"]) == ("off", "on")
     assert report["others_opacity"] == 0.3
 
 
@@ -177,11 +189,16 @@ def test_a_bare_section_serves_everything_from_the_whole_extent(tmp_path, monkey
         "CHMU": "visible",
         "GDANSKIEWODY": "off",
         "PIG": "visible",
+        "CAMELS": "visible",
     }
     assert instance.complete
     assert (instance.start_view, instance.area, instance.pmaxtp) == ("all", None, True)
     assert not instance.clips
     assert instance.keeps(feature("149190310", "IMGW", None))
+    # E-OBS stays off unless the section turns it on, which changes the key (ETags).
+    assert not instance.e_obs
+    assert not instance.serves_dataset("pl.camels.forcing_eobs_daily")
+    assert parse_instance({"e_obs": "on"}, base=tmp_path).key != instance.key
 
 
 @pytest.mark.parametrize(
@@ -210,12 +227,13 @@ def test_a_bare_section_serves_everything_from_the_whole_extent(tmp_path, monkey
         ('start_view = "everything"\n', "instance.start_view"),
         ('area_mode = "clip"\n', "instance.area_mode"),
         ("pmaxtp = true\n", "instance.pmaxtp"),
+        ('e_obs = "yes"\n', "instance.e_obs"),
         ("title = 7\n", "instance.title"),
         ('title = "one\\ntwo"\n', "instance.title"),
         (f'title = "{"x" * 81}"\n', "instance.title"),
         (
             'pmaxtp = "off"\n[obserwator.instance.providers]\n'
-            'IMGW = "off"\nCHMU = "off"\nPIG = "off"\n',
+            'IMGW = "off"\nCHMU = "off"\nPIG = "off"\nCAMELS = "off"\n',
             "instance.providers",
         ),
         ('area = "missing.geojson"\n', "instance.area"),

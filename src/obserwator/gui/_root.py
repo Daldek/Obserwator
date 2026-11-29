@@ -1,5 +1,5 @@
 """
-Obserwator's data root as the GUI reads it: catalogs, series, stored analyses' versions.
+Obserwator's data root as the GUI reads it: catalogs, series, stored analyses, catchments.
 
 The GUI never writes under the root (GUI plan D7). It reads it only through the public
 readers of `obserwator.store` (`read_catalog`, `read_series_index`, `read_series`,
@@ -12,6 +12,11 @@ counted, not kept), the most recent series documents (at most 32 and 2 million c
 and the 4 most recent files of the stations. An hourly series (ADR-031) is held as the
 current version of each of its months, one series to the GUI; the chart of „teraz”
 reads a station's months from the first of its range on (O6), a document of its own.
+The current CAMELS-PL catchments (ADR-037) are read once per version and IMGW-PIB
+catalog through `list_catchments` and `read_catchments_index` (`ServedCatchments`).
+The catalog of a provider that joins another's stations (`ProviderAdapter.joins`:
+CAMELS-PL's attributes of IMGW-PIB's gauges, ADR-036) draws no station of its own: its
+nested groups (``camels``) join the properties of the station of the same code.
 """
 
 from __future__ import annotations
@@ -24,7 +29,7 @@ import pickle
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
@@ -34,12 +39,15 @@ from obserwator.captures import publication
 from obserwator.datasets import (
     Kind,
     builds_series,
+    catalog_name,
     datasets,
     get_dataset,
+    get_provider,
     monthly_series,
     providers,
 )
 from obserwator.exceptions import ObserwatorError
+from obserwator.gui._catchments import ServedCatchments, read_served
 from obserwator.gui._http import etag_of
 from obserwator.instance import Instance
 from obserwator.models import NormalizedRecord
@@ -55,6 +63,7 @@ from obserwator.store import (
     read_series_index,
     series_months,
 )
+from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT
 
 RELOAD_AFTER_S = 60.0
 """How long the current versions are trusted before the root is asked again [s]."""
@@ -70,18 +79,22 @@ STATIONS_FILES = 4
 StationsFormat = Literal["geojson", "csv"]
 """The formats of `export_stations`."""
 CATALOG_SLOTS: Mapping[str, str] = {
-    provider.id: f"catalog:{provider.key_prefix}.stations" for provider in providers()
+    provider.id: f"catalog:{provider.key_prefix}.{catalog_name(provider.id)}"
+    for provider in providers()
 }
-"""The catalog of each provider, as `current_version` names it."""
+"""The catalog of each provider, as `current_version` names it (CAMELS-PL's attributes)."""
 ANALYSES_SLOTS: Mapping[str, str] = {
     provider.id: f"analyses:{provider.key_prefix}.analyses"
     for provider in providers()
-    if {definition.kind for definition in analysis_definitions()}
+    if provider.adapter.joins is None
+    and {definition.kind for definition in analysis_definitions()}
     & set(provider.adapter.kinds)
 }
 """The stored analyses of each provider whose stations an analysis applies to (ADR-016:
 hydrological and meteorological ones), as `current_version` names them; none of a
-provider of groundwater objects alone (PIG-PIB, ADR-035), which no analysis applies to."""
+provider of groundwater objects alone (PIG-PIB, ADR-035), which no analysis applies to,
+and none of a provider that joins another's stations (CAMELS-PL, ADR-036): its stations
+are the other provider's, whose analyses they get."""
 
 
 def in_thread(job: Callable[[], None]) -> None:
@@ -89,7 +102,7 @@ def in_thread(job: Callable[[], None]) -> None:
     threading.Thread(target=job, name="obserwator-gui-root", daemon=True).start()
 
 
-def series_datasets() -> tuple[str, ...]:
+def series_datasets(e_obs: bool = False) -> tuple[str, ...]:
     """
     The datasets whose station series the GUI serves from a data root, in registry order.
 
@@ -98,16 +111,41 @@ def series_datasets() -> tuple[str, ...]:
     capture and the series of a private source, such as a provider fed by files
     whose tier is not ``verified`` (ADR-033), as every product of a private source is
     left out of the public surfaces; asked on every read of the root, so a change of
-    ``[obserwator.capture]`` shows within a minute.
+    ``[obserwator.capture]`` shows within a minute. A series under the E-OBS data
+    policy (`ProviderAdapter.restricted`: CAMELS-PL's E-OBS series and simulations,
+    ADR-036) only with ``e_obs`` (`Instance.e_obs`, off by default).
     """
     return tuple(
         descriptor.key
         for descriptor in datasets()
         if builds_series(descriptor)
+        and (e_obs or descriptor.key not in _restricted(descriptor.provider))
         and (
             (descriptor.tier == "verified" and descriptor.inputs is None)
             or publication(descriptor.key) == "public"
         )
+    )
+
+
+def _restricted(provider: str) -> frozenset[str]:
+    """The datasets of a provider under the E-OBS data policy (`ProviderAdapter.restricted`)."""
+    return get_provider(provider).adapter.restricted
+
+
+def shown_providers(instance: Instance | None) -> tuple[str, ...]:
+    """
+    The providers whose data the GUI shows, by id.
+
+    Every one of the registry without an instance, else those it serves
+    (`Instance.served`, the featured one first); a provider whose catalog joins another's
+    stations (`ProviderAdapter.joins`: CAMELS-PL's gauges are IMGW-PIB's, ADR-036) only
+    beside that provider, since its data have no station of their own.
+    """
+    every = tuple(p.id for p in providers()) if instance is None else instance.served
+    return tuple(
+        provider
+        for provider in every
+        if (host := get_provider(provider).adapter.joins) is None or host in every
     )
 
 
@@ -144,16 +182,16 @@ def series_cells(document: Mapping[str, Any]) -> int:
 @dataclass(frozen=True)
 class Version:
     """
-    One current version of the root: a catalog, a dataset's series or stored analyses.
+    One current version of the root: catalog, series, stored analyses or catchments.
 
     Attributes
     ----------
     slot : str
         ``catalog:<key>``, ``series:<key>``, ``series:<key>:<YYYY-MM>`` (a month of an
-        hourly series, ADR-031) or ``analyses:<key>``.
+        hourly series, ADR-031), ``analyses:<key>`` or ``catchments:<key>``.
     path : Path
         The version's main file (``stations.geojson``, ``series.json``,
-        ``analyses.json``).
+        ``analyses.json``, ``catchments.json``).
     label : str
         The version directory's name, as the panel shows it (``2026-09-21_2a6443c3``);
         of a month, with the month's directory (``2026-10/2026-11-23_2a6443c3``).
@@ -165,6 +203,9 @@ class Version:
     hydrolog : str or None
         The version of Hydrolog that computed stored analyses, as their sidecar
         records it; None for the other kinds.
+    release : str or None
+        The CAMELS-PL release the catchments were read from (``2.1.0``), as their
+        sidecar records it; None for the other kinds.
     """
 
     slot: str
@@ -173,6 +214,7 @@ class Version:
     sha256: str
     downloaded_at: str | None
     hydrolog: str | None = None
+    release: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The version as the API shows it: label, SHA-256 and date."""
@@ -460,6 +502,12 @@ class Snapshot:
     analyses : Mapping of str to Version
         The current stored analyses of each provider that has them (ADR-016); not
         part of `key`, since the answers made from them name their version.
+    catchments : Version or None
+        The current CAMELS-PL catchments (ADR-037), None without any; not part of
+        `key` either.
+    joined : Mapping of str to frozenset of str
+        The codes of the stations each provider's catalog joined (`ProviderAdapter.joins`,
+        ADR-036), by the joining provider: those whose properties hold its groups.
     """
 
     catalogs: Mapping[str, Version] = field(default_factory=dict)
@@ -469,6 +517,8 @@ class Snapshot:
     layer: Mapping[str, Any] = field(default_factory=dict)
     layer_etag: str = ""
     analyses: Mapping[str, Version] = field(default_factory=dict)
+    catchments: Version | None = None
+    joined: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     @property
     def key(self) -> tuple[str, ...]:
@@ -512,6 +562,7 @@ def _of_entry(
         return None
     path = Path(entry.version)
     hydrolog = entry.meta.extra.get("hydrolog_version")
+    release = entry.meta.extra.get("release")
     return Version(
         slot,
         path,
@@ -519,6 +570,7 @@ def _of_entry(
         entry.meta.sha256,
         _iso(entry.meta.downloaded_at),
         hydrolog if isinstance(hydrolog, str) else None,
+        str(release["version"]) if isinstance(release, dict) else None,
     )
 
 
@@ -566,6 +618,38 @@ def record_years(held: list[dict[str, Any]]) -> dict[str, str | None]:
         "first": min(firsts)[:4] if firsts else None,
         "last": max(lasts)[:4] if lasts else None,
     }
+
+
+def _join(
+    features: dict[str, StationFeature],
+    host: str | None,
+    joined: Iterable[StationFeature],
+) -> frozenset[str]:
+    """
+    Join a catalog's stations to the host provider's of the same codes (ADR-036).
+
+    Each station of ``joined`` whose code is a station of ``host`` among ``features``
+    adds its nested groups (the properties that are objects and that the host's
+    station lacks: CAMELS-PL's ``camels``) to that station's properties; any other is
+    dropped, so the joined catalog draws no station of its own. Returns the codes of
+    the stations joined.
+    """
+    codes: set[str] = set()
+    for item in joined:
+        found = features.get(item.station_code)
+        if found is None or found.provider != host:
+            continue
+        groups = {
+            name: value
+            for name, value in item.properties.items()
+            if isinstance(value, Mapping) and name not in found.properties
+        }
+        if groups:
+            features[item.station_code] = replace(
+                found, properties={**found.properties, **groups}
+            )
+            codes.add(item.station_code)
+    return frozenset(codes)
 
 
 def _layer_entry(feature: StationFeature, snapshot: Snapshot) -> dict[str, Any]:
@@ -734,7 +818,8 @@ class DataRoot:
     scope : Instance or None, optional
         The deployment's ``[obserwator.instance]`` (ADR-025): every read is reduced to
         what it serves (`Instance.reduce`), so the station layer, its ETag and every
-        route agree; None serves the whole root.
+        route agree; None serves the whole root but the series under the E-OBS data
+        policy (`series_datasets`).
     """
 
     def __init__(
@@ -752,6 +837,7 @@ class DataRoot:
         self._clock = clock
         self._background = background
         self._scope = scope
+        self._e_obs = scope is not None and scope.e_obs
         self._lock = threading.Lock()
         self._snapshot: Snapshot | None = None
         self._checked_at = -1e18
@@ -764,6 +850,8 @@ class DataRoot:
         self._stations_files: OrderedDict[tuple[str, ...], bytes] = OrderedDict()
         self._docs_lock = threading.Lock()
         self._export_lock = threading.Lock()
+        self._served: tuple[tuple[str, str], ServedCatchments] | None = None
+        self._served_lock = threading.Lock()
 
     def _current(self) -> tuple[tuple[str, str], ...]:
         """
@@ -776,7 +864,7 @@ class DataRoot:
             version = _version(slot, self.path)
             if version is not None:
                 found.append((slot, version.sha256))
-        for key in series_datasets():
+        for key in series_datasets(self._e_obs):
             found.extend((v.slot, v.sha256) for v in _series_versions(key, self.path))
         return tuple(found)
 
@@ -839,6 +927,7 @@ class DataRoot:
         try:
             versions = self._current()
             analyses = self._analyses()
+            catchments = _version(CATCHMENTS_SLOT, self.path)
         except ObserwatorError as exc:
             self._snapshot, self._versions = Snapshot(error=exc), None
             return
@@ -846,8 +935,10 @@ class DataRoot:
         if snapshot is None or versions != known:
             snapshot = self._read()
             known = versions if snapshot.error is None else None
-        if snapshot.error is None and snapshot.analyses != analyses:
-            snapshot = replace(snapshot, analyses=analyses)
+        if snapshot.error is None and (
+            snapshot.analyses != analyses or snapshot.catchments != catchments
+        ):
+            snapshot = replace(snapshot, analyses=analyses, catchments=catchments)
         self._snapshot, self._versions = snapshot, known
 
     def _read(self) -> Snapshot:
@@ -858,7 +949,11 @@ class DataRoot:
                 if (version := _version(slot, self.path)) is not None
             }
             features: dict[str, StationFeature] = {}
+            joining: dict[str, list[StationFeature]] = {}
             for provider, version in catalogs.items():
+                if get_provider(provider).adapter.joins is not None:
+                    joining[provider] = list(read_catalog(version.path))
+                    continue
                 for feature in read_catalog(version.path):
                     features[feature.station_code] = (
                         feature
@@ -871,7 +966,7 @@ class DataRoot:
                         )
                     )
             series: dict[str, Series] = {}
-            for key in series_datasets():
+            for key in series_datasets(self._e_obs):
                 versions = _series_versions(key, self.path)
                 if monthly_series(get_dataset(key)) and versions:
                     series[key] = read_months(key, versions)
@@ -881,6 +976,11 @@ class DataRoot:
             return Snapshot(error=exc)
         if self._scope is not None:
             catalogs, features, series = self._scope.reduce(catalogs, features, series)
+        joined = {
+            provider: _join(features, get_provider(provider).adapter.joins, items)
+            for provider, items in joining.items()
+            if provider in catalogs
+        }
         snapshot = Snapshot(catalogs, features, series)
         layer = [_layer_entry(feature, snapshot) for feature in features.values()]
         scope = () if self._scope is None else (self._scope.key,)
@@ -891,6 +991,7 @@ class DataRoot:
             None,
             {"count": len(layer), "stations": layer},
             etag_of("stations", snapshot.key, *scope),
+            joined=joined,
         )
 
     def series_document(
@@ -962,6 +1063,9 @@ class DataRoot:
         """
         The stations of the current catalogs as `export_stations` writes them.
 
+        Those of a provider whose catalog joins another's stations (CAMELS-PL's of
+        IMGW-PIB's gauges, ADR-036) are left out with their catalog, as on the map.
+
         One export runs at a time (it reads every series index: seconds on a full
         root); the `STATIONS_FILES` most recent stay in memory per current versions.
 
@@ -999,7 +1103,7 @@ class DataRoot:
                     provider=provider,
                     kind=kind,
                     format=fmt,
-                    keep=None if self._scope is None else self._scope.keeps,
+                    keep=self._keeps,
                 )
                 hit = "".join(lines).encode("utf-8")
                 with self._docs_lock:
@@ -1007,3 +1111,43 @@ class DataRoot:
                     while len(self._stations_files) > STATIONS_FILES:
                         self._stations_files.popitem(last=False)
         return hit
+
+    def catchments(self, snapshot: Snapshot) -> ServedCatchments | None:
+        """
+        The current catchments as the deployment serves them, read once per version.
+
+        Read again when the catchments or IMGW-PIB's catalog change: an instance's
+        ``keep`` locates each gauge by its catalog entry (ADR-025, ADR-037).
+
+        Parameters
+        ----------
+        snapshot : Snapshot
+            The snapshot of the request.
+
+        Returns
+        -------
+        ServedCatchments or None
+            The version's index and the summaries of the gauges served; None when the
+            root holds no catchments.
+
+        Raises
+        ------
+        ObserwatorError
+            When the version differs from its sidecar.
+        """
+        version = snapshot.catchments
+        if version is None:
+            return None
+        catalog = snapshot.catalogs.get(CATCHMENTS_PROVIDER)
+        key = (version.sha256, "" if catalog is None else catalog.sha256)
+        with self._served_lock:
+            if self._served is None or self._served[0] != key:
+                keep = None if self._scope is None else self._scope.keeps
+                self._served = (key, read_served(version.path, self.path, keep))
+            return self._served[1]
+
+    def _keeps(self, feature: StationFeature) -> bool:
+        """Whether the stations file holds a station: its provider's own, served."""
+        if get_provider(feature.provider).adapter.joins is not None:
+            return False
+        return self._scope is None or self._scope.keeps(feature)

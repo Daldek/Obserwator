@@ -10,6 +10,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Literal
 from urllib.parse import quote
 
+from obserwator._camels import RECORDS_PATH, ZENODO
 from obserwator._environment import PREFIX, config_file
 from obserwator._provider_files import (
     CODE_GRAMMAR,
@@ -47,7 +48,8 @@ STATION_CODE_PATTERN = (
 Station code of any provider: nine IMGW-PIB digits, a WIGOS identifier (ČHMÚ), the
 ``ID`` of a PIG-PIB point (one to six digits without a leading zero, ADR-035) or
 ``<id>-<code>``: ``GDANSKIEWODY-<no>`` (ADR-034) or that of a provider fed by files
-(ADR-033). The grammars are disjoint, so a code names its provider.
+(ADR-033). The grammars are disjoint, so a code names its provider; CAMELS-PL's gauges
+are IMGW-PIB's (ADR-036), so its codes are IMGW-PIB's and name IMGW-PIB's stations.
 """
 
 DATASET_KEY_PATTERN = r"^[a-z]{2}\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$"
@@ -371,8 +373,9 @@ class DatasetDescriptor:
         observation times), ``"hour"`` or ``"ten_minutes"``; or the auxiliary
         source type: ``"station_list"``, ``"cell"`` (PMAXTP), ``"snapshot"`` (an
         answer of current data that gives every station's latest values at their
-        own times, ADR-030) or ``"statistics"`` (a station's published statistics
-        by period of the year, ADR-032).
+        own times, ADR-030), ``"statistics"`` (a station's published statistics
+        by period of the year, ADR-032) or ``"release"`` (the ZIP of a published
+        data set's release, CAMELS-PL's, from which series are built, ADR-036).
     year_type : {"hydrological", "calendar", "none"}
         Year numbering of the archives.
     first_year : int or None
@@ -461,6 +464,7 @@ class DatasetDescriptor:
         "cell",
         "snapshot",
         "statistics",
+        "release",
     ]
     year_type: Literal["hydrological", "calendar", "none"]
     first_year: int | None
@@ -675,6 +679,101 @@ _PIG_HOURLY_NOTES = {
     "depth_to_water": message("datasets.note_pig_hourly_depth"),
     "H_asl": message("datasets.note_pig_hourly_h_asl"),
 }
+# CAMELS-PL (ADR-036; Nogat ECO-086, ECO-088): the ZIP of each supported release on
+# Zenodo, kept whole in the raw root, and the series built from it: the daily catchment
+# means of E-OBS and G2DC-PL+ and the simulations of 869 IMGW-PIB gauges; its catalog
+# holds the attributes of each gauge's catchment (`catalog_key`). CC BY 4.0 by the
+# release's record, the E-OBS series under the E-OBS data policy (decision 8); L names
+# the release, filled per product (`obserwator.attribution`).
+_CAMELS = "CAMELS"
+_CAMELS_RELEASE = "pl.camels.release"
+_CAMELS_LINE = message(
+    "legal.camels_attribution", version="<version>", year="<year>", doi="<doi>"
+)
+_EOBS_POLICY = "https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
+_CAMELS_LICENSE = License(
+    "CC-BY-4.0", _CAMELS_LINE, "https://creativecommons.org/licenses/by/4.0/"
+)
+# The release's ZIP holds the E-OBS series too, which its record leaves to the E-OBS
+# data policy: the licence's page of the excluded part.
+_CAMELS_RELEASE_LICENSE = License(
+    "CC-BY-4.0",
+    _CAMELS_LINE,
+    "https://creativecommons.org/licenses/by/4.0/",
+    _EOBS_POLICY,
+)
+# The catchment series derived from E-OBS (the E-OBS means and the simulations, whose
+# Hargreaves PET is computed from E-OBS): the E-OBS data policy.
+_CAMELS_EOBS_LICENSE = License("E-OBS-data-policy", _CAMELS_LINE, _EOBS_POLICY)
+# Each variable of a series: its unit and its note (the data description of 2.1.0, 6.1
+# to 6.3).
+_CAMELS_EOBS = {
+    "P": ("mm", message("datasets.note_camels_eobs_p")),
+    "P_min": ("mm", message("datasets.note_camels_eobs_p_min")),
+    "P_max": ("mm", message("datasets.note_camels_eobs_p_max")),
+    "P_sd": ("mm", message("datasets.note_camels_eobs_p_sd")),
+    "Tmean": ("degC", message("datasets.note_camels_eobs_tmean")),
+    "Tmax": ("degC", message("datasets.note_camels_eobs_tmax")),
+    "Tmin": ("degC", message("datasets.note_camels_eobs_tmin")),
+    "wind_speed": ("m/s", message("datasets.note_camels_eobs_wind_speed")),
+    "humidity": ("%", message("datasets.note_camels_eobs_humidity")),
+    "irradiance": ("W/m2", message("datasets.note_camels_eobs_irradiance")),
+    "pressure_sea": ("hPa", message("datasets.note_camels_eobs_pressure_sea")),
+}
+_CAMELS_G2DC = {
+    "P": ("mm", message("datasets.note_camels_g2dc_p")),
+    "P_min": ("mm", message("datasets.note_camels_g2dc_p_min")),
+    "P_max": ("mm", message("datasets.note_camels_g2dc_p_max")),
+    "P_sd": ("mm", message("datasets.note_camels_g2dc_p_sd")),
+    "Tmax": ("degC", message("datasets.note_camels_g2dc_tmax")),
+    "Tmin": ("degC", message("datasets.note_camels_g2dc_tmin")),
+    "wind_speed": ("m/s", message("datasets.note_camels_g2dc_wind_speed")),
+    "humidity": ("%", message("datasets.note_camels_g2dc_humidity")),
+}
+_CAMELS_SIMULATIONS = {
+    "q_lstm": ("mm", message("datasets.note_camels_q_lstm")),
+    "Q_lstm": ("m3/s", message("datasets.note_camels_q_lstm_volume")),
+    "q_lstm_sd": ("mm", message("datasets.note_camels_q_lstm_sd")),
+    "q_hbv": ("mm", message("datasets.note_camels_q_hbv")),
+    "Q_hbv": ("m3/s", message("datasets.note_camels_q_hbv_volume")),
+    "q_hbv_sd": ("mm", message("datasets.note_camels_q_hbv_sd")),
+    "PET_hargreaves": ("mm", message("datasets.note_camels_pet_hargreaves")),
+    "PET_penman": ("mm", message("datasets.note_camels_pet_penman")),
+}
+
+
+def _camels_series(
+    name: str,
+    title: Message,
+    variables: Mapping[str, tuple[str, Message]],
+    license_: License,
+) -> DatasetDescriptor:
+    """
+    A daily series of CAMELS-PL, built from the release's ZIP (ADR-036).
+
+    One file per gauge of a folder of the release, read by
+    `obserwator._parsing.camels.series_records`; each day a value of every variable
+    or ``missing``.
+    """
+    return DatasetDescriptor(
+        key=f"pl.camels.{name}",
+        slug=f"camels_{name}",
+        kind="hydro",
+        title=title,
+        server_dir=None,
+        parser="parse_camels_series",
+        variables={variable: unit for variable, (unit, _) in variables.items()},
+        time_unit="day",
+        year_type="hydrological",
+        first_year=1951,
+        update_signal="none",
+        license=license_,
+        legacy_alias=None,
+        in_store=True,
+        provider=_CAMELS,
+        variable_notes={variable: note for variable, (_, note) in variables.items()},
+        inputs=(_CAMELS_RELEASE,),
+    )
 
 
 def _gdanskiewody_series(
@@ -1998,6 +2097,43 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=(_PIG_OPERATIONAL,),
     ),
+    # CAMELS-PL (ADR-036): the ZIP of a release as published, and the three daily
+    # series built from it; the attributes are its catalog (`catalog_key`).
+    DatasetDescriptor(
+        key=_CAMELS_RELEASE,
+        slug="camels_release",
+        kind="hydro",
+        title=message("datasets.title_camels_release"),
+        server_dir=RECORDS_PATH,
+        parser=None,
+        variables={},
+        time_unit="release",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_CAMELS_RELEASE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_CAMELS,
+    ),
+    _camels_series(
+        "forcing_eobs_daily",
+        message("datasets.title_camels_forcing_eobs_daily"),
+        _CAMELS_EOBS,
+        _CAMELS_EOBS_LICENSE,
+    ),
+    _camels_series(
+        "forcing_g2dc_daily",
+        message("datasets.title_camels_forcing_g2dc_daily"),
+        _CAMELS_G2DC,
+        _CAMELS_LICENSE,
+    ),
+    _camels_series(
+        "simulations_daily",
+        message("datasets.title_camels_simulations_daily"),
+        _CAMELS_SIMULATIONS,
+        _CAMELS_EOBS_LICENSE,
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -2041,13 +2177,19 @@ _FILES_DIRECTORY = "files"
 
 
 def _daily_variables() -> dict[str, dict[str, str]]:
-    """The variables of the daily series of each kind of station, with their units."""
+    """
+    The variables of the daily series of each kind of station, with their units.
+
+    CAMELS-PL's series (ADR-036) are left out: their catchment means and simulations
+    describe a gauge's catchment, never what a station of the kind measures.
+    """
     found: dict[str, dict[str, str]] = {}
     for descriptor in _DATASETS:
         if (
             descriptor.time_unit == "day"
             and descriptor.kind is not None
             and descriptor.parser is not None
+            and descriptor.provider != _CAMELS
         ):
             for name, unit in descriptor.variables.items():
                 found.setdefault(descriptor.kind, {}).setdefault(name, unit)
@@ -2238,6 +2380,21 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         station_code_pattern=rf"^{_PIG_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _PIG),
     ),
+    # CAMELS-PL (ADR-036): Zenodo's releases, one ZIP each, without a key; its gauges
+    # are IMGW-PIB's, so its codes are IMGW-PIB's nine digits.
+    ProviderDescriptor(
+        id=_CAMELS,
+        short_name=message("legal.camels_short_name"),
+        name=message("legal.camels_name"),
+        country="PL",
+        key_prefix="pl.camels",
+        base_url=ZENODO,
+        license=_CAMELS_LICENSE,
+        processed_attribution=message("legal.camels_processed_attribution"),
+        notice=message("datasets.provider_notice_camels"),
+        station_code_pattern=r"^[0-9]{9}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _CAMELS),
+    ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
 # Lookup by id and by key prefix.
@@ -2246,10 +2403,37 @@ _PROVIDER_BY_NAME = {
     for provider in _PROVIDERS
     for name in (provider.key_prefix, provider.id)
 }
-# Derived dataset key of each provider's station catalog, ``<key prefix>.stations``, by
-# provider id (ADR-003 D5).
+# The last part of a provider's catalog key and of its directory where it is not
+# ``stations``: CAMELS-PL's catalog holds the attributes of its gauges, which are
+# IMGW-PIB's stations (ADR-036).
+_CATALOG_NAMES: Mapping[str, str] = MappingProxyType({_CAMELS: "attributes"})
+
+
+def catalog_name(provider: str, /) -> str:
+    """
+    The name of a provider's catalog: ``stations``, CAMELS-PL's ``attributes`` (ADR-036).
+
+    Parameters
+    ----------
+    provider : str
+        A provider id of the registry.
+
+    Returns
+    -------
+    str
+        The last part of its catalog key (``<key prefix>.<name>``) and of its
+        directory (``stations/versions/<acronym>_<name>``).
+    """
+    return _CATALOG_NAMES.get(provider, "stations")
+
+
+# Derived dataset key of each provider's station catalog, ``<key prefix>.stations``
+# (CAMELS-PL's ``pl.camels.attributes``), by provider id (ADR-003 D5).
 _CATALOG_DATASETS: Mapping[str, str] = MappingProxyType(
-    {provider.id: f"{provider.key_prefix}.stations" for provider in _PROVIDERS}
+    {
+        provider.id: f"{provider.key_prefix}.{catalog_name(provider.id)}"
+        for provider in _PROVIDERS
+    }
 )
 # Lookup order key → slug → legacy alias: later entries of the inner tuple win.
 _BY_NAME = {
@@ -2785,6 +2969,7 @@ def archive_files(
     months: MonthsArg | None = None,
     params: Iterable[Literal["H", "Q", "T"]] | None = None,
     stations: Iterable[str] | None = None,
+    release: str | None = None,
 ) -> tuple[ArchiveFile, ...]:
     """
     Enumerate distinct physical source files without accessing the network.
@@ -2833,6 +3018,10 @@ def archive_files(
         Station codes of the dataset's provider (duplicates are dropped).
         Required for ČHMÚ datasets, accepted by the per-station synop archives
         of IMGW-PIB, rejected for other IMGW-PIB datasets.
+    release : str or None, optional
+        A release of a dataset published as releases (``time_unit`` ``release``,
+        CAMELS-PL's ``pl.camels.release``, ADR-036): its file instead of the newest
+        supported release's; rejected for any other dataset.
 
     Returns
     -------
@@ -2851,8 +3040,10 @@ def archive_files(
         only in the server's folder index (``details.reason="listed"``), a
         required option is missing or a
         rejected one is given, the years or months are empty, malformed or out
-        of range, a station code does not follow the provider's grammar, or
-        ``params`` is invalid; ``details.option`` names the option.
+        of range, a station code does not follow the provider's grammar,
+        ``params`` is invalid, or ``release`` is given for a dataset not published
+        as releases (``details.reason`` ``not_released``) or names a release the
+        adapter refuses or does not know; ``details.option`` names the option.
     """
     descriptor = get_dataset(dataset)
     if descriptor.server_dir is None or descriptor.time_unit == "station_list":
@@ -2866,9 +3057,19 @@ def archive_files(
             message("datasets.dataset_is_capture", key=descriptor.key),
             details={"option": "dataset", "value": descriptor.key, "reason": "capture"},
         )
-    return get_provider(descriptor.provider).adapter.archive_files(
+    if release is not None and descriptor.time_unit != "release":
+        released = [item.key for item in _DATASETS if item.time_unit == "release"]
+        raise ObserwatorValidationError(
+            message(
+                "camels.release_option", keys=", ".join(released), key=descriptor.key
+            ),
+            details={"option": "release", "value": release, "reason": "not_released"},
+        )
+    adapter = get_provider(descriptor.provider).adapter
+    files = adapter.archive_files(
         descriptor, years=years, months=months, params=params, stations=stations
     )
+    return files if release is None else adapter.archive_release(descriptor, release)
 
 
 def _minimum_year(years: tuple[int, ...], descriptor: DatasetDescriptor) -> None:
@@ -2993,9 +3194,21 @@ def station_source_files(*, provider: str = "IMGW") -> tuple[ArchiveFile, Archiv
     Raises
     ------
     ObserwatorValidationError
-        If ``provider`` names no provider.
+        If ``provider`` names no provider, or one without station lists of its own
+        (CAMELS-PL, whose gauges are IMGW-PIB's stations, ADR-036; ``details.reason``
+        ``no_station_list``).
     """
-    hydro, meteo, _, _ = get_provider(provider).adapter.station_sources
+    owner = get_provider(provider)
+    hydro, meteo, _, _ = owner.adapter.station_sources
+    if hydro not in _STATION_FILES or meteo not in _STATION_FILES:
+        raise ObserwatorValidationError(
+            message("datasets.provider_has_no_station_lists", provider=owner.id),
+            details={
+                "option": "provider",
+                "value": owner.id,
+                "reason": "no_station_list",
+            },
+        )
     return _station_files(hydro)[0], _station_files(meteo)[0]
 
 

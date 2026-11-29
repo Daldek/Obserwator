@@ -32,7 +32,7 @@ from obserwator.attribution import (
     attribution,
     border_origin,
     days_text,
-    fillable,
+    fills,
     provider_origin,
     years_text,
 )
@@ -46,6 +46,7 @@ from obserwator.datasets import (
     ProviderDescriptor,
     _license_document,
     builds_series,
+    catalog_name,
     datasets,
     get_provider,
     providers,
@@ -97,10 +98,10 @@ RootArg = PathArg | StoreHandle
 CATALOG_FILE = "stations.geojson"
 # Version directory of each provider's station catalog (ADR-003 D5, ADR-028, P2): a
 # directory of ``stations/versions/`` named by the provider's acronym, as its slugs
-# are.
+# are, and its catalog's name (`catalog_name`: CAMELS-PL's ``attributes``, ADR-036).
 _CATALOG_DIRS: Mapping[str, str] = MappingProxyType(
     {
-        provider.id: f"stations/versions/{provider.acronym}_stations"
+        provider.id: f"stations/versions/{provider.acronym}_{catalog_name(provider.id)}"
         for provider in providers()
     }
 )
@@ -870,24 +871,36 @@ def _catalog_lines(
     (``used[DETAILS_SOURCE]``, ``used[METEO_DETAILS_SOURCE]``, the numbers of
     stations with them) adds its lines. ``sources``, the catalog's source records
     (``extra.catalog`` of its sidecar), fill a license formula that names the years
-    and the UTC days of the station sources read (PIG-PIB's W, ADR-035); every other
-    provider's lines stay as they are.
+    and the UTC days of the station sources read (PIG-PIB's W, ADR-035) or the
+    release read (CAMELS-PL's L, from the record's ``release``, ADR-036); every other
+    provider's lines stay as they are. A catalog whose data come from several origins
+    carries the lines of each (`ProviderAdapter.dataset_origins` of its key: the
+    CAMELS catalog's E-OBS-derived attributes add E-OBS's).
     """
+    from obserwator._camels import release as known_release
     from obserwator.providers.pl.imgw import DETAILS_SOURCE, METEO_DETAILS_SOURCE
 
     filled: dict[str, str] = {}
-    if fillable(provider.license.attribution):
+    kind = fills(provider.license.attribution)
+    if kind == "W":
         fetched = _fetched(sources)
         if fetched:
             filled = {
                 "period": years_text(moment.year for moment in fetched),
                 "date": days_text(moment.date() for moment in fetched),
             }
+    elif kind == "L":
+        releases = [record.get("release") for record in sources]
+        found = next((item for item in releases if isinstance(item, str)), None)
+        if found is not None and known_release(found) is not None:
+            filled = {"release": found}
+    own = provider.adapter.dataset_origins(_CATALOG_DATASETS[provider.id])
     lines = attribution(
-        provider_origin(provider.id),
+        *(own or (provider_origin(provider.id),)),
         border_origin(provider.id),
         period=filled.get("period"),
         date=filled.get("date"),
+        release=filled.get("release"),
     )
     hydro = ("static", METEO_DETAILS, DETAILS_SOURCE, METEO_DETAILS_SOURCE)
     if any(used.get(source) for source in hydro):

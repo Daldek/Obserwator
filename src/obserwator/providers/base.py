@@ -59,7 +59,7 @@ __all__ = [
 ]
 
 CheckScope = Literal[
-    "country", "folders", "stations", "listing", "months", "publication"
+    "country", "folders", "stations", "listing", "months", "publication", "release"
 ]
 """
 How ``store check`` finds and checks the files of a measurement dataset.
@@ -78,7 +78,10 @@ the clock without a request: a version downloaded once its month had settled
 ``GDANSKIEWODY``, ADR-034); ``publication``: the one file a service publishes now,
 named by what it holds (`ProviderAdapter.published`: PIG-PIB's readings by the
 calendar month of their rows, ADR-035), without an HTTP signal: ``store sync``
-downloads it and compares its content with the slot's current version.
+downloads it and compares its content with the slot's current version; ``release``:
+the one file of a published data set's release, the newest the adapter supports or the
+one ``release`` names (`ProviderAdapter.archive_release`), checked by HEAD without a
+listing, with the notices of `ProviderAdapter.check_notices` (CAMELS-PL, ADR-036).
 """
 
 SourceAction = tuple[Literal["current", "newer", "missing", "unverifiable"], "Message"]
@@ -105,12 +108,21 @@ class SeriesContext:
         A scratch the parser keeps across the files of one build (one month of a
         sub-daily series): PIG-PIB's rows of one point and hour read so far, so the
         later ``OBJECTID`` wins whatever capture holds it.
+    series : str or None
+        The key of the series being built, for a provider whose one file feeds
+        several series (CAMELS-PL's release, ADR-036); None outside a build.
+    file : Path or None
+        The stored file itself, of a dataset of `ProviderAdapter.large` whose bytes
+        the build does not read into memory (``data`` is then empty, the checksum
+        verified as the file streams); None for every other file.
     """
 
     sources: Mapping[str, bytes] = MappingProxyType({})
     on_notice: NoticeHook | None = None
     month: tuple[date, date] | None = None
     state: dict[str, Any] = field(default_factory=dict)
+    series: str | None = None
+    file: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -177,14 +189,17 @@ class ProviderAdapter(Protocol):
     inherit the defaults of the optional members: `current` (no live current data),
     `polled` (no source of the hourly poll), `harvested` and `watermarked` (no
     harvest), `live_source` (no live tail), `credential` (none), `capture` (the
-    capture spool), `staged` (no interim capture),
+    capture spool), `staged` (no interim capture), `large`, `restricted`,
+    `model_output` and `joins` (none),
     `publication_default` (``private``), `server_name`, `groups`, `identifies`,
-    `optional_sources`, `dataset_origin`, `station_origins`, `indexed`, `index_files`,
-    `station_key`, `archive_station`, `download`, `folders`, `listed_station`,
-    `listing`, `month_files`, `settled`, `held_period`, `station_file`,
-    `optional_action`, `location_files`, `harvest_requests`, `live_tail`,
-    `series_reads`, `hourly_points`, `series_read`, `published`, `publication_gaps`,
-    `replaced`, `series_sources`, `capture_extra`, `run_file` and `harvest_answer`.
+    `optional_sources`, `dataset_origin`, `dataset_origins`, `station_origins`,
+    `indexed`, `index_files`, `station_key`, `archive_station`, `download`, `folders`,
+    `listed_station`, `listing`, `month_files`, `settled`, `held_period`,
+    `station_file`, `optional_action`, `location_files`, `harvest_requests`,
+    `live_tail`, `series_reads`, `hourly_points`, `series_read`, `published`,
+    `publication_gaps`, `replaced`, `series_sources`, `capture_extra`, `run_file`,
+    `harvest_answer`, `release`, `archive_release`, `verify_file`, `series_inputs`
+    and `check_notices`.
 
     Attributes
     ----------
@@ -205,8 +220,8 @@ class ProviderAdapter(Protocol):
         Whether its requests name the library (``User-Agent: obserwator/<version>``,
         spec 2026-10-18 §4.5) whatever the files asked.
     groups : frozenset of str
-        Command groups that read its sources only (``current``, ``pmaxtp``): the
-        catalog narrowed to another provider leaves them out.
+        Command groups of its data only (``current``, ``pmaxtp``, ``catchments``):
+        the catalog narrowed to another provider leaves them out.
     current : Mapping of str to callable
         Its live current data by source name, the sources of the GUI's view of the
         current measurements (``states``, ``hydro``, ``meteo``, ``synop``); empty
@@ -274,6 +289,24 @@ class ProviderAdapter(Protocol):
         the answers of its services kept outside any store, run by run, before the
         release that captures them (S0 of PIG-PIB, ADR-035 W15; `run_file`,
         `harvest_answer`); False by default.
+    large : frozenset of str
+        Datasets whose files are too large to hold in memory (CAMELS-PL's release, a
+        ZIP of 1.7 GB, ADR-036): ``store sync`` streams them into the raw root and
+        checks them (`verify_file`) before it writes, and a series build reads them in
+        place (`SeriesContext.file`); empty by default.
+    restricted : frozenset of str
+        Datasets a server serves only where its deployment turns them on, whose terms
+        allow less than the rest of the provider's data (CAMELS-PL's catchment series
+        derived from E-OBS, under the E-OBS data policy: the author's decision 8 of the
+        plan 2026-11-22, `obserwator.instance.Instance.e_obs`); the CLI and the library
+        read them all. Empty by default.
+    model_output : frozenset of str
+        Datasets whose values are a model's output, never observations (CAMELS-PL's
+        simulations): every view and product says so; empty by default.
+    joins : str or None
+        The provider whose stations this provider's catalog describes, by their codes
+        (CAMELS-PL's gauges are IMGW-PIB's stations, ADR-036): its catalog adds to
+        theirs and draws no station of its own; None by default.
     """
 
     provider_id: str
@@ -297,6 +330,10 @@ class ProviderAdapter(Protocol):
     served_by_default: bool = True
     provider_file: ProviderFile | None = None
     staged: bool = False
+    large: frozenset[str] = frozenset()
+    restricted: frozenset[str] = frozenset()
+    model_output: frozenset[str] = frozenset()
+    joins: str | None = None
 
     @property
     def provider(self) -> ProviderDescriptor:
@@ -357,6 +394,41 @@ class ProviderAdapter(Protocol):
             `origin` by default.
         """
         return self.origin
+
+    def dataset_origins(self, key: str, /) -> tuple[Origin, ...] | None:
+        """
+        The origins of a dataset whose data come from several sources at once.
+
+        Parameters
+        ----------
+        key : str
+            Full key of one of the provider's datasets.
+
+        Returns
+        -------
+        tuple of Origin or None
+            Every origin of the dataset's data (CAMELS-PL's E-OBS catchment means:
+            CAMELS-PL's and E-OBS's, ADR-036); None by default, for the dataset's one
+            origin or its inputs' (`obserwator.attribution.dataset_origins`).
+        """
+        return None
+
+    def release(self, archive: ArchiveFile, /) -> str | None:
+        """
+        The published release a file is, whose version a product's lines name.
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            A file of one of the provider's datasets.
+
+        Returns
+        -------
+        str or None
+            The release (CAMELS-PL's ZIP: its version, which fills L, ADR-036); None by
+            default, for a file that is no release.
+        """
+        return None
 
     def station_origins(
         self,
@@ -578,6 +650,54 @@ class ProviderAdapter(Protocol):
             zipped=_zipped(archive),
         )
 
+    def archive_release(
+        self, descriptor: DatasetDescriptor, release: str, /
+    ) -> tuple[ArchiveFile, ...]:
+        """
+        The files of a dataset as one of its releases publishes them (``--release``).
+
+        Called for a dataset of the time unit ``release`` only: `archive_files` of the
+        registry refuses the option for any other.
+
+        Parameters
+        ----------
+        descriptor : DatasetDescriptor
+            A dataset of the provider of the time unit ``release``.
+        release : str
+            The release asked.
+
+        Returns
+        -------
+        tuple of ArchiveFile
+            The release's files (CAMELS-PL: its ZIP, ADR-036); none by default.
+
+        Raises
+        ------
+        ObserwatorValidationError
+            Option ``release``: a release the adapter refuses or does not know.
+        """
+        return ()
+
+    def verify_file(self, archive: ArchiveFile, path: Path, /) -> None:
+        """
+        Check a downloaded file before anything of it is written.
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            The file asked.
+        path : Path
+            Its bytes, streamed into a staging file.
+
+        Raises
+        ------
+        ObserwatorDataError
+            If the bytes are not the file asked (CAMELS-PL: a ZIP of another length,
+            checksum or layout than the release's, ``release_layout``, ADR-036);
+            nothing by default.
+        """
+        return None
+
     # --- the store's checks ------------------------------------------------------
 
     def check_scope(self, descriptor: DatasetDescriptor, /) -> CheckScope:
@@ -595,6 +715,27 @@ class ProviderAdapter(Protocol):
             ``country``, ``folders`` or ``stations``.
         """
         ...
+
+    def check_notices(
+        self, descriptor: DatasetDescriptor, /, *, client: httpx.Client
+    ) -> tuple[Notice, ...]:
+        """
+        What a check of a dataset of the scope ``release`` tells beside its files.
+
+        Parameters
+        ----------
+        descriptor : DatasetDescriptor
+            A dataset of the provider of the scope ``release``.
+        client : httpx.Client
+            The client of the check.
+
+        Returns
+        -------
+        tuple of Notice
+            CAMELS-PL: a newer release than every one the adapter supports
+            (``newer_release``, from its concept record, ADR-036); none by default.
+        """
+        return ()
 
     def folders(
         self, descriptor: DatasetDescriptor, years: Iterable[int], /
@@ -1127,6 +1268,28 @@ class ProviderAdapter(Protocol):
             its two series, whose ground elevation gives ``H_asl``.
         """
         return ()
+
+    def series_inputs(
+        self, series: DatasetDescriptor, archives: Sequence[ArchiveFile], /
+    ) -> tuple[ArchiveFile, ...]:
+        """
+        The stored files a series build reads, of those the raw root holds.
+
+        Parameters
+        ----------
+        series : DatasetDescriptor
+            A series dataset of the provider.
+        archives : sequence of ArchiveFile
+            The current version's file of every slot of its inputs it reads
+            (`series_reads`).
+
+        Returns
+        -------
+        tuple of ArchiveFile
+            Every one by default; CAMELS-PL's newest release held, so a series comes
+            from one release (ADR-036).
+        """
+        return tuple(archives)
 
     def hourly_points(
         self,

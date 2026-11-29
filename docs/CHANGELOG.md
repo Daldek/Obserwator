@@ -4,6 +4,130 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.4.0] - 2026-11-29
+
+Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2026-11-22-camels-pl.md` step 3, approved by the author on 2026-11-22): its data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037); and (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24) intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). Released from `chore/release-3.4.0` off `develop`, outside Nogat's release set (approved by the author on 2026-11-29). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
+
+### Added
+
+- **Intervals of the quantiles and of the median annual duration curve.** The registry's
+  `flood_frequency.Q`, `low_flow.Q`, `duration_curve.H`, `duration_curve.Q` and
+  `precipitation_quantiles[.2d|.3d|.5d|.10d]` ask Hydrolog for `confidence_level`
+  `[0.95, 0.68]`: one stored result carries Hydrolog's `intervals` at both levels (95 %, and
+  68 %, whose upper bound is KZGW's one-sided 84 % bound). `confidence_level` is overridable
+  (1 to 5 levels in (0, 1)); a result computed on request asks the same levels. Stored and
+  exported as Hydrolog writes them: the CSV of `analyses export` gains the rows
+  `/distributions/<i>/intervals/<j>/…`, `/fisher_tippett/intervals/<j>/…`, `/intervals/<j>/…`
+  and `/annual_median_values/<k>` (additive within `/1`). The registry's digest changes, so
+  the next `analyses build` computes every station again.
+- **The GUI shows them** in „Ekstrema”, „Czas trwania i strefy” and „Opady”: a band
+  „przedział ufności 95 %” under the best fit's curve, the low-flow curve and the median
+  annual curve (new, dashed, beside the period-of-record curve), „787 [454–1370]” in the
+  quantile tables with the caption „[dolna–górna]: przedział ufności 95 %”, „PU 95 %: …” under
+  „Q1% (T = 100)”, „NQ 10-letni” and „p = 1 %”, the median annual column of „Wartości o
+  danym czasie trwania”; „Poziom ufności: 95 % | 68 %” switches the stored level without a
+  request, with an (i) per view and the guide's part „Przedziały ufności kwantyli i mediany
+  rocznej”. The notice `interval_not_computed` is worded in Polish by its `details.reason`.
+  A result stored before Hydrolog 0.10.0 shows no band, no brackets and no switch.
+- **CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037; Nogat plan 2026-11-22, step 3).**
+  The extra `catchments` (Kartograf 0.9 from its tag, shapely, pyproj, pyogrio) and
+  `build_catchments`/`check_catchments` read the catchments and gauging stations of a
+  CAMELS-PL release from Kartograf's store (`kartograf hydro download --product camels
+  --country pl --whole-country`), checked against their sidecars, into one version of
+  `catchments:pl.imgw.catchments` in the data root (`catchments/versions/imgw_catchments/`,
+  `obserwator-catchments/1`): per gauge the catchment at full resolution in WGS 84, two
+  outlines simplified for the map (20 m and 200 m), the area on the GRS 1980 ellipsoid, the
+  gauges upstream (a smaller catchment within it by at least 99 %) and the release; an
+  invalid published geometry is repaired with the warning `catchment_repaired` (3 in 2.1.0).
+  `list_catchments` and `export_catchments` (GeoJSON `obserwator-catchments-export/1` or a
+  GeoPackage, layer `catchments`, EPSG:4326) carry CAMELS-PL's citation with IMGW-PIB's
+  lines S and P and the terms line RD (ECO-088). The package exports the four functions,
+  `CatchmentsReport` and `CatchmentSummary`.
+- **Commands `catchments build`, `catchments list` and `catchments export`** in Python, the
+  CLI, REST (`POST /api/v1/catchments/build`, `GET /api/v1/catchments/list`,
+  `GET /api/v1/catchments/export`) and MCP; the catalog counts 40 commands. A GeoPackage needs
+  `output`; REST attaches it (`application/geopackage+sqlite3`) and names the files
+  `obserwator_catchment_<code>.<format>`, all of them `obserwator_catchments.<format>`
+  (`_file_names.catchment_file_name`, shared with the GUI). A REST server reads Kartograf's
+  store of `KARTOGRAF_ROOT` and refuses `kartograf_root`; an instance refuses
+  `catchments build` while IMGW-PIB is `off` and serves only the gauges it keeps (filter and
+  clip, ADR-025). `store scan --kind catchments`; `command_for_version` gives
+  `catchments build` for a catchments version or one of its gauge files.
+- **The GUI shows a gauge's catchment (ADR-037 C9).** In „Stacje” the chosen IMGW-PIB gauge's
+  catchment (an outline with a light fill) and, faint, the catchments of the gauges upstream,
+  none downstream, at the level a budget of 100,000 vertices allows (20 m, else 200 m); the
+  panel's section „Zlewnia” gives the area, „Wodowskazy powyżej” as links, „Granice zlewni:
+  CAMELS-PL <release>” with the DOI and the downloads GeoJSON and GeoPackage
+  (`obserwator_catchment_<code>.<format>`); a gauge outside CAMELS-PL says it has none. The
+  strip carries CAMELS-PL's citation („CAMELS-PL 2.1.0, CC BY 4.0” on screen); the private API
+  adds `root.catchments` to the session, `api/catchments/{code}` and
+  `api/files/catchment/{code}`; the guide adds „Zlewnia”, its files and CAMELS-PL.
+- **CAMELS-PL (ADR-036; Nogat plan `2026-11-22-camels-pl.md`, step 3).** The provider `CAMELS`
+  (CAMELS-PL, keys `pl.camels.*`, IMGW-PIB's gauges, joined to their stations) with
+  `pl.camels.release`, the ZIP of a release as Zenodo publishes it (2.0.0 and 2.1.0 supported,
+  the newest the default, 1.0.0 refused), and three daily series built from the stored release
+  in hydrological years: `pl.camels.forcing_eobs_daily`, `pl.camels.forcing_g2dc_daily` and
+  `pl.camels.simulations_daily` (model output). `store catalog --provider CAMELS` builds the
+  attributes catalog `pl.camels.attributes` (`stations/versions/camels_attributes`: a feature per
+  gauge with the nested object `camels`, the release and a group per attribute file). The ZIP
+  (1.67 GB) is streamed into `<raw root>/.incoming/` and checked against the pinned length, MD5
+  and SHA-256, its layout and its series headers before it is written (`data_error`, reason
+  `release_layout`, nothing written); a series build reads it in place, `store export` refuses
+  it (`needs_series`); `store check` asks a HEAD and the concept record (`newer_release`).
+- **`--release`** (option `release`) on `datasets files`, `datasets download`, `store check`
+  and `store sync`, and `release=` of `archive_files`, `download_archives`, `check_store` and
+  `sync_store`: a release of `pl.camels.release` (reasons `refused`, `unknown_release`; another
+  dataset `not_released`). `command_for_version` gives a stored release
+  `store sync --datasets pl.camels.release --release <release>`.
+- **`[obserwator.instance] e_obs = "on"|"off"`** (`off` by default, also without the section;
+  `Instance.e_obs`, `Instance.serves_dataset`, part of `Instance.key` and `config show`). While
+  it is off the servers leave out the datasets under the E-OBS data policy (the release, the
+  E-OBS forcing, the simulations): REST and MCP over HTTP answer an option, a plan item or a
+  version naming one `not_found` with `details.reason` `restricted`, `datasets list` and
+  `store scan` leave them out, and the GUI offers only the G2DC-PL+ forcing. The CLI, the
+  library and MCP on stdio read every dataset.
+- **The GUI:** the card „Atrybuty zlewni CAMELS-PL” after „Informacje o stacji” and „Zlewnia”
+  on the IMGW-PIB gauges CAMELS-PL describes (`api/stations/{code}`: `properties.camels`,
+  `attribution_parts.camels`), CAMELS-PL's series under „Dane” with „wynik modelu, nie
+  obserwacje” by the simulations, the session's `datasets[*].model_output` and
+  `providers[*].joins`, the regulamin's blocks `camels-pl` and `e-obs`, and the instrukcja's
+  part on CAMELS-PL. A joined provider draws no station, has no analyses slot and shows only
+  while its host is served.
+- **Lines L, LP, E, D and RE** (Nogat DEV §20): CAMELS-PL's L names the release and is filled
+  per product as PIG-PIB's W (`attribution.fills`); E and RE go with what derives from E-OBS, D
+  with G2DC-PL+; S, P and RD with every CAMELS-PL product.
+- **Library:** `DownloadResult.file` (a download spooled to a file), the check scope and
+  `time_unit` `release`, the `ProviderAdapter` hooks `dataset_origins`, `release`,
+  `archive_release`, `verify_file`, `series_inputs` and `check_notices` and its attributes
+  `large`, `restricted`, `model_output` and `joins`; `obserwator.testing.build_camels_archive`
+  and `camels_releases`.
+
+### Changed
+
+- **The stored analyses need Hydrolog 0.10.0 or later** (was 0.9.0): the analyses above pass
+  `confidence_level`, which an older Hydrolog refuses, so they fail with it. Nothing checks
+  the version, as before.
+- **Sen's slope in the trends tables** is written „0,60 [−0,30 – 1,35]” with the caption at
+  the level 1 − α; the meteorological „Trendy” lose their separate column „Przedział
+  ufności”, now in Sen's column.
+- The catalog narrowed to a provider other than IMGW-PIB (`data_commands(provider=…)`) leaves
+  out the group `catchments`, as it leaves out `current` and `pmaxtp`.
+- **The agent guide is back within its 16 KiB (DOC-1.7)** with the three `catchments` commands
+  in it. `AGENTS.md` and `llms.txt` are regenerated: tables without cell padding, the providers
+  as a table that links each license once, the datasets table without its first-year column
+  (`datasets list` gives `first_year`) and with at most three variables, a command's marks name
+  its writing options (`[output, force]`), the interfaces table holds the call syntax, the Czech
+  flow refers to the steps it shares with the first, and the first rule (also in the MCP
+  instructions) no longer repeats the REST and MCP names of `commands list|schema`.
+- `station_source_files(provider="CAMELS")` is `validation_error` (`no_station_list`).
+
+### Fixed
+
+- **PIG-PIB's hourly points missing from its points layers are told (#4).** The build of
+  `pl.pig.groundwater_subdaily` kept the depth of a point PIG-PIB's points version lacks (such
+  as 9390, 9551–9554) without `H_asl` and said nothing; it now warns `station_unknown` with the
+  same message as the readings series (`pig.station_unknown`, naming the points).
+
 ## [3.3.2] - 2026-11-29
 
 Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches, approved by the author on 2026-11-29).

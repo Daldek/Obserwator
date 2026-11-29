@@ -7,6 +7,11 @@ answered from recordings shipped with the package. No request reaches the networ
 an unrecorded request fails as a connection error, and no replayed answer reaches the
 capture spool of ``state_dir`` (ADR-030 D7).
 
+``build_camels_archive`` writes a small synthetic ZIP of a CAMELS-PL release with the
+real member paths and headers (ADR-036), and ``camels_releases`` pins the supported
+releases to such ZIPs for a block, so the store's release scope, its checks and the
+builds run offline.
+
 Requires the ``pyarrow`` dependency of series building (``obserwator[store]``).
 """
 
@@ -18,20 +23,22 @@ import re
 import tempfile
 import threading
 from collections import deque
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, tzinfo
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from importlib.resources import files
 from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, Literal, Self, get_args
 from unittest import mock
 from urllib.parse import parse_qsl
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from zoneinfo import ZoneInfo
 
 import httpx
 
+from obserwator import _camels
 from obserwator import captures as _captures
 from obserwator import fetch as _fetch
 from obserwator.datasets import archive_files, get_dataset
@@ -55,7 +62,14 @@ from obserwator.store import writer as _writer
 from obserwator.store.types import PathArg, StoreHandle
 from obserwator.store.writer import _canonical
 
-__all__ = ["FixtureRoots", "FixtureVariant", "build_fixture_store", "fixture_files"]
+__all__ = [
+    "FixtureRoots",
+    "FixtureVariant",
+    "build_camels_archive",
+    "build_fixture_store",
+    "camels_releases",
+    "fixture_files",
+]
 
 FixtureVariant = Literal[
     "complete",
@@ -1000,3 +1014,210 @@ def _add_pig(raw: StoreHandle, data: StoreHandle) -> None:
             _expect(f"{key}: series", series.status, "new")
         catalog = build_catalog(data, raw_root=raw, provider="PIG")
         _expect("PIG-PIB station catalog", catalog.status, "new")
+
+
+# --- CAMELS-PL (ADR-036) -----------------------------------------------------------------
+
+# Of each attribute file: its name in the release and the columns after ``gauge_id``
+# with a value of each (a number, a text or an empty cell); the GLO-30 topography's are
+# filled per gauge (`_camels_topography`).
+_CAMELS_ATTRIBUTES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
+    ("CAMELS_PL_topographic_GLO_30_DEM_attributes.csv", ()),
+    (
+        "CAMELS_PL_topography_10m_DEM_attributes.csv",
+        (("DEM_compactness_gravelius", "1.25"), ("DEM_aspect_mean_sector", "SW")),
+    ),
+    (
+        "CAMELS_PL_climatic_attributes.csv",
+        (("p_mean", "2.13"), ("high_prec_timing", "jja")),
+    ),
+    (
+        "CAMELS_PL_hydrologic_attributes.csv",
+        (
+            ("q_mean", "0.83"),
+            ("runoff_ratio", "0.39"),
+            ("flow_period_start", "1955-11-01"),
+        ),
+    ),
+    ("CAMELS_PL_soil_attributes.csv", (("clay_0_30cm_mean", "22.55"),)),
+    ("CAMELS_PL_soil_SWAT_attributes.csv", (("SOIL_SOL_BD1", "1.43"),)),
+    (
+        "CAMELS_PL_landcover_attributes.csv",
+        (("forests_and_seminatural_areas_perc", "35.97"),),
+    ),
+    # Only the catchments wholly inside Poland: the first gauge only.
+    (
+        "CAMELS_PL_BDOT10K_land_cover_catchments.csv",
+        (("forest_and_woodland_perc", "21.63"),),
+    ),
+    (
+        "CAMELS_PL_simulation_benchmark.csv",
+        (("NSE_lstm_ensemble_median", "0.90"), ("NSE_hbv_ensemble_median", "")),
+    ),
+)
+_CAMELS_TOPOGRAPHY = (
+    "gauge_name",
+    "water_body_name",
+    "gauge_lat",
+    "gauge_lon",
+    "area_metadata",
+    "gauge_elev",
+)
+# The member of each series folder of a gauge, below the release's root folder.
+_CAMELS_SERIES: dict[_camels.SeriesKind, str] = {
+    "eobs": "timeseries/CAMELS_PL_hydromet_timeseries_{code}.csv",
+    "g2dc": "Supplementary_meteorologic_time_series_G2DC_PL/CAMELS_PL_g2dc_pl_{code}.csv",
+    "simulations": "timeseries_simulated/CAMELS_PL_discharge_sim_{code}.csv",
+}
+# Columns left empty in every row: the observed series CAMELS-PL took from IMGW-PIB,
+# E-OBS's wind speed and the Penman-Monteith PET (as the early years of the release).
+_CAMELS_EMPTY = frozenset(
+    {
+        "discharge_vol_obs",
+        "discharge_spec_obs",
+        "water_level_obs",
+        "wind_speed_mean",
+        "pet_penman",
+    }
+)
+
+
+def _camels_cell(column: str, gauge: int, day: int) -> str:
+    """A synthetic cell: empty, a period label, or a number of the gauge and the day."""
+    if column in _CAMELS_EMPTY:
+        return ""
+    if column == "simulation_period":
+        return "validation"
+    if column == "discharge_spec_sim_lstm" and day == 0:
+        return "-0.01"  # the LSTM's negative discharge, kept as published
+    return f"{(day + 1) * 0.5 + gauge:.2f}"
+
+
+def build_camels_archive(
+    path: PathArg,
+    /,
+    *,
+    version: str = "2.1.0",
+    gauges: Sequence[str] = ("149180010", "149180020"),
+    first: date = date(2000, 10, 30),
+    days: int = 4,
+    locations: Mapping[str, tuple[float, float]] | None = None,
+) -> _camels.Release:
+    """
+    Write a small synthetic ZIP of a CAMELS-PL release, with its real layout.
+
+    The members have the paths of the release below its root folder
+    (``CAMELS_PL_2.1/``): the nine attribute files (``gauge_id`` first; the GLO-30
+    topography with each gauge's name, river, location and area; BDOT10k's with the
+    first gauge only) and one file per gauge of each of the three series folders with
+    the release's exact header, one row a day. The bytes are the same on every call
+    with the same arguments.
+
+    Parameters
+    ----------
+    path : str or os.PathLike
+        The ZIP to write (replaced if it exists).
+    version : str, optional
+        A release Obserwator supports (``obserwator._camels.RELEASES``).
+    gauges : sequence of str, optional
+        The gauges' IMGW-PIB codes.
+    first : datetime.date, optional
+        The first day of every series.
+    days : int, optional
+        The number of days of every series.
+    locations : Mapping of str to (float, float) or None, optional
+        The ``(latitude, longitude)`` of chosen gauges; the others lie in Poland.
+
+    Returns
+    -------
+    obserwator._camels.Release
+        The release re-pinned to the ZIP's length, MD5 and SHA-256 (`camels_releases`).
+
+    Raises
+    ------
+    ValueError
+        If ``version`` is no supported release.
+    """
+    real = _camels.release(version)
+    if real is None:
+        raise ValueError(f"No supported CAMELS-PL release {version!r}")
+    root = "CAMELS_PL_" + ".".join(version.split(".")[:2])
+    stamp = (2026, 10, 11, 0, 0, 0)
+    target = Path(path)
+
+    def member(name: str, rows: Iterable[Sequence[str]]) -> tuple[ZipInfo, bytes]:
+        info = ZipInfo(f"{root}/{name}", date_time=stamp)
+        info.compress_type = ZIP_DEFLATED
+        text = "".join(",".join(row) + "\n" for row in rows)
+        return info, text.encode("utf-8")
+
+    entries: list[tuple[ZipInfo, bytes]] = []
+    header: tuple[str, ...]
+    rows: list[tuple[str, ...]]
+    for name, columns in _CAMELS_ATTRIBUTES:
+        chosen = gauges[:1] if "BDOT10K" in name else gauges
+        if not columns:
+            header = ("gauge_id", *_CAMELS_TOPOGRAPHY)
+            rows = []
+            for index, code in enumerate(chosen):
+                latitude, longitude = (locations or {}).get(
+                    code, (50.0 + index / 10, 18.3 + index / 10)
+                )
+                rows.append(
+                    (
+                        code,
+                        f"Wodowskaz {index + 1}",
+                        "Odra",
+                        f"{latitude:.6f}",
+                        f"{longitude:.6f}",
+                        f"{100.0 * (index + 1):.2f}",
+                        "189.37",
+                    )
+                )
+            entries.append(member(name, [header, *rows]))
+            continue
+        header = ("gauge_id", *(column for column, _ in columns))
+        body = [(code, *(value for _, value in columns)) for code in chosen]
+        entries.append(member(name, [header, *body]))
+    for kind, pattern in _CAMELS_SERIES.items():
+        header = _camels.SERIES_HEADERS[kind]
+        for index, code in enumerate(gauges):
+            rows = [
+                (
+                    (first + timedelta(days=day)).isoformat(),
+                    *(_camels_cell(column, index, day) for column in header[1:]),
+                )
+                for day in range(days)
+            ]
+            entries.append(member(pattern.format(code=code), [header, *rows]))
+    with ZipFile(target, "w") as archive:
+        archive.writestr(ZipInfo(f"{root}/", date_time=stamp), b"")
+        for info, data in entries:
+            archive.writestr(info, data)
+    data = target.read_bytes()
+    return replace(
+        real,
+        size=len(data),
+        md5=hashlib.md5(data, usedforsecurity=False).hexdigest(),
+        sha256=hashlib.sha256(data).hexdigest(),
+    )
+
+
+@contextmanager
+def camels_releases(*releases: _camels.Release) -> Iterator[None]:
+    """
+    Pin the supported CAMELS-PL releases to ``releases`` for a block.
+
+    Parameters
+    ----------
+    *releases : obserwator._camels.Release
+        The releases, oldest first (the last is the default), e.g. those
+        `build_camels_archive` returns.
+
+    Yields
+    ------
+    None
+        Within the block every check, download and build knows only ``releases``.
+    """
+    with mock.patch.object(_camels, "RELEASES", tuple(releases)):
+        yield

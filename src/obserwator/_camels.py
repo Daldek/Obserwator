@@ -1,0 +1,265 @@
+"""
+The releases of CAMELS-PL that Obserwator knows and the layout it reads (ADR-036).
+
+CAMELS-PL (Brzezińska, Marcinkowski, Dolich, Maharjan, Perz, Piniewski, Kardel, Loritz,
+Wrzesiński; Nogat ECO-086) publishes each release as one ZIP on Zenodo, under CC BY 4.0
+except its catchment series derived from E-OBS, which follow the ECA&D/E-OBS data policy
+(ECO-088: the licence is that of the release's record). The raw root keeps the ZIP of a
+release whole, as published (`obserwator.providers.pl.camels`); the data root gets the
+E-OBS and G2DC-PL+ catchment means, the simulations and the attributes built from it.
+
+`RELEASES` are the releases Obserwator supports, oldest first, each pinned by the size
+and the MD5 of its ZIP as its record publishes them (and its SHA-256 where the file was
+read): the newest is taken by default, another by ``--release``. `REFUSED` are releases
+known and refused (1.0.0: another layout under the root ``CAMELS-PL/`` and the record's
+CC BY-NC 4.0). The concept record (`CONCEPT_RECORD`) answers as the newest release
+Zenodo holds: a release it names that `RELEASES` does not is only told (a notice), never
+adopted, since a new release enters by a patch release after its layout is checked (the
+plan's Design, „Versions”).
+
+The members are found by their path pattern below any root folder, never by the root
+(``CAMELS_PL_2.0/``, ``CAMELS_PL_2.1/``): the nine attribute files (`ATTRIBUTE_FILES`),
+one file per gauge of each of the three series folders (`SERIES_FILES`), each with the
+header of `SERIES_HEADERS`. A ZIP whose layout differs is refused with its release
+named and nothing written (`obserwator._parsing.camels.check_layout`). The facts were
+read on 2026-11-22 and 2026-11-29 from the records and the central directories of the
+ZIPs (by HTTP range requests) and from the copy of 2.1.0 the author keeps.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+__all__ = [
+    "ATTRIBUTE_FILES",
+    "CONCEPT_DOI",
+    "CONCEPT_RECORD",
+    "RECORDS_PATH",
+    "REFUSED",
+    "RELEASES",
+    "SERIES_FILES",
+    "SERIES_HEADERS",
+    "ZENODO",
+    "Release",
+    "SeriesKind",
+    "newest",
+    "release",
+    "release_of_path",
+]
+
+ZENODO = "https://zenodo.org/"
+"""The base address of the releases' files (the provider's ``base_url``)."""
+RECORDS_PATH = "api/records"
+"""The server directory of every release below `ZENODO` (the dataset's ``server_dir``)."""
+CONCEPT_RECORD = "20133182"
+"""The concept record of CAMELS-PL: Zenodo answers it as its newest release."""
+CONCEPT_DOI = "10.5281/zenodo.20133182"
+"""The concept DOI: it names no release, so no line cites it (Nogat DEV §20, L)."""
+
+
+@dataclass(frozen=True)
+class Release:
+    """
+    One release of CAMELS-PL as its Zenodo record publishes it.
+
+    Attributes
+    ----------
+    version : str
+        The release, e.g. ``"2.1.0"``.
+    record : str
+        The Zenodo record of the release, e.g. ``"23275336"``.
+    doi : str
+        The release's DOI, e.g. ``"10.5281/zenodo.23275336"``: L cites it.
+    published : str
+        The record's publication date, ``YYYY-MM-DD``: its year is L's ``<year>``.
+    file : str
+        The name of the ZIP in the record, e.g. ``"CAMELS_PL_2.1.zip"``.
+    size : int
+        The ZIP's length [bytes] as the record publishes it.
+    md5 : str
+        The ZIP's MD5 as the record publishes it (its ``checksum``), lower-case hex.
+    sha256 : str or None
+        The ZIP's SHA-256 where the file was read, else None (the size and the MD5
+        pin it).
+    """
+
+    version: str
+    record: str
+    doi: str
+    published: str
+    file: str
+    size: int
+    md5: str
+    sha256: str | None = None
+
+    @property
+    def year(self) -> str:
+        """L's ``<year>``: the year of the record."""
+        return self.published[:4]
+
+    @property
+    def server_path(self) -> str:
+        """The ZIP's path below `ZENODO`: ``api/records/<record>/files/<file>``."""
+        return f"{RECORDS_PATH}/{self.record}/files/{self.file}"
+
+    @property
+    def url(self) -> str:
+        """The address of the ZIP's bytes: the file's ``content`` in the record."""
+        return f"{ZENODO}{self.server_path}/content"
+
+
+RELEASES: tuple[Release, ...] = (
+    Release(
+        version="2.0.0",
+        record="23102156",
+        doi="10.5281/zenodo.23102156",
+        published="2026-10-07",
+        file="CAMELS_PL_2.0.zip",
+        size=1_654_474_228,
+        md5="4167314a13cc087312b418daa1e37b36",
+    ),
+    # 2.1.0 corrected the Hargreaves PET of 2.0.0 (ECO-086): the simulated series, the
+    # benchmark and the HBV parameters differ, every other member keeps its bytes.
+    Release(
+        version="2.1.0",
+        record="23275336",
+        doi="10.5281/zenodo.23275336",
+        published="2026-10-11",
+        file="CAMELS_PL_2.1.zip",
+        size=1_670_805_350,
+        md5="05d4c1884d535c78299477ac8a00703a",
+        sha256="7e8425dd6e078150c98ad26ed4903a52052da1481f393a52f4ac936bbb15cf4e",
+    ),
+)
+"""The supported releases, oldest first; the last is the default."""
+
+REFUSED: dict[str, str] = {"1.0.0": "20133183"}
+"""Known releases Obserwator refuses, by version, with their record."""
+
+SeriesKind = Literal["eobs", "g2dc", "simulations"]
+"""The three series folders of a release."""
+
+_GAUGE = r"([0-9]{9})"
+SERIES_FILES: dict[SeriesKind, re.Pattern[str]] = {
+    "eobs": re.compile(
+        rf"(?:^|/)timeseries/CAMELS_PL_hydromet_timeseries_{_GAUGE}\.csv"
+    ),
+    "g2dc": re.compile(
+        rf"(?:^|/)Supplementary_meteorologic_time_series_G2DC_PL/"
+        rf"CAMELS_PL_g2dc_pl_{_GAUGE}\.csv"
+    ),
+    "simulations": re.compile(
+        rf"(?:^|/)timeseries_simulated/CAMELS_PL_discharge_sim_{_GAUGE}\.csv"
+    ),
+}
+"""One file per gauge of each series folder; group 1 is the gauge's IMGW-PIB code."""
+
+SERIES_HEADERS: dict[SeriesKind, tuple[str, ...]] = {
+    # The observed discharge and water level are IMGW-PIB's, which Obserwator holds
+    # straight from IMGW-PIB: no series of them is built (the plan's Design).
+    "eobs": (
+        "date",
+        "discharge_vol_obs",
+        "discharge_spec_obs",
+        "water_level_obs",
+        "precipitation_min",
+        "precipitation_mean",
+        "precipitation_max",
+        "precipitation_stdev",
+        "temperature_mean",
+        "maximum_temperature_mean",
+        "minimum_temperature_mean",
+        "wind_speed_mean",
+        "relative_humidity_mean",
+        "radiation_global_mean",
+        "sea_level_air_pressure_mean",
+    ),
+    "g2dc": (
+        "time",
+        "precipitation_mean",
+        "precipitation_min",
+        "precipitation_max",
+        "precipitation_stdev",
+        "minimum_temperature_mean",
+        "maximum_temperature_mean",
+        "relative_humidity_mean",
+        "wind_speed_mean",
+    ),
+    "simulations": (
+        "date",
+        "simulation_period",
+        "discharge_spec_obs",
+        "discharge_vol_obs",
+        "discharge_spec_sim_lstm",
+        "discharge_vol_sim_lstm",
+        "discharge_spec_sim_lstm_ensemble_std",
+        "discharge_spec_sim_hbv",
+        "discharge_vol_sim_hbv",
+        "discharge_spec_sim_hbv_ensemble_std",
+        "pet_hargreaves",
+        "pet_penman",
+    ),
+}
+"""The header of every file of a series folder, as the releases publish it."""
+
+ATTRIBUTE_FILES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (group, re.compile(rf"(?:^|/){re.escape(name)}"))
+    for group, name in (
+        ("topographic_glo30", "CAMELS_PL_topographic_GLO_30_DEM_attributes.csv"),
+        ("topographic_dem10", "CAMELS_PL_topography_10m_DEM_attributes.csv"),
+        ("climatic", "CAMELS_PL_climatic_attributes.csv"),
+        ("hydrologic", "CAMELS_PL_hydrologic_attributes.csv"),
+        ("soil", "CAMELS_PL_soil_attributes.csv"),
+        ("soil_swat", "CAMELS_PL_soil_SWAT_attributes.csv"),
+        ("landcover", "CAMELS_PL_landcover_attributes.csv"),
+        ("landcover_bdot10k", "CAMELS_PL_BDOT10K_land_cover_catchments.csv"),
+        ("simulation_benchmark", "CAMELS_PL_simulation_benchmark.csv"),
+    )
+)
+"""
+The nine attribute files (the data description of 2.1.0, 6.4), each with its group in
+the catalog's ``camels`` object: one row per gauge, ``gauge_id`` first. BDOT10k's holds
+only the catchments wholly inside Poland (733 of 869).
+"""
+
+
+def release(version: str, /) -> Release | None:
+    """
+    The supported release of a version.
+
+    Parameters
+    ----------
+    version : str
+        A release, e.g. ``"2.1.0"``.
+
+    Returns
+    -------
+    Release or None
+        The release; None for a version Obserwator does not support (refused or
+        unknown).
+    """
+    return next((item for item in RELEASES if item.version == version), None)
+
+
+def newest() -> Release:
+    """The newest supported release: the default of every command."""
+    return RELEASES[-1]
+
+
+def release_of_path(server_path: str, /) -> Release | None:
+    """
+    The supported release whose ZIP a server path names.
+
+    Parameters
+    ----------
+    server_path : str
+        A path below `ZENODO`, ``api/records/<record>/files/<file>``.
+
+    Returns
+    -------
+    Release or None
+        The release of exactly that path; None for any other.
+    """
+    return next((item for item in RELEASES if item.server_path == server_path), None)

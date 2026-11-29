@@ -280,6 +280,38 @@ def test_the_day_summer_time_ends_has_24_hours_each_with_its_value(
     assert None not in values.values()
 
 
+def test_an_hour_of_a_point_missing_from_the_points_keeps_its_depth_and_is_told(
+    tmp_path, server, service, clock
+):
+    # 9390 is in PIG-PIB's readings, not in its points layers (issue #4).
+    stray = copy.deepcopy(row_of(service, 55289213))
+    stray["attributes"].update(PSH_MONITORING_ID=9390, OBJECTID=LAST_ROW + 1)
+    del stray["attributes"]["_stored"]
+    hourly_rows(service).append(stray)
+    raw, data = roots(tmp_path)
+    sync_store(raw, datasets=[POINTS])
+    harvest(raw, clock)
+    notices = []
+
+    build_series(data, raw_root=raw, dataset=SUBDAILY, on_notice=notices.append)
+
+    rows = read_series(
+        root=data,
+        dataset=SUBDAILY,
+        station="9390",
+        start=date(2026, 3, 29),
+        end=date(2026, 3, 29),
+    )
+    (row,) = (row for row in rows if row.time.hour == 0)
+    assert {name: m.value for name, m in row.measurements.items()} == {
+        "depth_to_water": 3.182,
+        "H_asl": None,
+    }
+    assert [n.message for n in notices if n.code == "station_unknown"] == [
+        message("pig.station_unknown", count=1, codes="9390")
+    ]
+
+
 # --------------------------------------------------------------------------
 # The harvest's rows in the hourly series (tests 12 and 13)
 # --------------------------------------------------------------------------

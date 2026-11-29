@@ -650,7 +650,6 @@ MESSAGES: dict[str, Text] = {
     "meteo.trends.col.series": Text("Series", "Seria"),
     "meteo.trends.col.years": Text("Years", "Lat"),
     "meteo.trends.col.sen": Text("Sen per 10 years", "Sen na 10 lat"),
-    "meteo.trends.col.interval": Text("Confidence interval", "Przedział ufności"),
     "meteo.trends.col.trend": Text("Trend", "Trend istotny"),
     "meteo.trends.col.trend_at": Text("Trend at α = {alpha}", "Trend przy α = {alpha}"),
     "meteo.trends.increasing": Text("increasing", "rosnący"),

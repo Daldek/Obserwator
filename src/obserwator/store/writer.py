@@ -24,9 +24,10 @@ from obserwator._version import __version__
 from obserwator.attribution import (
     attribution,
     dataset_origin,
+    dataset_origins,
     days_text,
     fill,
-    fillable,
+    fills,
     years_text,
 )
 from obserwator.datasets import (
@@ -93,7 +94,7 @@ _STATE_FILES = frozenset({"api_keys.json"})
 _LAYOUT_TREES: Mapping[RootKind, frozenset[str]] = MappingProxyType(
     {
         "raw": frozenset({"archives", "pmaxtp"}),
-        "data": frozenset({"series", "stations", "analyses"}),
+        "data": frozenset({"series", "stations", "analyses", "catchments"}),
     }
 )
 # Message of a root of the other kind, by the kind a function needs (ADR-017 D3).
@@ -388,7 +389,16 @@ def _publish_dir(staging: Path, target: Path, sidecar: str) -> None:
         for path in staging.rglob("*")
         if path.is_file() and path.relative_to(staging).as_posix() != sidecar
     )
-    directories = sorted({(target / name).parent for name in data} | {target})
+    # Every directory of a staged file, the intermediate ones too (``map/20/``).
+    directories = sorted(
+        {
+            ancestor
+            for name in data
+            for ancestor in (target / name).parents
+            if ancestor.is_relative_to(target)
+        }
+        | {target}
+    )
     committed = target / sidecar
     made: list[Path] = []
     try:
@@ -1436,17 +1446,26 @@ def _content_fields(
 
 
 def _filling(
-    descriptor: DatasetDescriptor, years: Iterable[int], days: Iterable[date]
+    descriptor: DatasetDescriptor,
+    years: Iterable[int],
+    days: Iterable[date],
+    *,
+    release: str | None = None,
 ) -> dict[str, str]:
     """
-    ``period`` and ``date`` of a version's W (PIG-PIB, ADR-035); empty for other data.
+    What fills a version's license formula: W's or L's placeholders; empty for others.
 
-    The years of the data the version holds and the days of the captures it comes
-    from fill the placeholders of a license formula that has them (`fillable`).
+    PIG-PIB's W (ADR-035): ``period`` and ``date``, the years of the data the version
+    holds and the days of the captures it comes from. CAMELS-PL's L (ADR-036):
+    ``release``, the supported release its data come from
+    (`obserwator.providers.base.ProviderAdapter.release`); L stays unfilled without.
     """
-    if not fillable(descriptor.license.attribution):
-        return {}
-    return {"period": years_text(years), "date": days_text(days)}
+    kind = fills(descriptor.license.attribution)
+    if kind == "W":
+        return {"period": years_text(years), "date": days_text(days)}
+    if kind == "L" and release is not None:
+        return {"release": release}
+    return {}
 
 
 def _filled_license(
@@ -1455,9 +1474,7 @@ def _filled_license(
     """The ``license`` object of a sidecar, its formula filled (`_filling`)."""
     document = _license_document(descriptor.license)
     if filling:
-        document["attribution"] = fill(
-            document["attribution"], period=filling["period"], date=filling["date"]
-        )
+        document["attribution"] = fill(document["attribution"], **filling)
     return document
 
 
@@ -1501,7 +1518,9 @@ def _place(source: Path, target: Path) -> None:
     Put a finished file into a staging directory: a hard link, else a copy, fsynced.
 
     A large capture is encoded into a file of the root's ``.incoming`` rather than
-    memory (S0's import, ADR-035), so it is linked into its version's staging.
+    memory (S0's import, ADR-035), and a file of a dataset too large for memory
+    streams into one (`obserwator.fetch._write_large`, CAMELS-PL's release,
+    ADR-036), so either is linked into its version's staging.
     """
     try:
         os.link(source, target)
@@ -1672,6 +1691,12 @@ def write_archive(
     sidecar come from the provider registry, its license from the dataset's
     (the terms of hydro.imgw.pl for its station details, ADR-021).
 
+    A response whose ``file`` is set (a dataset too large for memory,
+    `obserwator.providers.base.ProviderAdapter.large`: CAMELS-PL's release
+    streamed into the root's ``.incoming``, ADR-036) is linked into the staging
+    directory (copied in pieces where no link can be made), and its SHA-256 and
+    size are those of that file, which is never read into memory.
+
     For a dataset with a canonical form (``DatasetDescriptor.content_form``,
     ADR-003 D17) the sidecar also records ``content_sha256`` and
     ``content_form``, and bytes that differ from every version but carry the
@@ -1698,7 +1723,9 @@ def write_archive(
         server directory and end with ``.zip`` or ``.csv`` (IMGW-PIB) or
         ``.json`` or ``.csv`` (ČHMÚ).
     response : DownloadResult
-        Downloaded bytes and HTTP headers (``ETag``, ``Last-Modified``).
+        Downloaded bytes and HTTP headers (``ETag``, ``Last-Modified``), or the
+        file they were spooled to (``file``) for a dataset without a canonical
+        form or kept fields (both read the bytes; another is a `ValueError`).
     on_progress : ProgressHook or None, optional
         Called once with a ``new`` progress event after publication.
     on_notice : NoticeHook or None, optional
@@ -1780,6 +1807,12 @@ def write_archive(
     slot = _validate_slot(path, slot_dir)
     filename = relative.name
     form = descriptor.content_form
+    if response.file is not None and (form is not None or descriptor.kept_fields):
+        # The canonical content and the kept station fields are read from the bytes.
+        raise ValueError(
+            f"{descriptor.key}: a spooled file needs a dataset without a content form "
+            "or kept fields"
+        )
     if descriptor.kept_fields:
         # Operational data are never archived (ADR-015 D5): of the answer only
         # the station fields of the dataset are written.
@@ -1803,22 +1836,34 @@ def write_archive(
     staging = incoming / f"{socket.gethostname()}_{os.getpid()}_{uuid.uuid4().hex}"
     staging.mkdir()
     try:
-        digest = hashlib.sha256()
-        with (staging / filename).open("xb") as stream:
-            # Single pass through response bytes, bounded write chunks.
-            view = memoryview(response.data)
-            for start in range(0, len(view), 1024 * 1024):
-                chunk = view[start : start + 1024 * 1024]
-                stream.write(chunk)
-                digest.update(chunk)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sha = digest.hexdigest()
+        if response.file is not None:
+            # A file too large for memory is linked (else copied) and hashed there.
+            _place(response.file, staging / filename)
+            sha = _sha256_file(staging / filename)
+            size = (staging / filename).stat().st_size
+        else:
+            digest = hashlib.sha256()
+            with (staging / filename).open("xb") as stream:
+                # Single pass through response bytes, bounded write chunks.
+                view = memoryview(response.data)
+                for start in range(0, len(view), 1024 * 1024):
+                    chunk = view[start : start + 1024 * 1024]
+                    stream.write(chunk)
+                    digest.update(chunk)
+                stream.flush()
+                os.fsync(stream.fileno())
+            sha = digest.hexdigest()
+            size = len(response.data)
         now = datetime.now(UTC) if downloaded_at is None else downloaded_at
         stamp = _utc(now)
         # PIG-PIB's W (ADR-035): the years of the file's period, else of the
-        # download; the day of the download.
-        filling = _filling(descriptor, _archive_years(archive, now.year), (now.date(),))
+        # download; the day of the download. CAMELS-PL's L: the release (ADR-036).
+        filling = _filling(
+            descriptor,
+            _archive_years(archive, now.year),
+            (now.date(),),
+            release=provider.adapter.release(archive),
+        )
         if response.last_modified:
             try:
                 published = parsedate_to_datetime(response.last_modified).astimezone(
@@ -1898,7 +1943,7 @@ def write_archive(
             "license": _filled_license(descriptor, filling),
             "downloaded_at": stamp,
             "sha256": sha,
-            "size_bytes": len(response.data),
+            "size_bytes": size,
             **_content_fields(same, content=content, form=form),
             **_tier_fields(descriptor),
             "extra": {
@@ -1947,13 +1992,14 @@ def write_archive(
                 )
             )
         if on_notice is not None:
-            # The lines of the dataset's origin; the station metadata kept of an
+            # The lines of the dataset's origins; the station metadata kept of an
             # answer with operational data are processed data.
             lines = attribution(
-                dataset_origin(descriptor.key),
+                *dataset_origins(descriptor.key),
                 processed=bool(descriptor.kept_fields),
                 period=filling.get("period"),
                 date=filling.get("date"),
+                release=filling.get("release"),
             )
             on_notice(Notice("info", _ATTRIBUTION_CODE, provider.license_notice(lines)))
         return VersionResult(

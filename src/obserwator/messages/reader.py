@@ -205,6 +205,18 @@ MESSAGES = {
         "an unsupported analyses schema {analyses_schema}",
         "nieobsługiwany schemat analiz {analyses_schema}",
     ),
+    "sidecar_not_catchments_of_slot": Text(
+        "the sidecar is not that of a catchments version of the slot {slot}",
+        "sidecar nie należy do wersji zlewni slotu {slot}",
+    ),
+    "field_extra_catchments_schema_must": Text(
+        "the field extra.catchments_schema must be a text",
+        "pole extra.catchments_schema musi być tekstem",
+    ),
+    "unsupported_catchments_schema": Text(
+        "an unsupported catchments schema {catchments_schema}",
+        "nieobsługiwany schemat zlewni {catchments_schema}",
+    ),
     "version": Text(
         "Version {relative}: {exc}",
         "Wersja {relative}: {exc}",
@@ -279,12 +291,12 @@ MESSAGES = {
     "archive_key_path_series_key": Text(
         "archive:<key>:<path>, series:<key>, series:<key>:<YYYY-MM> of a sub-daily "
         "series ({monthly}), catalog:<catalog key> ({values}), "
-        "pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY> or analyses:<provider key "
-        "prefix>.analyses ({analyses})",
+        "pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>, analyses:<provider key "
+        "prefix>.analyses ({analyses}) or {catchments}",
         "archive:<klucz>:<ścieżka>, series:<klucz>, series:<klucz>:<RRRR-MM> szeregu "
         "godzinowego ({monthly}), catalog:<klucz katalogu> ({values}), "
-        "pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY> albo analyses:<prefiks klucza "
-        "dostawcy>.analyses ({analyses})",
+        "pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>, analyses:<prefiks klucza "
+        "dostawcy>.analyses ({analyses}) albo {catchments}",
     ),
     "symbolic_link_store": Text(
         "A symbolic link in the store: {relative}",

@@ -103,6 +103,16 @@ ANALYSES_SCHEMA: Final = "obserwator-analyses/1"
 ANALYSES_FILE: Final = "analyses.json"
 # Versions of the analyses of each provider: <ANALYSES_DIR>/<key prefix>/<label>_<sha8>/.
 ANALYSES_DIR: Final = "analyses/versions"
+CATCHMENTS_SCHEMA: Final = "obserwator-catchments/1"
+CATCHMENTS_FILE: Final = "catchments.json"
+# The CAMELS-PL catchments of IMGW-PIB's gauges (ADR-037), read from Kartograf's store:
+# one slot, its versions in <CATCHMENTS_DIR>/<label>_<sha8>/, each with its index, the
+# catchments at full resolution (stations/) and simplified for the map (map/).
+CATCHMENTS_KEY: Final = "pl.imgw.catchments"
+CATCHMENTS_SLOT: Final = f"catchments:{CATCHMENTS_KEY}"
+CATCHMENTS_DIR: Final = "catchments/versions/imgw_catchments"
+CATCHMENTS_PROVIDER: Final = "IMGW"
+CATCHMENTS_SUBDIRS: Final = ("stations", "map")
 CONTRACTS: Mapping[str, str] = {
     "store": STORE_SCHEMA,
     "data": DATA_SCHEMA,
@@ -112,10 +122,18 @@ CONTRACTS: Mapping[str, str] = {
     "pmaxtp": CELL_SCHEMA,
     "observation": OBSERVATION_SCHEMA,
     "analyses": ANALYSES_SCHEMA,
+    "catchments": CATCHMENTS_SCHEMA,
 }
 
 EntryKind = Literal[
-    "archive", "series", "catalog", "pmaxtp", "analyses", "observation", "problem"
+    "archive",
+    "series",
+    "catalog",
+    "pmaxtp",
+    "analyses",
+    "catchments",
+    "observation",
+    "problem",
 ]
 _KINDS: tuple[EntryKind, ...] = (
     "archive",
@@ -123,6 +141,7 @@ _KINDS: tuple[EntryKind, ...] = (
     "catalog",
     "pmaxtp",
     "analyses",
+    "catchments",
     "observation",
     "problem",
 )
@@ -133,6 +152,7 @@ _SLOT_ROOTS: Mapping[str, RootKind] = {
     "series": "data",
     "catalog": "data",
     "analyses": "data",
+    "catchments": "data",
 }
 _STALE_SECONDS = 24 * 60 * 60
 _SIDECAR = ".meta.json"
@@ -151,7 +171,8 @@ _SAME_CONTENT = re.compile(r"^[^/]+_[0-9a-f]{8}$")
 _LABEL_SOURCES = ("last_modified", "downloaded", "inputs")
 _PERIODS = ("winter", "summer", "annual")
 _SCALARS = (str, int, float, bool, type(None))
-_NESTED = {"thresholds": 2, "hydrogeology": 1}
+# CAMELS-PL's ``camels``: the release and an object of each attribute file (ADR-036).
+_NESTED = {"thresholds": 2, "hydrogeology": 1, "camels": 2}
 """The station properties that are objects, with the depth of their objects."""
 # The calendar month of a version of a sub-daily series: the directory of its versions
 # and the selector of its slot, ``series:<key>:<YYYY-MM>`` (ADR-031).
@@ -725,6 +746,8 @@ def _slot_provider(slot: str | None) -> str | None:
             ),
             None,
         )
+    if kind == "catchments":
+        return CATCHMENTS_PROVIDER if key == CATCHMENTS_KEY else None
     origin = _registry_origin(key) if key else None
     return None if origin is None else origin[1]
 
@@ -815,6 +838,30 @@ def _entry(
                     message(
                         "reader.unsupported_analyses_schema",
                         analyses_schema=analyses_schema,
+                    ),
+                )
+        if kind == "catchments":
+            if (
+                meta.dataset != CATCHMENTS_KEY
+                or meta.provider != CATCHMENTS_PROVIDER
+                or meta.extra.get("derived") != "catchments"
+            ):
+                raise _Invalid(
+                    "invalid_meta",
+                    message("reader.sidecar_not_catchments_of_slot", slot=slot),
+                )
+            catchments_schema = meta.extra.get("catchments_schema")
+            if not isinstance(catchments_schema, str):
+                raise _Invalid(
+                    "invalid_meta",
+                    message("reader.field_extra_catchments_schema_must"),
+                )
+            if catchments_schema != CATCHMENTS_SCHEMA:
+                raise _Invalid(
+                    "unknown_schema",
+                    message(
+                        "reader.unsupported_catchments_schema",
+                        catchments_schema=catchments_schema,
                     ),
                 )
     except _Invalid as exc:
@@ -1073,6 +1120,7 @@ _SLOT_GRAMMAR = message(
     monthly=", ".join(item.key for item in datasets() if monthly_series(item)),
     values=", ".join(_CATALOG_DATASETS.values()),
     analyses=", ".join(f"{owner.key_prefix}.analyses" for owner in providers()),
+    catchments=CATCHMENTS_SLOT,
 )
 _PMAXTP_KEY = "pl.imgw.pmaxtp"
 
@@ -1370,6 +1418,8 @@ def _scan_kind(root: Path, top: Path, known: _Known) -> Iterator[StoreEntry]:
                 yield from _scan_series(root, slug, series[slug.name], known)
         elif top.name == "analyses":
             yield from _scan_analyses(root, versions, known)
+        elif top.name == "catchments":
+            yield from _scan_catchments(root, versions, known)
         else:
             for method in _directories(root, versions):
                 if isinstance(method, StoreEntry) or method.name not in ("POT", "AMP"):
@@ -1397,6 +1447,30 @@ def _scan_kind(root: Path, top: Path, known: _Known) -> Iterator[StoreEntry]:
                             known,
                             attachments=(RESPONSE_FILE,),
                         )
+
+
+def _scan_catchments(root: Path, versions: Path, known: _Known) -> Iterator[StoreEntry]:
+    """
+    Catchments versions and problems below ``catchments/versions/`` (ADR-037).
+
+    The directory ``imgw_catchments`` holds the versions of the slot
+    ``catchments:pl.imgw.catchments``; any other element is unknown.
+    """
+    slot_dir = PurePosixPath(CATCHMENTS_DIR).name
+    for child in _directories(root, versions):
+        if isinstance(child, StoreEntry) or child.name != slot_dir:
+            yield child if isinstance(child, StoreEntry) else _unknown(root, child)
+            continue
+        for version in _directories(root, child):
+            yield _derived_entry(
+                root,
+                version,
+                "catchments",
+                CATCHMENTS_SLOT,
+                CATCHMENTS_FILE,
+                known,
+                subdirs=CATCHMENTS_SUBDIRS,
+            )
 
 
 def _scan_analyses(root: Path, versions: Path, known: _Known) -> Iterator[StoreEntry]:
@@ -1517,12 +1591,13 @@ def iter_store(
     The root is scanned by its marker (ADR-017 D2): a raw root
     (``obserwator-store.json``) yields archive, observation, PMAXTP and
     problem entries, a data root (``obserwator-data.json``) series, catalog,
-    analyses and problem entries. A tree of the other kind in a root (e.g.
-    ``series/`` in a store not yet split) is an ``unknown_entry`` problem, as
-    any unknown directory, and ``kind`` of the other root kind yields
+    analyses, catchments (ADR-037) and problem entries. A tree of the other kind
+    in a root (e.g. ``series/`` in a store not yet split) is an ``unknown_entry``
+    problem, as any unknown directory, and ``kind`` of the other root kind yields
     nothing. Unknown directories, missing sidecars, corrupted JSON, unknown
-    schemas (of the sidecar or, for series and analyses, of
-    ``extra.series_schema`` and ``extra.analyses_schema``), size mismatches
+    schemas (of the sidecar or, for series, analyses and catchments, of
+    ``extra.series_schema``, ``extra.analyses_schema`` and
+    ``extra.catchments_schema``), size mismatches
     and ``.incoming`` stagings older than 24 hours are reported as separate
     ``StoreEntry(kind="problem")`` entries; younger stagings are private and
     are not versions. Files are not hashed during the scan (only their size
@@ -1544,7 +1619,7 @@ def iter_store(
     ----------
     root : str, os.PathLike or StoreHandle
         Root directory of either kind or an open handle.
-    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "observation", "problem"} or None, optional
+    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "observation", "problem"} or None, optional
         Return only entries of this kind; ``None`` returns all entries.
     provider : str or None, optional
         Return only the entries of this provider (``ProviderDescriptor.id`` or
@@ -1557,8 +1632,9 @@ def iter_store(
         (``series/versions/<slug>/<YYYY-MM>/<label>_<sha8>`` of a sub-daily
         series),
         ``stations/versions/<provider catalog>/<label>_<sha8>``,
-        ``pmaxtp/versions/<method>/<cell>/<label>_<sha8>`` or
-        ``analyses/versions/<key prefix>/<label>_<sha8>``), mapped to the
+        ``pmaxtp/versions/<method>/<cell>/<label>_<sha8>``,
+        ``analyses/versions/<key prefix>/<label>_<sha8>`` or
+        ``catchments/versions/imgw_catchments/<label>_<sha8>``), mapped to the
         names of its data files: the main file of the version, e.g.
         ``("codz_2024.zip",)``. Such a version comes back as an entry with
         ``skipped=True`` and ``meta=None`` (``kind``, ``slot``, ``version`` and
@@ -1690,6 +1766,13 @@ def _slot_location(
             ANALYSES_FILE,
             {"subdirs": ("stations",)},
         )
+    if slot == CATCHMENTS_SLOT:
+        return (
+            "catchments",
+            _validate_slot(root, CATCHMENTS_DIR),
+            CATCHMENTS_FILE,
+            {"subdirs": CATCHMENTS_SUBDIRS},
+        )
     raise _invalid_slot(slot, message("reader.unknown_kind_key"))
 
 
@@ -1703,12 +1786,12 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
     completes it.
 
     Archive versions are ordered by ``Last-Modified``, then ``downloaded_at``,
-    then path; derived versions (series, catalog, PMAXTP, analyses) by
-    ``downloaded_at``, then path. Staging directories are never returned, and
+    then path; derived versions (series, catalog, PMAXTP, analyses, catchments)
+    by ``downloaded_at``, then path. Staging directories are never returned, and
     the observation register ``observations/`` of an archive slot is not a
     version. The kind of the slot decides the kind of root (ADR-017 D2):
-    archive and PMAXTP slots lie in a raw root, series, catalog and analyses
-    slots in a data root.
+    archive and PMAXTP slots lie in a raw root, series, catalog, analyses and
+    catchments slots in a data root.
 
     Parameters
     ----------
@@ -1722,9 +1805,11 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         (one slot per calendar month, ADR-031; e.g.
         ``series:pl.imgw.hydro_subdaily:2026-10``), ``catalog:<catalog key>``
         (``catalog:pl.imgw.stations``, ``catalog:cz.chmu.stations``),
-        ``pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>`` or
+        ``pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>``,
         ``analyses:<provider key prefix>.analyses``
-        (``analyses:pl.imgw.analyses``, ``analyses:cz.chmu.analyses``). Station
+        (``analyses:pl.imgw.analyses``, ``analyses:cz.chmu.analyses``) or
+        ``catchments:pl.imgw.catchments`` (CAMELS-PL's catchments of IMGW-PIB's
+        gauges, ADR-037). Station
         selectors of series slots (``series:<key>:<station_code>``) are
         rejected, so is the bare ``series:<key>`` of a sub-daily series (the
         message names its month form).
@@ -2393,7 +2478,11 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
     stored bytes are verified against the sidecar SHA-256 and size, and the
     dataset parser (:func:`obserwator.parsers.normalize_archive`) is applied.
     Validation and verification happen before the iterator is returned;
-    parsing is lazy.
+    parsing is lazy. A version of a dataset too large to read whole
+    (`obserwator.providers.base.ProviderAdapter.large`: CAMELS-PL's release, a
+    ZIP of three series and the attributes, ADR-036) is refused by its sidecar
+    alone, before any byte of its file is read: ``series build`` and ``store
+    catalog`` read it in place.
 
     Parameters
     ----------
@@ -2410,8 +2499,10 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
     ------
     ObserwatorValidationError
         If ``version`` is not an archive version (e.g. a series, catalog or
-        PMAXTP version, or a directory without exactly one sidecar), or is a
-        station list version (read it with :func:`read_station_list`).
+        PMAXTP version, or a directory without exactly one sidecar), is a
+        station list version (read it with :func:`read_station_list`), or is a
+        version of a dataset too large to read whole (``details.reason``
+        ``needs_series``, ``details.dataset`` its key).
     ObserwatorStoreError
         If the archive file or its sidecar does not exist.
     ObserwatorDataError
@@ -2430,6 +2521,11 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
                 main=main,
                 dataset=meta.dataset,
             )
+        )
+    if descriptor.key in get_provider(descriptor.provider).adapter.large:
+        raise ObserwatorValidationError(
+            message("camels.needs_series", name=main.name),
+            details={"dataset": descriptor.key, "reason": "needs_series"},
         )
     if descriptor.time_unit == "station_list":
         kind = next(

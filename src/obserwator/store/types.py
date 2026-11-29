@@ -1050,16 +1050,17 @@ class StoreEntry:
 
     Attributes
     ----------
-    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "observation", "problem"}
+    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "observation", "problem"}
         Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and
-        ``observation`` entries, a data root ``series``, ``catalog`` and
-        ``analyses`` entries; both have ``problem`` entries.
+        ``observation`` entries, a data root ``series``, ``catalog``,
+        ``analyses`` and ``catchments`` entries; both have ``problem`` entries.
     slot : str or None
         Slot (spec §13.7), e.g.
         ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,
         ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,
-        ``pmaxtp:pl.imgw.pmaxtp:POT/751_317`` or
-        ``analyses:pl.imgw.analyses``; for an observation, the
+        ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,
+        ``analyses:pl.imgw.analyses`` or ``catchments:pl.imgw.catchments``
+        (ADR-037); for an observation, the
         archive slot it belongs to; for a problem, the slot of the version
         or observation it concerns, or None when it concerns neither (e.g.
         an unknown directory, a symbolic link or a stale staging directory).
@@ -1088,7 +1089,14 @@ class StoreEntry:
     SCHEMA: ClassVar[str] = "obserwator-store-entry/1"
 
     kind: Literal[
-        "archive", "series", "catalog", "pmaxtp", "analyses", "observation", "problem"
+        "archive",
+        "series",
+        "catalog",
+        "pmaxtp",
+        "analyses",
+        "catchments",
+        "observation",
+        "problem",
     ]
     slot: str | None
     version: Path | None

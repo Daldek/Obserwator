@@ -206,6 +206,9 @@ MESSAGES: dict[str, Text] = {
     "hydro.duration.curve_label": Text(
         "duration curve of {variable}", "krzywa czasu trwania {variable}"
     ),
+    "hydro.duration.median_label": Text(
+        "{variable}, median annual curve", "{variable}, mediana roczna"
+    ),
     "hydro.duration.curve_title": Text(
         "Duration curve of {variable}", "Krzywa czasu trwania {variable}"
     ),
@@ -251,6 +254,10 @@ MESSAGES: dict[str, Text] = {
     "hydro.duration.col.with_higher": Text("with higher", "z wyższymi"),
     "hydro.duration.col.with_lower": Text("with lower", "z niższymi"),
     "hydro.duration.col.p": Text("p [% of the days]", "p [% dni]"),
+    "hydro.duration.col.median": Text(
+        "{variable}_p, median annual curve [{unit}]",
+        "{variable}_p, mediana roczna [{unit}]",
+    ),
     "hydro.duration.q50": Text("Q50 (median)", "Q50 (mediana)"),
     "hydro.duration.q90_note": Text(
         "equalled or exceeded on 90 % of the days",
@@ -517,8 +524,7 @@ MESSAGES: dict[str, Text] = {
     "hydro.trends.col.years": Text("years", "lata"),
     "hydro.trends.col.trend": Text("trend at α = {alpha}", "trend (α = {alpha})"),
     "hydro.trends.col.sen": Text(
-        "Sen's slope [{unit}/10 years] (interval)",
-        "nachylenie Sena [{unit}/10 lat] (przedział)",
+        "Sen's slope [{unit}/10 years]", "nachylenie Sena [{unit}/10 lat]"
     ),
     "hydro.trends.direction.increasing": Text("increasing", "rosnący"),
     "hydro.trends.direction.decreasing": Text("decreasing", "malejący"),

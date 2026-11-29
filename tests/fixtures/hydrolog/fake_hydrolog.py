@@ -17,7 +17,9 @@ The environment steers it: ``FAKE_HYDROLOG_VERSION`` (the version, else
 ``1.0.0.dev0``), ``FAKE_HYDROLOG_SLEEP`` (seconds before a batch answers),
 ``FAKE_HYDROLOG_FAIL`` (a batch ends with exit code 1 and an error document),
 ``FAKE_HYDROLOG_LOG`` (a file that gets one line per run: its arguments and
-calls).
+calls), ``FAKE_HYDROLOG_ANSWERS`` (a JSON file of answers in the form of
+``answers.json`` that replace its answers of the same commands, e.g. those of
+Hydrolog 0.10.x with the ``intervals`` of ``intervals.json``).
 """
 
 import csv
@@ -126,6 +128,9 @@ def batch(arguments):
         print(json.dumps(error), file=sys.stderr)
         return 1
     answers = json.loads((HERE / "answers.json").read_text(encoding="utf-8"))
+    if os.environ.get("FAKE_HYDROLOG_ANSWERS"):
+        overlay = Path(os.environ["FAKE_HYDROLOG_ANSWERS"]).read_text(encoding="utf-8")
+        answers.update(json.loads(overlay))
     results = [answer(call, script.parent, answers) for call in calls]
     with output.open("w", encoding="utf-8", newline="\n") as stream:
         for _, document in results:

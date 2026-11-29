@@ -27,14 +27,6 @@ MESSAGES = {
         "Overwrite — may replace an existing file or manifest; `--check` first",
         "Nadpisanie — może zastąpić istniejący plik albo manifest; najpierw `--check`",
     ),
-    "mark_add": Text(
-        "write",
-        "zapis",
-    ),
-    "mark_replace": Text(
-        "overwrite",
-        "nadpisanie",
-    ),
     "mark_itself": Text(
         "is a check",
         "jest sprawdzeniem",
@@ -53,16 +45,10 @@ MESSAGES = {
     "captures": Text(
         "Captures (`pl.*_{{current,operational}}`, "
         "`cz.chmu.hydro_{{current,recent}}`, unverified, one version a UTC day): "
-        "`store sync` alone (`start`/`end`: closed UTC days); `pace_until` first "
-        "harvests them (default yesterday) of `pl.imgw.hydro_operational` or "
-        "`cz.chmu.hydro_recent`, of `pl.pig.groundwater_operational` from its "
-        "watermark.",
+        "`store sync` alone (`start`/`end`: closed UTC days).",
         "Zapisy (`pl.*_{{current,operational}}`, "
         "`cz.chmu.hydro_{{current,recent}}`, niezweryfikowane, wersja na dobę UTC): "
-        "`store sync` osobno (`start`/`end`: zakończone doby UTC); `pace_until` "
-        "najpierw pobiera je (domyślnie wczoraj) dla `pl.imgw.hydro_operational` "
-        "albo `cz.chmu.hydro_recent`, dla `pl.pig.groundwater_operational` od jego "
-        "znacznika.",
+        "`store sync` osobno (`start`/`end`: zakończone doby UTC).",
     ),
     "outside_store": Text(
         "Download only (`datasets download`):",
@@ -89,9 +75,21 @@ MESSAGES = {
         "Variables",
         "Zmienne",
     ),
-    "header_first_year": Text(
-        "First year",
-        "Od roku",
+    "header_provider": Text(
+        "Provider",
+        "Dostawca",
+    ),
+    "header_keys": Text(
+        "Keys",
+        "Klucze",
+    ),
+    "header_station_code": Text(
+        "Station code",
+        "Kod stacji",
+    ),
+    "header_license": Text(
+        "License",
+        "Licencja",
     ),
     "status_ok": Text(
         "no failures",
@@ -112,15 +110,11 @@ MESSAGES = {
     ),
     "rule_learn_commands": Text(
         "**Learn the commands:** `obserwator commands list --json`, then `obserwator "
-        "commands schema --command … --json` (REST `GET /api/v1/commands/list`, "
-        "`/schema`; MCP `obserwator_commands_list`, `obserwator_commands_schema`): "
-        "options in `options`, other rules in `rules`, effects in `effects` "
-        "(`writes`, `network`, `idempotent`).",
+        "commands schema --command … --json`: options in `options`, other rules in "
+        "`rules`, effects in `effects` (`writes`, `network`, `idempotent`).",
         "**Poznaj komendy:** `obserwator commands list --json`, potem `obserwator "
-        "commands schema --command … --json` (REST `GET /api/v1/commands/list`, "
-        "`/schema`; MCP `obserwator_commands_list`, `obserwator_commands_schema`): "
-        "opcje w `options`, inne reguły w `rules`, skutki w `effects` (`writes`, "
-        "`network`, `idempotent`).",
+        "commands schema --command … --json`: opcje w `options`, inne reguły w "
+        "`rules`, skutki w `effects` (`writes`, `network`, `idempotent`).",
     ),
     "rule_check_first": Text(
         "**Check without writing:** `--check` (CLI), `?check=true` (REST, POST), "
@@ -208,6 +202,12 @@ MESSAGES = {
         "plan: the station files by year.",
         "plan: pliki stacji po latach.",
     ),
+    "flow_czech_discharge_continue": Text(
+        "Then steps 4, 5 and 7 of flow 1 with `cz.chmu.hydro_daily`, `--stations` or "
+        "`--station` `WIGOS_ID` and `--variables Q`.",
+        "Dalej kroki 4, 5 i 7 przepływu 1 z `cz.chmu.hydro_daily`, `--stations` albo "
+        "`--station` `KOD_WIGOS` i `--variables Q`.",
+    ),
     "flow_next_pages": Text(
         "next pages: `--cursor` = `page.next_cursor`.",
         "kolejne strony: `--cursor` = `page.next_cursor`.",
@@ -219,11 +219,6 @@ MESSAGES = {
         "Wersja {version}. Dostawcy: {providers}. Zbiory w rejestrze: {datasets}. "
         "Komendy katalogu wspólnego dla wszystkich interfejsów: {commands} (grupy: "
         "{groups}).",
-    ),
-    "provider_line": Text(
-        "- {label} — {country}: keys {keys}, station code {station}, license {license}",
-        "- {label} — {country}: klucze {keys}, kod stacji {station}, licencja "
-        "{license}",
     ),
     "provider_key": Text(
         "API key from {variable}",

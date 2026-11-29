@@ -1,9 +1,10 @@
-"""Contract of the exports' files (ADR-014, Nogat DEV-19.21).
+"""Contract of the exports' files (ADR-014, ADR-037, Nogat DEV-19.21).
 
 Parquet is one file in Python, CLI, MCP and REST: Python, ``obserwator`` and the stdio
 MCP server write the same bytes with ``output``, REST answers them as an attachment;
 without ``output`` the call is the same ``validation_error`` in every interface, MCP over
-HTTP included. REST names an attachment as the GUI names the same file.
+HTTP included. A GeoPackage of catchments is one file alike in Python, the CLI and REST.
+REST names an attachment as the GUI names the same file.
 """
 
 import importlib.util
@@ -15,7 +16,7 @@ import pytest
 
 from obserwator import ObserwatorValidationError, run_command
 from obserwator.store import current_version
-from tests.contract.support import ANYWHERE, BEZ_Q, DAILY, RABA
+from tests.contract.support import ANYWHERE, BEZ_Q, DAILY, RABA, SKOCZOW
 
 MCP = importlib.util.find_spec("mcp") is not None
 METEO, STATION = "cz.chmu.meteo_daily", "0-203-0-90001"
@@ -101,6 +102,42 @@ def test_parquet_is_one_file_in_python_cli_mcp_and_a_rest_attachment(
     assert not list(tmp_path.glob("**/.obserwator-incoming"))
 
 
+def test_a_geopackage_of_catchments_is_one_file_in_python_cli_and_a_rest_attachment(
+    served, served_root, tmp_path, cli, rest
+):
+    given = {"root": served_root, "station": SKOCZOW, "format": "gpkg"}
+    python = run_command(
+        "catchments export", options={**given, "output": tmp_path / "p.gpkg"}
+    )
+    data = (tmp_path / "p.gpkg").read_bytes()
+    printed = cli(
+        "catchments",
+        "export",
+        *[
+            word
+            for name, value in {**given, "output": tmp_path / "c.gpkg"}.items()
+            for word in (f"--{name}", str(value))
+        ],
+        "--json",
+    )
+    answered = rest.get(
+        "/api/v1/catchments/export", params={"station": SKOCZOW, "format": "gpkg"}
+    )
+
+    assert data.startswith(b"SQLite format 3\x00")
+    assert printed.exit_code == 0, printed.output
+    assert (tmp_path / "c.gpkg").read_bytes() == data
+    assert answered.status_code == 200, answered.text
+    assert answered.content == data
+    assert answered.headers["content-type"] == "application/geopackage+sqlite3"
+    assert answered.headers["content-disposition"] == (
+        f'attachment; filename="obserwator_catchment_{SKOCZOW}.gpkg"'
+    )
+    assert json.loads(answered.headers["x-obserwator-attribution"]) == list(
+        python.attribution
+    )
+
+
 def test_parquet_without_output_is_one_validation_error_everywhere(fixture_root, cli):
     with pytest.raises(ObserwatorValidationError) as python:
         run_command("series export", options=options(fixture_root))
@@ -181,6 +218,12 @@ SERIES_VERSION = object()  # the query's version: the served root's hydro_daily 
             {"station": RABA, "format": "csv"},
             f"obserwator_analyses_{RABA}.csv",
         ),
+        (
+            "catchments export",
+            {"station": SKOCZOW},
+            f"obserwator_catchment_{SKOCZOW}.geojson",
+        ),
+        ("catchments export", {"format": "gpkg"}, "obserwator_catchments.gpkg"),
     ],
 )
 def test_rest_names_an_attachment_by_its_tool_content_and_qualifiers(

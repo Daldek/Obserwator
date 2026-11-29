@@ -94,7 +94,7 @@ def test_without_an_instance_the_session_names_none(client):
     session = client.get("/api/session").json()
 
     assert session["instance"] is None
-    assert list(session["providers"]) == ["IMGW", "CHMU", "PIG"]
+    assert list(session["providers"]) == ["IMGW", "CHMU", "PIG", "CAMELS"]
     assert set(session["attribution"]["origins"]) == {
         "imgw",
         "imgw_hydro",
@@ -103,6 +103,9 @@ def test_without_an_instance_the_session_names_none(client):
         "gugik",
         "cuzk",
         "pig",
+        "camels_pl",
+        "e_obs",
+        "g2dc_pl",
     }
 
 
@@ -112,6 +115,7 @@ def test_the_session_tells_the_page_the_instance_but_no_path(make_client, tmp_pa
     response = client.get("/api/session")
     session = response.json()
 
+    # CAMELS-PL, served by default, shows nothing without IMGW-PIB's gauges (ADR-036)
     assert list(session["providers"]) == ["CHMU"]
     assert set(session["attribution"]["origins"]) == {"chmu", "gugik", "cuzk"}
     chmu = session["attribution"]["origins"]["chmu"]["attribution"]

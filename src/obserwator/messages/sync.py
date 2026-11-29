@@ -71,9 +71,9 @@ MESSAGES = {
     ),
     "give_plan_selectors_datasets_years": Text(
         "Give a plan or the selectors datasets/years/months/stations/start/end/"
-        "pace_until, not both",
+        "pace_until/release, not both",
         "Podaj plan albo selektory datasets/years/months/stations/start/end/"
-        "pace_until, nie oba naraz",
+        "pace_until/release, nie oba naraz",
     ),
     "without_plan_parameter_datasets_required": Text(
         "Without a plan the parameter datasets is required",

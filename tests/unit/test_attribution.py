@@ -87,7 +87,7 @@ def table_of(lines) -> list[dict[str, str]]:
 # --------------------------------------------------------------------------
 
 
-def test_the_fifteen_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
+def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
     imgw = "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy"
     imgw_of = (
         "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu "
@@ -112,6 +112,24 @@ def test_the_fifteen_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             f"https://opendata.chmi.cz, licencja CC BY 4.0 ({licence})"
         ),
         "CP": "Dane ČHMÚ zostały przetworzone",
+        # <version> the release, <year> the year of its record, <doi> its DOI (ADR-036)
+        "L": (
+            "Źródło danych: CAMELS-PL <version> (Brzezińska i in., <year>), "
+            f"https://doi.org/<doi>, licencja CC BY 4.0 ({licence})"
+        ),
+        "LP": "Dane CAMELS-PL zostały przetworzone",
+        "E": (
+            "We acknowledge the E-OBS dataset and the data providers in the ECA&D "
+            "project (https://www.ecad.eu). Cornes, R., G. van der Schrier, E.J.M. van "
+            "den Besselaar, and P.D. Jones. 2018: An Ensemble Version of the E-OBS "
+            "Temperature and Precipitation Datasets, J. Geophys. Res. Atmos., 123. "
+            "doi:10.1029/2017JD028200"
+        ),
+        "D": (
+            "Źródło danych: G2DC-PL+ (Piniewski i in., 2020), https://doi.org/10.4121/"
+            "uuid:a3bed3b8-e22a-4b68-8d75-7b87109c9feb, CC0 1.0 "
+            "(https://creativecommons.org/publicdomain/zero/1.0/)"
+        ),
         # <period> the years of the data, <date> the days of their capture (ADR-035)
         "W": (
             "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut "
@@ -134,6 +152,7 @@ def test_the_fifteen_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             "Regulamin serwisu hydrologicznego IMGW-PIB: https://hydro.imgw.pl/#/regulamin"
         ),
         "RK": f"Regulamin danych PMAXTP: {pmaxtp}",
+        "RE": "Regulamin danych E-OBS: https://www.ecad.eu/documents/ECAD_datapolicy.pdf",
         "RW": (
             "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-"
             "geologicznych/zasady-korzystania-z-isp.html"
@@ -146,17 +165,32 @@ def test_the_fifteen_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
     every = attribution(*STANDARD)
     filled = attribution("pig", processed=False, period="2025–2026", date="2026-11-25")
 
-    marks = ("S", "P", "PS", "PP", "M", "C", "CP", "W", "WP")
+    marks = ("S", "P", "PS", "PP", "M", "C", "CP", "L", "LP", "E", "D", "W", "WP")
     assert every.attribution == (
         *(table[mark] for mark in marks),
         notice,
         table["G"],
         table["Z"],
     )
-    assert every.terms_notice == tuple(table[mark] for mark in ("RD", "RH", "RK", "RW"))
+    assert every.terms_notice == tuple(
+        table[mark] for mark in ("RD", "RH", "RK", "RE", "RW")
+    )
     assert filled.attribution == (
         table["W"].replace("<period>", "2025–2026").replace("<date>", "2026-11-25"),
         notice,
+    )
+    # L names the release a product's data come from (Nogat DEV-20.12).
+    release = attribution("camels_pl", processed=False, release="2.1.0")
+    assert release == Attribution(
+        (
+            table["S"],
+            table["P"],
+            table["L"]
+            .replace("<version>", "2.1.0")
+            .replace("<year>", "2026")
+            .replace("<doi>", "10.5281/zenodo.23275336"),
+        ),
+        (table["RD"],),
     )
 
 
@@ -182,8 +216,10 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
 
 
 def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs():
-    s, p, ps, pp, m, c, cp, w, wp, wn, g, z = attribution(*STANDARD).attribution
-    rd, rh, rk, rw = attribution(*STANDARD).terms_notice
+    s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, g, z = attribution(
+        *STANDARD
+    ).attribution
+    rd, rh, rk, re_, rw = attribution(*STANDARD).terms_notice
 
     assert [
         (attribution(origin, processed=False), attribution(origin))
@@ -193,6 +229,10 @@ def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs(
         (Attribution((s,), (rh,)), Attribution((s, p), (rh,))),
         (Attribution((ps, m), (rk,)), Attribution((ps, pp, m), (rk,))),
         (Attribution((c,)), Attribution((c, cp))),
+        # CAMELS-PL carries IMGW-PIB's S, P and RD, whose gauges its values are of.
+        (Attribution((s, p, cl), (rd,)), Attribution((s, p, cl, clp), (rd,))),
+        (Attribution((e,), (re_,)), Attribution((e,), (re_,))),
+        (Attribution((d,)), Attribution((d,))),
         (Attribution((w, wn), (rw,)), Attribution((w, wp, wn), (rw,))),
         # The packaged borders exist only processed: G and Z say so themselves
         (Attribution((g,)), Attribution((g,))),
@@ -207,6 +247,9 @@ def test_lines_merge_once_in_the_order_of_the_standard_and_round_trip():
         attribution("cuzk")
         | attribution("gugik")
         | attribution("pig")
+        | attribution("g2dc_pl")
+        | attribution("e_obs")
+        | attribution("camels_pl")
         | attribution("chmu")
         | attribution("pmaxtp")
         | attribution("imgw_hydro")

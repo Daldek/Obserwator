@@ -127,8 +127,8 @@ def chmu():
 # --------------------------------------------------------------------------
 
 
-def test_catalog_has_37_commands_and_datasets_providers_lists_every_provider():
-    assert len(data_commands()) == 37
+def test_catalog_has_40_commands_and_datasets_providers_lists_every_provider():
+    assert len(data_commands()) == 40
 
     listed = run_command("datasets providers", options={})
     planned = check_command("datasets providers", options={})
@@ -139,8 +139,9 @@ def test_catalog_has_37_commands_and_datasets_providers_lists_every_provider():
         "CHMU",
         "GDANSKIEWODY",
         "PIG",
+        "CAMELS",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 4)
+    assert (listed.result, listed.page.total) == (providers(), 5)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -172,11 +173,11 @@ def _values(option):
 def test_command_schema_publishes_provider_stations_and_their_rules():
     for name in ("datasets list", "stations find", "store scan"):
         provider = _options(name)["provider"]
-        assert _values(provider) == ["IMGW", "CHMU", "GDANSKIEWODY", "PIG"]
+        assert _values(provider) == ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS"]
         assert "default" not in provider
     catalog = _options("store catalog")["provider"]
     assert (_values(catalog), catalog["default"]) == (
-        ["IMGW", "CHMU", "GDANSKIEWODY", "PIG"],
+        ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS"],
         "IMGW",
     )
     for name in ("datasets files", "datasets download", "store check", "store sync"):
@@ -216,8 +217,9 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     view = data_commands(provider="CHMU")
 
     groups = {command.name.split()[0] for command in view}
-    assert not groups & {"current", "pmaxtp"}
-    # 37 without six current and five pmaxtp commands and store import (fed by files)
+    assert not groups & {"current", "pmaxtp", "catchments"}
+    # 40 without six current, five pmaxtp and three catchments commands and store
+    # import (fed by files)
     assert len(view) == 25
     for command in view:
         for option in command.options:

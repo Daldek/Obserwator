@@ -2,10 +2,13 @@
 // classes and modal class, Hydrolog's `stats duration-curve` (O2's ids `duration_curve.H`,
 // `duration_curve.Q`) over the whole record or the years and month the person chooses, and
 // Rybczyński's zones of the water levels, Hydrolog's `hydrometrics water-level-zones`
-// (`water_level_zones.H`, the whole record). Every number is Hydrolog's.
+// (`water_level_zones.H`, the whole record). Beside the period-of-record curve, the median
+// annual curve with its interval at the stored level the person chooses (Hydrolog 0.10.0,
+// ADR-038, sections/intervals.js). Every number is Hydrolog's.
 
 import { Chart, fmt, html, t, tn, useMemo } from "../../lib.js";
 import { Figures, Notices, Section, Table, YearRange, useAnalysis } from "../common.js";
+import { IntervalCaption, LevelSwitch, bandLabel, bandPoints, boundsAt, intervalAt, levelShown, levelText, levelsOf, withInterval } from "../intervals.js";
 import { HYDRO_MONTHS, Option, Select, UNITS, digitsOf, fmtV, recordYears, useOptions, withUnit } from "./util.js";
 
 const IDS = { H: "duration_curve.H", Q: "duration_curve.Q" };
@@ -40,8 +43,18 @@ function classRange(item, variable) {
   return `${fmtV(item.lower, variable)}–${fmtV(item.upper, variable)}\u00a0${UNITS[variable]}`;
 }
 
-/** The duration curve, on the zones of the water levels where they are given. */
-function curveSpec(result, variable, zones) {
+/** The median annual curve's value and interval at an exceedance percentage of the table. */
+function medianAt(result, percent, level) {
+  const at = (result.curve_exceedance_percents || []).indexOf(percent);
+  if (at < 0 || !Array.isArray(result.annual_median_values)) return { value: null, bounds: null };
+  return { value: result.annual_median_values[at], bounds: boundsAt(intervalAt(result.intervals, level), at) };
+}
+
+/**
+ * The duration curve, on the zones of the water levels where they are given, with the
+ * median annual curve and its interval at `level` where Hydrolog gives them (0.10.0 on).
+ */
+function curveSpec(result, variable, zones, level) {
   const u = UNITS[variable];
   const series = [];
   if (zones) {
@@ -58,6 +71,18 @@ function curveSpec(result, variable, zones) {
     unit: u,
     data: result.curve_exceedance_percents.map((p, at) => [p, result.curve_values[at]]),
   });
+  if (Array.isArray(result.annual_median_values)) {
+    series.push({
+      id: "median",
+      kind: "line",
+      cls: "s5",
+      label: t("hydro.duration.median_label", { variable }),
+      unit: u,
+      data: result.curve_exceedance_percents.map((p, at) => [p, result.annual_median_values[at]]),
+    });
+    const band = bandPoints(intervalAt(result.intervals, level), result.curve_exceedance_percents);
+    if (band.length) series.push({ id: "ci", kind: "band", cls: "s5", label: bandLabel(level), unit: u, data: band });
+  }
   return {
     x: { label: t("hydro.duration.x_label"), short: "p", digits: 1, min: 0, max: 100 },
     y: { label: variable === "Q" ? t("hydro.axis.q_log") : `${variable} [${u}]`, unit: u, scale: variable === "Q" ? "log" : "linear", zero: false, digits: digitsOf(variable) },
@@ -150,7 +175,8 @@ export function Duration({ station, analyses }) {
   const ids = new Set((analyses || []).map((item) => item.analysis));
   const variables = ["H", "Q"].filter((variable) => ids.has(IDS[variable]));
   const record = recordOf(station, variables);
-  const [opt, setOpt] = useOptions({ from: undefined, to: undefined, month: 0 }, code);
+  // `level` is the stored confidence level shown, never an option of Hydrolog's call
+  const [opt, setOpt] = useOptions({ from: undefined, to: undefined, month: 0, level: undefined }, code);
   const overrides = { first_year: opt.from, last_year: opt.to, month: opt.month || undefined };
   const h = useAnalysis(code, ids.has(IDS.H) ? IDS.H : null, overrides);
   const q = useAnalysis(code, ids.has(IDS.Q) ? IDS.Q : null, overrides);
@@ -159,13 +185,28 @@ export function Duration({ station, analyses }) {
   const qr = q.result;
   const zr = zones.result;
   const chosen = opt.from !== undefined || opt.to !== undefined || opt.month > 0;
-  const hCurve = useMemo(() => hr && curveSpec(hr, "H", zr && zr.zones), [hr, zr]);
+  const levels = levelsOf(hr && hr.intervals, qr && qr.intervals);
+  const level = levelShown(levels, opt.level);
+  const hCurve = useMemo(() => hr && curveSpec(hr, "H", zr && zr.zones, level), [hr, zr, level]);
   const hClasses = useMemo(() => hr && hr.classes.length && levelClassesSpec(hr), [hr]);
-  const qCurve = useMemo(() => qr && curveSpec(qr, "Q", null), [qr]);
+  const qCurve = useMemo(() => qr && curveSpec(qr, "Q", null, level), [qr, level]);
   const qClasses = useMemo(() => qr && qr.classes.length && flowClassesSpec(qr), [qr]);
   const apply = (from, to) => setOpt({ from: record && from === record.first ? undefined : from, to: record && to === record.last ? undefined : to });
   const table = hr || qr;
   const states = [h, q, zones].filter((state) => state.data || state.loading || state.error);
+  // The median annual curve beside the period-of-record values of the table (0.10.0 on)
+  const medians = [
+    ["H", hr],
+    ["Q", qr],
+  ].filter(([, result]) => result && Array.isArray(result.annual_median_values));
+  const rows = table
+    ? table.exceedance_percents.map((p) => {
+        const row = { p, h: hr ? valueAt(hr, p) : null, q: qr ? valueAt(qr, p) : null };
+        for (const [variable, result] of medians) row[`m${variable}`] = medianAt(result, p, level);
+        return row;
+      })
+    : [];
+  const bracketed = rows.some((row) => medians.some(([variable]) => row[`m${variable}`].bounds));
   return html`<${Section} info=${t("hydro.duration.info")} guide="metody-duration"><div class="hy-card">
     ${record &&
     html`<${YearRange}
@@ -185,6 +226,8 @@ export function Duration({ station, analyses }) {
           onChange=${(v) => setOpt({ month: +v })}
         />
       </${Option}>
+      ${levels.length > 0 &&
+      html`<${LevelSwitch} levels=${levels} value=${level} onChange=${(value) => setOpt({ level: value })} info=${t("sections.interval.info_duration", { level: levelText(level) })} />`}
     </div>
     ${(ids.has(IDS.H) || ids.has(ZONES)) &&
     html`<${Section} title=${t("hydro.duration.levels_title")} states=${[h, zones].filter((state) => state.data || state.loading || state.error)}>
@@ -231,9 +274,18 @@ export function Duration({ station, analyses }) {
           { key: "p", label: t("hydro.duration.col.p"), format: (v) => fmt(v, v < 1 ? 1 : 0) },
           ...(hr ? [{ key: "h", label: "H_p [cm]", format: (v) => fmtV(v, "H") }] : []),
           ...(qr ? [{ key: "q", label: "Q_p [m³/s]", format: (v) => fmtV(v, "Q") }] : []),
+          ...medians.map(([variable]) => {
+            const format = (value) => fmtV(value, variable);
+            return {
+              key: `m${variable}`,
+              label: t("hydro.duration.col.median", { variable, unit: UNITS[variable] }),
+              format: (v) => withInterval(format(v.value), v.bounds, format),
+            };
+          }),
         ]}
-        rows=${table.exceedance_percents.map((p) => ({ p, h: hr ? valueAt(hr, p) : null, q: qr ? valueAt(qr, p) : null }))}
+        rows=${rows}
       />
+      ${bracketed && html`<${IntervalCaption} level=${level} />`}
     </${Section}>`}
     <${Notices} states=${states} />
   </div></${Section}>`;

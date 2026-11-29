@@ -21,6 +21,7 @@ from types import MappingProxyType
 from obserwator.messages import Text
 from obserwator.messages.gui import (
     admin,
+    catchment,
     charts,
     hydro_levels,
     hydro_regime,
@@ -43,6 +44,7 @@ _PARTS: tuple[Mapping[str, Text], ...] = (
     shell.MESSAGES,
     stations.MESSAGES,
     station.MESSAGES,
+    catchment.MESSAGES,
     pmaxtp.MESSAGES,
     sections.MESSAGES,
     charts.MESSAGES,

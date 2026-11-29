@@ -161,4 +161,11 @@ MESSAGES = {
         "{dataset} nie jest udostępniany przez ten serwer: jego plik dostawcy albo "
         "[obserwator.capture] czyni jego dane prywatnymi; czyta je wiersz poleceń",
     ),
+    "dataset_restricted": Text(
+        "{dataset} is not served by this server: it is under the E-OBS data policy "
+        '(e_obs = "on" of [obserwator.instance] serves it); the command line reads it',
+        "{dataset} nie jest udostępniany przez ten serwer: podlega polityce danych "
+        'E-OBS (udostępnia go e_obs = "on" w [obserwator.instance]); czyta go wiersz '
+        "poleceń",
+    ),
 }

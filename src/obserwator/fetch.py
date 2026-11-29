@@ -12,15 +12,19 @@ gzip, ADR-030 D9) are here too.
 from __future__ import annotations
 
 import asyncio
+import os
 import re
+import shutil
+import socket
 import threading
 import time
+import uuid
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from io import BytesIO
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 from urllib.parse import urlencode
@@ -32,9 +36,9 @@ from pydantic import ValidationError
 from obserwator._version import __version__
 from obserwator.attribution import (
     attribution,
-    dataset_origin,
+    dataset_origins,
     days_text,
-    fillable,
+    fills,
     provider_origin,
     years_text,
 )
@@ -84,6 +88,8 @@ if TYPE_CHECKING:
         NoticeHook,
         PathArg,
         ProgressHook,
+        StoreHandle,
+        VersionResult,
     )
 
 # Poland coordinate bounds
@@ -111,7 +117,10 @@ class DownloadResult:
 
     ``archive`` names the file the bytes turned out to be when the provider names a
     file by its content: PIG-PIB's readings by the calendar month of their rows
-    (ADR-035); None for the file asked.
+    (ADR-035); None for the file asked. ``file`` is where the bytes were spooled
+    instead of ``data`` (then empty): a file of a dataset too large for memory
+    (`obserwator.providers.base.ProviderAdapter.large`, CAMELS-PL's release,
+    ADR-036), streamed into the raw root's ``.incoming``; None for bytes in ``data``.
     """
 
     data: bytes
@@ -120,6 +129,18 @@ class DownloadResult:
     last_modified: str | None
     content_length: int | None
     archive: ArchiveFile | None = None
+    file: Path | None = None
+
+
+def _content_length(response: httpx.Response) -> int | None:
+    """The ``Content-Length`` of an answer; None without one."""
+    length = response.headers.get("Content-Length")
+    try:
+        return int(length) if length is not None else None
+    except ValueError as exc:
+        raise ObserwatorDataError(
+            message("fetch.invalid_content_length_header", length=length)
+        ) from exc
 
 
 def _download_result(
@@ -133,19 +154,12 @@ def _download_result(
             raise ObserwatorDataError(
                 message("fetch.invalid_zip_archive_from", url=response.url)
             ) from exc
-    length = response.headers.get("Content-Length")
-    try:
-        content_length = int(length) if length is not None else None
-    except ValueError as exc:
-        raise ObserwatorDataError(
-            message("fetch.invalid_content_length_header", length=length)
-        ) from exc
     return DownloadResult(
         data=data,
         url=str(response.url),
         etag=response.headers.get("ETag"),
         last_modified=response.headers.get("Last-Modified"),
-        content_length=content_length,
+        content_length=_content_length(response),
     )
 
 
@@ -1106,6 +1120,16 @@ def _by_runs(archive: ArchiveFile) -> bool:
     return adapter.check_scope(descriptor) == "publication"
 
 
+def _large(archive: ArchiveFile) -> bool:
+    """
+    Whether an archive is a file too large for memory (`ProviderAdapter.large`).
+
+    CAMELS-PL's release (ADR-036): its download streams into a file, which its adapter
+    checks (`ProviderAdapter.verify_file`) before anything of it is written.
+    """
+    return archive.dataset in _origin(archive)[0].adapter.large
+
+
 def _run_response(
     client: httpx.Client,
     archive: ArchiveFile,
@@ -1168,24 +1192,27 @@ def _archive_years(archive: ArchiveFile, fallback: int) -> tuple[int, ...]:
     return (fallback if archive.year is None else archive.year,)
 
 
-def _w_filling(
+def _filling(
     files: Iterable[ArchiveFile], day: date
-) -> tuple[str | None, str | None]:
+) -> tuple[str | None, str | None, str | None]:
     """
-    ``period`` and ``date`` of PIG-PIB's W of files written on ``day`` (ADR-035).
+    What fills the formulas of files written on ``day``: W's period and date, L's release.
 
-    The years of the files whose license formula has placeholders (`fillable`) and
-    the day; None and None when no file has them.
+    PIG-PIB's W (ADR-035): the years of the files whose formula is W and the day, else
+    None and None; CAMELS-PL's L (ADR-036): the release of the first file whose
+    formula is L and that is a supported release, else None.
     """
-    years = {
-        year
-        for archive in files
-        if fillable(get_dataset(archive.dataset).license.attribution)
-        for year in _archive_years(archive, day.year)
-    }
+    years: set[int] = set()
+    release: str | None = None
+    for archive in files:
+        kind = fills(get_dataset(archive.dataset).license.attribution)
+        if kind == "W":
+            years.update(_archive_years(archive, day.year))
+        elif kind == "L" and release is None:
+            release = _origin(archive)[0].adapter.release(archive)
     if not years:
-        return None, None
-    return years_text(years), days_text((day,))
+        return None, None, release
+    return years_text(years), days_text((day,)), release
 
 
 def _download_files(
@@ -1196,6 +1223,7 @@ def _download_files(
     months: MonthsArg | None,
     params: Iterable[Literal["H", "Q", "T"]] | None,
     stations: Iterable[str] | None,
+    release: str | None = None,
     index: bool = True,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> tuple[ArchiveFile, ...]:
@@ -1203,13 +1231,19 @@ def _download_files(
     Files of a download: `archive_files`, or the server's index of a dataset named there.
 
     With ``index=False`` the selection of an indexed dataset is only checked
-    (offline) and no file is returned.
+    (offline) and no file is returned. ``release`` goes to `archive_files`, which
+    refuses it for a dataset not published as releases (an indexed one included).
     """
     descriptor = get_dataset(dataset)
     adapter = get_provider(descriptor.provider).adapter
-    if not adapter.indexed(descriptor):
+    if release is not None or not adapter.indexed(descriptor):
         return archive_files(
-            dataset, years=years, months=months, params=params, stations=stations
+            dataset,
+            years=years,
+            months=months,
+            params=params,
+            stations=stations,
+            release=release,
         )
     return adapter.index_files(
         descriptor,
@@ -1232,8 +1266,10 @@ def _stage(
     """
     GET one source file straight into the staging directory (DEV-19.7).
 
-    The bytes are hashed while they stream to the staged file; an archive that
-    must be a ZIP is verified there, before it is moved into place.
+    The bytes are hashed while they stream to the staged file, which is checked
+    there before it is moved into place (`_verify`: a file of a dataset too large
+    for memory by its adapter, an archive that must be a ZIP as one); a refused
+    file is removed at once.
 
     Returns
     -------
@@ -1245,7 +1281,10 @@ def _stage(
     ObserwatorConnectionError
         If the request fails (``source_unavailable``).
     ObserwatorDataError
-        If ``zipped`` bytes are no ZIP archive.
+        If the adapter refuses the file (CAMELS-PL: ``release_layout``) or
+        ``zipped`` bytes are no ZIP archive.
+    ObserwatorValidationError
+        If the adapter knows no such file (CAMELS-PL: no supported release).
     """
     try:
         with client.stream("GET", archive.url) as response:
@@ -1253,15 +1292,152 @@ def _stage(
             staged, size, sha256 = staging.write(response.iter_bytes(_STREAM_CHUNK))
     except httpx.HTTPError as exc:
         raise _source_error(exc, archive.url, source=source) from exc
+    try:
+        _verify(archive, staged, zipped=zipped)
+    except BaseException:
+        staged.unlink(missing_ok=True)  # a refused file waits for no commit
+        raise
+    return staged, size, sha256
+
+
+def _verify(archive: ArchiveFile, path: Path, *, zipped: bool) -> None:
+    """
+    Check a downloaded file before anything of it is written.
+
+    A file of a dataset too large for memory (`_large`) is checked by its adapter
+    first (`ProviderAdapter.verify_file`: CAMELS-PL's length, checksums and layout,
+    ADR-036), so a refusal names what differs from the file asked; then ``zipped``
+    bytes must form a ZIP archive, as those of every download.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the adapter refuses the file (CAMELS-PL: ``release_layout``) or
+        ``zipped`` bytes are no ZIP archive.
+    ObserwatorValidationError
+        If the adapter knows no such file (CAMELS-PL: no supported release).
+    """
+    if _large(archive):
+        _origin(archive)[0].adapter.verify_file(archive, path)
     if zipped:
         try:
-            ZipFile(staged).close()
+            ZipFile(path).close()
         except BadZipFile as exc:
-            staged.unlink(missing_ok=True)
             raise ObserwatorDataError(
                 message("fetch.invalid_zip_archive_from", url=archive.url)
             ) from exc
-    return staged, size, sha256
+
+
+def _spool(
+    client: httpx.Client,
+    archive: ArchiveFile,
+    target: Path,
+    *,
+    source: str,
+    cancel: Cancel | None,
+) -> DownloadResult:
+    """
+    GET one source file into the new file ``target`` as it streams, never into memory.
+
+    The bytes go to ``target`` in pieces of `_STREAM_CHUNK`, flushed and fsynced;
+    ``cancel`` is polled before each piece. They are not hashed here: the writer
+    hashes the file it publishes (`obserwator.store.writer.write_archive`) and the
+    adapter checks the checksums it pins (`ProviderAdapter.verify_file`).
+
+    Returns
+    -------
+    DownloadResult
+        ``file`` is ``target``, ``data`` empty; the headers of the answer.
+
+    Raises
+    ------
+    ObserwatorConnectionError
+        If the request fails (``source_unavailable``).
+    ObserwatorDataError
+        If ``Content-Length`` is invalid.
+    ObserwatorCancelledError
+        If ``cancel`` stops the download.
+    """
+    try:
+        with client.stream("GET", archive.url) as response:
+            response.raise_for_status()
+            length = _content_length(response)
+            with target.open("xb") as stream:
+                for chunk in response.iter_bytes(_STREAM_CHUNK):
+                    if cancel is not None and cancel():
+                        raise ObserwatorCancelledError(message("common.cancelled"))
+                    stream.write(chunk)
+                stream.flush()
+                os.fsync(stream.fileno())
+    except httpx.HTTPError as exc:
+        raise _source_error(exc, archive.url, source=source) from exc
+    return DownloadResult(
+        data=b"",
+        url=str(response.url),
+        etag=response.headers.get("ETag"),
+        last_modified=response.headers.get("Last-Modified"),
+        content_length=length,
+        file=target,
+    )
+
+
+def _write_large(
+    client: httpx.Client,
+    root: PathArg | StoreHandle,
+    archive: ArchiveFile,
+    *,
+    on_notice: NoticeHook | None,
+    cancel: Cancel | None,
+) -> VersionResult:
+    """
+    Store a file of a dataset too large for memory as a version (`_large`, ADR-036).
+
+    The file streams into a staging directory of the raw root's ``.incoming``
+    (`_spool`), is checked there (`_verify`: by its adapter first) and only then
+    published by `obserwator.store.writer.write_archive`, which links it into its
+    version. The staging directory is removed whatever ends the call, so a refused,
+    failed or cancelled download leaves no version and nothing in ``.incoming``.
+
+    Returns
+    -------
+    VersionResult
+        The version, as `obserwator.store.writer.write_archive` returns it.
+
+    Raises
+    ------
+    ObserwatorConnectionError
+        If the download fails (``source_unavailable``).
+    ObserwatorDataError
+        If the adapter refuses the file (CAMELS-PL: ``release_layout``), its name
+        promises a ZIP it is not, or a header is invalid.
+    ObserwatorCancelledError
+        If ``cancel`` stops the download or the write.
+    ObserwatorError
+        If the raw root or the write is refused (`prepare_store`, `write_archive`).
+    """
+    # The writer imports this module, so it is imported lazily.
+    from obserwator.store.writer import prepare_store, write_archive
+
+    handle = prepare_store(root, kind="raw")
+    incoming = handle.root / ".incoming"
+    incoming.mkdir(exist_ok=True)
+    scratch = incoming / f"{socket.gethostname()}_{os.getpid()}_{uuid.uuid4().hex}"
+    scratch.mkdir()
+    try:
+        target = scratch / PurePosixPath(archive.server_path).name
+        response = _spool(
+            client, archive, target, source=_server(archive), cancel=cancel
+        )
+        _verify(archive, target, zipped=_zipped(archive))
+        return write_archive(
+            handle,
+            archive=archive,
+            response=response,
+            on_notice=on_notice,
+            cancel=cancel,
+        )
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
 
 
 def _download_loop(
@@ -1272,7 +1448,7 @@ def _download_loop(
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
-    filling: tuple[str | None, str | None] = (None, None),
+    filling: tuple[str | None, str | None, str | None] = (None, None, None),
 ) -> tuple[list[DownloadItem], list[FileResult]]:
     """
     Download every archive with ``save`` and report each file as an item.
@@ -1282,8 +1458,9 @@ def _download_loop(
     file the service does not publish now (PIG-PIB's readings of another month or
     none, ``details.reason`` ``other_file`` or ``nothing_published``), is a
     successful ``not_published`` item; ``cancel`` is polled before every file.
-    ``filling`` is the period and the date of PIG-PIB's W in the ``license_terms``
-    notice (`_w_filling`).
+    ``filling`` is the period and the date of PIG-PIB's W and the release of
+    CAMELS-PL's L in the ``license_terms`` notice (`_filling`); a provider whose
+    dataset has several origins names them (`ProviderAdapter.dataset_origins`).
     """
     # store.types is imported lazily: the obserwator.store package imports this module.
     from obserwator.store.types import DownloadItem, Notice, Progress
@@ -1374,11 +1551,13 @@ def _download_loop(
             if item.path is not None and provider.id not in licensed:
                 licensed.add(provider.id)
                 if on_notice is not None:
+                    origins = provider.adapter.dataset_origins(archive.dataset)
                     lines = attribution(
-                        provider_origin(provider.id),
+                        *(origins or (provider_origin(provider.id),)),
                         processed=False,
                         period=filling[0],
                         date=filling[1],
+                        release=filling[2],
                     )
                     on_notice(
                         Notice("info", "license_terms", provider.license_notice(lines))
@@ -1405,9 +1584,12 @@ def _download_plain(
     `plan_attribution`, `refuse`); each file is streamed to the staging
     directory, verified and moved into place with ``os.replace`` (the file a
     service publishes now, PIG-PIB's tables, is its adapter's run of queries,
-    `_run_response`). Once a file is written, the attribution file gets the lines
-    of the verbatim files (ADR-012; PIG-PIB's W with the years of the files and
-    the day) and is the last entry of the returned files.
+    `_run_response`). A file of a dataset too large for memory (CAMELS-PL's
+    release) is checked by its adapter before it is moved
+    (`ProviderAdapter.verify_file`, `_stage`): a refused one is a failed item and
+    nothing of it is written. Once a file is written, the attribution file gets
+    the lines of the verbatim files (ADR-012; PIG-PIB's W with the years of the
+    files and the day) and is the last entry of the returned files.
 
     Raises
     ------
@@ -1420,12 +1602,15 @@ def _download_plain(
         If the output directory cannot be created.
     """
     refuse_directory(directory)
-    period, day = _w_filling(files, datetime.now(UTC).date())
+    period, day, release = _filling(files, datetime.now(UTC).date())
     lines = attribution(
-        *dict.fromkeys(dataset_origin(archive.dataset) for archive in files),
+        *dict.fromkeys(
+            origin for archive in files for origin in dataset_origins(archive.dataset)
+        ),
         processed=False,
         period=period,
         date=day,
+        release=release,
     )
     attribution_entry = plan_attribution(directory, lines)
     refuse(
@@ -1461,7 +1646,7 @@ def _download_plain(
             on_progress=on_progress,
             on_notice=on_notice,
             cancel=cancel,
-            filling=(period, day),
+            filling=(period, day, release),
         )
     if written and (noted := write_attribution(directory, lines)) is not None:
         written = [*written, noted]
@@ -1482,7 +1667,10 @@ def _download_store(
 
     Every file is fetched (there is no freshness check; the file a service
     publishes now, PIG-PIB's tables, by its adapter's run, `_run_response`) and
-    gets the status of its version: ``new``, ``unchanged`` or ``relabeled``.
+    gets the status of its version: ``new``, ``unchanged`` or ``relabeled``. A file
+    of a dataset too large for memory (CAMELS-PL's release) streams into the root's
+    ``.incoming`` and is checked by its adapter before it is written
+    (`_write_large`); a refused one is a failed item and leaves nothing.
 
     Raises
     ------
@@ -1504,19 +1692,28 @@ def _download_store(
             on_notice(notice)
 
     def save(client: httpx.Client, archive: ArchiveFile) -> FileResult:
-        response = (
-            _run_response(client, archive, cancel=cancel, runs=runs)
-            if _by_runs(archive)
-            else _archive_response(
-                client,
-                archive.url,
-                source=_server(archive),
-                zipped=_zipped(archive),
+        if _large(archive):
+            version = _write_large(
+                client, handle, archive, on_notice=forward, cancel=cancel
             )
-        )
-        version = write_archive(
-            handle, archive=archive, response=response, on_notice=forward, cancel=cancel
-        )
+        else:
+            response = (
+                _run_response(client, archive, cancel=cancel, runs=runs)
+                if _by_runs(archive)
+                else _archive_response(
+                    client,
+                    archive.url,
+                    source=_server(archive),
+                    zipped=_zipped(archive),
+                )
+            )
+            version = write_archive(
+                handle,
+                archive=archive,
+                response=response,
+                on_notice=forward,
+                cancel=cancel,
+            )
         return FileResult(
             version.path, version.path.stat().st_size, version.sha256, version.status
         )
@@ -1528,7 +1725,7 @@ def _download_store(
         on_progress=on_progress,
         on_notice=on_notice,
         cancel=cancel,
-        filling=_w_filling(files, datetime.now(UTC).date()),
+        filling=_filling(files, datetime.now(UTC).date()),
     )
 
 
@@ -1540,6 +1737,7 @@ def download_archives(
     months: MonthsArg | None = None,
     params: Iterable[Literal["H", "Q", "T"]] | None = None,
     stations: Iterable[str] | None = None,
+    release: str | None = None,
     output_dir: PathArg | None = None,
     root: PathArg | None = None,
     force: bool = False,
@@ -1576,7 +1774,12 @@ def download_archives(
     answers, as their service publishes them now: a month of readings the service
     no longer holds (another month published) is a successful ``not_published``
     item, and ``ATTRIBUTION.txt`` carries PIG-PIB's W with the years of the files
-    and the day.
+    and the day. CAMELS-PL's release (``pl.camels.release``, ADR-036) is the ZIP of
+    the newest supported release, or of ``release``: too large for memory, it
+    streams into a file (in store mode one of the raw root's ``.incoming``), and
+    its adapter checks its length, checksums and layout there before anything of
+    it is written (`ProviderAdapter.verify_file`); a refused file is a ``failed``
+    item (``data_error``, the text naming what differs) and leaves nothing.
 
     Parameters
     ----------
@@ -1597,6 +1800,12 @@ def download_archives(
         Station codes: ČHMÚ WIGOS identifiers, required for ČHMÚ datasets;
         9-digit IMGW-PIB codes for the per-station synop archives; rejected for
         other IMGW-PIB datasets.
+    release : str or None, optional
+        A release of a dataset published as releases (CAMELS-PL's
+        ``pl.camels.release``): its file instead of the newest supported
+        release's; refused for any other dataset (``details["reason"]``
+        ``"not_released"``) and for a release Obserwator refuses or does not
+        know (``"refused"``, ``"unknown_release"``).
     output_dir : str or os.PathLike or None, optional
         Plain mode: directory of the files, created when missing. Excludes
         ``root``.
@@ -1634,7 +1843,7 @@ def download_archives(
     Raises
     ------
     ObserwatorValidationError
-        If the dataset, years, months, params or stations are invalid
+        If the dataset, years, months, params, stations or release are invalid
         (``details["option"]``); if both ``output_dir`` and ``root`` are
         given (``details["reason"]="exclusive_options"``); or if a store
         download names a dataset outside the store
@@ -1670,6 +1879,7 @@ def download_archives(
         months=months,
         params=params,
         stations=stations,
+        release=release,
         index=False,
     )
     descriptor = get_dataset(dataset)
