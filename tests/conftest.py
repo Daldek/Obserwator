@@ -97,6 +97,47 @@ def groundwater_pl_roots(tmp_path_factory):
     )
 
 
+@pytest.fixture(scope="session")
+def camels_root(fixture_root, tmp_path_factory):
+    """
+    A copy of the fixture data root with CAMELS-PL (ADR-036), built once per session.
+
+    A synthetic release (`obserwator.testing.build_camels_archive`, four days from
+    2000-10-30) of two gauges, written into a raw root of its own: ``149190310``, the
+    fixture root's IMGW-PIB hydrological station, and ``149180010``, which the fixture
+    root's IMGW-PIB catalog does not hold; CAMELS-PL's catalog and its three series
+    built from it. Never written: a test copies it to mutate.
+    """
+    from datetime import date
+
+    from obserwator.datasets import archive_files
+    from obserwator.fetch import DownloadResult
+    from obserwator.store import build_catalog, build_series, init_store, write_archive
+    from obserwator.testing import build_camels_archive, camels_releases
+
+    base = tmp_path_factory.mktemp("fixture-camels")
+    data = base / "data"
+    shutil.copytree(fixture_root, data)
+    raw = init_store(base / "raw").root
+    path = base / "CAMELS_PL_2.1.zip"
+    release = build_camels_archive(
+        path, gauges=("149190310", "149180010"), first=date(2000, 10, 30), days=4
+    )
+    with camels_releases(release):
+        (archive,) = archive_files("pl.camels.release")
+        payload = path.read_bytes()
+        response = DownloadResult(payload, release.url, None, None, len(payload))
+        write_archive(raw, archive=archive, response=response)
+        for dataset in (
+            "pl.camels.forcing_eobs_daily",
+            "pl.camels.forcing_g2dc_daily",
+            "pl.camels.simulations_daily",
+        ):
+            build_series(data, raw_root=raw, dataset=dataset)
+        build_catalog(data, raw_root=raw, provider="CAMELS")
+    return data
+
+
 # Sample PMAXTP API response
 @pytest.fixture
 def pmaxtp_api_response():
