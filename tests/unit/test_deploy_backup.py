@@ -60,6 +60,8 @@ def _backup(roots, *args):
         "--log-dir",
         str(roots / "logs"),
         *args,
+        # The host's free space is no input: only a test of the refusal gives a threshold
+        *(() if "--min-free-percent" in args else ("--min-free-percent", "0")),
     ]
     return subprocess.run(command, env=env, capture_output=True, text=True, check=False)
 
