@@ -62,9 +62,9 @@ def text(format: GuideFormat = "agents", lang: Lang = "en") -> str:
 def rows(markdown: str) -> list[list[str]]:
     """Cells of every table row of ``markdown`` (separator rows included)."""
     return [
-        re.split(r"(?<!\\) \| ", line[2:-2])
+        re.split(r"(?<!\\)\|", line[1:-1])
         for line in markdown.splitlines()
-        if line.startswith("| ") and line.endswith(" |")
+        if line.startswith("|") and line.endswith("|")
     ]
 
 

@@ -75,14 +75,18 @@ _EFFECTS: Mapping[str, str] = {
     "add": "agent_guide.effect_add",
     "replace": "agent_guide.effect_replace",
 }
-# Marks of an option that writes a file (``x-obserwator-writes``) and of a command.
+# Marks of a command beside the options that write a file (``x-obserwator-writes``).
 _MARKS: Mapping[str, str] = {
-    "add": "agent_guide.mark_add",
-    "replace": "agent_guide.mark_replace",
     "itself": "agent_guide.mark_itself",
     "local": "agent_guide.mark_local",
 }
 _HEADERS: Mapping[str, tuple[str, ...]] = {
+    "providers": (
+        "agent_guide.header_provider",
+        "agent_guide.header_keys",
+        "agent_guide.header_station_code",
+        "agent_guide.header_license",
+    ),
     "statuses": (
         "agent_guide.header_status",
         "agent_guide.header_exit_code",
@@ -91,7 +95,6 @@ _HEADERS: Mapping[str, tuple[str, ...]] = {
     "datasets": (
         "agent_guide.header_key",
         "agent_guide.header_variables",
-        "agent_guide.header_first_year",
     ),
 }
 # Meaning of each envelope status (spec 2026-10-17 §13.6).
@@ -197,22 +200,7 @@ _FLOWS: tuple[_Flow, ...] = (
                 "agent_guide.flow_czech_discharge_find_station",
             ),
             _Step("store check", _CHMU_STORE, "agent_guide.flow_czech_discharge_plan"),
-            _Step("store sync", _CHMU_STORE, "agent_guide.flow_after_consent"),
-            _Step(
-                "series build",
-                {"dataset": _CHMU_HYDRO},
-                "agent_guide.flow_series_build",
-            ),
-            _Step(
-                "series read",
-                {
-                    "dataset": _CHMU_HYDRO,
-                    "station": _WIGOS,
-                    "variables": ["Q"],
-                    "limit": 500,
-                },
-                "agent_guide.flow_next_pages",
-            ),
+            _Step(None, {}, "agent_guide.flow_czech_discharge_continue"),
         ),
     ),
 )
@@ -245,11 +233,12 @@ def _cell(text: str) -> str:
 
 
 def _table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
+    """A Markdown table without padding around its cells (DOC-1.7: the budget)."""
     lines = [
-        "| " + " | ".join(_cell(text) for text in header) + " |",
+        "|" + "|".join(_cell(text) for text in header) + "|",
         "|" + "---|" * len(header),
     ]
-    lines += ["| " + " | ".join(_cell(text) for text in row) + " |" for row in rows]
+    lines += ["|" + "|".join(_cell(text) for text in row) + "|" for row in rows]
     return "\n".join(lines)
 
 
@@ -285,33 +274,27 @@ def _principles(lang: Lang) -> str:
 
 def _providers(lang: Lang) -> str:
     """
-    One line per provider: its keys, station codes and license.
+    A table of the providers: their keys, station codes and license, a row each.
 
-    Where they apply, the line adds the variable of its API key
+    Where they apply, the license cell adds the variable of its API key
     (`ProviderDescriptor.credential`), that it is off by default
     (`ProviderAdapter.served_by_default`) and that its attribution lines are drafts
-    (`obserwator.attribution.provisional`).
+    (`obserwator.attribution.provisional`). A license is linked once: a later
+    provider under it names it alone (DOC-1.7: the budget).
     """
-    lines = []
+    rows = []
+    linked: set[str] = set()
     for owner in providers():
-        label = (
-            _code(owner.id)
-            if owner.short_name == owner.id
-            else f"{_code(owner.id)} ({owner.short_name})"
-        )
-        parts = [
-            message(
-                "agent_guide.provider_line",
-                lang=lang,
-                label=label,
-                country=message(_COUNTRIES[owner.country], lang=lang),
-                keys=_code(f"{owner.key_prefix}.*"),
-                station=_code(owner.station_code_pattern),
-                license=f"[{owner.license.id}]({owner.license.url})",
-            )
-        ]
+        label = _code(owner.id)
+        if owner.short_name != owner.id:
+            label += f" ({owner.short_name})"
+        license_ = owner.license.id
+        if license_ not in linked:
+            linked.add(license_)
+            license_ = f"[{license_}]({owner.license.url})"
+        notes = []
         if owner.credential is not None:
-            parts.append(
+            notes.append(
                 message(
                     "agent_guide.provider_key",
                     lang=lang,
@@ -319,11 +302,18 @@ def _providers(lang: Lang) -> str:
                 )
             )
         if not owner.adapter.served_by_default:
-            parts.append(message("agent_guide.provider_off", lang=lang))
+            notes.append(message("agent_guide.provider_off", lang=lang))
         if any(provisional(origin) for origin in owner.adapter.origins):
-            parts.append(message("agent_guide.provider_drafts", lang=lang))
-        lines.append(", ".join(parts))
-    return "\n".join(lines)
+            notes.append(message("agent_guide.provider_drafts", lang=lang))
+        rows.append(
+            (
+                f"{label}, {message(_COUNTRIES[owner.country], lang=lang)}",
+                _code(f"{owner.key_prefix}.*"),
+                _code(owner.station_code_pattern),
+                "; ".join((license_, ", ".join(notes))) if notes else license_,
+            )
+        )
+    return _table(_header("providers", lang), rows)
 
 
 def _statuses(document: Mapping[str, Any], lang: Lang) -> str:
@@ -344,10 +334,9 @@ def _errors(document: Mapping[str, Any]) -> str:
     )
 
 
-# Variables of a dataset the table names: up to six, or the first three and the
+# Variables of a dataset the table names: up to three, or the first three and the
 # number of all of them (``datasets list`` gives every one).
-_SHOWN_VARIABLES = 6
-_FIRST_VARIABLES = 3
+_SHOWN_VARIABLES = 3
 
 
 def _variables(variables: Iterable[str], lang: Lang) -> str:
@@ -369,7 +358,7 @@ def _variables(variables: Iterable[str], lang: Lang) -> str:
         return _code(f"{{{','.join(bases)}}}_{{{','.join(_STATISTICS)}}}")
     if len(names) <= _SHOWN_VARIABLES:
         return _code(", ".join(names))
-    shown = _code(", ".join(names[:_FIRST_VARIABLES]))
+    shown = _code(", ".join(names[:_SHOWN_VARIABLES]))
     more = message("agent_guide.more_variables", lang=lang, count=len(names))
     return f"{shown}, {more}"
 
@@ -403,7 +392,6 @@ def _datasets(lang: Lang) -> str:
         (
             _code(descriptor.key),
             _variables(descriptor.variables, lang),
-            _DASH if descriptor.first_year is None else str(descriptor.first_year),
         )
         for descriptor in datasets()
         if descriptor.in_store
@@ -421,13 +409,14 @@ def _datasets(lang: Lang) -> str:
 
 
 def _notes(schema: Mapping[str, Any], lang: Lang) -> str:
-    """Bracketed marks of a command: options writing a file, a check, no REST route."""
+    """Bracketed marks of a command: the options writing a file, a check, no REST route."""
     meta = schema["x-obserwator"]
-    marks = [
-        f"{name}: {message(_MARKS[prop['x-obserwator-writes']], lang=lang)}"
+    written = [
+        name
         for name, prop in schema["properties"].items()
         if "x-obserwator-writes" in prop
     ]
+    marks = [", ".join(written)] if written else []
     if meta["check"] is None and meta["function"].startswith("check_"):
         marks.append(message(_MARKS["itself"], lang=lang))
     if meta["rest"] is None:

@@ -464,6 +464,9 @@ _PARAMS = _option(
     choices=("H", "Q", "T"),
     items="choice",
 )
+# A release of a dataset published in releases (CAMELS-PL's ZIP, ADR-036); the plan's
+# --version is named --release: ``version`` is the stored-version path option.
+_RELEASE = _option("release", "str", message("commands.release_help"))
 _OUTPUT_DIR = _option(
     "output_dir",
     "path",
@@ -619,12 +622,14 @@ _VARIABLES_RULE = message("commands.variables_rule")
 _START_RULE = message("commands.start_rule")
 _HALF_YEAR_RULE = message("commands.half_year_rule")
 _OUTPUT_RULE = message("commands.output_rule")
+_RELEASE_RULE = message("commands.release_rule")
 _ARCHIVE_RULES = (
     message("commands.archive_rule_1"),
     message("commands.archive_rule_2"),
     _STATIONS_RULE,
     _MONTHS_RULE,
     message("commands.archive_rule_3"),
+    _RELEASE_RULE,
 )
 _STORE_RULES = (
     message("commands.store_rule_1"),
@@ -632,6 +637,7 @@ _STORE_RULES = (
     message("commands.store_rule_3"),
     _STATIONS_RULE,
     _MONTHS_RULE,
+    _RELEASE_RULE,
 )
 _SERIES_RULES = (
     message("commands.series_rule_1"),
@@ -671,7 +677,14 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
     _command(
         "datasets files",
         message("commands.datasets_files_description"),
-        (_ARCHIVE_DATASET, _ARCHIVE_YEARS, _MONTHS, _PARAMS, _ARCHIVE_STATIONS),
+        (
+            _ARCHIVE_DATASET,
+            _ARCHIVE_YEARS,
+            _MONTHS,
+            _PARAMS,
+            _ARCHIVE_STATIONS,
+            _RELEASE,
+        ),
         function="archive_files",
         result="list",
         method="GET",
@@ -687,6 +700,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _MONTHS,
             _PARAMS,
             _ARCHIVE_STATIONS,
+            _RELEASE,
             _OUTPUT_DIR,
             _RAW_STORE,
             _FORCE,
@@ -1052,6 +1066,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _STORE_YEARS,
             _MONTHS,
             _ARCHIVE_STATIONS,
+            _RELEASE,
             replace(_START, help=message("commands.store_check_start_help")),
             replace(_END, help=message("commands.store_check_end_help")),
             _PLAN_FILE,
@@ -1086,6 +1101,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _STORE_YEARS,
             _MONTHS,
             _ARCHIVE_STATIONS,
+            _RELEASE,
             replace(
                 _START, help=message("commands.store_sync_start_help"), store_only=True
             ),
@@ -1962,6 +1978,7 @@ def _rules_store_check(options: Options) -> None:
         start=options.get("start"),
         end=options.get("end"),
         pace_until=options.get("pace_until"),
+        release=options.get("release"),
     )
 
 
@@ -1974,6 +1991,7 @@ def _rules_store_sync(options: Options) -> None:
                 options.get("years"),
                 options.get("months"),
                 options.get("stations"),
+                release=options.get("release"),
             )
             return
         _rules_store_check(options)
@@ -1986,6 +2004,7 @@ def _rules_store_sync(options: Options) -> None:
         "start",
         "end",
         "pace_until",
+        "release",
     )
     given = [name for name in selectors if name in options]
     if given:
@@ -2901,6 +2920,12 @@ def _archive_call(
             _mismatch(
                 relative, f"request.{field}", request[field], getattr(archive, field)
             )
+    if descriptor.time_unit == "release":
+        # The ZIP of a release (ADR-036): synced again by its release while supported.
+        release = get_provider(descriptor.provider).adapter.release(archive)
+        if release is None:
+            _not_rebuildable(unselected, relative, server_path=server_path)
+        return "store sync", {"datasets": [key], "release": release}
     options: Options = {"datasets": [key]}
     if descriptor.archive_scope == "country" or archive.station_code is None:
         # Country archives, and the synop archives of IMGW-PIB found in the index
@@ -3007,6 +3032,8 @@ def command_for_version(
                                             <code> --years <year>``
     ČHMÚ meteorological archive             ``store sync --datasets <key> --stations
                                             <code>``
+    CAMELS-PL release (its ZIP)             ``store sync --datasets <key> --release
+                                            <release>`` (a supported release)
     station source (list or metadata)       ``store sync --datasets <key>``
     PMAXTP cell                             ``pmaxtp sync --latitude --longitude
                                             --method --ind-x --ind-y``
@@ -3752,6 +3779,7 @@ def _archives(options: Options) -> tuple[ArchiveFile, ...]:
         months=options.get("months"),
         params=options.get("params"),
         stations=options.get("stations"),
+        release=options.get("release"),
     )
 
 
@@ -3793,6 +3821,7 @@ def _download_selection(
         months=options.get("months"),
         params=options.get("params"),
         stations=options.get("stations"),
+        release=options.get("release"),
         index=index,
     )
 
@@ -4009,6 +4038,7 @@ def _check_store_sync(options: Options, hooks: Hooks) -> StorePlan:
             options.get("years"),
             options.get("months"),
             options.get("stations"),
+            release=options.get("release"),
         )
         return _plan(
             directory,
