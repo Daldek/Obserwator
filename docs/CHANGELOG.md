@@ -6,6 +6,39 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+Toward 3.4.0 (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24): intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
+
+### Added
+
+- **Intervals of the quantiles and of the median annual duration curve.** The registry's
+  `flood_frequency.Q`, `low_flow.Q`, `duration_curve.H`, `duration_curve.Q` and
+  `precipitation_quantiles[.2d|.3d|.5d|.10d]` ask Hydrolog for `confidence_level`
+  `[0.95, 0.68]`: one stored result carries Hydrolog's `intervals` at both levels (95 %, and
+  68 %, whose upper bound is KZGW's one-sided 84 % bound). `confidence_level` is overridable
+  (1 to 5 levels in (0, 1)); a result computed on request asks the same levels. Stored and
+  exported as Hydrolog writes them: the CSV of `analyses export` gains the rows
+  `/distributions/<i>/intervals/<j>/…`, `/fisher_tippett/intervals/<j>/…`, `/intervals/<j>/…`
+  and `/annual_median_values/<k>` (additive within `/1`). The registry's digest changes, so
+  the next `analyses build` computes every station again.
+- **The GUI shows them** in „Ekstrema”, „Czas trwania i strefy” and „Opady”: a band
+  „przedział ufności 95 %” under the best fit's curve, the low-flow curve and the median
+  annual curve (new, dashed, beside the period-of-record curve), „787 [454–1370]” in the
+  quantile tables with the caption „[dolna–górna]: przedział ufności 95 %”, „PU 95 %: …” under
+  „Q1% (T = 100)”, „NQ 10-letni” and „p = 1 %”, the median annual column of „Wartości o
+  danym czasie trwania”; „Poziom ufności: 95 % | 68 %” switches the stored level without a
+  request, with an (i) per view and the guide's part „Przedziały ufności kwantyli i mediany
+  rocznej”. The notice `interval_not_computed` is worded in Polish by its `details.reason`.
+  A result stored before Hydrolog 0.10.0 shows no band, no brackets and no switch.
+
+### Changed
+
+- **The stored analyses need Hydrolog 0.10.0 or later** (was 0.9.0): the analyses above pass
+  `confidence_level`, which an older Hydrolog refuses, so they fail with it. Nothing checks
+  the version, as before.
+- **Sen's slope in the trends tables** is written „0,60 [−0,30 – 1,35]” with the caption at
+  the level 1 − α; the meteorological „Trendy” lose their separate column „Przedział
+  ufności”, now in Sen's column.
+
 ### Fixed
 
 - **PIG-PIB's hourly points missing from its points layers are told (#4).** The build of

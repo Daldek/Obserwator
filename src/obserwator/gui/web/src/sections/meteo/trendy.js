@@ -7,6 +7,7 @@
 
 import { Chart, fmt, html, t } from "../../lib.js";
 import { Notices, Section, Table, YearRange, pValueMethod, refusal } from "../common.js";
+import { IntervalCaption, withInterval } from "../intervals.js";
 import { num, recordYears, useMeteo, useOptions, yearAxis, yearReadout } from "./util.js";
 
 /** The series in the mockup's order: the id, the store's variable and the unit (null = days). */
@@ -30,8 +31,27 @@ function seriesKey(id) {
 function perDecade(slope, digits) {
   if (slope === null || slope === undefined) return "–";
   const value = slope * 10;
-  const text = fmt(Math.abs(value), digits ?? (Math.abs(value) >= 10 ? 1 : 2));
+  const text = fmt(Math.abs(value), decadeDigits(value, digits));
   return value > 0 ? `+${text}` : value < 0 ? `−${text}` : text;
+}
+
+/** The digits of a slope per decade: one from 10 up, else two. */
+function decadeDigits(value, digits) {
+  return digits ?? (Math.abs(value) >= 10 ? 1 : 2);
+}
+
+/**
+ * Sen's slope per decade with its interval: „+0,42 mm [0,10–0,95]” (ADR-038; the bounds
+ * written as the interval's common form, the minus sign only), the slope alone below 10
+ * values, where Hydrolog gives no interval.
+ */
+function slopeText(result, unit) {
+  const slope = `${perDecade(result.sen_slope)} ${unit}`;
+  const low = result.sen_slope_lower;
+  const high = result.sen_slope_upper;
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return slope;
+  const digits = decadeDigits(result.sen_slope * 10);
+  return withInterval(slope, [low * 10, high * 10], (value) => fmt(value, digits));
 }
 
 /** The direction of a detected trend in words, else "not significant". */
@@ -102,15 +122,12 @@ export function Trendy({ station, analyses }) {
     };
   });
   const alpha = items.map((item) => item.result && item.result.significance_level).find((value) => value !== null && value !== undefined);
+  // Gilbert's interval of Sen's slope is two-sided at the test's α: its level is 1 − α
+  const bracketed = items.some((item) => item.result && Number.isFinite(item.result.sen_slope_lower) && Number.isFinite(item.result.sen_slope_upper));
   const columns = [
     { key: "label", label: t("meteo.trends.col.series"), format: (v) => v },
     { key: "values", label: t("meteo.trends.col.years"), format: (v) => (v.length ? String(v.length) : "–") },
-    { key: "result", label: t("meteo.trends.col.sen"), format: (v, r) => (v ? `${perDecade(v.sen_slope)} ${r.unit}` : "–") },
-    {
-      key: "result",
-      label: t("meteo.trends.col.interval"),
-      format: (v) => (v && v.sen_slope_lower !== null && v.sen_slope_lower !== undefined ? `${perDecade(v.sen_slope_lower)} … ${perDecade(v.sen_slope_upper)}` : "–"),
-    },
+    { key: "result", label: t("meteo.trends.col.sen"), format: (v, r) => (v ? slopeText(v, r.unit) : "–") },
     { key: "result", label: "Z", format: (v) => (v ? num(v.z_score, 2) : "–") },
     { key: "result", label: "p", format: (v) => (v ? num(v.p_value, 3) : "–") },
     { key: "result", label: t("sections.p_value_method"), format: (v) => pValueMethod(v) },
@@ -131,6 +148,7 @@ export function Trendy({ station, analyses }) {
     <${Section} title=${t("meteo.trends.title")} info=${t("meteo.trends.info")} guide="metody-trendy" states=${sectionStates} failures=${false}>
       <${Notices} states=${sectionStates} />
       <${Table} columns=${columns} rows=${items} />
+      ${bracketed && Number.isFinite(alpha) && html`<${IntervalCaption} level=${1 - alpha} className="muted me-caption" />`}
       <div class="me-trends">${items.filter((item) => item.values.length > 0).map((item) => html`<${SeriesChart} key=${item.key} item=${item} />`)}</div>
     </${Section}>
   </div>`;

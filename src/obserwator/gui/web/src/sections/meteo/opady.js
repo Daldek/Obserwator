@@ -1,13 +1,15 @@
 // „Opady” (Nogat plan M1 to M5, M7, M9): sums and normals, the monthly regime, days with
 // precipitation and the intensity, heavy precipitation, the maxima of 1 to 10 days and their
-// quantiles beside PMAXTP of the station's point. Every number is a field of Hydrolog's
-// result of an analysis id (`precipitation.{sums,seasonality,days,intensity,heavy,maxima}`,
-// `precipitation_quantiles[.Nd]`) or of IMGW-PIB's PMAXTP (api/pmaxtp); the page picks,
-// sorts for display, formats and draws.
+// quantiles beside PMAXTP of the station's point, with Hydrolog's intervals of the quantiles
+// at the stored level the person chooses (ADR-038, sections/intervals.js). Every number is a
+// field of Hydrolog's result of an analysis id (`precipitation.{sums,seasonality,days,
+// intensity,heavy,maxima}`, `precipitation_quantiles[.Nd]`) or of IMGW-PIB's PMAXTP
+// (api/pmaxtp); the page picks, sorts for display, formats and draws.
 
 import { Chart, fmt, html, lang, t, tn, useContext, useEffect, useMemo, useState } from "../../lib.js";
 import { pmaxtpQuery, usePmaxtp } from "../../pmaxtp/state.js";
 import { Figures, Notices, ResultLines, Section, Seg, Table } from "../common.js";
+import { IntervalCaption, LevelSwitch, bandLabel, bandPoints, boundsAt, figureNote, intervalAt, levelShown, levelText, levelsOf, withInterval } from "../intervals.js";
 import {
   Option,
   Periods,
@@ -521,7 +523,10 @@ function commandLine(doc) {
   return `hydrolog ${doc.command} ${parts.join(" ")} --json`;
 }
 
-function QuantilesChart({ r, pm, duration }) {
+/** A precipitation depth of the quantile tables [mm], one decimal. */
+const fmtP = (value) => num(value, 1);
+
+function QuantilesChart({ r, pm, duration, level }) {
   const spec = useMemo(() => {
     const series = r.distributions.map((d, at) => ({
       id: `${d.distribution_name}-${d.fit_method}`,
@@ -535,6 +540,17 @@ function QuantilesChart({ r, pm, duration }) {
       kind: "stroke",
       cls: DIST_CLASS[d.distribution_name] || "s4",
     }));
+    // One band, of the best fit's interval at the level shown (ADR-038)
+    const best = r.distributions[0];
+    const bandClass = DIST_CLASS[best.distribution_name] || "s4";
+    const band = bandPoints(
+      intervalAt(best.intervals, level),
+      best.exceedance_probabilities.map((p) => 100 * p),
+    );
+    if (band.length) {
+      series.splice(1, 0, { id: "ci", kind: "band", cls: bandClass, label: bandLabel(level), unit: "mm", data: band });
+      legend.splice(1, 0, { label: bandLabel(level), kind: "band", cls: bandClass });
+    }
     series.push({
       id: "emp",
       kind: "points",
@@ -556,11 +572,11 @@ function QuantilesChart({ r, pm, duration }) {
       fit: { ratio: 0.66, minHeight: 240 },
       title: t("meteo.opady.quantiles.chart"),
     };
-  }, [r, pm, duration, lang()]);
+  }, [r, pm, duration, level, lang()]);
   return html`<${Chart} spec=${spec} />`;
 }
 
-function QuantilesBody({ station, quantiles, maxima, days, pmaxtp }) {
+function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
   const r = quantiles.result;
   const best = r.distributions[0];
   const duration = tn("meteo.opady.days_n", days);
@@ -582,27 +598,35 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp }) {
   const rowOf = (years) => {
     const at = atPeriod(best.return_periods, years);
     const p = at < 0 ? 100 / years : Math.round(100 * best.exceedance_probabilities[at] * 1e4) / 1e4;
-    const row = { p, T: years, best: at < 0 ? null : best.quantiles[at] };
+    const row = { p, T: years, best: at < 0 ? null : best.quantiles[at], bounds: boundsAt(intervalAt(best.intervals, level), at) };
     for (const line of lines) row[line.method] = line.byP.get(Math.round(p * 1e4) / 1e4) ?? null;
     return row;
   };
   const rows = TABLE_T.map(rowOf);
   const complete = maxima && maxima.years ? maxima.years.filter((row) => row.complete) : [];
   const p1 = rowOf(100);
+  // „P_p [dolna–górna]” at the level shown; the point alone where its fit has no interval
   const columns = [
     { key: "p", label: "p [%]", format: (v) => fmt(v, v >= 1 ? 0 : 1) },
     { key: "T", label: t("meteo.opady.quantiles.t_col"), format: (v) => fmt(v, 0) },
-    { key: "best", label: `${distName(best.distribution_name)} [mm]`, format: (v) => num(v, 1) },
+    { key: "best", label: `${distName(best.distribution_name)} [mm]`, format: (v, row) => withInterval(fmtP(v), row.bounds, fmtP) },
     ...lines.map((line) => ({ key: line.method, label: `${line.method} ${line.hours} h`, format: (v) => num(v, 1) })),
   ];
   const allColumns = [
     { key: "T", label: t("meteo.opady.quantiles.t_col"), format: (v) => fmt(v, 0) },
-    ...r.distributions.map((d, at) => ({ key: `d${at}`, label: distName(d.distribution_name), format: (v) => num(v, 1) })),
+    ...r.distributions.map((d, at) => ({ key: `d${at}`, label: distName(d.distribution_name), format: (v, row) => withInterval(fmtP(v), row[`b${at}`], fmtP) })),
   ];
-  const allRows = TABLE_T.map((years) => ({
-    T: years,
-    ...Object.fromEntries(r.distributions.map((d, at) => [`d${at}`, d.quantiles[atPeriod(d.return_periods, years)] ?? null])),
-  }));
+  const allRows = TABLE_T.map((years) => {
+    const row = { T: years };
+    r.distributions.forEach((d, at) => {
+      const k = atPeriod(d.return_periods, years);
+      row[`d${at}`] = d.quantiles[k] ?? null;
+      row[`b${at}`] = boundsAt(intervalAt(d.intervals, level), k);
+    });
+    return row;
+  });
+  const bracketed = rows.some((row) => row.bounds);
+  const allBracketed = allRows.some((row) => r.distributions.some((d, at) => row[`b${at}`]));
   const paramName = (name) => (["shape", "loc", "scale", "skew"].includes(name) ? t(`meteo.fit.param.${name}`) : name);
   const fitRows = r.distributions.map((d) => ({
     name: distName(d.distribution_name),
@@ -618,19 +642,25 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp }) {
       items=${[
         { label: t("meteo.opady.quantiles.years"), value: String(r.n_years), note: complete.length ? `${complete[0].year}–${complete[complete.length - 1].year}` : "" },
         { label: t("meteo.opady.quantiles.best"), value: distName(best.distribution_name), note: t(`meteo.fit.${best.fit_method}`) },
-        { label: t("meteo.opady.quantiles.p1"), value: num(p1.best, 1, "mm") },
+        {
+          label: t("meteo.opady.quantiles.p1"),
+          value: num(p1.best, 1, "mm"),
+          interval: figureNote(level, p1.bounds, fmtP),
+        },
         ...lines
           .filter((line) => line.method === "POT" && p1.POT !== null && p1.POT !== undefined)
           .map((line) => ({ label: `PMAXTP ${line.method}, p = 1 %`, value: num(p1.POT, 1, "mm"), note: t("meteo.opady.quantiles.pmaxtp_note", { hours: line.hours }) })),
       ]}
     />
-    <${QuantilesChart} r=${r} pm=${pm} duration=${duration} />
+    <${QuantilesChart} r=${r} pm=${pm} duration=${duration} level=${level} />
     <h4 class="me-sub">${t("meteo.opady.quantiles.table")}</h4>
     <${Table} columns=${columns} rows=${rows} />
+    ${bracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" />`}
     ${pmaxtp.off ? null : html`<${PmaxtpCaptions} pmaxtp=${pmaxtp} lines=${lines} />`}
     <details class="me-details">
       <summary>${t("meteo.opady.quantiles.all")}</summary>
       <${Table} columns=${allColumns} rows=${allRows} />
+      ${allBracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" />`}
       <${Table}
         columns=${[
           { key: "name", label: t("meteo.opady.quantiles.distribution"), format: (v) => v },
@@ -679,6 +709,9 @@ function Quantiles({ station, session, quantiles, maxima, opt, setOpt, durations
   const defaults = (entry && entry.options) || {};
   const distribution = opt.distribution ?? defaults.distribution ?? "all";
   const method = opt.fit_method ?? defaults.fit_method ?? "l_moments";
+  const result = quantiles.result;
+  const levels = levelsOf(...(result ? result.distributions.map((d) => d.intervals) : []));
+  const level = levelShown(levels, opt.level);
   const options = html`<div class="me-options">
     ${durations.length > 1 && html`<${DaysSeg} durations=${durations} days=${days} onDays=${(n) => setOpt({ days: n })} />`}
     ${takes(entry, "distribution") &&
@@ -699,12 +732,20 @@ function Quantiles({ station, session, quantiles, maxima, opt, setOpt, durations
         onChange=${(v) => setOpt({ fit_method: v === defaults.fit_method ? undefined : v })}
       />
     </${Option}>`}
+    ${levels.length > 0 &&
+    html`<${LevelSwitch}
+      levels=${levels}
+      value=${level}
+      onChange=${(value) => setOpt({ level: value })}
+      info=${t("sections.interval.info_precipitation", { level: levelText(level) })}
+      prefix="me"
+    />`}
   </div>`;
   return html`<${Section} title=${t("meteo.opady.quantiles.title")} info=${t("meteo.opady.quantiles.info")} guide="metody-opady-kwantyle" states=${[quantiles]}>
     ${options}
     <${Notices} states=${[quantiles]} />
     ${quantiles.result &&
-    html`<${QuantilesBody} station=${station} quantiles=${quantiles} maxima=${maxima.result} days=${shown} pmaxtp=${pmaxtp} />`}
+    html`<${QuantilesBody} station=${station} quantiles=${quantiles} maxima=${maxima.result} days=${shown} pmaxtp=${pmaxtp} level=${level} />`}
   </${Section}>`;
 }
 
@@ -723,6 +764,8 @@ export function Opady({ station, session, analyses }) {
       days: 1,
       distribution: undefined,
       fit_method: undefined,
+      // the stored confidence level of the quantiles' intervals shown, never an option of Hydrolog's call
+      level: undefined,
     },
     code,
   );

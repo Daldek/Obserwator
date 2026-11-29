@@ -19,6 +19,7 @@ import { api } from "../api.js";
 import { has } from "../i18n.js";
 import { BadgeLine, createContext, fmt, fmtDateTime, html, t, tn, useContext, useEffect, useState } from "../lib.js";
 import { unverified } from "../words.js";
+import { intervalNoticeKey, intervalNoticeText, isIntervalNotice } from "./intervals.js";
 
 /**
  * Where the documents of a card go (the panel's provider): a function called with each
@@ -323,13 +324,15 @@ export function Table({ columns, rows, className, max = 0 }) {
 
 /**
  * Key figures in a row of tiles; a tile with `stale` strikes its value through and adds
- * that text below it. Each tile is a `dt` and its `dd`s (the value, then the notes), so
- * the list stays a valid `<dl>` for assistive technology.
+ * that text below it, one with `interval` adds the interval of its value („PU 95 %:
+ * 356–498”, sections/intervals.js `figureNote`) under its note. Each tile is a `dt` and its
+ * `dd`s (the value, then the notes), so the list stays a valid `<dl>` for assistive
+ * technology.
  *
- * @param {{items: {label: string, value: string, note?: string, stale?: string | null}[]}} props
+ * @param {{items: {label: string, value: string, note?: string, interval?: string | null, stale?: string | null}[]}} props
  */
 export function Figures({ items }) {
-  return html`<dl class="figures">${items.map((i) => html`<div class=${i.stale ? "stale" : null}><dt>${i.label}</dt><dd>${i.value}</dd>${i.note && html`<dd class="figure-note"><small>${i.note}</small></dd>`}${i.stale && html`<dd class="figure-note"><small class="stale-note">${i.stale}</small></dd>`}</div>`)}</dl>`;
+  return html`<dl class="figures">${items.map((i) => html`<div class=${i.stale ? "stale" : null}><dt>${i.label}</dt><dd>${i.value}</dd>${i.note && html`<dd class="figure-note"><small>${i.note}</small></dd>`}${i.interval && html`<dd class="figure-note"><small class="figure-ci">${i.interval}</small></dd>`}${i.stale && html`<dd class="figure-note"><small class="stale-note">${i.stale}</small></dd>`}</div>`)}</dl>`;
 }
 
 /**
@@ -366,9 +369,10 @@ function rangeNotice(notice) {
 
 /**
  * The notices of Hydrolog's results (e.g. `short_reference_period`), each once (a range
- * notice once per parameter), in the page's language where the catalog words the code
- * (`sections.notice.<code>`, its placeholders the notice's `details`), else in Hydrolog's
- * English.
+ * notice once per parameter, `interval_not_computed` once per reason and fit), in the
+ * page's language where the catalog words the code (`sections.notice.<code>`, its
+ * placeholders the notice's `details`; `interval_not_computed` by its `details.reason`,
+ * sections/intervals.js), else in Hydrolog's English.
  *
  * @param {{states: object[]}} props
  */
@@ -378,7 +382,11 @@ export function Notices({ states }) {
   for (const state of states) {
     const notices = (state.data && state.data.envelope && state.data.envelope.notices) || [];
     for (const notice of notices) {
-      const key = Object.hasOwn(RANGE_NOTICES, notice.code) ? `${notice.code} ${(notice.details || {}).parameter}` : notice.code;
+      const key = Object.hasOwn(RANGE_NOTICES, notice.code)
+        ? `${notice.code} ${(notice.details || {}).parameter}`
+        : isIntervalNotice(notice)
+          ? intervalNoticeKey(notice)
+          : notice.code;
       if (seen.has(key)) continue;
       seen.add(key);
       items.push(notice);
@@ -386,6 +394,12 @@ export function Notices({ states }) {
   }
   if (!items.length) return null;
   const text = (n) =>
-    Object.hasOwn(RANGE_NOTICES, n.code) ? rangeNotice(n) : has(`sections.notice.${n.code}`) ? t(`sections.notice.${n.code}`, n.details || {}) : n.message;
+    Object.hasOwn(RANGE_NOTICES, n.code)
+      ? rangeNotice(n)
+      : isIntervalNotice(n)
+        ? intervalNoticeText(n)
+        : has(`sections.notice.${n.code}`)
+          ? t(`sections.notice.${n.code}`, n.details || {})
+          : n.message;
   return html`<ul class="ana-notices">${items.map((n) => html`<li class=${`notice notice-${n.level}`}>${text(n)}</li>`)}</ul>`;
 }
