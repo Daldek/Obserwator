@@ -46,7 +46,7 @@ def store(raw: Path, path: Path, release: _camels.Release) -> None:
     write_archive(raw, archive=archive, response=response)
 
 
-def day(data: Path, dataset: str, station: str, when: date) -> dict:
+def day(data: Path, dataset: str, station: str, when: date) -> dict[str, object]:
     """The values of one day of a station's series, by variable."""
     (record,) = read_series(
         root=data, dataset=dataset, station=station, start=when, end=when
