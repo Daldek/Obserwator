@@ -17,13 +17,14 @@
 // the legend (an unverified one „dane operacyjne, niezweryfikowane”) and marked in the
 // table; how the tiers are chosen is said only of one with several. Any provider's daily
 // series is drawn and tabulated alike (a provider fed by files among them); the title of a
-// dataset whose series are unverified as a whole is labelled so (`UnverifiedFlag`), and
-// its note (when ČHMÚ reads, PIG-PIB's quantities and hours) stands under its series.
+// dataset whose series are unverified as a whole is labelled so (`UnverifiedFlag`), that of
+// a model's output too (`ModelFlag`: CAMELS-PL's simulations, ADR-036), and its note (when
+// ČHMÚ reads, PIG-PIB's quantities and hours, CAMELS-PL's series) stands under its series.
 
 import { api } from "../api.js";
 import { Chart, dayNumber, fmt, fmtDate, fmtDateTime, hourNumber, html, isoOfDay, lang, t, tn, unit, useEffect, useMemo, useState } from "../lib.js";
 import { FLAGS, datasetNote, datasetShort, datasetTitle, flagName, periodName, unverified, variableInfo } from "../words.js";
-import { Seg, Table, UnverifiedFlag, YearRange } from "./common.js";
+import { ModelFlag, Seg, Table, UnverifiedFlag, YearRange } from "./common.js";
 
 /** Rows of a page of the daily table. */
 const PAGE = 50;
@@ -541,7 +542,7 @@ function Dane({ station }) {
       ${datasets.length > 1
         ? html`<${Seg} label=${t("station.data.dataset")} value=${key} onChange=${setDataset} options=${datasets.map((item) => [item.dataset, datasetShort(item.dataset)])} />`
         : null}
-      <p class="ds-title">${datasetTitle(key)}<${UnverifiedFlag} dataset=${key} /></p>
+      <p class="ds-title">${datasetTitle(key)}<${UnverifiedFlag} dataset=${key} /><${ModelFlag} dataset=${key} /></p>
     </div>
     ${series.error ? html`<p class="ana-error" role="alert">${series.error.message}</p>` : null}
     ${!data && !series.error ? html`<p class="muted" role="status">${t("station.data.loading")}</p>` : null}

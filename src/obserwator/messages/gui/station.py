@@ -1,4 +1,4 @@
-"""The station panel: its header, „Informacje o stacji”, „Pomiary bieżące”, „Dane pomiarowo-obserwacyjne”, „Pobierz” and the hand-off to Hydrolog."""
+"""The station panel: its header, „Informacje o stacji”, „Atrybuty zlewni CAMELS-PL”, „Pomiary bieżące”, „Dane pomiarowo-obserwacyjne”, „Pobierz” and the hand-off to Hydrolog."""
 
 from obserwator.messages import Text
 
@@ -31,6 +31,81 @@ MESSAGES: dict[str, Text] = {
     # station's record and beside its title in „Dane pomiarowo-obserwacyjne”
     "station.unverified": Text(
         "operational data, unverified", "dane operacyjne, niezweryfikowane"
+    ),
+    # A dataset whose values are a model's output (CAMELS-PL's simulations, ADR-036): in
+    # the station's record and beside its title in „Dane pomiarowo-obserwacyjne”
+    "station.model_output": Text(
+        "model output, not observations", "wynik modelu, nie obserwacje"
+    ),
+    # --- „Atrybuty zlewni CAMELS-PL” (ADR-036): CAMELS-PL's attributes of a gauge -------
+    "station.camels.title": Text(
+        "CAMELS-PL catchment attributes", "Atrybuty zlewni CAMELS-PL"
+    ),
+    "station.camels.release": Text(
+        "CAMELS-PL release {version}", "Wydanie CAMELS-PL {version}"
+    ),
+    "station.camels.note": Text(
+        "The attributes CAMELS-PL publishes of this gauge's catchment, with the names "
+        "and values of the release's files. The climatic attributes and the runoff "
+        "ratio derive from E-OBS.",
+        "Atrybuty zlewni tego wodowskazu opublikowane w CAMELS-PL, z nazwami i "
+        "wartościami z plików wydania. Atrybuty klimatyczne i współczynnik odpływu "
+        "pochodzą z danych E-OBS.",
+    ),
+    "station.camels.info": Text(
+        "CAMELS-PL (Catchment Attributes and Meteorology for Large-sample Studies, "
+        "Poland) describes the catchments of IMGW-PIB's gauges: topography from the "
+        "GLO-30 and 10 m elevation models, climate and hydrological signatures, land "
+        "cover (CORINE, BDOT10k), soils and how well the LSTM and HBV models simulate "
+        "the discharge. Daily means mm a day; percentages of the catchment's area.",
+        "CAMELS-PL (Catchment Attributes and Meteorology for Large-sample Studies, "
+        "Polska) opisuje zlewnie wodowskazów IMGW-PIB: topografię z modeli wysokości "
+        "GLO-30 i 10 m, klimat i sygnatury hydrologiczne, pokrycie terenu (CORINE, "
+        "BDOT10k), gleby i to, jak dobrze modele LSTM i HBV symulują przepływ. "
+        "Średnie dobowe w mm na dobę; udziały w procentach powierzchni zlewni.",
+    ),
+    "station.camels.attribute": Text("Attribute", "Atrybut"),
+    "station.camels.value": Text("Value", "Wartość"),
+    "station.camels.group.topographic_glo30": Text(
+        "Topography (GLO-30)", "Topografia (GLO-30)"
+    ),
+    "station.camels.group.topographic_dem10": Text(
+        "Topography (10 m elevation model)", "Topografia (model wysokości 10 m)"
+    ),
+    "station.camels.group.climatic": Text("Climate", "Klimat"),
+    "station.camels.group.hydrologic": Text(
+        "Hydrological signatures", "Sygnatury hydrologiczne"
+    ),
+    "station.camels.group.landcover": Text(
+        "Land cover (CORINE)", "Pokrycie terenu (CORINE)"
+    ),
+    "station.camels.group.landcover_bdot10k": Text(
+        "Land cover (BDOT10k)", "Pokrycie terenu (BDOT10k)"
+    ),
+    "station.camels.group.soil": Text("Soils", "Gleby"),
+    "station.camels.group.soil_swat": Text("Soils (SWAT)", "Gleby (SWAT)"),
+    "station.camels.group.simulation_benchmark": Text(
+        "Simulation benchmark (LSTM, HBV)", "Ocena symulacji (LSTM, HBV)"
+    ),
+    "station.camels.figure.area_metadata": Text(
+        "Catchment area [km²]", "Powierzchnia zlewni [km²]"
+    ),
+    "station.camels.figure.elev_mean": Text(
+        "Mean elevation [m]", "Średnia wysokość [m]"
+    ),
+    "station.camels.figure.p_mean": Text(
+        "Mean precipitation [mm/d]", "Średni opad [mm/d]"
+    ),
+    "station.camels.figure.q_mean": Text(
+        "Mean specific discharge [mm/d]", "Średni odpływ jednostkowy [mm/d]"
+    ),
+    "station.camels.figure.runoff_ratio": Text("Runoff ratio", "Współczynnik odpływu"),
+    "station.camels.figure.baseflow_index": Text(
+        "Baseflow index", "Wskaźnik odpływu podziemnego"
+    ),
+    "station.camels.figure.frac_snow": Text("Share of snowfall", "Udział opadu śniegu"),
+    "station.camels.figure.forests_and_seminatural_areas_perc": Text(
+        "Forests and semi-natural areas [%]", "Lasy i tereny półnaturalne [%]"
     ),
     "station.no_series": Text(
         "The data root holds no series of this station: the panel shows its catalog "
