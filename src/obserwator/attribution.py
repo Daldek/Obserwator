@@ -15,6 +15,12 @@ imgw_hydro    operational data, station locations and station details of
               hydro.imgw.pl (and of its backend hydro-back.imgw.pl)
 pmaxtp        PMAXTP of powietrze.imgw.pl and klimat.imgw.pl (own terms)
 chmu          ČHMÚ open data (CC BY 4.0)
+camels_pl     CAMELS-PL (CC BY 4.0, ADR-036): L naming the release, its year and its
+              DOI, LP, and S, P and the terms line RD of IMGW-PIB, whose gauges,
+              discharge, water levels and catchment boundaries every value of it is
+              tied to (Nogat DEV-20.12, ECO-088)
+e_obs         what CAMELS-PL derived from E-OBS: E and the terms line RE
+g2dc_pl       what CAMELS-PL derived from G2DC-PL+ (CC0 1.0): D
 pig           PIG-PIB's groundwater monitoring of cbdgmapa.pgi.gov.pl (CC BY 4.0 by
               dane.gov.pl's dataset 170, ADR-035): W with the period and the date of
               each product, WP, and its terms line RW
@@ -64,6 +70,12 @@ provider's words, that they are unverified where it says so). It is no line of D
 §20, yet every product with the provider's data carries it beside them, so a file keeps
 the distinction after it leaves the GUI. Gdańskie Wody's lines are drafts until its
 terms are known (`provisional`, ADR-034): no server serves its data.
+
+CAMELS-PL's L names the release its data come from, the year of its record and its DOI
+(Nogat DEV §20): each product fills them from the release it read (`attribution` with
+``release``, `release_line`), as PIG-PIB's W is filled. Distinct releases keep their
+own L, and an L left unfilled (the placeholders of the table, only where a product
+names no release) gives way to a filled one.
 """
 
 from __future__ import annotations
@@ -76,6 +88,7 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from obserwator._borders import CZECHIA, POLAND, border
+from obserwator._camels import release as known_release
 from obserwator.messages import localize, message
 from obserwator.messages.legal import RETIRED_LINES
 
@@ -99,6 +112,7 @@ __all__ = [
     "origins",
     "provider_origin",
     "provisional",
+    "release_line",
     "years_text",
 ]
 
@@ -112,6 +126,9 @@ ORIGINS: tuple[Origin, ...] = (
     "imgw_hydro",
     "pmaxtp",
     "chmu",
+    "camels_pl",
+    "e_obs",
+    "g2dc_pl",
     "pig",
     "gugik",
     "cuzk",
@@ -143,6 +160,16 @@ _GWN = localize(message("datasets.source_notice_gdanskiewody"), "pl")
 _RG = str(message("legal.gdanskiewody_terms"))
 # PIG-PIB's P8 notice of the class "other", after its lines (always Polish).
 _WN = localize(message("datasets.source_notice_pig"), "pl")
+# CAMELS-PL (ADR-036, Nogat DEV-20.12): L in the form of the table, its placeholders
+# kept (each product fills them with its release), LP; E and the terms line RE of the
+# E-OBS series; D of G2DC-PL+.
+_L = str(
+    message("legal.camels_attribution", version="<version>", year="<year>", doi="<doi>")
+)
+_LP = str(message("legal.camels_processed_attribution"))
+_E = str(message("legal.eobs_attribution"))
+_D = str(message("legal.g2dc_attribution"))
+_RE = str(message("legal.eobs_terms"))
 
 # A filled W: its period (a year, or two joined by an en dash) and its date (a day, or
 # two joined by a spaced en dash) in the places of the table's placeholders.
@@ -154,9 +181,17 @@ _W_FILLED = re.compile(
         r"(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2}(?: – [0-9]{4}-[0-9]{2}-[0-9]{2})?)",
     )
 )
+# A filled L: a release, the year of its record and its DOI in the places of the
+# table's placeholders.
+_L_FILLED = re.compile(
+    re.escape(_L)
+    .replace(re.escape("<version>"), r"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)")
+    .replace(re.escape("<year>"), r"(?P<year>[0-9]{4})")
+    .replace(re.escape("<doi>"), r"(?P<doi>10\.[0-9]{4,9}/[^\s,()]+)")
+)
 
 # The order of DEV-20.7 (terms lines); `_attribution_order` gives that of DEV-20.4.
-_TERMS_ORDER = (_RD, _RH, _RK, _RW, _RG)
+_TERMS_ORDER = (_RD, _RH, _RK, _RE, _RW, _RG)
 # Lines earlier versions of the standard required (ECO-065), never carried on.
 _RETIRED = frozenset(RETIRED_LINES)
 # CP of a product written before ECO-071 began so and named the processing in
@@ -169,6 +204,13 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     "imgw_hydro": ((_S,), (_P,), (_RH,)),
     "pmaxtp": ((_PS, _M), (_PP,), (_RK,)),
     "chmu": ((_C,), (_CP,), ()),
+    # L with its placeholders: `attribution` fills them per product (ADR-036). S, P and
+    # RD stand with every product of CAMELS-PL, a verbatim copy of its ZIP included:
+    # its values are of IMGW-PIB's gauges and catchments, data IMGW-PIB published and
+    # CAMELS-PL processed (DEV-20.12, ECO-088).
+    "camels_pl": ((_S, _P, _L), (_LP,), (_RD,)),
+    "e_obs": ((_E,), (), (_RE,)),
+    "g2dc_pl": ((_D,), (), ()),
     # W with its placeholders: `attribution` fills them per product (ADR-035). P8's
     # notice of the class "other" follows the lines, verbatim or processed.
     "pig": ((_W, _WN), (_WP,), (_RW,)),
@@ -285,13 +327,14 @@ def _border_lines() -> dict[Origin, str]:
 @cache
 def _attribution_order() -> tuple[str, ...]:
     """
-    The attribution lines in the order of DEV-20.4: S, P, PS, PP, M, C, CP, W, WP, G, Z.
+    The attribution lines in the order of DEV-20.4: S, P, PS, PP, M, C, CP, L, LP, E,
+    D, W, WP, G, Z.
 
-    PIG-PIB's P8 notice follows WP (a filled W takes the place of the table's W,
-    `_key`). Gdańskie Wody's drafts follow (Nogat's table of provider lines holds no row
-    of it yet), then the lines of the providers fed by files, in the order they were
-    declared (`declare_origin`): of each its text, its processed line, then P8's
-    notice of its class, each line once.
+    PIG-PIB's P8 notice follows WP (a filled W takes the place of the table's W, a
+    filled L that of the table's L, `_key`). Gdańskie Wody's drafts follow (Nogat's
+    table of provider lines holds no row of it yet), then the lines of the providers fed
+    by files, in the order they were declared (`declare_origin`): of each its text, its
+    processed line, then P8's notice of its class, each line once.
     """
     borders = _border_lines()
     after = tuple(
@@ -309,6 +352,10 @@ def _attribution_order() -> tuple[str, ...]:
                 _M,
                 _C,
                 _CP,
+                _L,
+                _LP,
+                _E,
+                _D,
                 _W,
                 _WP,
                 _WN,
@@ -327,8 +374,14 @@ def _lines(origin: Origin) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str,
 
 
 def _key(line: str) -> str:
-    """The place of a line in the order: a filled W takes the place of the table's W."""
-    return _W if _W_FILLED.fullmatch(line) else line
+    """
+    The place of a line in the order.
+
+    A filled W takes the place of the table's W, a filled L that of the table's L.
+    """
+    if _W_FILLED.fullmatch(line):
+        return _W
+    return _L if _L_FILLED.fullmatch(line) else line
 
 
 def _ordered(order: tuple[str, ...], lines: Iterable[str]) -> tuple[str, ...]:
@@ -363,14 +416,18 @@ def _merged_w(lines: Iterable[str]) -> str:
 
 def _canonical(lines: Iterable[str]) -> tuple[str, ...]:
     """
-    ``lines`` once each: an old CP with the processing in parentheses as CP, every W one.
+    ``lines`` once each: an old CP as CP, every W one, an unfilled L gone beside a filled.
 
-    W lines of several products merge into one, in the place of the first (`_merged_w`).
+    W lines of several products merge into one, in the place of the first (`_merged_w`);
+    the L of distinct releases stay apart, and the table's L (its placeholders) gives
+    way to any filled L.
     """
     unique = dict.fromkeys(
         _CP if line.startswith(_OLD_CP) and line.endswith(")") else line
         for line in lines
     )
+    if _L in unique and any(_L_FILLED.fullmatch(line) for line in unique):
+        del unique[_L]
     pig = [line for line in unique if _key(line) == _W]
     if len(pig) < 2:
         return tuple(unique)
@@ -444,9 +501,49 @@ def _filled_w(period: str, day: str) -> str:
     return line
 
 
+def release_line(release: str, /) -> str:
+    """
+    CAMELS-PL's L of a release: its version, the year of its record and its DOI.
+
+    Parameters
+    ----------
+    release : str
+        A release Obserwator supports (`obserwator._camels.RELEASES`), e.g.
+        ``"2.1.0"``.
+
+    Returns
+    -------
+    str
+        L of Nogat DEV §20 with the release's version, year and DOI, never the
+        concept DOI, which names no release.
+
+    Raises
+    ------
+    ValueError
+        If Obserwator supports no such release (a program error: products name the
+        release they read).
+
+    Examples
+    --------
+    >>> release_line("2.1.0")
+    'Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)'
+    """
+    known = known_release(release)
+    if known is None:
+        raise ValueError(f"No CAMELS-PL release {release!r}")
+    return str(
+        message(
+            "legal.camels_attribution",
+            version=known.version,
+            year=known.year,
+            doi=known.doi,
+        )
+    )
+
+
 def fillable(formula: str, /) -> bool:
     """
-    Whether a license formula has placeholders each product fills (PIG-PIB's W).
+    Whether a license formula has placeholders each product fills (PIG-PIB's W, L).
 
     Parameters
     ----------
@@ -456,12 +553,20 @@ def fillable(formula: str, /) -> bool:
     Returns
     -------
     bool
-        True for PIG-PIB's W with ``<period>`` and ``<date>`` (ADR-035).
+        True for PIG-PIB's W with ``<period>`` and ``<date>`` (ADR-035) and for
+        CAMELS-PL's L with ``<version>``, ``<year>`` and ``<doi>`` (ADR-036).
     """
-    return formula == _W
+    return formula in (_W, _L)
 
 
-def fill(formula: str, /, *, period: str, date: str) -> str:
+def fill(
+    formula: str,
+    /,
+    *,
+    period: str | None = None,
+    date: str | None = None,
+    release: str | None = None,
+) -> str:
     """
     A license formula with its placeholders filled: the ``attribution`` of a sidecar.
 
@@ -469,26 +574,38 @@ def fill(formula: str, /, *, period: str, date: str) -> str:
     ----------
     formula : str
         The attribution formula of a dataset's license.
-    period, date : str
-        The years of the version's data (`years_text`) and the days of the captures
-        it comes from (`days_text`).
+    period, date : str or None, optional
+        Of PIG-PIB's W: the years of the version's data (`years_text`) and the days
+        of the captures it comes from (`days_text`).
+    release : str or None, optional
+        Of CAMELS-PL's L: the release the version's data come from.
 
     Returns
     -------
     str
-        PIG-PIB's W with its period and date; any other formula unchanged.
+        PIG-PIB's W with its period and date, CAMELS-PL's L of its release; any other
+        formula unchanged.
 
     Raises
     ------
     ValueError
-        If ``period`` or ``date`` is not in G's form.
+        If W lacks ``period`` or ``date`` or either is not in G's form, or L lacks
+        ``release`` or names one Obserwator does not support.
     """
-    return _filled_w(period, date) if fillable(formula) else formula
+    if formula == _W:
+        if period is None or date is None:
+            raise ValueError("PIG-PIB's W needs both its period and its date")
+        return _filled_w(period, date)
+    if formula == _L:
+        if release is None:
+            raise ValueError("CAMELS-PL's L needs its release")
+        return release_line(release)
+    return formula
 
 
 def filled(lines: Iterable[str], /) -> tuple[str, ...]:
     """
-    PIG-PIB's W lines among ``lines`` whose period and date are filled.
+    The lines among ``lines`` that fill a formula: PIG-PIB's W, CAMELS-PL's L.
 
     Parameters
     ----------
@@ -498,9 +615,12 @@ def filled(lines: Iterable[str], /) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        The filled W lines, in the order given.
+        The W lines whose period and date are filled and the L lines whose release,
+        year and DOI are, in the order given.
     """
-    return tuple(line for line in lines if _W_FILLED.fullmatch(line))
+    return tuple(
+        line for line in lines if _W_FILLED.fullmatch(line) or _L_FILLED.fullmatch(line)
+    )
 
 
 # „Regulamin <whose terms>: <address>”: the first word of every terms line (DEV §20).
@@ -606,14 +726,16 @@ def attribution(
     processed: bool = True,
     period: str | None = None,
     date: str | None = None,
+    release: str | None = None,
 ) -> Attribution:
     """
     The lines of a product made with data of the given origins.
 
     Parameters
     ----------
-    *origins : {"imgw", "imgw_hydro", "pmaxtp", "chmu", "pig", "gugik", "cuzk"}
-        Origins of the data in the product; none gives an empty `Attribution`.
+    *origins : str
+        Origins of the data in the product (`origins`); none gives an empty
+        `Attribution`.
     processed : bool, optional
         Whether the data were processed in any way (parsed, harmonised,
         reformatted, aggregated, used to compute a result); False only for a
@@ -623,6 +745,10 @@ def attribution(
         the days of the captures its data come from (`days_text`), both or neither;
         without them W keeps the placeholders of the table, which a filled W of a
         merged product replaces.
+    release : str or None, optional
+        CAMELS-PL's L: the release the product's data come from (`release_line`);
+        without it L keeps the placeholders of the table, which a filled L of a merged
+        product replaces.
 
     Returns
     -------
@@ -632,7 +758,8 @@ def attribution(
     Raises
     ------
     ValueError
-        If only one of ``period`` and ``date`` is given, or either is not in G's form.
+        If only one of ``period`` and ``date`` is given, either is not in G's form, or
+        ``release`` is no release Obserwator supports.
 
     Examples
     --------
@@ -644,14 +771,16 @@ def attribution(
     if (period is None) != (date is None):
         raise ValueError("PIG-PIB's W needs both its period and its date")
     pig = _W if period is None or date is None else _filled_w(period, date)
+    camels = _L if release is None else release_line(release)
     lines: list[str] = []
     terms: list[str] = []
     for origin in origins:
         source, extra, notice = _lines(origin)
         lines += source + extra if processed else source
         terms += notice
+    filling = {_W: pig, _L: camels}
     return Attribution(
-        _ordered(_attribution_order(), (pig if line == _W else line for line in lines)),
+        _ordered(_attribution_order(), (filling.get(line, line) for line in lines)),
         _ordered(_TERMS_ORDER, terms),
     )
 
@@ -737,11 +866,14 @@ def dataset_origin(key: str, /) -> Origin:
 
 def dataset_origins(key: str, /) -> tuple[Origin, ...]:
     """
-    Origins of the data of a dataset: those of its inputs for a sub-daily series.
+    Origins of the data of a dataset: its adapter's, else its inputs' or its one.
 
-    A sub-daily series (``DatasetDescriptor.inputs``, ADR-031) holds the data of
-    every dataset it is built from, so its lines are theirs: ``pl.imgw.hydro_subdaily``
-    has IMGW-PIB's telemetry (``imgw``) and hydro.imgw.pl's hours (``imgw_hydro``).
+    A dataset whose data come from several origins names them through its provider's
+    adapter (`ProviderAdapter.dataset_origins`: CAMELS-PL's E-OBS catchment means carry
+    CAMELS-PL's lines and E-OBS's, ADR-036). A sub-daily series
+    (``DatasetDescriptor.inputs``, ADR-031) holds the data of every dataset it is built
+    from, so its lines are theirs: ``pl.imgw.hydro_subdaily`` has IMGW-PIB's telemetry
+    (``imgw``) and hydro.imgw.pl's hours (``imgw_hydro``).
 
     Parameters
     ----------
@@ -751,8 +883,8 @@ def dataset_origins(key: str, /) -> tuple[Origin, ...]:
     Returns
     -------
     tuple of Origin
-        The origins of the inputs once each, in the order of `ORIGINS`; for any
-        other dataset its one `dataset_origin`.
+        The origins the adapter names, or those of the inputs once each, in the order
+        of `ORIGINS`; for any other dataset its one `dataset_origin`.
 
     Raises
     ------
@@ -763,6 +895,10 @@ def dataset_origins(key: str, /) -> tuple[Origin, ...]:
     from obserwator.datasets import datasets
 
     descriptor = next((item for item in datasets() if item.key == key), None)
+    if descriptor is not None:
+        own = _adapter(descriptor.provider).dataset_origins(key)
+        if own is not None:
+            return own
     if descriptor is None or descriptor.inputs is None:
         return (dataset_origin(key),)
     found = {dataset_origin(item) for item in descriptor.inputs}
