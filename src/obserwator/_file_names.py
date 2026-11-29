@@ -3,18 +3,20 @@ The names of the files Obserwator names for a user (Nogat DEV-19.21, ECO-083).
 
 A GUI's download and a REST attachment are named
 ``obserwator_<content>_<qualifiers>.<extension>``: the content in English (``stations``,
-``series``, ``analyses``, ``pmaxtp``), the qualifiers each after ``_`` with identifiers
-as they are (a dataset key, a station code, an analysis id, a method) and a provider by
-its national acronym in lower case (``imgw``, ``chmu``). Both servers, ``obserwator
-server`` and ``obserwator gui serve``, take their names from here, so one file has one
-name wherever it is downloaded. A unit of the raw root keeps its name in the store
-(DEV-19.5), the guides theirs (``AGENTS.md``, ``llms.txt``).
+``series``, ``analyses``, ``pmaxtp``, ``catchment``; ``catchments`` for all of them),
+the qualifiers each after ``_`` with identifiers as they are (a dataset key, a station
+code, an analysis id, a method) and a provider by its national acronym in lower case
+(``imgw``, ``chmu``). Both servers, ``obserwator server`` and ``obserwator gui serve``,
+take their names from here, so one file has one name wherever it is downloaded. A unit
+of the raw root keeps its name in the store (DEV-19.5), the guides theirs
+(``AGENTS.md``, ``llms.txt``).
 """
 
 from obserwator.datasets import get_dataset, get_provider
 
 __all__ = [
     "analyses_file_name",
+    "catchment_file_name",
     "pmaxtp_file_name",
     "series_file_name",
     "stations_file_name",
@@ -93,6 +95,28 @@ def analyses_file_name(station: str, analysis: str | None, extension: str) -> st
     """
     parts = (station,) if analysis is None else (station, analysis)
     return _name("analyses", *parts, extension=extension)
+
+
+def catchment_file_name(station: str | None, extension: str) -> str:
+    """
+    A gauge's catchment: ``obserwator_catchment_<station>.<extension>``.
+
+    Parameters
+    ----------
+    station : str or None
+        The gauge's IMGW-PIB code; None for every catchment, named
+        ``obserwator_catchments.<extension>``.
+    extension : str
+        ``geojson`` or ``gpkg``.
+
+    Returns
+    -------
+    str
+        For example ``obserwator_catchment_149190310.gpkg``.
+    """
+    if station is None:
+        return _name("catchments", extension=extension)
+    return _name("catchment", station, extension=extension)
 
 
 def pmaxtp_file_name(
