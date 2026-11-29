@@ -2394,7 +2394,11 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
     stored bytes are verified against the sidecar SHA-256 and size, and the
     dataset parser (:func:`obserwator.parsers.normalize_archive`) is applied.
     Validation and verification happen before the iterator is returned;
-    parsing is lazy.
+    parsing is lazy. A version of a dataset too large to read whole
+    (`obserwator.providers.base.ProviderAdapter.large`: CAMELS-PL's release, a
+    ZIP of three series and the attributes, ADR-036) is refused by its sidecar
+    alone, before any byte of its file is read: ``series build`` and ``store
+    catalog`` read it in place.
 
     Parameters
     ----------
@@ -2411,8 +2415,10 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
     ------
     ObserwatorValidationError
         If ``version`` is not an archive version (e.g. a series, catalog or
-        PMAXTP version, or a directory without exactly one sidecar), or is a
-        station list version (read it with :func:`read_station_list`).
+        PMAXTP version, or a directory without exactly one sidecar), is a
+        station list version (read it with :func:`read_station_list`), or is a
+        version of a dataset too large to read whole (``details.reason``
+        ``needs_series``, ``details.dataset`` its key).
     ObserwatorStoreError
         If the archive file or its sidecar does not exist.
     ObserwatorDataError
@@ -2431,6 +2437,11 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
                 main=main,
                 dataset=meta.dataset,
             )
+        )
+    if descriptor.key in get_provider(descriptor.provider).adapter.large:
+        raise ObserwatorValidationError(
+            message("camels.needs_series", name=main.name),
+            details={"dataset": descriptor.key, "reason": "needs_series"},
         )
     if descriptor.time_unit == "station_list":
         kind = next(
