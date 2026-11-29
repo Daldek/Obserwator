@@ -1044,6 +1044,9 @@ class DataRoot:
         """
         The stations of the current catalogs as `export_stations` writes them.
 
+        Those of a provider whose catalog joins another's stations (CAMELS-PL's of
+        IMGW-PIB's gauges, ADR-036) are left out with their catalog, as on the map.
+
         One export runs at a time (it reads every series index: seconds on a full
         root); the `STATIONS_FILES` most recent stay in memory per current versions.
 
@@ -1081,7 +1084,7 @@ class DataRoot:
                     provider=provider,
                     kind=kind,
                     format=fmt,
-                    keep=None if self._scope is None else self._scope.keeps,
+                    keep=self._keeps,
                 )
                 hit = "".join(lines).encode("utf-8")
                 with self._docs_lock:
@@ -1089,3 +1092,9 @@ class DataRoot:
                     while len(self._stations_files) > STATIONS_FILES:
                         self._stations_files.popitem(last=False)
         return hit
+
+    def _keeps(self, feature: StationFeature) -> bool:
+        """Whether the stations file holds a station: its provider's own, served."""
+        if get_provider(feature.provider).adapter.joins is not None:
+            return False
+        return self._scope is None or self._scope.keeps(feature)

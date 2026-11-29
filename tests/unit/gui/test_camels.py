@@ -72,10 +72,16 @@ def test_a_station_camels_does_not_describe_has_no_attributes(client):
 
 def test_camels_draws_no_station_of_its_own(client):
     layer = client.get("/api/stations").json()["stations"]
+    listed = client.get("/api/files/stations?format=csv").text
 
     assert OUTSIDE not in {item["code"] for item in layer}
     assert "CAMELS" not in {item["provider"] for item in layer}
     assert client.get(f"/api/stations/{OUTSIDE}").status_code == 404
+    # Nor does the stations file list CAMELS-PL's gauges as stations of their own
+    header, *rows = listed.splitlines()
+    assert "camels" not in header.split(",")
+    assert OUTSIDE not in listed and GAUGE in listed
+    assert not any(",CAMELS," in row for row in rows)
 
 
 def test_the_e_obs_series_are_not_served_by_default(client):
