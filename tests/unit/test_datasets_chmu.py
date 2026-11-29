@@ -214,7 +214,9 @@ def test_registry_invariants_across_providers():
         # (ADR-036, Nogat ECO-088).
         policy = "https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
         if item.key in ("pl.camels.forcing_eobs_daily", "pl.camels.simulations_daily"):
-            expected = License("E-OBS-data-policy", provider.license.attribution, policy)
+            expected = License(
+                "E-OBS-data-policy", provider.license.attribution, policy
+            )
         if item.key == "pl.camels.release":
             license_ = provider.license
             expected = License(license_.id, license_.attribution, license_.url, policy)
