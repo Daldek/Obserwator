@@ -70,6 +70,7 @@ def test_only_gdanskie_wody_needs_a_key_and_the_registry_names_its_variables():
         "CHMU": None,
         PROVIDER: ProviderCredential("GDANSKIE_WODY"),
         "PIG": None,
+        "CAMELS": None,
     }
     report = environment_report()
     assert [
@@ -95,6 +96,7 @@ def test_only_gdanskie_wody_needs_a_key_and_the_registry_names_its_variables():
             "file_variable": FILE_VARIABLE,
         },
         "PIG": None,
+        "CAMELS": None,
     }
 
 

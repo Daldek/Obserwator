@@ -381,6 +381,7 @@ async def test_store_sync_of_a_server_without_writes_matches_spec_example(
         "years",
         "months",
         "stations",
+        "release",
         "start",
         "end",
         "pace_until",
