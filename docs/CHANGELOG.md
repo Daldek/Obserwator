@@ -6,7 +6,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
-Toward 3.4.0 (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24): intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
+Toward 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2026-11-22-camels-pl.md` step 3, approved by the author on 2026-11-22): its data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037); and (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24) intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
 
 ### Added
 
@@ -62,6 +62,45 @@ Toward 3.4.0 (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved b
   strip carries CAMELS-PL's citation („CAMELS-PL 2.1.0, CC BY 4.0” on screen); the private API
   adds `root.catchments` to the session, `api/catchments/{code}` and
   `api/files/catchment/{code}`; the guide adds „Zlewnia”, its files and CAMELS-PL.
+- **CAMELS-PL (ADR-036; Nogat plan `2026-11-22-camels-pl.md`, step 3).** The provider `CAMELS`
+  (CAMELS-PL, keys `pl.camels.*`, IMGW-PIB's gauges, joined to their stations) with
+  `pl.camels.release`, the ZIP of a release as Zenodo publishes it (2.0.0 and 2.1.0 supported,
+  the newest the default, 1.0.0 refused), and three daily series built from the stored release
+  in hydrological years: `pl.camels.forcing_eobs_daily`, `pl.camels.forcing_g2dc_daily` and
+  `pl.camels.simulations_daily` (model output). `store catalog --provider CAMELS` builds the
+  attributes catalog `pl.camels.attributes` (`stations/versions/camels_attributes`: a feature per
+  gauge with the nested object `camels`, the release and a group per attribute file). The ZIP
+  (1.67 GB) is streamed into `<raw root>/.incoming/` and checked against the pinned length, MD5
+  and SHA-256, its layout and its series headers before it is written (`data_error`, reason
+  `release_layout`, nothing written); a series build reads it in place, `store export` refuses
+  it (`needs_series`); `store check` asks a HEAD and the concept record (`newer_release`).
+- **`--release`** (option `release`) on `datasets files`, `datasets download`, `store check`
+  and `store sync`, and `release=` of `archive_files`, `download_archives`, `check_store` and
+  `sync_store`: a release of `pl.camels.release` (reasons `refused`, `unknown_release`; another
+  dataset `not_released`). `command_for_version` gives a stored release
+  `store sync --datasets pl.camels.release --release <release>`.
+- **`[obserwator.instance] e_obs = "on"|"off"`** (`off` by default, also without the section;
+  `Instance.e_obs`, `Instance.serves_dataset`, part of `Instance.key` and `config show`). While
+  it is off the servers leave out the datasets under the E-OBS data policy (the release, the
+  E-OBS forcing, the simulations): REST and MCP over HTTP answer an option, a plan item or a
+  version naming one `not_found` with `details.reason` `restricted`, `datasets list` and
+  `store scan` leave them out, and the GUI offers only the G2DC-PL+ forcing. The CLI, the
+  library and MCP on stdio read every dataset.
+- **The GUI:** the card „Atrybuty zlewni CAMELS-PL” after „Informacje o stacji” on the IMGW-PIB
+  gauges CAMELS-PL describes (`api/stations/{code}`: `properties.camels`,
+  `attribution_parts.camels`), CAMELS-PL's series under „Dane” with „wynik modelu, nie
+  obserwacje” by the simulations, the session's `datasets[*].model_output` and
+  `providers[*].joins`, the regulamin's blocks `camels-pl` and `e-obs`, and the instrukcja's
+  part on CAMELS-PL. A joined provider draws no station, has no analyses slot and shows only
+  while its host is served.
+- **Lines L, LP, E, D and RE** (Nogat DEV §20): CAMELS-PL's L names the release and is filled
+  per product as PIG-PIB's W (`attribution.fills`); E and RE go with what derives from E-OBS, D
+  with G2DC-PL+; S, P and RD with every CAMELS-PL product.
+- **Library:** `DownloadResult.file` (a download spooled to a file), the check scope and
+  `time_unit` `release`, the `ProviderAdapter` hooks `dataset_origins`, `release`,
+  `archive_release`, `verify_file`, `series_inputs` and `check_notices` and its attributes
+  `large`, `restricted`, `model_output` and `joins`; `obserwator.testing.build_camels_archive`
+  and `camels_releases`.
 
 ### Changed
 
@@ -73,8 +112,14 @@ Toward 3.4.0 (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved b
   ufności”, now in Sen's column.
 - The catalog narrowed to a provider other than IMGW-PIB (`data_commands(provider=…)`) leaves
   out the group `catchments`, as it leaves out `current` and `pmaxtp`.
-- `AGENTS.md` and `llms.txt` are regenerated; the wording of their templates is tightened so
-  that `AGENTS.md` stays within 16 KiB (DOC-1.7).
+- **The agent guide is back within its 16 KiB (DOC-1.7)** with the three `catchments` commands
+  in it. `AGENTS.md` and `llms.txt` are regenerated: tables without cell padding, the providers
+  as a table that links each license once, the datasets table without its first-year column
+  (`datasets list` gives `first_year`) and with at most three variables, a command's marks name
+  its writing options (`[output, force]`), the interfaces table holds the call syntax, the Czech
+  flow refers to the steps it shares with the first, and the first rule (also in the MCP
+  instructions) no longer repeats the REST and MCP names of `commands list|schema`.
+- `station_source_files(provider="CAMELS")` is `validation_error` (`no_station_list`).
 
 ### Fixed
 

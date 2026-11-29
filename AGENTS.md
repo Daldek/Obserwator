@@ -8,14 +8,17 @@ Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP serv
 
 Use it for archive and current data of the providers' stations, local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install: `pip install obserwator[cli]` (`[mcp]`: MCP server, `[store]`: Parquet series).
 
-- `IMGW` (IMGW-PIB) — Poland: keys `pl.imgw.*`, station code `^[0-9]{9}$`, license [IMGW-PIB](https://danepubliczne.imgw.pl/regulations)
-- `CHMU` (ČHMÚ) — Czechia: keys `cz.chmu.*`, station code `^0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}$`, license [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
-- `GDANSKIEWODY` (Gdańskie Wody) — Poland: keys `pl.gdanskiewody.*`, station code `^GDANSKIEWODY-[1-9][0-9]{0,2}$`, license [gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup), API key from `OBSERWATOR_GDANSKIE_WODY_API_KEY`, off by default (servers, `stations find`), draft attribution lines
-- `PIG` (PIG-PIB) — Poland: keys `pl.pig.*`, station code `^[1-9][0-9]{0,5}$`, license [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
+|Provider|Keys|Station code|License|
+|---|---|---|---|
+|`IMGW` (IMGW-PIB), Poland|`pl.imgw.*`|`^[0-9]{9}$`|[IMGW-PIB](https://danepubliczne.imgw.pl/regulations)|
+|`CHMU` (ČHMÚ), Czechia|`cz.chmu.*`|`^0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}$`|[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)|
+|`GDANSKIEWODY` (Gdańskie Wody), Poland|`pl.gdanskiewody.*`|`^GDANSKIEWODY-[1-9][0-9]{0,2}$`|[gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup); API key from `OBSERWATOR_GDANSKIE_WODY_API_KEY`, off by default (servers, `stations find`), draft attribution lines|
+|`PIG` (PIG-PIB), Poland|`pl.pig.*`|`^[1-9][0-9]{0,5}$`|CC-BY-4.0|
+|`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
 
 ## Rules: check → run → read
 
-1. **Learn the commands:** `obserwator commands list --json`, then `obserwator commands schema --command … --json` (REST `GET /api/v1/commands/list`, `/schema`; MCP `obserwator_commands_list`, `obserwator_commands_schema`): options in `options`, other rules in `rules`, effects in `effects` (`writes`, `network`, `idempotent`).
+1. **Learn the commands:** `obserwator commands list --json`, then `obserwator commands schema --command … --json`: options in `options`, other rules in `rules`, effects in `effects` (`writes`, `network`, `idempotent`).
 2. **Check without writing:** `--check` (CLI), `?check=true` (REST, POST), `check: true` (MCP; the default of writing commands), `check_command()` (Python) → an `obserwator-plan/1` plan, nothing written or downloaded. `store check` is a check itself. Ask the user about a large plan.
 3. **Run:** without `check`; read the `status` of the envelope, not only the exit code.
 4. **Read offline:** `store info`, `store scan`, `series summary`, `series read` (`limit`/`cursor`), `pmaxtp read`.
@@ -23,14 +26,12 @@ Use it for archive and current data of the providers' stations, local copies and
 
 ## Interfaces
 
-| Interface | Result | Error |
-|---|---|---|
-| Python | `CommandResult` (`to_json()`) | `ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = the error document |
-| CLI `obserwator` | `--json`: one-line JSON envelope on stdout (without it a summary for a person) | last stderr line: error document `obserwator-error/1`; exit code |
-| REST `/api/v1` | 200 + envelope, also for `partial` and `failed` | `application/problem+json` (with `hint`) |
-| MCP | `structuredContent` = envelope | `isError: true` + error document `obserwator-error/1` |
-
-One command in every interface: CLI `obserwator <group> <command> --option value --json` (flag: `--` + option name, `-` for `_`); Python `run_command("<group> <command>", options={...})`; REST `/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body); MCP tool `obserwator_<group>_<command>`.
+|Interface|Call|Result|Error|
+|---|---|---|---|
+|Python|`run_command("<group> <command>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = the error document|
+|CLI|`obserwator <group> <command> --option value --json` (flag: `--` + the option name, `-` for `_`)|`--json`: one-line JSON envelope on stdout (without it a summary for a person)|last stderr line: error document `obserwator-error/1`; exit code|
+|REST|`/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body)|200 + envelope, also for `partial` and `failed`|`application/problem+json` (with `hint`)|
+|MCP|tool `obserwator_<group>_<command>`|`structuredContent` = envelope|`isError: true` + error document `obserwator-error/1`|
 
 - **REST:** the server sets the roots (`OBSERWATOR_ROOT`, `OBSERWATOR_RAW_ROOT`); no local options; writing (POST without `?check=true`) must be enabled on the server and needs `X-API-Key`.
 - **MCP:** `obserwator mcp` (stdio): writing commands only plan (`check` fixed to `true`) until `--allow-writes`. `/mcp` of the REST server (`OBSERWATOR_MCP_ENABLED=true`) only reads and plans.
@@ -40,12 +41,12 @@ One command in every interface: CLI `obserwator <group> <command> --option value
 
 A command returns the envelope `obserwator-result/1` `{schema, tool, version, command, check, status, result, attribution, terms_notice, notices}`: `result` is a document with its own `schema` (`obserwator-<kind>/1`), a list of them or null; `attribution` and `terms_notice` come with provider data; `notices` are `{level, code, message}`. A list command's `result` is the list, with the envelope's `page` `{total, next_cursor, truncated}`: while `truncated`, pass `next_cursor` as `cursor`. A stream without `output` gives only data lines: CLI stdout or a REST attachment (headers `X-Obserwator-Status`, `X-Obserwator-Notices`).
 
-| Status | CLI exit code | Meaning |
+|Status|CLI exit code|Meaning|
 |---|---|---|
-| `ok` | 0 | no failures |
-| `partial` | 10 | some items failed — read `items[].status`, `error_code`; the others are done |
-| `failed` | 11 | no item succeeded (in a plan: `check_failed`); the envelope is complete |
-| `cancelled` | 130 | cancelled (Ctrl+C, a cancelled request); a partial `result` or `null` |
+|`ok`|0|no failures|
+|`partial`|10|some items failed — read `items[].status`, `error_code`; the others are done|
+|`failed`|11|no item succeeded (in a plan: `check_failed`); the envelope is complete|
+|`cancelled`|130|cancelled (Ctrl+C, a cancelled request); a partial `result` or `null`|
 
 An error has a code from a closed registry, the same in every interface; `details.option` names the wrong option. Codes (CLI exit code/HTTP status; `—`: never): `validation_error` (2/400), `not_found` (3/404), `conflict` (4/409), `source_unavailable` (5/502), `missing_dependency` (6/503), `data_error` (7/500), `store_unavailable` (8/503), `io_error` (9/500), `cancelled` (130/—), `forbidden` (12/403), `no_data` (14/404), `unsupported` (15/422), `method_not_allowed` (—/405), `internal_error` (1/500).
 
@@ -53,72 +54,76 @@ An error has a code from a closed registry, the same in every interface; `detail
 
 A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) and a legacy alias (`hydro/dobowe`) are input only. Datasets of the store:
 
-| Key | Variables | First year |
-|---|---|---|
-| `pl.imgw.hydro_daily` | `H, Q, T` | 1951 |
-| `pl.imgw.hydro_monthly` | `{H,Q,T}_{min,mean,max}` | 1951 |
-| `pl.imgw.hydro_semiannual` | `{H,Q,T}_{min,mean,max}` | 1951 |
-| `pl.imgw.meteo_climate_daily` | `Tmax, Tmin, Tmean, Tground, P, snow_cover` | 1951 |
-| `pl.imgw.meteo_precip_daily` | `P, snow_cover, fresh_snow` | 1950 |
-| `pl.imgw.meteo_synop_daily` | `Tmax, Tmin, Tmean`, … (37) | 1966 |
-| `pl.imgw.pmaxtp` | `ks, sg, rb` | — |
-| `pl.imgw.hydro_telemetry` | `H, Q, T` | 2008 |
-| `pl.imgw.hydro_subdaily` | `H, Q, T` | 2008 |
-| `cz.chmu.hydro_daily` | `H, Q, T` | 1887 |
-| `cz.chmu.meteo_daily` | `P, Tmean, Tmax, Tmin, snow_cover, fresh_snow` | — |
-| `cz.chmu.groundwater_daily` | `H_asl, spring_yield, T` | 1960 |
-| `cz.chmu.groundwater_weekly` | `H_asl, spring_yield, T` | 1933 |
-| `cz.chmu.groundwater_recent` | `H_asl, spring_yield` | 2025 |
-| `cz.chmu.groundwater_characteristic` | — | — |
-| `cz.chmu.hydro_hourly` | `H, Q` | 1905 |
-| `cz.chmu.hydro_subdaily` | `H, Q, T` | 1905 |
-| `pl.gdanskiewody.measurements` | `H_asl, Q, T`, … (10) | 2005 |
-| `pl.gdanskiewody.hydro_hourly` | `H_asl, Q, T` | 2005 |
-| `pl.gdanskiewody.meteo_hourly` | `P, Tair, wind_speed`, … (7) | 2005 |
-| `pl.gdanskiewody.hydro_daily` | `H_asl, Q, T` | 2005 |
-| `pl.gdanskiewody.meteo_daily` | `P, Tmean, wind_speed, pressure, humidity, irradiance` | 2005 |
-| `pl.pig.groundwater_readings` | `depth_to_water, H_asl, spring_yield` | 1965 |
-| `pl.pig.groundwater_chemistry` | — | — |
-| `pl.pig.groundwater_watchlist` | — | — |
-| `pl.pig.groundwater_subdaily` | `depth_to_water, H_asl` | 2015 |
+|Key|Variables|
+|---|---|
+|`pl.imgw.hydro_daily`|`H, Q, T`|
+|`pl.imgw.hydro_monthly`|`{H,Q,T}_{min,mean,max}`|
+|`pl.imgw.hydro_semiannual`|`{H,Q,T}_{min,mean,max}`|
+|`pl.imgw.meteo_climate_daily`|`Tmax, Tmin, Tmean`, … (6)|
+|`pl.imgw.meteo_precip_daily`|`P, snow_cover, fresh_snow`|
+|`pl.imgw.meteo_synop_daily`|`Tmax, Tmin, Tmean`, … (37)|
+|`pl.imgw.pmaxtp`|`ks, sg, rb`|
+|`pl.imgw.hydro_telemetry`|`H, Q, T`|
+|`pl.imgw.hydro_subdaily`|`H, Q, T`|
+|`cz.chmu.hydro_daily`|`H, Q, T`|
+|`cz.chmu.meteo_daily`|`P, Tmean, Tmax`, … (6)|
+|`cz.chmu.groundwater_daily`|`H_asl, spring_yield, T`|
+|`cz.chmu.groundwater_weekly`|`H_asl, spring_yield, T`|
+|`cz.chmu.groundwater_recent`|`H_asl, spring_yield`|
+|`cz.chmu.groundwater_characteristic`|—|
+|`cz.chmu.hydro_hourly`|`H, Q`|
+|`cz.chmu.hydro_subdaily`|`H, Q, T`|
+|`pl.gdanskiewody.measurements`|`H_asl, Q, T`, … (10)|
+|`pl.gdanskiewody.hydro_hourly`|`H_asl, Q, T`|
+|`pl.gdanskiewody.meteo_hourly`|`P, Tair, wind_speed`, … (7)|
+|`pl.gdanskiewody.hydro_daily`|`H_asl, Q, T`|
+|`pl.gdanskiewody.meteo_daily`|`P, Tmean, wind_speed`, … (6)|
+|`pl.pig.groundwater_readings`|`depth_to_water, H_asl, spring_yield`|
+|`pl.pig.groundwater_chemistry`|—|
+|`pl.pig.groundwater_watchlist`|—|
+|`pl.pig.groundwater_subdaily`|`depth_to_water, H_asl`|
+|`pl.camels.release`|—|
+|`pl.camels.forcing_eobs_daily`|`P, P_min, P_max`, … (11)|
+|`pl.camels.forcing_g2dc_daily`|`P, P_min, P_max`, … (8)|
+|`pl.camels.simulations_daily`|`q_lstm, Q_lstm, q_lstm_sd`, … (8)|
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`): `store sync` alone.
 
-Captures (`pl.*_{current,operational}`, `cz.chmu.hydro_{current,recent}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days); `pace_until` first harvests them (default yesterday) of `pl.imgw.hydro_operational` or `cz.chmu.hydro_recent`, of `pl.pig.groundwater_operational` from its watermark.
+Captures (`pl.*_{current,operational}`, `cz.chmu.hydro_{current,recent}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 
 Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 
 - `stations`: WIGOS (required for `cz.chmu.*`), 9 digits (`pl.imgw.meteo_synop_*`) or `GDANSKIEWODY-<no>` of the stored `pl.gdanskiewody.station_list`, the last two optional in `store check|sync`; one kind of files per call.
-- `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`; not before "First year". `months` only for `pl.*`, `params` only for `pl.imgw.hydro_semiannual`.
+- `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`; not before the `first_year` of `datasets list`. `months` only for `pl.*`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default the newest supported), without other selectors.
 
 ## Commands
 
-One line per command, by effect. Marks: `[output: …]` — the option writes a file; `[is a check]` — the command plans itself; `[local]` — no REST route.
+Marks: `[output, …]` — the options that write a file when given; `[is a check]` — the command plans itself; `[local]` — no REST route.
 
 **Read — no network, no writes**
 
 - `datasets list` — List the datasets of the registry.
 - `datasets files` — List the source files of a dataset for given years or stations.
 - `datasets providers` — List the data providers.
-- `stations export` — Export the stations of the current catalogs as GeoJSON or CSV. [output: write; force: overwrite]
+- `stations export` — Export the stations of the current catalogs as GeoJSON or CSV. [output, force]
 - `pmaxtp url` — Build the PMAXTP API URL of a point.
 - `pmaxtp check` — Check the PMAXTP cell in the raw root without downloading data. [is a check]
 - `pmaxtp read` — Read a saved PMAXTP cell from the raw root.
 - `store info` — Show the state of a raw or data root and the supported contracts.
 - `store scan` — List the versions and problems of a raw or data root.
-- `store export` — Export the records of one archive version as CSV or JSONL. [output: write; force: overwrite]
+- `store export` — Export the records of one archive version as CSV or JSONL. [output, force]
 - `series select` — Select stations, variables and years of the current series.
 - `series read` — Read the values and flags of one station's series from the data root.
 - `series summary` — Show the coverage of stations and variables of a series.
-- `series export` — Export one station's series as CSV, JSON or Parquet. [output: write; force: overwrite]
+- `series export` — Export one station's series as CSV, JSON or Parquet. [output, force]
 - `analyses list` — List the stored analyses of a station.
 - `analyses read` — Read one stored analysis of a station.
-- `analyses export` — Export the stored analyses of a station as JSON or CSV. [output: write; force: overwrite]
+- `analyses export` — Export the stored analyses of a station as JSON or CSV. [output, force]
 - `catchments list` — List the catchments.
-- `catchments export` — Export catchments as GeoJSON or GeoPackage. [output: write; force: overwrite]
+- `catchments export` — Export catchments as GeoJSON or GeoPackage. [output, force]
 - `commands list` — List the catalog commands.
 - `commands schema` — Describe a command or the whole catalog as obserwator-commands/1.
-- `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output: write; force: overwrite]
+- `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output, force]
 
 **Network — connects to a source, writes nothing**
 
@@ -129,15 +134,15 @@ One line per command, by effect. Marks: `[output: …]` — the option writes a 
 - `current warnings` — Fetch the current IMGW hydrological and meteorological warnings.
 - `current hydro-states` — Fetch the water states of hydrological stations with coordinates (hydro.imgw.pl map).
 - `pmaxtp fetch` — Fetch the PMAXTP maximum precipitation of a point.
-- `store check` — Check the freshness of the dataset archives without downloading data. [plan: overwrite; is a check]
+- `store check` — Check the freshness of the dataset archives without downloading data. [plan; is a check]
 
 **Write — new files, versions or tasks; `--check` first**
 
-- `datasets download` — Download the source files of a dataset as plain files or into the raw root. [output_dir: write; force: overwrite; local]
+- `datasets download` — Download the source files of a dataset as plain files or into the raw root. [output_dir, force; local]
 - `current poll` — Poll the sources of current data into the capture spool. [local]
-- `pmaxtp sync` — Download the PMAXTP cell of a point into the raw root or as plain files. [output_dir: write; force: overwrite]
+- `pmaxtp sync` — Download the PMAXTP cell of a point into the raw root or as plain files. [output_dir, force]
 - `store init` — Create a raw root or, with --kind data, a data root. [local]
-- `store sync` — Download new or missing archives into the raw root. [output_dir: write; force: overwrite]
+- `store sync` — Download new or missing archives into the raw root. [output_dir, force]
 - `store catalog` — Build the station catalog stations.geojson of one provider.
 - `store import` — Import the files of a provider fed by files.
 - `series build` — Build the Parquet series of a dataset from the raw root.
@@ -151,8 +156,6 @@ One line per command, by effect. Marks: `[output: …]` — the option writes a 
 - Environment: `OBSERWATOR_ROOT` — the data root, the default `--root`, else `<data_dir>/obserwator`; `OBSERWATOR_RAW_ROOT` — the raw root, the default `--raw-root` and `--root` of `datasets download`, `pmaxtp check|sync|read`, `store init|check|sync|export`, else `<data_dir>/obserwator-raw` (CLI, MCP stdio; `stations find` — only with `source=store`); `OBSERWATOR_LANG` — the language of the CLI help and progress lines, the default `--lang` (`pl`, `en`).
 
 ## Typical flows
-
-`STATION_CODE` and `WIGOS_ID` are values of earlier steps.
 
 ### 1. Daily precipitation at the Poznań station, 2010–2020
 
@@ -168,9 +171,7 @@ One line per command, by effect. Marks: `[output: …]` — the option writes a 
 
 1. `obserwator stations find --kind hydro --query spindleruv --provider CHMU --json` — the WIGOS identifier of the chosen station is `WIGOS_ID`.
 2. `obserwator store check --datasets cz.chmu.hydro_daily --years 2020-2025 --stations WIGOS_ID --json` — plan: the station files by year.
-3. `obserwator store sync --datasets cz.chmu.hydro_daily --years 2020-2025 --stations WIGOS_ID --json` — after the user agrees.
-4. `obserwator series build --dataset cz.chmu.hydro_daily --json` — the station series in the data root.
-5. `obserwator series read --dataset cz.chmu.hydro_daily --station WIGOS_ID --variables Q --limit 500 --json` — next pages: `--cursor` = `page.next_cursor`.
+3. Then steps 4, 5 and 7 of flow 1 with `cz.chmu.hydro_daily`, `--stations` or `--station` `WIGOS_ID` and `--variables Q`.
 
 ## What not to do
 

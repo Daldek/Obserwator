@@ -540,8 +540,9 @@ def envelope_errors(document: Any) -> list[str]:
 
 
 def _serves_dataset(instance: Instance, item: dict[str, Any]) -> bool:
+    """As `Scope.serves_dataset`: the provider, PMAXTP's switch, E-OBS's (ADR-036)."""
     descriptor = get_dataset(item["key"])
-    return instance.serves(descriptor.provider) and (
+    return instance.serves_dataset(descriptor.key) and (
         descriptor.time_unit != "cell" or instance.pmaxtp
     )
 
@@ -564,12 +565,12 @@ def as_served(
 
     The servers keep what `obserwator.instance.load_instance` serves: without
     ``[obserwator.instance]`` every provider but those off by default
-    (`ProviderAdapter.served_by_default`). The registry's datasets and providers of a
-    provider not served are left out of ``datasets list`` and ``datasets
-    providers``, whose items kept are paged by the ``limit`` (default
-    ``OBSERWATOR_API_MAX_LIMIT``) and ``cursor`` of the request as the servers page
-    them, and out of the ``providers`` of ``store info``. Any other answer is
-    returned as given.
+    (`ProviderAdapter.served_by_default`), and no dataset under the E-OBS data policy
+    (`ProviderAdapter.restricted`, ADR-036). The registry's datasets and providers
+    not served are left out of ``datasets list`` and ``datasets providers``, whose
+    items kept are paged by the ``limit`` (default ``OBSERWATOR_API_MAX_LIMIT``) and
+    ``cursor`` of the request as the servers page them, and out of the
+    ``providers`` of ``store info``. Any other answer is returned as given.
 
     Parameters
     ----------

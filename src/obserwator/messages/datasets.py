@@ -176,6 +176,26 @@ MESSAGES = {
         "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
         "warunkiem uznania autorstwa PIG-PIB, podania licencji i oznaczenia zmian.",
     ),
+    # CAMELS-PL (ADR-036): the licence of the release's Zenodo record (ECO-088); its
+    # catchment series derived from E-OBS follow the E-OBS data policy, which RE links.
+    "provider_notice_camels": Text(
+        "The CC BY 4.0 licence of the release's Zenodo record permits copying, changes "
+        "and commercial use provided that CAMELS-PL is credited, the licence is given "
+        "and the changes are marked; its catchment series derived from E-OBS are "
+        "excluded from it and follow the ECA&D/E-OBS data policy.",
+        "Licencja CC BY 4.0 rekordu Zenodo wydania dopuszcza kopiowanie, zmiany i "
+        "użycie komercyjne pod warunkiem uznania autorstwa CAMELS-PL, podania licencji "
+        "i oznaczenia zmian; jego szeregi zlewniowe pochodne E-OBS są z niej wyłączone "
+        "i podlegają zasadom danych ECA&D/E-OBS.",
+    ),
+    # A provider without station lists of its own (CAMELS-PL: its gauges are IMGW-PIB's
+    # stations, ADR-036).
+    "provider_has_no_station_lists": Text(
+        "The provider {provider} publishes no station list: its stations are another "
+        "provider's, whose catalog its own catalog adds to",
+        "Dostawca {provider} nie publikuje wykazu stacji: jego stacje należą do innego "
+        "dostawcy, którego katalog uzupełnia jego własny katalog",
+    ),
     # P8 (Nogat plan 2026-11-20): the notice of a provider of the class "other", in the
     # provider's own words where it says more, and PIG-PIB's, a state service but no
     # hydro-meteorological one (Nogat plan 2026-11-27, S5). Every product with its data
@@ -874,5 +894,182 @@ MESSAGES = {
         "Poziom zwierciadła wody podziemnej w metrach n.p.m., wyliczony z głębokości "
         "godzinowej i rzędnej terenu punktu (tak dokładny jak rzędna terenu; bez "
         "podanego układu wysokości)",
+    ),
+    # CAMELS-PL (ADR-036): the raw ZIP of a release and the datasets built from it.
+    "title_camels_release": Text(
+        "CAMELS-PL — the ZIP of a release as published on Zenodo (time series, "
+        "attributes, catchment boundaries, model parameters of 869 IMGW-PIB gauges)",
+        "CAMELS-PL — ZIP wydania, jak opublikowano w Zenodo (szeregi czasowe, "
+        "atrybuty, granice zlewni, parametry modeli 869 wodowskazów IMGW-PIB)",
+    ),
+    "title_camels_forcing_eobs_daily": Text(
+        "CAMELS-PL — daily catchment means of E-OBS (precipitation, temperature, wind, "
+        "humidity, radiation, pressure)",
+        "CAMELS-PL — dobowe średnie zlewniowe E-OBS (opad, temperatura, wiatr, "
+        "wilgotność, promieniowanie, ciśnienie)",
+    ),
+    "title_camels_forcing_g2dc_daily": Text(
+        "CAMELS-PL — daily catchment means of G2DC-PL+ (precipitation, temperature, "
+        "humidity, wind; to 2019)",
+        "CAMELS-PL — dobowe średnie zlewniowe G2DC-PL+ (opad, temperatura, "
+        "wilgotność, wiatr; do 2019)",
+    ),
+    "title_camels_simulations_daily": Text(
+        "CAMELS-PL — model output: discharge simulated by the LSTM and HBV models and "
+        "potential evapotranspiration (Hargreaves, Penman–Monteith)",
+        "CAMELS-PL — wynik modeli: przepływ symulowany modelami LSTM i HBV oraz "
+        "ewapotranspiracja potencjalna (Hargreaves, Penman–Monteith)",
+    ),
+    "note_camels_eobs_p": Text(
+        "Catchment mean of the daily precipitation of E-OBS v33.0e, as CAMELS-PL "
+        "publishes it",
+        "Średnia zlewniowa dobowego opadu E-OBS v33.0e, jak publikuje ją CAMELS-PL",
+    ),
+    "note_camels_eobs_p_min": Text(
+        "Least daily precipitation of E-OBS v33.0e over the catchment (CAMELS-PL)",
+        "Najmniejszy dobowy opad E-OBS v33.0e w zlewni (CAMELS-PL)",
+    ),
+    "note_camels_eobs_p_max": Text(
+        "Greatest daily precipitation of E-OBS v33.0e over the catchment (CAMELS-PL)",
+        "Największy dobowy opad E-OBS v33.0e w zlewni (CAMELS-PL)",
+    ),
+    "note_camels_eobs_p_sd": Text(
+        "Standard deviation of the daily precipitation of E-OBS v33.0e over the "
+        "catchment (CAMELS-PL)",
+        "Odchylenie standardowe dobowego opadu E-OBS v33.0e w zlewni (CAMELS-PL)",
+    ),
+    "note_camels_eobs_tmean": Text(
+        "Catchment mean of the daily mean air temperature of E-OBS v33.0e (CAMELS-PL)",
+        "Średnia zlewniowa średniej dobowej temperatury powietrza E-OBS v33.0e "
+        "(CAMELS-PL)",
+    ),
+    "note_camels_eobs_tmax": Text(
+        "Catchment mean of the daily maximum air temperature of E-OBS v33.0e "
+        "(CAMELS-PL)",
+        "Średnia zlewniowa maksymalnej dobowej temperatury powietrza E-OBS v33.0e "
+        "(CAMELS-PL)",
+    ),
+    "note_camels_eobs_tmin": Text(
+        "Catchment mean of the daily minimum air temperature of E-OBS v33.0e "
+        "(CAMELS-PL)",
+        "Średnia zlewniowa minimalnej dobowej temperatury powietrza E-OBS v33.0e "
+        "(CAMELS-PL)",
+    ),
+    "note_camels_eobs_wind_speed": Text(
+        "Catchment mean of the daily wind speed of E-OBS v33.0e, published from 1980 "
+        "(CAMELS-PL)",
+        "Średnia zlewniowa dobowej prędkości wiatru E-OBS v33.0e, publikowana od 1980 "
+        "(CAMELS-PL)",
+    ),
+    "note_camels_eobs_humidity": Text(
+        "Catchment mean of the daily relative humidity of E-OBS v33.0e (CAMELS-PL)",
+        "Średnia zlewniowa dobowej wilgotności względnej E-OBS v33.0e (CAMELS-PL)",
+    ),
+    "note_camels_eobs_irradiance": Text(
+        "Catchment mean of the daily global radiation of E-OBS v33.0e, in W/m² "
+        "(CAMELS-PL)",
+        "Średnia zlewniowa dobowego promieniowania całkowitego E-OBS v33.0e, w W/m² "
+        "(CAMELS-PL)",
+    ),
+    "note_camels_eobs_pressure_sea": Text(
+        "Catchment mean of the daily air pressure at sea level of E-OBS v33.0e "
+        "(CAMELS-PL)",
+        "Średnia zlewniowa dobowego ciśnienia powietrza na poziomie morza E-OBS "
+        "v33.0e (CAMELS-PL)",
+    ),
+    "note_camels_g2dc_p": Text(
+        "Catchment mean of the daily precipitation of G2DC-PL+, 1951–2019, as "
+        "CAMELS-PL publishes it",
+        "Średnia zlewniowa dobowego opadu G2DC-PL+, 1951–2019, jak publikuje ją "
+        "CAMELS-PL",
+    ),
+    "note_camels_g2dc_p_min": Text(
+        "Least daily precipitation of G2DC-PL+ over the catchment (CAMELS-PL)",
+        "Najmniejszy dobowy opad G2DC-PL+ w zlewni (CAMELS-PL)",
+    ),
+    "note_camels_g2dc_p_max": Text(
+        "Greatest daily precipitation of G2DC-PL+ over the catchment (CAMELS-PL)",
+        "Największy dobowy opad G2DC-PL+ w zlewni (CAMELS-PL)",
+    ),
+    "note_camels_g2dc_p_sd": Text(
+        "Standard deviation of the daily precipitation of G2DC-PL+ over the catchment "
+        "(CAMELS-PL)",
+        "Odchylenie standardowe dobowego opadu G2DC-PL+ w zlewni (CAMELS-PL)",
+    ),
+    "note_camels_g2dc_tmax": Text(
+        "Catchment mean of the daily maximum air temperature of G2DC-PL+ (CAMELS-PL)",
+        "Średnia zlewniowa maksymalnej dobowej temperatury powietrza G2DC-PL+ "
+        "(CAMELS-PL)",
+    ),
+    "note_camels_g2dc_tmin": Text(
+        "Catchment mean of the daily minimum air temperature of G2DC-PL+ (CAMELS-PL)",
+        "Średnia zlewniowa minimalnej dobowej temperatury powietrza G2DC-PL+ "
+        "(CAMELS-PL)",
+    ),
+    "note_camels_g2dc_wind_speed": Text(
+        "Catchment mean of the daily wind speed of G2DC-PL+ (CAMELS-PL)",
+        "Średnia zlewniowa dobowej prędkości wiatru G2DC-PL+ (CAMELS-PL)",
+    ),
+    "note_camels_g2dc_humidity": Text(
+        "Catchment mean of the daily relative humidity of G2DC-PL+ (CAMELS-PL)",
+        "Średnia zlewniowa dobowej wilgotności względnej G2DC-PL+ (CAMELS-PL)",
+    ),
+    "note_camels_q_lstm": Text(
+        "Model output, no observation: the catchment's specific discharge in mm a day "
+        "simulated by CAMELS-PL's regional LSTM (five seeds), trained 2005-11-01 to "
+        "2015-12-31, validated 2000-11-01 to 2005-10-31, tested 2016-01-01 to "
+        "2025-10-31",
+        "Wynik modelu, nie pomiar: odpływ jednostkowy zlewni w mm na dobę symulowany "
+        "regionalnym modelem LSTM CAMELS-PL (pięć ziaren), trenowanym 2005-11-01 – "
+        "2015-12-31, walidowanym 2000-11-01 – 2005-10-31, testowanym 2016-01-01 – "
+        "2025-10-31",
+    ),
+    "note_camels_q_lstm_volume": Text(
+        "Model output, no observation: the discharge of CAMELS-PL's LSTM, from its "
+        "specific discharge and the catchment's area",
+        "Wynik modelu, nie pomiar: przepływ modelu LSTM CAMELS-PL, wyliczony z "
+        "odpływu jednostkowego i powierzchni zlewni",
+    ),
+    "note_camels_q_lstm_sd": Text(
+        "Model output: the standard deviation of the LSTM's specific discharge over "
+        "its five seeds, in mm a day",
+        "Wynik modelu: odchylenie standardowe odpływu jednostkowego LSTM między "
+        "pięcioma ziarnami, w mm na dobę",
+    ),
+    "note_camels_q_hbv": Text(
+        "Model output, no observation: the catchment's specific discharge in mm a day "
+        "simulated by CAMELS-PL's locally calibrated HBV model (five calibration "
+        "seeds), over the same periods as the LSTM",
+        "Wynik modelu, nie pomiar: odpływ jednostkowy zlewni w mm na dobę symulowany "
+        "kalibrowanym lokalnie modelem HBV CAMELS-PL (pięć ziaren kalibracji), w tych "
+        "samych okresach co LSTM",
+    ),
+    "note_camels_q_hbv_volume": Text(
+        "Model output, no observation: the discharge of CAMELS-PL's HBV model, from "
+        "its specific discharge and the catchment's area",
+        "Wynik modelu, nie pomiar: przepływ modelu HBV CAMELS-PL, wyliczony z odpływu "
+        "jednostkowego i powierzchni zlewni",
+    ),
+    "note_camels_q_hbv_sd": Text(
+        "Model output: the standard deviation of the HBV model's specific discharge "
+        "over its five calibration seeds, in mm a day",
+        "Wynik modelu: odchylenie standardowe odpływu jednostkowego HBV między "
+        "pięcioma ziarnami kalibracji, w mm na dobę",
+    ),
+    "note_camels_pet_hargreaves": Text(
+        "Computed, no observation: potential evapotranspiration of the Hargreaves "
+        "formula from the E-OBS v33.0e temperature and precipitation, in mm a day, "
+        "the input of CAMELS-PL's HBV model",
+        "Obliczona, nie pomiar: ewapotranspiracja potencjalna wzorem Hargreavesa z "
+        "temperatury i opadu E-OBS v33.0e, w mm na dobę, wejście modelu HBV "
+        "CAMELS-PL",
+    ),
+    "note_camels_pet_penman": Text(
+        "Computed, no observation: potential evapotranspiration of the "
+        "Penman–Monteith equation from CAMELS-PL's SWAT-based national data set, in mm "
+        "a day, 1953–2019, for comparison only",
+        "Obliczona, nie pomiar: ewapotranspiracja potencjalna równaniem "
+        "Penmana–Monteitha z krajowego zbioru opartego na SWAT (CAMELS-PL), w mm na "
+        "dobę, 1953–2019, tylko do porównań",
     ),
 }

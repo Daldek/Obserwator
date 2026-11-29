@@ -36,6 +36,7 @@ from obserwator.captures import publication
 from obserwator.datasets import (
     Kind,
     builds_series,
+    catalog_name,
     datasets,
     get_dataset,
     monthly_series,
@@ -74,9 +75,10 @@ STATIONS_FILES = 4
 StationsFormat = Literal["geojson", "csv"]
 """The formats of `export_stations`."""
 CATALOG_SLOTS: Mapping[str, str] = {
-    provider.id: f"catalog:{provider.key_prefix}.stations" for provider in providers()
+    provider.id: f"catalog:{provider.key_prefix}.{catalog_name(provider.id)}"
+    for provider in providers()
 }
-"""The catalog of each provider, as `current_version` names it."""
+"""The catalog of each provider, as `current_version` names it (CAMELS-PL's attributes)."""
 ANALYSES_SLOTS: Mapping[str, str] = {
     provider.id: f"analyses:{provider.key_prefix}.analyses"
     for provider in providers()

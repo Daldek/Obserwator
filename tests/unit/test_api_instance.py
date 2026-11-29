@@ -46,10 +46,13 @@ POINT = {
 CHMU_OFF = '[obserwator.instance.providers]\nCHMU = "off"\n'
 IMGW_OFF = '[obserwator.instance.providers]\nIMGW = "off"\n'
 # IMGW-PIB the one provider served (Gdańskie Wody is off by default).
-IMGW_ONLY = '[obserwator.instance.providers]\nCHMU = "off"\nPIG = "off"\n'
+IMGW_ONLY = (
+    '[obserwator.instance.providers]\nCHMU = "off"\nPIG = "off"\nCAMELS = "off"\n'
+)
 # Every provider off: valid while PMAXTP is served.
 NONE_SERVED = (
-    '[obserwator.instance.providers]\nIMGW = "off"\nCHMU = "off"\nPIG = "off"\n'
+    "[obserwator.instance.providers]\n"
+    'IMGW = "off"\nCHMU = "off"\nPIG = "off"\nCAMELS = "off"\n'
 )
 CURRENT = (
     "current hydro",
@@ -443,12 +446,14 @@ def test_pmaxtp_off_answers_404_on_every_route_without_a_request(
         }
     assert imgw.traffic() == []
     assert list(empty_raw_root.rglob("cell.json")) == []
-    served = load_instance()  # the providers off by default stay off (ADR-034)
+    # The providers off by default stay off (ADR-034), and the datasets under the E-OBS
+    # data policy while e_obs is off (ADR-036).
+    served = load_instance()
     assert served is not None
     assert keys == [
         item.key
         for item in registry()
-        if served.serves(item.provider) and item.key != "pl.imgw.pmaxtp"
+        if served.serves_dataset(item.key) and item.key != "pl.imgw.pmaxtp"
     ]
 
 

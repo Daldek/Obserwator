@@ -16,14 +16,12 @@ Use it for archive and current data of the providers' stations, local copies and
 
 ## Interfaces
 
-| Interface | Result | Error |
-|---|---|---|
-| Python | `CommandResult` (`to_json()`) | `ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = the error document |
-| CLI `obserwator` | `--json`: one-line JSON envelope on stdout (without it a summary for a person) | last stderr line: error document `obserwator-error/1`; exit code |
-| REST `/api/v1` | 200 + envelope, also for `partial` and `failed` | `application/problem+json` (with `hint`) |
-| MCP | `structuredContent` = envelope | `isError: true` + error document `obserwator-error/1` |
-
-One command in every interface: CLI `obserwator <group> <command> --option value --json` (flag: `--` + option name, `-` for `_`); Python `run_command("<group> <command>", options={...})`; REST `/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body); MCP tool `obserwator_<group>_<command>`.
+|Interface|Call|Result|Error|
+|---|---|---|---|
+|Python|`run_command("<group> <command>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = the error document|
+|CLI|`obserwator <group> <command> --option value --json` (flag: `--` + the option name, `-` for `_`)|`--json`: one-line JSON envelope on stdout (without it a summary for a person)|last stderr line: error document `obserwator-error/1`; exit code|
+|REST|`/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body)|200 + envelope, also for `partial` and `failed`|`application/problem+json` (with `hint`)|
+|MCP|tool `obserwator_<group>_<command>`|`structuredContent` = envelope|`isError: true` + error document `obserwator-error/1`|
 
 - **REST:** the server sets the roots (`OBSERWATOR_ROOT`, `OBSERWATOR_RAW_ROOT`); no local options; writing (POST without `?check=true`) must be enabled on the server and needs `X-API-Key`.
 - **MCP:** `obserwator mcp` (stdio): writing commands only plan (`check` fixed to `true`) until `--allow-writes`. `/mcp` of the REST server (`OBSERWATOR_MCP_ENABLED=true`) only reads and plans.
@@ -44,11 +42,11 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 <!-- obserwator:datasets -->
 
 - `stations`: WIGOS (required for `cz.chmu.*`), 9 digits (`pl.imgw.meteo_synop_*`) or `GDANSKIEWODY-<no>` of the stored `pl.gdanskiewody.station_list`, the last two optional in `store check|sync`; one kind of files per call.
-- `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`; not before "First year". `months` only for `pl.*`, `params` only for `pl.imgw.hydro_semiannual`.
+- `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`; not before the `first_year` of `datasets list`. `months` only for `pl.*`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default the newest supported), without other selectors.
 
 ## Commands
 
-One line per command, by effect. Marks: `[output: …]` — the option writes a file; `[is a check]` — the command plans itself; `[local]` — no REST route.
+Marks: `[output, …]` — the options that write a file when given; `[is a check]` — the command plans itself; `[local]` — no REST route.
 
 <!-- obserwator:commands -->
 
@@ -57,8 +55,6 @@ One line per command, by effect. Marks: `[output: …]` — the option writes a 
 <!-- obserwator:flags -->
 
 ## Typical flows
-
-`STATION_CODE` and `WIGOS_ID` are values of earlier steps.
 
 <!-- obserwator:flows -->
 

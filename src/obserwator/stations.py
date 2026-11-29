@@ -174,7 +174,13 @@ def _owners(provider: str | None) -> tuple[ProviderDescriptor, ...]:
     """
     if provider is not None:
         return (get_provider(provider),)
-    return tuple(item for item in providers() if item.adapter.served_by_default)
+    # A provider whose catalog describes another's stations (CAMELS-PL's gauges are
+    # IMGW-PIB's, ADR-036) has no stations of its own to find.
+    return tuple(
+        item
+        for item in providers()
+        if item.adapter.served_by_default and item.adapter.joins is None
+    )
 
 
 def _inside(entry: StationListEntry, area: Area) -> bool:

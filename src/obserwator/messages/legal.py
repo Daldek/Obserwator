@@ -81,6 +81,35 @@ _TERMS_PIG = (
     "Regulamin danych PIG-PIB: "
     "https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html"
 )
+# CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-086, ECO-088): L names the release, the year
+# of its record and its DOI, which `obserwator.attribution` fills per product; LP once
+# processed; E, the acknowledgement the E-OBS data policy prescribes, in its English
+# words; D, the citation of G2DC-PL+ (CC0 1.0); RE, the link to the E-OBS data policy.
+_CAMELS_SHORT = "CAMELS-PL"
+_CAMELS_NAME = (
+    "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 "
+    "catchments in Poland"
+)
+_CAMELS_ATTRIBUTION = (
+    "Źródło danych: CAMELS-PL {version} (Brzezińska i in., {year}), "
+    "https://doi.org/{doi}, licencja CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)"
+)
+_CAMELS_PROCESSED = "Dane CAMELS-PL zostały przetworzone"
+_EOBS_ATTRIBUTION = (
+    "We acknowledge the E-OBS dataset and the data providers in the ECA&D project "
+    "(https://www.ecad.eu). Cornes, R., G. van der Schrier, E.J.M. van den Besselaar, "
+    "and P.D. Jones. 2018: An Ensemble Version of the E-OBS Temperature and "
+    "Precipitation Datasets, J. Geophys. Res. Atmos., 123. doi:10.1029/2017JD028200"
+)
+_G2DC_ATTRIBUTION = (
+    "Źródło danych: G2DC-PL+ (Piniewski i in., 2020), "
+    "https://doi.org/10.4121/uuid:a3bed3b8-e22a-4b68-8d75-7b87109c9feb, CC0 1.0 "
+    "(https://creativecommons.org/publicdomain/zero/1.0/)"
+)
+_TERMS_EOBS = (
+    "Regulamin danych E-OBS: https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
+)
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -145,4 +174,13 @@ MESSAGES = {
     "pig_attribution": Text(_PIG_ATTRIBUTION, _PIG_ATTRIBUTION),
     "pig_processed_attribution": Text(_PIG_PROCESSED, _PIG_PROCESSED),
     "pig_terms": Text(_TERMS_PIG, _TERMS_PIG),
+    # CAMELS-PL's names, L (with its release, year and DOI filled per product) and LP,
+    # E of E-OBS, D of G2DC-PL+ and the terms line RE (Nogat DEV-20.12, ADR-036).
+    "camels_name": Text(_CAMELS_NAME, _CAMELS_NAME),
+    "camels_short_name": Text(_CAMELS_SHORT, _CAMELS_SHORT),
+    "camels_attribution": Text(_CAMELS_ATTRIBUTION, _CAMELS_ATTRIBUTION),
+    "camels_processed_attribution": Text(_CAMELS_PROCESSED, _CAMELS_PROCESSED),
+    "eobs_attribution": Text(_EOBS_ATTRIBUTION, _EOBS_ATTRIBUTION),
+    "g2dc_attribution": Text(_G2DC_ATTRIBUTION, _G2DC_ATTRIBUTION),
+    "eobs_terms": Text(_TERMS_EOBS, _TERMS_EOBS),
 }

@@ -59,6 +59,8 @@ from obserwator.fetch import (
     DownloadResult,
     _archive_slot,
     _download_plain,
+    _large,
+    _write_large,
     pace_deadline,
 )
 from obserwator.messages import Message, message, reason
@@ -185,12 +187,21 @@ def _source(archive: ArchiveFile) -> str:
     return get_provider(get_dataset(archive.dataset).provider).adapter.server_name
 
 
-def _compare(local: dict[str, object], remote: _Signal) -> Status:
-    """Compare every header present on both sides; Content-Length never decides."""
-    pairs = [
+def _compare(
+    local: dict[str, object], remote: _Signal, *, length: bool = False
+) -> Status:
+    """
+    Compare every header on both sides; Content-Length decides only with ``length``.
+
+    ``length`` is for the file of a release (scope ``release``), which has no ETag:
+    its ``Last-Modified`` and ``Content-Length`` are its signal.
+    """
+    pairs: list[tuple[object, object]] = [
         (local.get("etag"), remote.etag),
         (local.get("last_modified"), remote.last_modified),
     ]
+    if length:
+        pairs.append((local.get("content_length"), remote.content_length))
     comparable = [
         (mine, theirs)
         for mine, theirs in pairs
@@ -972,7 +983,10 @@ def _scope(descriptor: DatasetDescriptor) -> _Scope:
     archives enumerated offline and published when the provider's listing names
     them, with no HTTP signal (IMGW-PIB's telemetry, `_check_listing`);
     ``months``: month files named by the station list the raw root holds and
-    checked against the clock without a request (Gdańskie Wody, `_check_months`).
+    checked against the clock without a request (Gdańskie Wody, `_check_months`);
+    ``publication``: the one file a service publishes now (PIG-PIB's tables,
+    `_check_publication`); ``release``: the file of a published release, checked
+    by HEAD without a listing (CAMELS-PL's ZIP, `_check_release`).
     """
     return get_provider(descriptor.provider).adapter.check_scope(descriptor)
 
@@ -1081,6 +1095,7 @@ def _selection(
     start: date | None = None,
     end: date | None = None,
     pace_until: str | None = None,
+    release: str | None = None,
 ) -> _Selection:
     """
     Validate the selectors of a check offline, before any request.
@@ -1102,12 +1117,15 @@ def _selection(
         included) no codes, no candidates and the archives, for the datasets a
         service publishes one file at a time (scope ``publication``, PIG-PIB's
         tables, ADR-035) nothing (the check names the file by a request), for
-        station sources (lists and station metadata, ADR-015) no codes, no
-        candidates and their files with a fixed name, or for capture datasets
-        (ADR-030 D3, sealed from the spool) the codes of a harvest
-        (``pace_until``, `_harvest_codes`: none for every station), no candidates
-        and no files, and the days of the harvest (`_capture_days`; a harvest by
-        watermark takes the default days, its rows whatever days they cover).
+        the file of a release (scope ``release``, CAMELS-PL's ZIP, ADR-036) no
+        codes, no candidates and the file of ``release`` (`archive_files`: by
+        default the newest supported release), for station sources (lists and
+        station metadata, ADR-015) no codes, no candidates and their files with
+        a fixed name, or for capture datasets (ADR-030 D3, sealed from the
+        spool) the codes of a harvest (``pace_until``, `_harvest_codes`: none for
+        every station), no candidates and no files, and the days of the harvest
+        (`_capture_days`; a harvest by watermark takes the default days, its rows
+        whatever days they cover).
 
     Raises
     ------
@@ -1116,11 +1134,16 @@ def _selection(
         ``pace_until`` is no ``HH:MM`` or names no single harvest dataset, or
         ``start`` and ``end`` are invalid (`_capture_days`), name no capture
         dataset (``details.reason`` ``not_capture``) or a harvest by watermark
-        (``watermark``), or ``years``, ``months`` or ``stations`` are given for a
-        dataset of the scope ``publication`` (``publication``).
+        (``watermark``), ``years``, ``months`` or ``stations`` are given for a
+        dataset of the scope ``publication`` (``publication``) or ``release``
+        (``release``), or ``release`` is given for a dataset not published as
+        releases (``not_released``) or names a release the adapter refuses or
+        does not know (``refused``, ``unknown_release``).
     """
     if not isinstance(datasets, str):
         datasets = tuple(datasets)
+        if release is not None:
+            _released_only(datasets, release)
     if pace_until is not None:
         pace_deadline(pace_until, now=datetime.now(UTC))
     captures = _capture_descriptors(datasets)
@@ -1216,9 +1239,53 @@ def _selection(
                     details={"option": name, "value": None, "reason": "publication"},
                 )
         return _Selection(descriptors, (), {}, [])
+    if scopes == {"release"}:
+        # `archive_files` refuses years, months and stations: a release is one file.
+        files = [
+            archive
+            for descriptor in descriptors
+            for archive in archive_files(
+                descriptor.key,
+                years=years,
+                months=months,
+                stations=stations,
+                release=release,
+            )
+        ]
+        return _Selection(descriptors, (), {}, files)
     return _Selection(
         descriptors, (), {}, _country_archives(descriptors, years, months, stations)
     )
+
+
+def _released_only(datasets: tuple[str, ...], release: str) -> None:
+    """
+    Refuse ``release`` for a dataset not published as releases, as `archive_files` does.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        Option ``release`` (``details.reason`` ``not_released``) naming the first
+        such dataset.
+    """
+    released = [
+        item.key for item in registered_datasets() if item.time_unit == "release"
+    ]
+    for dataset in dict.fromkeys(datasets):
+        descriptor = get_dataset(dataset)
+        if descriptor.time_unit != "release":
+            raise ObserwatorValidationError(
+                message(
+                    "camels.release_option",
+                    keys=", ".join(released),
+                    key=descriptor.key,
+                ),
+                details={
+                    "option": "release",
+                    "value": release,
+                    "reason": "not_released",
+                },
+            )
 
 
 def _plan_target(root: Path, plan: PathArg) -> Path:
@@ -1249,6 +1316,7 @@ def check_store(
     start: date | None = None,
     end: date | None = None,
     pace_until: str | None = None,
+    release: str | None = None,
     plan: PathArg | None = None,
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
@@ -1291,7 +1359,14 @@ def check_store(
     downloads it and compares its content) and a file without a version is
     ``missing``. Every month between the first and the last stored readings without
     a version is a ``not_captured`` warning and an ``unverifiable`` action: the
-    service no longer publishes it.
+    service no longer publishes it. CAMELS-PL's release (``pl.camels.release``;
+    check scope ``release``, ADR-036) is the ZIP of the newest supported release,
+    or of ``release``, checked by ``HEAD`` alone, without a listing: its
+    ``Last-Modified`` and ``Content-Length`` (a release's file has no ETag) against
+    those its current version recorded; then the adapter's notices of the dataset
+    go to ``on_notice`` (`ProviderAdapter.check_notices`: ``newer_release`` when
+    Zenodo's concept record names a release newer than every supported one,
+    ``concept_failed`` when the record cannot be read).
 
     Parameters
     ----------
@@ -1303,9 +1378,10 @@ def check_store(
         archives, ČHMÚ station files (also those no series reads: ČHMÚ's
         groundwater ``recent`` and ``characteristic``, ADR-032, and its validated
         hourly files) or the month files of Gdańskie Wody, or PIG-PIB's tables
-        (no ``years``, ``months`` or ``stations``); or station sources; or capture
-        datasets (no ``years``, ``months`` or ``stations``, except ``stations`` of
-        a harvest that is not asked by watermark). A bare string is rejected.
+        (no ``years``, ``months`` or ``stations``), or CAMELS-PL's release (none
+        of them either); or station sources; or capture datasets (no ``years``,
+        ``months`` or ``stations``, except ``stations`` of a harvest that is not
+        asked by watermark). A bare string is rejected.
     years : YearsArg or None, optional
         Years to check (hydrological or calendar, as defined by each dataset):
         ``2024``, ``"2020-2023"``, ``"2020,2022"`` or a collection of such
@@ -1343,6 +1419,10 @@ def check_store(
         harvest's action; only for ``pl.imgw.hydro_operational``,
         ``cz.chmu.hydro_recent`` and ``pl.pig.groundwater_operational`` (asked by
         watermark: every row after the last ``OBJECTID`` the raw root holds).
+    release : str or None, optional
+        A release of a dataset published as releases (CAMELS-PL's
+        ``pl.camels.release``): its file is checked instead of the newest
+        supported release's; refused for any other dataset.
     plan : str, os.PathLike or None, optional
         File to save the plan to (``obserwator-plan/1``, see `StorePlan.to_json`); it
         must lie outside the store in an existing directory.
@@ -1350,8 +1430,9 @@ def check_store(
         Called after each archive with its plan status.
     on_notice : NoticeHook or None, optional
         Receives a ``source_unverifiable`` warning for every ``unverifiable``
-        item or action and an ``archive_failed`` error for every
-        ``check_failed`` item or action.
+        item or action, an ``archive_failed`` error for every ``check_failed``
+        item or action, and the notices of a release's adapter (CAMELS-PL's
+        ``newer_release`` and ``concept_failed`` warnings).
     cancel : Cancel or None, optional
         Polled before each listing and archive; once it returns ``True`` the
         remaining archives are listed as ``unverifiable`` with error
@@ -1365,7 +1446,8 @@ def check_store(
         (no comparable signal, ``"not published"`` when the file is not
         published, or ``"cancelled"``) or ``check_failed`` (listing or HEAD
         error, unreadable listing, local version or observation). IMGW-PIB
-        items compare every header present on both sides (``signal="head"``);
+        items compare every header present on both sides (``signal="head"``;
+        the file of a release also its ``Content-Length``);
         ČHMÚ items carry ``station_code``, ``signal="listing"``, the listing
         time ``remote_listed_at``, the listing size ``content_length`` and the
         reference observation ``local_observation``, and are ordered by
@@ -1403,13 +1485,23 @@ def check_store(
         (``not_capture``), ``end`` is before ``start``, a harvest's ``start`` lies
         more than 40 days back (``harvest_reach``), a harvest by watermark gets
         ``start``, ``end`` or ``stations`` (``watermark``), PIG-PIB's tables get
-        ``years``, ``months`` or ``stations`` (``publication``), or ``plan`` lies
-        inside the store or in a missing directory.
+        ``years``, ``months`` or ``stations`` (``publication``), CAMELS-PL's
+        release gets them (``release``), ``release`` is given for another dataset
+        (``not_released``) or names a release Obserwator refuses or does not know
+        (``refused``, ``unknown_release``), or ``plan`` lies inside the store or in
+        a missing directory.
     ObserwatorDataError
         If the station list of Gdańskie Wody the raw root holds cannot be read.
     """
     descriptors, codes, candidates, archives, days = _selection(
-        datasets, years, months, stations, start=start, end=end, pace_until=pace_until
+        datasets,
+        years,
+        months,
+        stations,
+        start=start,
+        end=end,
+        pace_until=pace_until,
+        release=release,
     )
     refused = root_conflict_plan("store sync", root, kind="raw")
     if refused is not None:
@@ -1484,6 +1576,7 @@ def check_store(
         return monthly
     listed = sources or scope == "stations"
     publication = scope == "publication"
+    released = scope == "release"
     made = 0
 
     def count(_request: httpx.Request) -> None:
@@ -1493,7 +1586,7 @@ def check_store(
     with httpx.Client(
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
-        headers=_IDENTIFY if listed or publication else None,
+        headers=_IDENTIFY if listed or publication or released else None,
         event_hooks={"request": [count]},
     ) as client:
         if sources:
@@ -1514,6 +1607,17 @@ def check_store(
                 on_notice=on_notice,
                 cancel=cancel,
             )
+        elif released:
+            items, cancelled = _check_release(
+                client,
+                path,
+                descriptors,
+                archives,
+                on_progress=on_progress,
+                on_notice=on_notice,
+                cancel=cancel,
+            )
+            actions = []
         elif scope == "folders":
             assert years is not None
             items, actions, cancelled = _check_folders(
@@ -1746,6 +1850,22 @@ def _check_one(
         return _item(archive, "check_failed", local=local, error=error)
     if listing is None or PurePosixPath(archive.server_path).name not in listing:
         return _item(archive, "unverifiable", local=local, error=UNPUBLISHED)
+    return _headed(client, archive, local, source=source)
+
+
+def _headed(
+    client: httpx.Client,
+    archive: ArchiveFile,
+    local: _Version | None,
+    *,
+    source: str,
+    length: bool = False,
+) -> PlanItem:
+    """
+    Plan item of a published file by its HEAD against its current version ``local``.
+
+    With ``length`` its ``Content-Length`` decides too (a release's file, `_compare`).
+    """
     try:
         signal = _head(client, archive)
     except httpx.HTTPError as exc:
@@ -1755,7 +1875,7 @@ def _check_one(
         return _item(archive, "unverifiable", local=local, error=UNPUBLISHED)
     if local is None:
         return _item(archive, "missing", signal=signal)
-    status = _compare(dict(local.http), signal)
+    status = _compare(dict(local.http), signal, length=length)
     return _item(
         archive,
         status,
@@ -1763,6 +1883,61 @@ def _check_one(
         signal=signal,
         error=NO_SIGNAL if status == "unverifiable" else None,
     )
+
+
+def _check_release(
+    client: httpx.Client,
+    root: Path,
+    descriptors: list[DatasetDescriptor],
+    archives: list[ArchiveFile],
+    *,
+    on_progress: ProgressHook | None,
+    on_notice: NoticeHook | None,
+    cancel: Cancel | None,
+) -> tuple[list[PlanItem], bool]:
+    """
+    Check the file of a release by HEAD alone (scope ``release``, ADR-036).
+
+    The file of the release asked (CAMELS-PL's ZIP: `archive_files` with ``release``,
+    by default the newest supported release) is checked without a listing: one
+    without a stored version is ``missing``, else its ``Last-Modified`` and
+    ``Content-Length`` (a release's file has no ETag) are compared with those its
+    current version recorded (`_compare` with ``length``); a file the server does
+    not publish is ``unverifiable`` (``not published``). Then, unless the check was
+    cancelled, the adapter's notices of each dataset go to ``on_notice``
+    (`ProviderAdapter.check_notices`: CAMELS-PL's ``newer_release`` or
+    ``concept_failed``), asked only when someone listens.
+    """
+    items: list[PlanItem] = []
+    cancelled = False
+    for index, archive in enumerate(archives, start=1):
+        if not cancelled and cancel is not None and cancel():
+            cancelled = True
+        if cancelled:
+            items.append(_item(archive, "unverifiable", error=CANCELLED))
+            continue
+        try:
+            local = _current_version(root, archive)
+        except ObserwatorDataError as exc:
+            items.append(_item(archive, "check_failed", error=reason(exc)))
+        else:
+            items.append(
+                _headed(client, archive, local, source=_source(archive), length=True)
+            )
+        _announce(
+            items[-1],
+            index,
+            len(archives),
+            on_progress=on_progress,
+            on_notice=on_notice,
+        )
+    if cancelled or on_notice is None:
+        return items, cancelled
+    for descriptor in descriptors:
+        adapter = get_provider(descriptor.provider).adapter
+        for notice in adapter.check_notices(descriptor, client=client):
+            on_notice(notice)
+    return items, cancelled
 
 
 def _check_listing(
@@ -2237,8 +2412,12 @@ def _result(
     )
 
 
-def _stale(item: PlanItem, signal: _Signal | None) -> bool:
-    """Whether the HEAD signal differs from the signal the item was planned with."""
+def _stale(item: PlanItem, signal: _Signal | None, *, length: bool = False) -> bool:
+    """
+    Whether the HEAD signal differs from the signal the item was planned with.
+
+    With ``length`` (a release's file, `_compare`) its ``Content-Length`` counts too.
+    """
     if signal is None:
         return True
     if item.signal == "listing":
@@ -2251,7 +2430,7 @@ def _stale(item: PlanItem, signal: _Signal | None) -> bool:
     return (signal.etag, signal.last_modified) != (
         item.remote_etag,
         item.remote_last_modified,
-    )
+    ) or (length and signal.content_length != item.content_length)
 
 
 def sync_store(
@@ -2267,6 +2446,7 @@ def sync_store(
     start: date | None = None,
     end: date | None = None,
     pace_until: str | None = None,
+    release: str | None = None,
     plan: StorePlan | PathArg | None = None,
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
@@ -2329,12 +2509,19 @@ def sync_store(
     (``pig-json/1``), so an equal run is ``unchanged``; a run that names another
     file than the plan's (a new month) is ``stale_plan``, and a new version of a
     month that held one is followed by a ``month_republished`` warning counting
-    the readings changed, added and removed. ``check_failed`` items are never
-    downloaded. An ``unverifiable`` item is downloaded (then deduplicated by
-    SHA-256) only in a sync without a supplied plan; from a supplied plan it stays
-    ``unchanged`` with a ``source_unverifiable`` warning. An unpublished item
-    (``"not published"``) stays ``unchanged``. Failures of single archives are
-    reported per slot, not raised.
+    the readings changed, added and removed. CAMELS-PL's release (scope
+    ``release``, ADR-036) is re-validated by its ``Last-Modified`` and
+    ``Content-Length``; too large for memory, it streams into a staging directory
+    of the raw root's ``.incoming`` (removed whatever happens), where its adapter
+    checks its length, checksums and layout before anything is written
+    (`ProviderAdapter.verify_file`): a refused file is a ``failed`` item
+    (``data_error``, the text naming what differs) that leaves no version.
+    ``check_failed`` items are never downloaded. An ``unverifiable`` item is
+    downloaded (then deduplicated by SHA-256) only in a sync without a supplied
+    plan; from a supplied plan it stays ``unchanged`` with a
+    ``source_unverifiable`` warning. An unpublished item (``"not published"``)
+    stays ``unchanged``. Failures of single archives are reported per slot, not
+    raised.
 
     With ``output_dir`` (plain mode, DEV-19.1) the selected archives are
     written as ordinary files ``<output_dir>/<server_path>`` like
@@ -2388,6 +2575,11 @@ def sync_store(
         ``end`` or ``stations``) before sealing it, the requests spread to that time
         of the local day (one already passed means the minimum spacing of 5 s).
         Store mode only, without ``plan``.
+    release : str or None, optional
+        A release of a dataset published as releases (CAMELS-PL's
+        ``pl.camels.release``): its file instead of the newest supported
+        release's, as in :func:`check_store`; refused for any other dataset.
+        Without ``plan``.
     plan : StorePlan, str, os.PathLike or None, optional
         Plan from :func:`check_store`, or the path of its ``obserwator-plan/1`` JSON file.
         Must refer to the same store root. Store mode only.
@@ -2398,8 +2590,9 @@ def sync_store(
         Receives warnings and errors (``stale_plan``, ``source_unverifiable``,
         ``archive_failed``, a harvest's ``harvest_failed``, PIG-PIB's
         ``not_captured``, ``window_unexpected``, ``month_republished`` and
-        ``rows_removed``) and notices of the writer (e.g. ``content_unchanged``) and
-        of a harvest (``harvest_done``, info).
+        ``rows_removed``, CAMELS-PL's ``newer_release`` and ``concept_failed``)
+        and notices of the writer (e.g. ``content_unchanged``) and of a harvest
+        (``harvest_done``, info).
     cancel : Cancel or None, optional
         Polled while the lock is waited for and before each archive; once it
         returns ``True`` the remaining items end as ``cancelled``.
@@ -2420,9 +2613,9 @@ def sync_store(
     Raises
     ------
     ObserwatorValidationError
-        If both ``plan`` and selectors (``start``, ``end`` and ``pace_until``
-        included) are given, ``datasets`` is missing without a plan, the plan
-        refers to another store, or the selectors are invalid (see
+        If both ``plan`` and selectors (``start``, ``end``, ``pace_until`` and
+        ``release`` included) are given, ``datasets`` is missing without a plan,
+        the plan refers to another store, or the selectors are invalid (see
         :func:`check_store`); if both ``output_dir`` and ``root`` are given
         (``details["reason"]="exclusive_options"``); if ``plan``, ``start``,
         ``end`` or ``pace_until`` is given with ``output_dir``
@@ -2464,6 +2657,7 @@ def sync_store(
             start=start,
             end=end,
             pace_until=pace_until,
+            release=release,
             plan=plan,
             on_progress=on_progress,
             on_notice=on_notice,
@@ -2471,7 +2665,7 @@ def sync_store(
         )
     refuse_root(target.path, kind="raw")
     path = lenient_store(target.path, kind="raw").root
-    selectors = (datasets, years, months, stations, start, end, pace_until)
+    selectors = (datasets, years, months, stations, start, end, pace_until, release)
     if plan is not None and any(option is not None for option in selectors):
         raise ObserwatorValidationError(
             message("sync.give_plan_selectors_datasets_years")
@@ -2492,6 +2686,7 @@ def sync_store(
             start=start,
             end=end,
             pace_until=pace_until,
+            release=release,
         )
     else:
         if not isinstance(plan, StorePlan):
@@ -2522,6 +2717,7 @@ def sync_store(
                     stations=stations,
                     start=start,
                     end=end,
+                    release=release,
                     on_progress=on_progress,
                     on_notice=on_notice,
                     cancel=cancel,
@@ -2794,13 +2990,16 @@ def _plain_archives(
     years: YearsArg | None,
     months: MonthsArg | None,
     stations: Iterable[str] | None,
+    *,
+    release: str | None = None,
 ) -> list[ArchiveFile]:
     """
     The archives a plain sync writes: the selection of the store, resolved offline.
 
     The per-station synop archives of IMGW-PIB are the candidates of
     `archive_files`: the stations' archives and the monthly files of
-    ``months`` (the store reads the folder index instead).
+    ``months`` (the store reads the folder index instead). CAMELS-PL's release is
+    the ZIP of ``release``, by default the newest supported one.
 
     Raises
     ------
@@ -2815,7 +3014,7 @@ def _plain_archives(
         synop archives have neither ``stations`` nor ``months``.
     """
     descriptors, _, candidates, archives, _ = _selection(
-        datasets, years, months, stations
+        datasets, years, months, stations, release=release
     )
     if descriptors[0].time_unit == "station_list":
         raise ObserwatorValidationError(
@@ -2893,6 +3092,7 @@ def _sync_plain(
     start: date | None,
     end: date | None,
     pace_until: str | None,
+    release: str | None,
     plan: StorePlan | PathArg | None,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
@@ -2931,7 +3131,7 @@ def _sync_plain(
             message("sync.without_plan_parameter_datasets_required"),
             details={"option": "datasets", "value": None},
         )
-    archives = _plain_archives(datasets, years, months, stations)
+    archives = _plain_archives(datasets, years, months, stations, release=release)
     items, written = _download_plain(
         archives,
         directory,
@@ -2964,10 +3164,11 @@ def _sync_one(
     # neither a file published by its listing alone (the telemetry), a month file
     # gathered from an API's answers (Gdańskie Wody) nor the file a service publishes
     # now (PIG-PIB's tables, compared by content) has a HEAD to compare.
-    publication = _scope(descriptor) == "publication"
+    scope = _scope(descriptor)
+    publication = scope == "publication"
     unsigned = (
         descriptor.time_unit == "station_list" and descriptor.update_signal != "http"
-    ) or _scope(descriptor) in ("listing", "months", "publication")
+    ) or scope in ("listing", "months", "publication")
     if item.status == "current" and not force:
         return _result(item, "unchanged", version=local)
     if item.status == "check_failed":
@@ -3015,34 +3216,42 @@ def _sync_one(
                 error=_http_error(exc, source=_source(item.archive)),
                 error_code="source_unavailable",
             )
-        if _stale(item, signal):
+        if _stale(item, signal, length=scope == "release"):
             text = message("sync.stale_plan", server_path=item.archive.server_path)
             if on_notice is not None:
                 on_notice(Notice("warning", "stale_plan", text))
             return _result(item, "stale_plan", version=local, error=text)
     previous: bytes | None = None
+    response: DownloadResult | None = None
     try:
-        response = _download(item.archive, client=client, cancel=cancel)
-        named = response.archive
-        if named is not None and named.server_path != item.archive.server_path:
-            # The service published another file since the check (a new month).
-            text = message(
-                "sync.publication_moved",
-                server_path=item.archive.server_path,
-                published=named.server_path,
+        if _large(item.archive):
+            # Too large for memory: streamed into the raw root's `.incoming` and
+            # checked by its adapter there before anything is written.
+            written = _write_large(
+                client, root, item.archive, on_notice=on_notice, cancel=cancel
             )
-            if on_notice is not None:
-                on_notice(Notice("warning", "stale_plan", text))
-            return _result(item, "stale_plan", version=local, error=text)
-        if publication and local is not None:
-            previous = local.read_bytes()
-        written = write_archive(
-            root,
-            archive=item.archive,
-            response=response,
-            on_notice=on_notice,
-            cancel=cancel,
-        )
+        else:
+            response = _download(item.archive, client=client, cancel=cancel)
+            named = response.archive
+            if named is not None and named.server_path != item.archive.server_path:
+                # The service published another file since the check (a new month).
+                text = message(
+                    "sync.publication_moved",
+                    server_path=item.archive.server_path,
+                    published=named.server_path,
+                )
+                if on_notice is not None:
+                    on_notice(Notice("warning", "stale_plan", text))
+                return _result(item, "stale_plan", version=local, error=text)
+            if publication and local is not None:
+                previous = local.read_bytes()
+            written = write_archive(
+                root,
+                archive=item.archive,
+                response=response,
+                on_notice=on_notice,
+                cancel=cancel,
+            )
     except (ObserwatorError, OSError) as exc:
         if isinstance(exc, ObserwatorCancelledError) or (
             cancel is not None and cancel()
@@ -3060,7 +3269,12 @@ def _sync_one(
             error=reason(exc),
             error_code=exc.code if isinstance(exc, ObserwatorError) else "io_error",
         )
-    if previous is not None and written.status == "new" and on_notice is not None:
+    if (
+        previous is not None
+        and response is not None
+        and written.status == "new"
+        and on_notice is not None
+    ):
         # A new version of a slot that held one (PIG-PIB's month republished, W5).
         adapter = get_provider(descriptor.provider).adapter
         try:

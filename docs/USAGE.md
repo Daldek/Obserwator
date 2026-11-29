@@ -368,6 +368,36 @@ obserwator series export --dataset pl.pig.groundwater_subdaily --station 6495 --
 - **Lines.** Every product carries W with `<period>` (the years of its data) and `<date>` (the day they were fetched) filled, „Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej (wytworzono 2026, pozyskano 2026-11-24), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)” (several W of one product merge into one), for processed data WP „Dane PIG-PIB zostały przetworzone”, then the notice „Dane pochodzą z monitoringu wód podziemnych państwowej służby geologicznej (PIG-PIB), nie od państwowej służby hydrologiczno-meteorologicznej”, and the terms line RW „Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html”.
 - **GUI:** the points are groundwater stations of the class of state services (solid outline) under „Podziemne”, with a „Hydrogeologia” section and PIG-PIB's notice under the panel's tags; the hourly series is labelled operational, unverified data. PIG-PIB has no stored analyses.
 
+### CAMELS-PL (Poland)
+
+CAMELS-PL (Brzezińska et al., 2026, Zenodo, CC BY 4.0; provider `CAMELS`, datasets `pl.camels.*`, ADR-036) describes 869 IMGW-PIB gauges: the daily catchment means of the E-OBS and G2DC-PL+ forcings, the LSTM and HBV simulations and nine files of static attributes, published as one ZIP per release. Its codes are IMGW-PIB's (9 digits) and its gauges IMGW-PIB's stations: it has no station list and no live search, and a station search without `--provider` skips it.
+
+| Dataset | Source | Kept as |
+|---|---|---|
+| `pl.camels.release` | the ZIP of a release (2.0.0: record 23102156; 2.1.0: record 23275336, 1.67 GB) | one version per release, `archives/versions/api/records/<record>/files/<stem>/…` |
+| `pl.camels.forcing_eobs_daily` | the ZIP's E-OBS forcing (11 variables, 1951 to 2025-10) | a daily series, hydrological years; E-OBS data policy |
+| `pl.camels.forcing_g2dc_daily` | the ZIP's G2DC-PL+ forcing (8 variables, 1951–2019) | a daily series, hydrological years |
+| `pl.camels.simulations_daily` | the ZIP's LSTM and HBV simulations and PET (8 variables) | a daily series, model output, not observations; E-OBS data policy |
+
+```bash
+# 1. The release: checked by a HEAD (and the concept record), streamed and checked before it is written
+obserwator store check --datasets pl.camels.release                    # the newest supported release
+obserwator store sync --datasets pl.camels.release --release 2.1.0
+obserwator datasets files --dataset pl.camels.release --release 2.0.0 --json
+# 2. The series, read from the stored ZIP in place, and the attributes catalog
+obserwator series build --dataset pl.camels.forcing_g2dc_daily
+obserwator store catalog --provider CAMELS                             # stations/versions/camels_attributes/…
+obserwator series read --dataset pl.camels.simulations_daily --station 149180010 --variables Q_lstm --limit 10 --json
+```
+
+- **Releases.** The supported releases are pinned with Zenodo's length and MD5 (and the SHA-256 of 2.1.0); the newest is the default of `--release`. 1.0.0 is refused (`validation_error`, `details.reason` `refused`: another layout and CC BY-NC 4.0), a release Obserwator does not know `unknown_release`, `--release` of another dataset `not_released`; `--years`, `--months`, `--params` and `--stations` are refused (`release`): a release is one ZIP of every gauge. `store check` asks a HEAD (`Last-Modified`, `Content-Length`) and the concept record, whose newer release is the warning `newer_release`. `command_for_version` of a stored ZIP gives `store sync --datasets pl.camels.release --release <release>`.
+- **The ZIP.** A sync or `datasets download` streams it into `<raw root>/.incoming/` (or beside `--output-dir`), checks its length, MD5 and SHA-256, its layout and its 2,616 series headers, and only then writes it (a refusal is `data_error` with `details.reason` `release_layout`, nothing written). `store export` and `read_archive` refuse it (`needs_series`): it is read through the series.
+- **Series.** Each series is built from the newest supported release the raw root holds, reading the ZIP in place (a gauge takes about 1.3 s, all 869 about 15 to 20 minutes); each gauge's period comes from its rows. Negative LSTM discharges are kept as published; the variable notes give the simulations' calibration and validation periods.
+- **Attributes.** `store catalog --provider CAMELS` builds `camels_attributes` (`pl.camels.attributes`): a feature per gauge with name, river, location and catchment area from the release's topography file and the nested object `camels`, the release and one group per attribute file as published. `stations find --provider CAMELS --source store` searches it; the GUI shows it on the IMGW-PIB station of the same code.
+- **E-OBS in the servers.** The release, the E-OBS forcing and the simulations fall under the E-OBS data policy: REST, MCP over HTTP and the GUI serve them only with `e_obs = "on"` in `[obserwator.instance]` (section [Deploying an instance for an operator](#deploying-an-instance-for-an-operator)); otherwise REST answers them `not_found` (`details.reason` `restricted`). The command line, the library and MCP on stdio read them.
+- **Lines.** S, P and RD (the gauges are IMGW-PIB's) with every product; L „Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (…)” naming the release of the product, LP for processed data; E and the terms line RE for what derives from E-OBS (the E-OBS forcing, the simulations, the attributes, the release), D for G2DC-PL+.
+- **GUI:** the card „Atrybuty zlewni CAMELS-PL” after „Informacje o stacji” on the gauges CAMELS-PL describes, its series under „Dane” (the simulations flagged „wynik modelu, nie obserwacje”); CAMELS-PL draws no station and has no stored analyses.
+
 ### Stored analyses (computed by Hydrolog)
 
 Every number of an analysis is Hydrolog's (ADR-016, Nogat ECO-059): `build_analyses` exports the current series of every station of the data root, runs the calls of the registry through Hydrolog's program and stores each answer byte for byte as a version of the data root, one per provider (`analyses/versions/<pl.imgw|cz.chmu>/…`, slot `analyses:<pl.imgw|cz.chmu>.analyses`, see "Directory layout"); it reads no raw root. The readers return Hydrolog's answer with the series versions, options and Hydrolog version it came from. The program is the setting `hydrolog_command` (`OBSERWATOR_HYDROLOG_COMMAND`, `[obserwator] hydrolog_command`; a command line, e.g. `"/opt/hydrolog/.venv/bin/hydrolog"`); without it `hydrolog` on `PATH`; no command option chooses it. Without a program `build_analyses` and `compute_analysis` end with `missing_dependency` (`details.reason="hydrolog_missing"`); the readers need no Hydrolog.
@@ -1050,6 +1080,7 @@ start_view = "featured"                # all | featured | area
 area = "area.geojson"                  # one Polygon/MultiPolygon, WGS84, UTF-8, ≤ 1 MB, ≤ 100,000 vertices
 area_mode = "clip"                     # focus (outline, start) | clip (stations outside not served)
 pmaxtp = "off"                         # on | off: PMAXTP served and fetched or not
+e_obs = "on"                           # on | off (default): CAMELS-PL's datasets under the E-OBS data policy served or not
 terms = "regulamin.md"                 # the operator's regulamin, from nogat-terms-operator.md (UTF-8; LF or CRLF)
 
 [obserwator.instance.providers]        # visible (default) | hidden | off
@@ -1077,6 +1108,7 @@ Every provider's stations are drawn by kind (a triangle hydrological, a circle m
 | `series build`, `select`, `read`, `summary`, `export` | a dataset or version of an `off` provider → 404; a station not served → 404; summaries without stations drop the stations not served |
 | `analyses build`, `list`, `read`, `export` | a station or version not served → 404; `build` → 403 while the root holds data of an `off` provider |
 | `catchments build`, `list`, `export` | `build` → 403 (`not_served`) while IMGW-PIB is `off`; a version while IMGW-PIB is `off` → 404; a gauge not served → 404; the list, the export and the upstream lists of served gauges only (`keep`; with `clip` a gauge located by its IMGW-PIB catalog entry, else its CAMELS-PL point) |
+| any route naming `pl.camels.release`, `pl.camels.forcing_eobs_daily` or `pl.camels.simulations_daily` | with `e_obs = "off"`, the default also without the section (ADR-036): an option, a plan item or a version → 404 (`details.reason` `restricted`) before any request; `datasets list` and `store scan` leave them out |
 | `commands list`, `schema`, `guide` | unchanged |
 
 **Secrets as files**, mode `0600`, owned by the service's user, at least 32 random bytes (`openssl rand -hex 32 > /config/admin.key`): `OBSERWATOR_ADMIN_API_KEY_FILE` (the GUI's admin panel) and `OBSERWATOR_STORE_WRITE_TOKEN_FILE` (REST writes, only with `OBSERWATOR_STORE_WRITES_ENABLED=true`). A shorter secret or a file others may read refuses the start of an instance. The mode is checked on POSIX systems only: Windows has no permission bits, so there only the length is checked and the file's ACL (readable by the service's account alone) is the operator's to set. A secret file is UTF-8 text: a BOM and the line end (CRLF too) are dropped, as Notepad writes them. A file in another encoding gives no key, so the admin panel answers `401` and REST writes `403`. The server names the file in a problem `secret_file_encoding` (`config show`, a warning at start), and with an instance it refuses to start. Windows PowerShell 5.1's `>` and `Out-File` write UTF-16; write the file with `Set-Content -Encoding utf8` instead (PowerShell 7 writes UTF-8 by default). The keys of `obserwator admin` are deprecated and checked by nothing.

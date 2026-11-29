@@ -200,6 +200,13 @@ _PIG_KEYS = [
     "pl.pig.groundwater_operational",
     "pl.pig.groundwater_subdaily",
 ]
+# CAMELS-PL's release and the three series built from it (ADR-036).
+_CAMELS_KEYS = [
+    "pl.camels.release",
+    "pl.camels.forcing_eobs_daily",
+    "pl.camels.forcing_g2dc_daily",
+    "pl.camels.simulations_daily",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -253,6 +260,7 @@ def test_datasets_kind_filter():
         "cz.chmu.hydro_subdaily",
         "pl.gdanskiewody.hydro_hourly",
         "pl.gdanskiewody.hydro_daily",
+        *_CAMELS_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -273,7 +281,11 @@ def test_get_dataset_unknown_lists_allowed_keys():
         get_dataset("hydro/tygodniowe")
     assert exc.value.code == "validation_error"
     assert exc.value.details["allowed"] == (
-        [row[0] for row in _REGISTRY] + _CHMU_KEYS + _GDANSKIEWODY_KEYS + _PIG_KEYS
+        [row[0] for row in _REGISTRY]
+        + _CHMU_KEYS
+        + _GDANSKIEWODY_KEYS
+        + _PIG_KEYS
+        + _CAMELS_KEYS
     )
 
 
