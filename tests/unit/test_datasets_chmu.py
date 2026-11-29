@@ -59,7 +59,17 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig = providers()
+    imgw, chmu, gdanskiewody, pig, camels = providers()
+    # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
+    assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
+        "CAMELS",
+        "CAMELS-PL",
+        "PL",
+        "pl.camels",
+    )
+    assert camels.base_url == "https://zenodo.org/"
+    assert camels.station_code_pattern == imgw.station_code_pattern
+    assert camels.license.id == "CC-BY-4.0" and camels.adapter.joins == "IMGW"
     assert (imgw.id, imgw.short_name, imgw.country, imgw.key_prefix) == (
         "IMGW",
         "IMGW-PIB",
@@ -159,6 +169,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "CHMU",
             "GDANSKIEWODY",
             "PIG",
+            "CAMELS",
         ]
 
 
@@ -198,6 +209,15 @@ def test_registry_invariants_across_providers():
                 attribution("imgw_hydro", processed=False).attribution[0],
                 "https://hydro.imgw.pl/#/regulamin",
             )
+        # CAMELS-PL's catchment series derived from E-OBS follow the E-OBS data
+        # policy; the release's ZIP, CC BY 4.0, names that policy for its E-OBS part
+        # (ADR-036, Nogat ECO-088).
+        policy = "https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
+        if item.key in ("pl.camels.forcing_eobs_daily", "pl.camels.simulations_daily"):
+            expected = License("E-OBS-data-policy", provider.license.attribution, policy)
+        if item.key == "pl.camels.release":
+            license_ = provider.license
+            expected = License(license_.id, license_.attribution, license_.url, policy)
         assert item.license == expected
         assert item.key in provider.datasets
     assert [key for provider in providers() for key in provider.datasets] == [
@@ -229,6 +249,7 @@ def test_registry_invariants_across_providers():
         "CHMU": {"hydrology", "meteorology"},
         "GDANSKIEWODY": {"rest"},
         "PIG": {"mwp", "mwp_auto"},
+        "CAMELS": {"api"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -242,7 +263,9 @@ def test_registry_invariants_across_providers():
         assert not imgw.fullmatch(code) and not chmu.fullmatch(code)
     # Every provider's grammar, PIG-PIB's included, and the file-fed form
     # <ID>-<code> (ADR-033) are disjoint: a code names one provider only.  A
-    # built-in code of the form <ID>-<code> carries its own provider's ID.
+    # built-in code of the form <ID>-<code> carries its own provider's ID. A provider
+    # whose catalog describes another's stations (CAMELS-PL, ADR-036) shares the
+    # grammar of that provider, whose codes name its stations.
     samples = {
         "IMGW": ("149190310", "123456789"),
         "CHMU": (A, B, M, "0-203-1-001000", "0-20000-0-11406"),
@@ -250,7 +273,14 @@ def test_registry_invariants_across_providers():
         "PIG": ("1", "6495", "999999"),
     }
     file_fed = re.compile(CODE_GRAMMAR)
-    grammars = {p.id: re.compile(p.station_code_pattern) for p in providers()}
+    grammars = {
+        p.id: re.compile(p.station_code_pattern)
+        for p in providers()
+        if p.adapter.joins is None
+    }
+    for joined in (p for p in providers() if p.adapter.joins is not None):
+        host = get_provider(joined.adapter.joins)
+        assert joined.station_code_pattern == host.station_code_pattern
     assert set(samples) <= set(grammars)
     for owner, codes in samples.items():
         for code in codes:
@@ -562,6 +592,15 @@ def _every_file() -> list[ArchiveFile]:
             files += archive_files(item.key, stations=[A, B], years=[2025, 2026])
         elif item.archive_scope in ("station_element", "station"):
             files += archive_files(item.key, stations=[M, "0-20000-0-11406"])
+        elif item.time_unit == "release":
+            # The newest supported release's ZIP and that of each one named (ADR-036).
+            adapter = get_provider(item.provider).adapter
+            files += archive_files(item.key)
+            files += [
+                file
+                for version in ("2.0.0", "2.1.0")
+                for file in adapter.archive_release(item, version)
+            ]
         else:
             first = item.first_year or 1951
             years = [year for year in (1995, 2000, 2001, 2024) if year > first]

@@ -188,6 +188,14 @@ MESSAGES = {
         "i oznaczenia zmian; jego szeregi zlewniowe pochodne E-OBS są z niej wyłączone "
         "i podlegają zasadom danych ECA&D/E-OBS.",
     ),
+    # A provider without station lists of its own (CAMELS-PL: its gauges are IMGW-PIB's
+    # stations, ADR-036).
+    "provider_has_no_station_lists": Text(
+        "The provider {provider} publishes no station list: its stations are another "
+        "provider's, whose catalog its own catalog adds to",
+        "Dostawca {provider} nie publikuje wykazu stacji: jego stacje należą do innego "
+        "dostawcy, którego katalog uzupełnia jego własny katalog",
+    ),
     # P8 (Nogat plan 2026-11-20): the notice of a provider of the class "other", in the
     # provider's own words where it says more, and PIG-PIB's, a state service but no
     # hydro-meteorological one (Nogat plan 2026-11-27, S5). Every product with its data
@@ -911,12 +919,6 @@ MESSAGES = {
         "potential evapotranspiration (Hargreaves, Penman–Monteith)",
         "CAMELS-PL — wynik modeli: przepływ symulowany modelami LSTM i HBV oraz "
         "ewapotranspiracja potencjalna (Hargreaves, Penman–Monteith)",
-    ),
-    "title_camels_attributes": Text(
-        "CAMELS-PL — the attributes of each gauge's catchment (topography, climate, "
-        "hydrological signatures, soils, land cover, model benchmark)",
-        "CAMELS-PL — atrybuty zlewni każdego wodowskazu (topografia, klimat, "
-        "sygnatury hydrologiczne, gleby, pokrycie terenu, ocena modeli)",
     ),
     "note_camels_eobs_p": Text(
         "Catchment mean of the daily precipitation of E-OBS v33.0e, as CAMELS-PL "

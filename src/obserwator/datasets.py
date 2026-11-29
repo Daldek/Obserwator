@@ -697,7 +697,10 @@ _CAMELS_LICENSE = License(
 # The release's ZIP holds the E-OBS series too, which its record leaves to the E-OBS
 # data policy: the licence's page of the excluded part.
 _CAMELS_RELEASE_LICENSE = License(
-    "CC-BY-4.0", _CAMELS_LINE, "https://creativecommons.org/licenses/by/4.0/", _EOBS_POLICY
+    "CC-BY-4.0",
+    _CAMELS_LINE,
+    "https://creativecommons.org/licenses/by/4.0/",
+    _EOBS_POLICY,
 )
 # The catchment series derived from E-OBS (the E-OBS means and the simulations, whose
 # Hargreaves PET is computed from E-OBS): the E-OBS data policy.
@@ -2174,13 +2177,19 @@ _FILES_DIRECTORY = "files"
 
 
 def _daily_variables() -> dict[str, dict[str, str]]:
-    """The variables of the daily series of each kind of station, with their units."""
+    """
+    The variables of the daily series of each kind of station, with their units.
+
+    CAMELS-PL's series (ADR-036) are left out: their catchment means and simulations
+    describe a gauge's catchment, never what a station of the kind measures.
+    """
     found: dict[str, dict[str, str]] = {}
     for descriptor in _DATASETS:
         if (
             descriptor.time_unit == "day"
             and descriptor.kind is not None
             and descriptor.parser is not None
+            and descriptor.provider != _CAMELS
         ):
             for name, unit in descriptor.variables.items():
                 found.setdefault(descriptor.kind, {}).setdefault(name, unit)
@@ -2960,6 +2969,7 @@ def archive_files(
     months: MonthsArg | None = None,
     params: Iterable[Literal["H", "Q", "T"]] | None = None,
     stations: Iterable[str] | None = None,
+    release: str | None = None,
 ) -> tuple[ArchiveFile, ...]:
     """
     Enumerate distinct physical source files without accessing the network.
@@ -3008,6 +3018,10 @@ def archive_files(
         Station codes of the dataset's provider (duplicates are dropped).
         Required for ČHMÚ datasets, accepted by the per-station synop archives
         of IMGW-PIB, rejected for other IMGW-PIB datasets.
+    release : str or None, optional
+        A release of a dataset published as releases (``time_unit`` ``release``,
+        CAMELS-PL's ``pl.camels.release``, ADR-036): its file instead of the newest
+        supported release's; rejected for any other dataset.
 
     Returns
     -------
@@ -3026,8 +3040,10 @@ def archive_files(
         only in the server's folder index (``details.reason="listed"``), a
         required option is missing or a
         rejected one is given, the years or months are empty, malformed or out
-        of range, a station code does not follow the provider's grammar, or
-        ``params`` is invalid; ``details.option`` names the option.
+        of range, a station code does not follow the provider's grammar,
+        ``params`` is invalid, or ``release`` is given for a dataset not published
+        as releases (``details.reason`` ``not_released``) or names a release the
+        adapter refuses or does not know; ``details.option`` names the option.
     """
     descriptor = get_dataset(dataset)
     if descriptor.server_dir is None or descriptor.time_unit == "station_list":
@@ -3041,9 +3057,19 @@ def archive_files(
             message("datasets.dataset_is_capture", key=descriptor.key),
             details={"option": "dataset", "value": descriptor.key, "reason": "capture"},
         )
-    return get_provider(descriptor.provider).adapter.archive_files(
+    if release is not None and descriptor.time_unit != "release":
+        released = [item.key for item in _DATASETS if item.time_unit == "release"]
+        raise ObserwatorValidationError(
+            message(
+                "camels.release_option", keys=", ".join(released), key=descriptor.key
+            ),
+            details={"option": "release", "value": release, "reason": "not_released"},
+        )
+    adapter = get_provider(descriptor.provider).adapter
+    files = adapter.archive_files(
         descriptor, years=years, months=months, params=params, stations=stations
     )
+    return files if release is None else adapter.archive_release(descriptor, release)
 
 
 def _minimum_year(years: tuple[int, ...], descriptor: DatasetDescriptor) -> None:
@@ -3168,9 +3194,21 @@ def station_source_files(*, provider: str = "IMGW") -> tuple[ArchiveFile, Archiv
     Raises
     ------
     ObserwatorValidationError
-        If ``provider`` names no provider.
+        If ``provider`` names no provider, or one without station lists of its own
+        (CAMELS-PL, whose gauges are IMGW-PIB's stations, ADR-036; ``details.reason``
+        ``no_station_list``).
     """
-    hydro, meteo, _, _ = get_provider(provider).adapter.station_sources
+    owner = get_provider(provider)
+    hydro, meteo, _, _ = owner.adapter.station_sources
+    if hydro not in _STATION_FILES or meteo not in _STATION_FILES:
+        raise ObserwatorValidationError(
+            message("datasets.provider_has_no_station_lists", provider=owner.id),
+            details={
+                "option": "provider",
+                "value": owner.id,
+                "reason": "no_station_list",
+            },
+        )
     return _station_files(hydro)[0], _station_files(meteo)[0]
 
 

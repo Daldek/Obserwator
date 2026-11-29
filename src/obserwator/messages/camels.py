@@ -87,12 +87,6 @@ MESSAGES = {
         "Nie udało się odczytać rekordu koncepcji CAMELS-PL ({url}) ({error}): nowsze "
         "wydanie nie zostałoby zgłoszone",
     ),
-    "range_unsupported": Text(
-        "{url} answered no range of the ZIP ({status}): its layout is checked after the "
-        "whole ZIP is downloaded",
-        "{url} nie odpowiedział zakresem ZIP-a ({status}): jego układ zostanie "
-        "sprawdzony po pobraniu całego ZIP-a",
-    ),
     "bad_number": Text(
         "{member}, line {line}: the column {column} holds {value}, no number",
         "{member}, wiersz {line}: kolumna {column} zawiera {value}, nie liczbę",
@@ -129,23 +123,7 @@ MESSAGES = {
         "sync --datasets pl.camels.release pobiera najnowsze ({version})",
     ),
     "release_source": Text(
-        "CAMELS-PL {version}: {file}",
-        "CAMELS-PL {version}: {file}",
-    ),
-    "release_newer": Text(
-        "CAMELS-PL {version} is held ({file}): the catalog was built from {built}",
-        "Zapisano CAMELS-PL {version} ({file}): katalog zbudowano z {built}",
-    ),
-    "release_missing": Text(
-        "No supported CAMELS-PL release is held: store sync --datasets "
-        "pl.camels.release downloads the newest",
-        "Brak zapisanego obsługiwanego wydania CAMELS-PL: store sync --datasets "
-        "pl.camels.release pobiera najnowsze",
-    ),
-    "outside_poland": Text(
-        "{count} gauges of CAMELS-PL {version} lie outside Poland's border; kept "
-        "without a location: {codes}",
-        "{count} wodowskazów CAMELS-PL {version} leży poza granicą Polski; zachowano "
-        "je bez lokalizacji: {codes}",
+        "CAMELS-PL {version}: read the attributes of {file}",
+        "CAMELS-PL {version}: odczytano atrybuty z {file}",
     ),
 }
