@@ -93,7 +93,7 @@ _STATE_FILES = frozenset({"api_keys.json"})
 _LAYOUT_TREES: Mapping[RootKind, frozenset[str]] = MappingProxyType(
     {
         "raw": frozenset({"archives", "pmaxtp"}),
-        "data": frozenset({"series", "stations", "analyses"}),
+        "data": frozenset({"series", "stations", "analyses", "catchments"}),
     }
 )
 # Message of a root of the other kind, by the kind a function needs (ADR-017 D3).
@@ -388,7 +388,16 @@ def _publish_dir(staging: Path, target: Path, sidecar: str) -> None:
         for path in staging.rglob("*")
         if path.is_file() and path.relative_to(staging).as_posix() != sidecar
     )
-    directories = sorted({(target / name).parent for name in data} | {target})
+    # Every directory of a staged file, the intermediate ones too (``map/20/``).
+    directories = sorted(
+        {
+            ancestor
+            for name in data
+            for ancestor in (target / name).parents
+            if ancestor.is_relative_to(target)
+        }
+        | {target}
+    )
     committed = target / sidecar
     made: list[Path] = []
     try:

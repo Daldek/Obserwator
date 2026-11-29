@@ -1,4 +1,4 @@
-"""Public versioned Obserwator store API: writer, reader, sync, series, catalog, PMAXTP, analyses.
+"""Public versioned Obserwator store API: writer, reader, sync, series, catalog, PMAXTP, analyses, catchments.
 
 Importing this package never imports ``pyarrow``; Parquet paths load it lazily
 and raise ``ObserwatorStoreDependencyError`` when the ``[store]`` extra is missing.
@@ -26,6 +26,14 @@ from obserwator.store.analysis_registry import (
     analysis_definitions,
 )
 from obserwator.store.catalog import RootArg, build_catalog, check_catalog
+from obserwator.store.catchments import (
+    CatchmentsReport,
+    CatchmentSummary,
+    build_catchments,
+    check_catchments,
+    export_catchments,
+    list_catchments,
+)
 from obserwator.store.export import export_archive, export_series, export_stations
 from obserwator.store.files import check_import, import_files
 from obserwator.store.pmaxtp import check_pmaxtp, read_pmaxtp, sync_pmaxtp
@@ -89,6 +97,8 @@ __all__ = [
     "AnalysisVariant",
     "Cancel",
     "CatalogReport",
+    "CatchmentSummary",
+    "CatchmentsReport",
     "HarvestReport",
     "ImportReport",
     "Meta",
@@ -120,9 +130,11 @@ __all__ = [
     "analysis_definitions",
     "build_analyses",
     "build_catalog",
+    "build_catchments",
     "build_series",
     "check_analyses",
     "check_catalog",
+    "check_catchments",
     "check_import",
     "compute_analysis",
     "check_pmaxtp",
@@ -131,12 +143,14 @@ __all__ = [
     "current_version",
     "export_analyses",
     "export_archive",
+    "export_catchments",
     "export_series",
     "export_stations",
     "import_files",
     "init_store",
     "iter_store",
     "list_analyses",
+    "list_catchments",
     "open_store",
     "read_analysis",
     "read_archive",
