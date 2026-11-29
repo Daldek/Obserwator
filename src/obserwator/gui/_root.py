@@ -1,5 +1,5 @@
 """
-Obserwator's data root as the GUI reads it: catalogs, series, stored analyses' versions.
+Obserwator's data root as the GUI reads it: catalogs, series, stored analyses, catchments.
 
 The GUI never writes under the root (GUI plan D7). It reads it only through the public
 readers of `obserwator.store` (`read_catalog`, `read_series_index`, `read_series`,
@@ -12,6 +12,8 @@ counted, not kept), the most recent series documents (at most 32 and 2 million c
 and the 4 most recent files of the stations. An hourly series (ADR-031) is held as the
 current version of each of its months, one series to the GUI; the chart of „teraz”
 reads a station's months from the first of its range on (O6), a document of its own.
+The current CAMELS-PL catchments (ADR-037) are read once per version and IMGW-PIB
+catalog through `list_catchments` and `read_catchments_index` (`ServedCatchments`).
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ from obserwator.datasets import (
     providers,
 )
 from obserwator.exceptions import ObserwatorError
+from obserwator.gui._catchments import ServedCatchments, read_served
 from obserwator.gui._http import etag_of
 from obserwator.instance import Instance
 from obserwator.models import NormalizedRecord
@@ -55,6 +58,7 @@ from obserwator.store import (
     read_series_index,
     series_months,
 )
+from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT
 
 RELOAD_AFTER_S = 60.0
 """How long the current versions are trusted before the root is asked again [s]."""
@@ -144,16 +148,16 @@ def series_cells(document: Mapping[str, Any]) -> int:
 @dataclass(frozen=True)
 class Version:
     """
-    One current version of the root: a catalog, a dataset's series or stored analyses.
+    One current version of the root: catalog, series, stored analyses or catchments.
 
     Attributes
     ----------
     slot : str
         ``catalog:<key>``, ``series:<key>``, ``series:<key>:<YYYY-MM>`` (a month of an
-        hourly series, ADR-031) or ``analyses:<key>``.
+        hourly series, ADR-031), ``analyses:<key>`` or ``catchments:<key>``.
     path : Path
         The version's main file (``stations.geojson``, ``series.json``,
-        ``analyses.json``).
+        ``analyses.json``, ``catchments.json``).
     label : str
         The version directory's name, as the panel shows it (``2026-09-21_2a6443c3``);
         of a month, with the month's directory (``2026-10/2026-11-23_2a6443c3``).
@@ -165,6 +169,9 @@ class Version:
     hydrolog : str or None
         The version of Hydrolog that computed stored analyses, as their sidecar
         records it; None for the other kinds.
+    release : str or None
+        The CAMELS-PL release the catchments were read from (``2.1.0``), as their
+        sidecar records it; None for the other kinds.
     """
 
     slot: str
@@ -173,6 +180,7 @@ class Version:
     sha256: str
     downloaded_at: str | None
     hydrolog: str | None = None
+    release: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The version as the API shows it: label, SHA-256 and date."""
@@ -460,6 +468,9 @@ class Snapshot:
     analyses : Mapping of str to Version
         The current stored analyses of each provider that has them (ADR-016); not
         part of `key`, since the answers made from them name their version.
+    catchments : Version or None
+        The current CAMELS-PL catchments (ADR-037), None without any; not part of
+        `key` either.
     """
 
     catalogs: Mapping[str, Version] = field(default_factory=dict)
@@ -469,6 +480,7 @@ class Snapshot:
     layer: Mapping[str, Any] = field(default_factory=dict)
     layer_etag: str = ""
     analyses: Mapping[str, Version] = field(default_factory=dict)
+    catchments: Version | None = None
 
     @property
     def key(self) -> tuple[str, ...]:
@@ -512,6 +524,7 @@ def _of_entry(
         return None
     path = Path(entry.version)
     hydrolog = entry.meta.extra.get("hydrolog_version")
+    release = entry.meta.extra.get("release")
     return Version(
         slot,
         path,
@@ -519,6 +532,7 @@ def _of_entry(
         entry.meta.sha256,
         _iso(entry.meta.downloaded_at),
         hydrolog if isinstance(hydrolog, str) else None,
+        str(release["version"]) if isinstance(release, dict) else None,
     )
 
 
@@ -764,6 +778,8 @@ class DataRoot:
         self._stations_files: OrderedDict[tuple[str, ...], bytes] = OrderedDict()
         self._docs_lock = threading.Lock()
         self._export_lock = threading.Lock()
+        self._served: tuple[tuple[str, str], ServedCatchments] | None = None
+        self._served_lock = threading.Lock()
 
     def _current(self) -> tuple[tuple[str, str], ...]:
         """
@@ -839,6 +855,7 @@ class DataRoot:
         try:
             versions = self._current()
             analyses = self._analyses()
+            catchments = _version(CATCHMENTS_SLOT, self.path)
         except ObserwatorError as exc:
             self._snapshot, self._versions = Snapshot(error=exc), None
             return
@@ -846,8 +863,10 @@ class DataRoot:
         if snapshot is None or versions != known:
             snapshot = self._read()
             known = versions if snapshot.error is None else None
-        if snapshot.error is None and snapshot.analyses != analyses:
-            snapshot = replace(snapshot, analyses=analyses)
+        if snapshot.error is None and (
+            snapshot.analyses != analyses or snapshot.catchments != catchments
+        ):
+            snapshot = replace(snapshot, analyses=analyses, catchments=catchments)
         self._snapshot, self._versions = snapshot, known
 
     def _read(self) -> Snapshot:
@@ -1007,3 +1026,37 @@ class DataRoot:
                     while len(self._stations_files) > STATIONS_FILES:
                         self._stations_files.popitem(last=False)
         return hit
+
+    def catchments(self, snapshot: Snapshot) -> ServedCatchments | None:
+        """
+        The current catchments as the deployment serves them, read once per version.
+
+        Read again when the catchments or IMGW-PIB's catalog change: an instance's
+        ``keep`` locates each gauge by its catalog entry (ADR-025, ADR-037).
+
+        Parameters
+        ----------
+        snapshot : Snapshot
+            The snapshot of the request.
+
+        Returns
+        -------
+        ServedCatchments or None
+            The version's index and the summaries of the gauges served; None when the
+            root holds no catchments.
+
+        Raises
+        ------
+        ObserwatorError
+            When the version differs from its sidecar.
+        """
+        version = snapshot.catchments
+        if version is None:
+            return None
+        catalog = snapshot.catalogs.get(CATCHMENTS_PROVIDER)
+        key = (version.sha256, "" if catalog is None else catalog.sha256)
+        with self._served_lock:
+            if self._served is None or self._served[0] != key:
+                keep = None if self._scope is None else self._scope.keeps
+                self._served = (key, read_served(version.path, self.path, keep))
+            return self._served[1]

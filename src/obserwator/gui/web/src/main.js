@@ -9,7 +9,9 @@
 // `Sources`, Nogat DEV-20.5; the layout's `foot`): the union of the lines of what the list
 // and the map show and of what the right panel shows (the station's cards, the stations'
 // files, PMAXTP's tables), with the lines of the packaged borders while they are the map's
-// background (GUGiK's and ČÚZK's, ADR-018) and the basemap's credit after them; never one
+// background (GUGiK's and ČÚZK's, ADR-018), the lines of the selected gauge's CAMELS-PL
+// catchment while „Stacje” draws it (catchment.js, ADR-037) and the basemap's credit
+// after them; never one
 // per card. On a phone the sheets stop above it. A first visit opens the welcome window
 // with every line and, in a public deployment, „Regulamin serwisu” (ui/welcome.js); a
 // public deployment also links „Regulamin” at the bottom of the left panel (`TermsLink`).
@@ -26,6 +28,7 @@
 
 import { api } from "./api.js";
 import { BORDER_SOURCES, Sources, TermsLink, catalogSources, compose, merge, setTexts, useTexts } from "./attribution.js";
+import { hasCatchments, useCatchment } from "./catchment.js";
 import { clock, useCurrent } from "./current.js";
 import { lang, loadTexts, onLangChange, storedLang } from "./i18n.js";
 import { fadesOthers, scopeOf } from "./instance.js";
@@ -162,13 +165,15 @@ function App({ lang: language }) {
     if (linked && scope.hidden.includes(linked.provider)) setFilters((now) => ({ ...now, others: true }));
   }, [byCode]);
   const station = selected ? byCode.get(selected) || null : null;
+  // The selected gauge's catchment, which „Stacje” draws (map.js)
+  const catchment = useCatchment(selected, view === "stations" && station !== null && hasCatchments(session, station.provider, station.kind));
   const texts = useTexts();
   const listed = useMemo(() => compose(texts, catalogSources(drawn)), [texts, drawn]);
   const background = useMemo(() => (borders ? compose(texts, BORDER_SOURCES) : null), [texts, borders]);
   const pmaxtpView = view === "pmaxtp";
   // The view's lines: what the list and the map show, the map's background and what the
   // right panel shows
-  const shown = pmaxtpView ? [pmaxtp.doc, background] : [listed, view === "current" ? current.doc : null, background, panelLines];
+  const shown = pmaxtpView ? [pmaxtp.doc, background] : [listed, view === "current" ? current.doc : null, background, catchment.doc, panelLines];
   const lines = merge(texts, shown);
   const viewItems = views().filter((item) => !scope || scope.views.includes(item.value));
   const viewName = viewItems.find((item) => item.value === view).label;
@@ -233,6 +238,7 @@ function App({ lang: language }) {
       kinds=${kinds}
       classes=${classes}
       selected=${selected}
+      catchment=${catchment.doc}
       fly=${fly}
       view=${view}
       current=${current}
@@ -267,7 +273,7 @@ function App({ lang: language }) {
         sub: station ? station.code : null,
         short: station ? station.name || station.code : t("shell.panel.station"),
         body: selected
-          ? html`<${StationPanel} key=${selected} code=${selected} session=${session} open=${open} focus=${start.station === selected ? start.section : null} onToggle=${toggle} onLines=${setPanelLines} />`
+          ? html`<${StationPanel} key=${selected} code=${selected} session=${session} open=${open} focus=${start.station === selected ? start.section : null} onToggle=${toggle} onLines=${setPanelLines} onSelect=${(code) => select(code, { fly: true })} />`
           : html`<${NoStation} session=${session} stations=${all} provider=${listProvider} kind=${filters.kind} onLines=${setPanelLines} />`,
       };
   return html`

@@ -23,6 +23,10 @@
 // - „PMAXTP”: no station and no layer of the PMAXTP grid, only the point picked by a click.
 // The selected station is its symbol at 32 px, as on hydro.imgw.pl. No text labels: a
 // tooltip names the station and its latest values with their times; a click selects it.
+// A selected gauge's CAMELS-PL catchment (ADR-037, catchment.js: `catchment`, given by
+// main.js only in „Stacje”) lies under the stations: its outline with a light fill, the
+// catchments of the gauges upstream faint (a thin outline, no fill), none downstream; the
+// legend then names both. They take no pointer: a click inside selects nothing.
 // Colours come from css/map.css (tokens), read again when the theme changes.
 //
 // The basemap's credit goes to the view's one strip under the map and the panels
@@ -96,6 +100,8 @@ const EMPTY = { type: "FeatureCollection", features: [] };
 /** The lowest layer above the background (basemap or borders), which goes under it: the
  * instance's area, then the stations. */
 const OVERLAY = "area";
+/** The layers of a selected gauge's catchment (ADR-037), drawn in „Stacje” only. */
+const CATCHMENT_LAYERS = ["catchment-fill", "catchment-upstream", "catchment-line"];
 /** Room around a box the map fits [px]. */
 const FIT_PADDING = 16;
 /** The symbols are drawn at four times their size, so the selected one (2×) stays sharp. */
@@ -123,7 +129,7 @@ function cssColor(name) {
 function palette() {
   const names = [
     "bg", "land", "landuse", "water", "road", "road-far", "casing", "state", "country", "water-text",
-    "halo", "place-1", "place-2", "place-3", "place-4", "border", "area",
+    "halo", "place-1", "place-2", "place-3", "place-4", "border", "area", "catchment",
   ];
   const out = {};
   for (const name of names) out[name] = cssColor(`--map-${name}`);
@@ -424,6 +430,21 @@ function addLayers(map, colors) {
   // The instance's area (I4) in every view: a faint fill and its outline
   map.addLayer({ id: "area", type: "fill", source: "area", paint: { "fill-color": colors.area, "fill-opacity": 0.06 }, metadata: { fill: "area" } });
   map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": colors.area, "line-width": 2 }, metadata: { line: "area" } });
+  // A selected gauge's catchment under the stations: a light fill, those upstream faint
+  // over it (a thin outline, no fill) and its own outline on top
+  map.addSource("catchment", { type: "geojson", data: EMPTY });
+  map.addSource("catchment-upstream", { type: "geojson", data: EMPTY });
+  const hidden = { visibility: "none" };
+  map.addLayer({ id: "catchment-fill", type: "fill", source: "catchment", layout: hidden, paint: { "fill-color": colors.catchment, "fill-opacity": 0.12 }, metadata: { fill: "catchment" } });
+  map.addLayer({
+    id: "catchment-upstream",
+    type: "line",
+    source: "catchment-upstream",
+    layout: hidden,
+    paint: { "line-color": colors.catchment, "line-width": 0.8, "line-opacity": 0.5 },
+    metadata: { line: "catchment" },
+  });
+  map.addLayer({ id: "catchment-line", type: "line", source: "catchment", layout: hidden, paint: { "line-color": colors.catchment, "line-width": 2 }, metadata: { line: "catchment" } });
   const symbols = (id, source, { size = ICON_SIZE, filter = null, paint = {} } = {}) => ({
     id,
     type: "symbol",
@@ -470,7 +491,7 @@ function repaintLayers(map, colors) {
  * The map.
  *
  * @param {{stations: object[], byCode: Map<string, object>, kinds: string[], classes: string[],
- *   selected: string|null, fly: {code: string, n: number}|null,
+ *   selected: string|null, catchment: object|null, fly: {code: string, n: number}|null,
  *   view: "stations"|"current"|"pmaxtp",
  *   current: {doc: object|null, error: Error|null, loading: boolean},
  *   pick: {lat: number, lon: number}|null, pickFly: {n: number}|null,
@@ -481,7 +502,8 @@ function repaintLayers(map, colors) {
  *   the stations drawn in „Stacje” (already filtered), all stations by code (the tooltip),
  *   the kinds the legend names (words.js `shownKinds`), the classes of the stations' sources
  *   (words.js `shownClasses`: the legend explains the outlines where a station of another
- *   source is held), the selected one, a request to fly to a station, the view, the current
+ *   source is held), the selected one, its catchment (api/catchments/{code}, null for none),
+ *   a request to fly to a station, the view, the current
  *   measurements (current.js), the point picked for PMAXTP and a request to fly to it,
  *   whether the packaged borders are the background,
  *   where the basemap's credit goes while the basemap is drawn, api/session (null until it
@@ -491,7 +513,7 @@ function repaintLayers(map, colors) {
  *   (null: none, or the address names a place), the selection's and the pick's handlers
  * @returns {object} the map with its legend and its zoom buttons
  */
-export function StationMap({ stations, byCode, kinds, classes, selected, fly, view, current, pick, pickFly, onBorders, onCredit, session, scope, fade, startBox, onSelect, onPick }) {
+export function StationMap({ stations, byCode, kinds, classes, selected, catchment, fly, view, current, pick, pickFly, onBorders, onCredit, session, scope, fade, startBox, onSelect, onPick }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const handlers = useRef({});
@@ -690,6 +712,7 @@ export function StationMap({ stations, byCode, kinds, classes, selected, fly, vi
     for (const [name, ids] of Object.entries(VIEW_LAYERS)) {
       for (const id of ids) map.setLayoutProperty(id, "visibility", name === view ? "visible" : "none");
     }
+    for (const id of CATCHMENT_LAYERS) map.setLayoutProperty(id, "visibility", view === "stations" ? "visible" : "none");
     map.getCanvas().style.cursor = view === "pmaxtp" ? "crosshair" : "";
     // The canvas is a landmark of its own (MapLibre's role="region"): named by what it shows
     map.getCanvas().setAttribute("aria-label", view === "pmaxtp" ? t("shell.map_pmaxtp") : t("stations.map.label"));
@@ -732,6 +755,14 @@ export function StationMap({ stations, byCode, kinds, classes, selected, fly, vi
     map.setFilter("stations-selected", filter);
     map.setFilter("current-selected", filter);
   }, [ready, selected]);
+
+  // The selected gauge's catchment and those upstream (ADR-037)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    map.getSource("catchment").setData(catchment ? catchment.map.catchment : EMPTY);
+    map.getSource("catchment-upstream").setData(catchment ? catchment.map.upstream : EMPTY);
+  }, [ready, catchment]);
 
   // Fly to a station chosen from the list or named by the address
   useEffect(() => {
@@ -791,7 +822,7 @@ export function StationMap({ stations, byCode, kinds, classes, selected, fly, vi
           </div>`
         : null}
       ${tipBody ? html`<${Tip} x=${tip.x} y=${tip.y} stage=${box.current}>${tipBody}</${Tip}>` : null}
-      <${Legend} view=${view} background=${background} current=${current} scope=${scope} fade=${fade} area=${area !== null} kinds=${kinds} classes=${classes} />
+      <${Legend} view=${view} background=${background} current=${current} scope=${scope} fade=${fade} area=${area !== null} kinds=${kinds} classes=${classes} catchment=${view === "stations" ? catchment : null} />
       ${ready ? html`<${ZoomButtons} map=${mapRef.current} />` : null}
     </div>
   </div>`;
@@ -983,7 +1014,11 @@ function PmaxtpLegend() {
     <p class="legend-note">${t("stations.legend.pmaxtp_note", { bounds: boundsLabel() })}</p>`;
 }
 
-function Legend({ view, background, current, scope, fade, area, kinds, classes }) {
+/**
+ * The map's legend: the view's symbols, the instance's area, while „Stacje” draws a
+ * catchment its outline and those upstream (when there are any), and the background.
+ */
+function Legend({ view, background, current, scope, fade, area, kinds, classes, catchment }) {
   // On a phone the legend starts folded: the map is small
   const [open, setOpen] = useState(() => !isPhone());
   return html`<div class=${`map-legend${open ? "" : " closed"}`}>
@@ -992,6 +1027,12 @@ function Legend({ view, background, current, scope, fade, area, kinds, classes }
       ? html`<div class="legend-body">
           ${view === "current" ? html`<${CurrentLegend} current=${current} />` : view === "pmaxtp" ? html`<${PmaxtpLegend} />` : html`<${StationsLegend} scope=${scope} fade=${fade} kinds=${kinds} classes=${classes} />`}
           ${area ? html`<ul class="legend-list legend-more"><li><i class="legend-area"></i>${t("stations.legend.area")}</li></ul>` : null}
+          ${catchment
+            ? html`<ul class="legend-list legend-more" data-part="catchment-legend">
+                <li><i class="legend-catchment"></i>${t("stations.legend.catchment")}</li>
+                ${catchment.upstream.length ? html`<li><i class="legend-upstream"></i>${t("stations.legend.upstream")}</li>` : null}
+              </ul>`
+            : null}
           ${background === "borders" ? html`<p class="legend-note">${t("stations.legend.borders")}</p>` : null}
           ${background === "failed" ? html`<p class="legend-note">${t("stations.legend.basemap_failed")}</p>` : null}
         </div>`
