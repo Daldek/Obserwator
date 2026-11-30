@@ -10,8 +10,10 @@ outlines the map draws (the gauge's catchment and, faint, those upstream; none d
 and its files. The outlines come from the levels the version stores for the map
 (`MAP_TOLERANCES`: 20 m and 200 m), chosen by `MAP_VERTICES`: the finest level within it
 for the gauge's catchment, then the finest within what is left for every catchment
-upstream together, else the coarsest (Tczew, 506 gauges upstream: about 134,000 vertices
-at 200 m).
+upstream together, else the coarsest (Tczew, 506 gauges upstream: about 136,000 vertices
+at 200 m). The outlines of one level share their boundaries where the catchments are
+nested (ADR-037 erratum of 2026-11-30); a gauge's at 20 m and those upstream of it at
+200 m do not.
 """
 
 from __future__ import annotations
