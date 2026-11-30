@@ -452,8 +452,9 @@ _FREQUENCY = (*_FIT, *_YEARS)
 # The confidence levels of the intervals every stored result of the quantiles and of
 # the median annual flow-duration curve carries (Nogat ECO-091; the author's answer 1
 # of Nogat's plan 2026-11-24-interval-estimation): 95 % two-sided, as the monthly means
-# and Sen's slope, and 68 %, whose upper bound is KZGW's one-sided 84 % bound. One
-# Hydrolog call gives both levels, in this order (ADR-038).
+# and Sen's slope, and 68 %, whose upper bound is the one-sided 84 % bound of the
+# regulation and KZGW (c = 2β − 1; for an L-moments fit the bootstrap's 84th percentile,
+# not KZGW's delta method). One Hydrolog call gives both levels, in this order (ADR-038).
 _INTERVAL_LEVELS = (0.95, 0.68)
 # Other levels computed on request: one or a list of distinct levels in (0, 1),
 # which Hydrolog gives in the order asked (it refuses a repeated level).

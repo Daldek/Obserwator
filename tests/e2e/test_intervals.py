@@ -105,6 +105,17 @@ def quantile_row(part_: Any, at: int) -> Any:
     return part_.locator("table tbody tr").nth(at)
 
 
+UPPER = " (górna granica jednostronna 84 %)"
+"""The note of a quantile's interval at 68 %: its upper bound is the one-sided 84 % one."""
+SWITCH = ["95 %", "68 % (górna granica 84 %)"]
+"""The switch of the levels of the quantiles' intervals."""
+
+
+def upper(level: str) -> str:
+    """The note a quantile's caption and key figure add at ``level``."""
+    return UPPER if level == "68 %" else ""
+
+
 def test_extremes_show_the_interval_at_the_level_the_person_chooses(
     open_page: Any, stored_url: str
 ) -> None:
@@ -126,9 +137,17 @@ def test_extremes_show_the_interval_at_the_level_the_person_chooses(
         "request",
         lambda request: asked.append(request.url) if "/api/" in request.url else None,
     )
+    expect(card.locator(".ci-level [role=radio]")).to_have_text(SWITCH)
+    # the (i): at 68 % the one-sided 84 % bound, for L-moments not KZGW's number
+    card.locator(".ci-level .info-btn").click()
+    expect(card.locator(".ci-info")).to_contain_text(
+        "Górna granica przy 68 % to jednostronna granica 84 %, jak w KZGW (c = 2β − 1); "
+        "przy L-momentach to 84. percentyl bootstrapu, a nie metoda delta KZGW 2017 "
+        "dla największej wiarygodności, więc nie wartość KZGW."
+    )
     for row, level in ((0, "95 %"), (1, "68 %")):
         if row:
-            card.get_by_role("radio", name=level).click()
+            card.get_by_role("radio", name=SWITCH[1], exact=True).click()
         bounds = flood["intervals"][row]
         q100 = (
             discharge(bounds["ci_lower"][t100]),
@@ -138,15 +157,23 @@ def test_extremes_show_the_interval_at_the_level_the_person_chooses(
             bracket(discharge(flood["quantiles"][t100]), *q100)
         )
         expect(
-            maxima.locator(".figures div", has_text="Q1% (T = 100)")
-        ).to_contain_text(f"PU {level}: {q100[0]}–{q100[1]}")
+            maxima.locator(".figures div", has_text="Q1% (T = 100)").locator(
+                ".figure-ci"
+            )
+        ).to_have_text(f"PU {level}: {q100[0]}–{q100[1]}{upper(level)}")
         expect(maxima.locator(".ci-caption")).to_have_text(
-            f"[dolna–górna]: przedział ufności {level}"
+            f"[dolna–górna]: przedział ufności {level}{upper(level)}"
         )
         expect(maxima).to_contain_text(f"przedział ufności {level}")
         nq = low["intervals"][row]
-        expect(minima.locator(".figures div", has_text="NQ 10-letni")).to_contain_text(
-            f"PU {level}: {discharge(nq['ci_lower'][t10])}–{discharge(nq['ci_upper'][t10])}"
+        expect(
+            minima.locator(".figures div", has_text="NQ 10-letni").locator(".figure-ci")
+        ).to_have_text(
+            f"PU {level}: {discharge(nq['ci_lower'][t10])}–"
+            f"{discharge(nq['ci_upper'][t10])}{upper(level)}"
+        )
+        expect(minima.locator(".ci-caption")).to_have_text(
+            f"[dolna–górna]: przedział ufności {level}{upper(level)}"
         )
         expect(quantile_row(minima, 2)).to_contain_text(
             bracket(
@@ -205,10 +232,12 @@ def test_the_duration_curve_shows_the_median_annual_curve_with_its_interval(
     expect(card.locator(BAND)).to_have_count(1, timeout=WAIT)
     expect(card).to_contain_text("Q, mediana roczna")
     expect(table.locator("thead")).to_contain_text("Q_p, mediana roczna [m³/s]")
+    # the median annual curve is no quantile of a fit: 68 % without the 84 % note
+    expect(card.locator(".ci-level [role=radio]")).to_have_text(["95 %", "68 %"])
     row = table.locator("tbody tr").nth(result["exceedance_percents"].index(50.0))
     for entry, level in zip(result["intervals"], ("95 %", "68 %"), strict=True):
         if level == "68 %":
-            card.get_by_role("radio", name=level).click()
+            card.get_by_role("radio", name=level, exact=True).click()
         expect(row).to_contain_text(
             bracket(
                 discharge(result["annual_median_values"][at]),
@@ -239,17 +268,27 @@ def test_the_precipitation_quantiles_show_their_interval(
     quantiles = part(card, "prawdopodobieństwie")
 
     expect(quantiles.locator(BAND)).to_have_count(1, timeout=WAIT)
+    expect(card.locator(".ci-level [role=radio]")).to_have_text(SWITCH)
+    card.locator(".ci-level .info-btn").click()
+    expect(card.locator(".ci-info")).to_contain_text(
+        "przy L-momentach to 84. percentyl bootstrapu, a nie metoda delta KZGW 2017"
+    )
     for row, level in ((0, "95 %"), (1, "68 %")):
         if row:
-            quantiles.get_by_role("radio", name=level).click()
+            quantiles.get_by_role("radio", name=SWITCH[1], exact=True).click()
         entry = best["intervals"][row]
         low, high = (
             number(entry["ci_lower"][t100], 1),
             number(entry["ci_upper"][t100], 1),
         )
         expect(
-            quantiles.locator(".figures div", has_text="p = 1 %").first
-        ).to_contain_text(f"PU {level}: {low}–{high}")
+            quantiles.locator(".figures div", has_text="p = 1 %").first.locator(
+                ".figure-ci"
+            )
+        ).to_have_text(f"PU {level}: {low}–{high}{upper(level)}")
+        expect(quantiles.locator(".ci-caption").first).to_have_text(
+            f"[dolna–górna]: przedział ufności {level}{upper(level)}"
+        )
         expect(quantile_row(quantiles, 5)).to_contain_text(
             bracket(number(best["quantiles"][t100], 1), low, high)
         )
@@ -323,7 +362,7 @@ def test_each_reason_of_an_interval_not_computed_is_worded(
         if name == "flood_frequency_below_zero":
             # T = 100 at 95 %: the lower bound left out, the point alone; at 68 % both
             expect(quantile_row(quantiles, 5)).not_to_contain_text("[")
-            quantiles.get_by_role("radio", name="68 %").click()
+            quantiles.get_by_role("radio", name=SWITCH[1], exact=True).click()
             expect(quantile_row(quantiles, 5)).to_contain_text("[")
 
     # too few complete years for the median annual curve at 95 %; 68 % computed
@@ -341,5 +380,5 @@ def test_each_reason_of_an_interval_not_computed_is_worded(
         timeout=WAIT,
     )
     expect(card.locator(BAND)).to_have_count(0)
-    card.get_by_role("radio", name="68 %").click()
+    card.get_by_role("radio", name="68 %", exact=True).click()
     expect(card.locator(BAND)).to_have_count(1)

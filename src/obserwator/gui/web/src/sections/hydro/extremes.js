@@ -108,7 +108,7 @@ function QuantileTable({ periods, items, many, level }) {
     });
   const bracketed = rows.some((row) => items.some((item, column) => row[`b${column}`]));
   return html`<${Table} columns=${columns} rows=${rows} className="tbl hy-quantiles" />
-    ${bracketed && html`<${IntervalCaption} level=${level} />`}`;
+    ${bracketed && html`<${IntervalCaption} level=${level} quantiles />`}`;
 }
 
 function FitTable({ items, many }) {
@@ -225,7 +225,7 @@ function LowFlow({ state, code, session, periods, level }) {
       />
       <${Chart} spec=${spec} />
       <${Table} columns=${columns} rows=${rows} />
-      ${rows.some((row) => row.bounds) && html`<${IntervalCaption} level=${level} />`}
+      ${rows.some((row) => row.bounds) && html`<${IntervalCaption} level=${level} quantiles />`}
       ${rows.some((row) => !Number.isFinite(row.q))
         ? html`<p class="muted hy-caption">${Number.isFinite(zero) ? t("hydro.extremes.low_negative", { years: fmt(zero, 1) }) : t("hydro.extremes.low_negative_any")}</p>`
         : null}
@@ -313,7 +313,7 @@ export function Extremes({ station, session, analyses }) {
     />
     ${levels.length > 0 &&
     html`<div class="hy-options">
-      <${LevelSwitch} levels=${levels} value=${level} onChange=${(value) => setOpt({ level: value })} info=${t("sections.interval.info_flood", { level: levelText(level) })} />
+      <${LevelSwitch} levels=${levels} value=${level} onChange=${(value) => setOpt({ level: value })} info=${t("sections.interval.info_flood", { level: levelText(level) })} quantiles />
     </div>`}
     <${Section} title=${t("hydro.extremes.max_title")} info=${t("hydro.extremes.max_info")} guide="metody-extremes-maksima" states=${[state]}>
       <div class="hy-options">
