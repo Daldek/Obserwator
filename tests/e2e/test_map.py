@@ -51,7 +51,20 @@ STATE_COLOURS = {
 }
 
 
+def wait_map(page: Any) -> None:
+    """
+    Wait until the map is ready: MapLibre's module loaded, the map made and its layers added.
+
+    The page draws its first element before MapLibre's module arrives, so the map's element
+    keeps no map for a while; the zoom buttons render only once the map has loaded and has
+    its layers (map.js), a condition a locator waits for under the page's CSP.
+    """
+    page.locator(".map-zoom").wait_for(state="attached", timeout=20_000)
+
+
 def drawn(page: Any, *layers: str) -> list[str]:
+    """The codes these layers draw, each once, sorted, read once the map is ready."""
+    wait_map(page)
     return list(page.evaluate(_DRAWN, list(layers)))
 
 
