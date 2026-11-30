@@ -9,7 +9,7 @@ import subprocess
 import sys
 import zipfile
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import httpx
 import pytest
@@ -1191,6 +1191,34 @@ def test_check_catalog_follows_the_station_details(store, data, tmp_path):
     other = init_store(tmp_path / "other", kind="data")
     plan = check_catalog(other, raw_root=store)
     assert source_actions(plan)["hydro_details"] == "missing"
+
+
+def test_a_slot_with_windows_separators_is_refused_and_its_posix_form_published(data):
+    # A slot is a store path with "/" on every platform: str() of a relative Path on
+    # Windows gives "\", refused before anything is written, as_posix() publishes.
+    local = PureWindowsPath(catalog._CATALOG_DIRS["IMGW"])
+    body = b'{"type":"FeatureCollection","features":[]}\n'
+    sha = hashlib.sha256(body).hexdigest()
+
+    def publish(slot):
+        return catalog._publish_version(
+            data.root,
+            slot=slot,
+            name=catalog.CATALOG_FILE,
+            data=body,
+            meta={"sha256": sha},
+            label="2026-11-30",
+        )
+
+    before = tree(data.root)
+    with pytest.raises(ObserwatorValidationError, match="unsafe archive path"):
+        publish(str(local))
+    assert tree(data.root) == before
+    path, created = publish(local.as_posix())
+    assert created
+    assert path.relative_to(data.root).as_posix() == (
+        f"stations/versions/imgw_stations/2026-11-30_{sha[:8]}/stations.geojson"
+    )
 
 
 METEO_RECORDINGS = {
