@@ -68,7 +68,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 |---|---------|--------|-------------|
 | FR-3.1 | Interactive map | Implemented (GUI) | MapLibre GL JS map of every located station of both catalogs, IMGW-PIB's current measurements and a PMAXTP point |
 | FR-3.2 | Station listings | Implemented (GUI) | The GUI's station list: search by name, river or code ignoring case and diacritics, filters, stations without coordinates included |
-| FR-3.3 | Data charts | Implemented (GUI) | Series and analysis charts in the GUI's own SVG module (zoom, readout by pointer and keys) |
+| FR-3.3 | Data charts | Implemented (GUI) | Series and analysis charts drawn by Nogat's kit chart module since 3.5.0 (zoom, pan, „Cały zakres”, readout by pointer and keys; ADR-039) |
 
 ### 3.4. Data Export
 
@@ -126,7 +126,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-5.2 | Every located station of IMGW-PIB and ČHMÚ on one map (MapLibre GL JS) in hydro.imgw.pl's symbols; search ignoring case and diacritics; filters by provider, kind, dataset and activity; stations without coordinates listed | Implemented |
 | FR-5.3 | A station's panel by kind: description, current IMGW-PIB measurements, IMGW-PIB's levels and extremes of a hydrological station (ADR-021), series as a chart and a table (flags, hydrological or calendar year), analyses, downloads | Implemented |
 | FR-5.4 | „Pomiary bieżące”: IMGW-PIB's current hydrological and meteorological measurements on the map | Implemented |
-| FR-5.5 | Data charts: an own SVG module with zoom and a readout by pointer and keys | Implemented |
+| FR-5.5 | Data charts: Nogat's kit chart module (DEV-15.16) with zoom, pan and a readout by pointer and keys | Implemented (the kit's module since 3.5.0, ADR-039) |
 | FR-5.6 | The analyses of the Nogat plan, hydrological and meteorological, every number Hydrolog's: the results stored in the data root (ADR-016) shown as they are; a period, distribution or threshold chosen by the person computed on request | Implemented |
 | FR-5.7 | Downloads: series as CSV, JSON or Parquet, the stations as GeoJSON or CSV, the stored analyses as JSON or CSV, an analysis result as JSON, PMAXTP of a point as CSV or JSON; each with its provider's lines, series, stations and stored analyses with the command line that writes the same file | Implemented |
 | FR-5.8 | Hand-off to Hydrolog (`nogat-handoff/1`) | Implemented |

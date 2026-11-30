@@ -39,8 +39,8 @@ W, WP and WK and the terms with the block `pig` unchanged since kit 1.3.0 (`ff18
 on 2026-11-25), the others since kit 1.1.0, and, copied on 2026-11-30, the charts
 `nogat-chart.js` and `nogat-chart.css`, which draw every chart of the GUI (ADR-039), and the
 base maps' `nogat-basemaps.css` and `nogat-basemaps.json` (ADR-040). `nogat-basemaps.js` is
-kit 1.4.1's from Nogat's branch `fix/kit-basemaps-first-tile` at `844898e`, not merged into
-Nogat's `develop` yet, so `drift` names it modified until it is. Its `nogat-kit.json` is kit
-1.4.1's at `844898e` with the files the GUI does not use left out (the command form), so
-`drift` names it modified while the GUI does not carry them.
+kit 1.4.1's from Nogat's branch `fix/kit-basemaps-first-tile` at `844898e`, merged into
+Nogat's `develop` on 2026-11-30 (`1a32045`). Its `nogat-kit.json` is kit 1.4.1's at
+`844898e` with the files the GUI does not use left out (the command form), so `drift` names
+it modified while the GUI does not carry them.
 Nogat's `scripts/ecosystem.py drift` reports every copy as current, behind or modified.
