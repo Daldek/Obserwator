@@ -3722,10 +3722,10 @@ def _analyses_lines(options: Options, result: object) -> Attribution:
 
 def _catchments_lines(options: Options, result: object) -> Attribution:
     """
-    The lines of the catchments a command builds, lists or exports: L, S and P with RD.
+    The lines of a command building, listing or exporting catchments: S, P, L, LP, RD.
 
-    The version holds them, taken from Kartograf's sidecar (ADR-037, ECO-088); a
-    cancelled build and an empty list have none.
+    The version holds them, Kartograf's sidecar's with LP (ADR-037, ECO-088,
+    DEV-20.12; `CatchmentsIndex.lines`); a cancelled build and an empty list have none.
     """
     if isinstance(result, _catchments.CatchmentsReport):
         version = result.version

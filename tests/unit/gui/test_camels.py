@@ -150,6 +150,19 @@ def test_camels_off_joins_nothing(make_client, camels_root):
     assert not any(key.startswith("pl.camels.") for key in datasets)
 
 
+def test_with_a_release_the_session_lists_camels_pl_with_its_filled_l(client):
+    session = client.get("/api/session").json()
+
+    # The release of the root's catalog fills L (#8: without one CAMELS-PL is not listed)
+    texts = session["attribution"]
+    lines = attribution("camels_pl", release="2.1.0")
+    assert texts["origins"]["camels_pl"] == lines.fields()
+    assert release_line("2.1.0") in session["providers"]["CAMELS"]["attribution"]
+    assert session["providers"]["CAMELS"]["joins"] == "IMGW"
+    # The table's L stays the page's formula, so the L of each release takes its place
+    assert attribution("camels_pl").attribution[2] in texts["fillable"]
+
+
 @pytest.mark.parametrize(
     ("states", "kept"),
     [

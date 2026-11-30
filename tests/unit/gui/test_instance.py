@@ -94,7 +94,8 @@ def test_without_an_instance_the_session_names_none(client):
     session = client.get("/api/session").json()
 
     assert session["instance"] is None
-    assert list(session["providers"]) == ["IMGW", "CHMU", "PIG", "CAMELS"]
+    # CAMELS-PL holds no release in the fixture root: not listed (#8)
+    assert list(session["providers"]) == ["IMGW", "CHMU", "PIG"]
     assert set(session["attribution"]["origins"]) == {
         "imgw",
         "imgw_hydro",
@@ -103,9 +104,6 @@ def test_without_an_instance_the_session_names_none(client):
         "gugik",
         "cuzk",
         "pig",
-        "camels_pl",
-        "e_obs",
-        "g2dc_pl",
     }
 
 

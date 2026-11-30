@@ -1603,6 +1603,10 @@ Additive under ECO-085; each new value is one Archiwista is to accept: the provi
 - **Not built:** a whole build of the 869 gauges (5 were built from the real 2.1.0); the SHA-256 of 2.0.0; `check_notices` runs only with a notice hook; the catalog does not check the stored ZIP's SHA-256; `parse_camels_series` is named by the descriptors but, as PIG-PIB's parsers, not exported.
 - **Open:** `stations export` (CLI, REST) still writes the CAMELS catalog's 869 gauges as rows of their own beside IMGW-PIB's stations of the same codes, where `stations find` without a provider and the GUI's stations file leave a joined provider out.
 
+### Errata
+
+**2026-11-30 — C10: CAMELS-PL is listed only while the root holds a release of it (#8, the author's decision of 2026-11-29).** L cites the exact release its data come from, so an L that no release fills is never shown. Without a CAMELS catalog or series in the data root, `api/session` lists neither the provider `CAMELS` nor its origins (`camels_pl`, `e_obs`, `g2dc_pl`), and neither L's formula with `<version>`, `<year>` and `<doi>` nor its placeholders reach `order`, `fillable`, the welcome window or „Źródła i warunki” (`gui/_app._without_release`); where the root holds catchments (ADR-037) their filled L stands for the table's L, in `origins.camels_pl` and in L's place of `order`. With a release the session is unchanged: the catalog's filled L, the formula among `fillable`. The REST `datasets providers` stays the registry of what Obserwator can fetch (CAMELS among it, its formula as written), as on every interface. PIG-PIB's W, which a product fills with the days of its own data, is not such a line: PIG-PIB stays listed without a catalog.
+
 ---
 
 ## ADR-037: CAMELS-PL's catchments of IMGW-PIB's gauges, read from Kartograf's store
@@ -1635,6 +1639,10 @@ CAMELS-PL (Zenodo record 23275336, release 2.1.0, CC BY 4.0) publishes the catch
 - The cost of a build on the deployment: 2.1.0's 869 gauges took 412 s (230 s the overlaps), a peak RSS of 767 MB and 156 MB on disk (2026-11-28).
 - `AGENTS.md` grew by three commands to its budget of 16 KiB (DOC-1.7): the templates' wording was tightened; the next command needs the same, or the budget is the author's to change.
 - The provider `CAMELS` and its datasets (`pl.camels.*`, the attributes in the station panel) are another part of step 3, not of this decision.
+
+### Errata
+
+**2026-11-30 — C7: the catchments carry LP (#8, the author's decision of 2026-11-29; Nogat DEV-20.12, CC BY 4.0 §3(a)(1)(B)).** A build reprojects CAMELS-PL's boundaries from EPSG:2180 to WGS 84, repairs the invalid ones (`make_valid`) and simplifies the outlines for the map, so the catchments are processed data: `catchments build` writes Kartograf's sidecar lines with LP „Dane CAMELS-PL zostały przetworzone”, after L in the order of DEV-20.4 (S, P, L, LP; RD), into `catchments.json`, its sidecar's `license.attribution` and `extra.attribution`. Every answer, list and export reads the lines of a version with LP (`CatchmentsIndex.lines`): `api/catchments/{code}`, the GeoJSON and GeoPackage files and `catchments export`, also of a version built by 3.4.0, whose bytes stay as written (no migration, no new method: the build stays `unchanged` until Kartograf's files change). The GUI's strip shows LP in full after the short L while a catchment is drawn (`screen_lines`), „Źródła i warunki” every line. Kartograf keeps its files as published, so its sidecar rightly has no LP.
 
 ---
 
