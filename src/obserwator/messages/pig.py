@@ -69,6 +69,14 @@ MESSAGES = {
         "{count} wierszy automatycznych pomiarów PIG-PIB leży po czasie odpowiedzi, "
         "które je przyniosły; zostają w zapisach, poza serią",
     ),
+    "point_without_id": Text(
+        "{count} rows of PIG-PIB's automatic measurements in {month} name no point "
+        "(PSH_MONITORING_ID empty or below 1) under {places} location names (e.g. "
+        "{names}): they stay in the captures and out of the series",
+        "{count} wierszy automatycznych pomiarów PIG-PIB w {month} nie wskazuje "
+        "punktu (PSH_MONITORING_ID pusty lub mniejszy od 1) pod {places} nazwami "
+        "miejsc (np. {names}): zostają w zapisach, poza serią",
+    ),
     "station_unknown": Text(
         "{count} points of PIG-PIB's readings are missing from its points (e.g. "
         "{codes}): kept in the series without a ground elevation, so without H_asl",

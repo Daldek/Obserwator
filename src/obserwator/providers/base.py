@@ -1350,9 +1350,10 @@ class ProviderAdapter(Protocol):
         None
             Nothing by default. PIG-PIB's adapter tells the readings of points its
             points lack (``station_unknown``) and, of a month of its hourly series, the
-            hours whose rows differ, the summer-time hours left unresolved and the rows
-            after their answers (``hour_revised``, ``hour_unresolved``,
-            ``hour_future``).
+            hours whose rows differ, the summer-time hours left unresolved, the rows
+            after their answers and the rows without their point's id
+            (``hour_revised``, ``hour_unresolved``, ``hour_future``,
+            ``point_without_id``).
         """
         return None
 

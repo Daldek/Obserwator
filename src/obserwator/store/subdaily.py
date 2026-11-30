@@ -1547,9 +1547,10 @@ def build_months(
         Receives an ``archive_failed`` warning for every unreadable input, a
         ``leftover_incoming`` warning for every removed staging directory, the
         warnings of the provider's parsers once a month is read
-        (`ProviderAdapter.series_read`: PIG-PIB's ``hour_revised``,
-        ``hour_unresolved`` and ``hour_future``) and the ``license_terms`` notice
-        once a month version is new.
+        (`ProviderAdapter.series_read`: PIG-PIB's ``station_unknown``,
+        ``hour_revised``, ``hour_unresolved``, ``hour_future`` and
+        ``point_without_id``) and the ``license_terms`` notice once a month version
+        is new.
     cancel : Cancel or None, optional
         Polled between steps; once it returns ``True`` the build stops and the
         month being built is ``cancelled``, nothing of it published.
