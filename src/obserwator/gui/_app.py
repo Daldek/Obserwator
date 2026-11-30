@@ -66,6 +66,7 @@ from obserwator.attribution import (
     dataset_origins,
     fillable,
     filled,
+    fills,
     origins,
     provider_origin,
 )
@@ -98,7 +99,7 @@ from obserwator.gui._catchments import (
     ServedCatchments,
     catchment_document,
     catchment_file,
-    screen_line,
+    screen_lines,
 )
 from obserwator.gui._config import GuiConfig
 from obserwator.gui._feedback import Feedback, post_feedback
@@ -581,6 +582,28 @@ def _held_joined_lines(provider: str, path: Path) -> Attribution:
 # --- the session and the texts ------------------------------------------------------
 
 
+def _without_release(
+    snapshot: Snapshot, shown: Sequence[ProviderDescriptor]
+) -> frozenset[str]:
+    """
+    The providers shown whose line names a release the data root holds none of.
+
+    CAMELS-PL's L cites the exact release its data come from (ADR-036): without a
+    catalog or a series of it in the root nothing fills it, so the provider holds no
+    data. Such a provider is not listed, and its L, which would show only the table's
+    placeholders, is never served (#8, as `commands._found_w` gives no L without a
+    root). PIG-PIB's W is not such a line: a product fills it with the days of its own
+    data (ADR-035).
+    """
+    return frozenset(
+        provider.id
+        for provider in shown
+        if fills(provider.license.attribution) == "L"
+        and provider.id not in snapshot.catalogs
+        and not any(get_dataset(key).provider == provider.id for key in snapshot.series)
+    )
+
+
 def _session_datasets(
     shown: Sequence[ProviderDescriptor], lang: Lang, *, e_obs: bool = False
 ) -> dict[str, dict[str, object]]:
@@ -650,12 +673,17 @@ async def session(request: Request) -> Response:
     their order, the ``fillable`` formulas among them whose filled lines take their
     place (ADR-035, ADR-036) and the ``screen_lines`` the kit's strip
     shows beside its own (each provider fed by files: its line, Nogat kit 1.2.0,
-    ADR-033). ``root.analyses`` names the providers whose stations an analysis applies
-    to (`ANALYSES_SLOTS`); ``root.catchments`` the current CAMELS-PL catchments (ADR-037:
-    their version, ``release`` and the ``provider`` whose hydrological stations have
-    them), null without any or on an instance that does not serve that provider. On an
-    instance (ADR-025) only what it serves: its providers (the featured one first),
-    their datasets, the origins of their lines (the featured provider's lines first in
+    ADR-033; the catchments' L in short and LP). No line or formula with the table's
+    placeholders of a release (``<version>``, ``<year>``, ``<doi>``) is served: a
+    provider whose L no release of the root fills is not in ``providers``, nor are its
+    origins, but where the root holds catchments their filled L stands for that L, in
+    its origin's lines and in ``order`` (`_without_release`, #8). ``root.analyses``
+    names the providers whose stations an analysis applies to (`ANALYSES_SLOTS`);
+    ``root.catchments`` the current CAMELS-PL catchments (ADR-037: their version,
+    ``release`` and the ``provider`` whose hydrological stations have them), null
+    without any or on an instance that does not serve that provider. On an instance
+    (ADR-025) only what it serves: its providers (the featured one first), their
+    datasets, the origins of their lines (the featured provider's lines first in
     ``order``) and ``instance`` (`_instance_document`); null without one.
     """
     params.only(request.query_params, ())
@@ -670,13 +698,17 @@ async def session(request: Request) -> Response:
     config = state.config
     instance = config.instance
     served = served_origins(instance)
-    every = attribution(*served)
     first = (
         Attribution()
         if instance is None or instance.featured is None
         else attribution(provider_origin(instance.featured))
     )
-    shown = tuple(get_provider(provider) for provider in shown_providers(instance))
+    every_shown = tuple(
+        get_provider(provider) for provider in shown_providers(instance)
+    )
+    # CAMELS-PL without a release in the root: not listed, no line of its L (#8)
+    empty = _without_release(snapshot, every_shown)
+    shown = tuple(provider for provider in every_shown if provider.id not in empty)
     e_obs = instance is not None and instance.e_obs
     datasets_shown = await _thread(lambda: _session_datasets(shown, lang, e_obs=e_obs))
     catalog_w = await _thread(
@@ -691,17 +723,44 @@ async def session(request: Request) -> Response:
         if instance is None or instance.serves(CATCHMENTS_PROVIDER)
         else None
     )
-    catchment_line = (
+    held = (
         None
         if catchments is None
-        else await _thread(lambda: _catchment_line(state, snapshot))
+        else await _thread(lambda: _readable_catchments(state, snapshot))
     )
+    # An L no release of the root fills (#8): the catchments' filled L stands for it
+    # (ADR-037), else the origins whose lines hold it and the provider's other origins
+    # are not listed
+    unfilled = {get_provider(provider).license.attribution for provider in empty}
+    standing = Attribution(() if held is None else filled(held.index.lines.attribution))
+
+    def stood_for(origin: Origin) -> bool:
+        """Whether the catchments' filled L stands for the unfilled L of an origin."""
+        return bool(standing) and bool(unfilled & set(attribution(origin).attribution))
+
+    without = {origin for provider in empty for origin in PROVIDER_ORIGINS[provider]}
+    listed = tuple(o for o in served if o not in without or stood_for(o))
+    every = attribution(*listed)
 
     def lines_of(origin: Origin) -> Attribution:
-        """An origin's lines, a provider's with the filled W of its catalog."""
+        """
+        An origin's lines, a provider's with the filled W or L of its catalog.
+
+        An L no release fills is the catchments' filled L, else it is left out (#8).
+        """
         lines = attribution(origin)
-        found = catalog_w.get(origin)
-        return lines | found if found else lines
+        found = catalog_w.get(origin) or (standing if stood_for(origin) else None)
+        lines = lines | found if found else lines
+        return Attribution(
+            tuple(line for line in lines.attribution if fills(line) != "L"),
+            lines.terms_notice,
+        )
+
+    order = (
+        line
+        for given in (*first.attribution, *every.attribution)
+        for line in (standing.attribution if given in unfilled else (given,))
+    )
 
     document = {
         "schema": SESSION_SCHEMA,
@@ -754,19 +813,23 @@ async def session(request: Request) -> Response:
         },
         "datasets": datasets_shown,
         "attribution": {
-            "origins": {origin: lines_of(origin).fields() for origin in served},
-            "order": list(dict.fromkeys([*first.attribution, *every.attribution])),
+            "origins": {origin: lines_of(origin).fields() for origin in listed},
+            "order": list(dict.fromkeys(order)),
             "terms_order": list(
                 dict.fromkeys([*first.terms_notice, *every.terms_notice])
             ),
-            "fillable": [line for line in every.attribution if fillable(line)],
+            "fillable": [
+                line
+                for line in every.attribution
+                if fillable(line) and line not in unfilled
+            ],
             "screen_lines": [
                 *(
                     file.screen_line()
                     for provider in shown
                     if (file := provider.adapter.provider_file) is not None
                 ),
-                *([] if catchment_line is None else [catchment_line]),
+                *([] if held is None else screen_lines(held)),
             ],
         },
         "basemap": None
@@ -1121,18 +1184,19 @@ async def analyses_file(request: Request) -> Response:
 # --- catchments (ADR-037) ---------------------------------------------------------------
 
 
-def _catchment_line(state: GuiState, snapshot: Snapshot) -> dict[str, object] | None:
+def _readable_catchments(
+    state: GuiState, snapshot: Snapshot
+) -> ServedCatchments | None:
     """
-    CAMELS-PL's line for the strip of the session (`screen_line`).
+    The current catchments for the session: their lines and the strip's (`screen_lines`).
 
     None when the catchments cannot be read: the page still opens, and their routes
     answer the error.
     """
     try:
-        served = state.root.catchments(snapshot)
+        return state.root.catchments(snapshot)
     except ObserwatorError:
         return None
-    return None if served is None else screen_line(served)
 
 
 async def _served_catchments(request: Request, snapshot: Snapshot) -> ServedCatchments:
@@ -1154,7 +1218,7 @@ async def catchment(request: Request) -> Response:
 
     The document of `catchment_document`: only the gauges upstream that the deployment
     serves (its instance's ``keep``), the outlines at the stored levels within
-    `MAP_VERTICES`, the release and the catchments' lines (L, S and P with RD).
+    `MAP_VERTICES`, the release and the catchments' lines (S, P, L and LP with RD).
     """
     params.only(request.query_params, ())
     snapshot = await _thread(lambda: _snapshot(request))

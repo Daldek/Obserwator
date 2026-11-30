@@ -55,8 +55,9 @@ def test_the_session_fills_pig_pibs_w_as_its_catalog_and_names_no_analyses_of_it
     assert texts["origins"]["pig"]["attribution"] == expected
     assert session["providers"]["PIG"]["attribution"] == expected
     assert texts["origins"]["pig"]["terms_notice"] == list(lines.terms_notice)
-    # The page places a filled W where the order has the formula (and CAMELS-PL's L)
-    assert texts["fillable"] == [get_provider("CAMELS").license.attribution, FORMULA]
+    # The page places a filled W where the order has the formula; CAMELS-PL's L, which
+    # no release of this root fills, is no formula of it (#8)
+    assert texts["fillable"] == [FORMULA]
     assert FORMULA in texts["order"]
     # Every other origin keeps its lines
     assert texts["origins"]["chmu"] == attribution("chmu").fields()
@@ -68,7 +69,6 @@ def test_the_session_fills_pig_pibs_w_as_its_catalog_and_names_no_analyses_of_it
         "IMGW": ["hydro", "meteo"],
         "CHMU": ["hydro", "meteo", "groundwater"],
         "PIG": ["groundwater"],
-        "CAMELS": ["hydro"],
     }
 
 

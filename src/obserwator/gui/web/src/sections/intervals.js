@@ -24,6 +24,14 @@ const DISTRIBUTIONS = { gev: "GEV", pearson3: "Pearson III", weibull: "Weibull" 
 const GUIDE = "metody-przedzialy";
 
 /**
+ * The stored level whose upper bound the regulation and KZGW (2017) use: a two-sided central
+ * interval at c has its upper end at the one-sided level (1 + c) / 2, so at 68 % the one-sided
+ * 84 % bound (c = 2β − 1, u = 0,994). The quantile views name it beside 68 % (ADR-038 erratum
+ * of 2026-11-30); 95 % stays alone.
+ */
+const ONE_SIDED = 0.68;
+
+/**
  * The confidence levels of the intervals of results, each once, in Hydrolog's order (the
  * registry's: 95 % first); none for results without `intervals` (stored before Hydrolog
  * 0.10.0) and for results whose intervals are all not computed (moments, least squares,
@@ -149,18 +157,36 @@ export function withInterval(point, bounds, format) {
 }
 
 /**
- * The caption under a table whose cells carry intervals: „[dolna–górna]: przedział ufności
- * 95 %”.
+ * The one-sided level of the upper bound of a quantile's interval at `level`: 0,84 at 68 %
+ * (`ONE_SIDED`), else null.
  *
- * @param {{level: number|null, className?: string}} props
+ * @param {number|null} level
+ * @returns {number|null}
  */
-export function IntervalCaption({ level, className = "muted hy-caption" }) {
-  if (level === null || level === undefined) return null;
-  return html`<p class=${`${className} ci-caption`}>${t("sections.interval.caption", { level: levelText(level) })}</p>`;
+export function upperLevel(level) {
+  return level !== null && level !== undefined && Math.abs(level - ONE_SIDED) < 1e-9 ? (1 + level) / 2 : null;
 }
 
 /**
- * The note of a key figure: „PU 95 %: 356–498”, or nothing without both ends.
+ * The caption under a table whose cells carry intervals: „[dolna–górna]: przedział ufności
+ * 95 %”; with `quantiles`, at 68 % „… 68 % (górna granica jednostronna 84 %)”.
+ *
+ * @param {{level: number|null, className?: string, quantiles?: boolean}} props `quantiles`
+ *   the intervals are of quantiles, whose upper bound at 68 % is named
+ */
+export function IntervalCaption({ level, className = "muted hy-caption", quantiles = false }) {
+  if (level === null || level === undefined) return null;
+  const upper = quantiles ? upperLevel(level) : null;
+  const text =
+    upper === null
+      ? t("sections.interval.caption", { level: levelText(level) })
+      : t("sections.interval.caption_upper", { level: levelText(level), upper: levelText(upper) });
+  return html`<p class=${`${className} ci-caption`}>${text}</p>`;
+}
+
+/**
+ * The note of a quantile's key figure: „PU 95 %: 356–498”, at 68 % „PU 68 %: 356–498 (górna
+ * granica jednostronna 84 %)”, or nothing without both ends.
  *
  * @param {number|null} level
  * @param {[number, number]|null} bounds
@@ -169,7 +195,9 @@ export function IntervalCaption({ level, className = "muted hy-caption" }) {
  */
 export function figureNote(level, bounds, format) {
   if (level === null || level === undefined || !bounds) return null;
-  return t("sections.interval.figure", { level: levelText(level), range: rangeText(bounds, format) });
+  const values = { level: levelText(level), range: rangeText(bounds, format) };
+  const upper = upperLevel(level);
+  return upper === null ? t("sections.interval.figure", values) : t("sections.interval.figure_upper", { ...values, upper: levelText(upper) });
 }
 
 /**
@@ -185,22 +213,28 @@ export function bandLabel(level) {
 /**
  * „Poziom ufności: 95 % | 68 %”: the person chooses the stored level shown, the first by
  * default; with an (i) that explains the interval at the level shown (Nogat DEV-15.14) and
- * links the guide's part on the intervals. Nothing for results without intervals (stored
- * before Hydrolog 0.10.0).
+ * links the guide's part on the intervals. With `quantiles` the level 68 % reads „68 %
+ * (górna granica 84 %)”. Nothing for results without intervals (stored before Hydrolog
+ * 0.10.0).
  *
  * @param {{levels: number[], value: number|null, onChange: (level: number) => void,
- *   info?: string, prefix?: "hy"|"me"}} props `prefix` the classes of the view's options
+ *   info?: string, prefix?: "hy"|"me", quantiles?: boolean}} props `prefix` the classes of
+ *   the view's options; `quantiles` the intervals are of quantiles
  */
-export function LevelSwitch({ levels, value, onChange, info, prefix = "hy" }) {
+export function LevelSwitch({ levels, value, onChange, info, prefix = "hy", quantiles = false }) {
   const [open, setOpen] = useState(false);
   if (!levels.length) return null;
   const name = t("sections.interval.level");
+  const label = (level) => {
+    const upper = quantiles ? upperLevel(level) : null;
+    return upper === null ? levelText(level) : t("sections.interval.level_upper", { level: levelText(level), upper: levelText(upper) });
+  };
   return html`<div class=${`${prefix}-option ci-level`}>
     <span class=${`${prefix}-label`}>${name}</span>
     <div class="seg" role="radiogroup" aria-label=${name}>
       ${levels.map(
         (level) =>
-          html`<button type="button" role="radio" aria-checked=${level === value} class=${level === value ? "on" : ""} onClick=${() => onChange(level)}>${levelText(level)}</button>`,
+          html`<button type="button" role="radio" aria-checked=${level === value} class=${level === value ? "on" : ""} onClick=${() => onChange(level)}>${label(level)}</button>`,
       )}
     </div>
     ${info &&

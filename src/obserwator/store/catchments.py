@@ -10,8 +10,8 @@ layer ``CAMELS_PL_catchments``) and ``country/pl_gauging-stations.gpkg``
 (``CAMELS_PL_gauging_stations``), each with a ``kartograf-meta/1`` sidecar that names
 every release with these bytes and the lines S, P and L with the terms line RD.
 `build_catchments` reads their current files through Kartograf's read API (the extra
-``catchments``: ``kartograf>=0.9.0`` with shapely, pyproj and pyogrio) and builds one
-version of the slot ``catchments:pl.imgw.catchments`` in the data root::
+``catchments``: ``kartograf>=0.9.0`` with shapely 2.2, pyproj and pyogrio) and builds
+one version of the slot ``catchments:pl.imgw.catchments`` in the data root::
 
     catchments/versions/imgw_catchments/<label>_<sha8>/
         catchments.json             obserwator-catchments/1: the index (below)
@@ -22,22 +22,28 @@ version of the slot ``catchments:pl.imgw.catchments`` in the data root::
 
 Per gauge (IMGW-PIB's code of nine digits): the polygon in WGS 84 with every vertex of
 the source (`DECIMALS` decimals, about 0.1 m; exterior rings counterclockwise, RFC 7946);
-two simplified ones for the map (`MAP_TOLERANCES`, topology kept); the area on the GRS
-1980 ellipsoid; the upstream gauges: every gauge whose catchment is smaller and lies
-within this one by at least `UPSTREAM_OVERLAP` of its own area (measured in EPSG:2180),
-so nested catchments name each other one way only; the gauge's name, its water body and
-its point. An invalid geometry (the three ring self-intersections of 2.0.0 and 2.1.0) is
-repaired by GEOS's ``make_valid`` (method ``structure``) with the warning
-``catchment_repaired``, its reason kept in the index.
+two simplified ones for the map (`MAP_TOLERANCES`), in which the outline of a catchment
+upstream lies within the one downstream and shares its boundary vertex by vertex
+(`_map_outlines`, Obserwator #7); the area on the GRS 1980 ellipsoid; the upstream
+gauges: every gauge whose catchment is smaller and lies within this one by at least
+`UPSTREAM_OVERLAP` of its own area (measured in EPSG:2180), so nested catchments name
+each other one way only; the gauge's name, its water body and its point. An invalid
+geometry (the three ring self-intersections of 2.0.0 and 2.1.0) is repaired by GEOS's
+``make_valid`` (method ``structure``) with the warning ``catchment_repaired``, its
+reason kept in the index.
 
 The version is labelled by the Kartograf version of the catchments (the date of the
 first release with their bytes), so one CAMELS-PL content built by one method is one
 version: a build whose inputs and method equal the current version's is ``unchanged``
 without computing anything. The index names the release read, every release with these
 bytes, the Kartograf files read (unit, label, SHA-256, member), the method and the lines
-of Kartograf's sidecar, which every list and export carries on: CAMELS-PL's citation of
-the release (L), S and P of IMGW-PIB and the terms line RD (Nogat ECO-088). Geometry is
-no statistic: Obserwator computes no number of the data (ECO-059).
+of Kartograf's sidecar with LP, which every list and export carries on: CAMELS-PL's
+citation of the release (L), S and P of IMGW-PIB and the terms line RD (Nogat ECO-088),
+and LP, „Dane CAMELS-PL zostały przetworzone” (Nogat DEV-20.12, CC BY 4.0 §3(a)(1)(B)):
+the build reprojects, repairs and simplifies the boundaries, so its catchments are
+processed data, which Kartograf's copy as published is not. A version built before LP
+gains it when read (`CatchmentsIndex.lines`). Geometry is no statistic: Obserwator
+computes no number of the data (ECO-059).
 
 `list_catchments` and `export_catchments` read a version (the current one by default):
 the summary of each gauge without its geometry, and the GeoJSON or GeoPackage of one
@@ -62,6 +68,7 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar, Final, Literal, cast, overload
@@ -162,18 +169,26 @@ FORMATS: Final = ("geojson", "gpkg")
 """The formats of `export_catchments`; a GeoPackage is a binary file."""
 LICENSE_URL: Final = "https://creativecommons.org/licenses/by/4.0/"
 """CC BY 4.0, CAMELS-PL's licence (the Zenodo record of the release)."""
-_METHOD: Final = 1
-"""The version of the build's method: a change of what it computes raises it."""
+_METHOD: Final = 2
+"""The version of the build's method: a change of what it computes raises it (2: the map
+outlines of nested catchments share their boundaries, Obserwator #7)."""
 _UNITS: Final = {
     "catchments": "country/pl_catchments",
     "gauging_stations": "country/pl_gauging-stations",
 }
 _SOURCE_CRS: Final = "EPSG:2180"
 _SIDECAR: Final = f"{CATCHMENTS_FILE}.meta.json"
+_PROCESSED: Final = Attribution((str(message("legal.camels_processed_attribution")),))
+"""LP: a build reprojects, repairs and simplifies CAMELS-PL's boundaries (DEV-20.12)."""
 _CODE: Final = re.compile(r"^[0-9]{9}$")
 _GEOJSON: Final = ".geojson"
 _STEPS: Final = 5
 _CANCEL_EVERY: Final = 256
+_SNAP: Final = 1.0
+"""The distance [m] within which the pieces of the map's coverage snap together (within
+the map's 1 m, `MAP_DECIMALS`): slivers between near boundaries close."""
+_GEOS: Final = (3, 14, 0)
+"""The GEOS of ``shapely.coverage_clean`` (shapely 2.2), which the map outlines need."""
 _GPKG_LAYER: Final = "catchments"
 _WGS84_WKT: Final = (
     'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,'
@@ -299,10 +314,19 @@ class CatchmentsIndex:
 
     @property
     def lines(self) -> Attribution:
-        """The lines of the catchments: L, S and P with RD (Kartograf's sidecar)."""
-        return Attribution(
-            tuple(self.document.get("attribution", ())),
-            tuple(self.document.get("terms_notice", ())),
+        """
+        The lines of the catchments: S, P, L and LP with RD, in the order of DEV-20.4.
+
+        Kartograf's sidecar lines and LP as the version holds them; a version built
+        before LP was added (Obserwator 3.4.0) gains it here, so every list, answer
+        and export of it carries the line of the processing.
+        """
+        return (
+            Attribution(
+                tuple(self.document.get("attribution", ())),
+                tuple(self.document.get("terms_notice", ())),
+            )
+            | _PROCESSED
         )
 
     def entry(self, code: str) -> Mapping[str, Any]:
@@ -376,8 +400,21 @@ class CatchmentsIndex:
 # --------------------------------------------------------------------------
 
 
+def _missing(module: str) -> ObserwatorError:
+    return ObserwatorError(
+        message("catchments.needs_extra", module=module),
+        code="missing_dependency",
+        details={"reason": "catchments_extra"},
+        hint=message("catchments.hint_extra"),
+    )
+
+
 def _libraries() -> SimpleNamespace:
-    """Kartograf, shapely, pyproj, pyogrio and numpy, or ``missing_dependency``."""
+    """
+    Kartograf, shapely, pyproj, pyogrio and numpy, or ``missing_dependency``.
+
+    shapely's GEOS must be `_GEOS` or newer: the map needs its ``coverage_clean``.
+    """
     try:
         import kartograf
         import numpy
@@ -385,12 +422,11 @@ def _libraries() -> SimpleNamespace:
         import pyproj
         import shapely
     except ImportError as exc:
-        raise ObserwatorError(
-            message("catchments.needs_extra", module=exc.name or str(exc)),
-            code="missing_dependency",
-            details={"reason": "catchments_extra"},
-            hint=message("catchments.hint_extra"),
-        ) from exc
+        raise _missing(exc.name or str(exc)) from exc
+    if shapely.geos_version < _GEOS:
+        needed = ".".join(str(part) for part in _GEOS[:2])
+        given = f"shapely {shapely.__version__}, GEOS {shapely.geos_version_string}"
+        raise _missing(f"GEOS {needed} ({given})")
     return SimpleNamespace(
         kartograf=kartograf,
         numpy=numpy,
@@ -539,7 +575,7 @@ def _file_lines(file: _File) -> Attribution:
 
 
 def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
-    """Both CAMELS-PL files of a Kartograf store, their release and their lines."""
+    """Both CAMELS-PL files of a Kartograf store, their release, their lines and LP."""
     root = _kartograf_root(lib, kartograf_root)
     if not root.is_dir():
         raise _no_store(root, message("catchments.no_kartograf_store", root=root))
@@ -572,7 +608,7 @@ def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
         tuple(item for item in releases if isinstance(item, dict))
         if isinstance(releases, list)
         else (release,),
-        lines,
+        lines | _PROCESSED,
         producer if isinstance(producer, str) else None,
     )
 
@@ -801,6 +837,264 @@ def _upstream(
     return found
 
 
+# --------------------------------------------------------------------------
+# The map: outlines sharing the boundaries of nested catchments (Obserwator #7)
+# --------------------------------------------------------------------------
+
+
+def _directly_upstream(nested: list[list[int]]) -> list[list[int]]:
+    """
+    The gauges directly upstream of each gauge.
+
+    Of the gauges upstream of it, those upstream of none of the others.
+    """
+    found = [set(items) for items in nested]
+    direct: list[list[int]] = []
+    for items in nested:
+        below = set().union(*(found[item] for item in items))
+        direct.append(sorted(item for item in items if item not in below))
+    return direct
+
+
+def _reached(direct: list[list[int]]) -> list[list[int]]:
+    """Each gauge with every gauge upstream of it reached by `_directly_upstream`."""
+    reached: list[list[int]] = []
+    for number in range(len(direct)):
+        seen, stack = {number}, [number]
+        while stack:
+            for item in direct[stack.pop()]:
+                if item not in seen:
+                    seen.add(item)
+                    stack.append(item)
+        reached.append(sorted(seen))
+    return reached
+
+
+def _groups(direct: list[list[int]]) -> list[list[int]]:
+    """The gauges joined by `_directly_upstream`: a catchment and those nested in it."""
+    root = list(range(len(direct)))
+
+    def find(item: int) -> int:
+        while root[item] != item:
+            root[item] = root[root[item]]
+            item = root[item]
+        return item
+
+    for number, items in enumerate(direct):
+        for item in items:
+            root[find(item)] = find(number)
+    groups: dict[int, list[int]] = {}
+    for number in range(len(direct)):
+        groups.setdefault(find(number), []).append(number)
+    return list(groups.values())
+
+
+def _without(lib: SimpleNamespace, geometry: Any, others: Any) -> Any:
+    """``geometry`` less ``others``; on a GEOS topology failure, on a 1 mm grid."""
+    shapely = lib.shapely
+    try:
+        return shapely.difference(geometry, shapely.union_all(others))
+    except shapely.errors.GEOSException:
+        return shapely.difference(
+            geometry, shapely.union_all(others, grid_size=1e-3), grid_size=1e-3
+        )
+
+
+@dataclass(frozen=True)
+class _Arcs:
+    """
+    A coverage as its arcs, the lines between its nodes: an edge two pieces share once.
+
+    ``rings`` holds each ring of the coverage as its arcs in order (the arc's index in
+    ``lines`` and whether the ring runs it forward), ``ring_polygons`` the polygon of
+    each ring (its shell first) and ``polygon_pieces`` the piece of each polygon, of
+    ``count`` pieces.
+    """
+
+    lines: Any
+    rings: list[list[tuple[int, bool]]]
+    ring_polygons: Any
+    polygon_pieces: Any
+    count: int
+
+
+def _arcs(lib: SimpleNamespace, coverage: Any) -> _Arcs:
+    """
+    A valid coverage cut into arcs at its nodes.
+
+    A node is a vertex of other than two edges: where three pieces meet, where a shared
+    edge ends or where a ring touches another. A valid coverage shares an edge vertex
+    by vertex, so the two rings along it run one arc, each its own way; a ring without
+    a node is one closed arc from its least vertex, the same in both of its rings. Arcs
+    that join the same two nodes are cut at their middle vertex: simplified on their
+    own, two such arcs could both become the segment between the nodes, and the piece
+    between them a ring of no area.
+    """
+    shapely, np = lib.shapely, lib.numpy
+    polygons, polygon_pieces = shapely.get_parts(coverage, return_index=True)
+    held = ~shapely.is_empty(polygons)  # snapping may leave a part of no area
+    polygons, polygon_pieces = polygons[held], polygon_pieces[held]
+    rings, ring_polygons = shapely.get_rings(polygons, return_index=True)
+    coordinates, ring_of = shapely.get_coordinates(rings, return_index=True)
+    vertices, vertex = np.unique(coordinates, axis=0, return_inverse=True)
+    vertex = vertex.reshape(-1)
+    within = ring_of[1:] == ring_of[:-1]
+    first, second = vertex[:-1][within], vertex[1:][within]
+    size = len(vertices)
+    edges = np.unique(np.minimum(first, second) * size + np.maximum(first, second))
+    degree = np.bincount(np.concatenate([edges // size, edges % size]), minlength=size)
+    node = degree != 2
+    starts = np.flatnonzero(np.r_[True, ~within]).tolist()
+    known: dict[bytes, int] = {}
+    lines: list[Any] = []
+    runs: list[list[tuple[int, bool]]] = []
+    for start, end in zip(starts, [*starts[1:], len(vertex)], strict=True):
+        ring = vertex[start : end - 1]
+        cuts = np.flatnonzero(node[ring])
+        if not len(cuts):
+            cuts = np.array([int(np.argmin(ring))])
+        ring = np.roll(ring, -int(cuts[0]))
+        closed = np.append(ring, ring[0])
+        run: list[tuple[int, bool]] = []
+        for head, tail in pairwise([*(cuts - cuts[0]).tolist(), len(ring)]):
+            arc = closed[head : tail + 1]
+            forward = bool(arc[0] < arc[-1] or (arc[0] == arc[-1] and arc[1] < arc[-2]))
+            line = arc if forward else arc[::-1]
+            key = line.tobytes()
+            if key not in known:
+                known[key] = len(lines)
+                lines.append(line)
+            run.append((known[key], forward))
+        runs.append(run)
+    ends = [(int(line[0]), int(line[-1])) for line in lines]
+    parallel = {pair for pair in ends if pair[0] != pair[1] and ends.count(pair) > 1}
+    parts: list[list[int]] = []
+    cut: list[Any] = []
+    for line, pair in zip(lines, ends, strict=True):
+        middle = len(line) // 2 if pair in parallel and len(line) > 2 else 0
+        halves = [line[: middle + 1], line[middle:]] if middle else [line]
+        parts.append(list(range(len(cut), len(cut) + len(halves))))
+        cut.extend(halves)
+    arcs = shapely.linestrings(
+        vertices[np.concatenate(cut)],
+        indices=np.repeat(np.arange(len(cut)), [len(line) for line in cut]),
+    )
+    return _Arcs(
+        arcs,
+        [
+            [
+                (part, forward)
+                for index, forward in run
+                for part in (parts[index] if forward else parts[index][::-1])
+            ]
+            for run in runs
+        ],
+        ring_polygons,
+        polygon_pieces,
+        len(coverage),
+    )
+
+
+def _simplified(lib: SimpleNamespace, arcs: _Arcs, tolerance: float) -> Any:
+    """
+    The pieces of a coverage, its arcs simplified together within ``tolerance`` [m].
+
+    One run of GEOS's topology-preserving Douglas–Peucker over every arc: an arc keeps
+    its nodes and crosses no other, and an arc two pieces share is simplified once, so
+    they still share it. A piece the coverage lost is None.
+    """
+    shapely, np = lib.shapely, lib.numpy
+    lines = shapely.get_parts(
+        shapely.simplify(
+            shapely.multilinestrings(arcs.lines), tolerance, preserve_topology=True
+        )
+    )
+    coordinates = [shapely.get_coordinates(line) for line in lines]
+    rings = []
+    for run in arcs.rings:
+        chain = np.concatenate(
+            [
+                (coordinates[index] if forward else coordinates[index][::-1])[:-1]
+                for index, forward in run
+            ]
+        )
+        rings.append(np.vstack([chain, chain[:1]]))
+    closed = shapely.linearrings(
+        np.concatenate(rings),
+        indices=np.repeat(np.arange(len(rings)), [len(ring) for ring in rings]),
+    )
+    polygons = shapely.polygons(closed, indices=arcs.ring_polygons)
+    return shapely.multipolygons(
+        polygons,
+        indices=arcs.polygon_pieces,
+        out=np.full(arcs.count, None, dtype=object),
+    )
+
+
+def _map_outlines(
+    lib: SimpleNamespace,
+    geometries: Any,
+    nested: list[list[int]],
+    cancel: Cancel | None,
+) -> list[Any] | None:
+    """
+    The catchments simplified for the map, an array of each of `MAP_TOLERANCES`.
+
+    Nested catchments share their boundaries at every level (Obserwator #7). The
+    catchments the upstream relation joins, a group, are cut into pieces, each gauge's
+    catchment less those of the gauges directly upstream of it (EPSG:2180). GEOS cleans
+    the pieces into a coverage (``coverage_clean``, snapping within `_SNAP`): where two
+    pieces overlap, a sliver of boundaries published apart, the overlap goes to the
+    piece with the longer common border; a gap stays a gap. Each level simplifies the
+    edges of the coverage once (`_simplified`), within its tolerance as the whole
+    boundary was, and a gauge's outline is the union of its piece and of the pieces
+    upstream of it: an outline upstream lies within the one downstream and shares its
+    edges vertex by vertex. (Each stored outline rounds its vertices to `MAP_DECIMALS`:
+    where the simplification left an outline upstream nearer to the one downstream than
+    that, it may come out a fraction of a metre beyond it.) A gauge's outline takes in
+    what the catchments upstream of it have outside it (at most 1 % of each,
+    `UPSTREAM_OVERLAP`); one whose pieces differ from its catchment by more than 1 % of
+    its area (catchments that overlap without being nested; none in CAMELS-PL 2.1.0)
+    is simplified on its own. The groups are cleaned and simplified apart, so a
+    catchment never changes the outline of one it is not nested with in another group.
+    None when cancelled.
+    """
+    shapely, np = lib.shapely, lib.numpy
+    direct = _directly_upstream(nested)
+    reached = _reached(direct)
+    areas = shapely.area(geometries)
+    outlines = [np.full(len(geometries), None, dtype=object) for _ in MAP_TOLERANCES]
+    for group in _groups(direct):
+        pieces = geometries[group]
+        for at, number in enumerate(group):
+            if at % _CANCEL_EVERY == 0 and cancel is not None and cancel():
+                return None
+            if direct[number]:
+                pieces[at] = _without(
+                    lib, geometries[number], geometries[direct[number]]
+                )
+        coverage = shapely.coverage_clean(pieces, snapping_distance=_SNAP)
+        place = {number: at for at, number in enumerate(group)}
+        members = [[place[item] for item in reached[number]] for number in group]
+        kept = shapely.area(coverage)
+        alone = [
+            number
+            for number, items in zip(group, members, strict=True)
+            if abs(kept[items].sum() - areas[number])
+            > (1 - UPSTREAM_OVERLAP) * areas[number]
+        ]
+        arcs = _arcs(lib, coverage)
+        for level, tolerance in zip(outlines, MAP_TOLERANCES, strict=True):
+            simplified = _simplified(lib, arcs, tolerance)
+            for number, items in zip(group, members, strict=True):
+                level[number] = shapely.coverage_union_all(simplified[items])
+            if alone:
+                level[alone] = shapely.simplify(
+                    geometries[alone], tolerance, preserve_topology=True
+                )
+    return outlines
+
+
 def _rounded(value: Any, decimals: int) -> Any:
     """The coordinates of a GeoJSON ``mapping`` rounded, as lists."""
     if isinstance(value, tuple | list):
@@ -810,11 +1104,14 @@ def _rounded(value: Any, decimals: int) -> Any:
     return value
 
 
-def _geometry_text(lib: SimpleNamespace, geometry: Any, decimals: int) -> str:
+def _geometry_text(
+    lib: SimpleNamespace, geometry: Any, decimals: int
+) -> tuple[str, int]:
     """
-    A WGS 84 geometry as compact GeoJSON: snapped to its decimals, still valid.
+    A WGS 84 geometry as compact GeoJSON, snapped to its decimals, still valid.
 
-    The exterior rings counterclockwise and the holes clockwise (RFC 7946 3.1.6).
+    The exterior rings counterclockwise and the holes clockwise (RFC 7946 3.1.6). With
+    the text its vertices, which the map's budget counts (``map[].vertices``).
     """
     shapely = lib.shapely
     snapped = shapely.set_precision(geometry, 10.0**-decimals)
@@ -824,7 +1121,8 @@ def _geometry_text(lib: SimpleNamespace, geometry: Any, decimals: int) -> str:
         "type": document["type"],
         "coordinates": _rounded(document["coordinates"], decimals),
     }
-    return json.dumps(shaped, separators=(",", ":"))
+    text = json.dumps(shaped, separators=(",", ":"))
+    return text, int(shapely.get_num_coordinates(oriented))
 
 
 @dataclass(frozen=True)
@@ -875,6 +1173,9 @@ def _compute(
         return None
     pairs = sum(len(found) for found in nested)
     progress(3, message("catchments.nested", pairs=pairs))
+    levels = _map_outlines(lib, geometries, nested, cancel)
+    if levels is None:
+        return None
     transformer = lib.pyproj.Transformer.from_crs(
         _SOURCE_CRS, "EPSG:4326", always_xy=True
     )
@@ -897,28 +1198,22 @@ def _compute(
         )
     )
     geod = lib.pyproj.Geod(ellps="GRS80")
-    levels = [
-        to_wgs84(shapely.simplify(geometries, tolerance, preserve_topology=True))
-        for tolerance in MAP_TOLERANCES
-    ]
+    levels = [to_wgs84(level) for level in levels]
     files: dict[str, bytes] = {}
     entries: dict[str, dict[str, Any]] = {}
     for number, code in enumerate(catchments.codes):
         if number % _CANCEL_EVERY == 0 and stopped():
             return None
-        full = (_geometry_text(lib, wgs84[number], DECIMALS) + "\n").encode("utf-8")
+        text, _ = _geometry_text(lib, wgs84[number], DECIMALS)
+        full = (text + "\n").encode("utf-8")
         files[f"stations/{code}{_GEOJSON}"] = full
         drawn = []
         for tolerance, level in zip(MAP_TOLERANCES, levels, strict=True):
-            text = (_geometry_text(lib, level[number], MAP_DECIMALS) + "\n").encode(
-                "utf-8"
-            )
-            files[f"map/{tolerance}/{code}{_GEOJSON}"] = text
+            text, vertices = _geometry_text(lib, level[number], MAP_DECIMALS)
+            data = (text + "\n").encode("utf-8")
+            files[f"map/{tolerance}/{code}{_GEOJSON}"] = data
             drawn.append(
-                {
-                    "sha256": hashlib.sha256(text).hexdigest(),
-                    "vertices": int(shapely.get_num_coordinates(level[number])),
-                }
+                {"sha256": hashlib.sha256(data).hexdigest(), "vertices": vertices}
             )
         # Exterior rings counterclockwise, holes clockwise: pyproj's area is then theirs
         area, _ = geod.geometry_area_perimeter(shapely.orient_polygons(wgs84[number]))
@@ -968,6 +1263,11 @@ def _compute(
             "decimals": DECIMALS,
             "map_decimals": MAP_DECIMALS,
             "map_tolerances_m": list(MAP_TOLERANCES),
+            "map": (
+                "shared boundaries: each catchment less those directly upstream, "
+                "a GEOS coverage (coverage_clean) whose edges are simplified once "
+                "(TopologyPreservingSimplifier); an outline the union of its pieces"
+            ),
             "area": "GRS 1980 ellipsoid",
             "upstream_overlap": UPSTREAM_OVERLAP,
             "repair": "GEOS make_valid, method structure",
@@ -1763,10 +2063,11 @@ def export_catchments(
     RFC 7946 FeatureCollection in WGS 84 whose foreign members name the version
     (``catchments_version``, relative to the root), the CAMELS-PL ``release`` read
     and every release with its bytes (``releases``), Kartograf's files (``source``),
-    the ``license`` and the lines ``attribution`` and ``terms_notice`` (L, S and P
-    with RD; ADR-012, ECO-088). Each feature, one line, has the gauge's code as
-    ``id``, the catchment at full resolution and the properties ``station_code``,
-    ``name``, ``water_body``, ``area_km2``, ``upstream``, ``repaired`` and
+    the ``license`` and the lines ``attribution`` and ``terms_notice`` (S, P, L and
+    LP with RD; ADR-012, ECO-088, DEV-20.12). Each feature, one line, has the gauge's
+    code as ``id``, the catchment at full resolution and the properties
+    ``station_code``, ``name``, ``water_body``, ``area_km2``, ``upstream``,
+    ``repaired`` and
     ``release``. A GeoPackage (binary, so it needs ``output``) holds the same
     features as MultiPolygons in the layer ``catchments``, with the lines in each
     feature and in the layer's description. A GUI and REST name the file
