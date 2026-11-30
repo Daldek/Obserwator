@@ -7,11 +7,76 @@ MESSAGES: dict[str, Text] = {
         "The GUI needs the gui extra (Starlette, uvicorn, pyarrow): cannot import {module}",
         "GUI potrzebuje dodatku gui (Starlette, uvicorn, pyarrow): nie można zaimportować {module}",
     ),
+    # The base maps of the map (gui/_basemaps.py, ADR-040): a setting the GUI cannot use
+    # stops it at start; a deprecated one is translated with a warning
+    "server.unknown_basemap": Text(
+        "{option} names the base map {value}, which Nogat's catalogue does not hold; "
+        "its base maps are {known}",
+        "{option} wskazuje podkład {value}, którego nie ma w katalogu Nogata; jego "
+        "podkłady to {known}",
+    ),
+    "server.bad_basemaps": Text(
+        "basemaps is a list of ids of Nogat's catalogue ({known}), [] for none, or "
+        "those ids joined by commas in a variable; it is {value}",
+        "basemaps to lista identyfikatorów katalogu Nogata ({known}), [] bez "
+        "podkładu, albo te identyfikatory rozdzielone przecinkami w zmiennej "
+        "środowiskowej; jest {value}",
+    ),
+    "server.bad_basemap_mirrors": Text(
+        "basemap_mirrors is a table of nogat.toml giving the id of a base map the http "
+        "or https address of the deployment's copy, e.g. basemap_mirrors = "
+        '{{ openfreemap = "https://tiles.example.org/planet" }}; it holds {value}',
+        "basemap_mirrors to tabela w nogat.toml, która identyfikatorowi podkładu "
+        "przypisuje adres http albo https kopii wdrożenia, np. basemap_mirrors = "
+        '{{ openfreemap = "https://kafle.example.org/planet" }}; zawiera {value}',
+    ),
     "server.bad_basemap_url": Text(
-        "The basemap address {url} is not an http or https URL; set gui_basemap_url "
-        "to a TileJSON address or to none",
-        "Adres mapy podkładowej {url} nie jest adresem http ani https; ustaw "
-        "gui_basemap_url na adres TileJSON albo none",
+        "The basemap address {url} is not an http or https URL; gui_basemap_url is "
+        "deprecated: set basemaps and basemap_mirrors in nogat.toml instead",
+        "Adres mapy podkładowej {url} nie jest adresem http ani https; gui_basemap_url "
+        "jest przestarzałe: ustaw zamiast niego basemaps i basemap_mirrors w nogat.toml",
+    ),
+    "server.basemap_url_none": Text(
+        "gui_basemap_url = {value} is deprecated and read as basemaps = []; set "
+        "basemaps and basemap_mirrors in [nogat] or [obserwator] of nogat.toml "
+        "instead, gui_basemap_url goes in the next major version",
+        "gui_basemap_url = {value} jest przestarzałe i odczytane jako basemaps = []; "
+        "ustaw zamiast niego basemaps i basemap_mirrors w [nogat] albo [obserwator] "
+        "pliku nogat.toml, gui_basemap_url zniknie w następnej wersji głównej",
+    ),
+    "server.basemap_url_default": Text(
+        "gui_basemap_url = {value} is deprecated and changes nothing: that address is "
+        "the catalogue's base map openfreemap; remove it, set basemaps and "
+        "basemap_mirrors in nogat.toml where needed, gui_basemap_url goes in the next "
+        "major version",
+        "gui_basemap_url = {value} jest przestarzałe i niczego nie zmienia: ten adres "
+        "to podkład openfreemap z katalogu; usuń je, w razie potrzeby ustaw basemaps i "
+        "basemap_mirrors w nogat.toml, gui_basemap_url zniknie w następnej wersji "
+        "głównej",
+    ),
+    "server.basemap_url_mirror": Text(
+        "gui_basemap_url = {value} is deprecated and read as basemap_mirrors = "
+        "{{ openfreemap = {value} }}, a copy of OpenFreeMap; set basemaps and "
+        'basemap_mirrors in nogat.toml instead (basemaps = ["openfreemap"] offers '
+        "that copy alone), gui_basemap_url goes in the next major version",
+        "gui_basemap_url = {value} jest przestarzałe i odczytane jako basemap_mirrors "
+        "= {{ openfreemap = {value} }}, kopia OpenFreeMap; ustaw zamiast niego "
+        'basemaps i basemap_mirrors w nogat.toml (basemaps = ["openfreemap"] oferuje '
+        "tylko tę kopię), gui_basemap_url zniknie w następnej wersji głównej",
+    ),
+    "server.basemap_url_overridden": Text(
+        "gui_basemap_url = {value} is deprecated and ignored: {key} is set and wins; "
+        "remove gui_basemap_url and keep basemaps and basemap_mirrors",
+        "gui_basemap_url = {value} jest przestarzałe i pominięte: ustawione {key} ma "
+        "pierwszeństwo; usuń gui_basemap_url i zostaw basemaps oraz basemap_mirrors",
+    ),
+    "server.basemap_attribution_ignored": Text(
+        "gui_basemap_attribution is deprecated and ignored: the catalogue gives each "
+        "base map's credit; remove it, set basemaps and basemap_mirrors in nogat.toml "
+        "where needed",
+        "gui_basemap_attribution jest przestarzałe i pominięte: katalog podaje źródło "
+        "każdego podkładu; usuń je, w razie potrzeby ustaw basemaps i basemap_mirrors "
+        "w nogat.toml",
     ),
     "server.bad_host": Text(
         "Cannot listen on {host}: {reason}", "Nie można nasłuchiwać na {host}: {reason}"

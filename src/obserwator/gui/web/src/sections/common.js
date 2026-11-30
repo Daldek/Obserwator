@@ -24,7 +24,8 @@ import { intervalNoticeKey, intervalNoticeText, isIntervalNotice } from "./inter
 /**
  * Where the documents of a card go (the panel's provider): a function called with each
  * `obserwator-analysis/1` or other answer with lines a section receives, so the panel's
- * strip carries their lines.
+ * strip carries their lines; called with the document and `false`, it takes them back
+ * (a section that stops showing the document).
  */
 export const ResultLines = createContext(null);
 

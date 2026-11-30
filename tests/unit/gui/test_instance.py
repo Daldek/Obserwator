@@ -411,7 +411,7 @@ def test_the_gui_does_not_start_from_a_wrong_section(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     monkeypatch.setenv("NOGAT_CONFIG", str(toml))
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_URL", "none")
+    monkeypatch.setenv("OBSERWATOR_BASEMAPS", "")
     from obserwator.cli import main as cli_main
 
     result = CliRunner().invoke(
@@ -431,7 +431,7 @@ def test_an_instance_refuses_a_weak_admin_key(tmp_path, monkeypatch):
     toml = tmp_path / "nogat.toml"
     toml.write_text("[obserwator.instance]\n", encoding="utf-8")
     monkeypatch.setenv("NOGAT_CONFIG", str(toml))
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_URL", "none")
+    monkeypatch.setenv("OBSERWATOR_BASEMAPS", "")
     monkeypatch.delenv("OBSERWATOR_ADMIN_API_KEY_FILE", raising=False)
     monkeypatch.setenv("OBSERWATOR_ADMIN_API_KEY", "too-short")
 

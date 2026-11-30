@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from obserwator import _environment as environment
 from obserwator.config import (
@@ -16,36 +14,8 @@ from obserwator.config import (
     store_root,
 )
 from obserwator.datasets import check_provider_files
-from obserwator.exceptions import ObserwatorValidationError
+from obserwator.gui._basemaps import Basemaps, resolve_basemaps
 from obserwator.instance import Instance, load_instance
-from obserwator.messages import message
-
-NO_BASEMAP = frozenset({"", "none", "off"})
-"""Values of ``gui_basemap_url`` that mean no basemap: the packaged borders only."""
-BASEMAP_ENV = f"{environment.PREFIX}GUI_BASEMAP_URL"
-"""The variable of the basemap's address; set and empty, it means no basemap (the
-settings ignore an empty variable, which would bring the default basemap back)."""
-
-
-@dataclass(frozen=True)
-class Basemap:
-    """
-    The map's background: a TileJSON drawn by the GUI's own style.
-
-    Attributes
-    ----------
-    url : str
-        Address of the TileJSON (``https://tiles.openfreemap.org/planet``).
-    origin : str
-        Its origin, the only remote one the page may reach (CSP ``img-src``,
-        ``connect-src``): the tiles and glyphs must come from it too.
-    attribution : str
-        The credit line shown on the map.
-    """
-
-    url: str
-    origin: str
-    attribution: str
 
 
 @dataclass(frozen=True)
@@ -62,8 +32,6 @@ class GuiConfig:
         of „Zgłoś uwagę” (``feedback.jsonl``), Nogat DEV-15.11 and DEV-15.12; never
         under ``root`` (`writes_own_files`). Its logs are not there but in
         ``<state_dir>/obserwator/logs`` (`obserwator.config.Settings.log_dir`).
-    basemap : Basemap or None
-        The basemap, or None for the offline map (the borders only).
     request_limit, request_window : int
         At most ``request_limit`` counted requests of one client address in
         ``request_window`` seconds (Nogat DEV-15.9).
@@ -72,6 +40,10 @@ class GuiConfig:
     operator : Mapping of str to str or None
         The deployment's ``[nogat.operator]`` table when it is usable: the GUI is
         public and serves ``regulamin.html`` (DEV-15.7); None otherwise.
+    basemaps : Basemaps
+        The base maps the map offers, in the catalogue's order (`resolve_basemaps`,
+        ADR-040), and the warnings of the deprecated settings translated into them;
+        none by default: the packaged borders are the map's background.
     instance : Instance or None
         The deployment's ``[obserwator.instance]``, checked (ADR-025): what the GUI
         serves, its featured provider, area, start view, title, logo and regulamin.
@@ -82,11 +54,11 @@ class GuiConfig:
 
     root: Path
     gui_dir: Path
-    basemap: Basemap | None
     request_limit: int
     request_window: int
     gui: Mapping[str, str]
     operator: Mapping[str, str] | None
+    basemaps: Basemaps = Basemaps()
     instance: Instance | None = None
 
     @property
@@ -124,7 +96,7 @@ class GuiConfig:
         ObserwatorError
             ``validation_error`` for an unusable setting: a provider file of
             ``nogat.toml`` that cannot be used (`check_provider_files`, ADR-033), the
-            basemap's address, any problem of ``[obserwator.instance]``
+            base maps (`resolve_basemaps`), any problem of ``[obserwator.instance]``
             (`load_instance`) and, with that section, a weak admin key
             (`check_credentials`) or an operator's regulamin the deployment cannot
             fill; ``store_unavailable`` for a data root of a layout this version does
@@ -136,21 +108,7 @@ class GuiConfig:
         chosen = (
             root if root is not None else store_root(kind="data").root
         ).expanduser()
-        given = os.environ.get(BASEMAP_ENV)
-        url = (settings.gui_basemap_url if given is None else given).strip()
-        basemap = None
-        if url.lower() not in NO_BASEMAP:
-            parts = urlsplit(url)
-            if parts.scheme not in ("http", "https") or not parts.netloc:
-                raise ObserwatorValidationError(
-                    message("gui.server.bad_basemap_url", url=url),
-                    details={"option": "gui_basemap_url", "value": url},
-                )
-            basemap = Basemap(
-                url,
-                f"{parts.scheme}://{parts.netloc}",
-                settings.gui_basemap_attribution.strip(),
-            )
+        basemaps = resolve_basemaps(settings)
         instance = load_instance()
         check_root_layout(chosen.absolute())
         # The strict checks belong to an operator's declared section, not to the
@@ -161,11 +119,11 @@ class GuiConfig:
         config = cls(
             root=chosen.absolute(),
             gui_dir=(settings.data_dir / environment.TOOL).expanduser().absolute(),
-            basemap=basemap,
             request_limit=settings.request_limit,
             request_window=settings.request_window,
             gui=environment.gui_addresses(),
             operator=dict(operator.values) if operator.usable else None,
+            basemaps=basemaps,
             instance=instance,
         )
         if instance is not None and instance.terms is not None:
