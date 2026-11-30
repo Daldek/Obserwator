@@ -10,6 +10,7 @@ import pytest
 
 pytest.importorskip("kartograf")
 
+from obserwator.attribution import release_line
 from obserwator.gui import _catchments
 from obserwator.gui._catchments import map_levels
 from obserwator.instance import parse_instance
@@ -51,9 +52,9 @@ def test_the_session_names_the_catchments_and_their_line_for_the_strip(
     (line,) = [
         item
         for item in session["attribution"]["screen_lines"]
-        if item.get("short") == "CAMELS-PL 2.1.0, CC BY 4.0"
+        if item.get("short") == "Źródło: CAMELS-PL 2.1.0, CC BY 4.0"
     ]
-    assert line["text"].startswith("Źródło danych: CAMELS-PL 2.1.0")
+    assert line["text"].startswith("Źródło danych: Brzezińska, W.,")
     assert ["CAMELS-PL 2.1.0", "https://doi.org/10.5281/zenodo.23275336"] in line[
         "links"
     ]
@@ -84,9 +85,7 @@ def test_a_gauge_has_its_area_the_gauges_upstream_and_their_outlines(
         "file": f"obserwator_catchment_{SKOCZOW}.gpkg",
         "url": f"api/files/catchment/{SKOCZOW}?format=gpkg",
     }
-    assert any(
-        line.startswith("Źródło danych: CAMELS-PL") for line in doc["attribution"]
-    )
+    assert release_line("2.1.0") in doc["attribution"]
     assert doc["terms_notice"] == [
         "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
     ]

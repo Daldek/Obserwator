@@ -28,7 +28,9 @@ from obserwator.attribution import (
     Attribution,
     attribution,
     carried,
+    filled,
     provisional,
+    release_line,
 )
 from obserwator.cli.main import app as cli_app
 from obserwator.config import settings
@@ -112,10 +114,10 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             f"https://opendata.chmi.cz, licencja CC BY 4.0 ({licence})"
         ),
         "CP": "Dane ČHMÚ zostały przetworzone",
-        # <version> the release, <year> the year of its record, <doi> its DOI (ADR-036)
+        # The citation the data description of the release asks for (ECO-100)
         "L": (
-            "Źródło danych: CAMELS-PL <version> (Brzezińska i in., <year>), "
-            f"https://doi.org/<doi>, licencja CC BY 4.0 ({licence})"
+            "Źródło danych: <authors> (<year>). <title> (Version <version>) [Dataset]. "
+            f"Zenodo. https://doi.org/<doi>, licencja CC BY 4.0 ({licence})"
         ),
         "LP": "Dane CAMELS-PL zostały przetworzone",
         "E": (
@@ -179,16 +181,18 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
         table["W"].replace("<period>", "2025–2026").replace("<date>", "2026-11-25"),
         notice,
     )
-    # L names the release a product's data come from (Nogat DEV-20.12).
+    # L is the citation of the release a product's data come from, as Nogat DEV §20
+    # quotes it for 2.1.0 (DEV-20.12, ECO-100).
     release = attribution("camels_pl", processed=False, release="2.1.0")
     assert release == Attribution(
         (
             table["S"],
             table["P"],
-            table["L"]
-            .replace("<version>", "2.1.0")
-            .replace("<year>", "2026")
-            .replace("<doi>", "10.5281/zenodo.23275336"),
+            "Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., "
+            "Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. "
+            "(2026). CAMELS-PL: hydro-meteorological time series and landscape "
+            "attributes for 869 catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. "
+            f"https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 ({licence})",
         ),
         (table["RD"],),
     )
@@ -328,6 +332,42 @@ def test_an_old_cp_naming_the_processing_is_read_as_cp_once():
     # Only CP with its processing in parentheses: other lines stay as they are
     other = (f"{cp}.", f"{cp} (bez nawiasu zamykającego", f"Uwaga: {OLD_CP[0]}")
     assert Attribution(other).attribution == other
+
+
+def old_l(version: str, doi: str) -> str:
+    """L as Nogat standards 1.2 to 1.5 worded it (Obserwator 3.4, Kartograf 0.9)."""
+    return (
+        f"Źródło danych: CAMELS-PL {version} (Brzezińska i in., 2026), "
+        f"https://doi.org/{doi}, licencja CC BY 4.0 "
+        "(https://creativecommons.org/licenses/by/4.0/)"
+    )
+
+
+def test_an_old_l_is_read_as_the_full_l_of_the_release_its_doi_names():
+    new, old = release_line("2.1.0"), old_l("2.1.0", "10.5281/zenodo.23275336")
+    camels = attribution("camels_pl", release="2.1.0")
+    # A product stored with the old L: S, P, the old L, LP and RD
+    stored = tuple(old if line == new else line for line in camels.attribution)
+
+    assert old in stored
+    assert Attribution(stored, camels.terms_notice) == camels
+    assert Attribution.from_lines([*stored, *camels.terms_notice]) == camels
+    # Both forms of one release are one L, in full, in L's place of the order
+    assert Attribution((old, new)).attribution == (new,)
+    assert Attribution((old,)) | IMGW == Attribution(
+        (*IMGW.attribution, new), IMGW.terms_notice
+    )
+    assert filled([old, *IMGW.attribution]) == (new,)
+    # The DOI names the release, whatever version the old line gives
+    assert Attribution((old_l("2.1.0", "10.5281/zenodo.23102156"),)).attribution == (
+        release_line("2.0.0"),
+    )
+    # Distinct releases stay apart; a DOI of no supported release keeps its line
+    assert Attribution(
+        (old_l("2.0.0", "10.5281/zenodo.23102156"), old)
+    ).attribution == (release_line("2.0.0"), new)
+    unknown = old_l("2.2.0", "10.5281/zenodo.99999999")
+    assert Attribution((unknown,)).attribution == (unknown,)
 
 
 # --------------------------------------------------------------------------
