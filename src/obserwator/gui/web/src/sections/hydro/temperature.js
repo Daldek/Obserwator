@@ -58,6 +58,7 @@ function cycleSpec(result, daily) {
     series,
     legend: true,
     readout: { series: "fit", x: doyLabel },
+    zoom: false,
     fit: { ratio: 0.55, minHeight: 210 },
     title: t("hydro.temperature.cycle_title"),
   };

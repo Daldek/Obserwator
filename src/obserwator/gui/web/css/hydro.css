@@ -95,15 +95,15 @@
 .chart .ser.hy-c6 { stroke: var(--hy-c6); stroke-dasharray: none; }
 .chart .ser.hy-c7 { stroke: var(--hy-c7); stroke-dasharray: none; }
 .chart .ser.hy-fit { stroke: var(--text); stroke-width: 2.6; }
-.sw-stroke.hy-fit { color: var(--text); }
-.sw-stroke.hy-c0 { color: var(--hy-c0); }
-.sw-stroke.hy-c1 { color: var(--hy-c1); }
-.sw-stroke.hy-c2 { color: var(--hy-c2); }
-.sw-stroke.hy-c3 { color: var(--hy-c3); }
-.sw-stroke.hy-c4 { color: var(--hy-c4); }
-.sw-stroke.hy-c5 { color: var(--hy-c5); }
-.sw-stroke.hy-c6 { color: var(--hy-c6); }
-.sw-stroke.hy-c7 { color: var(--hy-c7); }
+.chart .sw-stroke.hy-fit { color: var(--text); }
+.chart .sw-stroke.hy-c0 { color: var(--hy-c0); }
+.chart .sw-stroke.hy-c1 { color: var(--hy-c1); }
+.chart .sw-stroke.hy-c2 { color: var(--hy-c2); }
+.chart .sw-stroke.hy-c3 { color: var(--hy-c3); }
+.chart .sw-stroke.hy-c4 { color: var(--hy-c4); }
+.chart .sw-stroke.hy-c5 { color: var(--hy-c5); }
+.chart .sw-stroke.hy-c6 { color: var(--hy-c6); }
+.chart .sw-stroke.hy-c7 { color: var(--hy-c7); }
 .chart .bars rect.hy-modal { fill: var(--warn); }
 .chart .bars rect.hy-incomplete { fill: var(--line-2); }
 

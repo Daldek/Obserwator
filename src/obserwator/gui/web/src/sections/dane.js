@@ -482,7 +482,6 @@ function Characteristics({ station, entry, data }) {
     ],
     legend: true,
     readout: { series: "mean" },
-    zoom: true,
   };
   // A value with the dates of its extreme under it, so the table fits the panel
   const withDate = (key) => (value, row) => html`${fmt(value, info.digits)}<span class="cell-sub">${row[key]}</span>`;

@@ -96,7 +96,7 @@ src/obserwator/
     ├── _feedback.py      # POST api/feedback: „Zgłoś uwagę” reports in feedback.jsonl, next id in feedback.next_id (DEV-15.12), rewritten atomically under flock
     ├── _admin.py         # The admin panel's API (DEV-15.13): X-Admin-Key, api/admin/feedback|stats|status
     ├── _terms.py         # regulamin.html: the terms of Nogat's kit (web/nogat/nogat-terms.html, kit 1.4.0, regulamin 1.1) filled for the deployment (DEV-15.7), or the operator's of [obserwator.instance] (terms, from nogat-terms-operator.md)
-    └── web/              # The page (package data): index.html, theme-init.js, favicon.ico and apple-touch-icon.png (rendered from nogat/marks/obserwator.svg), src/ (Preact + htm modules: map, list, panel, sections/, charts/, pmaxtp/, ui/), css/, vendor/ (Preact, htm, MapLibre GL JS, glyphs), nogat/ (tokens, marks, kit 1.4.0 of Nogat 3c2d7dc: the lines W, WP and WK of PIG-PIB), admin/ (the admin panel, <nogat-admin>), instrukcja/ (the guide in Polish)
+    └── web/              # The page (package data): index.html, theme-init.js, favicon.ico and apple-touch-icon.png (rendered from nogat/marks/obserwator.svg), src/ (Preact + htm modules: map, list, panel, sections/, charts/chart.js (`Chart`, the kit's charts in the page's words and language, ADR-039), pmaxtp/, ui/), css/, vendor/ (Preact, htm, MapLibre GL JS, glyphs), nogat/ (tokens, marks, kit 1.4.0 of Nogat v0.6.0, 3d68439: the lines W, WP and WK of PIG-PIB, the charts nogat-chart.js and .css), admin/ (the admin panel, <nogat-admin>), instrukcja/ (the guide in Polish)
 
 AGENTS.md, llms.txt       # Agent guide — DERIVED files: regenerate with `obserwator commands guide` (drift test)
 ```

@@ -110,10 +110,11 @@ function Periods({ code, ids, opt, setOpt, axis }) {
     const name = (p) => `${p.first_year}–${p.last_year}`;
     return {
       x: { label: "Q [m³/s]", short: "Q", scale: axis === "log" ? "log" : "linear", zero: true, digits: 2 },
-      y: { label: "H [cm]", unit: "cm", zero: false, digits: 0 },
+      y: { label: "H [cm]", short: "H", unit: "cm", zero: false, digits: 0 },
       series: fitted.map((p, at) => ({ id: `p${p.first_year}`, kind: "line", cls: colour(at, fitted.length), label: name(p), data: curve(p, range.nnx, range.wwx), unit: "cm" })),
       legend: fitted.map((p, at) => ({ label: name(p), kind: "stroke", cls: colour(at, fitted.length) })),
       readout: { x: flowLabel },
+      zoom: "xy",
       fit: { ratio: 0.62, minHeight: 220 },
       title: t("hydro.rating.periods_chart"),
     };
@@ -165,7 +166,7 @@ export function RatingCurve({ station, session, analyses }) {
     const fitted = t("hydro.rating.fit_label", { from: fit.first_year, to: fit.last_year });
     return {
       x: { label: "Q [m³/s]", short: "Q", scale: opt.axis === "log" ? "log" : "linear", zero: true, digits: 2 },
-      y: { label: "H [cm]", unit: "cm", zero: false, digits: 0 },
+      y: { label: "H [cm]", short: "H", unit: "cm", zero: false, digits: 0 },
       series: [
         ...groups.map((group, at) => ({ id: `g${at}`, kind: "points", cls: colour(at, groups.length), label: groupName(group), data: group.points, readout: false })),
         { id: "fit", kind: "line", cls: "s1 hy-fit", label: fitted, data: drawn ? curve(fit, drawn.low, drawn.high) : [], unit: "cm" },
@@ -175,6 +176,7 @@ export function RatingCurve({ station, session, analyses }) {
         { label: fitted, kind: "stroke", cls: "hy-fit" },
       ],
       readout: { series: "fit", x: flowLabel },
+      zoom: "xy",
       fit: { ratio: 0.72, minHeight: 240 },
       title: t("hydro.rating.chart_title"),
     };

@@ -2,7 +2,7 @@
 // (partials/pmaxtp_result.html, removed with the GUI's S8) for every duration and
 // probability IMGW-PIB gives: the quantiles (ks), the upper bounds of their confidence
 // interval (sg) and the estimation errors (rb). Under the table the rainfall intensity
-// curves drawn by the shared chart module (charts/): PMAXTP's maximum intensity q = 166.7·J
+// curves drawn by the kit's chart module (`Chart`): PMAXTP's maximum intensity q = 166.7·J
 // [dm³/(s·ha)], J = h/t [mm/min] of the quantile h [mm] of duration t [min], one curve per
 // probability p, as klimat.imgw.pl/opady-maksymalne draws them. Then the monograph, the
 // files, packed by the server from the API's answer for the point (api/files/pmaxtp: CSV and
@@ -84,12 +84,15 @@ function IntensityChart({ doc }) {
         min: 5,
         max: 4320,
         label: t("pmaxtp.chart.axis_x"),
+        short: "t",
+        digits: 0,
         tickList: DURATION_TICKS.map((value) => ({ value, label: fmt(value) })),
       },
-      y: { scale: "log", label: t("pmaxtp.chart.axis_y"), unit: "dm³/(s·ha)", digits: 1 },
+      y: { scale: "log", label: t("pmaxtp.chart.axis_y"), short: "q", unit: "dm³/(s·ha)", digits: 1 },
       series,
       legend: true,
       readout: { x: (x) => `t = ${fmt(x)} min` },
+      zoom: "xy",
       // tall enough for the readout of every curve (27 rows of a full answer) in the plot
       fit: { ratio: 0.75, minHeight: 500 },
       title: t("pmaxtp.chart.title", { method: doc.method, point: pointLabel({ lat: doc.latitude, lon: doc.longitude }) }),

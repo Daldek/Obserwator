@@ -220,6 +220,7 @@ function RegimeBody({ r }) {
       series: [{ id: "share", kind: "bars", cls: "bar-p", label: t("meteo.opady.regime.series"), align: "center", data: p.months.map((m) => [m.month, m.share_percent]) }],
       marks: [{ kind: "hline", y: 100 / 12, label: "1/12" }],
       readout: { x: (x) => ROMAN[Math.round(x) - 1] || "" },
+      zoom: false,
       fit: { ratio: 0.45, minHeight: 170 },
       title: t("meteo.opady.regime.chart"),
     }),
@@ -569,6 +570,7 @@ function QuantilesChart({ r, pm, duration, level }) {
       series,
       legend,
       readout: { series: series[0].id },
+      zoom: false,
       fit: { ratio: 0.66, minHeight: 240 },
       title: t("meteo.opady.quantiles.chart"),
     };
