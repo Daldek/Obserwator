@@ -66,15 +66,18 @@ def test_groundwater_pl_adds_pig_pib_alone_and_builds_identically(
 
     assert first == second
     assert {name: first.get(name) for name in groundwater} == groundwater
-    # The slots of PIG-PIB's part: its three datasets and what is built of them.
+    # The slots of PIG-PIB's part: its datasets and what is built of them.
     assert {LABEL.sub("", name) for name in set(first) - set(groundwater)} == {
         "raw/archives/versions/mwp/MapServer/0/MWP_points",
         "raw/archives/versions/mwp/MapServer/1/MWP_2026-10",
         "raw/archives/versions/mwp_auto/MapServer/2026-11-24",
+        "raw/archives/versions/mwp_auto/MapServer/1/2026-11-24",
         "data/series/versions/pig_groundwater_readings",
         "data/series/versions/pig_groundwater_subdaily/2026-03",
         "data/series/versions/pig_groundwater_subdaily/2026-10",
         "data/series/versions/pig_groundwater_subdaily/2026-11",
+        "data/series/versions/pig_groundwater_logger_subdaily/2026-10",
+        "data/series/versions/pig_groundwater_logger_subdaily/2026-11",
         "data/stations/versions/pig_stations",
     }
     # The raw versions are dated by the part's clock, the probe's capture.

@@ -227,11 +227,11 @@ MESSAGES = {
     ),
     "pace_until_not_harvested": Text(
         "pace_until harvests one dataset of pl.imgw.hydro_operational, "
-        "cz.chmu.hydro_recent and pl.pig.groundwater_operational in a call; given "
-        "{keys}",
+        "cz.chmu.hydro_recent, pl.pig.groundwater_operational and "
+        "pl.pig.groundwater_logger in a call; given {keys}",
         "pace_until pobiera jeden zbiór spośród pl.imgw.hydro_operational, "
-        "cz.chmu.hydro_recent i pl.pig.groundwater_operational na wywołanie; podano "
-        "{keys}",
+        "cz.chmu.hydro_recent, pl.pig.groundwater_operational i "
+        "pl.pig.groundwater_logger na wywołanie; podano {keys}",
     ),
     "harvest_planned": Text(
         "{dataset}: its source is asked for the UTC days {start} to {end} "

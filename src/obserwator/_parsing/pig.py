@@ -18,7 +18,13 @@ Formats follow the answers of cbdgmapa.pgi.gov.pl's ArcGIS services recorded on
   ``WYDAJNOSC`` [l/s]: the reading of 06:00 UTC of one point and day;
 - the automatic measurements ``hydrogeologia/mwp_auto/MapServer/2``:
   ``PSH_MONITORING_ID`` (a point's ``ID``), ``TIME``, ``VALUE`` [m, the depth below the
-  ground] and ``OBJECTID`` in the order of loading.
+  ground] and ``OBJECTID`` in the order of loading;
+- the loggers' raw measurements ``hydrogeologia/mwp_auto/MapServer/1`` (ADR-041): three
+  rows a point and stored time, ``pomiar_nazwa`` „Temperature” [°C], „Air Pressure”
+  and „Pressure1” [bar] with ``wartosc_pomiaru`` and ``jednostka``, the point's
+  ``mwp_otwor_id`` (a point's ``ID``) and ``nazwa_punktu``, ``czas_pomiaru`` (the
+  stored time, an epoch as ``TIME``), the stored day ``rok``/``miesiac``/``dzien`` and
+  ``OBJECTID`` in the order of loading.
 
 A stored version of an ``mwp`` dataset, and every capture of ``mwp_auto``, is
 Obserwator's container of answers (gzip-compressed JSON Lines, ADR-030 D3 erratum):
@@ -27,8 +33,9 @@ wall-clock times, 1 to 6 s past the hour, and answers them as epochs converted a
 they were Europe/Warsaw's; `stored_hour` takes an epoch back to that wall time, reads
 it as UTC and floors it to the hour. On the day summer time starts the stored 01:00 and
 02:00 come back as one epoch: only a page asking the stored hour 02 by a clause of its
-own (`DST_CLAUSE`) tells them apart (`auto_hours`). Parsing is strict: a content error
-raises `ObserwatorDataError` naming the file and the place.
+own (`DST_CLAUSE`, of table 1 `LOGGER_DST_CLAUSE`) tells them apart (`auto_hours`,
+`logger_hours`). Parsing is strict: a content error raises `ObserwatorDataError`
+naming the file and the place.
 """
 
 from __future__ import annotations
@@ -54,7 +61,9 @@ from obserwator.models import Measurement, NormalizedRecord, StationListEntry
 
 __all__ = [
     "DST_CLAUSE",
+    "LOGGER_DST_CLAUSE",
     "PROVIDER",
+    "SENTINEL",
     "AutoHours",
     "Page",
     "PigPoint",
@@ -63,6 +72,7 @@ __all__ = [
     "automatic_points",
     "dst_start",
     "level",
+    "logger_hours",
     "pages",
     "parse_pig_readings",
     "parse_pig_stations",
@@ -88,6 +98,23 @@ _DST_WHERE = re.compile(
     r"TIME >= TIMESTAMP '([0-9]{4}-[0-9]{2}-[0-9]{2}) 02:00:00' AND "
     r"TIME < TIMESTAMP '\1 03:00:00'"
 )
+LOGGER_DST_CLAUSE = (
+    "czas_pomiaru >= TIMESTAMP '{day} 02:00:00' AND "
+    "czas_pomiaru < TIMESTAMP '{day} 03:00:00'"
+)
+"""The ``where`` of the logger table's page of the stored hour 02 (ADR-041 L4)."""
+_LOGGER_DST_WHERE = re.compile(
+    r"czas_pomiaru >= TIMESTAMP '([0-9]{4}-[0-9]{2}-[0-9]{2}) 02:00:00' AND "
+    r"czas_pomiaru < TIMESTAMP '\1 03:00:00'"
+)
+_AUTO_LAYER = "mwp_auto/2"
+_LOGGER_LAYER = "mwp_auto/1"
+SENTINEL = 999999999
+"""A value the logger table holds where it has none (ADR-041 L7, ``value_sentinel``)."""
+_TEMPERATURE = ("Temperature", "°C")
+"""The logger table's quantity and unit of the series' ``T`` (ADR-041 L1, L7)."""
+_PRESSURES = frozenset({("Air Pressure", "bar"), ("Pressure1", "bar")})
+"""The logger table's pressures: kept in the captures, no series (ADR-041 L1)."""
 _SPRING = "źródło"
 _ACTIVE: Mapping[str, bool] = {"Tak": True, "Nie": False}
 _BLANK = frozenset({"", "__"})
@@ -716,11 +743,12 @@ def _collision(epoch_ms: int) -> date | None:
 @dataclass
 class AutoHours:
     """
-    The hours of ``mwp_auto``'s rows read so far in one build (W8, W9).
+    The hours of ``mwp_auto``'s rows read so far in one build (W8, W9; ADR-041 L7).
 
     Shared by the captures of one month of the hourly series, read in time order, so
     that two rows of one point and stored hour keep the later ``OBJECTID`` whatever
-    capture holds it.
+    capture holds it. One table's rows: table 2's depths (`auto_hours`) or table 1's
+    temperatures (`logger_hours`).
 
     Attributes
     ----------
@@ -734,9 +762,15 @@ class AutoHours:
     future : int
         Rows whose hour lies after the answer that gave them, left out.
     without_id : dict
-        The rows without their point's id (``PSH_MONITORING_ID`` null, blank or
-        below 1; PIG-PIB's placeholder 0), by ``OBJECTID``: their ``LOCATION_NAME``
-        (None without one). No point: left out of the series and of the other counts.
+        The rows without their point's id (``PSH_MONITORING_ID`` or ``mwp_otwor_id``
+        null, blank or below 1; PIG-PIB's placeholder 0), by ``OBJECTID``: their
+        ``LOCATION_NAME`` or ``nazwa_punktu`` (None without one). No point: left out
+        of the series and of the other counts.
+    refused : dict
+        The logger table's rows a rule of its series refused, by ``OBJECTID``: the
+        notice's code (``quantity_unknown``, ``value_sentinel``, ``date_mismatch``),
+        what names the row in it (its quantity and unit, else its point) and its
+        stored hour.
     """
 
     values: dict[tuple[str, datetime], tuple[int, float | None]] = field(
@@ -746,22 +780,51 @@ class AutoHours:
     unresolved: set[tuple[str, date]] = field(default_factory=set)
     future: int = 0
     without_id: dict[int, str | None] = field(default_factory=dict)
+    refused: dict[int, tuple[str, str, datetime]] = field(default_factory=dict)
 
 
-def _dst_pages(found: Iterable[Page]) -> dict[date, set[int]]:
-    """The ``OBJECTID`` of every row of each page of a stored hour 02 (`DST_CLAUSE`)."""
+def _dst_pages(
+    found: Iterable[Page], *, layer: str, clause: re.Pattern[str]
+) -> dict[date, set[int]]:
+    """The ``OBJECTID`` of every row of each page of a table's stored hour 02."""
     hours: dict[date, set[int]] = {}
     for page in found:
         rows = page.features
-        clause = _DST_WHERE.fullmatch(page.form.get("where", ""))
-        if rows is None or clause is None or page.layer != "mwp_auto/2":
+        asked = clause.fullmatch(page.form.get("where", ""))
+        if rows is None or asked is None or page.layer != layer:
             continue
-        ids = hours.setdefault(date.fromisoformat(clause[1]), set())
+        ids = hours.setdefault(date.fromisoformat(asked[1]), set())
         for row in rows:
             objectid = row.get("attributes", {}).get("OBJECTID")
             if isinstance(objectid, int):
                 ids.add(objectid)
     return hours
+
+
+def _fold(
+    rows: list[tuple[int, str, datetime, float | None]], state: AutoHours
+) -> set[tuple[str, datetime]]:
+    """
+    Keep each (point, hour) of ``rows`` in ``state``: the later ``OBJECTID`` wins.
+
+    Rows that differ from the one kept are noted in ``state.revised``; returns the
+    (point, hour) the rows gave.
+    """
+    touched: set[tuple[str, datetime]] = set()
+    rows.sort(key=lambda row: row[0])
+    for objectid, point, hour, value in rows:
+        key = (point, hour)
+        touched.add(key)
+        kept = state.values.get(key)
+        if kept is not None:
+            if kept[0] == objectid:
+                continue
+            if kept[1] != value:
+                state.revised.add(key)
+            if kept[0] > objectid:
+                continue
+        state.values[key] = (objectid, value)
+    return touched
 
 
 def auto_hours(
@@ -814,15 +877,14 @@ def auto_hours(
         If a row of table 2 cannot be read.
     """
     answers = list(found)
-    second = _dst_pages(answers)
-    touched: set[tuple[str, datetime]] = set()
+    second = _dst_pages(answers, layer=_AUTO_LAYER, clause=_DST_WHERE)
     rows: list[tuple[int, str, datetime, float | None]] = []
     future = 0
     last: date | None = None
     reach: date | None = None
     for page in answers:
         features = page.features
-        if features is None or page.layer != "mwp_auto/2":
+        if features is None or page.layer != _AUTO_LAYER:
             continue
         limit = page.received
         for index, feature in enumerate(features, start=1):
@@ -868,20 +930,157 @@ def auto_hours(
     told = last or reach
     if future and (month is None or (told and month[0] <= told <= month[1])):
         state.future += future
-    rows.sort(key=lambda row: row[0])
-    for objectid, point, hour, value in rows:
-        key = (point, hour)
-        touched.add(key)
-        kept = state.values.get(key)
-        if kept is not None:
-            if kept[0] == objectid:
+    return _fold(rows, state)
+
+
+def _stored_day(attributes: Mapping[str, Any]) -> date | None:
+    """The logger table's stored day (``rok``, ``miesiac``, ``dzien``); None if invalid."""
+    parts = [attributes.get(name) for name in ("rok", "miesiac", "dzien")]
+    numbers = [
+        part for part in parts if isinstance(part, int) and not isinstance(part, bool)
+    ]
+    if len(numbers) != len(parts):
+        return None
+    try:
+        return date(*numbers)
+    except ValueError:
+        return None
+
+
+def _quantity(attributes: Mapping[str, Any]) -> tuple[str | None, str | None]:
+    """A logger row's quantity and unit, as published (blank: None)."""
+    return _text(attributes.get("pomiar_nazwa")), _text(attributes.get("jednostka"))
+
+
+def logger_hours(
+    found: Iterable[Page],
+    state: AutoHours,
+    /,
+    *,
+    filename: str,
+    month: tuple[date, date] | None = None,
+) -> set[tuple[str, datetime]]:
+    """
+    Fold the water temperature of one capture of the logger table into ``state``.
+
+    The rows of a page 200 of ``mwp_auto``'s table 1 (ADR-041 L7), each in this order:
+    ``Temperature`` [°C] is the series' ``T`` as stored, ``Air Pressure`` and
+    ``Pressure1`` [bar] stay in the capture without a word (L1) and any other quantity
+    or unit is refused (``quantity_unknown``); a temperature whose stored hour
+    (`stored_hour` of ``czas_pomiaru``) lies after its answer is a future row, counted
+    as `auto_hours` counts them (the capture's last day: of all its rows); a point id
+    (``mwp_otwor_id``) null, blank or below 1 is no point (``state.without_id``, by
+    ``nazwa_punktu``); the value `SENTINEL` is refused (``value_sentinel``), and so is
+    a stored day (``rok``, ``miesiac``, ``dzien``) other than the stored time's
+    (``date_mismatch``). A refused row is noted in ``state.refused`` by its
+    ``OBJECTID`` when its stored hour lies in ``month`` (always when ``month`` is
+    None). The summer-time pair is told apart by the capture's page of the stored hour
+    02 (`LOGGER_DST_CLAUSE`), else left out (``state.unresolved``), and the rows of
+    one point and hour keep the later ``OBJECTID`` (``state.revised`` when they
+    differ), as `auto_hours` does.
+
+    Parameters
+    ----------
+    found : iterable of Page
+        The answers of one capture (`pages`).
+    state : AutoHours
+        The temperatures read so far; updated.
+    filename : str
+        The capture's name, for errors.
+    month : tuple of datetime.date or None, optional
+        Only the hours of these days (the first and the last), when given.
+
+    Returns
+    -------
+    set of tuple
+        The (point, hour) this capture gave, whose kept values ``state`` holds.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If a row of table 1 cannot be read (no ``czas_pomiaru`` or ``OBJECTID``, a
+        point id or a value of another type).
+    """
+    answers = list(found)
+    second = _dst_pages(answers, layer=_LOGGER_LAYER, clause=_LOGGER_DST_WHERE)
+    rows: list[tuple[int, str, datetime, float | None]] = []
+    future = 0
+    last: date | None = None
+    reach: date | None = None
+
+    def within(hour: datetime) -> bool:
+        return month is None or month[0] <= hour.date() <= month[1]
+
+    for page in answers:
+        features = page.features
+        if features is None or page.layer != _LOGGER_LAYER:
+            continue
+        limit = page.received
+        for index, feature in enumerate(features, start=1):
+            where = message("parsing.pig_row", address=page.address, number=index)
+            attributes = _attributes(feature, filename, where)
+            point, epoch, objectid = (
+                attributes.get("mwp_otwor_id"),
+                attributes.get("czas_pomiaru"),
+                attributes.get("OBJECTID"),
+            )
+            missing = point is None or (isinstance(point, str) and not _text(point))
+            if (
+                isinstance(point, bool)
+                or not (isinstance(point, int) or missing)
+                or not isinstance(epoch, int)
+                or isinstance(epoch, bool)
+                or not isinstance(objectid, int)
+                or isinstance(objectid, bool)
+            ):
+                raise _fail(filename, where, message("parsing.pig_no_id"))
+            value = _number(attributes.get("wartosc_pomiaru"), filename, where)
+            hour = stored_hour(epoch)
+            if hour <= limit:
+                last = hour.date() if last is None else max(last, hour.date())
+            quantity = _quantity(attributes)
+            if quantity in _PRESSURES:
                 continue
-            if kept[1] != value:
-                state.revised.add(key)
-            if kept[0] > objectid:
+            if quantity != _TEMPERATURE:
+                if within(hour):
+                    name, unit = (part or "—" for part in quantity)
+                    label = f"{name} [{unit}]"
+                    state.refused[objectid] = ("quantity_unknown", label, hour)
                 continue
-        state.values[key] = (objectid, value)
-    return touched
+            if hour > limit:
+                future += 1
+                reach = reach or (limit - timedelta(days=1)).date()
+                continue
+            if not isinstance(point, int) or point < 1:
+                if within(hour):
+                    state.without_id[objectid] = _text(attributes.get("nazwa_punktu"))
+                continue
+            code = str(point)
+            if value == SENTINEL:
+                if within(hour):
+                    state.refused[objectid] = ("value_sentinel", code, hour)
+                continue
+            if _stored_day(attributes) != hour.date():
+                if within(hour):
+                    state.refused[objectid] = ("date_mismatch", code, hour)
+                continue
+            day = _collision(epoch)
+            if day is not None:
+                # A pair of another month is no business of this one's build.
+                if month is not None and not month[0] <= day <= month[1]:
+                    continue
+                if day not in second:
+                    state.unresolved.add((code, day))
+                    continue
+                if objectid in second[day]:
+                    hour += timedelta(hours=1)
+            if not within(hour):
+                continue
+            rows.append((objectid, code, hour, value))
+    told = last or reach
+    if future and (month is None or (told and month[0] <= told <= month[1])):
+        state.future += future
+    return _fold(rows, state)
 
 
 def years(found: Iterable[Page], /) -> set[int]:
@@ -889,7 +1088,7 @@ def years(found: Iterable[Page], /) -> set[int]:
     seen: set[int] = set()
     for page in found:
         features = page.features
-        if features is None or page.layer != "mwp_auto/2":
+        if features is None or page.layer != _AUTO_LAYER:
             continue
         for feature in features:
             attributes = (

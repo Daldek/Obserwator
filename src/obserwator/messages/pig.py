@@ -89,4 +89,68 @@ MESSAGES = {
         "{count} punktów PIG-PIB zmieniło numer CBDH albo położenie od poprzednich "
         "punktów (np. {codes}): ID może oznaczać inny punkt",
     ),
+    # The logger table (mwp_auto table 1) and its hourly water temperature (ADR-041).
+    "logger_rows_removed": Text(
+        "PIG-PIB's logger table counts {count} rows now, fewer than the {captured} "
+        "rows the raw root holds of its stored days from {first} on: rows were removed",
+        "Tabela rejestratorów PIG-PIB liczy teraz {count} wierszy, mniej niż "
+        "{captured} wierszy jej zapisanych dób od {first}, które ma repozytorium "
+        "surowe: wiersze usunięto",
+    ),
+    "logger_hour_revised": Text(
+        "{count} hours of PIG-PIB's logger temperature had rows with different values "
+        "in {month} (the later OBJECTID kept), e.g. point {point} at {hour}",
+        "{count} godzin temperatury z rejestratorów PIG-PIB miało w {month} wiersze o "
+        "różnych wartościach (zachowano późniejszy OBJECTID), np. punkt {point} o "
+        "{hour}",
+    ),
+    "logger_hour_unresolved": Text(
+        "{count} points of PIG-PIB's logger temperature left the hours 01:00 and "
+        "02:00 of {days} out: no page of the stored hour 02 tells them apart",
+        "{count} punktów temperatury z rejestratorów PIG-PIB pominęło godziny 01:00 i "
+        "02:00 dnia {days}: żadna strona zapisanej godziny 02 ich nie rozróżnia",
+    ),
+    "logger_hour_future": Text(
+        "{count} temperature rows of PIG-PIB's logger table lie after the answers that "
+        "gave them; they stay in the captures and out of the series",
+        "{count} wierszy temperatury z tabeli rejestratorów PIG-PIB leży po czasie "
+        "odpowiedzi, które je przyniosły; zostają w zapisach, poza serią",
+    ),
+    "logger_point_without_id": Text(
+        "{count} temperature rows of PIG-PIB's logger table in {month} name no point "
+        "(mwp_otwor_id empty or below 1) under {places} point names (e.g. {names}): "
+        "they stay in the captures and out of the series",
+        "{count} wierszy temperatury z tabeli rejestratorów PIG-PIB w {month} nie "
+        "wskazuje punktu (mwp_otwor_id pusty lub mniejszy od 1) pod {places} nazwami "
+        "punktów (np. {names}): zostają w zapisach, poza serią",
+    ),
+    "logger_station_unknown": Text(
+        "{count} points of PIG-PIB's logger table are missing from its points (e.g. "
+        "{codes}): their temperature stays in the series",
+        "{count} punktów tabeli rejestratorów PIG-PIB nie ma wśród jego punktów (np. "
+        "{codes}): ich temperatura zostaje w serii",
+    ),
+    "quantity_unknown": Text(
+        "{count} rows of PIG-PIB's logger table in {month} hold a quantity or unit "
+        "the parser does not know ({quantities}): they stay in the captures and out "
+        "of the series",
+        "{count} wierszy tabeli rejestratorów PIG-PIB w {month} ma wielkość lub "
+        "jednostkę nieznaną parserowi ({quantities}): zostają w zapisach, poza serią",
+    ),
+    "value_sentinel": Text(
+        "{count} temperature rows of PIG-PIB's logger table in {month} hold the "
+        "placeholder value 999999999 (e.g. points {codes}): they stay in the captures "
+        "and out of the series",
+        "{count} wierszy temperatury z tabeli rejestratorów PIG-PIB w {month} ma "
+        "wartość zastępczą 999999999 (np. punkty {codes}): zostają w zapisach, poza "
+        "serią",
+    ),
+    "date_mismatch": Text(
+        "{count} temperature rows of PIG-PIB's logger table in {month} carry a stored "
+        "date (rok, miesiac, dzien) other than the date of their stored time (e.g. "
+        "point {point} at {hour}): they stay in the captures and out of the series",
+        "{count} wierszy temperatury z tabeli rejestratorów PIG-PIB w {month} ma "
+        "zapisaną datę (rok, miesiac, dzien) inną niż data zapisanego czasu (np. punkt "
+        "{point} o {hour}): zostają w zapisach, poza serią",
+    ),
 }

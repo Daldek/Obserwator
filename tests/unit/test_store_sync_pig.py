@@ -517,7 +517,7 @@ def test_a_harvest_by_watermark_takes_no_days_or_stations(raw, server, service):
     assert service.requests == []
 
 
-def test_datasets_list_names_the_six_datasets_with_their_tiers():
+def test_datasets_list_names_the_eight_datasets_with_their_tiers():
     envelope = run_command("datasets list", options={"provider": "PIG"})
 
     assert [
@@ -530,4 +530,6 @@ def test_datasets_list_names_the_six_datasets_with_their_tiers():
         ("pl.pig.groundwater_watchlist", "verified", "snapshot", "country"),
         ("pl.pig.groundwater_operational", "operational", "hour", "country_day"),
         ("pl.pig.groundwater_subdaily", "operational", "hour", "country"),
+        ("pl.pig.groundwater_logger", "operational", "hour", "country_day"),
+        ("pl.pig.groundwater_logger_subdaily", "operational", "hour", "country"),
     ]

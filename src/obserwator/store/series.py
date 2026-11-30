@@ -1898,7 +1898,9 @@ def build_series(
         archives read do not hold, the warnings of the provider's parsers once the
         inputs are read (`ProviderAdapter.series_read`: PIG-PIB's
         ``station_unknown``, its hours ``hour_revised``, ``hour_unresolved``,
-        ``hour_future`` and ``point_without_id``) and the ``license_terms`` notice
+        ``hour_future`` and ``point_without_id``, of its logger temperature also
+        ``quantity_unknown``, ``value_sentinel`` and ``date_mismatch``) and the
+        ``license_terms`` notice
         when a new version is created.
     cancel : Cancel or None, optional
         Polled between steps; once it returns ``True`` the build stops with a

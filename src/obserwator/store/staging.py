@@ -25,12 +25,15 @@ that day (W4, W5, W9):
   time dates the version (``downloaded_at``, the label and the observation of an
   equal run), its content is compared with the version current at that time, and
   ``extra.staging.run`` names the run (`obserwator.store.writer.write_archive`).
-- The answers the night's harvest asks (`ProviderAdapter.harvest_answer`: the
+- The answers the night's harvests ask (`ProviderAdapter.harvest_answer`: the
   automatic points, the rows after a watermark, the stored hour 02 of a summer-time
-  start day) go to the capture of the run's UTC day: the good answers of every run
-  of the day and the day's current version are one version (``extra.staging.runs``),
-  sealed a line at a time into a file of the root (a night of the backfill holds about
-  500 MB of answers), under the lock of the captures' sealing (ADR-030 D10).
+  start day) go to the capture of the run's UTC day of their dataset, the one whose
+  address is the longest that prefixes theirs (`_match`: table 2's and the points'
+  ``pl.pig.groundwater_operational``, table 1's ``pl.pig.groundwater_logger``,
+  ADR-041): the good answers of every run of the day and the day's current version
+  are one version (``extra.staging.runs``), sealed a line at a time into a file of the
+  root (a night of the backfill holds about 500 MB of answers), under the lock of the
+  captures' sealing (ADR-030 D10).
 - An answer of no such run (the services' and layers' descriptions, other queries)
   and a request without a good answer are left out, counted per run in a notice; so
   is an incomplete table.
@@ -275,17 +278,26 @@ def _sources() -> list[Source]:
                 found.append(
                     (_source_address(descriptor).rstrip("/"), descriptor, adapter)
                 )
-    # The longest address first: a dataset's own table before its service.
-    found.sort(key=lambda source: len(source[0]), reverse=True)
     return found
 
 
 def _match(sources: Sequence[Source], bare: str) -> Source | None:
-    """The dataset an address belongs to, by its source address; None for none."""
+    """
+    The dataset an address belongs to; None for none.
+
+    The source whose address is the longest that is the address or a directory of it
+    (ADR-041 L6): a dataset's own layer or table before its service, so an answer of
+    ``mwp_auto/MapServer/1/query`` is the logger table's (``pl.pig.groundwater_logger``)
+    and one of ``mwp_auto/MapServer/2/query`` table 2's
+    (``pl.pig.groundwater_operational``, whose address is the service).
+    """
+    found: Source | None = None
     for source in sources:
-        if bare == source[0] or bare.startswith(f"{source[0]}/"):
-            return source
-    return None
+        if (bare == source[0] or bare.startswith(f"{source[0]}/")) and (
+            found is None or len(source[0]) > len(found[0])
+        ):
+            found = source
+    return found
 
 
 def _run_time(name: str) -> datetime | None:

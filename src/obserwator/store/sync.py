@@ -1412,13 +1412,15 @@ def check_store(
         with ``pace_until`` also the days the harvest asks for: ``end`` by default
         the last closed day, ``start`` by default ``end`` and at most
         `obserwator.captures.HARVEST_DAYS` (40) days before today (ADR-030 D9);
-        refused for a harvest by watermark (``pl.pig.groundwater_operational``).
+        refused for a harvest by watermark (``pl.pig.groundwater_operational``,
+        ``pl.pig.groundwater_logger``).
     pace_until : str or None, optional
         ``HH:MM`` (local time) of a ``store sync`` that harvests one capture
         dataset first (`sync_store`): the plan adds today's spool day and the
         harvest's action; only for ``pl.imgw.hydro_operational``,
-        ``cz.chmu.hydro_recent`` and ``pl.pig.groundwater_operational`` (asked by
-        watermark: every row after the last ``OBJECTID`` the raw root holds).
+        ``cz.chmu.hydro_recent``, ``pl.pig.groundwater_operational`` and
+        ``pl.pig.groundwater_logger`` (asked by watermark: every row after the last
+        ``OBJECTID`` the raw root holds).
     release : str or None, optional
         A release of a dataset published as releases (CAMELS-PL's
         ``pl.camels.release``): its file is checked instead of the newest
@@ -2477,12 +2479,14 @@ def sync_store(
     failures in a row and a station list that cannot be read are each one
     ``failed`` result without a slot, so a partial harvest ends ``partial``;
     ``harvest`` reports the counts and times. PIG-PIB's automatic measurements
-    (``pl.pig.groundwater_operational``, ADR-035 W9) are asked by watermark
-    instead, without days or stations: the automatic points, the table's count and
-    every row after the last ``OBJECTID`` of the raw root's newest capture, page by
-    page from the last ``OBJECTID`` of the one before, then the stored hour 02 of
-    each summer-time start day among them; the sealed version records its
-    ``watermark``, ``count`` and ``period`` in ``extra.capture``.
+    (``pl.pig.groundwater_operational``, ADR-035 W9) and its loggers' raw
+    measurements (``pl.pig.groundwater_logger``, ADR-041) are asked by watermark
+    instead, without days or stations: the automatic points (of table 2 only), the
+    table's count and every row after the last ``OBJECTID`` of the raw root's newest
+    capture, page by page from the last ``OBJECTID`` of the one before, then the
+    stored hour 02 of each summer-time start day among them; the sealed version
+    records its ``watermark``, ``count`` and ``period`` in ``extra.capture`` (of the
+    logger table also its ``rows`` by stored day).
 
     A run that seals captures (a capture dataset, a harvest or a plan holding
     capture days) holds the lock of ADR-030 D10 for its whole run, the harvest
@@ -2570,10 +2574,11 @@ def sync_store(
         :func:`check_store`. Store mode only, without ``plan``.
     pace_until : str or None, optional
         ``HH:MM`` (24 h, local time): harvest one dataset of
-        ``pl.imgw.hydro_operational``, ``cz.chmu.hydro_recent`` and
-        ``pl.pig.groundwater_operational`` (by watermark, without ``start``,
-        ``end`` or ``stations``) before sealing it, the requests spread to that time
-        of the local day (one already passed means the minimum spacing of 5 s).
+        ``pl.imgw.hydro_operational``, ``cz.chmu.hydro_recent``,
+        ``pl.pig.groundwater_operational`` and ``pl.pig.groundwater_logger`` (by
+        watermark, without ``start``, ``end`` or ``stations``) before sealing it, the
+        requests spread to that time of the local day (one already passed means the
+        minimum spacing of 5 s).
         Store mode only, without ``plan``.
     release : str or None, optional
         A release of a dataset published as releases (CAMELS-PL's

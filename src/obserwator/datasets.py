@@ -659,6 +659,7 @@ _PIG = "PIG"
 _PIG_STATIONS = "pl.pig.groundwater_stations"
 _PIG_READINGS = "pl.pig.groundwater_readings"
 _PIG_OPERATIONAL = "pl.pig.groundwater_operational"
+_PIG_LOGGER = "pl.pig.groundwater_logger"
 _PIG_CODE = r"[1-9][0-9]{0,5}"
 # The canonical form of a capture of ArcGIS pages: the rows without OBJECTID and paging
 # (`obserwator.store.content.CONTENT_FORMS["pig-json/1"]`).
@@ -679,6 +680,7 @@ _PIG_HOURLY_NOTES = {
     "depth_to_water": message("datasets.note_pig_hourly_depth"),
     "H_asl": message("datasets.note_pig_hourly_h_asl"),
 }
+_PIG_LOGGER_NOTES = {"T": message("datasets.note_pig_logger_t")}
 # CAMELS-PL (ADR-036; Nogat ECO-086, ECO-088): the ZIP of each supported release on
 # Zenodo, kept whole in the raw root, and the series built from it: the daily catchment
 # means of E-OBS and G2DC-PL+ and the simulations of 869 IMGW-PIB gauges; its catalog
@@ -1980,7 +1982,9 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
     # capture of one run's pages, compared by content (``pig-json/1``), the readings
     # one file per calendar month of their rows; the automatic hourly measurements of
     # ``mwp_auto`` (operational, „bez walidacji”), harvested each night by ``OBJECTID``
-    # watermark into the night's capture, and the hourly series built from them.
+    # watermark into the night's capture, and the hourly series built from them; the
+    # raw measurements of its loggers (table 1, ADR-041), harvested the same way into a
+    # capture of their own, and the hourly water temperature built from them.
     DatasetDescriptor(
         key=_PIG_STATIONS,
         slug="pig_groundwater_stations",
@@ -2096,6 +2100,45 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         variable_notes=_PIG_HOURLY_NOTES,
         tier="operational",
         inputs=(_PIG_OPERATIONAL,),
+    ),
+    DatasetDescriptor(
+        key=_PIG_LOGGER,
+        slug="pig_groundwater_logger",
+        kind="groundwater",
+        title=message("datasets.title_pig_groundwater_logger"),
+        server_dir="mwp_auto/MapServer/1",
+        parser=None,
+        variables={"T": "degC"},
+        time_unit="hour",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_PIG_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_PIG,
+        archive_scope="country_day",
+        tier="operational",
+    ),
+    DatasetDescriptor(
+        key="pl.pig.groundwater_logger_subdaily",
+        slug="pig_groundwater_logger_subdaily",
+        kind="groundwater",
+        title=message("datasets.title_pig_groundwater_logger_subdaily"),
+        server_dir=None,
+        parser=None,
+        variables={"T": "degC"},
+        time_unit="hour",
+        year_type="calendar",
+        first_year=2026,
+        update_signal="none",
+        license=_PIG_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_PIG,
+        variable_notes=_PIG_LOGGER_NOTES,
+        tier="operational",
+        inputs=(_PIG_LOGGER,),
     ),
     # CAMELS-PL (ADR-036): the ZIP of a release as published, and the three daily
     # series built from it; the attributes are its catalog (`catalog_key`).
