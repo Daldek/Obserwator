@@ -79,12 +79,13 @@ gui = [
 # CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037): Kartograf
 # is a Git tag, not on PyPI, so `[tool.uv.sources]` pins its tag (REL-5.1); the name on
 # PyPI is another project's, which the bound <1 keeps out. The build calls the geometry
-# libraries itself (GeoPackage, WGS84, repair, simplification), declared here as well.
+# libraries itself (GeoPackage, WGS84, repair, simplification), declared here as well;
+# shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared boundaries.
 catchments = [
     "kartograf>=0.9.0,<1",
     "pyogrio>=0.10",
     "pyproj>=3.6",
-    "shapely>=2.1",
+    "shapely>=2.2",
 ]
 
 # Full installation with all features

@@ -10,8 +10,10 @@ outlines the map draws (the gauge's catchment and, faint, those upstream; none d
 and its files. The outlines come from the levels the version stores for the map
 (`MAP_TOLERANCES`: 20 m and 200 m), chosen by `MAP_VERTICES`: the finest level within it
 for the gauge's catchment, then the finest within what is left for every catchment
-upstream together, else the coarsest (Tczew, 506 gauges upstream: about 134,000 vertices
-at 200 m).
+upstream together, else the coarsest (Tczew, 506 gauges upstream: about 136,000 vertices
+at 200 m). The outlines of one level share their boundaries where the catchments are
+nested (ADR-037 erratum of 2026-11-30); a gauge's at 20 m and those upstream of it at
+200 m do not.
 """
 
 from __future__ import annotations
@@ -41,6 +43,8 @@ stored level allows it (`map_levels`)."""
 
 CatchmentFormat = Literal["geojson", "gpkg"]
 """The formats of a gauge's catchment file (`export_catchments`)."""
+PROCESSED = str(message("legal.camels_processed_attribution"))
+"""LP, the line of the processing every catchments product carries (DEV-20.12)."""
 
 
 @dataclass(frozen=True)
@@ -115,13 +119,15 @@ def read_served(
     )
 
 
-def screen_line(served: ServedCatchments) -> dict[str, object] | None:
+def screen_lines(served: ServedCatchments) -> list[dict[str, object]]:
     """
-    CAMELS-PL's line as the strip declares it (Nogat kit's ``screen-lines``, DEV-20.5).
+    The catchments' lines as the strip declares them (Nogat kit's ``screen-lines``).
 
     The citation of the release (L, the line naming its DOI) byte for byte, shown short
-    as ``CAMELS-PL <release>, <licence>`` with the DOI and the licence linked; S and P of
-    IMGW-PIB are the kit's own.
+    as ``CAMELS-PL <release>, <licence>`` with the DOI and the licence linked, then LP
+    („Dane CAMELS-PL zostały przetworzone”) in full: the build reprojected, repaired and
+    simplified the boundaries (Nogat DEV-20.5, DEV-20.12, CC BY 4.0 §3(a)(1)(B)). S and P
+    of IMGW-PIB are the kit's own.
 
     Parameters
     ----------
@@ -130,24 +136,27 @@ def screen_line(served: ServedCatchments) -> dict[str, object] | None:
 
     Returns
     -------
-    dict or None
-        ``text``, ``short`` and ``links``; None when no line names the release's DOI.
+    list of dict
+        L's ``text``, ``short`` and ``links`` (none when no line names the release's
+        DOI), then LP's ``text`` where the version's lines hold it.
     """
     release = served.index.release
     address = f"https://doi.org/{release.get('doi')}"
-    text = next(
-        (line for line in served.index.lines.attribution if address in line), None
-    )
-    if text is None:
-        return None
-    name = f"CAMELS-PL {release['version']}"
-    links = [[name, address]]
-    licence = served.index.document.get("license") or {}
-    shown = str(licence.get("id") or "").replace("-", " ")
-    if shown and licence.get("url"):
-        links.append([shown, str(licence["url"])])
-        name = f"{name}, {shown}"
-    return {"text": text, "short": name, "links": links}
+    lines = served.index.lines.attribution
+    found: list[dict[str, object]] = []
+    text = next((line for line in lines if address in line), None)
+    if text is not None:
+        name = f"CAMELS-PL {release['version']}"
+        links = [[name, address]]
+        licence = served.index.document.get("license") or {}
+        shown = str(licence.get("id") or "").replace("-", " ")
+        if shown and licence.get("url"):
+            links.append([shown, str(licence["url"])])
+            name = f"{name}, {shown}"
+        found.append({"text": text, "short": name, "links": links})
+    if PROCESSED in lines:
+        found.append({"text": PROCESSED})
+    return found
 
 
 def _vertices(index: CatchmentsIndex, code: str, tolerance: int) -> int:
@@ -231,7 +240,7 @@ def catchment_document(
         the catalogs hold it), the ``map`` (``tolerance_m`` of the gauge's outline and
         ``upstream_tolerance_m``, ``vertices``, the Feature ``catchment`` and the
         FeatureCollection ``upstream``), the ``files`` (``geojson``, ``gpkg``:
-        ``file`` and ``url``), the ``license`` and the lines (L, S and P with RD). A
+        ``file`` and ``url``), the ``license`` and the lines (S, P, L and LP with RD). A
         station without one is no error: the page asks of every gauge it may have one
         of, and says CAMELS-PL holds none.
     """

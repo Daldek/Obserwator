@@ -312,6 +312,83 @@ def test_an_hour_of_a_point_missing_from_the_points_keeps_its_depth_and_is_told(
     ]
 
 
+def test_rows_without_a_point_id_are_no_point_and_are_told_per_month(
+    tmp_path, server, service, clock
+):
+    # PIG-PIB publishes PSH_MONITORING_ID 0 for rows of many wells (issue #9): here
+    # five rows of 2026-11-23 22:00 under two names, at 9312's hour and with values
+    # that would differ as one point „0”, and one of October under a third name.
+    template = row_of(service, 60920525)
+    november = template["attributes"]["TIME"]
+    october = epoch(datetime(2026, 10, 15, 6, 0, 1))
+    placeholders = [
+        (0, "II.1376.1 Bodzentyn", november),
+        (0, "II.1376.1 Bodzentyn", november),
+        (0, "II.1655.1 Dubiecko", november),
+        (None, "II.1655.1 Dubiecko", november),
+        ("", "II.1655.1 Dubiecko", november),
+        (0, "II.1035.1 Kania", october),
+    ]
+    for number, (point, name, time) in enumerate(placeholders, start=1):
+        row = copy.deepcopy(template)
+        row["attributes"].update(
+            PSH_MONITORING_ID=point,
+            LOCATION_NAME=name,
+            TIME=time,
+            VALUE=float(number),
+            OBJECTID=LAST_ROW + number,
+        )
+        hourly_rows(service).append(row)
+    raw, data = roots(tmp_path)
+    sync_store(raw, datasets=[POINTS])
+    capture = harvest(raw, clock)
+    notices = []
+
+    report = build_series(
+        data, raw_root=raw, dataset=SUBDAILY, on_notice=notices.append
+    )
+
+    kept = [
+        feature["attributes"]["OBJECTID"]
+        for body in bodies(capture)
+        for feature in body.get("features", ())
+        if feature["attributes"]["OBJECTID"] > LAST_ROW
+    ]
+    assert sorted(kept) == [LAST_ROW + number for number in range(1, 7)]
+    assert not [
+        item
+        for item in report.months
+        if "0" in json.loads(item.version.read_text(encoding="utf-8"))["stations"]
+    ]
+    assert hours(data, "9312", date(2026, 11, 23))[22] == 4.809
+    assert not [n for n in notices if n.code == "station_unknown"]
+    assert [n.message for n in notices if n.code == "hour_revised"] == [
+        message(
+            "pig.hour_revised",
+            count=1,
+            month="2026-11",
+            point="9312",
+            hour="2026-11-23T22:00Z",
+        )
+    ]
+    assert sorted(n.message for n in notices if n.code == "point_without_id") == [
+        message(
+            "pig.point_without_id",
+            count=1,
+            month="2026-10",
+            places=1,
+            names="II.1035.1 Kania",
+        ),
+        message(
+            "pig.point_without_id",
+            count=5,
+            month="2026-11",
+            places=2,
+            names="II.1655.1 Dubiecko, II.1376.1 Bodzentyn",
+        ),
+    ]
+
+
 # --------------------------------------------------------------------------
 # The harvest's rows in the hourly series (tests 12 and 13)
 # --------------------------------------------------------------------------

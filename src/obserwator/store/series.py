@@ -1897,9 +1897,9 @@ def build_series(
         than 24 hours, a ``stations_missing`` warning for chosen stations the
         archives read do not hold, the warnings of the provider's parsers once the
         inputs are read (`ProviderAdapter.series_read`: PIG-PIB's
-        ``station_unknown``, its hours ``hour_revised``, ``hour_unresolved`` and
-        ``hour_future``) and the ``license_terms`` notice when a new version is
-        created.
+        ``station_unknown``, its hours ``hour_revised``, ``hour_unresolved``,
+        ``hour_future`` and ``point_without_id``) and the ``license_terms`` notice
+        when a new version is created.
     cancel : Cancel or None, optional
         Polled between steps; once it returns ``True`` the build stops with a
         ``cancelled`` report and nothing is published.
