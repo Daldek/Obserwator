@@ -33,12 +33,16 @@ from its DEV-15.3 header, which names `14466a1`, its last change).
 
 The GUI holds another copy of Nogat files, in `src/obserwator/gui/web/nogat/`: the files
 of Nogat's `design/kit/` listed in its `nogat-kit.json` and `marks/` of `design/marks/`
-(ADR-011, ADR-013). The kit's files are those of kit 1.4.0 at Nogat `3c2d7dc`, the same
-as at `ff18ee8` (kit 1.3.0: `nogat-sources.js` with PIG-PIB's W, WP and WK, and the terms
-with the block `pig`, copied from there on 2026-11-25; the others unchanged since kit
-1.1.0); kit 1.4.0 changed only files the GUI does not carry (ECO-099: the charts; K1: the
-command form). Its `nogat-kit.json` is Nogat's at `3c2d7dc` with the files the GUI does
-not use left out (the base maps, the charts and the command form), so `drift` names it
-modified until the GUI copies them too; the GUI's own charts (`src/charts/`) follow the
-kit chart's readout of ECO-099.
+(ADR-011, ADR-013). The kit's files but the base maps are those of kit 1.4.0 at Nogat
+`3c2d7dc`, unchanged in kit 1.4.1 and the same as at `ff18ee8` (kit 1.3.0:
+`nogat-sources.js` with PIG-PIB's W, WP and WK, and the terms with the block `pig`, copied
+from there on 2026-11-25; the others unchanged since kit 1.1.0); kit 1.4.0 changed only
+files the GUI does not carry (ECO-099: the charts; K1: the command form). The base maps
+(ADR-040) are `nogat-basemaps.css` and `nogat-basemaps.json` of kit 1.4.0, equal in kit
+1.4.1, and `nogat-basemaps.js` of kit 1.4.1 from Nogat's branch
+`fix/kit-basemaps-first-tile` at `844898e`, not merged into Nogat's `develop` yet, so
+`drift` names it modified until it is. Its `nogat-kit.json` is kit 1.4.1's at `844898e`
+with the files the GUI does not use left out (the charts and the command form), so
+`drift` names it modified; the GUI's own charts (`src/charts/`) follow the kit chart's
+readout of ECO-099.
 Nogat's `scripts/ecosystem.py drift` reports every copy as current, behind or modified.
