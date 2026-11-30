@@ -733,6 +733,10 @@ class AutoHours:
         rows could not be told apart (no page of the stored hour 02), left out.
     future : int
         Rows whose hour lies after the answer that gave them, left out.
+    without_id : dict
+        The rows without their point's id (``PSH_MONITORING_ID`` null, blank or
+        below 1; PIG-PIB's placeholder 0), by ``OBJECTID``: their ``LOCATION_NAME``
+        (None without one). No point: left out of the series and of the other counts.
     """
 
     values: dict[tuple[str, datetime], tuple[int, float | None]] = field(
@@ -741,6 +745,7 @@ class AutoHours:
     revised: set[tuple[str, datetime]] = field(default_factory=set)
     unresolved: set[tuple[str, date]] = field(default_factory=set)
     future: int = 0
+    without_id: dict[int, str | None] = field(default_factory=dict)
 
 
 def _dst_pages(found: Iterable[Page]) -> dict[date, set[int]]:
@@ -780,7 +785,12 @@ def auto_hours(
     differ are noted in ``state.revised``. A row of a summer-time start day at the
     shared stored hour 01 is hour 02 when the capture's page of that day's stored
     hour 02 holds its ``OBJECTID``, else hour 01; without such a page it is left out
-    and its point and day noted in ``state.unresolved``.
+    and its point and day noted in ``state.unresolved``. A row without its point's
+    id (``PSH_MONITORING_ID`` null, blank or below 1: PIG-PIB publishes 0 for rows
+    of many places) is no point and never recovered by its name: kept out of the
+    hours, their differing rows and the summer-time pairs, its ``LOCATION_NAME``
+    noted by its ``OBJECTID`` in ``state.without_id`` when its stored hour lies in
+    ``month`` (always when ``month`` is None); after its answer it is a future row.
 
     Parameters
     ----------
@@ -823,9 +833,10 @@ def auto_hours(
                 attributes.get("TIME"),
                 attributes.get("OBJECTID"),
             )
+            missing = point is None or (isinstance(point, str) and not _text(point))
             if (
                 isinstance(point, bool)
-                or not isinstance(point, int)
+                or not (isinstance(point, int) or missing)
                 or not isinstance(epoch, int)
                 or not isinstance(objectid, int)
             ):
@@ -837,6 +848,10 @@ def auto_hours(
                 reach = reach or (limit - timedelta(days=1)).date()
                 continue
             last = hour.date() if last is None else max(last, hour.date())
+            if not isinstance(point, int) or point < 1:
+                if month is None or month[0] <= hour.date() <= month[1]:
+                    state.without_id[objectid] = _text(attributes.get("LOCATION_NAME"))
+                continue
             day = _collision(epoch)
             if day is not None:
                 # A pair of another month is no business of this one's build.

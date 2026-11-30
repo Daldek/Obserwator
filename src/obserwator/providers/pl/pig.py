@@ -40,6 +40,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, date, timedelta
 from pathlib import Path, PurePosixPath
@@ -1043,8 +1044,9 @@ class PigAdapter(ProviderAdapter):
 
         Of the readings, the points the points version lacks (``station_unknown``);
         of a month ``label`` of the hourly series, the hours whose rows differ, the
-        summer-time hours left unresolved and the rows after their answers
-        (``hour_revised``, ``hour_unresolved``, ``hour_future``).
+        summer-time hours left unresolved, the rows after their answers and the rows
+        without their point's id, with their places, the most frequent first
+        (``hour_revised``, ``hour_unresolved``, ``hour_future``, ``point_without_id``).
         """
         if context.on_notice is None:
             return
@@ -1097,6 +1099,25 @@ class PigAdapter(ProviderAdapter):
                     "warning",
                     "hour_future",
                     message("pig.hour_future", count=state.future),
+                )
+            )
+        if state.without_id:
+            places = Counter(
+                name for name in state.without_id.values() if name is not None
+            )
+            context.on_notice(
+                Notice(
+                    "warning",
+                    "point_without_id",
+                    message(
+                        "pig.point_without_id",
+                        count=len(state.without_id),
+                        month=label,
+                        places=len(places),
+                        names=_first(
+                            sorted(places, key=lambda name: (-places[name], name))
+                        ),
+                    ),
                 )
             )
 
