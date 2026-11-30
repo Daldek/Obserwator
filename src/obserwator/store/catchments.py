@@ -41,9 +41,12 @@ of Kartograf's sidecar with LP, which every list and export carries on: CAMELS-P
 citation of the release (L), S and P of IMGW-PIB and the terms line RD (Nogat ECO-088),
 and LP, „Dane CAMELS-PL zostały przetworzone” (Nogat DEV-20.12, CC BY 4.0 §3(a)(1)(B)):
 the build reprojects, repairs and simplifies the boundaries, so its catchments are
-processed data, which Kartograf's copy as published is not. A version built before LP
-gains it when read (`CatchmentsIndex.lines`). Geometry is no statistic: Obserwator
-computes no number of the data (ECO-059).
+processed data, which Kartograf's copy as published is not. L is the full citation the
+release's data description asks for (Nogat ECO-100): Kartograf 0.9's sidecar and a
+version built by Obserwator 3.4 hold the L of standards 1.2 to 1.5, which `Attribution`
+reads as the full L of its release, so a build writes it and a version keeps its bytes
+until rebuilt. A version built before LP gains it when read (`CatchmentsIndex.lines`).
+Geometry is no statistic: Obserwator computes no number of the data (ECO-059).
 
 `list_catchments` and `export_catchments` read a version (the current one by default):
 the summary of each gauge without its geometry, and the GeoJSON or GeoPackage of one
@@ -318,8 +321,10 @@ class CatchmentsIndex:
         The lines of the catchments: S, P, L and LP with RD, in the order of DEV-20.4.
 
         Kartograf's sidecar lines and LP as the version holds them; a version built
-        before LP was added (Obserwator 3.4.0) gains it here, so every list, answer
-        and export of it carries the line of the processing.
+        before LP was added (Obserwator 3.4.0) gains it here, and the L of standards
+        1.2 to 1.5 that a version built by Obserwator 3.4 holds is read as the full L of
+        its release (`Attribution`, ECO-100), so every list, answer and export of it
+        carries the full citation and the line of the processing.
         """
         return (
             Attribution(

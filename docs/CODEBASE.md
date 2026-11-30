@@ -91,7 +91,7 @@ src/obserwator/
     ├── _root.py          # DataRoot: the data root read-only, current versions asked again at most once a minute; each read reduced by the instance (Instance.reduce, ADR-025); series_document(since=…): an hourly series from the month of a range on (the chart of „teraz”); series_datasets without GUI_LATER, the series served only after their own GUI step (PIG-PIB's logger temperature, ADR-041)
     ├── _live.py          # IMGW-PIB snapshots (10 min), PMAXTP points (24 h) and LiveTail, the live tails of the chart of „teraz” (10 min, 500 stations; O6), in memory only; every answer of the current data and of the tails also in the capture spool (ADR-030 D7)
     ├── _analyses.py      # Analyses: Hydrolog's stored results (list_analyses, read_analysis); a person's choices by compute_analysis (program looked for once at the start, 2 processes, 30 s, 500 results)
-    ├── _catchments.py    # Catchments (ADR-037): ServedCatchments, map_levels (the map's levels by a budget of vertices), catchment_document, catchment_file, screen_lines (L in short, LP)
+    ├── _catchments.py    # Catchments (ADR-037): ServedCatchments, map_levels (the map's levels by a budget of vertices), catchment_document, catchment_file, screen_lines (L as LK, LP; Nogat ECO-100)
     ├── _stripes.py       # Climate stripes (M15): the prototype of their colour scale
     ├── _traffic.py       # Traffic: rate limit and daily totals (stats.jsonl; Nogat DEV-15.9, DEV-15.11)
     ├── _feedback.py      # POST api/feedback: „Zgłoś uwagę” reports in feedback.jsonl, next id in feedback.next_id (DEV-15.12), rewritten atomically under flock

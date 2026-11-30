@@ -15,10 +15,11 @@ imgw_hydro    operational data, station locations and station details of
               hydro.imgw.pl (and of its backend hydro-back.imgw.pl)
 pmaxtp        PMAXTP of powietrze.imgw.pl and klimat.imgw.pl (own terms)
 chmu          ČHMÚ open data (CC BY 4.0)
-camels_pl     CAMELS-PL (CC BY 4.0, ADR-036): L naming the release, its year and its
-              DOI, LP, and S, P and the terms line RD of IMGW-PIB, whose gauges,
-              discharge, water levels and catchment boundaries every value of it is
-              tied to (Nogat DEV-20.12, ECO-088)
+camels_pl     CAMELS-PL (CC BY 4.0, ADR-036): L, the citation of the release its data
+              description asks for (authors, year, title, version, DOI), LP, and S, P
+              and the terms line RD of IMGW-PIB, whose gauges, discharge, water levels
+              and catchment boundaries every value of it is tied to (Nogat DEV-20.12,
+              ECO-088, ECO-100)
 e_obs         what CAMELS-PL derived from E-OBS: E and the terms line RE
 g2dc_pl       what CAMELS-PL derived from G2DC-PL+ (CC0 1.0): D
 pig           PIG-PIB's groundwater monitoring of cbdgmapa.pgi.gov.pl (CC BY 4.0 by
@@ -71,11 +72,16 @@ provider's words, that they are unverified where it says so). It is no line of D
 the distinction after it leaves the GUI. Gdańskie Wody's lines are drafts until its
 terms are known (`provisional`, ADR-034): no server serves its data.
 
-CAMELS-PL's L names the release its data come from, the year of its record and its DOI
-(Nogat DEV §20): each product fills them from the release it read (`attribution` with
-``release``, `release_line`), as PIG-PIB's W is filled. Distinct releases keep their
-own L, and an L left unfilled (the placeholders of the table, only where a product
-names no release) gives way to a filled one.
+CAMELS-PL's L is the citation that the data description of the release its data come
+from asks for (Nogat DEV §20, ECO-100): its authors, year, title, version and DOI, which
+each product fills from the release it read (`attribution` with ``release``,
+`release_line`; `obserwator._camels.RELEASES`), as PIG-PIB's W is filled. Distinct
+releases keep their own L, and an L left unfilled (the placeholders of the table, only
+where a product names no release) gives way to a filled one. The L of standards 1.2 to
+1.5 („Źródło danych: CAMELS-PL <version> (Brzezińska i in., <year>), …”), which
+Obserwator 3.4 and Kartograf 0.9 wrote, is the full L of the release its DOI names:
+every `Attribution` holds it so, once (DEV-20.4), so a stored product keeps its bytes
+until rebuilt and is read with the full L.
 """
 
 from __future__ import annotations
@@ -89,8 +95,9 @@ from typing import TYPE_CHECKING, Literal
 
 from obserwator._borders import CZECHIA, POLAND, border
 from obserwator._camels import release as known_release
+from obserwator._camels import release_of_doi
 from obserwator.messages import localize, message
-from obserwator.messages.legal import RETIRED_LINES
+from obserwator.messages.legal import CAMELS_ATTRIBUTION_1_5, RETIRED_LINES
 
 if TYPE_CHECKING:
     from obserwator.providers import ProviderAdapter
@@ -161,12 +168,21 @@ _GWN = localize(message("datasets.source_notice_gdanskiewody"), "pl")
 _RG = str(message("legal.gdanskiewody_terms"))
 # PIG-PIB's P8 notice of the class "other", after its lines (always Polish).
 _WN = localize(message("datasets.source_notice_pig"), "pl")
-# CAMELS-PL (ADR-036, Nogat DEV-20.12): L in the form of the table, its placeholders
-# kept (each product fills them with its release), LP; E and the terms line RE of the
-# E-OBS series; D of G2DC-PL+.
+# CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-100): L in the form of the table, its
+# placeholders kept (each product fills them with the citation of its release), LP; E and
+# the terms line RE of the E-OBS series; D of G2DC-PL+.
 _L = str(
-    message("legal.camels_attribution", version="<version>", year="<year>", doi="<doi>")
+    message(
+        "legal.camels_attribution",
+        authors="<authors>",
+        year="<year>",
+        title="<title>",
+        version="<version>",
+        doi="<doi>",
+    )
 )
+# L of standards 1.2 to 1.5 (Obserwator 3.4, Kartograf 0.9), read as the full L (ECO-100).
+_L_OLD = CAMELS_ATTRIBUTION_1_5.format(version="<version>", year="<year>", doi="<doi>")
 _LP = str(message("legal.camels_processed_attribution"))
 _E = str(message("legal.eobs_attribution"))
 _D = str(message("legal.g2dc_attribution"))
@@ -182,10 +198,19 @@ _W_FILLED = re.compile(
         r"(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2}(?: – [0-9]{4}-[0-9]{2}-[0-9]{2})?)",
     )
 )
-# A filled L: a release, the year of its record and its DOI in the places of the
-# table's placeholders.
+# A filled L: the citation of a release in the places of the table's placeholders, its
+# authors without parentheses, before „ (<year>). ”, its title before „ (Version ”.
 _L_FILLED = re.compile(
     re.escape(_L)
+    .replace(re.escape("<authors>"), r"(?P<authors>[^()]+?)")
+    .replace(re.escape("<year>"), r"(?P<year>[0-9]{4})")
+    .replace(re.escape("<title>"), r"(?P<title>.+?)")
+    .replace(re.escape("<version>"), r"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)")
+    .replace(re.escape("<doi>"), r"(?P<doi>10\.[0-9]{4,9}/[^\s,()]+)")
+)
+# A filled L of standards 1.2 to 1.5: a release, the year of its record and its DOI.
+_L_OLD_FILLED = re.compile(
+    re.escape(_L_OLD)
     .replace(re.escape("<version>"), r"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)")
     .replace(re.escape("<year>"), r"(?P<year>[0-9]{4})")
     .replace(re.escape("<doi>"), r"(?P<doi>10\.[0-9]{4,9}/[^\s,()]+)")
@@ -379,8 +404,10 @@ def _key(line: str) -> str:
     """
     The place of a line in the order.
 
-    A filled W takes the place of the table's W, a filled L that of the table's L.
+    An old CP or L takes the place of its current line (`_current`), a filled W that of
+    the table's W, a filled L that of the table's L.
     """
+    line = _current(line)
     if _W_FILLED.fullmatch(line):
         return _W
     return _L if _L_FILLED.fullmatch(line) else line
@@ -416,18 +443,33 @@ def _merged_w(lines: Iterable[str]) -> str:
     return _filled_w(years_text(years), days_text(days))
 
 
+def _current(line: str) -> str:
+    """
+    A line as the standard words it now: an old CP as CP, an old L as the full L.
+
+    CP written before ECO-071 named the processing in parentheses; the L of standards 1.2
+    to 1.5 is the full L of the release its DOI names (ECO-100), its table form the
+    table's L. An old L naming a DOI of no release Obserwator supports stays as it is.
+    """
+    if line.startswith(_OLD_CP) and line.endswith(")"):
+        return _CP
+    if line == _L_OLD:
+        return _L
+    old = _L_OLD_FILLED.fullmatch(line)
+    known = None if old is None else release_of_doi(old["doi"])
+    return line if known is None else release_line(known.version)
+
+
 def _canonical(lines: Iterable[str]) -> tuple[str, ...]:
     """
-    ``lines`` once each: an old CP as CP, every W one, an unfilled L gone beside a filled.
+    ``lines`` once each: old lines as now, every W one, an unfilled L gone beside a filled.
 
-    W lines of several products merge into one, in the place of the first (`_merged_w`);
-    the L of distinct releases stay apart, and the table's L (its placeholders) gives
-    way to any filled L.
+    An old CP and an old L are read as their current lines (`_current`), so a product
+    holding both forms of one L carries it once, in full; W lines of several products
+    merge into one, in the place of the first (`_merged_w`); the L of distinct releases
+    stay apart, and the table's L (its placeholders) gives way to any filled L.
     """
-    unique = dict.fromkeys(
-        _CP if line.startswith(_OLD_CP) and line.endswith(")") else line
-        for line in lines
-    )
+    unique = dict.fromkeys(_current(line) for line in lines)
     if _L in unique and any(_L_FILLED.fullmatch(line) for line in unique):
         del unique[_L]
     pig = [line for line in unique if _key(line) == _W]
@@ -505,7 +547,7 @@ def _filled_w(period: str, day: str) -> str:
 
 def release_line(release: str, /) -> str:
     """
-    CAMELS-PL's L of a release: its version, the year of its record and its DOI.
+    CAMELS-PL's L of a release: the citation its data description asks for.
 
     Parameters
     ----------
@@ -516,8 +558,9 @@ def release_line(release: str, /) -> str:
     Returns
     -------
     str
-        L of Nogat DEV §20 with the release's version, year and DOI, never the
-        concept DOI, which names no release.
+        L of Nogat DEV §20 with the authors, year and title of the release's citation,
+        its version and its DOI, never the concept DOI, which names no release
+        (ECO-100).
 
     Raises
     ------
@@ -528,7 +571,7 @@ def release_line(release: str, /) -> str:
     Examples
     --------
     >>> release_line("2.1.0")
-    'Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)'
+    'Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)'
     """
     known = known_release(release)
     if known is None:
@@ -536,8 +579,10 @@ def release_line(release: str, /) -> str:
     return str(
         message(
             "legal.camels_attribution",
-            version=known.version,
+            authors=known.authors,
             year=known.year,
+            title=known.title,
+            version=known.version,
             doi=known.doi,
         )
     )
@@ -556,7 +601,8 @@ def fillable(formula: str, /) -> bool:
     -------
     bool
         True for PIG-PIB's W with ``<period>`` and ``<date>`` (ADR-035) and for
-        CAMELS-PL's L with ``<version>``, ``<year>`` and ``<doi>`` (ADR-036).
+        CAMELS-PL's L with ``<authors>``, ``<year>``, ``<title>``, ``<version>`` and
+        ``<doi>`` (ADR-036, ECO-100).
     """
     return formula in (_W, _L)
 
@@ -646,11 +692,15 @@ def filled(lines: Iterable[str], /) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        The W lines whose period and date are filled and the L lines whose release,
-        year and DOI are, in the order given.
+        The W lines whose period and date are filled and the L lines whose citation
+        is, in the order given; an L of standards 1.2 to 1.5 as the full L of its
+        release (ECO-100).
     """
+    current = (_current(line) for line in lines)
     return tuple(
-        line for line in lines if _W_FILLED.fullmatch(line) or _L_FILLED.fullmatch(line)
+        line
+        for line in current
+        if _W_FILLED.fullmatch(line) or _L_FILLED.fullmatch(line)
     )
 
 
@@ -670,8 +720,9 @@ class Attribution:
 
     ``a | b`` merges two products' lines (a product made from both), each
     line once and in the order of the standard. The attribution lines are kept
-    once each, and a CP written before ECO-071 („Dane ČHMÚ zostały przetworzone
-    (…)”) becomes the canonical CP (DEV-20.4).
+    once each, a CP written before ECO-071 („Dane ČHMÚ zostały przetworzone
+    (…)”) becomes the canonical CP and an L of standards 1.2 to 1.5 the full L of
+    its release (DEV-20.4, ECO-100).
 
     Attributes
     ----------
@@ -687,7 +738,7 @@ class Attribution:
     terms_notice: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        """Hold an old CP as CP, each attribution line once (DEV-20.4, ECO-071)."""
+        """Hold an old CP as CP, an old L as L, each line once (DEV-20.4, ECO-100)."""
         object.__setattr__(self, "attribution", _canonical(self.attribution))
 
     def __or__(self, other: Attribution) -> Attribution:

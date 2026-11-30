@@ -690,7 +690,12 @@ _PIG_LOGGER_NOTES = {"T": message("datasets.note_pig_logger_t")}
 _CAMELS = "CAMELS"
 _CAMELS_RELEASE = "pl.camels.release"
 _CAMELS_LINE = message(
-    "legal.camels_attribution", version="<version>", year="<year>", doi="<doi>"
+    "legal.camels_attribution",
+    authors="<authors>",
+    year="<year>",
+    title="<title>",
+    version="<version>",
+    doi="<doi>",
 )
 _EOBS_POLICY = "https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
 _CAMELS_LICENSE = License(

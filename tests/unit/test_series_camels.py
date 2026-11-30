@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from obserwator import _camels
+from obserwator.attribution import release_line
 from obserwator.datasets import archive_files
 from obserwator.fetch import DownloadResult
 from obserwator.store import (
@@ -106,8 +107,8 @@ def test_each_series_is_built_from_the_newest_release_held(
     ]
     assert [record.hydro_year for record in records] == [2000, 2000, 2001, 2001]
     assert document["periods"] == [["2000-10-30", "2000-11-02"]]
+    assert release_line("2.1.0") in document["attribution"]
     lines = "\n".join(document["attribution"])
-    assert "CAMELS-PL 2.1.0 (Brzezińska i in., 2026)" in lines
     assert origin in lines
     assert "Instytut Meteorologii i Gospodarki Wodnej" in lines
 
