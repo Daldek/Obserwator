@@ -93,7 +93,7 @@
 .me-sw.me-spi5 { background: var(--me-spi-5); }
 .me-sw.me-spi6 { background: var(--me-spi-6); }
 
-/* Bars of charts coloured by sign or class (after charts.css, so these win) */
+/* Bars of charts coloured by sign or class (after the kit's nogat-chart.css, so these win) */
 .chart .bars rect.me-wet { fill: var(--me-bar-wet); }
 .chart .bars rect.me-dry { fill: var(--me-bar-dry); }
 .chart .bars rect.me-warm { fill: var(--me-bar-warm); }

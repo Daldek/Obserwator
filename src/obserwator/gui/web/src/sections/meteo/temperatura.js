@@ -124,6 +124,7 @@ function meansChart(data, view) {
       series,
       legend: true,
       readout: { x: (x) => ROMAN[Math.round(x) - 1] || "" },
+      zoom: false,
       fit: { ratio: 0.5, minHeight: 190 },
       title: t("meteo.temperature.months_title"),
     };
@@ -368,6 +369,7 @@ function Harmonics({ station, state, onRange }) {
       marks: peak === null ? [] : [{ kind: "vline", x: peak, label: t("meteo.harmonics.max_mark", { date: dayLabel(peak) }) }],
       legend: true,
       readout: { series: "fit", x: (x) => dayLabel(x) },
+      zoom: false,
       fit: { ratio: 0.5, minHeight: 190 },
       title: t("meteo.harmonics.cycle_title"),
     };

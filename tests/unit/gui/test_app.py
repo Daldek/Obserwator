@@ -1170,7 +1170,7 @@ def test_the_page_names_its_files_at_addresses_kept_for_a_year(client):
     # Every module of the start is asked for at once: the main module's imports, theirs, …
     assert f"v/{build}/src/lib.js" in preloaded
     assert f"v/{build}/vendor/preact/hooks.mjs" in preloaded
-    assert f"v/{build}/src/charts/draw.js" in preloaded
+    assert f"v/{build}/nogat/nogat-chart.js" in preloaded
     assert not any("maplibre" in address for address in preloaded)
     assert page.headers["cache-control"] == "no-cache"
     assert client.get("/index.html").content == page.content

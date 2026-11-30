@@ -43,6 +43,7 @@ function dailySpec(result, variable) {
     ],
     legend: true,
     readout: { series: "mean", x: doyLabel },
+    zoom: false,
     fit: { ratio: 0.55, minHeight: 210 },
     title: t("hydro.regime.daily_title"),
   };
@@ -82,6 +83,7 @@ function monthlySpec(result, variable) {
     ],
     legend: true,
     readout: { series: "mean", x: (x) => HYDRO_MONTHS[Math.round(x) - 1] || "" },
+    zoom: false,
     fit: { ratio: 0.45, minHeight: 180 },
     title: t("hydro.regime.monthly_title"),
   };
@@ -96,6 +98,7 @@ function pardeSpec(result) {
     series: [{ id: "pk", kind: "bars", cls: "s1", align: "center", label: "Qm / Qr", data: result.parde.map((value, at) => [at + 1, value]) }],
     marks: [{ kind: "hline", y: 1, label: fmt(1, 2) }],
     readout: { x: (x) => (ticks[Math.round(x) - 1] || {}).label || "" },
+    zoom: false,
     fit: { ratio: 0.42, minHeight: 170 },
     title: t("hydro.regime.parde_title"),
   };
@@ -178,6 +181,7 @@ function datesSpec(result, name) {
     ],
     legend: true,
     readout: { x: doyLabel, value: (value) => String(Math.round(value)) },
+    zoom: false,
     fit: { ratio: 0.8, minHeight: 220 },
     title: t("hydro.regime.dates_title", { name }),
   };
