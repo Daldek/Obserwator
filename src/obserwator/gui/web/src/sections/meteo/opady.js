@@ -655,12 +655,12 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
     <${QuantilesChart} r=${r} pm=${pm} duration=${duration} level=${level} />
     <h4 class="me-sub">${t("meteo.opady.quantiles.table")}</h4>
     <${Table} columns=${columns} rows=${rows} />
-    ${bracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" />`}
+    ${bracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" quantiles />`}
     ${pmaxtp.off ? null : html`<${PmaxtpCaptions} pmaxtp=${pmaxtp} lines=${lines} />`}
     <details class="me-details">
       <summary>${t("meteo.opady.quantiles.all")}</summary>
       <${Table} columns=${allColumns} rows=${allRows} />
-      ${allBracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" />`}
+      ${allBracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" quantiles />`}
       <${Table}
         columns=${[
           { key: "name", label: t("meteo.opady.quantiles.distribution"), format: (v) => v },
@@ -739,6 +739,7 @@ function Quantiles({ station, session, quantiles, maxima, opt, setOpt, durations
       onChange=${(value) => setOpt({ level: value })}
       info=${t("sections.interval.info_precipitation", { level: levelText(level) })}
       prefix="me"
+      quantiles
     />`}
   </div>`;
   return html`<${Section} title=${t("meteo.opady.quantiles.title")} info=${t("meteo.opady.quantiles.info")} guide="metody-opady-kwantyle" states=${[quantiles]}>

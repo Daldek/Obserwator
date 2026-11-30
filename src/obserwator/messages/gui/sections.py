@@ -265,21 +265,38 @@ MESSAGES: dict[str, Text] = {
         "[dolna–górna]: przedział ufności {level}",
     ),
     "sections.interval.figure": Text("CI {level}: {range}", "PU {level}: {range}"),
+    # the quantiles' 68 %: the upper end of the two-sided interval is the one-sided 84 %
+    # bound of the regulation and KZGW (c = 2β − 1; ADR-038 erratum of 2026-11-30)
+    "sections.interval.level_upper": Text(
+        "{level} (upper bound {upper})", "{level} (górna granica {upper})"
+    ),
+    "sections.interval.caption_upper": Text(
+        "[lower–upper]: confidence interval {level} (one-sided upper bound {upper})",
+        "[dolna–górna]: przedział ufności {level} (górna granica jednostronna {upper})",
+    ),
+    "sections.interval.figure_upper": Text(
+        "CI {level}: {range} (one-sided upper bound {upper})",
+        "PU {level}: {range} (górna granica jednostronna {upper})",
+    ),
     "sections.interval.info_flood": Text(
         "Confidence interval {level} of a quantile: an interval found by a method that, "
         "over many repetitions of observations of the same length, would cover the true "
         "quantile in about {level} of the cases. Computed by a parametric bootstrap "
         "(L-moments) or by the delta method (maximum likelihood, also NQ_T); the method "
-        "of moments and least squares give none. The upper bound at 68 % is KZGW's "
-        "one-sided 84 % bound. For T longer than the record the interval widens "
-        "quickly.\n\n"
+        "of moments and least squares give none. The upper bound at 68 % is the "
+        "one-sided 84 % bound, as in KZGW (c = 2β − 1); for L-moments it is the "
+        "bootstrap's 84th percentile, not KZGW 2017's delta method for maximum "
+        "likelihood, so not KZGW's number. For T longer than the record the interval "
+        "widens quickly.\n\n"
         "Sources: Efron and Tibshirani 1993; Coles 2001; KZGW 2017",
         "Przedział ufności {level} kwantyla: przedział wyznaczony metodą, która przy "
         "wielokrotnym powtórzeniu obserwacji tej samej długości obejmowałaby prawdziwy "
         "kwantyl w około {level} przypadków. Liczony bootstrapem parametrycznym "
         "(L-momenty) albo metodą delta (największa wiarygodność, także NQ_T); metody "
         "momentów i najmniejszych kwadratów go nie dają. Górna granica przy 68 % to "
-        "jednostronna granica 84 % wg KZGW. Dla T dłuższego niż ciąg obserwacji "
+        "jednostronna granica 84 %, jak w KZGW (c = 2β − 1); przy L-momentach to 84. "
+        "percentyl bootstrapu, a nie metoda delta KZGW 2017 dla największej "
+        "wiarygodności, więc nie wartość KZGW. Dla T dłuższego niż ciąg obserwacji "
         "przedział szybko się rozszerza.\n\n"
         "Źródła: Efron i Tibshirani 1993; Coles 2001; KZGW 2017",
     ),
@@ -289,7 +306,9 @@ MESSAGES: dict[str, Text] = {
         "cover the true quantile in about {level} of the cases. Computed by a parametric "
         "bootstrap (L-moments) or by the delta method (maximum likelihood); the method "
         "of moments and least squares give none. The upper bound at 68 % is the "
-        "one-sided 84 % bound, as in KZGW. For T longer than the record of maxima the "
+        "one-sided 84 % bound, as in KZGW (c = 2β − 1); for L-moments it is the "
+        "bootstrap's 84th percentile, not KZGW 2017's delta method for maximum "
+        "likelihood, so not KZGW's number. For T longer than the record of maxima the "
         "interval widens quickly.\n\n"
         "Sources: Efron and Tibshirani 1993; Coles 2001; KZGW 2017",
         "Przedział ufności {level} kwantyla opadu: przedział wyznaczony metodą, która "
@@ -297,7 +316,9 @@ MESSAGES: dict[str, Text] = {
         "prawdziwy kwantyl w około {level} przypadków. Liczony bootstrapem "
         "parametrycznym (L-momenty) albo metodą delta (największa wiarygodność); metody "
         "momentów i najmniejszych kwadratów go nie dają. Górna granica przy 68 % to "
-        "jednostronna granica 84 %, jak w KZGW. Dla T dłuższego niż ciąg maksimów "
+        "jednostronna granica 84 %, jak w KZGW (c = 2β − 1); przy L-momentach to 84. "
+        "percentyl bootstrapu, a nie metoda delta KZGW 2017 dla największej "
+        "wiarygodności, więc nie wartość KZGW. Dla T dłuższego niż ciąg maksimów "
         "przedział szybko się rozszerza.\n\n"
         "Źródła: Efron i Tibshirani 1993; Coles 2001; KZGW 2017",
     ),
