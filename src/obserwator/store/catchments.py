@@ -35,9 +35,13 @@ first release with their bytes), so one CAMELS-PL content built by one method is
 version: a build whose inputs and method equal the current version's is ``unchanged``
 without computing anything. The index names the release read, every release with these
 bytes, the Kartograf files read (unit, label, SHA-256, member), the method and the lines
-of Kartograf's sidecar, which every list and export carries on: CAMELS-PL's citation of
-the release (L), S and P of IMGW-PIB and the terms line RD (Nogat ECO-088). Geometry is
-no statistic: Obserwator computes no number of the data (ECO-059).
+of Kartograf's sidecar with LP, which every list and export carries on: CAMELS-PL's
+citation of the release (L), S and P of IMGW-PIB and the terms line RD (Nogat ECO-088),
+and LP, „Dane CAMELS-PL zostały przetworzone” (Nogat DEV-20.12, CC BY 4.0 §3(a)(1)(B)):
+the build reprojects, repairs and simplifies the boundaries, so its catchments are
+processed data, which Kartograf's copy as published is not. A version built before LP
+gains it when read (`CatchmentsIndex.lines`). Geometry is no statistic: Obserwator
+computes no number of the data (ECO-059).
 
 `list_catchments` and `export_catchments` read a version (the current one by default):
 the summary of each gauge without its geometry, and the GeoJSON or GeoPackage of one
@@ -170,6 +174,8 @@ _UNITS: Final = {
 }
 _SOURCE_CRS: Final = "EPSG:2180"
 _SIDECAR: Final = f"{CATCHMENTS_FILE}.meta.json"
+_PROCESSED: Final = Attribution((str(message("legal.camels_processed_attribution")),))
+"""LP: a build reprojects, repairs and simplifies CAMELS-PL's boundaries (DEV-20.12)."""
 _CODE: Final = re.compile(r"^[0-9]{9}$")
 _GEOJSON: Final = ".geojson"
 _STEPS: Final = 5
@@ -299,10 +305,19 @@ class CatchmentsIndex:
 
     @property
     def lines(self) -> Attribution:
-        """The lines of the catchments: L, S and P with RD (Kartograf's sidecar)."""
-        return Attribution(
-            tuple(self.document.get("attribution", ())),
-            tuple(self.document.get("terms_notice", ())),
+        """
+        The lines of the catchments: S, P, L and LP with RD, in the order of DEV-20.4.
+
+        Kartograf's sidecar lines and LP as the version holds them; a version built
+        before LP was added (Obserwator 3.4.0) gains it here, so every list, answer
+        and export of it carries the line of the processing.
+        """
+        return (
+            Attribution(
+                tuple(self.document.get("attribution", ())),
+                tuple(self.document.get("terms_notice", ())),
+            )
+            | _PROCESSED
         )
 
     def entry(self, code: str) -> Mapping[str, Any]:
@@ -539,7 +554,7 @@ def _file_lines(file: _File) -> Attribution:
 
 
 def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
-    """Both CAMELS-PL files of a Kartograf store, their release and their lines."""
+    """Both CAMELS-PL files of a Kartograf store, their release, their lines and LP."""
     root = _kartograf_root(lib, kartograf_root)
     if not root.is_dir():
         raise _no_store(root, message("catchments.no_kartograf_store", root=root))
@@ -572,7 +587,7 @@ def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
         tuple(item for item in releases if isinstance(item, dict))
         if isinstance(releases, list)
         else (release,),
-        lines,
+        lines | _PROCESSED,
         producer if isinstance(producer, str) else None,
     )
 
@@ -1763,10 +1778,11 @@ def export_catchments(
     RFC 7946 FeatureCollection in WGS 84 whose foreign members name the version
     (``catchments_version``, relative to the root), the CAMELS-PL ``release`` read
     and every release with its bytes (``releases``), Kartograf's files (``source``),
-    the ``license`` and the lines ``attribution`` and ``terms_notice`` (L, S and P
-    with RD; ADR-012, ECO-088). Each feature, one line, has the gauge's code as
-    ``id``, the catchment at full resolution and the properties ``station_code``,
-    ``name``, ``water_body``, ``area_km2``, ``upstream``, ``repaired`` and
+    the ``license`` and the lines ``attribution`` and ``terms_notice`` (S, P, L and
+    LP with RD; ADR-012, ECO-088, DEV-20.12). Each feature, one line, has the gauge's
+    code as ``id``, the catchment at full resolution and the properties
+    ``station_code``, ``name``, ``water_body``, ``area_km2``, ``upstream``,
+    ``repaired`` and
     ``release``. A GeoPackage (binary, so it needs ``output``) holds the same
     features as MultiPolygons in the layer ``catchments``, with the lines in each
     feature and in the layer's description. A GUI and REST name the file
