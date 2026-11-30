@@ -179,7 +179,6 @@ def test_the_regulamin_keeps_camels_pl_and_e_obs_while_camels_shows(
     config = GuiConfig(
         root=tmp_path,
         gui_dir=tmp_path,
-        basemap=None,
         request_limit=1,
         request_window=60,
         gui={},

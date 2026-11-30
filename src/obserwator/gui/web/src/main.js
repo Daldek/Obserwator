@@ -12,7 +12,8 @@
 // of the packaged borders while they are the map's background (GUGiK's and ČÚZK's,
 // ADR-018), the lines of the selected gauge's CAMELS-PL catchment while „Stacje” draws it
 // or „tylko ta stacja i wodowskazy powyżej” chooses the stations by it (catchment.js,
-// ADR-037) and the basemap's credit after them; never one per card. The card „Zlewnia”
+// ADR-037); never one per card, and never the base map's credit, which is in the map's
+// own corner (map.js, ADR-040). The card „Zlewnia”
 // holds two choices kept for the session (ADR-037 erratum of 2026-11-30, catchment.js
 // `CatchmentView`): „Pokaż zlewnię” (#5, on by default; off, nothing of the catchment is
 // drawn or shown and its lines leave the strip) and „tylko ta stacja i wodowskazy powyżej”
@@ -116,12 +117,10 @@ function App({ lang: language }) {
   const pmaxtpServed = scope !== null && scope.views.includes("pmaxtp");
   const current = useCurrent(view === "current" && scope !== null);
   const pmaxtp = usePmaxtp(pmaxtpServed ? pick : null, method);
-  // The lines of what the station panel shows (panel.js `onLines`), whether the packaged
-  // borders are the map's background and the basemap's credit (map.js `onBorders`,
-  // `onCredit`)
+  // The lines of what the station panel shows (panel.js `onLines`) and whether the
+  // packaged borders are the map's background (map.js `onBorders`)
   const [panelLines, setPanelLines] = useState(null);
   const [borders, setBorders] = useState(false);
-  const [credit, setCredit] = useState(null);
 
   useEffect(() => {
     api.stations().then((doc) => setStations(prepareStations(doc.stations)), setFailure);
@@ -298,7 +297,6 @@ function App({ lang: language }) {
       pick=${pick}
       pickFly=${pmaxtpServed ? pickFly : null}
       onBorders=${setBorders}
-      onCredit=${setCredit}
       session=${session}
       scope=${scope}
       fade=${fade}
@@ -307,13 +305,11 @@ function App({ lang: language }) {
       onPick=${choosePoint}
     />`,
   };
-  const foot =
-    lines || credit
-      ? html`<div class="view-sources">
-          <${Sources} fields=${lines} session=${session} />
-          ${credit ? html`<span class="map-basemap">${credit}</span>` : null}
-        </div>`
-      : null;
+  const foot = lines
+    ? html`<div class="view-sources">
+        <${Sources} fields=${lines} session=${session} />
+      </div>`
+    : null;
   const right = pmaxtpView
     ? {
         title: t("shell.panel.pmaxtp"),

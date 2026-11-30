@@ -19,7 +19,7 @@ from starlette.testclient import TestClient
 
 import obserwator
 from obserwator.gui._admin import CHECKS, _analyses_check
-from obserwator.gui._config import Basemap
+from obserwator.gui._basemaps import Basemaps, catalogue
 from obserwator.gui._feedback import Feedback
 from obserwator.gui._root import Snapshot, Version
 from obserwator.messages import message
@@ -659,8 +659,7 @@ def test_stored_analyses_name_the_providers_that_lack_them():
 def test_the_admin_page_is_the_kit_shell_never_kept_under_its_own_origin_only(
     make_client,
 ):
-    basemap = Basemap("https://tiles.example/planet", "https://tiles.example", "©")
-    client = make_client(basemap=basemap)
+    client = make_client(basemaps=Basemaps(catalogue()))
 
     moved = client.get("/admin?from=bookmark", follow_redirects=False)
     page = client.get("/admin/")
@@ -688,7 +687,10 @@ def test_the_admin_page_is_the_kit_shell_never_kept_under_its_own_origin_only(
     for answer in (moved, page, script):
         assert answer.headers["cache-control"] == "no-store", answer.url
         assert csp(answer) == ADMIN_CSP, answer.url
-    assert "https://tiles.example" in client.get("/").headers["content-security-policy"]
+    assert (
+        "https://tiles.openfreemap.org"
+        in client.get("/").headers["content-security-policy"]
+    )
 
 
 def test_the_admin_page_and_api_follow_the_apps_prefix(read_only_root, tmp_path, key):

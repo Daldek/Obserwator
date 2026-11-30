@@ -658,7 +658,7 @@ def _session_datasets(
 @_route
 async def session(request: Request) -> Response:
     """
-    ``obserwator-gui-session/1``: versions, the data root, providers, basemap, menus.
+    ``obserwator-gui-session/1``: versions, the data root, providers, base maps, menus.
 
     ``providers`` describes each provider for the page (names, its country as an ISO
     3166-1 alpha-2 code, the prefix of its keys, the families of its stations
@@ -832,9 +832,9 @@ async def session(request: Request) -> Response:
                 *([] if held is None else screen_lines(held)),
             ],
         },
-        "basemap": None
-        if config.basemap is None
-        else {"url": config.basemap.url, "attribution": config.basemap.attribution},
+        # The base maps the deployment allows, in the kit's catalogue's order and shape
+        # (ADR-040): the page offers them in its legend and draws the chosen one
+        "basemaps": [dict(entry) for entry in config.basemaps.entries],
         "gui": dict(config.gui),
         "terms": "regulamin.html" if state.terms is not None else None,
         "operator_email": (config.operator or {}).get("email")
@@ -2245,8 +2245,14 @@ async def api_not_found(request: Request) -> Response:
 
 
 def csp(config: GuiConfig) -> str:
-    """The page's Content-Security-Policy (D16): its own origin and the basemap's only."""
-    remote = f" {config.basemap.origin}" if config.basemap is not None else ""
+    """
+    The page's Content-Security-Policy (D16): its own origin and its base maps' only.
+
+    ``img-src`` and ``connect-src`` name the origins of the base maps the deployment
+    allows, a copy's in its entry's place (Nogat DEV-15.15, ADR-040), and no other
+    remote origin and no scheme source: none without a base map.
+    """
+    remote = "".join(f" {origin}" for origin in config.basemaps.origins)
     return "; ".join(
         [
             "default-src 'self'",
@@ -2396,7 +2402,9 @@ def build_app(
 
     When the GUI's own directory and the data root overlap
     (`GuiConfig.writes_own_files`), the app writes none of its files (D7): no
-    statistics, „Zgłoś uwagę” off; one warning says so.
+    statistics, „Zgłoś uwagę” off; one warning says so. A deprecated base-map setting
+    the settings translated (``gui_basemap_url``, ``gui_basemap_attribution``; ADR-040)
+    is one warning each, naming ``basemaps`` and ``basemap_mirrors``.
 
     The static files take their type from `mimetypes`, which on Windows reads the
     registry (``application/javascript`` for a script, or ``text/plain`` after some
@@ -2427,6 +2435,8 @@ def build_app(
         check_credentials(
             "admin", strict=config.instance is not None and config.instance.declared
         )
+        for _, notice in config.basemaps.notices:
+            LOG.warning("%s", notice)
         writes = config.writes_own_files
         if not writes:
             LOG.warning(
