@@ -24,9 +24,11 @@
 // The selected station is its symbol at 32 px, as on hydro.imgw.pl. No text labels: a
 // tooltip names the station and its latest values with their times; a click selects it.
 // A selected gauge's CAMELS-PL catchment (ADR-037, catchment.js: `catchment`, given by
-// main.js only in „Stacje”) lies under the stations: its outline with a light fill, the
-// catchments of the gauges upstream faint (a thin outline, no fill), none downstream; the
-// legend then names both. They take no pointer: a click inside selects nothing.
+// main.js only in „Stacje” and while „Pokaż zlewnię” of the card „Zlewnia” is on) lies
+// under the stations: its outline with a light fill, the catchments of the gauges upstream
+// faint (a thin outline, no fill), none downstream; the legend then names both. They take
+// no pointer: a click inside selects nothing. With „tylko ta stacja i wodowskazy powyżej”
+// on, `stations` holds only the chosen station and the gauges upstream of it (main.js).
 // Colours come from css/map.css (tokens), read again when the theme changes.
 //
 // The basemap's credit goes to the view's one strip under the map and the panels

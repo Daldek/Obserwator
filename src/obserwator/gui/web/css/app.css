@@ -406,6 +406,10 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
 .catchment-upstream li { padding: 4px 10px; border-bottom: 1px solid var(--line); }
 .catchment-upstream li:last-child { border-bottom: 0; }
 .catchment-files { margin: 0 0 var(--space-2); }
+/* Its choices „Pokaż zlewnię” and „tylko ta stacja i wodowskazy powyżej”; the note above the
+   list's counts while the second is on, with the button that turns it off */
+.catchment-choices { margin: 0 0 var(--space-3); padding: 0; }
+.upstream-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; flex: none; }
 
 .params { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin: 0 0 var(--space-2); }
 .params th, .params td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: var(--weight-regular); vertical-align: baseline; }

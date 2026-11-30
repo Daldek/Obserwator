@@ -27,7 +27,9 @@
 // and for each open card the station's `attribution_parts` named by the entry's `part`
 // ("catalog", "series", by default "results"; `null` for none) joined with the lines of
 // every document the card's sections receive (`ResultLines` of sections/common.js; ČHMÚ's
-// line of results computed by Hydrolog exists only there). No card draws lines of its own.
+// line of results computed by Hydrolog exists only there), until a section takes a
+// document's lines back as it stops showing it (`report(doc, false)`: „Zlewnia” with
+// „Pokaż zlewnię” off). No card draws lines of its own.
 
 import { Component } from "../vendor/preact/preact.mjs";
 import { api } from "./api.js";
@@ -207,13 +209,18 @@ function StationHead({ station }) {
 function Card({ entry, station, session, analyses, open, onToggle, onLines, onSelect }) {
   const [reported, setReported] = useState([]);
   const seen = useRef(new Set());
-  // Stable for the card's life, so the sections' effects that call it run once per document
-  const collect = useCallback((doc) => {
+  // Stable for the card's life, so the sections' effects that call it run once per
+  // document; `false` takes a document's lines back
+  const collect = useCallback((doc, shown = true) => {
     if (!doc || !(doc.attribution || []).length) return;
     const key = JSON.stringify([doc.attribution, doc.terms_notice || []]);
+    if (!shown) {
+      if (seen.current.delete(key)) setReported((old) => old.filter((item) => item.key !== key));
+      return;
+    }
     if (seen.current.has(key)) return;
     seen.current.add(key);
-    setReported((old) => [...old, { attribution: doc.attribution, terms_notice: doc.terms_notice || [] }]);
+    setReported((old) => [...old, { key, attribution: doc.attribution, terms_notice: doc.terms_notice || [] }]);
   }, []);
   const own = entry.part === null ? null : (station.attribution_parts || {})[entry.part || "results"];
   const lines = open ? merge(null, [own, ...reported]) : null;

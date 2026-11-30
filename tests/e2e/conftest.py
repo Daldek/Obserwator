@@ -39,6 +39,9 @@ uvicorn in a thread, on a free port of 127.0.0.1:
   catchments of ``kartograf.testing`` built and their gauges in IMGW-PIB's catalog
   (``tests/unit/gui/catchments.py``, ADR-037), the rest as ``gui_url``; skipped without
   the extra ``catchments``.
+* ``deployment_url``: the data root named by ``OBSERWATOR_GUI_E2E_ROOT`` (e.g. a
+  deployment's, only read) without Hydrolog's program, for what only a full root holds
+  (CAMELS-PL's catchments of every gauge); tests using it are skipped when it is unset.
 
 A server without ``OBSERWATOR_HYDROLOG_COMMAND`` finds no ``hydrolog`` on ``PATH`` either:
 it computes nothing for its whole life.
@@ -543,6 +546,17 @@ def analysis_url(tmp_path_factory) -> Iterator[str]:
         pytest.skip(f"no root at {root} or no Hydrolog program")
     work = tmp_path_factory.mktemp("gui-analyses")
     with _start(Path(root), work, hydrolog=hydrolog) as server:
+        yield server.url
+
+
+@pytest.fixture(scope="session")
+def deployment_url(tmp_path_factory) -> Iterator[str]:
+    """The GUI on the root of ``OBSERWATOR_GUI_E2E_ROOT`` without Hydrolog's program."""
+    root = os.environ.get("OBSERWATOR_GUI_E2E_ROOT")
+    if not root or not Path(root).is_dir():
+        pytest.skip("OBSERWATOR_GUI_E2E_ROOT names no data root")
+    work = tmp_path_factory.mktemp("gui-deployment")
+    with _start(Path(root), work) as server:
         yield server.url
 
 
