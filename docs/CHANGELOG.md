@@ -6,7 +6,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
-Changes since 3.4.1, on `integration/3.5.0` (from `develop` `372d86d`), awaiting the author's merge and release: the card „Zlewnia”'s two choices (#5, #6), the charts drawn by Nogat's kit chart module (Nogat plan `2026-11-24-unified-charts.md` step 2, ADR-039) and Nogat's shared base maps (Nogat plan `2026-11-24-shared-base-maps.md` step 2, ADR-040). Upgrade notes: the GUI carries Nogat's kit 1.4.1, whose `nogat-basemaps.js` comes from Nogat's `fix/kit-basemaps-first-tile` (`844898e`, approved by the author and merged into Nogat's `develop` on 2026-11-30, `1a32045`; „Changed”); `gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` are deprecated but still accepted: each is translated at start into `basemaps` or `basemap_mirrors` with a warning in the app log and in `config show` („Deprecated”); a deployment that sets nothing now offers GUGiK's two base maps beside OpenFreeMap and its CSP names `https://mapy.geoportal.gov.pl` (`basemaps = ["openfreemap"]` keeps OpenFreeMap alone). No rebuild and no new dependency.
+Changes since 3.4.1, on `integration/3.5.0` (from `develop` `372d86d`), awaiting the author's merge and release: the card „Zlewnia”'s two choices (#5, #6), the charts drawn by Nogat's kit chart module (Nogat plan `2026-11-24-unified-charts.md` step 2, ADR-039), Nogat's shared base maps (Nogat plan `2026-11-24-shared-base-maps.md` step 2, ADR-040), PIG-PIB's logger table (Nogat plan `2026-11-30-pig-logger-table.md` steps O1 to O4, ADR-041) and CAMELS-PL's full citation (Nogat standard 1.6, ECO-100). Upgrade notes: the GUI carries Nogat's kit 1.4.1, whose `nogat-basemaps.js` comes from Nogat's `fix/kit-basemaps-first-tile` (`844898e`, approved by the author and merged into Nogat's `develop` on 2026-11-30, `1a32045`; „Changed”); `gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` are deprecated but still accepted: each is translated at start into `basemaps` or `basemap_mirrors` with a warning in the app log and in `config show` („Deprecated”); a deployment that sets nothing now offers GUGiK's two base maps beside OpenFreeMap and its CSP names `https://mapy.geoportal.gov.pl` (`basemaps = ["openfreemap"]` keeps OpenFreeMap alone). `deploy/obserwator-jobs.sh` changed (the night harvests PIG-PIB's table 2 until 02:40, then the logger table until 02:45): a deployment copies it again (USAGE „Timers”), and imports S0's staging of the logger table (`store import --staging /mnt/magazyn/agent-tmp/obserwator-staging/pig/`) before its first night on 3.5.0, else the window rule may warn `rows_removed` wrongly (ADR-041). No rebuild and no new dependency: stored CAMELS-PL products keep their bytes and are read with the full L.
 
 ### Added
 
@@ -39,6 +39,23 @@ Changes since 3.4.1, on `integration/3.5.0` (from `develop` `372d86d`), awaiting
   (a copy's in its entry's place), the regulamin keeps their blocks (`osm`, `gugik`), and
   `config show` lists both keys and the problems `invalid_basemaps` and
   `deprecated_basemap_setting`.
+- **PIG-PIB's logger table (ADR-041; Nogat plan 2026-11-30-pig-logger-table.md).**
+  `pl.pig.groundwater_logger` keeps `mwp_auto` table 1, the loggers' raw water temperature, air
+  pressure and sensor pressure, as each night's capture. The harvest is `store sync --datasets
+  pl.pig.groundwater_logger --pace-until HH:MM`: the table's count, every row after the last
+  `OBJECTID` the raw root holds, and the stored hour 02 of a summer-time start day by
+  `czas_pomiaru`. It is `public` by default. Its sidecar adds `rows` per stored day, so a count
+  below the rows held of the last 30 stored days warns `rows_removed`.
+  `pl.pig.groundwater_logger_subdaily` is the hourly water temperature `T` [degC] as stored,
+  tier `operational`. Its notices are `quantity_unknown`, `value_sentinel` (999999999) and
+  `date_mismatch`, plus table 2's `hour_revised`, `hour_unresolved`, `hour_future`,
+  `point_without_id` and `station_unknown` in the logger's own words. The CLI, the library and
+  REST serve it; the GUI does not until its own step. `store import --staging` takes each answer
+  to the dataset with the longest source address, so S0's `mwp_auto-1-appended` answers go to
+  the logger capture of their run's UTC day instead of `staging_left_out`. The night job
+  harvests table 2 until 02:40 and table 1 until 02:45, then builds each hourly series from its
+  own stored rows. The fixture variant `groundwater_pl` holds table 1's real rows of five
+  points.
 
 ### Changed
 
@@ -73,6 +90,23 @@ Changes since 3.4.1, on `integration/3.5.0` (from `develop` `372d86d`), awaiting
   from a failed tile until the next tile is asked, and now reads the tiles' states
   (`areTilesLoaded`), so 3.3.0's behaviour (`5400cc0`) holds. Nogat merged that branch into its
   `develop` on 2026-11-30 (`1a32045`); the 16 files equal its `develop`'s.
+- **CAMELS-PL is cited in full; the strip shows it as LK (Nogat standard 1.6, ECO-100).**
+  CAMELS-PL's line L is now the citation that the release's data description asks for: „Źródło
+  danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski,
+  M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time
+  series and landscape attributes for 869 catchments in Poland (Version 2.1.0) [Dataset].
+  Zenodo. https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/)”. It replaces „CAMELS-PL 2.1.0 (Brzezińska i
+  in., 2026), …” in every series, catalog and catchments product and its sidecar,
+  `ATTRIBUTION.txt`, CSV and the other exports, `attribution`, GeoPackage layer descriptions,
+  `api/catchments/{code}`, the dialog „Źródła i warunki” and the guide. The authors, year and
+  title of 2.0.0 and 2.1.0 come from their data descriptions (`obserwator._camels.RELEASES`).
+  The GUI's strip shows L as LK „Źródło: CAMELS-PL 2.1.0, CC BY 4.0” instead of „CAMELS-PL
+  2.1.0, CC BY 4.0”, with „CAMELS-PL 2.1.0” linked to the release's DOI and „CC BY 4.0” to the
+  licence. Stored products keep their bytes until rebuilt: every reader takes the old L as the
+  full L of the release its DOI names, so versions built by 3.4 and Kartograf 0.9's sidecar are
+  served, listed, exported and built with the full L, without a migration (ADR-036 and ADR-037
+  errata of 2026-11-30).
 
 ### Deprecated
 
