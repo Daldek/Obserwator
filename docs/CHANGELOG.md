@@ -4,7 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.4.1] - 2026-11-30
+
+Changes since 3.4.0, in 3.4.1: the fixes of #7, #8 and #9 and the labels of the 68 % intervals, released from `chore/release-3.4.1` off `develop`, outside Nogat's release set (approved by the author on 2026-11-30). A deployment needs shapely 2.2 or later with GEOS 3.14 or later in its environment and one `catchments build` after the upgrade („Changed”); the deployment is the author's.
 
 ### Changed
 

@@ -376,6 +376,10 @@ The operational series and the providers' interface, by Nogat's plans `docs/plan
 - [x] Timers (A2; ADR-030 erratum of 2026-11-23) — done on `feature/timers-backups-3.2.0`: `deploy/systemd/` templates of `obserwator-night` (02:30: the harvests until 05:00 and 06:30 from the day after each one's last whole harvest, then the sealing of the other captures), `obserwator-telemetry` (06:45) and `obserwator-current` (hourly at :15), `Persistent=true`, confined by the install contract's unit rule, run through `deploy/obserwator-jobs.sh`; the compose service `jobs`; USAGE.md „Timers”. Checked: `systemd-analyze verify`, the night, telemetry and poll `--check` and one real poll under the user manager and in Docker. The real night is D1's.
 - [x] Backups (A4) — done on `feature/timers-backups-3.2.0`: `deploy/obserwator-backup.sh` and `obserwator-backup.timer` (Sundays 07:00): weekly `--link-dest` snapshots, the month's first a full copy with its restore test (`restore-test.log`, a `backup_restore_test` record), 8 and 6 kept, the 15 % guard; USAGE.md „Backups”, README (DEV-18.5). Checked on the author's NAS (CIFS) with fixture roots: the second weekly holds only the new file as a new inode. The first run belongs before the first night (D1).
 
+### Release 3.2.1 (the author's decision of 2026-11-20, made for 3.1.1; moved from PROGRESS on 2026-11-30)
+
+Released on 2026-11-24 from `hotfix/3.2.1` with one GUI fix („Progi i dni poza nimi” after „Zmienna” switches to Q; [CHANGELOG 3.2.1](CHANGELOG.md)). 3.1.1, planned for small fixes after 3.1.0, got none: its one item, `.env` in `.gitignore`, was taken into 3.1.0 ([HISTORY.md](HISTORY.md)).
+
 ### Decided questions
 
 - **`/mcp` on the public server (the author's decision of 2026-11-09).** Off by default: `OBSERWATOR_MCP_ENABLED=false` stays in `Settings`, `.env.example` and `docker/docker-compose.yml`, and an operator enables `/mcp` explicitly (ADR-004, open question 2).
