@@ -82,6 +82,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`pl.pig.groundwater_chemistry`|—|
 |`pl.pig.groundwater_watchlist`|—|
 |`pl.pig.groundwater_subdaily`|`depth_to_water, H_asl`|
+|`pl.pig.groundwater_logger_subdaily`|`T`|
 |`pl.camels.release`|—|
 |`pl.camels.forcing_eobs_daily`|`P, P_min, P_max`, … (11)|
 |`pl.camels.forcing_g2dc_daily`|`P, P_min, P_max`, … (8)|
@@ -89,7 +90,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`): `store sync` alone.
 
-Captures (`pl.*_{current,operational}`, `cz.chmu.hydro_{current,recent}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
+Captures (`pl.*_{current,operational,logger}`, `cz.chmu.hydro_{current,recent}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 
 Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 

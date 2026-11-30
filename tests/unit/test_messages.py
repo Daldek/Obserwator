@@ -56,7 +56,8 @@ _SAME_WORDS = frozenset({"agent_guide.header_status"})
 _FILE_SUFFIXES = frozenset({"json", "geojson", "parquet", "csv", "zip", "toml"})
 # Polish keys and values of the data IMGW-PIB answers with (JSON keys, the station
 # name of the catalog's example calls), and PIG-PIB's (a point's type „źródło”, its
-# activity „Nie”, the address of its terms): foreign data, not our text.
+# activity „Nie”, the address of its terms, the value field of its logger table):
+# foreign data, not our text.
 _FOREIGN_KEYS = frozenset(
     {
         "województwo",
@@ -66,6 +67,7 @@ _FOREIGN_KEYS = frozenset(
         "Nie",
         "https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/"
         "zasady-korzystania-z-isp.html",
+        "wartosc_pomiaru",
     }
 )
 

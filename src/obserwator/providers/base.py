@@ -1353,7 +1353,9 @@ class ProviderAdapter(Protocol):
             hours whose rows differ, the summer-time hours left unresolved, the rows
             after their answers and the rows without their point's id
             (``hour_revised``, ``hour_unresolved``, ``hour_future``,
-            ``point_without_id``).
+            ``point_without_id``); of its logger temperature (ADR-041) also the rows
+            its rules refuse (``quantity_unknown``, ``value_sentinel``,
+            ``date_mismatch``).
         """
         return None
 

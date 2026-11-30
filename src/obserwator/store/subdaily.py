@@ -3,8 +3,9 @@ The hourly series of the tiers: one version per calendar month (ADR-031).
 
 A sub-daily series (`obserwator.datasets.monthly_series`: ``pl.imgw.hydro_subdaily``,
 ``cz.chmu.hydro_subdaily``, Gdańskie Wody's ``pl.gdanskiewody.hydro_hourly`` and
-``pl.gdanskiewody.meteo_hourly`` and PIG-PIB's ``pl.pig.groundwater_subdaily``) has no
-files of its own. The version of a month M,
+``pl.gdanskiewody.meteo_hourly`` and PIG-PIB's ``pl.pig.groundwater_subdaily`` and
+``pl.pig.groundwater_logger_subdaily``) has no files of its own. The version of a
+month M,
 ``series/versions/<slug>/<YYYY-MM>/<label>_<sha8>/``, holds the full hours (UTC) of
 the datasets of its ``inputs`` (highest tier first) in M, read from the current
 versions of the raw root (the plan's D9):
@@ -23,14 +24,15 @@ versions of the raw root (the plan's D9):
   whose variable the series holds (`ProviderAdapter.series_reads`): the precipitation
   of a hydrological station lies in the meteorological series, the water quality in
   none.
-- PIG-PIB's captures of ``mwp_auto`` (ADR-035 W8, W9): every capture whose sidecar
-  names days of M among those its rows' hours fall on (``extra.capture.period``; the
-  rows of a day arrive for weeks), read by the provider's adapter with the captures
-  before it in the month (`ProviderAdapter.hourly_points`, one `SeriesContext` a
-  month), so of two rows of one point and hour the later ``OBJECTID`` gives the
-  value; the adapter tells what it left out once the month is read
-  (`ProviderAdapter.series_read`). The points the provider's series read beside
-  their inputs (`ProviderAdapter.series_sources`: the ground elevation of ``H_asl``)
+- PIG-PIB's captures of ``mwp_auto`` (ADR-035 W8, W9; of its logger table, ADR-041):
+  every capture whose sidecar names days of M among those its rows' hours fall on
+  (``extra.capture.period``; the rows of a day arrive for weeks), read by the
+  provider's adapter with the captures before it in the month
+  (`ProviderAdapter.hourly_points`, one `SeriesContext` a month), so of two rows of
+  one point and hour the later ``OBJECTID`` gives the value; the adapter tells what
+  it left out once the month is read (`ProviderAdapter.series_read`). The points the
+  provider's series read beside their inputs (`ProviderAdapter.series_sources`: the
+  ground elevation of ``H_asl``, the points the logger temperature tells missing)
   are an input of every month with a record.
 
 Per station, variable and hour the first input of ``inputs`` with a value wins and
@@ -1549,8 +1551,9 @@ def build_months(
         warnings of the provider's parsers once a month is read
         (`ProviderAdapter.series_read`: PIG-PIB's ``station_unknown``,
         ``hour_revised``, ``hour_unresolved``, ``hour_future`` and
-        ``point_without_id``) and the ``license_terms`` notice once a month version
-        is new.
+        ``point_without_id``, of its logger temperature also ``quantity_unknown``,
+        ``value_sentinel`` and ``date_mismatch``) and the ``license_terms`` notice
+        once a month version is new.
     cancel : Cancel or None, optional
         Polled between steps; once it returns ``True`` the build stops and the
         month being built is ``cancelled``, nothing of it published.

@@ -95,6 +95,10 @@ hydrological and meteorological ones), as `current_version` names them; none of 
 provider of groundwater objects alone (PIG-PIB, ADR-035), which no analysis applies to,
 and none of a provider that joins another's stations (CAMELS-PL, ADR-036): its stations
 are the other provider's, whose analyses they get."""
+GUI_LATER = frozenset({"pl.pig.groundwater_logger_subdaily"})
+"""Series the GUI serves only after a step of their own (ADR-041 L8): PIG-PIB's logger
+temperature, served until then by the CLI, the library and REST, never in the GUI's
+session, snapshot or data panel (the plan's risk R7)."""
 
 
 def in_thread(job: Callable[[], None]) -> None:
@@ -113,12 +117,14 @@ def series_datasets(e_obs: bool = False) -> tuple[str, ...]:
     left out of the public surfaces; asked on every read of the root, so a change of
     ``[obserwator.capture]`` shows within a minute. A series under the E-OBS data
     policy (`ProviderAdapter.restricted`: CAMELS-PL's E-OBS series and simulations,
-    ADR-036) only with ``e_obs`` (`Instance.e_obs`, off by default).
+    ADR-036) only with ``e_obs`` (`Instance.e_obs`, off by default). A series of
+    `GUI_LATER` never, before its GUI step.
     """
     return tuple(
         descriptor.key
         for descriptor in datasets()
         if builds_series(descriptor)
+        and descriptor.key not in GUI_LATER
         and (e_obs or descriptor.key not in _restricted(descriptor.provider))
         and (
             (descriptor.tier == "verified" and descriptor.inputs is None)
