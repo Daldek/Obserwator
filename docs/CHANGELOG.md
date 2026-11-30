@@ -4,6 +4,71 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Changed
+
+- **The extra `catchments` needs shapely 2.2 or later with GEOS 3.14 or later** (was shapely
+  2.1): the map outlines of #7 below clean their pieces with `shapely.coverage_clean`, and with
+  an older GEOS `catchments build` fails at once with `missing_dependency`. `uv.lock` pins
+  shapely 2.2.0 with GEOS 3.14.1. A deployment runs `catchments build` once after the upgrade:
+  the build's method is 2, so `check_catchments` says `newer` and the build writes a new version
+  (on CAMELS-PL 2.1.0 about 10 % longer than 3.4.0's build, at about 1.4 GB peak RSS instead of
+  0.8 GB). Until then the version of 3.4.0 is served, with LP (#8).
+
+### Fixed
+
+- **PIG-PIB's hourly rows without a point id are no longer taken as one point „0” (#9).**
+  PIG-PIB publishes `PSH_MONITORING_ID` 0 in `mwp_auto` table 2 for rows without their point's
+  id (9,469 rows under 23 `LOCATION_NAME`s in the captures of 2026-11-24…30). The build of
+  `pl.pig.groundwater_subdaily` grouped them as one point „0”, so their hours counted in
+  `hour_revised` (117 of 7,040 hours of 2026-08) and #4's `station_unknown` named „0”. A row
+  whose `PSH_MONITORING_ID` is empty or below 1 now stays in the capture and out of the series
+  and of those counts, and is not matched to a point by its name. Each month's build warns
+  `point_without_id` (`pig.point_without_id`) with the number of rows and their location names,
+  the most frequent first (ADR-035 erratum of 2026-11-30).
+- **The 68 % of the quantiles' intervals names its upper bound (the author's question „skąd
+  68 %? nie powinno być 84 %?”, ADR-038 erratum of 2026-11-30).** The interval at 68 % is
+  two-sided, the 16th to the 84th percentile, so its upper bound is the one-sided 84 % bound of
+  the regulation and KZGW (c = 2β − 1). In „Ekstrema” (maxima and NQ_T) and „Opady” the switch
+  reads „Poziom ufności: 95 % | 68 % (górna granica 84 %)”, and at 68 % the quantile tables'
+  caption reads „[dolna–górna]: przedział ufności 68 % (górna granica jednostronna 84 %)” and
+  the key figures read „PU 68 %: dolna–górna (górna granica jednostronna 84 %)”. The (i) adds
+  that for an L-moments fit this bound is the parametric bootstrap's 84th percentile, not KZGW
+  2017's delta method for maximum likelihood, so it is not KZGW's number. 95 %, the median
+  annual duration curve and Sen's slope keep their texts. Stored results and `confidence_level`
+  are unchanged.
+- **The CAMELS-PL catchments carry LP (#8).** `catchments build` reprojects CAMELS-PL's
+  boundaries to WGS 84, repairs the invalid ones and simplifies the map outlines, so a version's
+  lines are now Kartograf's sidecar lines with LP „Dane CAMELS-PL zostały przetworzone” after L
+  (S, P, L, LP; RD; Nogat DEV-20.12, DEV-20.4, CC BY 4.0 §3(a)(1)(B)): in `catchments.json` and
+  its sidecar, `catchments list` and `catchments export`, `api/catchments/{code}` and both
+  downloads (GeoJSON, GeoPackage). A version built by 3.4.0 keeps its bytes and is read with LP;
+  the build of method 2 (#7 below) writes LP into its new version. The GUI's strip shows LP in
+  full after „CAMELS-PL 2.1.0, CC BY 4.0” while a catchment is drawn, and „Źródła i warunki”
+  shows every line. ADR-037 erratum.
+- **No unfilled CAMELS-PL line in „Źródła i warunki” (#8).** Without a CAMELS-PL release in the
+  data root, `api/session` held L with `<version>`, `<year>` and `<doi>`, and the welcome window
+  and the sources dialog showed it. Now such a root lists neither the provider `CAMELS` nor its
+  origins, and no line or formula with these placeholders is served. Where the root holds
+  catchments, their filled L stands for the table's L. With a release the session is unchanged.
+  ADR-036 erratum.
+- **The map outlines of nested catchments share their boundaries (#7; ADR-037 erratum of
+  2026-11-30).** `catchments build` simplified each catchment's map outline on its own, so a
+  boundary two nested catchments share drifted apart by up to the tolerance: over CAMELS-PL
+  2.1.0's 11,597 nested pairs, up to 20.6 m at 20 m and 280 m at 200 m (Krzyżanowice and
+  Chałupki: 14 m and 159 m). Each catchment is now cut into a piece, the catchment less those
+  directly upstream of it. GEOS cleans the pieces into a coverage (snapping within 1 m) and
+  simplifies each shared edge once per level with the same Douglas–Peucker tolerance. An outline
+  is the union of the gauge's piece and the pieces upstream, so it lies within the outline
+  downstream at both levels (0.18 m at most after rounding to 5 decimals). Vertex counts stay
+  about the same (1,228,586 at 20 m and 222,220 at 200 m, against 1,225,070 and 219,025), and
+  `map[].vertices` counts each stored file. The GUI's budget picks the same levels for every
+  gauge. A gauge whose pieces differ from its catchment by more than 1 % of its area is
+  simplified on its own (none in 2.1.0). Full resolution, areas and the upstream relation are
+  unchanged. The build's method rises to 2, so the next `catchments build` writes a new version
+  („Changed” above).
+
 ## [3.4.0] - 2026-11-29
 
 Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2026-11-22-camels-pl.md` step 3, approved by the author on 2026-11-22): its data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037); and (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24) intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). Released from `chore/release-3.4.0` off `develop`, outside Nogat's release set (approved by the author on 2026-11-29). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
