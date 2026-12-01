@@ -839,8 +839,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.9.0"
-source = { git = "https://github.com/Daldek/Kartograf.git?tag=v0.9.0#4cd96785b926ed199b9878a9d3b691b2dc403cc5" }
+version = "0.10.0"
+source = { git = "https://github.com/Daldek/Kartograf.git?tag=v0.10.0#8a343f4656f43feb3135073d1505462e6a08013b" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1224,8 +1224,8 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.100" },
     { name = "fastapi", marker = "extra == 'full'", specifier = ">=0.100" },
     { name = "httpx", specifier = ">=0.25" },
-    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?tag=v0.9.0" },
-    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?tag=v0.9.0" },
+    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?tag=v0.10.0" },
+    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?tag=v0.10.0" },
     { name = "mcp", marker = "extra == 'full'", specifier = ">=2.3,<3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "pandas", marker = "extra == 'full'", specifier = ">=2.0" },

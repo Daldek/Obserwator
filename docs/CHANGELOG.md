@@ -4,9 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.5.0] - 2026-12-01
 
-Changes since 3.4.1, on `integration/3.5.0` (from `develop` `372d86d`), awaiting the author's merge and release: the card „Zlewnia”'s two choices (#5, #6), the charts drawn by Nogat's kit chart module (Nogat plan `2026-11-24-unified-charts.md` step 2, ADR-039), Nogat's shared base maps (Nogat plan `2026-11-24-shared-base-maps.md` step 2, ADR-040), PIG-PIB's logger table (Nogat plan `2026-11-30-pig-logger-table.md` steps O1 to O4, ADR-041) and CAMELS-PL's full citation (Nogat standard 1.6, ECO-100). Upgrade notes: the GUI carries Nogat's kit 1.4.1, whose `nogat-basemaps.js` comes from Nogat's `fix/kit-basemaps-first-tile` (`844898e`, approved by the author and merged into Nogat's `develop` on 2026-11-30, `1a32045`; „Changed”); `gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` are deprecated but still accepted: each is translated at start into `basemaps` or `basemap_mirrors` with a warning in the app log and in `config show` („Deprecated”); a deployment that sets nothing now offers GUGiK's two base maps beside OpenFreeMap and its CSP names `https://mapy.geoportal.gov.pl` (`basemaps = ["openfreemap"]` keeps OpenFreeMap alone). `deploy/obserwator-jobs.sh` changed (the night harvests PIG-PIB's table 2 until 02:40, then the logger table until 02:45): a deployment copies it again (USAGE „Timers”), and imports S0's staging of the logger table (`store import --staging /mnt/magazyn/agent-tmp/obserwator-staging/pig/`) before its first night on 3.5.0, else the window rule may warn `rows_removed` wrongly (ADR-041). No rebuild and no new dependency: stored CAMELS-PL products keep their bytes and are read with the full L.
+Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop` (the merge of `integration/3.5.0`) in Nogat's release set v0.7.0 (approved by the author on 2026-12-01): the card „Zlewnia”'s two choices (#5, #6), the charts drawn by Nogat's kit chart module (Nogat plan `2026-11-24-unified-charts.md` step 2, ADR-039), Nogat's shared base maps (Nogat plan `2026-11-24-shared-base-maps.md` step 2, ADR-040), PIG-PIB's logger table (Nogat plan `2026-11-30-pig-logger-table.md` steps O1 to O4, ADR-041), CAMELS-PL's full citation (Nogat standard 1.6, ECO-100) and Kartograf 0.10.0 for the extra `catchments`. Upgrade notes: the GUI carries Nogat's kit 1.4.1, whose `nogat-basemaps.js` comes from Nogat's `fix/kit-basemaps-first-tile` (`844898e`, approved by the author and merged into Nogat's `develop` on 2026-11-30, `1a32045`; „Changed”); `gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` are deprecated but still accepted: each is translated at start into `basemaps` or `basemap_mirrors` with a warning in the app log and in `config show` („Deprecated”); a deployment that sets nothing now offers GUGiK's two base maps beside OpenFreeMap and its CSP names `https://mapy.geoportal.gov.pl` (`basemaps = ["openfreemap"]` keeps OpenFreeMap alone). `deploy/obserwator-jobs.sh` changed (the night harvests PIG-PIB's table 2 until 02:40, then the logger table until 02:45): a deployment copies it again (USAGE „Timers”), and imports S0's staging of the logger table (`store import --staging /mnt/magazyn/agent-tmp/obserwator-staging/pig/`) before its first night on 3.5.0, else the window rule may warn `rows_removed` wrongly (ADR-041). No rebuild and no new dependency: stored CAMELS-PL products keep their bytes and are read with the full L, and the build's method is unchanged (2), so `catchments build` on the same Kartograf files answers `unchanged`; the deployment is the author's.
 
 ### Added
 
@@ -107,6 +107,12 @@ Changes since 3.4.1, on `integration/3.5.0` (from `develop` `372d86d`), awaiting
   full L of the release its DOI names, so versions built by 3.4 and Kartograf 0.9's sidecar are
   served, listed, exported and built with the full L, without a migration (ADR-036 and ADR-037
   errata of 2026-11-30).
+- **The extras `catchments` and `full` install Kartograf 0.10.0** (Nogat release set v0.7.0,
+  REL-5.1): `[tool.uv.sources]` pins the tag `v0.10.0` instead of `v0.9.0`; the range
+  `kartograf>=0.9.0,<1` is unchanged and admits both. Kartograf 0.10.0's CAMELS-PL sidecars
+  carry the full L (its ADR-062 erratum 2), which `catchments build` writes as before; a store
+  Kartograf 0.9 wrote still builds with the full L. `uv.lock`, the README's install line and the
+  hint of a missing extra name `v0.10.0`.
 
 ### Deprecated
 
