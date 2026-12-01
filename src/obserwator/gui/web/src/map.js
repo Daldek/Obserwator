@@ -1,11 +1,16 @@
 // The map (plan D9, D12): MapLibre GL JS 6 from vendor/ (its module worker is a same-origin
 // file, so the CSP keeps `worker-src 'self'`), set up as Archiwista's map views are
-// (Archiwista src/archiwista/web/src/maplibre.js, map/style.js): the deployment's basemap
-// (`basemap` of api/session: a TileJSON, OpenFreeMap's by default) drawn in the GUI's own
-// grey style, place names in the packaged glyphs, in the page's language where the tiles
-// have it (Polish by default, `name:pl`); without a basemap, or when its tiles do not load,
-// the state borders of Poland and Czechia from Obserwator's package (data/*.geojson: PRG of
-// GUGiK and RÚIAN of ČÚZK, ADR-018) are the background.
+// (Archiwista src/archiwista/web/src/maplibre.js). Its base map is one of Nogat's kit
+// (nogat/nogat-basemaps.js, Nogat DEV-15.15, ADR-040): the entries the deployment allows
+// (`basemaps` of api/session, in the catalogue's order), offered in the legend by the
+// kit's switcher <nogat-basemaps>, which keeps the choice in the browser
+// (localStorage `nogat-basemap`) and opens on it, else on the catalogue's default
+// (OpenFreeMap); the chosen one drawn by the kit's `maplibreBasemap` under the overlays,
+// place names in the packaged glyphs and in the page's language where the tiles have
+// them (`name:pl` by default). With „bez podkładu”, without any entry allowed, or when
+// the chosen one does not answer (the switcher then marks it „Podkład nie odpowiada”),
+// the state borders of Poland and Czechia from Obserwator's package (data/*.geojson:
+// PRG of GUGiK and RÚIAN of ČÚZK, ADR-018) are the background.
 //
 // The three views of main.js share it, each with only its own layer:
 // - „Stacje”: every located station of the catalogs in hydro.imgw.pl's symbols
@@ -24,18 +29,20 @@
 // The selected station is its symbol at 32 px, as on hydro.imgw.pl. No text labels: a
 // tooltip names the station and its latest values with their times; a click selects it.
 // A selected gauge's CAMELS-PL catchment (ADR-037, catchment.js: `catchment`, given by
-// main.js only in „Stacje”) lies under the stations: its outline with a light fill, the
-// catchments of the gauges upstream faint (a thin outline, no fill), none downstream; the
-// legend then names both. They take no pointer: a click inside selects nothing.
+// main.js only in „Stacje” and while „Pokaż zlewnię” of the card „Zlewnia” is on) lies
+// under the stations: its outline with a light fill, the catchments of the gauges upstream
+// faint (a thin outline, no fill), none downstream; the legend then names both. They take
+// no pointer: a click inside selects nothing. With „tylko ta stacja i wodowskazy powyżej”
+// on, `stations` holds only the chosen station and the gauges upstream of it (main.js).
 // Colours come from css/map.css (tokens), read again when the theme changes.
 //
-// The basemap's credit goes to the view's one strip under the map and the panels
-// (`onCredit`, main.js), with the providers' lines (Nogat DEV-20.5); while the borders are
-// the background, the strip carries their lines instead (`onBorders`). It never folds:
-// MapLibre's own attribution control, which collapses after the first drag, is left out.
-// The zoom buttons are the page's own, so their names follow the page's language. The
-// map's element keeps the MapLibre map as `maplibre`, for a test or a console asking what
-// is drawn.
+// The base map's credit, the catalogue's (Polish on every page), is in MapLibre's own
+// attribution control, bottom right beside the zoom buttons, as the kit styles it: up to
+// 860 px shown when the map opens and folded behind „i” at the first drag; never in the
+// view's strip, whose lines are the data's (Nogat DEV-20.5). While the borders are the
+// background, the strip carries their lines (`onBorders`). The zoom buttons are the
+// page's own, so their names follow the page's language. The map's element keeps the
+// MapLibre map as `maplibre`, for a test or a console asking what is drawn.
 //
 // On an operator's instance (ADR-025, instance.js) the map starts on the instance's box
 // (`startBox`: its featured provider's stations or its area) unless the address names a
@@ -47,6 +54,11 @@
 // instance's `others_opacity` (`fade`), and the legend names the featured provider's
 // stations apart from „Pozostałe źródła”.
 
+import {
+  maplibreBasemap,
+  removeMaplibreBasemap,
+  repaintMaplibreBasemap,
+} from "../nogat/nogat-basemaps.js";
 import { get } from "./api.js";
 import { REFRESH_MS, clock, measuredAt } from "./current.js";
 import { has } from "./i18n.js";
@@ -66,7 +78,7 @@ import {
   kindShape,
   meteoClass,
 } from "./symbols.js";
-import { isPhone } from "./ui/sheet.js";
+import { PHONE, isPhone } from "./ui/sheet.js";
 import { useDark } from "./ui/theme.js";
 import { SOURCE_CLASSES, groundwaterKindName, kindName, providerName, sourceClass } from "./words.js";
 
@@ -89,7 +101,6 @@ function vendored(path) {
 }
 
 const GLYPHS = vendored(`glyphs/{fontstack}/{range}.pbf`).replace(/%7B/gi, "{").replace(/%7D/gi, "}");
-const GLYPH_FONT = "noto-sans-regular";
 const BORDERS = ["poland_border_wgs84.geojson", "czechia_border_wgs84.geojson"];
 /** Poland and Czechia, the first view. */
 const HOME = [
@@ -97,8 +108,8 @@ const HOME = [
   [24.3, 55.0],
 ];
 const EMPTY = { type: "FeatureCollection", features: [] };
-/** The lowest layer above the background (basemap or borders), which goes under it: the
- * instance's area, then the stations. */
+/** The lowest layer above the background (a base map or the borders), which goes under
+ * it: the instance's area, then a gauge's catchment and the stations. */
 const OVERLAY = "area";
 /** The layers of a selected gauge's catchment (ADR-037), drawn in „Stacje” only. */
 const CATCHMENT_LAYERS = ["catchment-fill", "catchment-upstream", "catchment-line"];
@@ -127,176 +138,88 @@ function cssColor(name) {
 }
 
 function palette() {
-  const names = [
-    "bg", "land", "landuse", "water", "road", "road-far", "casing", "state", "country", "water-text",
-    "halo", "place-1", "place-2", "place-3", "place-4", "border", "area", "catchment",
-  ];
   const out = {};
-  for (const name of names) out[name] = cssColor(`--map-${name}`);
+  for (const name of ["bg", "land", "water", "border", "area", "catchment"]) out[name] = cssColor(`--map-${name}`);
   out.accent = cssColor("--accent");
   out.surface = cssColor("--surface");
   return out;
 }
 
-// --- the background: the basemap (after Archiwista's map/style.js) or the borders -----------
+// --- the background: a base map of Nogat's kit or the packaged borders ------------------------
 
 /**
- * The vector source of a basemap's TileJSON, its tiles checked to stay on its origin (the
- * only one the CSP allows besides the page's own).
+ * The base map the map opens on for these entries, as the kit's switcher shows it: the
+ * choice kept in the browser while it is offered, else the catalogue's default, else
+ * „bez podkładu” (`"none"`). Asked of a switcher not on the page, so the legend, folded or
+ * open, changes nothing.
  *
- * @param {{url: string}} basemap `basemap` of api/session
- * @returns {Promise<object>} a MapLibre vector source
+ * @param {object[]} entries `basemaps` of api/session
+ * @returns {string} the id of the entry, or "none"
  */
-async function loadBasemapSource(basemap) {
-  const response = await fetch(basemap.url);
-  if (!response.ok) throw new Error(`TileJSON ${response.status}`);
-  const doc = await response.json();
-  if (!Array.isArray(doc.tiles) || !doc.tiles.length) throw new Error(`TileJSON ${basemap.url}`);
-  const origin = new URL(basemap.url).origin;
-  const tiles = doc.tiles.map((tile) => {
-    const url = new URL(String(tile), basemap.url);
-    if (url.origin !== origin) throw new Error(`TileJSON ${url.origin}`);
-    return url.href.replace(/%7B/gi, "{").replace(/%7D/gi, "}");
-  });
-  const { minzoom, maxzoom, bounds } = doc;
-  return { type: "vector", tiles, minzoom, maxzoom, bounds };
+function openingBasemap(entries) {
+  const switcher = document.createElement("nogat-basemaps");
+  switcher.entries = entries;
+  return switcher.value;
 }
 
-/** A place's name in the page's language where the tiles have it (Polish by default, plan D9), else its Latin or local name. */
-function placeName() {
-  return ["coalesce", ["get", `name:${lang()}`], ["get", "name:latin"], ["get", "name"]];
-}
-
-const LINES = ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false];
-const POINTS = ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false];
-const BUILT_UP = ["residential", "suburb", "quarter", "neighbourhood", "commercial", "industrial", "retail"];
-const ROADS = ["motorway", "trunk", "primary", "secondary", "tertiary", "minor"];
-
-/** The grey layers over the OpenMapTiles schema, with the paint keys each takes from the palette. */
-function basemapLayers(colors) {
-  const zoom = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops];
-  const layer = (id, type, sourceLayer, filter, rest) => ({
-    id: `basemap-${id}`,
-    type,
-    source: "basemap",
-    "source-layer": sourceLayer,
-    ...(filter ? { filter } : {}),
-    ...rest,
-  });
-  const boundary = (level, disputed) => [
-    "all",
-    ["==", ["get", "admin_level"], level],
-    ["!=", ["get", "maritime"], 1],
-    [disputed ? "==" : "!=", ["get", "disputed"], 1],
-  ];
-  const roads = ["all", ["match", ["get", "class"], ROADS, true, false], ["!=", ["get", "brunnel"], "tunnel"]];
-  const roadWidth = (extra) => {
-    const of = (motorway, primary, other) => ["match", ["get", "class"], ["motorway", "trunk"], motorway + extra, "primary", primary + extra, other + extra];
-    return ["interpolate", ["exponential", 1.5], ["zoom"], 5, of(0.5, 0.35, 0.25), 10, of(1.4, 1, 0.5), 16, of(9, 7, 4)];
+/** The switcher's words in the page's language (the kit's own in Polish) and the labels of the entries the catalog names. */
+function basemapTexts(entries) {
+  const labels = {};
+  for (const { id } of entries) {
+    const key = `stations.map.basemaps.labels.${id.replace(/-/g, "_")}`;
+    if (has(key)) labels[id] = t(key);
+  }
+  return {
+    group: t("stations.map.basemaps.group"),
+    name: t("stations.map.basemaps.name"),
+    none: t("stations.map.basemaps.none"),
+    failed: t("stations.map.basemaps.failed"),
+    credit: t("stations.map.basemaps.credit"),
+    labels,
   };
-  const label = (id, sourceLayer, filter, { size, color, minzoom = 0, maxzoom = 24, line = false, layout = {} }) =>
-    layer(id, "symbol", sourceLayer, filter, {
-      minzoom,
-      maxzoom,
-      layout: {
-        "text-field": placeName(),
-        "text-font": [GLYPH_FONT],
-        "text-size": size,
-        "text-max-width": 8,
-        ...(line ? { "symbol-placement": "line" } : {}),
-        ...layout,
-      },
-      paint: { "text-color": colors[color], "text-halo-color": colors.halo, "text-halo-width": 1.2 },
-      metadata: { color },
+}
+
+/** The packaged borders of Poland and Czechia as one collection, asked for once. */
+let bordersData = null;
+
+function loadBorders() {
+  bordersData ||= Promise.all(BORDERS.map((name) => fetch(new URL(`data/${name}`, document.baseURI)).then((r) => r.json())))
+    .then((parts) => ({ type: "FeatureCollection", features: parts.flatMap((part) => part.features || []) }))
+    .catch((error) => {
+      bordersData = null;
+      throw error;
     });
-  const place = (id, classes, options) =>
-    label(id, "place", ["match", ["get", "class"], classes, true, false], {
-      ...options,
-      layout: { "symbol-sort-key": ["coalesce", ["get", "rank"], 99], ...options.layout },
-    });
-  return [
-    layer("landuse", "fill", "landuse", ["match", ["get", "class"], BUILT_UP, true, false], { paint: { "fill-color": colors.landuse }, metadata: { fill: "landuse" } }),
-    layer("water", "fill", "water", null, { paint: { "fill-color": colors.water }, metadata: { fill: "water" } }),
-    layer("waterway", "line", "waterway", ["match", ["get", "class"], ["river", "canal"], true, false], {
-      paint: { "line-color": colors.water, "line-width": zoom(7, 0.6, 14, 3) },
-      metadata: { line: "water" },
-    }),
-    layer("state", "line", "boundary", boundary(4, false), {
-      minzoom: 5,
-      paint: { "line-color": colors.state, "line-width": zoom(5, 0.6, 12, 1.2), "line-dasharray": [3, 2] },
-      metadata: { line: "state" },
-    }),
-    layer("road", "line", "transportation", roads, {
-      minzoom: 6,
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": colors["road-far"], "line-width": roadWidth(0) },
-      metadata: { line: "road-far" },
-    }),
-    layer("country", "line", "boundary", boundary(2, false), {
-      paint: { "line-color": colors.country, "line-width": zoom(3, 0.8, 10, 1.8) },
-      metadata: { line: "country" },
-    }),
-    layer("country-disputed", "line", "boundary", boundary(2, true), {
-      paint: { "line-color": colors.country, "line-width": zoom(3, 0.8, 10, 1.8), "line-dasharray": [2, 2] },
-      metadata: { line: "country" },
-    }),
-    label("waterway-name", "waterway", ["==", ["get", "class"], "river"], { minzoom: 9, line: true, size: zoom(9, 10, 14, 12), color: "water-text" }),
-    label("water-name", "water_name", POINTS, { minzoom: 6, size: zoom(6, 10, 10, 12), color: "water-text" }),
-    label("water-line-name", "water_name", LINES, { minzoom: 8, line: true, size: 11, color: "water-text" }),
-    place("village", ["village"], { minzoom: 10, size: zoom(10, 10, 15, 13), color: "place-1" }),
-    place("town", ["town"], { minzoom: 7.5, size: zoom(7, 10, 13, 13), color: "place-2" }),
-    place("city", ["city"], { minzoom: 5, size: zoom(5, 10.5, 9, 13, 13, 16), color: "place-3" }),
-    place("country-name", ["country"], { maxzoom: 6.5, size: zoom(3, 10, 6, 12), color: "place-4", layout: { "text-transform": "uppercase", "text-letter-spacing": 0.08 } }),
-  ];
+  return bordersData;
 }
 
-/** The basemap's layers under the stations; the background takes the basemap's grey. */
-function addBasemap(map, source, colors) {
-  if (map.getSource("basemap")) return;
-  map.addSource("basemap", source);
-  for (const layer of basemapLayers(colors)) map.addLayer(layer, OVERLAY);
-  map.setPaintProperty("background", "background-color", colors.bg);
-}
-
-/** The names of the basemap's places in the page's language. */
-function nameBasemap(map) {
-  for (const layer of map.getStyle().layers) {
-    if (layer.source === "basemap" && layer.type === "symbol") map.setLayoutProperty(layer.id, "text-field", placeName());
-  }
-}
-
-/** Take a basemap out again (its tiles do not load). */
-function removeBasemap(map) {
-  for (const layer of map.getStyle().layers) {
-    if (layer.source === "basemap") map.removeLayer(layer.id);
-  }
-  if (map.getSource("basemap")) map.removeSource("basemap");
-}
-
-/** The borders of Poland and Czechia from Obserwator's package, on the colour of the sea. */
-async function addBorders(map, colors) {
-  if (map.getSource("borders")) return;
-  const parts = await Promise.all(BORDERS.map((name) => fetch(new URL(`data/${name}`, document.baseURI)).then((r) => r.json())));
-  if (map.getSource("borders")) return;
-  const data = { type: "FeatureCollection", features: parts.flatMap((part) => part.features || []) };
+/** The borders on the colour of the sea, under the overlays, if `wanted()` still says so once they have loaded. */
+async function addBorders(map, colors, wanted) {
+  const data = await loadBorders();
+  if (!wanted() || map.getSource("borders")) return;
   map.addSource("borders", { type: "geojson", data });
   map.addLayer({ id: "borders-fill", type: "fill", source: "borders", paint: { "fill-color": colors.land }, metadata: { fill: "land" } }, OVERLAY);
   map.addLayer({ id: "borders-line", type: "line", source: "borders", paint: { "line-color": colors.border, "line-width": 1.4 }, metadata: { line: "border" } }, OVERLAY);
   map.setPaintProperty("background", "background-color", colors.water);
 }
 
-/** Repaint the background, the basemap and the borders in the theme's colours. */
+/** Take the borders off: a base map is the background, on the base map's grey. */
+function removeBorders(map, colors) {
+  for (const id of ["borders-line", "borders-fill"]) {
+    if (map.getLayer(id)) map.removeLayer(id);
+  }
+  if (map.getSource("borders")) map.removeSource("borders");
+  map.setPaintProperty("background", "background-color", colors.bg);
+}
+
+/** Repaint the background, the borders, the overlays' outlines and the kit's base map in the theme's colours. */
 function paintBackground(map, colors) {
   map.setPaintProperty("background", "background-color", map.getSource("borders") ? colors.water : colors.bg);
   for (const layer of map.getStyle().layers) {
     const meta = layer.metadata || {};
     if (meta.fill) map.setPaintProperty(layer.id, "fill-color", colors[meta.fill]);
     if (meta.line) map.setPaintProperty(layer.id, "line-color", colors[meta.line]);
-    if (meta.color) {
-      map.setPaintProperty(layer.id, "text-color", colors[meta.color]);
-      map.setPaintProperty(layer.id, "text-halo-color", colors.halo);
-    }
   }
+  repaintMaplibreBasemap(map);
 }
 
 // --- the symbols (symbols.js) ----------------------------------------------------------------
@@ -495,7 +418,7 @@ function repaintLayers(map, colors) {
  *   view: "stations"|"current"|"pmaxtp",
  *   current: {doc: object|null, error: Error|null, loading: boolean},
  *   pick: {lat: number, lon: number}|null, pickFly: {n: number}|null,
- *   onBorders: (drawn: boolean) => void, onCredit: (credit: string|null) => void,
+ *   onBorders: (drawn: boolean) => void,
  *   session: object|null, scope: object|null, fade: boolean,
  *   startBox: number[]|null, onSelect: (code: string) => void,
  *   onPick: (point: {lat: number, lon: number}) => void}} props
@@ -505,15 +428,15 @@ function repaintLayers(map, colors) {
  *   source is held), the selected one, its catchment (api/catchments/{code}, null for none),
  *   a request to fly to a station, the view, the current
  *   measurements (current.js), the point picked for PMAXTP and a request to fly to it,
- *   whether the packaged borders are the background,
- *   where the basemap's credit goes while the basemap is drawn, api/session (null until it
- *   answers: its `basemap`), what the deployment shows (instance.js `scopeOf`, null until
+ *   whether the packaged borders are the background, api/session (null until it
+ *   answers: its `basemaps`, the entries the switcher offers), what the deployment shows
+ *   (instance.js `scopeOf`, null until
  *   the session answers: the instance's featured provider and area), whether the other
  *   providers' stations are faded, the instance's start box [west, south, east, north]
  *   (null: none, or the address names a place), the selection's and the pick's handlers
  * @returns {object} the map with its legend and its zoom buttons
  */
-export function StationMap({ stations, byCode, kinds, classes, selected, catchment, fly, view, current, pick, pickFly, onBorders, onCredit, session, scope, fade, startBox, onSelect, onPick }) {
+export function StationMap({ stations, byCode, kinds, classes, selected, catchment, fly, view, current, pick, pickFly, onBorders, session, scope, fade, startBox, onSelect, onPick }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const handlers = useRef({});
@@ -523,14 +446,23 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
   const settled = useRef(false);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState(null);
-  // "pending" until the session names the basemap; then "basemap", "borders" (none set) or
-  // "failed" (set, but it does not load: the borders instead)
+  // "pending" until the chosen base map is drawn or the borders are the background;
+  // then "basemap", "borders" (no base map chosen or allowed) or "failed" (the chosen one
+  // does not answer: the borders instead)
   const [background, setBackground] = useState("pending");
+  // The id of the base map shown (the switcher's value, "none" for „bez podkładu”), null
+  // until the session names the entries; each choice counts, so one that failed is asked
+  // again when chosen again; the ids marked „Podkład nie odpowiada”
+  const [chosen, setChosen] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState([]);
+  // Whether the borders are still wanted when their files arrive
+  const wantBorders = useRef(false);
   const [tip, setTip] = useState(null);
   const dark = useDark();
   const rows = current.doc;
-  const basemap = session ? session.basemap || null : undefined;
-  const basemapUrl = basemap ? basemap.url : basemap;
+  const entries = session ? session.basemaps || [] : undefined;
+  const entryIds = entries ? entries.map((entry) => entry.id).join(",") : undefined;
   const featured = scope ? scope.featured : null;
   const others = othersOpacity(scope);
   const area = scope && scope.instance ? scope.instance.area : null;
@@ -550,13 +482,15 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
           style: { version: 8, glyphs: GLYPHS, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": colors.bg } }] },
           bounds: HOME,
           fitBoundsOptions: { padding: FIT_PADDING },
-          attributionControl: false,
+          // The base map's credit, folded behind „i” at the first drag up to 860 px
+          // (nogat-basemaps.css)
+          attributionControl: { compact: matchMedia(PHONE).matches },
           dragRotate: false,
           pitchWithRotate: false,
           touchPitch: false,
           maxPitch: 0,
           renderWorldCopies: false,
-          locale: { "Map.Title": t("stations.map.label") },
+          locale: { "Map.Title": t("stations.map.label"), "AttributionControl.ToggleAttribution": t("stations.map.basemaps.credit") },
         });
         map.touchZoomRotate.disableRotation();
         map.keyboard.disableRotation();
@@ -569,8 +503,8 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
         map.on("movestart", settle);
         map.on("zoomstart", settle);
         // With a listener MapLibre logs nothing itself: a tile or a glyph range that does
-        // not load leaves the map as it is (a basemap that never loads gives way to the
-        // borders, below); anything else is a fault of this page
+        // not load leaves the map as it is (a base map none of whose first tiles loads
+        // gives way to the borders, below); anything else is a fault of this page
         map.on("error", (event) => {
           if (!event.sourceId) console.warn(event.error);
         });
@@ -622,58 +556,56 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
     };
   }, []);
 
-  // The background, once the session names the basemap
+  // The base map the map opens on, once the session names the entries
+  useEffect(() => {
+    if (entryIds !== undefined) setChosen(openingBasemap(entries));
+  }, [entryIds]);
+
+  // A person's choice in the switcher (the kit keeps it in the browser)
+  const choose = (id) => {
+    setFailed((ids) => ids.filter((other) => other !== id));
+    setChosen(id);
+    setAttempt((n) => n + 1);
+  };
+
+  // The background: the chosen base map under the overlays (the kit's `maplibreBasemap`,
+  // drawn again in the page's language), else the borders; a base map whose TileJSON or
+  // first tiles fail gives way to the borders and is marked in the switcher. While the
+  // next one loads, the background shown stays and says so.
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map || basemapUrl === undefined) return undefined;
-    let live = true;
-    let loaded = false;
-    let failed = false;
+    if (!ready || !map || chosen === null) return undefined;
     const borders = (state) => {
+      wantBorders.current = true;
       setBackground(state);
-      addBorders(map, palette()).catch((error) => console.warn(error));
+      addBorders(map, palette(), () => wantBorders.current).catch((error) => console.warn(error));
     };
-    const onData = (event) => {
-      if (event.sourceId === "basemap" && event.tile) loaded = true;
-    };
-    // A basemap none of whose tiles loads (offline, blocked) gives way to the borders, once
-    // every tile of the view has answered (the map is idle); a failing tile, even the first
-    // to answer, does not while another of the view loads
-    const onError = (event) => {
-      if (event.sourceId === "basemap") failed = true;
-    };
-    const onIdle = () => {
-      if (!live || loaded || !failed) return;
-      live = false;
-      removeBasemap(map);
+    const entry = entries.find((candidate) => candidate.id === chosen);
+    if (!entry) {
+      removeMaplibreBasemap(map);
+      borders("borders");
+      return undefined;
+    }
+    let live = true;
+    const onFailure = (id) => {
+      if (!live) return;
+      setFailed((ids) => (ids.includes(id) ? ids : [...ids, id]));
       borders("failed");
     };
-    if (basemapUrl === null) {
-      borders("borders");
-    } else {
-      map.on("data", onData);
-      map.on("error", onError);
-      map.on("idle", onIdle);
-      loadBasemapSource(basemap).then(
-        (source) => {
-          if (!live) return;
-          addBasemap(map, source, palette());
-          setBackground("basemap");
-        },
-        () => {
-          if (!live) return;
-          live = false;
-          borders("failed");
-        },
-      );
-    }
+    maplibreBasemap(entry, { map, glyphs: GLYPHS, locale: lang(), before: OVERLAY, onFailure }).then(
+      () => {
+        if (!live) return;
+        wantBorders.current = false;
+        removeBorders(map, palette());
+        setBackground("basemap");
+      },
+      // A failure has called onFailure; a call overtaken by a later one draws nothing
+      () => {},
+    );
     return () => {
       live = false;
-      map.off("data", onData);
-      map.off("error", onError);
-      map.off("idle", onIdle);
     };
-  }, [ready, basemapUrl]);
+  }, [ready, chosen, attempt, entryIds, lang()]);
 
   // The instance (I4, I5): in `clip` the map stays within the area's bounds; it starts on
   // the instance's box unless it has moved before the session answered
@@ -791,12 +723,17 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
     repaintLayers(map, colors);
   }, [ready, dark]);
 
-  // The canvas's name and the basemap's place names in the page's language
+  // The canvas's name and the name of the credit's „i” in the page's language (MapLibre
+  // names its controls once, as the map starts)
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     map.getCanvas().setAttribute("aria-label", t("stations.map.label"));
-    nameBasemap(map);
+    const toggle = map.getContainer().querySelector(".maplibregl-ctrl-attrib-button");
+    if (toggle) {
+      toggle.title = t("stations.map.basemaps.credit");
+      toggle.setAttribute("aria-label", t("stations.map.basemaps.credit"));
+    }
   }, [ready, lang()]);
 
   let tipBody = null;
@@ -808,8 +745,6 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
   } else if (tip && byCode.get(tip.code)) {
     tipBody = html`<${StationTip} station=${byCode.get(tip.code)} />`;
   }
-  const credit = background === "basemap" && basemap && basemap.attribution ? t("stations.map.basemap_credit", { credit: basemap.attribution }) : null;
-  useEffect(() => onCredit(credit), [credit]);
   const bordersDrawn = background === "borders" || background === "failed";
   useEffect(() => onBorders(bordersDrawn), [bordersDrawn]);
   return html`<div class="map-wrap">
@@ -822,7 +757,18 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
           </div>`
         : null}
       ${tipBody ? html`<${Tip} x=${tip.x} y=${tip.y} stage=${box.current}>${tipBody}</${Tip}>` : null}
-      <${Legend} view=${view} background=${background} current=${current} scope=${scope} fade=${fade} area=${area !== null} kinds=${kinds} classes=${classes} catchment=${view === "stations" ? catchment : null} />
+      <${Legend}
+        view=${view}
+        background=${background}
+        current=${current}
+        scope=${scope}
+        fade=${fade}
+        area=${area !== null}
+        kinds=${kinds}
+        classes=${classes}
+        catchment=${view === "stations" ? catchment : null}
+        basemaps=${{ entries: entries || [], chosen, failed, choose }}
+      />
       ${ready ? html`<${ZoomButtons} map=${mapRef.current} />` : null}
     </div>
   </div>`;
@@ -1015,10 +961,43 @@ function PmaxtpLegend() {
 }
 
 /**
- * The map's legend: the view's symbols, the instance's area, while „Stacje” draws a
- * catchment its outline and those upstream (when there are any), and the background.
+ * The kit's switcher <nogat-basemaps> (Nogat DEV-15.15): the entries, the one shown and
+ * those that do not answer, in the page's words; a person's choice goes to `onChoose`.
+ * The element draws its own radios and keeps the choice in the browser; it draws them
+ * again only for new entries or words, so a radio chosen by its keys keeps the focus.
  */
-function Legend({ view, background, current, scope, fade, area, kinds, classes, catchment }) {
+function BasemapSwitcher({ entries, value, failed, onChoose }) {
+  const ref = useRef(null);
+  const chosen = useRef(onChoose);
+  chosen.current = onChoose;
+  useEffect(() => {
+    const element = ref.current;
+    const changed = (event) => chosen.current(event.detail.id);
+    element.addEventListener("change", changed);
+    return () => element.removeEventListener("change", changed);
+  }, []);
+  const ids = entries.map((entry) => entry.id).join(",");
+  useEffect(() => {
+    const element = ref.current;
+    element.texts = basemapTexts(entries);
+    element.entries = entries;
+  }, [ids, lang()]);
+  useEffect(() => {
+    ref.current.value = value;
+  }, [ids, value]);
+  useEffect(() => {
+    for (const id of failed) ref.current.fail(id);
+  }, [ids, failed]);
+  return html`<nogat-basemaps ref=${ref}></nogat-basemaps>`;
+}
+
+/**
+ * The map's legend: the view's symbols, the instance's area, while „Stacje” draws a
+ * catchment its outline and those upstream (when there are any), and the background:
+ * the base maps the deployment allows in the kit's switcher, „Podkłady kartograficzne”,
+ * and a note while the borders are the background.
+ */
+function Legend({ view, background, current, scope, fade, area, kinds, classes, catchment, basemaps }) {
   // On a phone the legend starts folded: the map is small
   const [open, setOpen] = useState(() => !isPhone());
   return html`<div class=${`map-legend${open ? "" : " closed"}`}>
@@ -1032,6 +1011,12 @@ function Legend({ view, background, current, scope, fade, area, kinds, classes, 
                 <li><i class="legend-catchment"></i>${t("stations.legend.catchment")}</li>
                 ${catchment.upstream.length ? html`<li><i class="legend-upstream"></i>${t("stations.legend.upstream")}</li>` : null}
               </ul>`
+            : null}
+          ${basemaps.entries.length > 0 && basemaps.chosen !== null
+            ? html`<div class="legend-basemaps" data-part="basemaps">
+                <p class="legend-title">${t("stations.map.basemaps.group")}</p>
+                <${BasemapSwitcher} entries=${basemaps.entries} value=${basemaps.chosen} failed=${basemaps.failed} onChoose=${basemaps.choose} />
+              </div>`
             : null}
           ${background === "borders" ? html`<p class="legend-note">${t("stations.legend.borders")}</p>` : null}
           ${background === "failed" ? html`<p class="legend-note">${t("stations.legend.basemap_failed")}</p>` : null}

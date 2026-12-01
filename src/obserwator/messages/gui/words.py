@@ -122,6 +122,24 @@ MESSAGES: dict[str, Text] = {
         "są łączone z odczytami: odczyt punktu to jego wartość z godz. 6:00 UTC, "
         "sprawdzona i zaokrąglona do centymetra.",
     ),
+    # The hourly water temperature of PIG-PIB's loggers (ADR-041): the info text of
+    # its GUI step; the GUI does not serve the series before it (`gui._root`).
+    "words.dataset.pl_pig_groundwater_logger_subdaily.title": Text(
+        "Hourly water temperature (PIG-PIB)", "Godzinowa temperatura wody (PIG-PIB)"
+    ),
+    "words.dataset.pl_pig_groundwater_logger_subdaily.short": Text(
+        "Temperature", "Temperatura"
+    ),
+    "words.dataset.pl_pig_groundwater_logger_subdaily.note": Text(
+        "Water temperature measured by the logger's sensor, without validation; where "
+        "the logger is not under water, the temperature of the air in the bore. Each "
+        "value at a full hour, UTC (the logger's time cut to the hour), as PIG-PIB "
+        "publishes it (mwp_auto), harvested every night.",
+        "Temperatura wody mierzona czujnikiem rejestratora, bez walidacji; gdy "
+        "rejestrator nie jest zanurzony, to temperatura powietrza w otworze. Każda "
+        "wartość o pełnej godzinie UTC (czas rejestratora obcięty do godziny), jak "
+        "publikuje ją PIG-PIB (mwp_auto), pobierana co noc.",
+    ),
     # CAMELS-PL's catchment series of IMGW-PIB's gauges (ADR-036): the E-OBS and G2DC-PL+
     # forcings and the simulations, a model's output
     "words.dataset.pl_camels_forcing_eobs_daily.title": Text(

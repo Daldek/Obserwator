@@ -15,10 +15,11 @@
 // `TermsLink`.
 //
 // PIG-PIB's W names the years and days of each product's data (ADR-035) and CAMELS-PL's L
-// the release it comes from (ADR-036): the session's `fillable` are the formulas whose
-// placeholders each product fills (`<period>` and `<date>`, `<version>`, `<year>` and
-// `<doi>`). A filled line takes its formula's place in the order. The W lines of what a
-// view shows merge into one naming the first and the last year and day of them all, while
+// the citation of the release it comes from (ADR-036, ECO-100): the session's `fillable`
+// are the formulas whose placeholders each product fills (`<period>` and `<date>`,
+// `<authors>`, `<year>`, `<title>`, `<version>` and `<doi>`). A filled line takes its
+// formula's place in the order. The W lines of what a view shows merge into one naming
+// the first and the last year and day of them all, while
 // the L of each release stays a line of its own, in the order they come; either way an
 // unfilled line gives way to any filled one (the server's `_canonical` and `_merged_w`).
 //
@@ -63,12 +64,15 @@ export function useTexts() {
 
 /** A fillable formula's pattern: its text byte for byte; PIG-PIB's `<period>` a year or the
  * first and the last joined by an en dash and `<date>` a day or two joined by a spaced en
- * dash, CAMELS-PL's `<version>` a release, `<year>` a year and `<doi>` a DOI. */
+ * dash, CAMELS-PL's `<authors>` a text without parentheses, `<year>` a year, `<title>` a
+ * text, `<version>` a release and `<doi>` a DOI. */
 function fillPattern(formula) {
   const source = formula
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace("<period>", "(?<period>[0-9]{4}(?:–[0-9]{4})?)")
     .replace("<date>", "(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2}(?: – [0-9]{4}-[0-9]{2}-[0-9]{2})?)")
+    .replace("<authors>", "[^()]+?")
+    .replace("<title>", ".+?")
     .replace("<version>", "[0-9]+\\.[0-9]+\\.[0-9]+")
     .replace("<year>", "[0-9]{4}")
     .replace("<doi>", "10\\.[0-9]{4,9}/[^\\s,()]+");

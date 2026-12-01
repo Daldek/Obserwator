@@ -848,6 +848,21 @@ MESSAGES = {
         "PIG-PIB — godzinowe serie wód podziemnych punktów automatycznych (głębokość "
         "do zwierciadła, poziom w m n.p.m.): dane operacyjne, niezweryfikowane",
     ),
+    # ADR-041: the raw measurements of the loggers (mwp_auto table 1), „bez walidacji”.
+    "title_pig_groundwater_logger": Text(
+        "PIG-PIB — the loggers' raw hourly measurements (mwp_auto table 1: water "
+        "temperature, air pressure and the sensor's pressure), the answers of each "
+        "night's harvest: operational data, unverified",
+        "PIG-PIB — surowe godzinowe pomiary rejestratorów (tabela 1 mwp_auto: "
+        "temperatura wody, ciśnienie powietrza i ciśnienie czujnika), odpowiedzi "
+        "każdego nocnego pobrania: dane operacyjne, niezweryfikowane",
+    ),
+    "title_pig_groundwater_logger_subdaily": Text(
+        "PIG-PIB — hourly water temperature of the automatic points' loggers: "
+        "operational data, unverified",
+        "PIG-PIB — godzinowa temperatura wody z rejestratorów punktów automatycznych: "
+        "dane operacyjne, niezweryfikowane",
+    ),
     "note_pig_depth_to_water": Text(
         "Depth from the ground surface to the groundwater table in metres as published "
         "(„m p.p.t.”), positive below the ground and negative above it (artesian); "
@@ -894,6 +909,16 @@ MESSAGES = {
         "Poziom zwierciadła wody podziemnej w metrach n.p.m., wyliczony z głębokości "
         "godzinowej i rzędnej terenu punktu (tak dokładny jak rzędna terenu; bez "
         "podanego układu wysokości)",
+    ),
+    "note_pig_logger_t": Text(
+        "Water temperature in °C measured by the logger's sensor, without validation, "
+        "as stored; where the logger is not under water, the temperature of the air "
+        "in the bore. mwp_auto stores UTC wall-clock times, so an hour is the stored "
+        "time read as UTC, floored to the hour",
+        "Temperatura wody w °C mierzona czujnikiem rejestratora, bez walidacji, jak "
+        "zapisano; gdy rejestrator nie jest zanurzony, to temperatura powietrza w "
+        "otworze. mwp_auto zapisuje czas UTC, więc godzina to zapisany czas odczytany "
+        "jako UTC, obcięty do pełnej godziny",
     ),
     # CAMELS-PL (ADR-036): the raw ZIP of a release and the datasets built from it.
     "title_camels_release": Text(

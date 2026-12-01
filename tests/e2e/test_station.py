@@ -178,15 +178,15 @@ def test_the_readout_writes_q_with_digits_by_magnitude_and_h_whole(
     data = card(page, "dane")
     show_every_variable(data)
     charts = data.locator(".data-chart")
-    expect(charts.locator("svg")).to_have_count(3)
+    expect(charts.locator("svg.nogat-chart-svg")).to_have_count(3)
     for index, reading in (
         (0, "H — stan wody: 154\u00a0cm"),
         (1, "Q — przepływ: 3,40\u00a0m³/s"),
     ):
         chart = charts.nth(index)
-        chart.locator("svg").focus()
+        chart.locator("svg.nogat-chart-svg").focus()
         page.keyboard.press("End")
-        expect(chart.locator(".chart-sr")).to_have_text(f"29.02.2024 · {reading}")
+        expect(chart.locator(".nogat-chart-sr")).to_have_text(f"29.02.2024 · {reading}")
 
 
 @pytest.mark.parametrize(
@@ -289,11 +289,11 @@ def test_a_chmu_station_shows_its_catalog_data_and_its_chart_without_current_val
     # hourly series, so only today's hours of its now file, fetched now
     now = card(page, "teraz")
     figure = now.locator(".now-figure")
-    expect(figure.locator("svg.chart-svg")).to_be_visible()
+    expect(figure.locator("svg.nogat-chart-svg")).to_be_visible()
     expect(figure.locator("figcaption")).to_contain_text(
         "Dane operacyjne, niezweryfikowane"
     )
-    expect(figure.locator(".chart-legend")).to_contain_text(
+    expect(figure.locator(".nogat-chart-legend")).to_contain_text(
         str(message("gui.station.now.chart.live", "pl"))
     )
     assert not [url for url in asked if "api/current" in url]

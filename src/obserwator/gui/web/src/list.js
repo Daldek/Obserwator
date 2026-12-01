@@ -16,7 +16,11 @@
 // fit the panel (`COUNTRY_HEADINGS_ABOVE`). On an operator's instance (ADR-025,
 // instance.js) the chips name only the providers served, the featured one first, whose
 // stations lead the list (`featuredFirst`); „Pokaż pozostałych dostawców” (off on every
-// visit) puts a hidden provider's stations back, which also choosing a class does.
+// visit) puts a hidden provider's stations back, which also choosing a class does. While
+// „tylko ta stacja i wodowskazy powyżej” of the card „Zlewnia” is on (#6, main.js), the
+// list and the map of „Stacje” hold only the stations it leaves (`only`), the filters are
+// `UPSTREAM_FILTERS` and a note above the counts names the station, with a button that
+// turns the option off and so brings the filters before it back.
 
 import { leftOut } from "./instance.js";
 import { fmt, html, t, tn, useEffect, useMemo, useRef, useState } from "./lib.js";
@@ -55,6 +59,13 @@ export const COUNTRY_HEADINGS_ABOVE = 6;
  * station of the catalogs. `class` is "all", "state" or "other" (words.js `SOURCE_CLASSES`).
  */
 export const NO_FILTERS = Object.freeze({ query: "", class: "all", kind: "all", datasets: Object.freeze([]), active: false, others: false });
+
+/**
+ * The filters while „tylko ta stacja i wodowskazy powyżej” is on (#6, main.js): none, and
+ * the other providers' stations back, so every station the option leaves is drawn, none
+ * left out or faded; the filters before it come back when it is off.
+ */
+export const UPSTREAM_FILTERS = Object.freeze({ ...NO_FILTERS, others: true });
 
 /** localStorage key of the person's „tylko czynne” choice: "1" checked, "0" not. */
 export const ACTIVE_KEY = "obserwator-active-only";
@@ -141,10 +152,18 @@ function ofClass(provider, filters) {
 
 /**
  * Whether the map shows a station under the filters (the class of its source, kind,
- * datasets, active) and the instance (a hidden provider, `leftOut`); the search is the
- * list's only.
+ * datasets, active), the instance (a hidden provider, `leftOut`) and „tylko ta stacja i
+ * wodowskazy powyżej” (`only`); the search is the list's only.
+ *
+ * @param {object} station of prepareStations
+ * @param {object} filters the list's filters (NO_FILTERS' fields)
+ * @param {object} scope what the deployment shows (instance.js `scopeOf`)
+ * @param {Set<string>|null} [only] the stations the option leaves (catchment.js
+ *   `upstreamStations`), null while it is off
+ * @returns {boolean}
  */
-export function onMap(station, filters, scope) {
+export function onMap(station, filters, scope, only = null) {
+  if (only && !only.has(station.code)) return false;
   if (!ofClass(station.provider, filters)) return false;
   if (leftOut(station.provider, filters, scope)) return false;
   if (filters.kind !== "all" && station.kind !== filters.kind) return false;
@@ -177,8 +196,8 @@ export function chosenProvider(stations, filters, scope) {
   return found;
 }
 
-function matches(station, filters, needle, scope) {
-  if (!onMap(station, filters, scope)) return false;
+function matches(station, filters, needle, scope, only) {
+  if (!onMap(station, filters, scope, only)) return false;
   if (!needle) return true;
   return station.foldedName.includes(needle) || station.foldedRiver.includes(needle) || station.foldedCode.startsWith(needle);
 }
@@ -324,18 +343,21 @@ function StationSub({ station }) {
  *
  * @param {{stations: object[], kinds: string[], classes: string[], filters: object, scope:
  *   object, onFilters: (next: object) => void, selected: string|null, onSelect: (code:
- *   string, options: {fly: boolean}) => void}} props the stations of prepareStations, the
- *   kinds offered (words.js `shownKinds`), the classes of the stations' sources (words.js
- *   `shownClasses`: the class switch shows only with both), the filters (NO_FILTERS'
- *   fields), what the deployment shows (instance.js `scopeOf`), the filters' handler, the
- *   selected station and the selection's handler
+ *   string, options: {fly: boolean}) => void, only?: Set<string>|null, upstream?:
+ *   {name: string}|null, onUpstream?: (on: boolean) => void}} props the stations of
+ *   prepareStations, the kinds offered (words.js `shownKinds`), the classes of the
+ *   stations' sources (words.js `shownClasses`: the class switch shows only with both), the
+ *   filters (NO_FILTERS' fields), what the deployment shows (instance.js `scopeOf`), the
+ *   filters' handler, the selected station and the selection's handler; while „tylko ta
+ *   stacja i wodowskazy powyżej” is on the stations it leaves (`onMap`), the chosen
+ *   station's name for the note and what turns the option off
  * @returns {object}
  */
-export function StationList({ stations, kinds, classes = [], filters, scope, onFilters, selected, onSelect }) {
+export function StationList({ stations, kinds, classes = [], filters, scope, onFilters, selected, onSelect, only = null, upstream = null, onUpstream }) {
   const [shown, setShown] = useState(PAGE);
   const list = useRef(null);
   const needle = fold(filters.query.trim());
-  const found = useMemo(() => stations.filter((station) => matches(station, filters, needle, scope)), [stations, filters, needle, scope]);
+  const found = useMemo(() => stations.filter((station) => matches(station, filters, needle, scope, only)), [stations, filters, needle, scope, only]);
   const datasets = useMemo(() => datasetsOf(stations), [stations]);
   const located = found.filter((station) => station.lon !== null).length;
   const change = (next) => {
@@ -406,6 +428,12 @@ export function StationList({ stations, kinds, classes = [], filters, scope, onF
           : null}
       </div>
     </div>
+    ${upstream
+      ? html`<div class="note-box upstream-note" data-part="upstream-only">
+          <span>${t("stations.list.upstream_only", { name: upstream.name })}</span>
+          <button type="button" class="btn sm" onClick=${() => onUpstream(false)}>${t("stations.list.upstream_off")}</button>
+        </div>`
+      : null}
     <p class="counts" aria-live="polite">${counts.map((part, index) => html`${index ? " · " : ""}<span class="count">${part}</span>`)}</p>
     ${found.length
       ? html`<ul class="stations" role="list" ref=${list}>

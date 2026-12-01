@@ -6,10 +6,10 @@ Every test of this directory is marked ``e2e`` and is skipped when Chromium cann
 uvicorn in a thread, on a free port of 127.0.0.1:
 
 * ``gui_url``: a read-only copy of the fixture data root (``fixture_root`` of
-  ``tests/conftest.py``, ``complete_pl_cz``, no stored analyses), no basemap (the
-  packaged borders), IMGW-PIB's current data and PMAXTP answered from the library's
-  recordings, Hydrolog only when ``OBSERWATOR_HYDROLOG_COMMAND`` is set; not public (no
-  ``[nogat.operator]``).
+  ``tests/conftest.py``, ``complete_pl_cz``, no stored analyses), no base map
+  (``basemaps = []``: the packaged borders), IMGW-PIB's current data and PMAXTP answered
+  from the library's recordings, Hydrolog only when ``OBSERWATOR_HYDROLOG_COMMAND`` is
+  set; not public (no ``[nogat.operator]``).
 * ``public_url``: the same root as a public deployment: ``[nogat.operator]`` and
   ``[nogat.gui]`` set, so ``regulamin.html`` is served and linked.
 * ``stored_url``: a read-only copy of the fixture data root with the analyses that
@@ -32,13 +32,20 @@ uvicorn in a thread, on a free port of 127.0.0.1:
   `HIDDEN_INSTANCE` (ČHMÚ featured, IMGW-PIB hidden, the same area in focus, the map
   starting on it), `FEATURED_INSTANCE` (ČHMÚ featured beside a visible IMGW-PIB drawn at
   `FEATURED_OTHERS_OPACITY`, nothing else) and `NO_PMAXTP_INSTANCE` (every provider served, PMAXTP off).
-* ``basemap_url``: the fixture root as ``gui_url`` with the basemap `BASEMAP` (a TileJSON
-  on an origin no request leaves the machine for: the test answers it and its tiles
-  through Playwright's routes).
+* ``basemap_url``: the fixture root as ``gui_url`` with OpenFreeMap alone, served from the
+  copy `BASEMAP` (``basemap_mirrors``: a TileJSON on an origin no request leaves the
+  machine for; the test answers it and its tiles through Playwright's routes).
+* ``basemaps_url``, ``catchments_basemaps_url``: the fixture root as ``gui_url``, and
+  the root of ``catchments_url``, with every base map of Nogat's catalogue at its
+  provider's origin (ADR-040), which the tests answer through Playwright's routes
+  (`tests.e2e.test_basemaps`).
 * ``catchments_url``: a read-only copy of the fixture data root with the CAMELS-PL
   catchments of ``kartograf.testing`` built and their gauges in IMGW-PIB's catalog
   (``tests/unit/gui/catchments.py``, ADR-037), the rest as ``gui_url``; skipped without
   the extra ``catchments``.
+* ``deployment_url``: the data root named by ``OBSERWATOR_GUI_E2E_ROOT`` (e.g. a
+  deployment's, only read) without Hydrolog's program, for what only a full root holds
+  (CAMELS-PL's catchments of every gauge); tests using it are skipped when it is unset.
 
 A server without ``OBSERWATOR_HYDROLOG_COMMAND`` finds no ``hydrolog`` on ``PATH`` either:
 it computes nothing for its whole life.
@@ -126,7 +133,9 @@ e_obs = "on"
 """
 """An instance that serves CAMELS-PL's series under the E-OBS data policy (ADR-036)."""
 BASEMAP = "https://tiles.e2e.test/planet.json"
-"""The basemap of ``basemap_url``: its TileJSON, whose tiles stay on its origin."""
+"""The copy of OpenFreeMap of ``basemap_url``: its TileJSON, whose tiles stay on its origin."""
+ALL_BASEMAPS = "openfreemap,gugik-osm,gugik-ortho"
+"""Every entry of Nogat's catalogue of base maps, ``OBSERWATOR_BASEMAPS`` of a server."""
 
 _CSP_LISTENER = """
 document.addEventListener("securitypolicyviolation", (event) => {
@@ -243,9 +252,20 @@ class _Server:
 
 
 def _nogat_toml(
-    path: Path, data_dir: Path, *, public_url: str | None, instance: str | None = None
+    path: Path,
+    data_dir: Path,
+    *,
+    public_url: str | None,
+    instance: str | None = None,
+    mirrors: dict[str, str] | None = None,
 ) -> Path:
-    lines = ["[nogat]", f"data_dir = {json.dumps(str(data_dir))}", ""]
+    lines = ["[nogat]", f"data_dir = {json.dumps(str(data_dir))}"]
+    if mirrors:
+        pairs = ", ".join(
+            f"{json.dumps(id)} = {json.dumps(url)}" for id, url in mirrors.items()
+        )
+        lines += [f"basemap_mirrors = {{ {pairs} }}"]
+    lines += [""]
     if public_url is not None:
         lines += [
             "[nogat.gui]",
@@ -292,9 +312,15 @@ def _start(
     hydrolog: str | None = None,
     recorded: bool = True,
     instance: str | None = None,
-    basemap: str = "none",
+    basemaps: str = "",
+    mirrors: dict[str, str] | None = None,
 ) -> _Server:
-    """A GUI server on ``root``; its own files under ``work``, an instance's beside them."""
+    """
+    A GUI server on ``root``; its own files under ``work``, an instance's beside them.
+
+    ``basemaps`` is ``OBSERWATOR_BASEMAPS`` (the ids joined by ``,``; empty: none, the
+    packaged borders) and ``mirrors`` the copies of ``[nogat] basemap_mirrors``.
+    """
     from obserwator.gui._app import build_app
     from obserwator.gui._config import GuiConfig
     from obserwator.gui._live import CurrentData, LiveTail, Pmaxtp
@@ -311,11 +337,18 @@ def _start(
         work / "data",
         public_url=url if public else None,
         instance=instance,
+        mirrors=mirrors,
     )
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("NOGAT_CONFIG", str(toml))
-        # An empty value is ignored by the settings (env_ignore_empty): "none" is no basemap
-        patch.setenv("OBSERWATOR_GUI_BASEMAP_URL", basemap)
+        patch.setenv("OBSERWATOR_BASEMAPS", basemaps)
+        for name in (
+            "NOGAT_BASEMAPS",
+            "OBSERWATOR_BASEMAP_MIRRORS",
+            "OBSERWATOR_GUI_BASEMAP_URL",
+            "OBSERWATOR_GUI_BASEMAP_ATTRIBUTION",
+        ):
+            patch.delenv(name, raising=False)
         patch.delenv("OBSERWATOR_ROOT", raising=False)
         if instance is not None:
             # An instance refuses a weak admin key (ADR-025): these servers have none
@@ -394,8 +427,8 @@ def stored_url(stored_root, tmp_path_factory) -> Iterator[str]:
 
 
 @pytest.fixture(scope="session")
-def catchments_url(fixture_root, tmp_path_factory) -> Iterator[str]:
-    """The GUI on the fixture root with CAMELS-PL's catchments and their gauges (ADR-037)."""
+def catchments_root(fixture_root, tmp_path_factory) -> Iterator[Path]:
+    """A read-only copy of the fixture data root with CAMELS-PL's catchments (ADR-037)."""
     pytest.importorskip("kartograf")
     from tests.unit.gui.catchments import add_catchments
 
@@ -404,9 +437,25 @@ def catchments_url(fixture_root, tmp_path_factory) -> Iterator[str]:
     shutil.copytree(fixture_root, root)
     add_catchments(root, base)
     _read_only(root)
-    with _start(root, base / "work") as server:
-        yield server.url
+    yield root
     _read_only(root, writable=True)
+
+
+@pytest.fixture(scope="session")
+def catchments_url(catchments_root, tmp_path_factory) -> Iterator[str]:
+    """The GUI on the fixture root with CAMELS-PL's catchments and their gauges (ADR-037)."""
+    with _start(
+        catchments_root, tmp_path_factory.mktemp("gui-catchments-work")
+    ) as server:
+        yield server.url
+
+
+@pytest.fixture(scope="session")
+def catchments_basemaps_url(catchments_root, tmp_path_factory) -> Iterator[str]:
+    """`catchments_url`'s root with every base map of Nogat's catalogue (ADR-040)."""
+    work = tmp_path_factory.mktemp("gui-catchments-basemaps")
+    with _start(catchments_root, work, basemaps=ALL_BASEMAPS) as server:
+        yield server.url
 
 
 @pytest.fixture(scope="session")
@@ -420,9 +469,18 @@ def gui_url(gui_root, tmp_path_factory) -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def basemap_url(gui_root, tmp_path_factory) -> Iterator[str]:
-    """The GUI on the fixture root with the basemap `BASEMAP`, not public."""
+    """The GUI on the fixture root with OpenFreeMap from the copy `BASEMAP`, not public."""
     work = tmp_path_factory.mktemp("gui-basemap")
-    with _start(gui_root, work, basemap=BASEMAP) as server:
+    mirrors = {"openfreemap": BASEMAP}
+    with _start(gui_root, work, basemaps="openfreemap", mirrors=mirrors) as server:
+        yield server.url
+
+
+@pytest.fixture(scope="session")
+def basemaps_url(gui_root, tmp_path_factory) -> Iterator[str]:
+    """The GUI on the fixture root with every base map of Nogat's catalogue, not public."""
+    work = tmp_path_factory.mktemp("gui-basemaps")
+    with _start(gui_root, work, basemaps=ALL_BASEMAPS) as server:
         yield server.url
 
 
@@ -543,6 +601,17 @@ def analysis_url(tmp_path_factory) -> Iterator[str]:
         pytest.skip(f"no root at {root} or no Hydrolog program")
     work = tmp_path_factory.mktemp("gui-analyses")
     with _start(Path(root), work, hydrolog=hydrolog) as server:
+        yield server.url
+
+
+@pytest.fixture(scope="session")
+def deployment_url(tmp_path_factory) -> Iterator[str]:
+    """The GUI on the root of ``OBSERWATOR_GUI_E2E_ROOT`` without Hydrolog's program."""
+    root = os.environ.get("OBSERWATOR_GUI_E2E_ROOT")
+    if not root or not Path(root).is_dir():
+        pytest.skip("OBSERWATOR_GUI_E2E_ROOT names no data root")
+    work = tmp_path_factory.mktemp("gui-deployment")
+    with _start(Path(root), work) as server:
         yield server.url
 
 

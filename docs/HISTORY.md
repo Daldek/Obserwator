@@ -380,6 +380,22 @@ The operational series and the providers' interface, by Nogat's plans `docs/plan
 
 Released on 2026-11-24 from `hotfix/3.2.1` with one GUI fix („Progi i dni poza nimi” after „Zmienna” switches to Q; [CHANGELOG 3.2.1](CHANGELOG.md)). 3.1.1, planned for small fixes after 3.1.0, got none: its one item, `.env` in `.gitignore`, was taken into 3.1.0 ([HISTORY.md](HISTORY.md)).
 
+### The deployment of 2026-11-19 (moved from PROGRESS on 2026-11-30)
+
+The public instance was deployed on :8060 at `c3587ae` with Hydrolog `0.9.0.dev0` (worktree `~/workspace/Hydrolog-obs`, Hydrolog `cec5d97`), which rebuilt every analysis on 2026-11-19: `pl.imgw` `2026-11-19_8e30de18` (3,240 stations, 83,550 ok, 1,154 failed) and `cz.chmi` `2026-11-19_1df2234d` (2,321 stations, 63,900 ok, 1,069 failed); the 162 + 168 more failures than on 2026-11-18 are all `low_flow.Q`, whose Fisher–Tippett fit by maximum likelihood is now refused where its likelihood has no maximum (`unbounded_likelihood`, 299 stations), instead of the degenerate fit of 0.8.1.
+
+### Release 3.3.1 (Nogat plan `2026-11-27-state-services-class.md`, approved by the author on 2026-11-27; moved from PROGRESS on 2026-11-30)
+
+A patch from the tag `v3.3.0` on `fix/state-services-class` (REL-2.4), after the author's report that PIG-PIB's points stood under „Inne źródła”: the source classes are `state` (IMGW-PIB, ČHMÚ, PIG-PIB) and `other` (Gdańskie Wody, providers fed by files), the GUI's words „Służby państwowe” and „Służba państwowa”, PIG-PIB's points outlined solid with P8's notice kept (ADR-034 and ADR-035 errata of 2026-11-27). With the author's approval of the same day it also fixes the night's timer, which rebuilt every month of PIG-PIB's captures back to 2000 (some 6.5 hours a night): it now builds PIG-PIB's hourly series from the first day of the rows its harvest stored (ADR-035 erratum, W11, D13; [CHANGELOG 3.3.1](CHANGELOG.md)). Next: the same change merged into `develop` (the plan's O2), Nogat's release set and the deployment (R1, D1).
+
+### Release 3.3.2 (Nogat's release set with member patches, approved by the author on 2026-11-29; moved from PROGRESS on 2026-11-30)
+
+A patch from the tag `v3.3.1` on `fix/3.3.2` (REL-2.4): `series read` and the parser of a provider file's Parquet series read without Arrow's C++ thread pools, whose threads alive at exit aborted `series read --json` after its output (#3); the chart readout writes Q with digits by magnitude and keeps its box within a narrow chart; `ci.yml` and `live.yml` are Nogat's templates again (Windows not blocking, ECO-097); the commands-1 schema, the error registry and `tokens.css` are Nogat's current copies; `nogat-kit.json` is kit 1.4.0's (its 11 files the GUI carries unchanged), and the GUI's charts read every series as kit 1.4.0's chart does, so the hourly chart's live tail is readable (ECO-099; [CHANGELOG 3.3.2](CHANGELOG.md)). Next: the merge into `main` and `develop` with the author's approval.
+
+### Fixes after 3.3.2 (moved from PROGRESS on 2026-11-30)
+
+- [x] PIG-PIB's hourly points missing from its points layers (#4) — on `fix/pig-hourly-unknown`, merged into `develop` through `integration/camels-intervals-4` (3.4.0): the build of `pl.pig.groundwater_subdaily` keeps their depth without `H_asl` and now warns `station_unknown` as the readings series does ([CHANGELOG](CHANGELOG.md) „Fixed”).
+
 ### Decided questions
 
 - **`/mcp` on the public server (the author's decision of 2026-11-09).** Off by default: `OBSERWATOR_MCP_ENABLED=false` stays in `Settings`, `.env.example` and `docker/docker-compose.yml`, and an operator enables `/mcp` explicitly (ADR-004, open question 2).

@@ -68,7 +68,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 |---|---------|--------|-------------|
 | FR-3.1 | Interactive map | Implemented (GUI) | MapLibre GL JS map of every located station of both catalogs, IMGW-PIB's current measurements and a PMAXTP point |
 | FR-3.2 | Station listings | Implemented (GUI) | The GUI's station list: search by name, river or code ignoring case and diacritics, filters, stations without coordinates included |
-| FR-3.3 | Data charts | Implemented (GUI) | Series and analysis charts in the GUI's own SVG module (zoom, readout by pointer and keys) |
+| FR-3.3 | Data charts | Implemented (GUI) | Series and analysis charts drawn by Nogat's kit chart module since 3.5.0 (zoom, pan, „Cały zakres”, readout by pointer and keys; ADR-039) |
 
 ### 3.4. Data Export
 
@@ -126,13 +126,14 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-5.2 | Every located station of IMGW-PIB and ČHMÚ on one map (MapLibre GL JS) in hydro.imgw.pl's symbols; search ignoring case and diacritics; filters by provider, kind, dataset and activity; stations without coordinates listed | Implemented |
 | FR-5.3 | A station's panel by kind: description, current IMGW-PIB measurements, IMGW-PIB's levels and extremes of a hydrological station (ADR-021), series as a chart and a table (flags, hydrological or calendar year), analyses, downloads | Implemented |
 | FR-5.4 | „Pomiary bieżące”: IMGW-PIB's current hydrological and meteorological measurements on the map | Implemented |
-| FR-5.5 | Data charts: an own SVG module with zoom and a readout by pointer and keys | Implemented |
+| FR-5.5 | Data charts: Nogat's kit chart module (DEV-15.16) with zoom, pan and a readout by pointer and keys | Implemented (the kit's module since 3.5.0, ADR-039) |
 | FR-5.6 | The analyses of the Nogat plan, hydrological and meteorological, every number Hydrolog's: the results stored in the data root (ADR-016) shown as they are; a period, distribution or threshold chosen by the person computed on request | Implemented |
 | FR-5.7 | Downloads: series as CSV, JSON or Parquet, the stations as GeoJSON or CSV, the stored analyses as JSON or CSV, an analysis result as JSON, PMAXTP of a point as CSV or JSON; each with its provider's lines, series, stations and stored analyses with the command line that writes the same file | Implemented |
 | FR-5.8 | Hand-off to Hydrolog (`nogat-handoff/1`) | Implemented |
 | FR-5.9 | PMAXTP of a point picked on the map or by coordinates, without a layer of the grid | Implemented |
 | FR-5.10 | Polish and English, light and dark theme, a phone layout; Nogat's identity and app menu | Implemented |
 | FR-5.11 | Offline map without a basemap (the packaged borders) | Implemented |
+| FR-5.23 | Nogat's shared base maps (DEV-15.15): the kit's switcher „Podkłady kartograficzne” in the map's legend with the entries of the kit's catalogue the deployment allows (`basemaps`: OpenFreeMap grey, GUGiK's OSM grey and orthophoto, „bez podkładu”), served from the deployment's copy where `basemap_mirrors` names one, the choice kept in the browser, the catalogue's credit in the map's corner | Implemented (3.5.0, ADR-040) |
 | FR-5.12 | Nogat's rules for a public GUI (DEV-15.7 to DEV-15.12): terms (linked from the left panel, the app menu and the welcome window; the statement of DEV-15.8 in § 3 of the terms), rate limit, logs without addresses, daily totals, „Zgłoś uwagę” | Implemented |
 | FR-5.13 | Admin panel of the GUI (DEV-15.13): `admin/` with „Zgłoszenia”, „Statystyki”, „Stan” behind `OBSERWATOR_ADMIN_API_KEY` (or the file of `OBSERWATOR_ADMIN_API_KEY_FILE`), not a REST API key | Implemented (ADR-020) |
 | FR-5.20 | An operator's instance (ADR-025): providers `visible`, `hidden` or `off`, a featured provider with the others faded (`others_opacity`) until „Pokaż pozostałych dostawców”, an area (`focus` or `clip`), the start view, PMAXTP on or off, the operator's title, logo and regulamin | Implemented (3.1.0) |

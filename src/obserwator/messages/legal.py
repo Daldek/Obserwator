@@ -81,20 +81,44 @@ _TERMS_PIG = (
     "Regulamin danych PIG-PIB: "
     "https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html"
 )
-# CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-086, ECO-088): L names the release, the year
-# of its record and its DOI, which `obserwator.attribution` fills per product; LP once
-# processed; E, the acknowledgement the E-OBS data policy prescribes, in its English
-# words; D, the citation of G2DC-PL+ (CC0 1.0); RE, the link to the E-OBS data policy.
+# CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-086, ECO-088, ECO-100): L is the citation the
+# data description of the release asks for, its authors, year, title, version and DOI
+# filled per product by `obserwator.attribution` from `obserwator._camels.RELEASES`; LK,
+# its short form on the strip of a GUI view only; LP once processed; E, the
+# acknowledgement the E-OBS data policy prescribes, in its English words; D, the
+# citation of G2DC-PL+ (CC0 1.0); RE, the link to the E-OBS data policy.
 _CAMELS_SHORT = "CAMELS-PL"
-_CAMELS_NAME = (
+CAMELS_TITLE = (
     "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 "
     "catchments in Poland"
 )
+"""The data set's title as the data descriptions of 2.0.0 and 2.1.0 cite it (L's title)."""
+CAMELS_AUTHORS = (
+    "Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., "
+    "Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D."
+)
+"""
+L's ``<authors>`` of 2.0.0 and 2.1.0: „2 Citation” of their data descriptions
+(``CAMELS_PL_Data_Description_v2.pdf`` of Zenodo record 23102156, MD5
+8356c209e9015f94cffcb911148a87da; ``CAMELS_PL_Data_Description.pdf`` of record 23275336,
+MD5 c5421c0a37325b31be531b2fd180ff8a; read on 2026-11-30), in their order and form, which
+puts Perz before Maharjan, unlike the records' creators (Nogat DEV §20, ECO-100).
+"""
 _CAMELS_ATTRIBUTION = (
+    "Źródło danych: {authors} ({year}). {title} (Version {version}) [Dataset]. Zenodo. "
+    "https://doi.org/{doi}, licencja CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)"
+)
+_CAMELS_SCREEN = "Źródło: CAMELS-PL {version}, CC BY 4.0"
+CAMELS_ATTRIBUTION_1_5 = (
     "Źródło danych: CAMELS-PL {version} (Brzezińska i in., {year}), "
     "https://doi.org/{doi}, licencja CC BY 4.0 "
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
+"""
+L of Nogat standards 1.2 to 1.5, which Obserwator 3.4 and Kartograf 0.9 wrote: read as
+the full L of the release its DOI names, never written (DEV-20.4, ECO-100).
+"""
 _CAMELS_PROCESSED = "Dane CAMELS-PL zostały przetworzone"
 _EOBS_ATTRIBUTION = (
     "We acknowledge the E-OBS dataset and the data providers in the ECA&D project "
@@ -174,11 +198,13 @@ MESSAGES = {
     "pig_attribution": Text(_PIG_ATTRIBUTION, _PIG_ATTRIBUTION),
     "pig_processed_attribution": Text(_PIG_PROCESSED, _PIG_PROCESSED),
     "pig_terms": Text(_TERMS_PIG, _TERMS_PIG),
-    # CAMELS-PL's names, L (with its release, year and DOI filled per product) and LP,
-    # E of E-OBS, D of G2DC-PL+ and the terms line RE (Nogat DEV-20.12, ADR-036).
-    "camels_name": Text(_CAMELS_NAME, _CAMELS_NAME),
+    # CAMELS-PL's names, L (the citation of its release, filled per product), LK (L's
+    # short form for the strip) and LP, E of E-OBS, D of G2DC-PL+ and the terms line RE
+    # (Nogat DEV-20.12, ADR-036, ECO-100).
+    "camels_name": Text(CAMELS_TITLE, CAMELS_TITLE),
     "camels_short_name": Text(_CAMELS_SHORT, _CAMELS_SHORT),
     "camels_attribution": Text(_CAMELS_ATTRIBUTION, _CAMELS_ATTRIBUTION),
+    "camels_screen_attribution": Text(_CAMELS_SCREEN, _CAMELS_SCREEN),
     "camels_processed_attribution": Text(_CAMELS_PROCESSED, _CAMELS_PROCESSED),
     "eobs_attribution": Text(_EOBS_ATTRIBUTION, _EOBS_ATTRIBUTION),
     "g2dc_attribution": Text(_G2DC_ATTRIBUTION, _G2DC_ATTRIBUTION),

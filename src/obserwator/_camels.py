@@ -1,12 +1,16 @@
 """
 The releases of CAMELS-PL that Obserwator knows and the layout it reads (ADR-036).
 
-CAMELS-PL (Brzezińska, Marcinkowski, Dolich, Maharjan, Perz, Piniewski, Kardel, Loritz,
+CAMELS-PL (Brzezińska, Marcinkowski, Dolich, Perz, Maharjan, Piniewski, Kardel, Loritz,
 Wrzesiński; Nogat ECO-086) publishes each release as one ZIP on Zenodo, under CC BY 4.0
 except its catchment series derived from E-OBS, which follow the ECA&D/E-OBS data policy
 (ECO-088: the licence is that of the release's record). The raw root keeps the ZIP of a
 release whole, as published (`obserwator.providers.pl.camels`); the data root gets the
 E-OBS and G2DC-PL+ catchment means, the simulations and the attributes built from it.
+Each release's L, the citation its data description asks for (ECO-100), takes its
+authors, year and title from `RELEASES`: the description is a PDF beside the ZIP in the
+record, which neither the raw root nor Kartograf's sidecar keeps, so they are written
+here per release, as the descriptions give them.
 
 `RELEASES` are the releases Obserwator supports, oldest first, each pinned by the size
 and the MD5 of its ZIP as its record publishes them (and its SHA-256 where the file was
@@ -32,6 +36,8 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from obserwator.messages.legal import CAMELS_AUTHORS, CAMELS_TITLE
+
 __all__ = [
     "ATTRIBUTE_FILES",
     "CONCEPT_DOI",
@@ -46,6 +52,7 @@ __all__ = [
     "SeriesKind",
     "newest",
     "release",
+    "release_of_doi",
     "release_of_path",
 ]
 
@@ -73,13 +80,20 @@ class Release:
     doi : str
         The release's DOI, e.g. ``"10.5281/zenodo.23275336"``: L cites it.
     published : str
-        The record's publication date, ``YYYY-MM-DD``: its year is L's ``<year>``.
+        The record's publication date, ``YYYY-MM-DD``.
     file : str
         The name of the ZIP in the record, e.g. ``"CAMELS_PL_2.1.zip"``.
     size : int
         The ZIP's length [bytes] as the record publishes it.
     md5 : str
         The ZIP's MD5 as the record publishes it (its ``checksum``), lower-case hex.
+    authors : str
+        L's ``<authors>``: the authors of the citation the release's data description
+        asks for („2 Citation”), in its order and form.
+    year : str
+        L's ``<year>``: the year of that citation.
+    title : str
+        L's ``<title>``: the data set's title in that citation.
     sha256 : str or None
         The ZIP's SHA-256 where the file was read, else None (the size and the MD5
         pin it).
@@ -92,12 +106,10 @@ class Release:
     file: str
     size: int
     md5: str
+    authors: str
+    year: str
+    title: str
     sha256: str | None = None
-
-    @property
-    def year(self) -> str:
-        """L's ``<year>``: the year of the record."""
-        return self.published[:4]
 
     @property
     def server_path(self) -> str:
@@ -110,6 +122,11 @@ class Release:
         return f"{ZENODO}{self.server_path}/content"
 
 
+# The citation of each release is that of its data description, a PDF in its record
+# beside the ZIP: 2.0.0's ``CAMELS_PL_Data_Description_v2.pdf`` (MD5
+# 8356c209e9015f94cffcb911148a87da), 2.1.0's ``CAMELS_PL_Data_Description.pdf`` (MD5
+# c5421c0a37325b31be531b2fd180ff8a), „2 Citation”, read on 2026-11-30: the same authors,
+# year and title, each release its own version and DOI (Nogat DEV §20, ECO-100).
 RELEASES: tuple[Release, ...] = (
     Release(
         version="2.0.0",
@@ -119,6 +136,9 @@ RELEASES: tuple[Release, ...] = (
         file="CAMELS_PL_2.0.zip",
         size=1_654_474_228,
         md5="4167314a13cc087312b418daa1e37b36",
+        authors=CAMELS_AUTHORS,
+        year="2026",
+        title=CAMELS_TITLE,
     ),
     # 2.1.0 corrected the Hargreaves PET of 2.0.0 (ECO-086): the simulated series, the
     # benchmark and the HBV parameters differ, every other member keeps its bytes.
@@ -130,6 +150,9 @@ RELEASES: tuple[Release, ...] = (
         file="CAMELS_PL_2.1.zip",
         size=1_670_805_350,
         md5="05d4c1884d535c78299477ac8a00703a",
+        authors=CAMELS_AUTHORS,
+        year="2026",
+        title=CAMELS_TITLE,
         sha256="7e8425dd6e078150c98ad26ed4903a52052da1481f393a52f4ac936bbb15cf4e",
     ),
 )
@@ -263,3 +286,21 @@ def release_of_path(server_path: str, /) -> Release | None:
         The release of exactly that path; None for any other.
     """
     return next((item for item in RELEASES if item.server_path == server_path), None)
+
+
+def release_of_doi(doi: str, /) -> Release | None:
+    """
+    The supported release a DOI names: the L of standards 1.2 to 1.5 is read by it.
+
+    Parameters
+    ----------
+    doi : str
+        A DOI, e.g. ``"10.5281/zenodo.23275336"``.
+
+    Returns
+    -------
+    Release or None
+        The release whose record has that DOI; None for any other (the concept DOI
+        names none).
+    """
+    return next((item for item in RELEASES if item.doi == doi), None)

@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 import obserwator
-from obserwator.gui._config import Basemap, GuiConfig
+from obserwator.gui._basemaps import Basemaps, catalogue
+from obserwator.gui._config import GuiConfig
 from obserwator.gui._terms import BLOCKS, fill, terms_page
 
 WEB = Path(obserwator.__file__).parent / "gui" / "web"
@@ -23,7 +24,6 @@ OPERATOR = {
     "mail_provider": "iCloud Mail (Apple)",
     "mail_transfer": "Mogą być przetwarzane poza Europejskim Obszarem Gospodarczym.",
 }
-BASEMAP = Basemap("https://tiles.example/planet", "https://tiles.example", "OSM")
 
 # The heading of each block of the kit's template.
 HEADINGS = {
@@ -45,12 +45,13 @@ def config(
     *,
     operator=OPERATOR,
     gui=None,
-    basemap=None,
+    basemaps=(),
 ) -> GuiConfig:
+    allowed = tuple(entry for entry in catalogue() if entry["id"] in basemaps)
     return GuiConfig(
         root=tmp_path / "root",
         gui_dir=tmp_path / "state",
-        basemap=basemap,
+        basemaps=Basemaps(allowed),
         request_limit=300,
         request_window=60,
         gui={"obserwator": "https://obserwator.example/"} if gui is None else gui,
@@ -101,11 +102,26 @@ def test_the_page_keeps_obserwators_blocks_and_fills_every_field(tmp_path):
     )
 
 
-def test_a_basemap_adds_the_openstreetmap_block(tmp_path):
-    page = terms_page(config(tmp_path, basemap=BASEMAP), WEB)
+@pytest.mark.parametrize(
+    ("basemaps", "osm"),
+    [
+        (("openfreemap", "gugik-osm", "gugik-ortho"), True),
+        (("openfreemap",), True),
+        (("gugik-osm",), True),
+        (("gugik-ortho",), False),
+        ((), False),
+    ],
+)
+def test_the_regulamin_keeps_the_blocks_of_the_base_maps_allowed(
+    tmp_path, basemaps, osm
+):
+    page = terms_page(config(tmp_path, basemaps=basemaps), WEB)
 
     assert page is not None
-    assert HEADINGS["osm"] in page.decode("utf-8")
+    text = page.decode("utf-8")
+    assert (HEADINGS["osm"] in text) is osm
+    # GUGiK's block stays for the packaged borders (ADR-018) with or without its maps
+    assert HEADINGS["gugik"] in text
 
 
 def test_values_are_html_escaped(tmp_path):

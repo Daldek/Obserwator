@@ -78,7 +78,7 @@ def add_catchments(root: Path, work: Path) -> dict[str, list[float]]:
     }
     _publish_version(
         root,
-        slot=str(path.parent.parent.relative_to(root)),
+        slot=path.parent.parent.relative_to(root).as_posix(),
         name=path.name,
         data=data,
         meta=meta,

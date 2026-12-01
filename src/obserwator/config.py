@@ -3,13 +3,15 @@ Settings of the servers and the CLI: environment, ``.env`` and ``nogat.toml`` (D
 
 A setting comes from the first of: the environment variable ``OBSERWATOR_<KEY>``, the
 same key in a ``.env`` file of the working directory, the shared variable
-``NOGAT_<KEY>`` (keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang``), the section
-``[obserwator]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared keys), the
-default; a command-line option goes before all of them. The store write token, the
-GUI's admin key and a provider's API key (`provider_key`) are credentials: only the
-environment (and ``.env``) may give them, or a file the environment names, never
-``nogat.toml`` (DEV-18.4). `environment_report` is the document of ``obserwator config
-show --json`` (DEV-18.6); `check_config` rejects an unusable ``nogat.toml``;
+``NOGAT_<KEY>`` (keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang``, ``basemaps``),
+the section ``[obserwator]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared
+keys, those and ``basemap_mirrors``), the default; a command-line option goes before all
+of them. A variable set and empty is unset, but for ``basemaps`` and the deprecated
+``gui_basemap_url``, where it means no base map (`_EmptyVariables`). The store write
+token, the GUI's admin key and a provider's API key (`provider_key`) are credentials:
+only the environment (and ``.env``) may give them, or a file the environment names,
+never ``nogat.toml`` (DEV-18.4). `environment_report` is the document of ``obserwator
+config show --json`` (DEV-18.6); `check_config` rejects an unusable ``nogat.toml``;
 `credential_problems` and `check_credentials` find a weak key or token and
 `check_root_layout` a root of an unknown layout as a server starts (ADR-025).
 """
@@ -78,20 +80,61 @@ _LOG = logging.getLogger(__name__)
 
 
 class _NogatEnvSource(PydanticBaseSettingsSource):
-    """The shared variables ``NOGAT_<KEY>`` of the keys of `environment.SHARED_KEYS`."""
+    """The shared variables ``NOGAT_<KEY>`` of the keys of `environment.SHARED_VARIABLES`."""
 
     def get_field_value(self, field: Any, field_name: str) -> tuple[Any, str, bool]:
         """Not used: `__call__` reads the shared keys at once."""
         return None, field_name, False
 
     def __call__(self) -> dict[str, Any]:
-        """Values of the shared variables that are set (non-empty)."""
+        """Values of the shared variables that are set: non-empty, or of `_EMPTY_MEANS_NONE`."""
         names = {
             key: f"{environment.SHARED_PREFIX}{key.upper()}"
-            for key in environment.SHARED_KEYS
+            for key in environment.SHARED_VARIABLES
         }
         return {
-            key: value for key, name in names.items() if (value := os.environ.get(name))
+            key: value
+            for key, name in names.items()
+            if (value := os.environ.get(name))
+            or (value is not None and key in _EMPTY_MEANS_NONE)
+        }
+
+
+_EMPTY_MEANS_NONE: tuple[str, ...] = ("basemaps", "gui_basemap_url")
+"""Settings whose variable set and empty means none, no base map: ``basemaps`` (its ids
+joined by ``,``, Nogat DEV-18.1) and the deprecated ``gui_basemap_url``, where an empty
+variable is otherwise unset (``env_ignore_empty``)."""
+
+
+class _EmptyVariables(PydanticBaseSettingsSource):
+    """
+    The variables ``OBSERWATOR_<KEY>`` of `_EMPTY_MEANS_NONE` set and empty.
+
+    In the environment (``kind`` `EnvSettingsSource`) or ``.env``
+    (`DotEnvSettingsSource`): placed right before the source of their kind, so an empty
+    ``OBSERWATOR_BASEMAPS`` is no base map where `Settings` would skip it for the next
+    layer.
+    """
+
+    def __init__(
+        self, settings_cls: type[BaseSettings], kind: type[EnvSettingsSource]
+    ) -> None:
+        super().__init__(settings_cls)
+        self.kind = kind
+
+    def get_field_value(self, field: Any, field_name: str) -> tuple[Any, str, bool]:
+        """Not used: `__call__` reads the keys at once."""
+        return None, field_name, False
+
+    def __call__(self) -> dict[str, Any]:
+        """An empty text for each key of `_EMPTY_MEANS_NONE` whose variable is blank."""
+        variables = self.kind(self.settings_cls, env_ignore_empty=False).env_vars
+        return {
+            key: ""
+            for key in _EMPTY_MEANS_NONE
+            if (value := variables.get(f"{environment.PREFIX}{key}".lower()))
+            is not None
+            and not value.strip()
         }
 
 
@@ -220,13 +263,22 @@ class Settings(BaseSettings):
     # `obserwator mcp` starts in the write mode (OBSERWATOR_MCP_ALLOW_WRITES; --allow-writes).
     mcp_allow_writes: bool = False
 
-    # The web GUI (obserwator gui serve, ADR-013). The basemap is a TileJSON address
-    # drawn by the GUI's own style (OBSERWATOR_GUI_BASEMAP_URL; empty: no basemap, the
-    # borders of Poland and Czechia only) with its credit line. The GUI limits the
+    # The web GUI (obserwator gui serve, ADR-013). Its map's base maps (Nogat DEV-15.15,
+    # ADR-040, gui/_basemaps.py): `basemaps`, the ids of the kit's catalogue
+    # gui/web/nogat/nogat-basemaps.json the map offers, every entry by default, [] none
+    # (a TOML list; OBSERWATOR_BASEMAPS or NOGAT_BASEMAPS: the ids joined by `,`, set and
+    # empty none), and `basemap_mirrors`, a deployment's copies of allowed entries (a
+    # table of nogat.toml: an entry's id = the copy's address); shared keys of [nogat]
+    # that [obserwator] overrides. Taken as given here, so that a value the GUI cannot
+    # use stops only the GUI, at its start, with an error document. The GUI limits the
     # requests of each client address to request_limit in request_window seconds
     # (Nogat DEV-15.9; static files are not counted).
-    gui_basemap_url: str = "https://tiles.openfreemap.org/planet"
-    gui_basemap_attribution: str = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+    basemaps: Annotated[object, NoDecode] = None
+    basemap_mirrors: Annotated[object, NoDecode] = None
+    # Deprecated in 3.5.0, removed in the next major version: the GUI translates them at
+    # start into basemaps and basemap_mirrors, with a warning (gui/_basemaps.py).
+    gui_basemap_url: str | None = None
+    gui_basemap_attribution: str | None = None
     request_limit: int = Field(default=300, ge=1)
     request_window: int = Field(default=60, ge=1)
     # The key of the GUI's admin panel (Nogat DEV-15.13, ADR-020): the header X-Admin-Key
@@ -259,10 +311,16 @@ class Settings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Order the sources: environment, ``.env``, ``NOGAT_*``, ``nogat.toml``."""
+        """
+        Order the sources: environment, ``.env``, ``NOGAT_*``, ``nogat.toml``.
+
+        Before each of the first two, its variables of `_EMPTY_MEANS_NONE` set and empty.
+        """
         return (
             init_settings,
+            _EmptyVariables(settings_cls, EnvSettingsSource),
             env_settings,
+            _EmptyVariables(settings_cls, DotEnvSettingsSource),
             dotenv_settings,
             *_file_sources(settings_cls),
             file_secret_settings,
@@ -851,7 +909,17 @@ def _layers() -> list[tuple[str, Callable[[str], str], PydanticBaseSettingsSourc
 
     nogat_env, obserwator_file, nogat_file = _file_sources(Settings)
     return [
+        (
+            "env",
+            variable(environment.PREFIX),
+            _EmptyVariables(Settings, EnvSettingsSource),
+        ),
         ("env", variable(environment.PREFIX), EnvSettingsSource(Settings)),
+        (
+            "dotenv",
+            variable(environment.PREFIX),
+            _EmptyVariables(Settings, DotEnvSettingsSource),
+        ),
         ("dotenv", variable(environment.PREFIX), DotEnvSettingsSource(Settings)),
         ("env", variable(environment.SHARED_PREFIX), nogat_env),
         ("file", lambda key: f"[{environment.TOOL}]", obserwator_file),
@@ -954,12 +1022,15 @@ def environment_report() -> dict[str, object]:
         instance section, which keeps the servers from starting, an invalid capture
         section, whose defaults apply, a provider file that cannot be used
         (``invalid_provider_file`` with its ``path``), which keeps the servers from
-        starting, a capture spool that cannot be written or whose last write
-        failed, a weak key or token, a leftover ``api_keys.json`` of the
-        deprecated ``obserwator admin``).
+        starting, base maps the GUI cannot use (``invalid_basemaps``), which keep it
+        from starting, a deprecated base-map setting it translates
+        (``deprecated_basemap_setting``, ADR-040), a capture spool that cannot be
+        written or whose last write failed, a weak key or token, a leftover
+        ``api_keys.json`` of the deprecated ``obserwator admin``).
     """
     from obserwator.captures import SECTION as CAPTURE_SECTION
     from obserwator.captures import capture_report, spool_problem
+    from obserwator.gui._basemaps import basemap_problems
     from obserwator.instance import SECTION, instance_report
 
     current = Settings()
@@ -996,6 +1067,7 @@ def environment_report() -> dict[str, object]:
     )
     files, invalid_files = _provider_files_report()
     problems.extend(invalid_files)
+    problems.extend(basemap_problems(current))
     problems.extend(dict(problem) for problem in credential_problems())
     if current.api_keys_file.expanduser().is_file():
         problems.append(

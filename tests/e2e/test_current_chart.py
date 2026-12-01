@@ -71,7 +71,7 @@ def public(tmp_path, monkeypatch) -> None:
 def _chart(page: Any) -> Any:
     card = page.locator('.acc-item[data-section="teraz"]')
     figure = card.locator(".now-figure")
-    figure.locator("svg.chart-svg").wait_for(timeout=WAIT)
+    figure.locator("svg.nogat-chart-svg").wait_for(timeout=WAIT)
     return card, figure
 
 
@@ -84,7 +84,7 @@ def test_an_imgw_station_draws_its_tiers_the_live_tail_and_its_levels(
     page.on("request", lambda request: asked.append(request.url))
     card, figure = _chart(page)
 
-    legend = figure.locator(".chart-legend")
+    legend = figure.locator(".nogat-chart-legend")
     for words in ("telemetria", "zapisane odpowiedzi", "pobrane teraz"):
         expect(legend).to_contain_text(words)
     marks = figure.locator("g.mark.hline")
@@ -126,8 +126,8 @@ def test_the_readout_reads_the_live_tail_past_the_stored_hours(
     hours = page.evaluate(
         """async (code) => {
           const doc = await (await fetch(`api/station/${code}/subdaily`)).json();
-          const { formatDateTime } = await import("./src/charts/scale.js");
-          const text = (iso) => formatDateTime(Date.parse(iso) / 86400000);
+          const { chartFormat } = await import("./nogat/nogat-chart.js");
+          const text = (iso) => chartFormat({ locale: "pl-PL" }).dateTime(Date.parse(iso) / 86400000);
           return {
             stored: text(doc.stored.dates.at(-1)),
             live: doc.live.dates.map((date, at) => [text(date), doc.live.values.H[at]]),
@@ -137,8 +137,8 @@ def test_the_readout_reads_the_live_tail_past_the_stored_hours(
     )
     heading, value = hours["live"][-1]
     assert heading != hours["stored"]
-    svg = figure.locator("svg.chart-svg")
-    readout = figure.locator(".chart-sr")
+    svg = figure.locator("svg.nogat-chart-svg")
+    readout = figure.locator(".nogat-chart-sr")
     live_row = re.compile(r"H \(pobrane teraz: [^)]*\): (\d+)\u00a0cm")
 
     def read() -> tuple[str, list[str]]:
@@ -189,7 +189,7 @@ def test_a_chmu_station_draws_its_stored_and_live_hours(
     page = open_page(f"?station={HYDRO_CHMU}&section=teraz", base=chart_url, width=390)
     _, figure = _chart(page)
 
-    legend = figure.locator(".chart-legend")
+    legend = figure.locator(".nogat-chart-legend")
     for words in ("zapisane odpowiedzi", "pobrane teraz"):
         expect(legend).to_contain_text(words)
     expect(figure.locator("g.mark.hline")).to_have_count(0)

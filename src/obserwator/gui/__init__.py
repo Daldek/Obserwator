@@ -159,7 +159,7 @@ def serve(
         "root": str(config.root),
         "public": config.operator is not None,
         "own_files": config.writes_own_files,
-        "basemap": None if config.basemap is None else config.basemap.origin,
+        "basemaps": ",".join(config.basemaps.ids),
         "request_limit": config.request_limit,
         "request_window": config.request_window,
         "instance": None

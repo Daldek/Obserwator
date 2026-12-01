@@ -117,7 +117,6 @@ function levelClassesSpec(result) {
       },
     ],
     readout: { x: (x) => (at(x) ? t("hydro.duration.class_readout", { range: classRange(at(x), "H") }) : "") },
-    zoom: true,
     fit: { ratio: 0.42, minHeight: 170 },
     title: t("hydro.duration.level_classes_title"),
   };

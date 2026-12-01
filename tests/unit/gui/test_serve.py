@@ -20,7 +20,7 @@ from typer.testing import CliRunner
 from obserwator.config import store_root
 from obserwator.exceptions import ERROR_CODES, ObserwatorError
 from obserwator.gui import create_app, gui_module, serve
-from obserwator.gui._config import Basemap, GuiConfig
+from obserwator.gui._config import GuiConfig
 from obserwator.gui._serving import url_of
 from tests.contract.nogat import validate
 from tests.contract.support import SERVER_FLAGS, STOP_SIGNAL
@@ -42,12 +42,12 @@ def answer_of(url):
 
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
-    """``nogat.toml`` with ``data_dir`` in the test's directory; no basemap, no Hydrolog."""
+    """``nogat.toml`` with ``data_dir`` in the test's directory; no base map, no Hydrolog."""
     data_dir = tmp_path / "data"
     toml = tmp_path / "nogat.toml"
     toml.write_text(f"[nogat]\ndata_dir = {json.dumps(str(data_dir))}\n", "utf-8")
     monkeypatch.setenv("NOGAT_CONFIG", str(toml))
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_URL", "")
+    monkeypatch.setenv("OBSERWATOR_BASEMAPS", "")
     for name in (
         "OBSERWATOR_ROOT",
         "OBSERWATOR_RAW_ROOT",
@@ -55,6 +55,8 @@ def settings(tmp_path, monkeypatch):
         "NOGAT_DATA_DIR",
         "OBSERWATOR_HYDROLOG_COMMAND",
         "OBSERWATOR_REQUEST_LIMIT",
+        "OBSERWATOR_GUI_BASEMAP_URL",
+        "OBSERWATOR_GUI_BASEMAP_ATTRIBUTION",
     ):
         monkeypatch.delenv(name, raising=False)
     return data_dir
@@ -178,6 +180,7 @@ def test_the_settings_come_from_the_environment_and_nogat_toml(
             [
                 "[nogat]",
                 f"data_dir = {json.dumps(str(tmp_path / 'data'))}",
+                'basemap_mirrors = { openfreemap = "https://tiles.example/planet" }',
                 "[nogat.gui]",
                 'obserwator = "https://obserwator.example/"',
                 "[nogat.operator]",
@@ -193,8 +196,7 @@ def test_the_settings_come_from_the_environment_and_nogat_toml(
         "utf-8",
     )
     monkeypatch.setenv("NOGAT_CONFIG", str(toml))
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_URL", "https://tiles.example/planet")
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_ATTRIBUTION", "© Example")
+    monkeypatch.setenv("OBSERWATOR_BASEMAPS", "openfreemap")
     monkeypatch.setenv("OBSERWATOR_REQUEST_LIMIT", "5")
 
     config = GuiConfig.resolve(root=fixture_root)
@@ -202,9 +204,10 @@ def test_the_settings_come_from_the_environment_and_nogat_toml(
     assert config.root == fixture_root
     assert config.gui_dir == tmp_path / "data" / "obserwator"
     assert config.writes_own_files is True
-    assert config.basemap == Basemap(
-        "https://tiles.example/planet", "https://tiles.example", "© Example"
-    )
+    assert [
+        (entry["id"], entry["url"], entry["origin"])
+        for entry in config.basemaps.entries
+    ] == [("openfreemap", "https://tiles.example/planet", "https://tiles.example")]
     assert config.request_limit == 5
     assert config.gui == {"obserwator": "https://obserwator.example/"}
     assert config.operator is not None
@@ -219,27 +222,7 @@ def test_the_default_root_is_the_default_data_root_so_the_gui_writes_nothing(set
     assert config.writes_own_files is False
     assert store_root(kind="raw").root == settings / "obserwator-raw"
     assert replace(config, root=settings / "obserwator-raw").writes_own_files is True
-    assert config.basemap is None
-
-
-@pytest.mark.parametrize("value", ["", "none", "OFF"])
-def test_an_empty_basemap_address_is_the_offline_map(settings, monkeypatch, value):
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_URL", value)
-
-    assert GuiConfig.resolve().basemap is None
-
-
-@pytest.mark.parametrize("value", ["ftp://tiles.example/planet", "tiles.example"])
-def test_a_basemap_address_that_is_no_web_address_is_refused(
-    settings, monkeypatch, value
-):
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_URL", value)
-
-    with pytest.raises(ObserwatorError) as raised:
-        create_app()
-
-    assert raised.value.code == "validation_error"
-    assert raised.value.details == {"option": "gui_basemap_url", "value": value}
+    assert config.basemaps.entries == ()
 
 
 def test_without_the_gui_extra_the_app_names_what_to_install(monkeypatch):

@@ -551,22 +551,27 @@ def build_fixture_store(
     * the list (``cz.chmu.groundwater_stations``) and the current metadata
       (``cz.chmu.groundwater_now``) of the two objects, cut to their rows.
 
-    ``groundwater_pl`` is ``groundwater`` plus PIG-PIB (ADR-035): the real rows of
-    its ArcGIS services in ``pig_recordings.json`` (eleven points), answered with
-    ArcGIS's semantics and synchronized by `sync_store` on a clock that starts at
-    the probe's capture, 2026-11-24 22:16 UTC, and moves only when a paced request
-    waits (no request sleeps, and the raw versions are dated by that clock):
+    ``groundwater_pl`` is ``groundwater`` plus PIG-PIB (ADR-035, ADR-041): the real
+    rows of its ArcGIS services in ``pig_recordings.json`` (thirteen points and the
+    logger table's rows of five), answered with ArcGIS's semantics and synchronized by
+    `sync_store` on a clock that starts at the probe's capture, 2026-11-24 22:16 UTC,
+    and moves only when a paced request waits (no request sleeps, and the raw
+    versions are dated by that clock):
 
     * the points (``pl.pig.groundwater_stations``), October 2026's readings
       (``pl.pig.groundwater_readings``, ``MWP_2026-10.jsonl.gz``, with the one
-      reading of 9390, a point missing from the points) and the night's capture of
+      reading of 9390, a point missing from the points), the night's capture of
       ``pl.pig.groundwater_operational`` of 2026-11-24 (the harvest by watermark
-      from ``OBJECTID`` 0, with the stored hour 02 of 2026-03-29);
+      from ``OBJECTID`` 0, with the stored hour 02 of 2026-03-29) and that of the
+      logger table, ``pl.pig.groundwater_logger`` of 2026-11-24 (its harvest by
+      watermark from 0: 6495, 9312, 2410, 8349 and 10930, a point missing from the
+      points);
     * the readings series ``pig_groundwater_readings``, the hourly series
-      ``pig_groundwater_subdaily`` (the months 2026-03, 2026-10 and 2026-11) and
-      the PIG catalog ``stations/versions/pig_stations/`` (among them the
-      automatic bore 6495 „Olszyc Szlachecki”, the weekly bore 853 „Tucznawa” and
-      the spring 1247 „Falsztyn”).
+      ``pig_groundwater_subdaily`` (the months 2026-03, 2026-10 and 2026-11), the
+      hourly water temperature ``pig_groundwater_logger_subdaily`` (2026-10 and
+      2026-11) and the PIG catalog ``stations/versions/pig_stations/`` (among them
+      the automatic bore 6495 „Olszyc Szlachecki”, the weekly bore 853 „Tucznawa”
+      and the spring 1247 „Falsztyn”).
 
     Parameters
     ----------
@@ -679,9 +684,12 @@ _PIG_STORED = "%Y-%m-%d %H:%M:%S"
 _PIG_PATH = re.compile(r"([a-z_]+/MapServer/[0-9]+)/query")
 _PIG_AFTER = re.compile(r"OBJECTID > ([0-9]+)")
 _PIG_TIME = re.compile(
-    r"TIME >= TIMESTAMP '([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})' AND "
-    r"TIME < TIMESTAMP '([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})'"
+    r"(TIME|czas_pomiaru) >= TIMESTAMP "
+    r"'([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})' AND "
+    r"\1 < TIMESTAMP '([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})'"
 )
+_PIG_TIMES = frozenset({"TIME", "czas_pomiaru"})
+"""The stored times of ``mwp_auto``'s table 2 and table 1 (ADR-041), answered as epochs."""
 _PIG_PAGE = 1000
 _PIG_ERROR: dict[str, object] = {
     "error": {"code": 400, "message": "Unable to complete operation.", "details": []}
@@ -701,8 +709,8 @@ class _ArcgisTable:
         ``exceededTransferLimit`` (``fields``, ``spatialReference``…).
     rows : list of dict
         Its features as recorded (``attributes``, ``geometry``). A row of
-        ``mwp_auto``'s table 2 may carry the attribute ``_stored``, its stored wall
-        time ``YYYY-MM-DD HH:MM:SS``, which is never served.
+        ``mwp_auto``'s table 2 or table 1 may carry the attribute ``_stored``, its
+        stored wall time ``YYYY-MM-DD HH:MM:SS``, which is never served.
     """
 
     head: dict[str, Any]
@@ -732,26 +740,27 @@ def _pig_tables() -> dict[str, _ArcgisTable]:
     -------
     dict of str to _ArcgisTable
         By ``<service>/MapServer/<n>``: ``mwp/MapServer/0`` (points),
-        ``mwp/MapServer/1`` (readings), ``mwp_auto/MapServer/0`` (automatic points)
-        and ``mwp_auto/MapServer/2`` (hourly rows).
+        ``mwp/MapServer/1`` (readings), ``mwp_auto/MapServer/0`` (automatic points),
+        ``mwp_auto/MapServer/1`` (the loggers' raw measurements) and
+        ``mwp_auto/MapServer/2`` (hourly rows).
     """
     return _pig_tables_of(_pig_document())
 
 
-def _pig_stored(row: Mapping[str, Any]) -> datetime:
+def _pig_stored(row: Mapping[str, Any], name: str = "TIME") -> datetime:
     """A row's stored wall time: its ``_stored``, else its epoch's Warsaw wall time."""
     attributes = row["attributes"]
     stored = attributes.get("_stored")
     if isinstance(stored, str):
         return datetime.strptime(stored, _PIG_STORED)
-    wall = datetime.fromtimestamp(attributes["TIME"] / 1000, tz=_PIG_ZONE)
+    wall = datetime.fromtimestamp(attributes[name] / 1000, tz=_PIG_ZONE)
     return wall.replace(tzinfo=None)
 
 
 def _pig_value(row: Mapping[str, Any], name: str) -> object:
-    """An attribute as a statistic sees it: ``TIME`` the stored time unconverted."""
-    if name == "TIME":
-        stored = _pig_stored(row).replace(tzinfo=UTC)
+    """An attribute as a statistic sees it: a stored time unconverted."""
+    if name in _PIG_TIMES:
+        stored = _pig_stored(row, name).replace(tzinfo=UTC)
         return int(stored.timestamp()) * 1000
     return row["attributes"].get(name)
 
@@ -767,9 +776,9 @@ class _PigService:
     otherwise by a page of the rows in ``OBJECTID`` order (``resultOffset``,
     ``resultRecordCount``, ``exceededTransferLimit`` only while rows remain, the
     geometry only with ``returnGeometry=true``). ``where`` is ``1=1``,
-    ``OBJECTID > N`` or a ``TIME`` range of two ``TIMESTAMP``s compared with the
-    stored times (W9); any other query is answered by ArcGIS's error object with
-    HTTP 200.
+    ``OBJECTID > N`` or a range of two ``TIMESTAMP``s of ``TIME`` (table 2) or
+    ``czas_pomiaru`` (table 1, ADR-041) compared with the stored times (W9); any other
+    query is answered by ArcGIS's error object with HTTP 200.
 
     Parameters
     ----------
@@ -863,11 +872,12 @@ class _PigService:
         if after := _PIG_AFTER.fullmatch(where):
             last = int(after[1])
             return [row for row in rows if row["attributes"]["OBJECTID"] > last]
-        if (between := _PIG_TIME.fullmatch(where)) and "TIME" in fields:
+        if (between := _PIG_TIME.fullmatch(where)) and between[1] in fields:
+            name = between[1]
             start, end = (
-                datetime.strptime(text, _PIG_STORED) for text in between.groups()
+                datetime.strptime(text, _PIG_STORED) for text in between.groups()[1:]
             )
-            return [row for row in rows if start <= _pig_stored(row) < end]
+            return [row for row in rows if start <= _pig_stored(row, name) < end]
         return None
 
     @staticmethod
@@ -909,12 +919,14 @@ class _PigService:
         }
 
 
-# --- PIG-PIB's part of the variant groundwater_pl (ADR-035) -------------------------
+# --- PIG-PIB's part of the variant groundwater_pl (ADR-035, ADR-041) ---------------
 
 _PIG_POINTS = "pl.pig.groundwater_stations"
 _PIG_READINGS = "pl.pig.groundwater_readings"
 _PIG_OPERATIONAL = "pl.pig.groundwater_operational"
 _PIG_SUBDAILY = "pl.pig.groundwater_subdaily"
+_PIG_LOGGER = "pl.pig.groundwater_logger"
+_PIG_LOGGER_SUBDAILY = "pl.pig.groundwater_logger_subdaily"
 _PIG_CAPTURED = datetime(2026, 11, 24, 22, 16, tzinfo=UTC)
 """When the probe captured the recorded answers: where the clock of the part starts."""
 _PIG_PACE = timedelta(minutes=2)
@@ -996,20 +1008,22 @@ def _add_pig(raw: StoreHandle, data: StoreHandle) -> None:
     """
     PIG-PIB's part of ``groundwater_pl``: its datasets synchronized, then built.
 
-    `sync_store` of the points and of the readings, then the night's harvest of
-    ``mwp_auto`` by watermark (``pace_until`` two minutes on, its day sealed), each
-    new, on a clock that starts at the probe's capture (`_pig_answered`); then the
-    readings series, the hourly series and the PIG catalog, each built new.
+    `sync_store` of the points and of the readings, then the night's harvests of
+    ``mwp_auto`` by watermark, table 2's and table 1's (``pace_until`` two minutes on,
+    their day sealed), each new, on a clock that starts at the probe's capture
+    (`_pig_answered`); then the readings series, the two hourly series and the PIG
+    catalog, each built new.
     """
     clock = _PigClock(_PIG_CAPTURED)
     with _pig_answered(clock):
         for key in (_PIG_POINTS, _PIG_READINGS):
             report = sync_store(raw, datasets=[key])
             _expect(key, ", ".join(item.status for item in report.items), "new")
-        until = (clock.now() + _PIG_PACE).astimezone().strftime("%H:%M")
-        night = sync_store(raw, datasets=[_PIG_OPERATIONAL], pace_until=until)
-        _expect(_PIG_OPERATIONAL, ", ".join(item.status for item in night.items), "new")
-        for key in (_PIG_READINGS, _PIG_SUBDAILY):
+        for key in (_PIG_OPERATIONAL, _PIG_LOGGER):
+            until = (clock.now() + _PIG_PACE).astimezone().strftime("%H:%M")
+            night = sync_store(raw, datasets=[key], pace_until=until)
+            _expect(key, ", ".join(item.status for item in night.items), "new")
+        for key in (_PIG_READINGS, _PIG_SUBDAILY, _PIG_LOGGER_SUBDAILY):
             series = build_series(data, raw_root=raw, dataset=key)
             _expect(f"{key}: series", series.status, "new")
         catalog = build_catalog(data, raw_root=raw, provider="PIG")

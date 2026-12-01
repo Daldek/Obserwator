@@ -9,8 +9,14 @@
 // CAMELS-PL holds no catchment of says so. Only of a hydrological station of the
 // provider whose gauges the catchments cover (catchment.js `hasCatchments`); the
 // catchment's lines go to the strip (`ResultLines`), the card has no part of its own.
+//
+// Above it the two choices of the session (catchment.js `CatchmentView`, ADR-037 erratum
+// of 2026-11-30): „Pokaż zlewnię” (#5): off, the map draws nothing of the catchment and
+// the card shows only that it is hidden, so it asks for none and takes its lines back from
+// the strip (`report(doc, false)`); „tylko ta stacja i wodowskazy powyżej” (#6): the list
+// and the map hold only this station and the gauges upstream of it (main.js).
 
-import { hasCatchments, useCatchment } from "../catchment.js";
+import { CatchmentView, hasCatchments, useCatchment } from "../catchment.js";
 import { fmt, html, t, useContext, useEffect } from "../lib.js";
 import { Figures, ResultLines, Section } from "./common.js";
 
@@ -52,17 +58,31 @@ function Upstream({ items, onSelect }) {
     </ul>`;
 }
 
-/** The section's body: the catchment, or why there is none. */
+/** The card's choices: „Pokaż zlewnię” and „tylko ta stacja i wodowskazy powyżej”. */
+function Choices({ view }) {
+  return html`<div class="check-row catchment-choices" data-part="choices">
+    <label class="check"><input type="checkbox" checked=${view.shown} onChange=${(event) => view.onShown(event.target.checked)} />${t("station.zlewnia.show")}</label>
+    <label class="check"><input type="checkbox" checked=${view.upstream} onChange=${(event) => view.onUpstream(event.target.checked)} />${t("station.zlewnia.upstream_only")}</label>
+  </div>`;
+}
+
+/** The section's body: the choices, then the catchment, why there is none, or that it is hidden. */
 function Zlewnia({ station, session, onSelect }) {
   const report = useContext(ResultLines);
-  const state = useCatchment(station.code, true);
+  const view = useContext(CatchmentView);
+  const shown = !view || view.shown;
+  const state = useCatchment(station.code, shown);
   const doc = state.doc;
   useEffect(() => {
-    if (doc && report) report(doc);
+    if (!doc || !report) return undefined;
+    report(doc);
+    return () => report(doc, false);
   }, [doc]);
   const release = session.root.catchments.release;
-  const shown = doc ? Math.max(doc.map.tolerance_m, doc.upstream.length ? doc.map.upstream_tolerance_m : 0) : 0;
+  const tolerance = doc ? Math.max(doc.map.tolerance_m, doc.upstream.length ? doc.map.upstream_tolerance_m : 0) : 0;
   return html`<${Section} info=${t("station.zlewnia.info")} guide="zlewnia">
+    ${view ? html`<${Choices} view=${view} />` : null}
+    ${shown ? null : html`<p class="note" data-part="hidden">${t("station.zlewnia.hidden")}</p>`}
     ${state.loading ? html`<p class="muted" role="status">${t("station.zlewnia.loading")}</p>` : null}
     ${state.error ? html`<p class="ana-error" role="alert">${state.error.message}</p>` : null}
     ${state.none ? html`<p class="note-box" data-part="no-catchment">${t("station.zlewnia.none", { release })}</p>` : null}
@@ -81,7 +101,7 @@ function Zlewnia({ station, session, onSelect }) {
               ? html`${" · "}<a href=${`https://doi.org/${doc.release.doi}`} target="_blank" rel="noopener">doi:${doc.release.doi}</a>`
               : null}
           </p>
-          <p class="small muted">${t("station.zlewnia.simplified", { tolerance: shown })}</p>`
+          <p class="small muted">${t("station.zlewnia.simplified", { tolerance })}</p>`
       : null}
   </${Section}>`;
 }

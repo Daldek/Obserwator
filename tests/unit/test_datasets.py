@@ -199,6 +199,8 @@ _PIG_KEYS = [
     "pl.pig.groundwater_watchlist",
     "pl.pig.groundwater_operational",
     "pl.pig.groundwater_subdaily",
+    "pl.pig.groundwater_logger",
+    "pl.pig.groundwater_logger_subdaily",
 ]
 # CAMELS-PL's release and the three series built from it (ADR-036).
 _CAMELS_KEYS = [
@@ -389,6 +391,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "pl.gdanskiewody.meteo_daily": ("operational", "day", "station_element_month"),
         "pl.pig.groundwater_operational": ("operational", "hour", "country_day"),
         "pl.pig.groundwater_subdaily": ("operational", "hour", "country"),
+        "pl.pig.groundwater_logger": ("operational", "hour", "country_day"),
+        "pl.pig.groundwater_logger_subdaily": ("operational", "hour", "country"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

@@ -232,7 +232,7 @@ def hydrolog(tmp_path_factory) -> tuple[str, ...]:
 
 def gui_config(root: Path, gui_dir: Path, **changes: Any) -> Any:
     """
-    Settings of a private GUI on ``root`` without basemap and Hydrolog.
+    Settings of a private GUI on ``root`` without base maps and Hydrolog.
 
     Its instance is the servers' filter of a deployment without ``[obserwator.instance]``
     (`default_instance`): the providers off by default are not served (ADR-034).
@@ -243,7 +243,6 @@ def gui_config(root: Path, gui_dir: Path, **changes: Any) -> Any:
     config = GuiConfig(
         root=root,
         gui_dir=gui_dir,
-        basemap=None,
         request_limit=100_000,
         request_window=60,
         gui={},

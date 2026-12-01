@@ -1,29 +1,19 @@
 /*
- * The map (src/map.js): the basemap's greys in both themes, the station symbols of
- * hydro.imgw.pl (src/symbols.js), the tooltip, the legend (bottom left) and the zoom
- * buttons (bottom right, Nogat design/README.md), the providers' strip under the map, the
- * note shown without WebGL, and the station list's dataset filter (src/list.js). map.js
- * reads the --map-* and --imgw-* colours when the map starts and again when the theme
- * changes.
+ * The map (src/map.js): its background's greys in both themes (a base map of Nogat's kit
+ * takes its own from nogat/nogat-basemaps.css), the station symbols of hydro.imgw.pl
+ * (src/symbols.js), the tooltip, the legend (bottom left) with the kit's base-map switcher,
+ * the zoom buttons (bottom right, Nogat design/README.md) with the base map's credit beside
+ * them, the providers' strip under the map, the note shown without WebGL, and the station
+ * list's dataset filter (src/list.js). map.js reads the --map-* and --imgw-* colours when
+ * the map starts and again when the theme changes.
  */
 
 :root {
-  /* The basemap: greys a shade off the background, so the stations stay the strong colours */
+  /* The background: greys a shade off the page, so the stations stay the strong colours;
+     the sea and the land of the packaged borders, the map's background without a base map */
   --map-bg: #eef0f3;
   --map-land: #f4f5f7;
-  --map-landuse: #e4e7eb;
   --map-water: #d3d9e1;
-  --map-road: #ffffff;
-  --map-road-far: #d5dae1;
-  --map-casing: #cfd5dd;
-  --map-state: #c3c9d2;
-  --map-country: #98a2b3;
-  --map-water-text: #5f6f82;
-  --map-halo: rgba(255, 255, 255, 0.85);
-  --map-place-1: #667085;
-  --map-place-2: #5d6878;
-  --map-place-3: #344054;
-  --map-place-4: #667085;
   --map-border: #8a94a6;
   /* The outline of an operator's area (ADR-025): Obserwator's colour of the theme */
   --map-area: var(--tool-obserwator);
@@ -53,19 +43,7 @@
   :root:not([data-theme="light"]) {
     --map-bg: #1b2028;
     --map-land: #1f252d;
-    --map-landuse: #232a33;
     --map-water: #0f141a;
-    --map-road: #343c47;
-    --map-road-far: #2c333d;
-    --map-casing: #2c333d;
-    --map-state: #3a424d;
-    --map-country: #5d6875;
-    --map-water-text: #7d8a99;
-    --map-halo: rgba(13, 17, 23, 0.85);
-    --map-place-1: #8b949e;
-    --map-place-2: #9da7b3;
-    --map-place-3: #c9d1d9;
-    --map-place-4: #8b949e;
     --map-border: #6e7781;
     --map-catchment: #58a6ff;
     /* Our own: hydro.imgw.pl has no dark theme; a lighter outline keeps the black and the
@@ -78,19 +56,7 @@
 :root[data-theme="dark"] {
   --map-bg: #1b2028;
   --map-land: #1f252d;
-  --map-landuse: #232a33;
   --map-water: #0f141a;
-  --map-road: #343c47;
-  --map-road-far: #2c333d;
-  --map-casing: #2c333d;
-  --map-state: #3a424d;
-  --map-country: #5d6875;
-  --map-water-text: #7d8a99;
-  --map-halo: rgba(13, 17, 23, 0.85);
-  --map-place-1: #8b949e;
-  --map-place-2: #9da7b3;
-  --map-place-3: #c9d1d9;
-  --map-place-4: #8b949e;
   --map-border: #6e7781;
   --map-catchment: #58a6ff;
   --imgw-outline: #a8b1bd;
@@ -117,6 +83,9 @@
 .map-zoom button:focus-visible { outline-offset: -2px; }
 .map-zoom button:disabled { color: var(--text-3); opacity: 0.5; cursor: default; }
 .map-zoom svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* The base map's credit, MapLibre's attribution control as nogat-basemaps.css draws it, in
+   the corner left of the zoom buttons */
+.map .maplibregl-ctrl-bottom-right { right: calc(var(--control) + 12px); }
 
 /* The station symbols in the list, the legend, the tooltip and the panel: src/symbols.js
    draws the same on the map's canvas; the outline of a station of another source than a
@@ -176,6 +145,9 @@
 .legend-gap { display: inline-block; width: 15px; flex: none; }
 .pick-ring { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 3px solid var(--accent); box-sizing: border-box; }
 .legend-more { margin-top: 6px; }
+/* The base maps (the kit's <nogat-basemaps>, its radios in the legend's small type) */
+.legend-basemaps { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.legend-basemaps nogat-basemaps { font-size: var(--text-xs); }
 /* Below the groups of an instance's featured provider and the other sources: the marks of every station */
 .legend-marks { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 /* The outline of each class of sources, one per row: the names are long */
@@ -218,6 +190,7 @@
   .map-legend { left: 6px; bottom: 6px; max-width: calc(100% - 64px); }
   .legend-list.two { grid-template-columns: max-content; }
   .map-zoom { right: 6px; bottom: 6px; }
+  .map .maplibregl-ctrl-bottom-right { right: 46px; }
   .map-zoom button { width: 40px; height: 40px; }
   .ds-chip { min-height: 32px; }
 }

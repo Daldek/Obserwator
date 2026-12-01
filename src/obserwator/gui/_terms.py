@@ -44,7 +44,8 @@ BLOCKS: tuple[str, ...] = (
 )
 """The blocks of Obserwator's data sources, the packaged borders of PRG (GUGiK) and
 RÚIAN (ČÚZK) among them (ADR-018), CAMELS-PL and E-OBS, whose data CAMELS-PL's
-attributes and series derive from (ADR-036); ``osm`` joins them with a basemap."""
+attributes and series derive from (ADR-036); the blocks the base maps name join them
+(``osm``, ADR-040)."""
 PROVIDER_BLOCKS: Mapping[str, tuple[str, ...]] = {
     provider.id: tuple(origin.replace("_", "-") for origin in provider.adapter.origins)
     for provider in providers()
@@ -195,14 +196,17 @@ def served_blocks(config: GuiConfig) -> tuple[str, ...]:
     """
     The source blocks of the regulamin the deployment keeps (DEV-15.7, ADR-025).
 
-    `BLOCKS`, with ``osm`` when the map has a basemap; on an instance without the
-    blocks of a provider that is ``off`` (`PROVIDER_BLOCKS`) and, with ``pmaxtp =
-    "off"``, without ``pmaxtp``: the regulamin names only the sources the GUI shows
-    (`shown_providers`: a provider whose catalog joins another's stations, CAMELS-PL's
-    of IMGW-PIB's gauges, ADR-036, only beside that provider). E-OBS's block stays with
-    CAMELS-PL, whose attributes derive from E-OBS even while ``e_obs`` is off.
+    `BLOCKS`, with those of the base maps the deployment allows (Nogat DEV-15.15,
+    ADR-040: ``osm`` with ``openfreemap`` or ``gugik-osm``, ``gugik`` with ``gugik-osm``
+    or ``gugik-ortho``, which `BLOCKS` holds for the borders already); on an instance
+    without the blocks of a provider that is ``off`` (`PROVIDER_BLOCKS`) and, with
+    ``pmaxtp = "off"``, without ``pmaxtp``: the regulamin names only the sources the
+    GUI shows (`shown_providers`: a provider whose catalog joins another's stations,
+    CAMELS-PL's of IMGW-PIB's gauges, ADR-036, only beside that provider). E-OBS's
+    block stays with CAMELS-PL, whose attributes derive from E-OBS even while ``e_obs``
+    is off.
     """
-    blocks = (*BLOCKS, "osm") if config.basemap is not None else BLOCKS
+    blocks = tuple(dict.fromkeys((*BLOCKS, *config.basemaps.blocks)))
     instance = config.instance
     if instance is None:
         return blocks
@@ -250,7 +254,7 @@ def terms_page(config: GuiConfig, web: Path) -> bytes | None:
     ----------
     config : GuiConfig
         The settings: ``operator`` (``[nogat.operator]``), the ``obserwator``
-        address of ``gui`` (``[nogat.gui]``), the basemap (block ``osm``) and the
+        address of ``gui`` (``[nogat.gui]``), the base maps (their blocks) and the
         instance.
     web : Path
         The GUI's web directory, holding the kit in ``nogat/``.

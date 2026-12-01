@@ -31,6 +31,7 @@ from obserwator.messages import message
 from obserwator.store import CatchmentSummary, export_catchments, list_catchments
 from obserwator.store.catchments import (
     FORMATS,
+    LICENSE_URL,
     MAP_TOLERANCES,
     CatchmentsIndex,
     read_catchments_index,
@@ -123,11 +124,12 @@ def screen_lines(served: ServedCatchments) -> list[dict[str, object]]:
     """
     The catchments' lines as the strip declares them (Nogat kit's ``screen-lines``).
 
-    The citation of the release (L, the line naming its DOI) byte for byte, shown short
-    as ``CAMELS-PL <release>, <licence>`` with the DOI and the licence linked, then LP
-    („Dane CAMELS-PL zostały przetworzone”) in full: the build reprojected, repaired and
-    simplified the boundaries (Nogat DEV-20.5, DEV-20.12, CC BY 4.0 §3(a)(1)(B)). S and P
-    of IMGW-PIB are the kit's own.
+    The citation of the release (L, the line naming its DOI) byte for byte, shown as its
+    short form LK „Źródło: CAMELS-PL <version>, CC BY 4.0” with „CAMELS-PL <version>”
+    linked to the release's DOI and „CC BY 4.0” to the licence (Nogat DEV §20, DEV-20.5,
+    ECO-100), then LP („Dane CAMELS-PL zostały przetworzone”) in full: the build
+    reprojected, repaired and simplified the boundaries (DEV-20.12, CC BY 4.0
+    §3(a)(1)(B)). S and P of IMGW-PIB are the kit's own; the dialog keeps L in full.
 
     Parameters
     ----------
@@ -141,19 +143,16 @@ def screen_lines(served: ServedCatchments) -> list[dict[str, object]]:
         DOI), then LP's ``text`` where the version's lines hold it.
     """
     release = served.index.release
+    version = str(release.get("version"))
     address = f"https://doi.org/{release.get('doi')}"
     lines = served.index.lines.attribution
     found: list[dict[str, object]] = []
     text = next((line for line in lines if address in line), None)
     if text is not None:
-        name = f"CAMELS-PL {release['version']}"
-        links = [[name, address]]
-        licence = served.index.document.get("license") or {}
-        shown = str(licence.get("id") or "").replace("-", " ")
-        if shown and licence.get("url"):
-            links.append([shown, str(licence["url"])])
-            name = f"{name}, {shown}"
-        found.append({"text": text, "short": name, "links": links})
+        short = str(message("legal.camels_screen_attribution", version=version))
+        named = f"{message('legal.camels_short_name')} {version}"
+        links = [[named, address], ["CC BY 4.0", LICENSE_URL]]
+        found.append({"text": text, "short": short, "links": links})
     if PROCESSED in lines:
         found.append({"text": PROCESSED})
     return found

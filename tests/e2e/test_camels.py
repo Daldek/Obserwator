@@ -34,8 +34,9 @@ _MERGE = """async () => {
   const { merge } = await import(link.href);
   const texts = (await (await fetch('api/session')).json()).attribution;
   const formula = texts.fillable.find((line) => line.includes('<version>'));
-  const filled = (version) => formula.replace('<version>', version)
-    .replace('<year>', '2026').replace('<doi>', `10.5281/zenodo.${version.replaceAll('.', '')}`);
+  const filled = (version) => formula.replace('<authors>', 'Brzezińska, W., & Wrzesiński, D.')
+    .replace('<year>', '2026').replace('<title>', 'CAMELS-PL: a title, with a colon')
+    .replace('<version>', version).replace('<doi>', `10.5281/zenodo.${version.replaceAll('.', '')}`);
   const e = texts.origins.e_obs.attribution[0];
   const sets = [{ attribution: [e, filled('2.1.0')] }, { attribution: [formula, filled('2.0.0'), filled('2.1.0')] }];
   return { formula, filled: [filled('2.1.0'), filled('2.0.0')], merged: merge(texts, sets).attribution };
@@ -79,11 +80,12 @@ def test_a_gauge_of_camels_shows_its_attributes_right_after_station_information(
     strip.get_by_role("button", name="Źródła i warunki").click()
     dialog = strip.locator("dialog")
     expect(dialog).to_be_visible()
-    expect(dialog.locator("li", has_text="CAMELS-PL 2.1.0")).to_have_text(
+    expect(dialog.locator("li", has_text="(Version 2.1.0)")).to_have_text(
         [release_line("2.1.0")]
     )
     expect(dialog).to_contain_text(E)
-    expect(dialog).not_to_contain_text("<version>")
+    for mark in ("<authors>", "<title>", "<version>"):
+        expect(dialog).not_to_contain_text(mark)
 
 
 def test_a_station_camels_does_not_describe_has_no_attributes_card(

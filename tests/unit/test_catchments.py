@@ -18,6 +18,7 @@ import pyogrio
 from kartograf.testing import build_camels_store
 
 from obserwator import ObserwatorError
+from obserwator.attribution import release_line
 from obserwator.store import (
     build_catchments,
     check_catchments,
@@ -51,7 +52,7 @@ def test_a_build_keeps_every_gauge_with_its_release_and_kartografs_lines(built):
     index = json.loads(report.version.read_text(encoding="utf-8"))
     lines = index["attribution"]
     assert lines[0].startswith("Źródłem pochodzenia danych jest Instytut Meteorologii")
-    assert any(line.startswith("Źródło danych: CAMELS-PL 2.1.0") for line in lines)
+    assert release_line("2.1.0") in lines
     assert index["terms_notice"] == [
         "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
     ]
@@ -129,7 +130,7 @@ def test_the_geopackage_of_every_catchment_is_read_by_gdal(built, tmp_path):
     assert (info["crs"], info["features"]) == ("EPSG:4326", 6)
     _, _, _, fields = pyogrio.raw.read(target, columns=["station_code", "attribution"])
     assert list(fields[0]) == sorted(fields[0])
-    assert all("CAMELS-PL 2.1.0" in text for text in fields[1])
+    assert all(release_line("2.1.0") in text.split("\n") for text in fields[1])
 
 
 def test_an_instance_keeps_only_the_gauges_it_serves(built):
