@@ -18,13 +18,27 @@ MESSAGES: dict[str, Text] = {
         "The gauge's catchment as CAMELS-PL publishes it: the boundaries made to "
         "IMGW-PIB's order for its gauges.\n\n"
         "The map draws it with a light fill and, faintly, the catchments of the gauges "
-        "upstream, which lie within it; the gauges downstream are not drawn.\n\n"
+        "upstream, which lie within it; the gauges downstream are not drawn. Both choices "
+        "at the top of the card hold for the next gauges too.\n\n"
         "The area is measured on the GRS 1980 ellipsoid.",
         "Zlewnia wodowskazu tak, jak publikuje ją CAMELS-PL: granice wykonane na "
         "zamówienie IMGW-PIB dla jego wodowskazów.\n\n"
         "Mapa rysuje ją z lekkim wypełnieniem, a delikatnie także zlewnie wodowskazów "
-        "powyżej, które leżą w jej obrębie; wodowskazów poniżej nie rysuje.\n\n"
+        "powyżej, które leżą w jej obrębie; wodowskazów poniżej nie rysuje. Oba wybory na "
+        "początku karty obowiązują też przy kolejnych wodowskazach.\n\n"
         "Powierzchnia jest mierzona na elipsoidzie GRS 1980.",
+    ),
+    # The card's choices (ADR-037 erratum of 2026-11-30, #5 and #6)
+    "station.zlewnia.show": Text("Show the catchment", "Pokaż zlewnię"),
+    "station.zlewnia.upstream_only": Text(
+        "only this station and the gauges upstream",
+        "tylko ta stacja i wodowskazy powyżej",
+    ),
+    "station.zlewnia.hidden": Text(
+        "The catchment is hidden: the map does not draw it and the card does not show it. "
+        "The choice holds for the other gauges too.",
+        "Zlewnia jest ukryta: mapa jej nie rysuje, a karta jej nie pokazuje. Wybór dotyczy "
+        "też innych wodowskazów.",
     ),
     "station.zlewnia.loading": Text("Loading the catchment…", "Wczytuję zlewnię…"),
     "station.zlewnia.none": Text(
@@ -65,5 +79,13 @@ MESSAGES: dict[str, Text] = {
     ),
     "stations.legend.upstream": Text(
         "Catchments upstream", "Zlewnie wodowskazów powyżej"
+    ),
+    # The list „Stacje” while „tylko ta stacja i wodowskazy powyżej” is on (#6)
+    "stations.list.upstream_only": Text(
+        "Only {name} and the gauges upstream of it",
+        "Tylko {name} i wodowskazy powyżej",
+    ),
+    "stations.list.upstream_off": Text(
+        "Show the other stations", "Pokaż pozostałe stacje"
     ),
 }

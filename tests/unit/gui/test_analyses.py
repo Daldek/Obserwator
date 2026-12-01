@@ -57,7 +57,7 @@ def gui_app(
         f"[nogat]\ndata_dir = {json.dumps(str(tmp_path / 'data'))}\n", encoding="utf-8"
     )
     monkeypatch.setenv("NOGAT_CONFIG", str(toml))
-    monkeypatch.setenv("OBSERWATOR_GUI_BASEMAP_URL", "none")
+    monkeypatch.setenv("OBSERWATOR_BASEMAPS", "")
     monkeypatch.delenv("OBSERWATOR_ROOT", raising=False)
     monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", command_line(*program))
     config = replace(GuiConfig.resolve(root=root), request_limit=100_000)

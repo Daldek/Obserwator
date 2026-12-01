@@ -24,7 +24,6 @@ import obserwator
 from obserwator.attribution import attribution
 from obserwator.datasets import get_provider
 from obserwator.exceptions import ERROR_CODES
-from obserwator.gui._config import Basemap
 from obserwator.gui._live import CURRENT_TTL_S, CurrentData
 from obserwator.messages import message
 from obserwator.messages.gui import MESSAGES as TEXTS
@@ -232,7 +231,7 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
         "cuzk",
         "pig",
     }
-    assert session["basemap"] is None
+    assert session["basemaps"] == []
     assert session["terms"] is None
     assert session["operator_email"] is None
     assert session["compute"]["available"] is False
@@ -1170,7 +1169,7 @@ def test_the_page_names_its_files_at_addresses_kept_for_a_year(client):
     # Every module of the start is asked for at once: the main module's imports, theirs, …
     assert f"v/{build}/src/lib.js" in preloaded
     assert f"v/{build}/vendor/preact/hooks.mjs" in preloaded
-    assert f"v/{build}/src/charts/draw.js" in preloaded
+    assert f"v/{build}/nogat/nogat-chart.js" in preloaded
     assert not any("maplibre" in address for address in preloaded)
     assert page.headers["cache-control"] == "no-cache"
     assert client.get("/index.html").content == page.content
@@ -1268,24 +1267,6 @@ def test_every_answer_carries_the_security_headers(client):
         assert csp(answer) == OWN_ORIGIN_ONLY, answer.url
         assert answer.headers["cache-control"] in ("no-cache", "no-store")
         assert "x-request-id" not in answer.headers  # the request id stays in the log
-
-
-def test_the_basemap_origin_is_the_only_remote_one_the_page_may_reach(make_client):
-    basemap = Basemap(
-        "https://tiles.example/planet", "https://tiles.example", "© Example"
-    )
-    client = make_client(basemap=basemap)
-
-    answer = client.get("/api/session")
-
-    assert answer.json()["basemap"] == {
-        "url": "https://tiles.example/planet",
-        "attribution": "© Example",
-    }
-    policy = csp(answer)
-    assert policy["img-src"] == ["'self'", "data:", "blob:", "https://tiles.example"]
-    assert policy["connect-src"] == ["'self'", "https://tiles.example"]
-    assert policy["script-src"] == ["'self'"]
 
 
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"])

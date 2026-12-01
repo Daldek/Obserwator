@@ -3,8 +3,9 @@ User environment of Obserwator: ``nogat.toml``, ``NOGAT_*`` variables, user dire
 
 Every setting comes from the first of: the command-line option, the environment
 variable ``OBSERWATOR_<KEY>``, the shared variable ``NOGAT_<KEY>`` (only the shared
-keys ``data_dir``, ``cache_dir``, ``state_dir`` and ``lang``), the section ``[obserwator]`` of
-``nogat.toml``, the section ``[nogat]`` of it (shared keys only) and the
+keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang`` and ``basemaps``), the section
+``[obserwator]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared keys only, those
+and the table ``basemap_mirrors``) and the
 built-in default (DEV-18.1, ECO-028). The file is ``nogat.toml`` in
 ``platformdirs.user_config_path("nogat")`` or the path in ``NOGAT_CONFIG``; it
 is read with ``tomllib`` and its absence is no error. Credentials come from the
@@ -35,8 +36,25 @@ PREFIX = "OBSERWATOR_"
 SHARED_PREFIX = "NOGAT_"
 CONFIG_ENV = "NOGAT_CONFIG"
 CONFIG_FILENAME = "nogat.toml"
-SHARED_KEYS: tuple[str, ...] = ("data_dir", "cache_dir", "state_dir", "lang")
-"""Keys of ``[nogat]`` and ``NOGAT_<KEY>``: the same for every tool of the ecosystem."""
+SHARED_KEYS: tuple[str, ...] = (
+    "data_dir",
+    "cache_dir",
+    "state_dir",
+    "lang",
+    "basemaps",
+    "basemap_mirrors",
+)
+"""Keys of ``[nogat]``: the same for every tool of the ecosystem; ``basemaps`` and
+``basemap_mirrors`` those of a GUI with a map (Nogat DEV-15.15)."""
+SHARED_VARIABLES: tuple[str, ...] = (
+    "data_dir",
+    "cache_dir",
+    "state_dir",
+    "lang",
+    "basemaps",
+)
+"""The shared keys a variable ``NOGAT_<KEY>`` gives too: not ``basemap_mirrors``, a table
+that ``nogat.toml`` alone gives."""
 CREDENTIAL_KEYS: tuple[str, ...] = (
     "store_write_token",
     "store_write_token_file",

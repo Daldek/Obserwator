@@ -39,8 +39,7 @@
 .pm-p { --pm-c: color-mix(in oklab, var(--bad) calc(100% - var(--pm-k) * 100% / 26), var(--info)); }
 .chart .ser.pm-p { stroke: var(--pm-c); stroke-width: 1.6; }
 .chart .readout-dot.pm-p { stroke: var(--pm-c); }
-.sw-line.pm-p { border-top-color: var(--pm-c); }
-.pm-chart .chart-legend { font-size: var(--text-xs); }
+.chart .sw-line.pm-p { border-top-color: var(--pm-c); }
 .pm-p0 { --pm-k: 0; } .pm-p1 { --pm-k: 1; } .pm-p2 { --pm-k: 2; } .pm-p3 { --pm-k: 3; }
 .pm-p4 { --pm-k: 4; } .pm-p5 { --pm-k: 5; } .pm-p6 { --pm-k: 6; } .pm-p7 { --pm-k: 7; }
 .pm-p8 { --pm-k: 8; } .pm-p9 { --pm-k: 9; } .pm-p10 { --pm-k: 10; } .pm-p11 { --pm-k: 11; }

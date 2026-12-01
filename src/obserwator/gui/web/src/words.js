@@ -276,8 +276,8 @@ const DIGITS = {
 };
 
 /**
- * The variables whose chart readout has digits by magnitude (`readoutNumber` of
- * charts/draw.js: 0 from 1000, 1 from 100, 2 from 1, else 3), as the analyses' Q
+ * The variables whose chart readout has digits by magnitude (`readoutNumber` of the kit's
+ * nogat/nogat-chart.js: 0 from 1000, 1 from 100, 2 from 1, else 3), as the analyses' Q
  * (`digitsOf` of sections/hydro/util.js): a flow of "300,000 m³/s" is read in Polish as
  * three hundred thousand.
  */

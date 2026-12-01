@@ -13,6 +13,7 @@ from zipfile import ZipFile
 import pytest
 
 from obserwator import _camels
+from obserwator.attribution import release_line
 from obserwator.datasets import archive_files, get_dataset, get_provider
 from obserwator.exceptions import (
     ObserwatorDataError,
@@ -185,9 +186,9 @@ def test_the_catalog_holds_every_gauge_with_its_attributes_and_the_release(tmp_p
     assert "landcover_bdot10k" in camels
     assert "landcover_bdot10k" not in second.properties["camels"]
     assert second.properties["location_missing_reason"] is not None
-    # L names the release the catalog was built from; E-OBS's lines and terms join.
+    # L cites the release the catalog was built from; E-OBS's lines and terms join.
+    assert release_line("2.1.0") in document["attribution"]
     lines = "\n".join(document["attribution"])
-    assert "CAMELS-PL 2.1.0 (Brzezińska i in., 2026)" in lines
     assert "E-OBS" in lines
     assert any("ECAD_datapolicy" in line for line in document["terms_notice"])
 

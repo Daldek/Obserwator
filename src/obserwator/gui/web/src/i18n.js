@@ -21,6 +21,11 @@ export function lang() {
   return current;
 }
 
+/** The page's language as `Intl` writes it: "pl-PL" or "en-GB" (its numbers, dates and charts). */
+export function locale() {
+  return current === "pl" ? "pl-PL" : "en-GB";
+}
+
 /** The language chosen before (localStorage), else Polish. */
 export function storedLang() {
   try {
@@ -123,7 +128,7 @@ export function fmt(value, digits = 0) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "–";
   let format = numbers.get(digits);
   if (!format) {
-    format = new Intl.NumberFormat(current === "pl" ? "pl-PL" : "en-GB", {
+    format = new Intl.NumberFormat(locale(), {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
@@ -156,7 +161,7 @@ export function fmtTime(iso) {
   if (!iso) return "–";
   const when = new Date(iso);
   if (Number.isNaN(when.getTime())) return iso;
-  return new Intl.DateTimeFormat(current === "pl" ? "pl-PL" : "en-GB", {
+  return new Intl.DateTimeFormat(locale(), {
     hour: "2-digit",
     minute: "2-digit",
   }).format(when);
@@ -172,7 +177,7 @@ export function fmtDateTime(iso) {
   if (!iso) return "–";
   const when = new Date(iso);
   if (Number.isNaN(when.getTime())) return iso;
-  return new Intl.DateTimeFormat(current === "pl" ? "pl-PL" : "en-GB", {
+  return new Intl.DateTimeFormat(locale(), {
     dateStyle: "short",
     timeStyle: "short",
   }).format(when);

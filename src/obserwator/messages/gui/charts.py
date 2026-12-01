@@ -1,4 +1,11 @@
-"""The charts: axes, readout, zoom, the image and table files."""
+"""
+The words of Nogat's chart module (``CHART_TEXTS`` of ``nogat-chart.js``, DEV-15.16).
+
+The page gives them to every chart as the kit's ``spec.texts`` (``chartTexts`` of
+``src/charts/chart.js``): the Polish ones are the kit's own, word for word, so the axes, the
+readout and the range bar read alike in every GUI of Nogat (ADR-039); the English ones are
+Obserwator's. The placeholders are the kit's, filled by the module.
+"""
 
 from obserwator.messages import Text
 
@@ -14,15 +21,23 @@ MESSAGES: dict[str, Text] = {
         "dziesięć kroków; Home, End: początek i koniec; Esc: ukryj odczyt.",
     ),
     "charts.keys.zoom": Text(
-        "Plus and minus: zoom in and out; 0: the whole chart; drag over the plot "
-        "with the mouse to show a range.",
-        "Plus i minus: przybliż i oddal; 0: cały wykres; przeciągnij myszą po "
-        "wykresie, aby pokazać zakres.",
+        "Plus and minus: zoom in and out; arrows past the edge of the range: move it; 0, "
+        "a double click or “Full range”: the full range; drag over the chart to show a "
+        "part of it; Ctrl with the mouse wheel: zoom in at the cursor; Shift with a drag "
+        "or a drag with the middle mouse button: move; on a touch screen two fingers: "
+        "zoom in and move.",
+        "Plus i minus: przybliż i oddal; strzałki za brzegiem zakresu: przesuń go; 0, "
+        "podwójne kliknięcie albo „Cały zakres”: cały zakres; przeciągnij po wykresie, "
+        "aby pokazać jego część; Ctrl z kółkiem myszy: przybliż w miejscu kursora; "
+        "Shift z przeciąganiem albo przeciąganie środkowym przyciskiem myszy: przesuń; "
+        "na ekranie dotykowym dwa palce: przybliż i przesuń.",
     ),
-    "charts.zoom.reset": Text("Show all", "Pokaż całość"),
-    "charts.zoom.range": Text("Shown: {from} – {to}", "Widoczne: {from} – {to}"),
-    "charts.export.image_failed": Text(
-        "The browser could not draw the chart as an image.",
-        "Przeglądarka nie zdołała zapisać wykresu jako obrazu.",
+    "charts.zoom.in": Text("Zoom in", "Przybliż"),
+    "charts.zoom.out": Text("Zoom out", "Oddal"),
+    "charts.zoom.reset": Text("Full range", "Cały zakres"),
+    "charts.zoom.range": Text("{from} – {to}", "{from} – {to}"),
+    "charts.zoom.range_xy": Text(
+        "{x}: {xFrom} – {xTo}, {y}: {yFrom} – {yTo}",
+        "{x}: {xFrom} – {xTo}, {y}: {yFrom} – {yTo}",
     ),
 }

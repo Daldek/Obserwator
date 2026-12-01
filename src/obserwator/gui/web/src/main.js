@@ -4,17 +4,26 @@
 // bar switches the views: „Stacje” (the catalogs), „Pomiary bieżące” (IMGW-PIB's current
 // measurements, current.js) and „PMAXTP” (plan D12: the form takes the left panel and the
 // results the right one; no layer of the PMAXTP grid). The address keeps the station, its
-// open section, the view and the PMAXTP point (state.js). Every view shows the lines of its
-// data in one compact strip across the page under the map and both panels (attribution.js
-// `Sources`, Nogat DEV-20.5; the layout's `foot`): the union of the lines of what the list
-// and the map show and of what the right panel shows (the station's cards, the stations'
-// files, PMAXTP's tables), with the lines of the packaged borders while they are the map's
-// background (GUGiK's and ČÚZK's, ADR-018), the lines of the selected gauge's CAMELS-PL
-// catchment while „Stacje” draws it (catchment.js, ADR-037) and the basemap's credit
-// after them; never one
-// per card. On a phone the sheets stop above it. A first visit opens the welcome window
-// with every line and, in a public deployment, „Regulamin serwisu” (ui/welcome.js); a
-// public deployment also links „Regulamin” at the bottom of the left panel (`TermsLink`).
+// open section, the view, the PMAXTP point and the choices of the card „Zlewnia”
+// (state.js). Every view shows the lines of its data in one compact strip across the page
+// under the map and both panels (attribution.js `Sources`, Nogat DEV-20.5; the layout's
+// `foot`): the union of the lines of what the list and the map show and of what the right
+// panel shows (the station's cards, the stations' files, PMAXTP's tables), with the lines
+// of the packaged borders while they are the map's background (GUGiK's and ČÚZK's,
+// ADR-018), the lines of the selected gauge's CAMELS-PL catchment while „Stacje” draws it
+// or „tylko ta stacja i wodowskazy powyżej” chooses the stations by it (catchment.js,
+// ADR-037); never one per card, and never the base map's credit, which is in the map's
+// own corner (map.js, ADR-040). The card „Zlewnia”
+// holds two choices kept for the session (ADR-037 erratum of 2026-11-30, catchment.js
+// `CatchmentView`): „Pokaż zlewnię” (#5, on by default; off, nothing of the catchment is
+// drawn or shown and its lines leave the strip) and „tylko ta stacja i wodowskazy powyżej”
+// (#6): the list and the map of „Stacje” hold only the chosen station and the gauges
+// upstream of it (catchment.js `upstreamStations`), following the station chosen, under
+// `UPSTREAM_FILTERS`; the list's filters are kept as they were when it was turned on and
+// come back when it is off. On a phone the sheets stop above the strip. A first visit
+// opens the welcome window with every line and, in a public deployment, „Regulamin
+// serwisu” (ui/welcome.js); a public deployment also links „Regulamin” at the bottom of
+// the left panel (`TermsLink`).
 // „Zgłoś uwagę” (ui/feedback.js) sends the view, the station and the address's parameters.
 // The providers and their datasets are the session's (api/session `providers`, `datasets`:
 // the registry's, a provider fed by files among them; words.js `setRegistry`), so the list
@@ -28,12 +37,12 @@
 
 import { api } from "./api.js";
 import { BORDER_SOURCES, Sources, TermsLink, catalogSources, compose, merge, setTexts, useTexts } from "./attribution.js";
-import { hasCatchments, useCatchment } from "./catchment.js";
+import { CatchmentView, hasCatchments, upstreamStations, useCatchment } from "./catchment.js";
 import { clock, useCurrent } from "./current.js";
 import { lang, loadTexts, onLangChange, storedLang } from "./i18n.js";
 import { fadesOthers, scopeOf } from "./instance.js";
-import { html, render, t, useEffect, useMemo, useState } from "./lib.js";
-import { StationList, chosenProvider, featuredFirst, onMap, prepareStations, startFilters } from "./list.js";
+import { html, render, t, useEffect, useMemo, useRef, useState } from "./lib.js";
+import { StationList, UPSTREAM_FILTERS, chosenProvider, featuredFirst, onMap, prepareStations, startFilters } from "./list.js";
 import { StationMap } from "./map.js";
 import { NoStation, StationPanel, sectionTitle } from "./panel.js";
 import { PmaxtpForm } from "./pmaxtp/form.js";
@@ -85,7 +94,14 @@ function App({ lang: language }) {
   const [selected, setSelected] = useState(start.station);
   const [open, setOpen] = useState(start.section ? [start.section] : FIRST_OPEN);
   const [section, setSection] = useState(start.section);
-  const [filters, setFilters] = useState(startFilters);
+  // The card „Zlewnia”'s choices (#5, #6), the second only with a station chosen
+  const [catchmentShown, setCatchmentShown] = useState(start.catchment);
+  const [upstreamOnly, setUpstreamOnly] = useState(start.upstream && start.station !== null);
+  // The list's filters; while „tylko ta stacja i wodowskazy powyżej” is on, those before it
+  // as they were (`kept`, null while it is off), which come back when it is off
+  const [filters, setFilters] = useState(() => (upstreamOnly ? UPSTREAM_FILTERS : startFilters()));
+  const kept = useRef(undefined);
+  if (kept.current === undefined) kept.current = upstreamOnly ? startFilters() : null;
   const [chosen, setView] = useState(start.view);
   const [fly, setFly] = useState(start.station ? { code: start.station, n: 0 } : null);
   const [pick, setPick] = useState(start.point ? { lat: round4(start.point.lat), lon: round4(start.point.lon) } : null);
@@ -101,12 +117,10 @@ function App({ lang: language }) {
   const pmaxtpServed = scope !== null && scope.views.includes("pmaxtp");
   const current = useCurrent(view === "current" && scope !== null);
   const pmaxtp = usePmaxtp(pmaxtpServed ? pick : null, method);
-  // The lines of what the station panel shows (panel.js `onLines`), whether the packaged
-  // borders are the map's background and the basemap's credit (map.js `onBorders`,
-  // `onCredit`)
+  // The lines of what the station panel shows (panel.js `onLines`) and whether the
+  // packaged borders are the map's background (map.js `onBorders`)
   const [panelLines, setPanelLines] = useState(null);
   const [borders, setBorders] = useState(false);
-  const [credit, setCredit] = useState(null);
 
   useEffect(() => {
     api.stations().then((doc) => setStations(prepareStations(doc.stations)), setFailure);
@@ -134,7 +148,10 @@ function App({ lang: language }) {
       live = false;
     };
   }, [language]);
-  useEffect(() => writeAddress({ station: selected, section, view, point: pick, method }), [selected, section, view, pick, method]);
+  useEffect(
+    () => writeAddress({ station: selected, section, view, point: pick, method, catchment: catchmentShown, upstream: upstreamOnly }),
+    [selected, section, view, pick, method, catchmentShown, upstreamOnly],
+  );
 
   const featured = scope ? scope.featured : null;
   const all = useMemo(() => (stations && scope ? featuredFirst(stations, featured) : []), [stations, scope !== null, featured]);
@@ -144,9 +161,18 @@ function App({ lang: language }) {
   // only where a station of another source is held (hydromet P12, P13)
   const kinds = useMemo(() => shownKinds(all), [all]);
   const classes = useMemo(() => shownClasses(all), [all]);
+  const station = selected ? byCode.get(selected) || null : null;
+  // The selected gauge's catchment: „Stacje” draws it while „Pokaż zlewnię” is on (map.js),
+  // „tylko ta stacja i wodowskazy powyżej” chooses the stations by it in every view
+  const gauge = station !== null && hasCatchments(session, station.provider, station.kind);
+  const catchment = useCatchment(selected, gauge && ((view === "stations" && catchmentShown) || upstreamOnly));
+  const drawnCatchment = view === "stations" && catchmentShown ? catchment.doc : null;
+  // The stations the option leaves (#6), null while it is off: the chosen one alone until
+  // its catchment answers
+  const only = useMemo(() => (upstreamOnly && selected ? upstreamStations(selected, catchment.doc) : null), [upstreamOnly, selected, catchment.doc]);
   const drawn = useMemo(
-    () => (scope ? all.filter((station) => onMap(station, filters, scope)) : []),
-    [all, scope, filters.class, filters.kind, filters.datasets, filters.active, filters.others],
+    () => (scope ? all.filter((station) => onMap(station, filters, scope, only)) : []),
+    [all, scope, filters.class, filters.kind, filters.datasets, filters.active, filters.others, only],
   );
   // The one provider the class switch and the dataset chips leave, for „Pobierz listę stacji”
   const listProvider = useMemo(
@@ -159,21 +185,21 @@ function App({ lang: language }) {
   const named = start.station || (start.point && start.view === "pmaxtp" && pmaxtpServed);
   const startBox = scope && scope.instance && !named ? scope.instance.start.box : null;
   // A link to a station of a hidden provider (I2) shows the other providers' stations, as
-  // they were when it was copied
+  // they were when it was copied, also once the option that was on at the start is off
   useEffect(() => {
     const linked = start.station ? byCode.get(start.station) : null;
-    if (linked && scope.hidden.includes(linked.provider)) setFilters((now) => ({ ...now, others: true }));
+    if (!linked || !scope.hidden.includes(linked.provider)) return;
+    setFilters((now) => ({ ...now, others: true }));
+    if (kept.current) kept.current = { ...kept.current, others: true };
   }, [byCode]);
-  const station = selected ? byCode.get(selected) || null : null;
-  // The selected gauge's catchment, which „Stacje” draws (map.js)
-  const catchment = useCatchment(selected, view === "stations" && station !== null && hasCatchments(session, station.provider, station.kind));
   const texts = useTexts();
   const listed = useMemo(() => compose(texts, catalogSources(drawn)), [texts, drawn]);
   const background = useMemo(() => (borders ? compose(texts, BORDER_SOURCES) : null), [texts, borders]);
   const pmaxtpView = view === "pmaxtp";
-  // The view's lines: what the list and the map show, the map's background and what the
-  // right panel shows
-  const shown = pmaxtpView ? [pmaxtp.doc, background] : [listed, view === "current" ? current.doc : null, background, catchment.doc, panelLines];
+  // The view's lines: what the list and the map show, the map's background, the catchment
+  // that is drawn or chooses the stations and what the right panel shows
+  const catchmentLines = drawnCatchment || (only ? catchment.doc : null);
+  const shown = pmaxtpView ? [pmaxtp.doc, background] : [listed, view === "current" ? current.doc : null, background, catchmentLines, panelLines];
   const lines = merge(texts, shown);
   const viewItems = views().filter((item) => !scope || scope.views.includes(item.value));
   const viewName = viewItems.find((item) => item.value === view).label;
@@ -210,6 +236,20 @@ function App({ lang: language }) {
     if (go) setPickFly({ n: Date.now() });
     openPanel("right");
   };
+  // „tylko ta stacja i wodowskazy powyżej” on: the list's filters are kept as they are and
+  // every filter goes off; off: the kept filters come back as they were
+  const chooseUpstream = (on) => {
+    if (on === upstreamOnly) return;
+    if (on) {
+      kept.current = filters;
+      setFilters(UPSTREAM_FILTERS);
+    } else {
+      if (kept.current) setFilters(kept.current);
+      kept.current = null;
+    }
+    setUpstreamOnly(on);
+  };
+  const catchmentView = { shown: catchmentShown, onShown: setCatchmentShown, upstream: upstreamOnly, onUpstream: chooseUpstream };
 
   const terms = session && session.terms ? html`<${TermsLink} session=${session} />` : null;
   const left = pmaxtpView
@@ -219,7 +259,19 @@ function App({ lang: language }) {
         body: failure
           ? html`<p class="ana-error" role="alert">${t("shell.stations_failed", { reason: failure.message })}</p>`
           : stations && scope
-            ? html`<${StationList} stations=${all} kinds=${kinds} classes=${classes} filters=${filters} scope=${scope} onFilters=${setFilters} selected=${selected} onSelect=${select} />`
+            ? html`<${StationList}
+                stations=${all}
+                kinds=${kinds}
+                classes=${classes}
+                filters=${filters}
+                scope=${scope}
+                onFilters=${setFilters}
+                selected=${selected}
+                onSelect=${select}
+                only=${only}
+                upstream=${only ? { name: station ? station.name || station.code : selected } : null}
+                onUpstream=${chooseUpstream}
+              />`
             : html`<p class="muted" role="status">${t("shell.stations_loading")}</p>`,
         foot: terms,
       };
@@ -238,14 +290,13 @@ function App({ lang: language }) {
       kinds=${kinds}
       classes=${classes}
       selected=${selected}
-      catchment=${catchment.doc}
+      catchment=${drawnCatchment}
       fly=${fly}
       view=${view}
       current=${current}
       pick=${pick}
       pickFly=${pmaxtpServed ? pickFly : null}
       onBorders=${setBorders}
-      onCredit=${setCredit}
       session=${session}
       scope=${scope}
       fade=${fade}
@@ -254,13 +305,11 @@ function App({ lang: language }) {
       onPick=${choosePoint}
     />`,
   };
-  const foot =
-    lines || credit
-      ? html`<div class="view-sources">
-          <${Sources} fields=${lines} session=${session} />
-          ${credit ? html`<span class="map-basemap">${credit}</span>` : null}
-        </div>`
-      : null;
+  const foot = lines
+    ? html`<div class="view-sources">
+        <${Sources} fields=${lines} session=${session} />
+      </div>`
+    : null;
   const right = pmaxtpView
     ? {
         title: t("shell.panel.pmaxtp"),
@@ -273,7 +322,9 @@ function App({ lang: language }) {
         sub: station ? station.code : null,
         short: station ? station.name || station.code : t("shell.panel.station"),
         body: selected
-          ? html`<${StationPanel} key=${selected} code=${selected} session=${session} open=${open} focus=${start.station === selected ? start.section : null} onToggle=${toggle} onLines=${setPanelLines} onSelect=${(code) => select(code, { fly: true })} />`
+          ? html`<${CatchmentView.Provider} value=${catchmentView}>
+              <${StationPanel} key=${selected} code=${selected} session=${session} open=${open} focus=${start.station === selected ? start.section : null} onToggle=${toggle} onLines=${setPanelLines} onSelect=${(code) => select(code, { fly: true })} />
+            </${CatchmentView.Provider}>`
           : html`<${NoStation} session=${session} stations=${all} provider=${listProvider} kind=${filters.kind} onLines=${setPanelLines} />`,
       };
   return html`

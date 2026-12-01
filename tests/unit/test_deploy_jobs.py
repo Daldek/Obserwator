@@ -48,16 +48,25 @@ def _utc_today() -> date:
 # --- the night ----------------------------------------------------------------
 
 
-def _night_datasets() -> tuple[list[str], list[str]]:
-    text = JOBS.read_text("utf-8")
-    watermarked = re.search(r'^WATERMARKED="(\S+) ', text, re.MULTILINE)
-    block = re.search(r"^HARVESTS=\((.*?)^\)", text, re.DOTALL | re.MULTILINE)
-    sealed = re.search(r"^SEALED=(\S+)$", text, re.MULTILINE)
-    assert watermarked and block and sealed
-    harvested = [watermarked.group(1)] + [
-        line.split()[0].strip('"')
+def _entries(text: str, name: str) -> list[list[str]]:
+    """The entries of a bash array of the script: each one's words."""
+    block = re.search(rf"^{name}=\((.*?)^\)", text, re.DOTALL | re.MULTILINE)
+    assert block, name
+    return [
+        line.strip().strip('"').split()
         for line in block.group(1).split("\n")
         if line.strip()
+    ]
+
+
+def _night_datasets() -> tuple[list[str], list[str]]:
+    text = JOBS.read_text("utf-8")
+    sealed = re.search(r"^SEALED=(\S+)$", text, re.MULTILINE)
+    assert sealed
+    harvested = [
+        entry[0]
+        for name in ("WATERMARKED", "HARVESTS")
+        for entry in _entries(text, name)
     ]
     return harvested, sealed.group(1).split(",")
 
@@ -69,6 +78,7 @@ def test_the_night_seals_every_served_capture_dataset_once():
     served = {d.key for d in datasets() if d.archive_scope == CAPTURE_SCOPE}
     assert harvested == [
         "pl.pig.groundwater_operational",
+        "pl.pig.groundwater_logger",
         "pl.imgw.hydro_operational",
         "cz.chmu.hydro_recent",
     ]
@@ -152,25 +162,28 @@ def test_the_night_harvests_from_the_day_after_the_last_whole_harvest(tmp_path):
     yesterday = _utc_today() - timedelta(days=1)
     done, calls = _night(tmp_path)
     assert done.returncode == 0, done.stdout
-    # PIG-PIB's harvest first, from its watermark: no days, no stamp (ADR-035).
-    assert calls[0] == (
-        "store sync --datasets pl.pig.groundwater_operational --pace-until 02:45 --json"
-    )
-    assert calls[1].startswith(
+    # PIG-PIB's harvests first, from their watermarks: table 2 until 02:40, then the
+    # logger table until 02:45 (ADR-041), no days, no stamp; then IMGW-PIB's.
+    assert calls[:2] == [
+        "store sync --datasets pl.pig.groundwater_operational --pace-until 02:40 --json",
+        "store sync --datasets pl.pig.groundwater_logger --pace-until 02:45 --json",
+    ]
+    assert calls[2].startswith(
         "store sync --datasets pl.imgw.hydro_operational --pace-until 05:00"
     )
-    assert calls[2].startswith(
+    assert calls[3].startswith(
         "store sync --datasets cz.chmu.hydro_recent --pace-until 06:30"
     )
-    assert calls[3].startswith("store sync --datasets pl.imgw.hydro_current,")
+    assert calls[4].startswith("store sync --datasets pl.imgw.hydro_current,")
     assert _harvest_days(calls, "pl.imgw.hydro_operational") == (str(yesterday),) * 2
     assert _stamp(tmp_path, "cz.chmu.hydro_recent").read_text().strip() == str(
         yesterday
     )
     assert not _stamp(tmp_path, "pl.pig.groundwater_operational").exists()
+    assert not _stamp(tmp_path, "pl.pig.groundwater_logger").exists()
     # After the sealing, the hourly series of the months of each other harvest's days;
-    # PIG-PIB's harvest stored no capture, so its series is not built.
-    assert calls[4:] == [
+    # PIG-PIB's harvests stored no capture, so their series are not built.
+    assert calls[5:] == [
         f"series build --dataset {series} --start {yesterday} --end {yesterday}"
         for series in ("pl.imgw.hydro_subdaily", "cz.chmu.hydro_subdaily")
     ]
@@ -192,7 +205,7 @@ def test_the_night_harvests_from_the_day_after_the_last_whole_harvest(tmp_path):
         str(yesterday),
     )
     assert "beyond the source's reach" in done.stdout
-    assert calls[4:] == [
+    assert calls[5:] == [
         "series build --dataset pl.imgw.hydro_subdaily"
         f" --start {yesterday - timedelta(days=2)} --end {yesterday}",
         "series build --dataset cz.chmu.hydro_subdaily"
@@ -200,10 +213,10 @@ def test_the_night_harvests_from_the_day_after_the_last_whole_harvest(tmp_path):
     ]
 
     # Harvested already (a catch-up after a run by hand): no request and no build of
-    # those; PIG-PIB's harvest from its watermark and the sealing run.
+    # those; PIG-PIB's harvests from their watermarks and the sealing run.
     done, calls = _night(tmp_path)
     assert done.returncode == 0
-    assert len(calls) == 2 and calls[1].startswith(
+    assert len(calls) == 3 and calls[2].startswith(
         "store sync --datasets pl.imgw.hydro_current,"
     )
 
@@ -220,8 +233,8 @@ def test_a_failed_harvest_is_asked_again_and_the_night_goes_on(tmp_path):
     # again; the ČHMÚ harvest, the sealing and the hourly series of what it got still
     # run; the exit is the failure's.
     assert done.returncode == 10
-    assert len(calls) == 6
-    assert calls[4] == (
+    assert len(calls) == 7
+    assert calls[5] == (
         "series build --dataset pl.imgw.hydro_subdaily"
         f" --start {yesterday - timedelta(days=1)} --end {yesterday}"
     )
@@ -235,22 +248,24 @@ def test_a_failed_harvest_is_asked_again_and_the_night_goes_on(tmp_path):
 def test_a_checked_night_records_no_harvest(tmp_path):
     done, calls = _night(tmp_path, "--check")
     assert done.returncode == 0
-    assert all(call.endswith("--check") for call in calls) and len(calls) == 6
+    assert all(call.endswith("--check") for call in calls) and len(calls) == 7
     assert not _stamp(tmp_path, "pl.imgw.hydro_operational").exists()
     done, calls = _night(tmp_path, "--start", "2026-13-01")
     assert done.returncode == 64 and not calls
 
 
 PIG_HARVEST = "pl.pig.groundwater_operational"
+LOGGER_HARVEST = "pl.pig.groundwater_logger"
 
 
-def _capture(tmp_path, day, period):
+def _capture(tmp_path, dataset, day, period):
     """
-    A capture version of PIG-PIB's harvest whose sidecar names ``period``.
+    A capture version of one of PIG-PIB's harvests whose sidecar names ``period``.
 
     Its path relative to the raw root, as the envelope of ``store sync --json`` gives it.
     """
-    version = f"archives/versions/mwp_auto/MapServer/{day}/{day}_0/{day}.jsonl.gz"
+    folder = "mwp_auto/MapServer" + ("/1" if dataset == LOGGER_HARVEST else "")
+    version = f"archives/versions/{folder}/{day}/{day}_0/{day}.jsonl.gz"
     path = tmp_path / "raw" / version
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"")
@@ -260,20 +275,20 @@ def _capture(tmp_path, day, period):
     return version
 
 
-def _harvested(tmp_path, *captures):
-    """The stub's envelope of PIG-PIB's harvest: ``(day, status, period)`` each."""
+def _harvested(tmp_path, *captures, dataset=PIG_HARVEST):
+    """The stub's envelope of one of PIG-PIB's harvests: ``(day, status, period)`` each."""
     items = [
         {
-            "slot": f"archive:{PIG_HARVEST}:{day}.jsonl.gz",
+            "slot": f"archive:{dataset}:{day}.jsonl.gz",
             "status": status,
-            "version": _capture(tmp_path, day, period),
+            "version": _capture(tmp_path, dataset, day, period),
         }
         for day, status, period in captures
     ]
     envelope = {"schema": "obserwator-result/1", "result": {"items": items}}
     out = tmp_path / "out"
     out.mkdir(exist_ok=True)
-    (out / f"{PIG_HARVEST}.json").write_text(json.dumps(envelope) + "\n", "utf-8")
+    (out / f"{dataset}.json").write_text(json.dumps(envelope) + "\n", "utf-8")
 
 
 def _pig_builds(calls):
@@ -297,7 +312,7 @@ def test_the_night_builds_pig_pibs_hourly_months_from_its_new_captures(tmp_path)
     assert built[0] == (
         "series build --dataset pl.pig.groundwater_subdaily --start 2026-10-30"
     )
-    assert calls.index(built[0]) == 4  # after the sealing, before the other series
+    assert calls.index(built[0]) == 5  # after the sealing, before the other series
     # A capture whose rows have no hour, or a checked night: nothing to build.
     _harvested(tmp_path, ("2026-11-28", "new", None))
     done, calls = _night(tmp_path)
@@ -305,6 +320,42 @@ def test_the_night_builds_pig_pibs_hourly_months_from_its_new_captures(tmp_path)
     _harvested(tmp_path, ("2026-11-27", "new", ["2026-11-08", "2026-11-27"]))
     done, calls = _night(tmp_path, "--check")
     assert done.returncode == 0 and not _pig_builds(calls)
+
+
+@posix_tools
+def test_each_pig_pib_harvest_builds_its_own_series_from_its_own_rows(tmp_path):
+    # ADR-041 L5: table 2's harvest until 02:40, the logger table's until 02:45, then
+    # IMGW-PIB; after the sealing each builds its own hourly series from the first
+    # day of the rows its own captures hold, table 2's first.
+    _harvested(tmp_path, ("2026-11-30", "new", ["2026-11-02", "2026-11-30"]))
+    _harvested(
+        tmp_path,
+        ("2026-11-30", "new", ["2026-11-19", "2026-11-29"]),
+        dataset=LOGGER_HARVEST,
+    )
+    done, calls = _night(tmp_path)
+    assert done.returncode == 0, done.stdout
+    assert [call.split(" --pace-until ")[1].split()[0] for call in calls[:3]] == [
+        "02:40",
+        "02:45",
+        "05:00",
+    ]
+    assert [call.split()[3] for call in calls[:3]] == [
+        PIG_HARVEST,
+        LOGGER_HARVEST,
+        "pl.imgw.hydro_operational",
+    ]
+    assert _pig_builds(calls) == [
+        "series build --dataset pl.pig.groundwater_subdaily --start 2026-11-02",
+        "series build --dataset pl.pig.groundwater_logger_subdaily --start 2026-11-19",
+    ]
+    assert calls.index(_pig_builds(calls)[0]) == 5
+    # The logger table's harvest alone stored a capture: its series alone is built.
+    (tmp_path / "out" / f"{PIG_HARVEST}.json").unlink()
+    done, calls = _night(tmp_path)
+    assert _pig_builds(calls) == [
+        "series build --dataset pl.pig.groundwater_logger_subdaily --start 2026-11-19"
+    ]
 
 
 @posix_tools

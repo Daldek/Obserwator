@@ -1,37 +1,56 @@
 """
-The GUI's chart module (``web/src/charts/``) in Chromium.
+The kit's chart module (Nogat ``design/kit/nogat-chart.js``, DEV-15.16, ADR-039) in the GUI's
+page, in Chromium.
 
-Scales, ticks and decimation are pure functions, called through ``page.evaluate`` of
-``import("./src/charts/<module>.js")`` after the page's texts of a language are loaded;
-the drawing, the readout and the zoom are checked on charts drawn into the GUI's page
-(its stylesheet and Content-Security-Policy), where ``open_page`` fails a test on any
-console error, page error or CSP violation.
+The scales, ticks and decimation are the module's pure functions, called through
+``page.evaluate`` of ``import("./nogat/nogat-chart.js")`` with the formats of the page's
+language (``locale`` of ``src/i18n.js``) once its texts are loaded. The drawing, the readout
+and the zoom are checked on charts the module draws into the GUI's page with the page's words
+and language (``pageSpec`` of ``src/charts/chart.js``, as the ``Chart`` component draws), and
+on the charts of the views: a day's series of „Dane” zooms on x by a drag and shows its full
+range again, the rating curve zooms x and y by a rectangle, a chart of the months never zooms,
+and a language switch writes a chart's words, dates and numbers anew. ``open_page`` fails a
+test on any console error, page error or Content-Security-Policy violation.
 """
 
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 import pytest
 
-from tests.e2e.conftest import THEMES, WIDTHS
+from obserwator.messages import message
+from tests.e2e.conftest import FIXTURE_STATIONS, THEMES, WIDTHS
 
-# The page's language loaded, then the chart module's functions as `charts`.
+expect = pytest.importorskip("playwright.sync_api").expect
+
+HYDRO = FIXTURE_STATIONS["hydro"]
+HYDRO_CHMU = FIXTURE_STATIONS["hydro_chmu"]
+"""The fixture's long daily series (about two years): IMGW-PIB's holds a few values only."""
+WAIT = 20_000
+"""How long a view may take to draw its chart [ms]."""
+DAY = r"\d{2}\.\d{2}\.\d{4}"
+"""A day as a Polish chart writes it: dd.mm.rrrr."""
+
+# The page's language loaded, then the kit's module as `charts`, the page's spec of a chart
+# (its words and language) as `pageSpec` and the formats of the page's language as `format`.
 _SETUP = """
 async (lang) => {
   const i18n = await import("./src/i18n.js");
   await i18n.loadTexts(lang);
-  window.charts = {
-    ...(await import("./src/charts/scale.js")),
-    ...(await import("./src/charts/series.js")),
-    ...(await import("./src/charts/draw.js")),
-  };
+  window.charts = await import("./nogat/nogat-chart.js");
+  const page = await import("./src/charts/chart.js");
+  window.pageSpec = page.pageSpec;
+  window.chartTexts = page.chartTexts;
+  window.format = () => window.charts.chartFormat({ locale: i18n.locale() });
   window.dayOf = (y, m, d = 1) => Math.round(Date.UTC(y, m, d) / 86400000);
 }
 """
 
-# A chart drawn over the page, in a host as wide as the window less a margin.
+# A chart drawn over the page as the page draws it, in a host as wide as the window less a
+# margin.
 _MOUNT = """
 (spec) => {
   document.querySelector(".chart-probe")?.remove();
@@ -42,7 +61,7 @@ _MOUNT = """
   host.style.zIndex = "10000";
   host.style.background = "var(--surface)";
   document.body.append(host);
-  window.chart = window.charts.drawChart(host, window.specOf(spec));
+  window.chart = window.charts.drawChart(host, window.pageSpec(window.specOf(spec)));
 }
 """
 
@@ -82,18 +101,48 @@ def _state(page):
         """() => {
           const host = document.querySelector(".chart-probe");
           const line = host.querySelector(".readout-line");
-          const bar = host.querySelector(".chart-zoom");
+          const range = host.querySelector(".nogat-chart-zoom-range");
+          const bar = host.querySelector(".nogat-chart-zoom");
           return {
             index: window.chart.readout.index(),
             at: line && line.closest(".readout").getAttribute("visibility") !== "hidden"
               ? Number(line.getAttribute("x1")) : null,
-            live: host.querySelector(".chart-sr").textContent,
+            live: host.querySelector(".nogat-chart-sr").textContent,
             range: window.chart.zoom.range(),
-            bar: bar.hidden ? null : bar.querySelector(".chart-zoom-range").textContent,
+            bar: bar.hidden || range.hidden ? null : range.textContent,
             ticks: [...host.querySelectorAll("text.tick")].map((tick) => tick.textContent),
           };
         }"""
     )
+
+
+# --- the page's words ------------------------------------------------------------------
+
+
+def test_the_page_gives_the_module_the_kits_words_in_polish_and_its_own_in_english(
+    open_page,
+):
+    # One word for the reset in every GUI of Nogat, „Cały zakres” (C4): the Polish words
+    # are the kit's own, the English ones Obserwator's, every one of them given
+    page = _open(open_page, "pl")
+    found = page.evaluate(
+        """async () => {
+          const { imageFailed, ...kit } = window.charts.CHART_TEXTS;
+          const i18n = await import("./src/i18n.js");
+          const polish = window.chartTexts();
+          await i18n.loadTexts("en");
+          return { kit, polish, english: window.chartTexts() };
+        }"""
+    )
+    assert found["polish"] == found["kit"]
+    assert found["polish"]["reset"] == "Cały zakres"
+    assert set(found["english"]) == set(found["kit"])
+    assert found["english"]["reset"] == "Full range"
+    # every placeholder of the module's words is kept for the module to fill
+    for key, text in found["kit"].items():
+        assert set(re.findall(r"\{\w+\}", found["english"][key])) == set(
+            re.findall(r"\{\w+\}", text)
+        ), key
 
 
 # --- scales and ticks ------------------------------------------------------------------
@@ -134,7 +183,8 @@ def test_scales_map_values_to_the_plot_and_back(open_page):
                 "years": ["1800", "1850", "1900", "1950", "2000"],
                 "months": ["sty 2020", "lut", "mar"],
                 "days": ["02.03.2020", "09.03", "16.03"],
-                "time": ["0,0", "0,5", "1,0", "1,5"],
+                "time": ["0", "30", "60", "90"],
+                "hours": ["0", "2", "4", "6"],
                 "log": ["0,1", "0,2", "0,5", "1", "2", "5", "10"],
                 "decades": ["1", "10", "100", "1000", "10\u00a0000"],
                 "numbers": ["\u22123", "0,0", "1951", "12\u00a0345,3"],
@@ -147,7 +197,8 @@ def test_scales_map_values_to_the_plot_and_back(open_page):
                 "years": ["1800", "1850", "1900", "1950", "2000"],
                 "months": ["Jan 2020", "Feb", "Mar"],
                 "days": ["02/03/2020", "09/03", "16/03"],
-                "time": ["0.0", "0.5", "1.0", "1.5"],
+                "time": ["0", "30", "60", "90"],
+                "hours": ["0", "2", "4", "6"],
                 "log": ["0.1", "0.2", "0.5", "1", "2", "5", "10"],
                 "decades": ["1", "10", "100", "1000", "10,000"],
                 "numbers": ["\u22123", "0.0", "1951", "12,345.3"],
@@ -161,24 +212,30 @@ def test_ticks_are_written_in_the_page_language(open_page, lang, expected):
     found = page.evaluate(
         """() => {
           const c = window.charts;
+          const f = window.format();
           const labels = (ticks) => ticks.map((tick) => tick.label);
+          const time = c.timeTicks(0, 360, 13, f);
+          const hours = c.timeTicks(0, 1440, 13, f);
           return {
-            years: labels(c.dateTicks(dayOf(1775, 0), dayOf(2025, 0), 10).ticks),
-            months: labels(c.dateTicks(dayOf(2020, 0), dayOf(2020, 11), 13).ticks).slice(0, 3),
-            monthCount: c.dateTicks(dayOf(2020, 0), dayOf(2020, 11), 13).ticks.length,
-            days: labels(c.dateTicks(dayOf(2020, 2, 1), dayOf(2020, 2, 20), 10).ticks),
-            time: labels(c.timeTicks(0, 360, 13).ticks).slice(0, 4),
-            timeCount: c.timeTicks(0, 360, 13).ticks.length,
-            log: labels(c.logTicks(0.1, 10)),
-            decades: labels(c.logTicks(1, 1e4)),
-            numbers: [c.formatNumber(-3), c.formatNumber(-0.01, 1), c.formatNumber(1951),
-                      c.formatNumber(12345.25, 1)],
-            readout: c.formatDay(dayOf(1950, 10, 1)),
+            years: labels(c.dateTicks(dayOf(1775, 0), dayOf(2025, 0), 10, f).ticks),
+            months: labels(c.dateTicks(dayOf(2020, 0), dayOf(2020, 11), 13, f).ticks).slice(0, 3),
+            monthCount: c.dateTicks(dayOf(2020, 0), dayOf(2020, 11), 13, f).ticks.length,
+            days: labels(c.dateTicks(dayOf(2020, 2, 1), dayOf(2020, 2, 20), 10, f).ticks),
+            time: labels(time.ticks).slice(0, 4),
+            timeCount: time.ticks.length,
+            units: [time.unit, hours.unit],
+            hours: labels(hours.ticks).slice(0, 4),
+            log: labels(c.logTicks(0.1, 10, f)),
+            decades: labels(c.logTicks(1, 1e4, f)),
+            numbers: [f.number(-3), f.number(-0.01, 1), f.number(1951), f.number(12345.25, 1)],
+            readout: f.day(dayOf(1950, 10, 1)),
           };
         }"""
     )
     assert found.pop("monthCount") == 12
-    assert found.pop("timeCount") == 13  # 0 to 6 h every half hour
+    # 0 to 6 h every half hour, written in minutes; a day every two hours, in hours
+    assert found.pop("timeCount") == 13
+    assert found.pop("units") == ["min", "h"]
     assert found == expected
 
 
@@ -191,16 +248,21 @@ def test_probability_ticks_name_the_exceedance_and_the_return_period(
         """() => {
           const c = window.charts;
           const scale = c.gumbelScale([99, 0.1], [60, 700]);
-          const ticks = c.gumbelTicks(scale, 30);
-          const crowded = c.gumbelTicks(c.gumbelScale([99, 0.1], [60, 200]), 30);
+          const ticks = c.gumbelTicks(scale, 30, window.format());
+          const crowded = c.gumbelTicks(c.gumbelScale([99, 0.1], [60, 200]), 30, window.format());
           const host = document.createElement("div");
           document.body.append(host);
-          const chart = c.drawChart(host, {
+          const chart = c.drawChart(host, window.pageSpec({
             x: { scale: "gumbel", domain: [99, 0.1] },
             y: { label: "WQ" },
             series: [{ id: "g", kind: "line", data: [[90, 10], [1, 50], [0.1, 70]] }],
-          });
+            readout: true,
+          }));
           const rows = [...chart.svg.querySelectorAll("text.axis-label")].map((t) => t.textContent);
+          chart.svg.focus();
+          chart.readout.show(1);
+          const heading = host.querySelector("text.readout-head").textContent;
+          const zoomable = host.classList.contains("nogat-chart-zoomable");
           chart.destroy();
           host.remove();
           return {
@@ -208,6 +270,8 @@ def test_probability_ticks_name_the_exceedance_and_the_return_period(
             positions: ticks.map((tick) => scale(tick.value)),
             crowded: crowded.map((tick) => tick.value),
             rows,
+            heading,
+            zoomable,
           };
         }"""
     )
@@ -219,6 +283,11 @@ def test_probability_ticks_name_the_exceedance_and_the_return_period(
     assert set(found["crowded"]) <= {50, 10, 1, 0.1, 0.01, 90, 99, 20, 5, 2, 0.5, 0.2}
     assert 10 in found["crowded"] and len(found["crowded"]) < len(found["pairs"])
     assert found["rows"][:2] == ["p [%]", years]
+    # The readout of a probability in the page's words; a probability plot never zooms
+    probability = "1,0" if lang == "pl" else "1.0"
+    unit = "lat" if lang == "pl" else "years"
+    assert found["heading"] == f"p = {probability} % · T = 100 {unit}"
+    assert not found["zoomable"]
 
 
 def _evaluate_within(page: Any, expression: str, seconds: float) -> Any:
@@ -358,7 +427,7 @@ def test_close_reference_lines_keep_their_labels_apart(open_page):
           const host = document.createElement("div");
           document.body.append(host);
           // SSW 98 cm and SNW 80 cm on a 0-800 cm axis, a lone level far above
-          const chart = window.charts.drawChart(host, {
+          const chart = window.charts.drawChart(host, window.pageSpec({
             size: { width: 760, height: 432 },
             x: { scale: "date" },
             y: { min: 0, max: 800 },
@@ -368,7 +437,7 @@ def test_close_reference_lines_keep_their_labels_apart(open_page):
               { kind: "hline", y: 80, label: "SNW" },
               { kind: "hline", y: 600, label: "WWW" },
             ],
-          });
+          }));
           const rows = [...chart.svg.querySelectorAll("g.mark.hline")].map((group) => ({
             line: Number(group.querySelector("line").getAttribute("y1")),
             label: Number(group.querySelector("text").getAttribute("y")),
@@ -395,7 +464,7 @@ def test_fifty_thousand_daily_values_draw_in_under_200_ms(open_page):
           const times = [];
           let drawn = 0;
           for (let run = 0; run < 3; run += 1) {
-            const spec = window.specOf({ days: 50000 });
+            const spec = window.pageSpec(window.specOf({ days: 50000 }));
             const host = document.createElement("div");
             document.body.append(host);
             const started = performance.now();
@@ -440,6 +509,8 @@ def test_readout_moves_by_keys(open_page, theme, width):
     page.keyboard.press("Escape")
     hidden = _state(page)
     assert hidden["index"] is None and hidden["at"] is None and hidden["live"] == ""
+    # A zoomable chart at a phone's width is drawn at its container's width
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
 
 
 def test_the_readout_box_stays_within_a_narrow_chart(open_page):
@@ -454,13 +525,13 @@ def test_the_readout_box_stays_within_a_narrow_chart(open_page):
           document.body.append(host);
           const start = window.dayOf(2020, 0);
           const data = Array.from({ length: 200 }, (_, at) => [start + at, 1000 + at]);
-          const chart = window.charts.drawChart(host, {
+          const chart = window.charts.drawChart(host, window.pageSpec({
             x: { scale: "date" },
             y: { label: "Q", unit: "m³/s", zero: false },
             series: [{ id: "q", kind: "line", label: "MMMMMMMMMMMMMMMMMMMMMMM", data }],
             readout: true,
             fit: { ratio: 0.5, minHeight: 200 },
-          });
+          }));
           const width = host.querySelector("svg").getBoundingClientRect().width;
           const past = [];
           for (let at = 0; at < 200; at += 1) {
@@ -490,13 +561,13 @@ def test_the_readout_steps_over_every_series_or_the_one_named(open_page, series,
           const start = window.dayOf(2020, 0);
           const a = Array.from({ length: 10 }, (_, at) => [start + at, 10 + at]);
           const b = Array.from({ length: 10 }, (_, at) => [start + 5.25 + at, 50 + at]);
-          window.chart = window.charts.drawChart(host, {
+          window.chart = window.charts.drawChart(host, window.pageSpec({
             x: { scale: "date" },
             y: { label: "H", unit: "cm", zero: false, digits: 0 },
             series: [{ id: "a", label: "A", data: a }, { id: "b", label: "B", data: b }],
             readout: series ? { series } : true,
             zoom: false,
-          });
+          }));
         }""",
         series,
     )
@@ -518,14 +589,24 @@ def test_the_readout_steps_over_every_series_or_the_one_named(open_page, series,
 
 
 @pytest.mark.parametrize(
-    ("lang", "reset"), [("pl", "Pokaż całość"), ("en", "Show all")]
+    ("lang", "words"),
+    [
+        ("pl", {"reset": "Cały zakres", "in": "Przybliż", "day": DAY}),
+        ("en", {"reset": "Full range", "in": "Zoom in", "day": r"\d{2}/\d{2}/\d{4}"}),
+    ],
 )
-def test_zoom_by_keys_and_by_a_range(open_page, lang, reset):
+def test_zoom_by_keys_by_a_range_and_by_the_bar(open_page, lang, words):
     page = _open(open_page, lang)
     _mount(page, days=3000)
     whole = _state(page)
     assert whole["range"] is None and whole["bar"] is None
     assert whole["ticks"][-1].endswith("2028")
+    # Before a zoom the bar under the chart is a lone „+”
+    zoom_in = page.locator(".chart-probe .nogat-chart-zoom-in")
+    reset = page.locator(".chart-probe .nogat-chart-zoom-reset")
+    expect(zoom_in).to_be_visible()
+    expect(zoom_in).to_have_attribute("aria-label", words["in"])
+    expect(reset).to_be_hidden()
 
     # Keys: + halves the range around the readout, − doubles it, 0 shows the whole
     page.focus(".chart-probe svg")
@@ -535,8 +616,10 @@ def test_zoom_by_keys_and_by_a_range(open_page, lang, reset):
     half = _state(page)
     span = half["range"]["max"] - half["range"]["min"]
     assert span == pytest.approx(2999 / 2, rel=0.02)
-    assert half["live"] == last  # the readout stays on its day
-    assert half["bar"] is not None and page.inner_text(".chart-zoom-reset") == reset
+    # the readout stays on its day, the live region saying the range after it
+    assert re.fullmatch(f"{words['day']} – {words['day']}", half["bar"])
+    assert half["live"] == f"{last} · {half['bar']}"
+    expect(reset).to_have_text(words["reset"])
     page.keyboard.press("+")
     assert _state(page)["range"]["max"] - _state(page)["range"]["min"] < span
     page.keyboard.press("-")
@@ -554,7 +637,7 @@ def test_zoom_by_keys_and_by_a_range(open_page, lang, reset):
     page.keyboard.press("0")
     assert _state(page)["range"] is None
 
-    # A mouse drag over the plot shows the range dragged; the button shows the whole
+    # A mouse drag over the plot shows the range dragged; „Cały zakres” shows the whole
     box = page.locator(".chart-probe svg").bounding_box()
     y = box["y"] + box["height"] / 2
     page.mouse.move(box["x"] + box["width"] * 0.4, y)
@@ -566,16 +649,160 @@ def test_zoom_by_keys_and_by_a_range(open_page, lang, reset):
     assert dragged["range"] is not None
     assert 0.15 < (dragged["range"]["max"] - dragged["range"]["min"]) / 2999 < 0.25
     assert dragged["ticks"] != whole["ticks"]
-    page.click(".chart-zoom-reset")
-    assert _state(page)["range"] is None and _state(page)["bar"] is None
+    reset.click()
+    after = _state(page)
+    assert after["range"] is None and after["bar"] is None
+    assert after["ticks"] == whole["ticks"]
+    expect(reset).to_be_hidden()
+    expect(zoom_in).to_be_visible()
+
+    # The lone „+” zooms by a click; a double click shows the whole again
+    zoom_in.click()
+    assert _state(page)["range"] is not None
+    page.mouse.dblclick(box["x"] + box["width"] / 2, y)
+    assert _state(page)["range"] is None
 
 
-def test_language_switch_redraws_ticks_and_readout(open_page):
-    page = _open(open_page, "pl")
-    _mount(page, days=1000)
-    assert "maj" in _state(page)["ticks"]
-    page.evaluate("async () => (await import('./src/i18n.js')).loadTexts('en')")
-    assert "May" in _state(page)["ticks"]
-    page.focus(".chart-probe svg")
+# --- the charts of the views -----------------------------------------------------------
+
+
+def _view(open_page: Any, path: str, width: int, **options: Any) -> Any:
+    """A view of the page at a desktop's or a phone's width."""
+    return open_page(path, width=width, height=900 if width > 860 else 844, **options)
+
+
+def _named(page: Any, key: str) -> Any:
+    """The SVG of the chart titled by a catalog entry, once drawn, and its element."""
+    svg = page.locator(
+        f'svg.nogat-chart-svg[aria-label="{message(f"gui.{key}", "pl")}"]'
+    )
+    svg.wait_for(timeout=WAIT)
+    return svg, svg.locator("xpath=..")
+
+
+def _ticks(svg: Any, anchor: str) -> list[str]:
+    """The labels of a chart's x ticks (anchor "middle") or of its y ticks ("end")."""
+    labels = svg.locator(f'text.tick[text-anchor="{anchor}"]').all_text_contents()
+    return [str(label) for label in labels]
+
+
+def _drag(
+    page: Any, svg: Any, start: tuple[float, float], end: tuple[float, float]
+) -> None:
+    """A mouse drag over a chart between two points, as shares of its SVG's box."""
+    svg.scroll_into_view_if_needed()
+    box = svg.bounding_box()
+    assert box is not None
+    x0 = box["x"] + box["width"] * start[0]
+    y0 = box["y"] + box["height"] * start[1]
+    x1 = box["x"] + box["width"] * end[0]
+    y1 = box["y"] + box["height"] * end[1]
+    page.mouse.move(x0, y0)
+    page.mouse.down()
+    page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, steps=4)
+    page.mouse.move(x1, y1, steps=4)
+    page.mouse.up()
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_a_daily_chart_zooms_by_a_drag_and_shows_its_full_range_again(open_page, width):
+    page = _view(open_page, f"?station={HYDRO_CHMU}&section=dane", width)
+    chart = page.locator('.acc-item[data-section="dane"] .data-chart').first
+    svg = chart.locator("svg.nogat-chart-svg")
+    svg.wait_for(timeout=WAIT)
+    zoom_in = chart.locator(".nogat-chart-zoom-in")
+    reset = chart.locator(".nogat-chart-zoom-reset")
+    shown = chart.locator(".nogat-chart-zoom-range")
+    whole = _ticks(svg, "middle")
+    expect(zoom_in).to_be_visible()
+    expect(reset).to_be_hidden()
+
+    _drag(page, svg, (0.35, 0.5), (0.7, 0.5))
+    expect(shown).to_have_text(re.compile(f"^{DAY} – {DAY}$"))
+    assert _ticks(svg, "middle") != whole
+    expect(reset).to_have_text("Cały zakres")
+
+    reset.click()
+    expect(shown).to_be_hidden()
+    expect(reset).to_be_hidden()
+    expect(zoom_in).to_be_visible()
+    assert _ticks(svg, "middle") == whole
+    # Drawn at the page's width on a phone: nothing scrolls sideways
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_the_rating_curve_zooms_flow_and_level_by_a_rectangle(
+    open_page, stored_url, width
+):
+    page = _view(open_page, f"?station={HYDRO}&section=rating", width, base=stored_url)
+    svg, chart = _named(page, "hydro.rating.chart_title")
+    shown = chart.locator(".nogat-chart-zoom-range")
+    flows, levels = _ticks(svg, "middle"), _ticks(svg, "end")
+
+    _drag(page, svg, (0.4, 0.3), (0.75, 0.65))
+    expect(shown).to_have_text(re.compile(r"^Q: .+ – .+, H: .+ – .+$"))
+    assert _ticks(svg, "middle") != flows
+    assert _ticks(svg, "end") != levels
+
+    chart.locator(".nogat-chart-zoom-reset").click()
+    expect(shown).to_be_hidden()
+    assert _ticks(svg, "middle") == flows
+    assert _ticks(svg, "end") == levels
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_a_chart_of_the_months_never_zooms_and_reads_out_by_keys(
+    open_page, stored_url, width
+):
+    page = _view(open_page, f"?station={HYDRO}&section=regime", width, base=stored_url)
+    svg, chart = _named(page, "hydro.regime.monthly_title")
+    months = _ticks(svg, "middle")
+    assert months[:3] == ["XI", "XII", "I"]
+    expect(chart).not_to_have_class(re.compile(r"nogat-chart-zoomable"))
+    expect(chart.locator(".nogat-chart-zoom")).to_be_hidden()
+    description = svg.get_attribute("aria-description") or ""
+    assert description == str(message("gui.charts.keys.readout", "pl"))
+
+    # Neither a drag nor „+” shows a part of the year
+    _drag(page, svg, (0.3, 0.5), (0.7, 0.5))
+    svg.focus()
+    page.keyboard.press("+")
+    assert _ticks(svg, "middle") == months
+    expect(chart.locator(".nogat-chart-zoom")).to_be_hidden()
+
+    # The keys read the months, November first
+    readout = chart.locator(".nogat-chart-sr")
+    page.keyboard.press("Home")
+    expect(readout).to_have_text(re.compile(r"^XI · "))
     page.keyboard.press("ArrowRight")
-    assert _state(page)["live"].startswith("01/01/2020 · Q: ")
+    expect(readout).to_have_text(re.compile(r"^XII · "))
+    page.keyboard.press("End")
+    expect(readout).to_have_text(re.compile(r"^X · "))
+
+
+def test_the_language_switch_writes_a_charts_words_dates_and_numbers_anew(open_page):
+    page = open_page(f"?station={HYDRO}&section=dane")
+    # The second chart of „Dane”: Q, read with digits by magnitude
+    chart = page.locator('.acc-item[data-section="dane"] .data-chart').nth(1)
+    svg = chart.locator("svg.nogat-chart-svg")
+    svg.wait_for(timeout=WAIT)
+    zoom_in = chart.locator(".nogat-chart-zoom-in")
+    readout = chart.locator(".nogat-chart-sr")
+    expect(zoom_in).to_have_attribute("title", "Przybliż")
+    polish = _ticks(svg, "middle")
+    svg.focus()
+    page.keyboard.press("End")
+    expect(readout).to_have_text(re.compile(r"^29\.02\.2024 · Q — .+: 3,40\u00a0m³/s$"))
+
+    page.get_by_role("button", name="EN", exact=True).click()
+    expect(page.locator("html")).to_have_attribute("lang", "en")
+    expect(zoom_in).to_have_attribute("title", "Zoom in")
+    assert _ticks(svg, "middle") != polish
+    assert (svg.get_attribute("aria-description") or "").startswith(
+        "Left and right arrows"
+    )
+    svg.focus()
+    page.keyboard.press("End")
+    expect(readout).to_have_text(re.compile(r"^29/02/2024 · Q — .+: 3\.40\u00a0m³/s$"))

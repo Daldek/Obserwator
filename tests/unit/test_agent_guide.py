@@ -172,6 +172,7 @@ def test_guide_lists_the_datasets_providers_statuses_and_error_codes(lang):
         "cz.chmu.hydro_recent",
         "cz.chmu.hydro_current",
         "pl.pig.groundwater_operational",
+        "pl.pig.groundwater_logger",
     ]
     served = [descriptor.key for descriptor in datasets()]
     for name, wanted in lines.items():

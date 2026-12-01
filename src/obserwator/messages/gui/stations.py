@@ -49,7 +49,27 @@ MESSAGES: dict[str, Text] = {
     "stations.inactive": Text("inactive", "nieczynna"),
     # The map (src/map.js)
     "stations.map.label": Text("Station map", "Mapa stacji"),
-    "stations.map.basemap_credit": Text("Basemap: {credit}", "Podkład mapy: {credit}"),
+    # The base-map switcher of the legend, the kit's <nogat-basemaps> (Nogat DEV-15.15,
+    # ADR-040): the kit's Polish words of BASEMAP_TEXTS and the catalogue's labels, by id
+    # with "_" for "-"; the credit stays the catalogue's Polish on every page
+    "stations.map.basemaps.group": Text("Base maps", "Podkłady kartograficzne"),
+    "stations.map.basemaps.name": Text("Base map", "Podkład kartograficzny"),
+    "stations.map.basemaps.none": Text("no base map", "bez podkładu"),
+    "stations.map.basemaps.failed": Text(
+        "Base map not responding", "Podkład nie odpowiada"
+    ),
+    "stations.map.basemaps.credit": Text(
+        "Show or hide the base map's source", "Pokaż lub ukryj źródło podkładu"
+    ),
+    "stations.map.basemaps.labels.openfreemap": Text(
+        "OpenFreeMap grey", "OpenFreeMap szary"
+    ),
+    "stations.map.basemaps.labels.gugik_osm": Text(
+        "GUGiK's OSM grey (Poland only)", "OSM GUGiK szary (tylko Polska)"
+    ),
+    "stations.map.basemaps.labels.gugik_ortho": Text(
+        "GUGiK's orthophoto", "Ortofotomapa GUGiK"
+    ),
     "stations.map.failure": Text(
         "This browser does not draw the map", "Ta przeglądarka nie rysuje mapy"
     ),
@@ -200,8 +220,8 @@ MESSAGES: dict[str, Text] = {
         "Tło: granice państwowe Polski (PRG, GUGiK) i Czech (RÚIAN, ČÚZK).",
     ),
     "stations.legend.basemap_failed": Text(
-        "The basemap did not load: the background is the state borders of Poland (PRG, "
-        "GUGiK) and Czechia (RÚIAN, ČÚZK).",
+        "The base map did not load: the background is the state borders of Poland "
+        "(PRG, GUGiK) and Czechia (RÚIAN, ČÚZK).",
         "Podkład mapy się nie wczytał: tło to granice państwowe Polski (PRG, GUGiK) i "
         "Czech (RÚIAN, ČÚZK).",
     ),

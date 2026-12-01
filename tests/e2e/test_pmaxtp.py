@@ -183,9 +183,9 @@ def _intensity(page: Any) -> Any:
 
 def _readout(page: Any, chart: Any, key: str) -> str:
     """The chart's readout after a key on its plot, as a screen reader hears it."""
-    chart.locator("svg").focus()
+    chart.locator("svg.nogat-chart-svg").focus()
     page.keyboard.press(key)
-    return str(chart.locator(".chart-sr").text_content())
+    return str(chart.locator(".nogat-chart-sr").text_content())
 
 
 def test_the_intensity_curves_give_q_of_the_recorded_quantiles(open_page):
@@ -196,7 +196,7 @@ def test_the_intensity_curves_give_q_of_the_recorded_quantiles(open_page):
     # one curve per probability of the answer, named by its p in the legend
     probabilities = answer["probabilities"]
     assert chart.locator("path.ser").count() == len(probabilities)
-    assert chart.locator(".chart-legend span").all_text_contents() == [
+    assert chart.locator(".nogat-chart-legend span").all_text_contents() == [
         f"p = {p} %" for p in probabilities
     ]
     # q = 166.7 · h / t of the quantile h of the first duration t and probability p

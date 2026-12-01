@@ -202,8 +202,10 @@ def test_a_spring_is_the_type_zrodlo_every_other_type_a_bore_and_tak_alone_activ
         "853": ("bore", "st. wiercona", True),
         "1247": ("spring", "źródło", True),
         "1934": ("bore", "st. wiercona", True),
+        "2410": ("bore", "piezometr", True),
         "6495": ("bore", "st. wiercona", True),
         "6713": ("bore", "piezometr", True),
+        "8349": ("bore", "piezometr", True),
         "8269": ("bore", "st. wiercona", False),  # null
         "9312": ("bore", "piezometr", True),
         "9830": ("bore", "piezometr", True),
@@ -214,7 +216,8 @@ def test_a_point_is_automatic_where_the_nights_capture_lists_it(groundwater_pl_r
     points = catalog(groundwater_pl_roots.data.root)
 
     # mwp_auto's layer 0 lists 757, 6495, 6713 and 9312: 757 and 6713 have hours of
-    # October only, and 9830 has hours of November but is no automatic point.
+    # October only, and 9830 has hours of November but is no automatic point; the
+    # recordings' layer 0 leaves out the loggers 2410 and 8349.
     assert {
         code: point.properties["hydrogeology"].get("automatic")
         for code, point in points.items()
@@ -226,8 +229,10 @@ def test_a_point_is_automatic_where_the_nights_capture_lists_it(groundwater_pl_r
         "853": False,
         "1247": False,
         "1934": False,
+        "2410": False,
         "6495": True,
         "6713": True,
+        "8349": False,
         "8269": False,
         "9312": True,
         "9830": False,

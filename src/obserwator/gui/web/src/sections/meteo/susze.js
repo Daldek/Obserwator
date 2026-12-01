@@ -122,6 +122,7 @@ function SpellsBody({ r, recordLast }) {
       y: { label: t("meteo.susze.spells.per_year"), unit: "" },
       series: [{ id: "classes", kind: "bars", cls: bars, label: t("meteo.susze.spells.per_year"), align: "center", data: p.classes.map((c, at) => [at + 1, c.per_year]) }],
       readout: { x: (x) => `${labels[Math.round(x) - 1] || ""} ${t("meteo.common.days_unit")}`, value: (v) => fmt(v, 2) },
+      zoom: false,
       fit: { ratio: 0.4, minHeight: 160 },
       title: t("meteo.susze.spells.classes_chart"),
     };

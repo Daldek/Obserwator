@@ -188,6 +188,7 @@ function LowFlow({ state, code, session, periods, level }) {
       series,
       legend: true,
       readout: { series: "ft" },
+      zoom: false,
       fit: { ratio: 0.6, minHeight: 220 },
       title: t("hydro.extremes.low_chart"),
     };
@@ -294,6 +295,7 @@ export function Extremes({ station, session, analyses }) {
       series,
       legend: [...legend, { label: t("hydro.extremes.max_points_legend"), kind: "points" }],
       readout: { series: series[0].id },
+      zoom: false,
       fit: { ratio: 0.66, minHeight: 240 },
       title: t("hydro.extremes.max_chart"),
     };

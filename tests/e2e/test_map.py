@@ -2,8 +2,9 @@
 
 The map draws on a canvas, so what it shows is read from MapLibre: the codes of the rendered
 features of a layer (the map's element keeps the map as ``maplibre``). The fixture server has
-no basemap and answers IMGW-PIB's current data from recordings; ``basemap_url`` has one,
-whose TileJSON and tiles the tests answer themselves.
+no base map (``basemaps = []``) and answers IMGW-PIB's current data from recordings;
+``basemap_url`` has OpenFreeMap from a copy whose TileJSON and tiles the tests answer
+themselves (the switcher and every base map of the catalogue: ``test_basemaps.py``).
 """
 
 import contextlib
@@ -426,7 +427,8 @@ def test_without_a_basemap_the_packaged_borders_are_the_background(open_page):
         " && map.queryRenderedFeatures({ layers: ['borders-fill'] }).length > 0); }"
     )
     assert page.evaluate(
-        "() => document.querySelector('.map').maplibre.getSource('basemap') === undefined"
+        "() => document.querySelector('.map').maplibre.getSource('nogat-basemap')"
+        " === undefined"
     )
     expect(page.locator(".map-legend")).to_contain_text(
         "Tło: granice państwowe Polski (PRG, GUGiK) i Czech (RÚIAN, ČÚZK)"
@@ -439,7 +441,7 @@ def test_without_a_basemap_the_packaged_borders_are_the_background(open_page):
     expect(strip).to_contain_text("Źródło: ČÚZK, CC BY 4.0")
 
 
-# --- a basemap whose tiles fail ------------------------------------------------------------
+# --- a base map whose tiles fail (3.3.0) ---------------------------------------------------
 
 _TILE_ORIGIN = BASEMAP.split("/planet.json")[0]
 _TILEJSON = {
@@ -458,7 +460,7 @@ _SETTLED = """() => {
 }"""
 _BACKGROUND = """() => {
   const map = document.querySelector('.map').maplibre;
-  return { basemap: Boolean(map.getSource('basemap')), borders: Boolean(map.getLayer('borders-fill')) };
+  return { basemap: Boolean(map.getSource('nogat-basemap')), borders: Boolean(map.getLayer('borders-fill')) };
 }"""
 BASEMAP_FAILED = (
     "Podkład mapy się nie wczytał: tło to granice państwowe Polski (PRG, GUGiK) i Czech "

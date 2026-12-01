@@ -1,6 +1,9 @@
 // The view in the address (plan D10): `?station=<code>&section=<id>`, the view
-// (`view=current` for „Pomiary bieżące”, `view=pmaxtp` for „PMAXTP”; none for „Stacje”) and
-// the PMAXTP point (`lat`, `lon` at four decimals, `method=AMP` when not POT), written with
+// (`view=current` for „Pomiary bieżące”, `view=pmaxtp` for „PMAXTP”; none for „Stacje”),
+// the PMAXTP point (`lat`, `lon` at four decimals, `method=AMP` when not POT) and, with a
+// station, the choices of the card „Zlewnia” (ADR-037 erratum of 2026-11-30):
+// `catchment=0` while „Pokaż zlewnię” is off, `upstream=1` while „tylko ta stacja i
+// wodowskazy powyżej” is on; each written only when it differs from the default, with
 // history.replaceState so a copied link reopens the same view. Other parameters (e.g.
 // `nogat=1`) are kept.
 
@@ -11,7 +14,10 @@ export const VIEWS = ["stations", "current", "pmaxtp"];
  * The view the address names.
  *
  * @returns {{station: string|null, section: string|null, view: "stations"|"current"|"pmaxtp",
- *   point: {lat: number, lon: number}|null, method: "POT"|"AMP"}}
+ *   point: {lat: number, lon: number}|null, method: "POT"|"AMP", catchment: boolean,
+ *   upstream: boolean}} `catchment` whether the chosen gauge's catchment is shown (on
+ *   unless `catchment=0`), `upstream` whether only the chosen station and the gauges
+ *   upstream of it are (`upstream=1`)
  */
 export function readAddress() {
   const params = new URLSearchParams(window.location.search);
@@ -24,6 +30,8 @@ export function readAddress() {
     view: VIEWS.includes(view) ? view : VIEWS[0],
     point: Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null,
     method: params.get("method") === "AMP" ? "AMP" : "POT",
+    catchment: params.get("catchment") !== "0",
+    upstream: params.get("upstream") === "1",
   };
 }
 
@@ -31,9 +39,10 @@ export function readAddress() {
  * Write the view into the address without a new history entry.
  *
  * @param {{station: string|null, section: string|null, view: string,
- *   point: {lat: number, lon: number}|null, method: string}} state
+ *   point: {lat: number, lon: number}|null, method: string, catchment: boolean,
+ *   upstream: boolean}} state
  */
-export function writeAddress({ station, section, view, point, method }) {
+export function writeAddress({ station, section, view, point, method, catchment, upstream }) {
   const params = new URLSearchParams(window.location.search);
   const put = (key, value) => (value ? params.set(key, value) : params.delete(key));
   const pmaxtp = view === "pmaxtp";
@@ -43,6 +52,8 @@ export function writeAddress({ station, section, view, point, method }) {
   put("lat", pmaxtp && point ? point.lat.toFixed(4) : null);
   put("lon", pmaxtp && point ? point.lon.toFixed(4) : null);
   put("method", pmaxtp && method === "AMP" ? "AMP" : null);
+  put("catchment", station && !catchment ? "0" : null);
+  put("upstream", station && upstream ? "1" : null);
   const query = params.toString();
   const next = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
   const now = `${window.location.pathname}${window.location.search}${window.location.hash}`;

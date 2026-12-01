@@ -119,7 +119,7 @@ def _parquet(csv_file: Path) -> None:
 def _environment(config: Path) -> dict[str, str]:
     """
     The programs' environment: ``config`` as ``NOGAT_CONFIG``, no ``OBSERWATOR_*`` setting
-    but the tests' state directory, no basemap, no Hydrolog and proxies that lead nowhere.
+    but the tests' state directory, no base map, no Hydrolog and proxies that lead nowhere.
     """
     dead = "http://127.0.0.1:9"
     env = {
@@ -129,7 +129,7 @@ def _environment(config: Path) -> dict[str, str]:
     }
     env |= {
         "NOGAT_CONFIG": str(config),
-        "OBSERWATOR_GUI_BASEMAP_URL": "none",
+        "OBSERWATOR_BASEMAPS": "",
         "HTTP_PROXY": dead,
         "HTTPS_PROXY": dead,
         "ALL_PROXY": dead,

@@ -76,7 +76,8 @@ rate-limited per client address; the REST API `/api/v1` (reads; writes only with
 `/api/admin/*`, header `X-Admin-Key`); `/mcp` when enabled (reads and plans only); the
 outbound fetches: IMGW-PIB's current data, PMAXTP and the live hours of „Wykres
 godzinowy” by the servers, the hourly poll and the night's harvests by the timers, the
-basemap by the browser.
+chosen base map by the browser (the provider of an entry `basemaps` allows, or its copy
+in `basemap_mirrors`; none with `basemaps = []`, ADR-040).
 
 **Threats and what Obserwator does about them.**
 
@@ -103,7 +104,8 @@ basemap by the browser.
   origin as an image whose type is read from its content, an SVG with
   `Content-Security-Policy: sandbox; default-src 'none'` and `nosniff`; the regulamin is
   Markdown rendered with raw HTML escaped and links only to `https`, `http`, `mailto`,
-  `#` or a field; the page's own CSP allows its origin and the basemap's only.
+  `#` or a field; the page's own CSP allows its origin and those of the allowed base maps
+  only (no `https:` source).
 - *A page of another origin reads the API with a visitor's browser*: the REST server
   allows cross-origin requests only from the origins of `OBSERWATOR_CORS_ORIGINS` (none
   when unset), never with credentials; both servers send `X-Content-Type-Options:
