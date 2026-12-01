@@ -5,9 +5,10 @@ A build reprojects, repairs and simplifies CAMELS-PL's boundaries, so beside Kar
 sidecar lines (S, P, L and RD) every product of the catchments carries LP, „Dane
 CAMELS-PL zostały przetworzone” (Nogat DEV-20.12, CC BY 4.0 §3(a)(1)(B)), right after L
 (DEV-20.4): the version, its sidecar, each command's lines and both export formats. L is
-the full citation of the release (ECO-100), though Kartograf 0.9's sidecar holds the L
-of standards 1.2 to 1.5. A version built before LP (Obserwator 3.4.0) gains it when
-read, and one built by Obserwator 3.4 is read with the full L.
+the full citation of the release (ECO-100), as Kartograf 0.10's sidecar holds it; the L
+of standards 1.2 to 1.5 in the sidecar of a store Kartograf 0.9 wrote, or in a version
+built by Obserwator 3.4, is read as the full L. A version built before LP (Obserwator
+3.4.0) gains it when read.
 """
 
 import hashlib
@@ -40,6 +41,17 @@ OLD_L = (
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
 """L of standards 1.2 to 1.5, as Kartograf 0.9 and Obserwator 3.4 wrote it."""
+
+
+def with_old_l(store):
+    """Give both CAMELS-PL sidecars of a Kartograf store the L Kartograf 0.9 wrote."""
+    for sidecar in (store / "hydro/pl_camels/country").glob("*.gpkg.meta.json"):
+        meta = json.loads(sidecar.read_text(encoding="utf-8"))
+        lines = [OLD_L if line == L else line for line in meta["extra"]["attribution"]]
+        meta["extra"]["attribution"] = lines
+        meta["license"]["attribution"] = ". ".join(lines)
+        os.chmod(sidecar, 0o644)
+        sidecar.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
@@ -105,12 +117,24 @@ def test_a_build_writes_the_full_l_and_lp_after_it_into_the_version_and_its_side
     index = json.loads(report.version.read_text(encoding="utf-8"))
     meta = read_meta(report.version)
 
-    # Kartograf 0.9 gives the L of standards 1.2 to 1.5; the build writes the full L
-    assert OLD_L in kartograf["extra"]["attribution"]
+    # Kartograf 0.10 gives the full L (its ADR-062 erratum 2); the build writes it
+    assert L in kartograf["extra"]["attribution"]
+    assert OLD_L not in kartograf["extra"]["attribution"]
     assert index["attribution"] == LINES
     assert index["terms_notice"] == [RD]
     assert meta.license.attribution == ". ".join(LINES)
     assert meta.extra["attribution"] == LINES
+
+
+def test_a_build_from_a_store_of_kartograf_0_9_writes_the_full_l(tmp_path):
+    store = build_camels_store(tmp_path / "kartograf")
+    with_old_l(store.root)
+
+    report = build_catchments(tmp_path / "data", kartograf_root=store.root)
+
+    index = json.loads(report.version.read_text(encoding="utf-8"))
+    assert index["attribution"] == LINES
+    assert read_meta(report.version).extra["attribution"] == LINES
 
 
 def test_the_commands_and_both_exports_carry_lp(built, tmp_path):

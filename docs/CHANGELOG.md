@@ -107,6 +107,12 @@ Changes since 3.4.1, on `integration/3.5.0` (from `develop` `372d86d`), awaiting
   full L of the release its DOI names, so versions built by 3.4 and Kartograf 0.9's sidecar are
   served, listed, exported and built with the full L, without a migration (ADR-036 and ADR-037
   errata of 2026-11-30).
+- **The extras `catchments` and `full` install Kartograf 0.10.0** (Nogat release set v0.7.0,
+  REL-5.1): `[tool.uv.sources]` pins the tag `v0.10.0` instead of `v0.9.0`; the range
+  `kartograf>=0.9.0,<1` is unchanged and admits both. Kartograf 0.10.0's CAMELS-PL sidecars
+  carry the full L (its ADR-062 erratum 2), which `catchments build` writes as before; a store
+  Kartograf 0.9 wrote still builds with the full L. `uv.lock`, the README's install line and the
+  hint of a missing extra name `v0.10.0`.
 
 ### Deprecated
 
