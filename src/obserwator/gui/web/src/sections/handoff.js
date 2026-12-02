@@ -89,7 +89,7 @@ export function HandoffButtons({ code, session, variable = "Q", resolution = "da
       </button>
       <button type="button" class="btn sm" disabled=${state.busy} onClick=${save}>${t("station.handoff.file")}</button>
       ${hydrolog
-        ? html`<a class="btn sm ghost" href=${`${hydrolog.replace(/\/?$/, "/")}#statystyka`} target="nogat-hydrolog" rel="noopener">${t("station.handoff.open")}</a>`
+        ? html`<a class="btn sm ghost" href=${`${hydrolog.replace(/\/?$/, "/")}#statistics`} target="nogat-hydrolog" rel="noopener">${t("station.handoff.open")}</a>`
         : null}
     </div>
     ${state.message ? html`<p class="ok-text" role="status">${state.message}</p>` : null}
