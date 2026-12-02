@@ -11,6 +11,8 @@ import mimetypes
 import re
 import shlex
 import shutil
+import struct
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -1216,6 +1218,102 @@ def test_the_page_names_its_files_at_addresses_kept_for_a_year(client):
     assert not any("maplibre" in address for address in preloaded)
     assert page.headers["cache-control"] == "no-cache"
     assert client.get("/index.html").content == page.content
+
+
+class _Tags(HTMLParser):
+    """The ``<meta>`` tags of a page by their ``property`` or ``name``."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.found: dict[str, str] = {}
+        self.feed(text)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        key = values.get("property") or values.get("name")
+        if tag == "meta" and key and values.get("content") is not None:
+            self.found[key] = str(values["content"])
+
+
+TAGLINE = "Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP"
+FIXED_TAGS = {
+    "description": TAGLINE,
+    "og:type": "website",
+    "og:site_name": "Obserwator",
+    "og:title": "Obserwator",
+    "og:description": TAGLINE,
+    "twitter:card": "summary_large_image",
+}
+
+
+@pytest.mark.parametrize("prefix", ["", "/m/obserwator"])
+def test_the_page_names_its_address_from_nogat_gui_with_a_stations_query(
+    read_only_root, live, tmp_path, prefix
+):
+    from obserwator.gui._app import build_app
+    from obserwator.gui._live import CurrentData
+    from tests.unit.gui.conftest import gui_config
+
+    config = gui_config(
+        read_only_root,
+        tmp_path / "state",
+        operator=OPERATOR,
+        gui={"obserwator": "https://obserwator.example/"},
+    )
+    gui = build_app(config)
+    gui.state.gui.current = CurrentData(sources=live.sources())
+    host = Starlette(routes=[Mount(prefix, app=gui)]) if prefix else gui
+    station = f"?station={HYDRO}&section=data"
+
+    with TestClient(host) as client:
+        start = client.get(f"{prefix}/{station}")
+        index = client.get(f"{prefix}/index.html")
+        image = client.get(f"{prefix}/nogat/og-image.png")
+        pages = [client.get(f"{prefix}/{page}") for page in ("guide/", "terms.html")]
+
+    tags = _Tags(start.text).found
+    assert start.status_code == 200
+    assert start.headers["content-type"] == "text/html; charset=utf-8"
+    assert start.headers["cache-control"] == "no-cache"
+    assert "<!-- og:address -->" not in start.text
+    # Plan Test 4: a station's address keeps its query, its & escaped
+    assert (
+        f'<meta property="og:url" content="https://obserwator.example/?station={HYDRO}'
+        '&amp;section=data">'
+    ) in start.text
+    assert {
+        key: value for key, value in tags.items() if ":" in key or key in FIXED_TAGS
+    } == {
+        **FIXED_TAGS,
+        "og:url": f"https://obserwator.example/{station}",
+        "og:image": "https://obserwator.example/nogat/og-image.png",
+        "og:image:type": "image/png",
+        "og:image:width": "1200",
+        "og:image:height": "630",
+        "og:image:alt": f"Obserwator, Nogat ecosystem: {TAGLINE}",
+    }
+    assert _Tags(index.text).found["og:url"] == "https://obserwator.example/index.html"
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert image.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", image.content[16:24]) == (1200, 630)
+    # The guide and the regulamin are not what one shares
+    for page in pages:
+        assert page.status_code == 200
+        assert "og:" not in page.text and "twitter:" not in page.text
+
+
+@pytest.mark.parametrize("gui", [{}, {"hydrolog": "https://hydrolog.example/"}])
+def test_the_page_without_its_own_address_names_none(make_client, gui):
+    client = make_client(gui=gui)
+
+    start = client.get(f"/?station={HYDRO}", headers={"Host": "obserwator.example"})
+
+    tags = _Tags(start.text).found
+    assert start.status_code == 200 and "<!-- og:address -->" not in start.text
+    assert {key: tags[key] for key in FIXED_TAGS} == FIXED_TAGS
+    assert not [key for key in tags if key.startswith(("og:url", "og:image"))]
+    assert "obserwator.example" not in start.text
 
 
 def test_an_address_of_another_build_or_version_is_revalidated(client):

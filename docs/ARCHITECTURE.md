@@ -164,7 +164,7 @@ Relative to the page, so the app works at `/` and under any prefix (Nogat's GUI 
 
 | Route | Method | Answer |
 |-------|--------|-------------|
-| `/` and `index.html` | GET | the page, rendered with the versioned addresses of its files (`_page.py`) |
+| `/` and `index.html` | GET | the page, rendered with the versioned addresses of its files (`_page.py`); its `og:url` and `og:image` (`nogat/og-image.png`) from the `obserwator` entry of `[nogat.gui]`, left out without it (Nogat DEV-15.18) |
 | `v/<build>/…` (`theme-init.js`, `src/`, `css/`, `nogat/`, `vendor/`) and the other static files of `gui/web/` (`guide/`: the guide in Polish; `favicon.ico`, `apple-touch-icon.png`) | GET | the page's files |
 | `instrukcja`, `instrukcja/…` | GET | `308` to the same path under `guide/`, the guide's former folder (ADR-042) |
 | `robots.txt`, `apple-touch-icon-precomposed.png` | GET | the crawlers' rules (not `api/`); the touch icon again |

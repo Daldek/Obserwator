@@ -6,7 +6,21 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
-Changes since 3.5.0, for the patch 3.5.1 on `hotfix/english-identifiers` off `v3.5.0` (Nogat plan `2026-12-02-english-identifiers.md`, step O1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042). No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form.
+Changes since 3.5.0, for the patch 3.5.1 on `hotfix/english-identifiers` off `v3.5.0` (Nogat plan `2026-12-02-english-identifiers.md`, step O1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102). No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form.
+
+### Added
+
+- **The GUI's start page carries the social preview tags of Nogat standard 1.7 (DEV-15.18,
+  ECO-102; ADR-013 erratum of 2026-12-02),** so a link to it on LinkedIn shows Obserwator's
+  card: a `description`, `og:type`, `og:site_name`, `og:title`, `og:description` (English, the
+  image's name and tagline „Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP”) and
+  `twitter:card` `summary_large_image`. With Obserwator's own address in `[nogat.gui]` the server
+  adds `og:url` (that address with the page's path and the request's query, so a station's
+  address `?station=…&section=…` stays itself) and `og:image` (`nogat/og-image.png` under it,
+  `image/png`, 1200 × 630, with its alt); without it, it leaves both out. The request's `Host`
+  is never used; the guide and the regulamin carry no tag. The image is a copy of Nogat's
+  `design/social/obserwator/og-image.png` at `develop` `843f8dc`, recorded in
+  `gui/web/nogat/nogat.json`.
 
 ### Changed
 

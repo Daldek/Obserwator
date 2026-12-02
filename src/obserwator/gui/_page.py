@@ -9,7 +9,11 @@ the page loads from its package (`build_digest`); MapLibre's stylesheet at
 MapLibre's module and the glyphs; and a ``modulepreload`` of every module ``src/main.js``
 imports statically (`module_closure`), so the browser asks for all of them at once
 instead of one level of imports after another. The modules' relative imports keep them
-under the same ``v/<build>/``.
+under the same ``v/<build>/``. The page's Open Graph tags that name an address,
+``og:url`` and ``og:image`` with its sub-properties, are written into it on every
+request from Obserwator's own entry of ``[nogat] gui`` (`preview_tags`, Nogat
+DEV-15.18), never from the request's ``Host``; the image stays at its unversioned
+``nogat/og-image.png``, the address a crawler keeps.
 
 `WebFiles` answers a file of the current build under ``v/<build>/`` and a file of
 ``vendor/`` asked with its library's version (``?v=``) with ``Cache-Control:
@@ -51,6 +55,12 @@ _IMPORT = re.compile(
 """A static ``import``/``export … from`` of a module at the start of a line."""
 _OWN = re.compile(r'(\s(?:src|href)=")((?:theme-init\.js|src/|css/|nogat/)[^"]*)"')
 _VENDOR = re.compile(r'(\s(?:src|href)=")(vendor/([^/"]+)/[^"?]*)"')
+PREVIEW_MARKER = "<!-- og:address -->"
+"""The line of ``index.html`` that the server replaces with `preview_tags`."""
+PREVIEW_IMAGE = "nogat/og-image.png"
+"""The social preview image, Nogat's ``design/social/obserwator/og-image.png``."""
+PREVIEW_TAGLINE = "Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP"
+"""The image's tagline, which the page's ``description`` repeats (DEV-15.18)."""
 
 
 def build_digest(web: Path) -> str:
@@ -173,6 +183,45 @@ def render_page(
     )
 
 
+def preview_tags(address: str | None, page: str, query: str) -> str:
+    """
+    The start page's Open Graph tags that name its address (Nogat DEV-15.18).
+
+    Parameters
+    ----------
+    address : str or None
+        Obserwator's own entry of ``[nogat] gui``, the address the regulamin names.
+    page : str
+        The page's path below that address: ``""`` for the start, ``"index.html"``.
+    query : str
+        The request's query, without ``?``: a station's address keeps it.
+
+    Returns
+    -------
+    str
+        ``og:url`` (the address joined with ``page`` and ``query``), ``og:image`` (the
+        address joined with `PREVIEW_IMAGE`), its type, size and alt, each value
+        HTML-escaped; ``""`` without an address, so the page never names one the
+        deployment did not give.
+    """
+    if not address:
+        return ""
+    base = address if address.endswith("/") else f"{address}/"
+    url = f"{base}{page}?{query}" if query else f"{base}{page}"
+    tags = (
+        ("og:url", url),
+        ("og:image", f"{base}{PREVIEW_IMAGE}"),
+        ("og:image:type", "image/png"),
+        ("og:image:width", "1200"),
+        ("og:image:height", "630"),
+        ("og:image:alt", f"Obserwator, Nogat ecosystem: {PREVIEW_TAGLINE}"),
+    )
+    return "\n".join(
+        f'<meta property="{name}" content="{html.escape(value)}">'
+        for name, value in tags
+    )
+
+
 @dataclass(frozen=True)
 class Site:
     """
@@ -185,15 +234,18 @@ class Site:
     versions : dict of str to str
         The versions of ``vendor/``.
     page : bytes
-        The rendered ``index.html``.
+        The rendered ``index.html``, its line `PREVIEW_MARKER` still in it.
+    address : str or None
+        Obserwator's own entry of ``[nogat] gui``, for `preview_tags`.
     """
 
     build: str
     versions: dict[str, str]
     page: bytes
+    address: str | None = None
 
     @classmethod
-    def load(cls, web: Path) -> Site:
+    def load(cls, web: Path, address: str | None = None) -> Site:
         """Read the page's directory once: its digest, versions and rendered page."""
         build = build_digest(web)
         versions = vendor_versions(web)
@@ -203,16 +255,21 @@ class Site:
             versions,
             module_closure(web),
         )
-        return cls(build, versions, page.encode("utf-8"))
+        return cls(build, versions, page.encode("utf-8"), address)
 
     async def index(self, request: Request) -> Response:
-        """``index.html``: the rendered page, ``no-cache`` with its ETag."""
-        etag = etag_of("page", self.build)
+        """``index.html`` with its address tags, ``no-cache`` with its ETag."""
+        # The page's own path below the GUI's address, not the request's, so a mount
+        # prefix never doubles in og:url.
+        page = "index.html" if request.url.path.endswith("/index.html") else ""
+        query = request.url.query
+        etag = etag_of("page", self.build, self.address, page, query)
         unchanged = not_modified(request, etag)
         if unchanged is not None:
             return unchanged
+        tags = preview_tags(self.address, page, query)
         return Response(
-            self.page,
+            self.page.replace(PREVIEW_MARKER.encode(), tags.encode("utf-8"), 1),
             media_type="text/html",
             headers={"Cache-Control": NO_CACHE, "ETag": f'"{etag}"'},
         )

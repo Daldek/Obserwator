@@ -2509,7 +2509,9 @@ def build_app(
 
     for suffix in (".js", ".mjs"):
         mimetypes.add_type("text/javascript", suffix)
-    site = Site.load(WEB)
+    # Obserwator's own address in [nogat.gui], as the regulamin's service_url reads it,
+    # fills the start page's og:url and og:image (Nogat DEV-15.18)
+    site = Site.load(WEB, address=config.gui.get("obserwator"))
 
     routes = [
         Route("/api/session", session),
