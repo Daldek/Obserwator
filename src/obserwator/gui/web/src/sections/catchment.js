@@ -37,20 +37,20 @@ function area(value) {
  * @returns {object}
  */
 function Upstream({ items, onSelect }) {
-  if (!items.length) return html`<p class="note" data-part="upstream-none">${t("station.zlewnia.upstream_none")}</p>`;
+  if (!items.length) return html`<p class="note" data-part="upstream-none">${t("station.catchment.upstream_none")}</p>`;
   const choose = (event, code) => {
     // A plain click selects the gauge here; a modified one opens its own page
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     onSelect(code);
   };
-  return html`<h4>${t("station.zlewnia.upstream", { count: items.length })}</h4>
+  return html`<h4>${t("station.catchment.upstream", { count: items.length })}</h4>
     <ul class="catchment-upstream" data-part="upstream">
       ${items.map(
         (item) => html`<li key=${item.code}>
           ${item.station
-            ? html`<a href=${`?station=${encodeURIComponent(item.code)}&section=zlewnia`} data-code=${item.code} onClick=${(event) => choose(event, item.code)}>${item.name || item.code}</a>`
-            : html`<span data-code=${item.code} title=${t("station.zlewnia.not_in_catalog")}>${item.name || item.code}</span>`}
+            ? html`<a href=${`?station=${encodeURIComponent(item.code)}&section=catchment`} data-code=${item.code} onClick=${(event) => choose(event, item.code)}>${item.name || item.code}</a>`
+            : html`<span data-code=${item.code} title=${t("station.catchment.not_in_catalog")}>${item.name || item.code}</span>`}
           ${item.river ? html`<span class="muted"> (${item.river})</span>` : null}
           <span class="cell-sub">${area(item.area_km2)}</span>
         </li>`,
@@ -61,13 +61,13 @@ function Upstream({ items, onSelect }) {
 /** The card's choices: „Pokaż zlewnię” and „tylko ta stacja i wodowskazy powyżej”. */
 function Choices({ view }) {
   return html`<div class="check-row catchment-choices" data-part="choices">
-    <label class="check"><input type="checkbox" checked=${view.shown} onChange=${(event) => view.onShown(event.target.checked)} />${t("station.zlewnia.show")}</label>
-    <label class="check"><input type="checkbox" checked=${view.upstream} onChange=${(event) => view.onUpstream(event.target.checked)} />${t("station.zlewnia.upstream_only")}</label>
+    <label class="check"><input type="checkbox" checked=${view.shown} onChange=${(event) => view.onShown(event.target.checked)} />${t("station.catchment.show")}</label>
+    <label class="check"><input type="checkbox" checked=${view.upstream} onChange=${(event) => view.onUpstream(event.target.checked)} />${t("station.catchment.upstream_only")}</label>
   </div>`;
 }
 
 /** The section's body: the choices, then the catchment, why there is none, or that it is hidden. */
-function Zlewnia({ station, session, onSelect }) {
+function Catchment({ station, session, onSelect }) {
   const report = useContext(ResultLines);
   const view = useContext(CatchmentView);
   const shown = !view || view.shown;
@@ -80,28 +80,28 @@ function Zlewnia({ station, session, onSelect }) {
   }, [doc]);
   const release = session.root.catchments.release;
   const tolerance = doc ? Math.max(doc.map.tolerance_m, doc.upstream.length ? doc.map.upstream_tolerance_m : 0) : 0;
-  return html`<${Section} info=${t("station.zlewnia.info")} guide="zlewnia">
+  return html`<${Section} info=${t("station.catchment.info")} guide="catchment">
     ${view ? html`<${Choices} view=${view} />` : null}
-    ${shown ? null : html`<p class="note" data-part="hidden">${t("station.zlewnia.hidden")}</p>`}
-    ${state.loading ? html`<p class="muted" role="status">${t("station.zlewnia.loading")}</p>` : null}
+    ${shown ? null : html`<p class="note" data-part="hidden">${t("station.catchment.hidden")}</p>`}
+    ${state.loading ? html`<p class="muted" role="status">${t("station.catchment.loading")}</p>` : null}
     ${state.error ? html`<p class="ana-error" role="alert">${state.error.message}</p>` : null}
-    ${state.none ? html`<p class="note-box" data-part="no-catchment">${t("station.zlewnia.none", { release })}</p>` : null}
+    ${state.none ? html`<p class="note-box" data-part="no-catchment">${t("station.catchment.none", { release })}</p>` : null}
     ${doc
-      ? html`<${Figures} items=${[{ label: t("station.zlewnia.area"), value: area(doc.area_km2) }]} />
+      ? html`<${Figures} items=${[{ label: t("station.catchment.area"), value: area(doc.area_km2) }]} />
           <${Upstream} items=${doc.upstream} onSelect=${onSelect} />
-          ${doc.repaired ? html`<p class="note" data-part="repaired">${t("station.zlewnia.repaired", { reason: doc.repaired })}</p>` : null}
-          <h4>${t("station.zlewnia.files")}</h4>
+          ${doc.repaired ? html`<p class="note" data-part="repaired">${t("station.catchment.repaired", { reason: doc.repaired })}</p>` : null}
+          <h4>${t("station.catchment.files")}</h4>
           <p class="catchment-files" data-part="files">
             ${Object.entries(doc.files).map(
               ([format, file], at) => html`${at ? " · " : ""}<a href=${file.url} download=${file.file} data-format=${format}>${FORMATS[format] || format}</a>`,
             )}
           </p>
           <p class="small muted" data-part="release">
-            ${t("station.zlewnia.release", { release: doc.release.version })}${doc.release.doi
+            ${t("station.catchment.release", { release: doc.release.version })}${doc.release.doi
               ? html`${" · "}<a href=${`https://doi.org/${doc.release.doi}`} target="_blank" rel="noopener">doi:${doc.release.doi}</a>`
               : null}
           </p>
-          <p class="small muted">${t("station.zlewnia.simplified", { tolerance })}</p>`
+          <p class="small muted">${t("station.catchment.simplified", { tolerance })}</p>`
       : null}
   </${Section}>`;
 }
@@ -110,10 +110,10 @@ function Zlewnia({ station, session, onSelect }) {
  * The section „Zlewnia”: of a hydrological station of the catchments' provider while the
  * data root holds catchments (`shown`, given the station and api/session).
  */
-export const ZLEWNIA = {
-  id: "zlewnia",
-  title: "station.zlewnia.title",
-  component: Zlewnia,
+export const CATCHMENT = {
+  id: "catchment",
+  title: "station.catchment.title",
+  component: Catchment,
   part: null,
   shown: (station, session) => hasCatchments(session, station.provider, station.properties.kind),
 };

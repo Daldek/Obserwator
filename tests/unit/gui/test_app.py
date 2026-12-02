@@ -12,6 +12,7 @@ import re
 import shlex
 import shutil
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 import pytest
@@ -282,17 +283,59 @@ def test_a_public_deployment_serves_its_regulamin(make_client):
         operator=OPERATOR, gui={"obserwator": "https://obserwator.example/"}
     )
 
-    assert private.get("/regulamin.html").status_code == 404
+    assert private.get("/terms.html").status_code == 404
     session = public.get("/api/session").json()
-    page = public.get("/regulamin.html")
+    page = public.get("/terms.html")
 
-    assert session["terms"] == "regulamin.html"
+    assert session["terms"] == "terms.html"
     assert session["operator_email"] == "operator@example.org"
     assert session["gui"] == {"obserwator": "https://obserwator.example/"}
     assert page.status_code == 200
     assert page.headers["content-type"] == "text/html; charset=utf-8"
     assert "Operator testowy" in page.text
     assert "{{" not in page.text
+
+
+# The former paths of 3.5.0 (ADR-042): the Location each answers, relative to itself, and
+# the path the browser makes of it
+MOVED = [
+    ("regulamin.html", "terms.html", "terms.html"),
+    ("instrukcja", "guide/", "guide/"),
+    ("instrukcja/", "../guide/", "guide/"),
+    ("instrukcja/index.html", "../guide/index.html", "guide/index.html"),
+    ("instrukcja/theme-init.js", "../guide/theme-init.js", "guide/theme-init.js"),
+    ("instrukcja/img/pmaxtp.png", "../../guide/img/pmaxtp.png", "guide/img/pmaxtp.png"),
+]
+
+
+@pytest.mark.parametrize("prefix", ["", "/m/obserwator"])
+def test_a_former_path_answers_308_to_its_english_path_under_any_prefix(
+    read_only_root, live, tmp_path, prefix
+):
+    from obserwator.gui._app import build_app
+    from obserwator.gui._live import CurrentData
+    from tests.unit.gui.conftest import gui_config
+
+    config = gui_config(
+        read_only_root,
+        tmp_path / "state",
+        operator=OPERATOR,
+        gui={"obserwator": "https://obserwator.example/"},
+    )
+    gui = build_app(config)
+    gui.state.gui.current = CurrentData(sources=live.sources())
+    host = Starlette(routes=[Mount(prefix, app=gui)]) if prefix else gui
+
+    with TestClient(host, follow_redirects=False) as client:
+        for old, location, new in MOVED:
+            for query in ("", "?a=1&b=%C5%BC"):
+                answer = client.get(f"{prefix}/{old}{query}")
+                assert answer.status_code == 308, old
+                assert answer.headers["location"] == location + query
+                # The browser resolves it against the former address, prefix and all
+                target = urljoin(f"http://testserver{prefix}/{old}", location)
+                assert urlsplit(target).path == f"{prefix}/{new}"
+                assert client.get(target).status_code == 200, new
 
 
 def test_the_texts_are_the_gui_area_of_the_catalog_in_either_language(client):
@@ -1195,7 +1238,7 @@ def test_an_address_of_another_build_or_version_is_revalidated(client):
         assert answer.status_code == 200
         assert answer.headers["cache-control"] == "no-cache"
     # Only the page's files are under a build's address
-    for path in ("admin/index.html", "instrukcja/index.html", "index.html", "x/y.js"):
+    for path in ("admin/index.html", "guide/index.html", "index.html", "x/y.js"):
         assert client.get(f"/v/{build}/{path}").status_code == 404, path
     assert client.get(f"/v/{build}").status_code == 404
 
@@ -1242,7 +1285,8 @@ def test_every_answer_carries_the_security_headers(client):
         client.get("/api/pmaxtp?latitude=x"),
         client.get(f"/api/files/series/pl.imgw.hydro_daily/{HYDRO}"),
         client.get("/api/nothing"),
-        client.get("/regulamin.html"),
+        client.get("/terms.html"),
+        client.get("/regulamin.html", follow_redirects=False),
         client.post("/api/session"),
         client.post("/api/feedback", content=b"{}"),
         client.head("/api/session"),
@@ -1253,6 +1297,7 @@ def test_every_answer_carries_the_security_headers(client):
     assert {answer.status_code for answer in answers} == {
         200,
         304,
+        308,
         400,
         403,
         404,

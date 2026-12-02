@@ -38,8 +38,8 @@ def test_a_chmu_station_with_snow_measurements_has_the_snow_card(
 ) -> None:
     assert "snow" in listed(stored_url, METEO_CHMU)
 
-    page = open_page(f"?station={METEO_CHMU}&section=snieg", base=stored_url)
-    snow = page.locator('.acc-item[data-section="snieg"]')
+    page = open_page(f"?station={METEO_CHMU}&section=snow", base=stored_url)
+    snow = page.locator('.acc-item[data-section="snow"]')
     cover = snow.locator("section.ana").filter(
         has=page.locator("h3", has_text="Pokrywa śnieżna")
     )

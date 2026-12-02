@@ -1,6 +1,6 @@
 /*
- * Obserwator GUI: the user guide (instrukcja/index.html), after Hydrolog's guide
- * (src/hydrolog/gui/web/instrukcja/instrukcja.css). A document that scrolls, under the
+ * Obserwator GUI: the user guide (guide/index.html), after Hydrolog's guide (its
+ * gui/web/guide/guide.css, instrukcja.css until 0.11.0). A document that scrolls, under the
  * app's top bar (../css/app.css) and on Nogat's tokens only, in both themes: the title,
  * the contents and the text, with the contents in a column of their own on a desktop and
  * between the title and the text on narrow screens. The station symbols take hydro.imgw.pl's

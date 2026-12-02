@@ -65,9 +65,9 @@ def test_the_start_page_has_no_serious_accessibility_violation(open_page, width)
 @pytest.mark.parametrize("width", WIDTHS)
 def test_a_station_panel_has_no_serious_accessibility_violation(open_page, width):
     station = FIXTURE_STATIONS["hydro"]
-    page = open_page(f"?station={station}&section=teraz", width=width, height=900)
+    page = open_page(f"?station={station}&section=current", width=width, height=900)
     # „Pomiary bieżące” with its key figures, whose notes are `dd`s of their tiles
-    tiles = page.locator('.acc-item[data-section="teraz"] dl.figures > div')
+    tiles = page.locator('.acc-item[data-section="current"] dl.figures > div')
     tiles.first.wait_for(timeout=WAIT)
     expect(tiles.locator("dd.figure-note small").first).to_be_attached()
     _assert_accessible(page)

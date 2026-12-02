@@ -5,11 +5,11 @@
 // Set) include one the section shows: a station without precipitation has no „Opady”, one
 // without temperature no „Temperatura”, a ČHMÚ station no „Śnieg”.
 
-import { Opady } from "./opady.js";
-import { Snieg } from "./snieg.js";
-import { Susze } from "./susze.js";
-import { Temperatura } from "./temperatura.js";
-import { Trendy } from "./trendy.js";
+import { Precipitation } from "./precipitation.js";
+import { Snow } from "./snow.js";
+import { Drought } from "./drought.js";
+import { AirTemperature } from "./temperature.js";
+import { MeteoTrends } from "./trends.js";
 import { hasAny } from "./util.js";
 
 const PRECIPITATION = [
@@ -28,9 +28,9 @@ const TEMPERATURE = ["temperature.means", "temperature.days", "temperature.degre
 const meteoTrend = (id) => id.startsWith("mann_kendall.precipitation.") || id === "mann_kendall.spells.dry" || id.startsWith("mann_kendall.temperature.");
 
 export const METEO_SECTIONS = [
-  { id: "opady", title: "meteo.title.opady", component: Opady, available: (station, ids) => hasAny(ids, PRECIPITATION) },
-  { id: "susze", title: "meteo.title.susze", component: Susze, available: (station, ids) => hasAny(ids, DROUGHT) },
-  { id: "temperatura", title: "meteo.title.temperatura", component: Temperatura, available: (station, ids) => hasAny(ids, TEMPERATURE) },
-  { id: "snieg", title: "meteo.title.snieg", component: Snieg, available: (station, ids) => ids.has("snow") },
-  { id: "trendy", title: "meteo.title.trendy", component: Trendy, available: (station, ids) => [...ids].some(meteoTrend) },
+  { id: "precipitation", title: "meteo.title.precipitation", component: Precipitation, available: (station, ids) => hasAny(ids, PRECIPITATION) },
+  { id: "drought", title: "meteo.title.drought", component: Drought, available: (station, ids) => hasAny(ids, DROUGHT) },
+  { id: "temperature", title: "meteo.title.temperature", component: AirTemperature, available: (station, ids) => hasAny(ids, TEMPERATURE) },
+  { id: "snow", title: "meteo.title.snow", component: Snow, available: (station, ids) => ids.has("snow") },
+  { id: "trends", title: "meteo.title.trends", component: MeteoTrends, available: (station, ids) => [...ids].some(meteoTrend) },
 ];

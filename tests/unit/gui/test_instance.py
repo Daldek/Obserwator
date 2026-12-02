@@ -348,9 +348,9 @@ def test_the_operator_serves_its_own_regulamin_of_the_sources_served(
     )
 
     session = client.get("/api/session").json()
-    page = client.get("/regulamin.html").text
+    page = client.get("/terms.html").text
 
-    assert session["terms"] == "regulamin.html"
+    assert session["terms"] == "terms.html"
     assert "<h1>Regulamin serwisu Obserwator</h1>" in page
     assert "ul. Testowa 1, 00-001 Gdańsk" in page
     assert "<h3>ČHMÚ</h3>" in page
@@ -365,7 +365,7 @@ def test_the_kit_regulamin_of_an_instance_keeps_the_served_blocks_only(
 ):
     client = make_client(instance=clipped(tmp_path), operator=OPERATOR, gui=GUI)
 
-    page = client.get("/regulamin.html").text
+    page = client.get("/terms.html").text
 
     assert "<h3>ČHMÚ</h3>" in page
     assert "IMGW-PIB: dane publiczne" not in page

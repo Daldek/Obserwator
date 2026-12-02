@@ -96,7 +96,7 @@
 .sym.dashed .edge { stroke-width: 2.6; stroke-dasharray: 5 3; }
 .sym.faded { opacity: 0.5; }
 
-/* The class of a station in its section „Pomiary bieżące” (src/sections/teraz.js) */
+/* The class of a station in its section „Pomiary bieżące” (src/sections/current.js) */
 .now-class { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 var(--space-2); }
 .now-class .muted { flex-basis: 100%; }
 

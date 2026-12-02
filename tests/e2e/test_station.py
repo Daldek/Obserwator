@@ -136,9 +136,9 @@ def test_the_panel_names_the_station_and_keeps_the_authors_order(
     order = page.locator(".acc-item").evaluate_all(
         "items => items.map((item) => item.dataset.section)"
     )
-    assert order[:3] == ["stacja", "teraz", "dane"]
-    assert order[-1] == "pobierz"
-    for section in ("stacja", "teraz", "dane", "pobierz"):
+    assert order[:3] == ["info", "current", "data"]
+    assert order[-1] == "download"
+    for section in ("info", "current", "data", "download"):
         body = card(page, section).locator(".acc-body")
         expect(body).to_be_visible()
         expect(body.locator(".ana-error")).to_have_count(0)
@@ -147,8 +147,8 @@ def test_the_panel_names_the_station_and_keeps_the_authors_order(
 def test_the_hydrological_series_shows_h_q_t_with_flags_and_both_kinds_of_year(
     open_page: Any,
 ) -> None:
-    page = open_page(f"?station={HYDRO}&section=dane")
-    data = card(page, "dane")
+    page = open_page(f"?station={HYDRO}&section=data")
+    data = card(page, "data")
 
     assert show_every_variable(data) == ["H", "Q", "T"]
     # One chart per unit: cm, m³/s and °C
@@ -174,8 +174,8 @@ def test_the_readout_writes_q_with_digits_by_magnitude_and_h_whole(
     # „3,400 m³/s” reads in Polish as three thousand four hundred: Q has digits by
     # magnitude, as the analyses' readout (0 from 1000, 1 from 100, 2 from 1, else 3);
     # H keeps whole cm.
-    page = open_page(f"?station={HYDRO}&section=dane")
-    data = card(page, "dane")
+    page = open_page(f"?station={HYDRO}&section=data")
+    data = card(page, "data")
     show_every_variable(data)
     charts = data.locator(".data-chart")
     expect(charts.locator("svg.nogat-chart-svg")).to_have_count(3)
@@ -200,8 +200,8 @@ def test_the_table_holds_the_values_and_flags_of_the_exported_csv(
     export_series(root=gui_root, dataset=dataset, station=code, output=exported)
     with exported.open(encoding="utf-8", newline="") as stream:
         expected = list(csv.DictReader(stream))
-    page = open_page(f"?station={code}&section=dane")
-    data = card(page, "dane")
+    page = open_page(f"?station={code}&section=data")
+    data = card(page, "data")
     names = show_every_variable(data)
     data.get_by_role("button", name="Tabela").click()
 
@@ -227,8 +227,8 @@ def test_the_table_holds_the_values_and_flags_of_the_exported_csv(
 def test_the_meteorological_stations_show_precipitation_and_temperatures(
     open_page: Any,
 ) -> None:
-    page = open_page(f"?station={METEO}&section=dane")
-    data = card(page, "dane")
+    page = open_page(f"?station={METEO}&section=data")
+    data = card(page, "data")
     chips = data.locator(".chips button")
     chips.first.wait_for(timeout=WAIT)
     assert [text.split()[0] for text in chips.all_inner_texts()] == [
@@ -243,8 +243,8 @@ def test_the_meteorological_stations_show_precipitation_and_temperatures(
     assert flag_word("accumulated") in marks
     assert flag_word("no_phenomenon") in marks
 
-    page = open_page(f"?station={METEO_CHMU}&section=dane")
-    data = card(page, "dane")
+    page = open_page(f"?station={METEO_CHMU}&section=data")
+    data = card(page, "data")
     chips = data.locator(".chips button")
     chips.first.wait_for(timeout=WAIT)
     # Air temperature, precipitation and, since 3.1.0, ČHMÚ's snow (SCE, SNO).
@@ -272,10 +272,10 @@ def test_the_meteorological_stations_show_precipitation_and_temperatures(
 def test_a_chmu_station_shows_its_catalog_data_and_its_chart_without_current_values(
     open_page: Any,
 ) -> None:
-    page = open_page(f"?station={HYDRO_CHMU}&section=stacja")
+    page = open_page(f"?station={HYDRO_CHMU}&section=info")
     asked: list[str] = []
     page.on("request", lambda request: asked.append(request.url))
-    info = card(page, "stacja")
+    info = card(page, "info")
 
     text = info.inner_text()
     assert "1-05-03-0110" in text
@@ -287,7 +287,7 @@ def test_a_chmu_station_shows_its_catalog_data_and_its_chart_without_current_val
 
     # No current values of ČHMÚ, but the chart of its hours (O6): the root holds no
     # hourly series, so only today's hours of its now file, fetched now
-    now = card(page, "teraz")
+    now = card(page, "current")
     figure = now.locator(".now-figure")
     expect(figure.locator("svg.nogat-chart-svg")).to_be_visible()
     expect(figure.locator("figcaption")).to_contain_text(
@@ -303,8 +303,8 @@ def test_a_chmu_station_shows_its_catalog_data_and_its_chart_without_current_val
 def test_current_values_of_an_imgw_station_come_with_their_times(
     open_page: Any,
 ) -> None:
-    page = open_page(f"?station={HYDRO}&section=teraz")
-    now = card(page, "teraz")
+    page = open_page(f"?station={HYDRO}&section=current")
+    now = card(page, "current")
     tiles = now.locator(".figures > div")
     tiles.first.wait_for(timeout=WAIT)
 

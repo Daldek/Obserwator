@@ -206,7 +206,7 @@ export function Duration({ station, analyses }) {
       })
     : [];
   const bracketed = rows.some((row) => medians.some(([variable]) => row[`m${variable}`].bounds));
-  return html`<${Section} info=${t("hydro.duration.info")} guide="metody-duration"><div class="hy-card">
+  return html`<${Section} info=${t("hydro.duration.info")} guide="methods-duration"><div class="hy-card">
     ${record &&
     html`<${YearRange}
       first=${record.first}

@@ -149,7 +149,7 @@ def test_podziemne_keeps_the_groundwater_objects_drawn_as_brown_diamonds(
 def test_the_panel_names_a_bore_or_a_spring_and_shows_its_level_or_yield(
     open_page: Any, groundwater_url: str, code: str, word: str, variable: str
 ) -> None:
-    page = open_page(f"?station={code}&section=dane", base=groundwater_url)
+    page = open_page(f"?station={code}&section=data", base=groundwater_url)
     head = page.locator(".station-head")
     head.wait_for(timeout=WAIT)
 
@@ -157,13 +157,13 @@ def test_the_panel_names_a_bore_or_a_spring_and_shows_its_level_or_yield(
     order = page.locator(".acc-item").evaluate_all(
         "items => items.map((item) => item.dataset.section)"
     )
-    assert order == ["stacja", "dane", "pobierz"]
-    data = card(page, "dane")
+    assert order == ["info", "data", "download"]
+    data = card(page, "data")
     pressed = data.locator('.chips button[aria-pressed="true"]')
     pressed.first.wait_for(timeout=WAIT)
     assert [text.split()[0] for text in pressed.all_inner_texts()] == [variable]
     expect(data.locator(".data-chart svg")).to_have_count(1)
-    info = card(page, "stacja")
+    info = card(page, "info")
     row = info.locator("tr", has_text="Rodzaj obiektu")
     expect(row.locator("td")).to_have_text(word)
 
@@ -171,8 +171,8 @@ def test_the_panel_names_a_bore_or_a_spring_and_shows_its_level_or_yield(
 def test_a_weekly_series_counts_its_readings(
     open_page: Any, groundwater_url: str
 ) -> None:
-    page = open_page(f"?station={BORE}&section=dane", base=groundwater_url)
-    data = card(page, "dane")
+    page = open_page(f"?station={BORE}&section=data", base=groundwater_url)
+    data = card(page, "data")
     data.get_by_role("radio", name="Tygodniowe").click()
     expect(data.locator(".ds-title")).to_have_text(
         "Dane tygodniowe wód podziemnych (ČHMÚ)"

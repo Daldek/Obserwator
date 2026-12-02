@@ -79,7 +79,7 @@ function SeriesFiles({ entry }) {
   const formats = Object.keys(entry.formats);
   const [chosen, setChosen] = useState(formats[0]);
   const format = entry.formats[chosen] || entry.formats[formats[0]];
-  return html`<${Section} title=${datasetTitle(entry.dataset)} info=${t("station.files.info")} guide="szeregi">
+  return html`<${Section} title=${datasetTitle(entry.dataset)} info=${t("station.files.info")} guide="series">
     <div class="btn-row files">
       ${formats.map(
         (key) => html`<a class="btn sm" href=${entry.formats[key].url} download=${entry.formats[key].file}>
@@ -102,7 +102,7 @@ function ResultFiles({ code, analyses, stored }) {
   const formats = stored ? Object.keys(stored.formats) : [];
   const [chosen, setChosen] = useState(formats[0] || "json");
   const format = stored ? stored.formats[chosen] || stored.formats[formats[0]] : null;
-  return html`<${Section} title=${t("station.files.results")} info=${t("station.files.results_info")} guide="wyniki-analiz">
+  return html`<${Section} title=${t("station.files.results")} info=${t("station.files.results_info")} guide="analysis-results">
     ${analyses === null ? html`<p class="muted" role="status">${t("station.analyses_loading")}</p>` : null}
     ${analyses && !rows.length ? html`<p class="muted">${t("station.files.results_none")}</p>` : null}
     ${stored && format
@@ -160,7 +160,7 @@ function Handoff({ station, session, analyses }) {
   const ids = new Set((analyses || []).map((item) => item.analysis));
   const variables = daily ? ["Q", "H"].filter((name) => daily.variables[name]) : ids.has("flood_frequency.Q") ? ["Q"] : [];
   if (!variables.length) return null;
-  return html`<${Section} title=${t("station.files.handoff")} info=${t("station.files.handoff_info")} guide="przekazanie">
+  return html`<${Section} title=${t("station.files.handoff")} info=${t("station.files.handoff_info")} guide="handoff">
     <p class="note">${daily ? t("station.files.handoff_daily") : t("station.files.handoff_annual")}</p>
     ${variables.map(
       (variable) => html`<div class="handoff-var" key=${variable}>
@@ -177,7 +177,7 @@ function Handoff({ station, session, analyses }) {
   </${Section}>`;
 }
 
-function Pobierz({ station, session, analyses }) {
+function Download({ station, session, analyses }) {
   const [state, setState] = useState({ doc: null, error: null });
   const has = station.datasets.length > 0;
   useEffect(() => {
@@ -203,4 +203,4 @@ function Pobierz({ station, session, analyses }) {
 }
 
 /** The section „Pobierz”. */
-export const POBIERZ = { id: "pobierz", title: "station.pobierz.title", component: Pobierz, part: "series" };
+export const DOWNLOAD = { id: "download", title: "station.files.title", component: Download, part: "series" };

@@ -6,9 +6,34 @@
 // wodowskazy powyżej” is on; each written only when it differs from the default, with
 // history.replaceState so a copied link reopens the same view. Other parameters (e.g.
 // `nogat=1`) are kept.
+//
+// A card's former id is a permanent alias of its id (ADR-042, Nogat DEV-2.6, ECO-101):
+// until 3.5.0 ten cards had Polish ids, and a link written then names one
+// (`?station=149190310&section=dane`); readAddress reads it as the card's id, which
+// writeAddress then puts into the address. An alias is never written, never offered in a
+// link and never removed.
 
 /** The views of the map's bar; the first is the default, which the address leaves out. */
 export const VIEWS = ["stations", "current", "pmaxtp"];
+
+/** The cards' former ids (until 3.5.0) and their ids: lead cards, then meteorological analyses. */
+const SECTION_ALIASES = {
+  stacja: "info",
+  dane: "data",
+  teraz: "current",
+  zlewnia: "catchment",
+  pobierz: "download",
+  opady: "precipitation",
+  susze: "drought",
+  temperatura: "temperature",
+  snieg: "snow",
+  trendy: "trends",
+};
+
+/** The card the address names: its id, also when the address gives its former id. */
+function sectionOf(id) {
+  return id && Object.hasOwn(SECTION_ALIASES, id) ? SECTION_ALIASES[id] : id || null;
+}
 
 /**
  * The view the address names.
@@ -26,7 +51,7 @@ export function readAddress() {
   const view = params.get("view");
   return {
     station: params.get("station") || null,
-    section: params.get("section") || null,
+    section: sectionOf(params.get("section")),
     view: VIEWS.includes(view) ? view : VIEWS[0],
     point: Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null,
     method: params.get("method") === "AMP" ? "AMP" : "POT",

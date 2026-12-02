@@ -285,7 +285,7 @@ function NowChart({ station, round }) {
   const offered = doc ? VARIABLES.filter((item) => hasValue(doc, item)) : [];
   const name = offered.includes(chosen) ? chosen : offered[0] || null;
   const spec = useMemo(() => (doc && name ? nowSpec({ doc, name, range: state.range, station, nowMs: state.at }) : null), [doc, name, state.range, state.at, lang()]);
-  return html`<${Section} title=${t("station.now.chart.heading")} info=${t("station.now.chart.info")} guide="pomiary-biezace">
+  return html`<${Section} title=${t("station.now.chart.heading")} info=${t("station.now.chart.info")} guide="current-measurements">
     <div class="data-controls now-controls">
       ${offered.length > 1 ? html`<${Seg} label=${t("station.now.chart.variable")} value=${name} onChange=${setChosen} options=${offered.map((item) => [item, item])} />` : null}
       <${Seg} label=${t("station.now.chart.range_label")} value=${range} onChange=${setRange} options=${RANGES.map((item) => [item, t(`station.now.chart.range.${RANGE_WORDS[item]}`)])} />
@@ -303,7 +303,7 @@ function NowChart({ station, round }) {
   </${Section}>`;
 }
 
-function Teraz({ station }) {
+function Current({ station }) {
   const imgw = station.provider === "IMGW";
   const chart = station.subdaily === true;
   const [state, setState] = useState({ doc: null, error: null, loading: imgw });
@@ -334,7 +334,7 @@ function Teraz({ station }) {
   const doc = state.doc;
   const hydro = station.properties.kind === "hydro";
   const absent = hydro ? t("station.now.no_record_hydro") : t("station.now.no_record_meteo");
-  return html`<${Section} info=${hydro ? t("station.now.info_hydro") : t("station.now.info_meteo")} guide="pomiary-biezace">
+  return html`<${Section} info=${hydro ? t("station.now.info_hydro") : t("station.now.info_meteo")} guide="current-measurements">
       ${state.error ? html`<p class="ana-error" role="alert">${state.error.message}</p>` : null}
       ${!doc && state.loading ? html`<p class="muted" role="status">${t("station.now.loading")}</p>` : null}
       ${doc && !doc.record ? html`<p class="note-box">${absent}${station.properties.active ? "" : ` ${t("station.now.inactive")}`}</p>` : null}
@@ -349,4 +349,4 @@ function Teraz({ station }) {
 }
 
 /** The section „Pomiary bieżące”. */
-export const TERAZ = { id: "teraz", title: "station.teraz.title", component: Teraz, part: null };
+export const CURRENT = { id: "current", title: "station.now.title", component: Current, part: null };

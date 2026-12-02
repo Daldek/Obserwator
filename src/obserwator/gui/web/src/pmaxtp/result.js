@@ -15,7 +15,7 @@
 import { api } from "../api.js";
 import { Chart, fmt, fmtDateTime, html, lang, t, useMemo, useState } from "../lib.js";
 import { Seg } from "../sections/common.js";
-import { Command } from "../sections/pobierz.js";
+import { Command } from "../sections/download.js";
 import { MONOGRAPH_URL, methodName, outside, pmaxtpQuery, pointLabel } from "./state.js";
 
 /** PMAXTP's factor of the intensity: q [dm³/(s·ha)] = 166.7 · J [mm/min]. */

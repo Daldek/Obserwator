@@ -133,8 +133,8 @@ def test_a_points_panel_shows_its_hydrogeology_and_opens_its_level_or_yield(
     variable: str,
     rows: dict[str, str],
 ) -> None:
-    page = open_page(f"?station={code}&section=dane", base=groundwater_pl_url)
-    data = card(page, "dane")
+    page = open_page(f"?station={code}&section=data", base=groundwater_pl_url)
+    data = card(page, "data")
     pressed = data.locator('.chips button[aria-pressed="true"]')
     pressed.first.wait_for(timeout=WAIT)
     assert [text.split()[0] for text in pressed.all_inner_texts()] == [variable]
@@ -150,7 +150,7 @@ def test_a_points_panel_shows_its_hydrogeology_and_opens_its_level_or_yield(
         str(message("gui.words.dataset.pl_pig_groundwater_readings.note", "pl"))
     )
 
-    info = card(page, "stacja")
+    info = card(page, "info")
     expect(info.locator("tr", has_text="Położenie (WGS84)")).to_contain_text(
         "punkty monitoringu PIG-PIB, wody podziemne"
     )
@@ -161,15 +161,15 @@ def test_a_points_panel_shows_its_hydrogeology_and_opens_its_level_or_yield(
     expect(section.locator(".ana-head h3")).to_have_text("Hydrogeologia")
     section.locator(".info-btn").click()
     expect(section.get_by_role("link", name="Więcej w instrukcji")).to_have_attribute(
-        "href", "instrukcja/#pig"
+        "href", "guide/#pig"
     )
 
 
 def test_the_hours_of_the_automatic_bore_are_labelled_operational_unverified(
     open_page: Any, groundwater_pl_url: str
 ) -> None:
-    page = open_page(f"?station={BORE}&section=dane", base=groundwater_pl_url)
-    data = card(page, "dane")
+    page = open_page(f"?station={BORE}&section=data", base=groundwater_pl_url)
+    data = card(page, "data")
     title = data.locator(".ds-title")
     expect(title.locator("[data-part=unverified]")).to_have_count(0)
 
@@ -200,8 +200,8 @@ def test_the_strip_gives_wk_and_the_dialog_w_wp_and_rw_of_what_is_shown(
         expect(welcome).to_contain_text(line)
     expect(welcome).not_to_contain_text("<period>")
 
-    page = open_page(f"?station={BORE}&section=dane", base=groundwater_pl_url)
-    card(page, "dane").locator(".data-chart svg").wait_for(timeout=WAIT)
+    page = open_page(f"?station={BORE}&section=data", base=groundwater_pl_url)
+    card(page, "data").locator(".data-chart svg").wait_for(timeout=WAIT)
     strip = page.locator(".view-foot nogat-sources")
     expect(strip.locator(".nogat-sources-strip")).to_contain_text(WK)
     expect(strip.locator(".nogat-sources-strip")).not_to_contain_text(
@@ -221,8 +221,8 @@ def test_the_strip_gives_wk_and_the_dialog_w_wp_and_rw_of_what_is_shown(
 def test_the_readings_file_carries_w_wp_and_rw_in_its_last_two_columns(
     open_page: Any, groundwater_pl_url: str
 ) -> None:
-    page = open_page(f"?station={BORE}&section=pobierz", base=groundwater_pl_url)
-    files = card(page, "pobierz")
+    page = open_page(f"?station={BORE}&section=download", base=groundwater_pl_url)
+    files = card(page, "download")
     name = f"obserwator_series_pl.pig.groundwater_readings_{BORE}.csv"
     link = files.locator(f'.files a[download="{name}"]')
     link.wait_for(timeout=WAIT)

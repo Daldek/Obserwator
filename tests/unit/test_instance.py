@@ -528,7 +528,7 @@ def test_a_logo_that_is_no_small_png_webp_or_svg_is_refused(
         "<!--\nWZÓR REGULAMINU\n-->\n# Regulamin\n",
         "Regulamin bez tytułu\n",
         "# Regulamin\n\n[kliknij](javascript:alert(1))\n",
-        "# Regulamin\n\n[strona](regulamin.html)\n",
+        "# Regulamin\n\n[strona](terms.html)\n",
         b"# Regulamin \xff\n",
     ],
 )

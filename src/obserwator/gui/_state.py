@@ -46,7 +46,7 @@ class GuiState:
     feedback : Feedback
         Reports of „Zgłoś uwagę” (DEV-15.12).
     terms : bytes or None
-        The filled ``regulamin.html`` (DEV-15.7), or None when the deployment is
+        The filled ``terms.html`` (DEV-15.7), or None when the deployment is
         not public (no usable ``[nogat.operator]``).
     version : str
         Obserwator's version, the app's version in reports and the session.

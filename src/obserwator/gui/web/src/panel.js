@@ -38,13 +38,13 @@ import { scopeOf } from "./instance.js";
 import { ChartBadge, fmt, fmtDateTime, html, t, tn, useCallback, useEffect, useMemo, useRef, useState } from "./lib.js";
 import { ModelFlag, ResultLines, Section, UnverifiedFlag } from "./sections/common.js";
 import { CAMELS } from "./sections/camels.js";
-import { DANE } from "./sections/dane.js";
+import { DATA } from "./sections/data.js";
 import { HYDRO_SECTIONS } from "./sections/hydro/index.js";
 import { METEO_SECTIONS } from "./sections/meteo/index.js";
-import { Command, Licence, POBIERZ } from "./sections/pobierz.js";
-import { STACJA } from "./sections/stacja.js";
-import { TERAZ } from "./sections/teraz.js";
-import { ZLEWNIA } from "./sections/zlewnia.js";
+import { Command, Licence, DOWNLOAD } from "./sections/download.js";
+import { INFO } from "./sections/info.js";
+import { CURRENT } from "./sections/current.js";
+import { CATCHMENT } from "./sections/catchment.js";
 import {
   KINDS,
   classGroups,
@@ -76,7 +76,7 @@ function analysisSections(kind) {
  * a station with current data, none of a groundwater object.
  */
 function leadSections(kind) {
-  return kind === "groundwater" ? [STACJA, DANE] : kind === "hydro" ? [STACJA, ZLEWNIA, CAMELS, TERAZ, DANE] : [STACJA, CAMELS, TERAZ, DANE];
+  return kind === "groundwater" ? [INFO, DATA] : kind === "hydro" ? [INFO, CATCHMENT, CAMELS, CURRENT, DATA] : [INFO, CAMELS, CURRENT, DATA];
 }
 
 /**
@@ -101,7 +101,7 @@ function shownLead(station, session) {
 export function stationSections(station, ids, session) {
   const kind = station.properties.kind;
   const own = station.datasets.length && ids ? analysisSections(kind) : [];
-  return [...shownLead(station, session), ...own.filter((entry) => !entry.available || entry.available(station, ids)), POBIERZ];
+  return [...shownLead(station, session), ...own.filter((entry) => !entry.available || entry.available(station, ids)), DOWNLOAD];
 }
 
 /**
@@ -112,7 +112,7 @@ export function stationSections(station, ids, session) {
  * @returns {string|null} its title in the page's language, or null for no such section
  */
 export function sectionTitle(kind, id) {
-  const entry = [...leadSections(kind), ...analysisSections(kind), POBIERZ].find((item) => item.id === id);
+  const entry = [...leadSections(kind), ...analysisSections(kind), DOWNLOAD].find((item) => item.id === id);
   return entry ? t(entry.title) : null;
 }
 
@@ -353,7 +353,7 @@ function StationsFiles({ provider, kind, onDoc }) {
   useEffect(() => onDoc(doc), [doc]);
   const formats = doc ? Object.keys(doc.formats) : [];
   return html`<div class="stations-files">
-    <${Section} title=${t("station.none.files")} info=${t("station.none.files_info")} guide="lista-stacji">
+    <${Section} title=${t("station.none.files")} info=${t("station.none.files_info")} guide="station-list">
       <table class="params compact">
         <tbody>
           <tr><th scope="row">${t("station.none.files_provider")}</th><td>${provider ? providerName(provider) : t("station.none.files_provider_all")}</td></tr>

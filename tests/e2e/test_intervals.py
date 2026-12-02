@@ -264,7 +264,7 @@ def test_the_precipitation_quantiles_show_their_interval(
         "precipitation_quantiles",
         INTERVALS["precipitation_quantiles"],
     )
-    card = card_of(page, stored_url, METEO, "opady")
+    card = card_of(page, stored_url, METEO, "precipitation")
     quantiles = part(card, "prawdopodobieństwie")
 
     expect(quantiles.locator(BAND)).to_have_count(1, timeout=WAIT)
@@ -356,7 +356,7 @@ def test_each_reason_of_an_interval_not_computed_is_worded(
         list_quantiles(page, stored_url)
         serve(page, stored_url, METEO, "precipitation_quantiles", INTERVALS[name])
         quantiles = part(
-            card_of(page, stored_url, METEO, "opady"), "prawdopodobieństwie"
+            card_of(page, stored_url, METEO, "precipitation"), "prawdopodobieństwie"
         )
         expect(quantiles.locator(".ana-notices")).to_contain_text(text, timeout=WAIT)
         if name == "flood_frequency_below_zero":

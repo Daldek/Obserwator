@@ -20,8 +20,8 @@ const NOTICE = "interval_not_computed";
 /** The distributions as the page names them; the log-normal by its word in each language. */
 const DISTRIBUTIONS = { gev: "GEV", pearson3: "Pearson III", weibull: "Weibull" };
 
-/** The guide's part on the intervals (instrukcja/index.html). */
-const GUIDE = "metody-przedzialy";
+/** The guide's part on the intervals (guide/index.html). */
+const GUIDE = "methods-intervals";
 
 /**
  * The stored level whose upper bound the regulation and KZGW (2017) use: a two-sided central
@@ -243,7 +243,7 @@ export function LevelSwitch({ levels, value, onChange, info, prefix = "hy", quan
     open &&
     html`<div class="ana-info ci-info">
       <p>${info}</p>
-      <p><a href=${`instrukcja/#${GUIDE}`} target="_blank" rel="noopener">${t("sections.guide")}</a></p>
+      <p><a href=${`guide/#${GUIDE}`} target="_blank" rel="noopener">${t("sections.guide")}</a></p>
     </div>`}
   </div>`;
 }

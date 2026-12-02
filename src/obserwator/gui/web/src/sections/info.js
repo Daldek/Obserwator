@@ -227,7 +227,7 @@ function Coverage({ station }) {
   if (!station.datasets.length) {
     return html`<${Section} title=${t("station.info.coverage")}><p class="muted">${t("station.info.no_series")}</p></${Section}>`;
   }
-  return html`<${Section} title=${t("station.info.coverage")} info=${t("station.info.coverage_info")} guide="karty">
+  return html`<${Section} title=${t("station.info.coverage")} info=${t("station.info.coverage_info")} guide="cards">
     ${station.datasets.map((entry) => {
       const covered = Object.entries(entry.variables);
       const summed = covered.some(([, cov]) => cov.accumulated > 0);
@@ -251,7 +251,7 @@ function Coverage({ station }) {
   </${Section}>`;
 }
 
-function Stacja({ station }) {
+function Info({ station }) {
   const { thresholds, hydrogeology } = station.properties;
   return html`
     <${Catalog} station=${station} />
@@ -263,4 +263,4 @@ function Stacja({ station }) {
 }
 
 /** The section „Informacje o stacji”. */
-export const STACJA = { id: "stacja", title: "station.stacja.title", component: Stacja, part: "catalog" };
+export const INFO = { id: "info", title: "station.info.title", component: Info, part: "catalog" };

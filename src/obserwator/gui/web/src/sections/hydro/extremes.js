@@ -151,7 +151,7 @@ function Homogeneity({ state }) {
     { key: "p", label: "p", format: (v) => fmt(v, 3) },
     { key: "ok", label: t("hydro.extremes.col_homogeneous"), format: (v) => t(v ? "hydro.extremes.yes" : "hydro.extremes.no") },
   ];
-  return html`<${Section} title=${t("hydro.extremes.homogeneity_title")} info=${t("hydro.extremes.homogeneity_info")} guide="metody-extremes-jednorodnosc" states=${[state]}>
+  return html`<${Section} title=${t("hydro.extremes.homogeneity_title")} info=${t("hydro.extremes.homogeneity_info")} guide="methods-extremes-homogeneity" states=${[state]}>
     ${result &&
     html`<${Table} columns=${columns} rows=${rows} className="tbl hy-compact" />
       <p class="muted hy-caption">
@@ -209,7 +209,7 @@ function LowFlow({ state, code, session, periods, level }) {
     : [];
   const tenMissing = ten >= 0 && !Number.isFinite(fitted.quantiles[ten]);
   const years = result ? result.hydrological_years : [];
-  return html`<${Section} title=${t("hydro.extremes.low_title")} info=${t("hydro.extremes.low_info")} guide="metody-extremes-minima" states=${[state]}>
+  return html`<${Section} title=${t("hydro.extremes.low_title")} info=${t("hydro.extremes.low_info")} guide="methods-extremes-minima" states=${[state]}>
     ${result &&
     html`<${Figures}
         items=${[
@@ -317,7 +317,7 @@ export function Extremes({ station, session, analyses }) {
     html`<div class="hy-options">
       <${LevelSwitch} levels=${levels} value=${level} onChange=${(value) => setOpt({ level: value })} info=${t("sections.interval.info_flood", { level: levelText(level) })} quantiles />
     </div>`}
-    <${Section} title=${t("hydro.extremes.max_title")} info=${t("hydro.extremes.max_info")} guide="metody-extremes-maksima" states=${[state]}>
+    <${Section} title=${t("hydro.extremes.max_title")} info=${t("hydro.extremes.max_info")} guide="methods-extremes-maxima" states=${[state]}>
       <div class="hy-options">
         <${Option} label=${t("hydro.extremes.distribution")}><${Select}
           value=${opt.distribution}

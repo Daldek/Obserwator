@@ -124,7 +124,7 @@ def test_without_a_release_or_catchments_no_line_of_camels_pl_is_served(make_cli
 
 
 def test_the_guide_cites_camels_pl_as_l_and_lp_in_full():
-    guide = Path(obserwator.gui.__file__).parent / "web/instrukcja/index.html"
+    guide = Path(obserwator.gui.__file__).parent / "web/guide/index.html"
     legal = [
         html.unescape(re.sub(r"<[^>]+>", "", text))
         for text in re.findall(

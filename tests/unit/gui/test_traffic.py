@@ -85,9 +85,9 @@ def make_app(state: TrafficState) -> Starlette:
         routes=[
             Route("/", page),
             Route("/index.html", page),
-            Route("/regulamin.html", page),
-            Route("/instrukcja/", page),
-            Route("/instrukcja/index.html", missing_page),
+            Route("/terms.html", page),
+            Route("/guide/", page),
+            Route("/guide/index.html", missing_page),
             Route("/admin", page),
             Route("/admin/", page),
             Route("/api/broken", broken),
@@ -166,8 +166,8 @@ def test_a_page_over_the_limit_is_a_short_page_in_the_readers_language(tmp_path)
     client = client_of(make_app(make_state(tmp_path, clock, limit=1, window=60)))
 
     client.get("/")
-    polish = client.get("/regulamin.html")
-    english = client.get("/instrukcja/", headers={"Accept-Language": "en-GB,en;q=0.9"})
+    polish = client.get("/terms.html")
+    english = client.get("/guide/", headers={"Accept-Language": "en-GB,en;q=0.9"})
 
     assert polish.status_code == 429 and polish.headers["Retry-After"] == "60"
     assert polish.headers["content-type"].startswith("text/html")
@@ -285,9 +285,9 @@ def test_the_day_counts_visitors_pages_and_totals(tmp_path):
         client.get("/", headers=firefox)
         client.get("/index.html", headers=firefox)
         client.get("/api/a", headers=chrome)
-        client.get("/instrukcja/index.html", headers=firefox)  # a page answered 404
+        client.get("/guide/index.html", headers=firefox)  # a page answered 404
         client.get("/app.js", headers={"User-Agent": "Static only"})
-        client_of(app, "198.51.100.9").get("/regulamin.html", headers=firefox)
+        client_of(app, "198.51.100.9").get("/terms.html", headers=firefox)
         state.count("stations_opened")
         state.count("analyses_run")
         state.count("downloads")
