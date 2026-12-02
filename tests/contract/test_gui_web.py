@@ -213,7 +213,19 @@ def test_nogat_copies_keep_the_bytes_of_their_manifests():
     changed = sorted(
         name for name, sha in files.items() if _sha256(nogat / name) != sha
     )
+    beside = {
+        path.relative_to(nogat).as_posix()
+        for path in nogat.rglob("*")
+        if path.is_file()
+    }
     assert changed == []
+    # Every copy is listed, the social preview image with the commit it came from
+    assert beside == {*files, "nogat.json", "nogat-kit.json"}
+    assert identity["files"]["og-image.png"] == {
+        "from": "design/social/obserwator/og-image.png",
+        "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+        "sha256": "3e553fa47d5fb7f13c5e401b85c01cc43e1065ebe4204f97156687f102a49722",
+    }
 
 
 # --- the page and the CSP -----------------------------------------------------------------
