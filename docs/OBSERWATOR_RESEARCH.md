@@ -137,3 +137,27 @@ Multi-year archives of water levels/discharges (the counterpart of `codz_`/`mies
 **Slovakia:** [opendata.shmu.sk](https://opendata.shmu.sk/) · [SHMÚ gauges (HTML)](https://www.shmu.sk/sk/?page=1&id=hydro_vod_all) · [Modrá platforma](https://mp.shmu.dcmc.sk/) · [CKAN SHMÚ](https://opendata.shmu.dcmc.sk/en/dataset) · [Meteoalarm feeds](https://feeds.meteoalarm.org/)
 
 **Baltic:** [IMGW api/data/hydro](https://danepubliczne.imgw.pl/api/data/hydro) · [SMHI ocobs](https://opendata-download-ocobs.smhi.se/api) · [BSH WaterLevelForecast](https://gdi.bsh.de/ldproxy/rest/services/WaterLevelForecast) · [EMODnet ERDDAP](https://erddap.emodnet-physics.eu/erddap/) · [FMI WFS](https://opendata.fmi.fi/wfs) · [Copernicus Marine](https://data.marine.copernicus.eu) · [IOC SLSMF](https://www.ioc-sealevelmonitoring.org)
+
+---
+
+## 9. RivRetrieve (prior art, read 2026-12-02)
+
+**What it is:** a multi-provider river data retriever in two projects: Python [RivRetrieve/RivRetrieve](https://github.com/RivRetrieve/RivRetrieve) (0.2.0, released 2026-12-02, read at `0fbfe5d`; [PyPI `rivretrieve`](https://pypi.org/pypi/rivretrieve/json), whose `license` field is empty) and R [Ryan-Riggs/RivRetrieve](https://github.com/Ryan-Riggs/RivRetrieve) (CRAN 0.2.0). Both MIT ("Copyright (c) 2026 RivRetrieve"). Python ships 20 European providers, each with a doc `docs/providers/<id>.md` (endpoints, codes, units, datums, time zones, retention, terms quotes, dated live checks); SMHI (SE) and SEPA (Scotland) exist only in R. Live check 2026-12-02: 17 of 17 providers tried answered with RR 0.2.0.
+
+**Why it is not a dependency:** `requires-python >=3.13` (Obserwator supports 3.12); about 12 heavy runtime dependencies (pandas, polars, pyarrow, pyproj…, a 500 MB venv) against our 4; no API promise ("Breaking changes should be expected", providers under `rivretrieve._internal`); it caches **parsed** observations, not the source bytes, against raw-first ECO-084 / ADR-030 D3; its own HTTP client and pacing (httpx banned in providers) beside our `fetch.py`; each adapter (1.2k–3.6k lines) imports 10–15 internal modules, so vendoring means a rewrite. Its packaged station catalogues are agency data under agency terms, not MIT code.
+
+**How to use it:** as a map of endpoints and terms. We write our own `ProviderAdapter`s (httpx, raw captures, tier declared, DEV §20 lines). Small pure helpers (unit/sentinel tables, time-zone rules, URL shapes, pagination) may be copied only with the MIT notice kept in the module. Every agency's terms are re-read by us before a DEV §20 row (P9; ECO-065: link, never paraphrase): RR's evidence archive is private.
+
+**European providers relevant here** (agency terms read 2026-12-02):
+
+| Provider | Terms | Licence, attribution | Notes |
+|---|---|---|---|
+| PEGELONLINE (DE, WSV) | [Nutzungsbedingungen](https://pegelonline.wsv.de/gast/nutzungsbedingungen) (Stand 21.05.2024), [REST guide](https://www.pegelonline.wsv.de/webservice/guideRestapi) | DL-DE→Zero-2.0, no line required; commercial use and redistribution allowed | See §4: **31 days back only** ("31 Tage rückwirkend"); mirrored foreign gauges (e.g. CZ Prelouč) may carry other terms; Oder 8 gauges, Elbe 73 |
+| LHMT (LT) | [api.meteo.lt](https://api.meteo.lt/) "Naudojimosi sąlygos" | CC BY-SA 4.0, LHMT named as source; share-alike, keep apart from IMGW-PIB mixes | 180 req/min and 20,000/day per IP; historical daily feed lags (2025 → HTTP 404 on 2026-12-02); hourly `measured` H/T feed not read by RR |
+| eHYD (AT, BMLUK) | [INSPIRE record](https://geoportal.inspire.gv.at/metadatensuche/srv/api/records/6a67faa7-3ad7-4faf-91e9-17a518d10685/formatters/xml), [guide p.14](https://ehyd.gv.at/assets/documents/eHYD_Allgemein.pdf) | CC BY 4.0, "Datenquelle: ehyd.gv.at" linked to <https://ehyd.gv.at> | **Terms conflict:** the guide allows use "für seine eigenen Zwecke" only; fail closed (ADR-034 D9 pattern) until BMLUK confirms; validated archive ends 2023 |
+| Syke (FI) | [Use licence](https://www.syke.fi/en/environmental-data/use-license-and-responsibilities) (updated 29.1.2026) | CC BY 4.0, licensor and data name | Check the HYDRO dataset's own metadata; OData `nextLink` pagination |
+| VandA (DK) | [DCAT record](https://datavejviser.dk/katalog/danmarks-miljoeportal/8c688a26-3f52-4768-88e5-a58e6d81de23); [portal terms](https://miljoeportal.dk/dataansvar/vilkaar-for-brug/) HTTP 403 | CC0 1.0; portal-wide line unverified, keep as courtesy | API once taken offline (2025); l/s and cm |
+
+**Gaps (not in RR):** SHMÚ (SK, §5); the German Länder (LfULG Sachsen, LfU Brandenburg, LUNG M-V, GKD Bayern, LHP; §4); UHMC (UA); Belhydromet (BY); OVF / HYDROINFO (HU); GRDC (BfG); EFAS / GloFAS (Copernicus CEMS); EEA WISE-SoE water quantity; the river commissions ICPO/MKOOpZ (Odra), ICPDR DanubeHIS, IKSE/MKOL (Elbe).
+
+**Proposed shortlist** (keys per ADR-028, proposals only): 1. PEGELONLINE `de.wsv.hydro_current`, `de.wsv.hydro_stations` (operational; **S**: the capture timer must not lapse); 2. LHMT `lt.lhmt.hydro_daily`, `lt.lhmt.hydro_measured` (verified / operational; **S**); 3. eHYD `at.ehyd.hydro_daily`, later `hydro_current` (verified / operational; **M**: terms conflict, undocumented back-end, scraping discouraged); 4. Syke `fi.syke.hydro_daily` (**S–M**); 5. VandA `dk.vanda.hydro_measurements` (operational; **S–M**). SHMÚ and the Länder Saxony and Brandenburg would add more for the Oder, Neiße and Elbe than 4–5, with no help from RR. Status: no plan (the author, 2026-12-02); a source for a later release (PROGRESS "Features").

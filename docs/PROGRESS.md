@@ -96,6 +96,7 @@ Further open backlog items (priority in the text):
 
   Before a plan: for each source its terms of use, format and access (files, API or only a page), history and update rate, station metadata, and whether it fits the versioned store as a dataset of the registry. Priority: low.
 - [x] PIG-PIB's groundwater monitoring (MWP) for Poland — planned by Nogat's `2026-11-24-pig-groundwater.md` at the author's request of 2026-11-24 and built on `feat/pig` (ADR-035, Release 3.3.0 below). The note of 2026-11-20: Publicly only one month of measurements (ArcGIS `cbdgmapa.pgi.gov.pl/arcgis/rest/services/hydrogeologia/mwp/MapServer`, table 1, on 2026-11-20 the month 2026-09: 26,117 values of 1,291 points, depth to water in m below ground) and the points (layer 0, 3,502, with ground elevation); dane.gov.pl gives CC BY 4.0 (dataset 170); the full history since 1966 only on a paper request, free for public bodies and research.
+- [ ] European coverage from RivRetrieve's map (the author's decision of 2026-12-02: a source for a later release, no plan yet): RivRetrieve (MIT, Python 3.13+) is not a dependency but a map of endpoints and terms for our own adapters; shortlist PEGELONLINE (S), LHMT (S), eHYD (M, terms conflict), Syke and VandA (S–M), plus the gaps SHMÚ and the German Länder; details in [OBSERWATOR_RESEARCH.md §9](OBSERWATOR_RESEARCH.md#9-rivretrieve-prior-art-read-2026-12-02). Priority: low.
 
 ### GUI: open gaps
 
