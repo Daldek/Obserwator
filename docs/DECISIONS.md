@@ -18,7 +18,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-010](#adr-010-result-error-and-catalog-documents-follow-the-nogat-standard-10) | Result, error and catalog documents follow the Nogat standard 1.0 | 2026-11-04 | Accepted |
 | [ADR-011](#adr-011-nogats-app-menu-in-the-web-pages) | Nogat's app menu in the web pages | 2026-11-12 | Accepted; D1 and D3 removed by ADR-013 |
 | [ADR-012](#adr-012-provider-attribution-in-every-product) | Provider attribution in every product | 2026-11-13 | Accepted; D7 superseded by ADR-013, the CSV's formula columns by ADR-028 |
-| [ADR-013](#adr-013-web-gui-obserwator-gui-serve) | Web GUI: `obserwator gui serve` | 2026-11-13 | Accepted; partly superseded by ADR-030 and ADR-040 |
+| [ADR-013](#adr-013-web-gui-obserwator-gui-serve) | Web GUI: `obserwator gui serve` | 2026-11-13 | Accepted; partly superseded by ADR-030 and ADR-040; the paths of the guide and the regulamin amended by ADR-042 |
 | [ADR-014](#adr-014-harmonized-exports) | Harmonized exports | 2026-11-13 | Accepted |
 | [ADR-015](#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline) | Raw data only in `store sync`, station sources archived, catalogs offline | 2026-11-13 | Accepted; partly superseded by ADR-030 |
 | [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) | Stored analyses computed by Hydrolog | 2026-11-13 | Accepted |
@@ -47,6 +47,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-039](#adr-039-the-charts-are-nogats-kit-chart-module) | The charts are Nogat's kit chart module | 2026-11-30 | Accepted |
 | [ADR-040](#adr-040-the-maps-base-maps-are-nogats-shared-catalogue) | The map's base maps are Nogat's shared catalogue | 2026-11-30 | Accepted |
 | [ADR-041](#adr-041-pig-pibs-logger-table) | PIG-PIB's logger table | 2026-11-30 | Accepted |
+| [ADR-042](#adr-042-english-identifiers) | English identifiers | 2026-12-02 | Accepted |
 
 ---
 
@@ -1808,3 +1809,29 @@ Additive under ECO-085; every new value is one Archiwista's A1 accepts (the plan
 - **For the data (the intake note):** the sensors: the loggers of 8349, 9049 and 8409 are not under water (`Pressure1 − Air Pressure` within 0.02 bar; 8349's „water temperature” runs from −2.48 to 27.71 °C), 15 points' `Pressure1` is relative (about 0 bar), and 22 points' temperature varies by less than 0.01 °C in a month (7 not at all); `T` keeps them as stored (L3, the plan's question 8). The 203 points with a logger missing from `mwp_auto` layer 0, which `hydrogeology.automatic` does not mark (L9).
 - **For the operator:** S1, S0 asking table 1's stored hour 02 by `czas_pomiaru`, if the plan's D1 has not run by 2027-03-01 (else the stored 01:00 and 02:00 of 2027-03-28 stay `hour_unresolved`); S0's part retired by L10.
 - **Later plans:** the GUI step („Dane”'s switch with `T`, the point card's mention of the logger), analyses of groundwater temperature once a year of hours exists, the pressures as series if a consumer asks.
+
+## ADR-042: English identifiers
+
+**Date:** 2026-12-02  
+**Status:** Accepted (Nogat plan `docs/plans/2026-12-02-english-identifiers.md`, step O1, approved by the author on 2026-12-02: „Ujednolicamy do angielskiego […] Wydajemy to jako fixy”; released as the patch 3.5.1 from `hotfix/english-identifiers` off `v3.5.0`)  
+**Standard:** Nogat standard 1.7: DEV-2.6 and ECO-101 (English addresses, guide anchors and written names; published addresses stay valid), DEV-15.7 as amended (the terms at `terms.html`), DEV-15.6 (kit 1.4.2), DEV-2.1, DEV-15.2, DEV-15.14; REL-2.4 (a hotfix); amends ADR-013's paths of the guide (`instrukcja/`) and of the regulamin (`regulamin.html`)
+
+### Context
+
+Until 3.5.0 the GUI's address mixed Polish and English: 10 of the 24 card ids of `section=` were Polish (`stacja`, `dane`, `teraz`, `zlewnia`, `pobierz` and the meteorological `opady`, `susze`, `temperatura`, `snieg`, `trendy`), the guide was served at `instrukcja/` with 109 of its 121 ids Polish, and the regulamin at `regulamin.html`. Nogat's standard 1.7 makes every identifier a person meets in an address English (DEV-2.6) and requires that an address a release served stays valid (ECO-101). Such addresses are published: the guide's examples and a LinkedIn post link `?station=149190310&section=dane`, `stacja`, `teraz` and `pobierz`.
+
+### Decisions
+
+| ID | Decision | Rejected |
+|---|---|---|
+| D1 | **The cards' English ids** (the plan's E3): `stacja` → `info` (its keys are `station.info.*`), `dane` → `data`, `teraz` → `current` (as `view=current`), `zlewnia` → `catchment`, `pobierz` → `download`; the meteorological cards take the hydrological cards' words, `opady` → `precipitation`, `susze` → `drought`, `temperatura` → `temperature`, `snieg` → `snow`, `trendy` → `trends`. A station shows only the analysis cards of its kind (`panel.js`), so a meteorological and a hydrological card with one id never meet. The parameters' names, `view`, `method`, `catchment=0`, `upstream=1`, `nogat=1`, the eight hydrological ids and `camels` are unchanged. | Polish ids everywhere (identifiers are English, DEV-2.1). |
+| D2 | **A card's former id is a permanent alias** (E4): `SECTION_ALIASES` in `gui/web/src/state.js`, beside the code that reads the address. `readAddress` reads a former id as its card's id, and `writeAddress` then writes the new id with `history.replaceState`, so the history gets no new entry and every other parameter keeps its place. An id that is neither a card's nor an alias stays in the address and opens no card, as before. An alias is never written, never offered in a link and never removed; the contract test lets the Polish words of the alias table through in `state.js` alone. | Dropping the old ids (the published addresses would open the station with no card). |
+| D3 | **The guide at `guide/`, the regulamin at `terms.html`; the former paths answer `308` for good** (E5, E6). `regulamin.html` → `terms.html`; `instrukcja` and every path under it → the same path under `guide/`. The `Location` is relative and keeps the query, so a mount prefix stays and the browser keeps the fragment (RFC 9110 §10.2.2). The guide's renamed files (`guide.js`, `guide.css`, the five pictures `screen.png`, `analysis.png`, `download.png`, `current-measurements.png`, `phone.png`) are not aliased: the page fetches them and nobody links them. `api/session`'s `terms`, the messages `not_found` and `public.terms_not_served`, the access log's quiet paths and the statistics' pages name the new paths; the old paths stay quiet in the log. The page's title and text stay „Regulamin” and „Instrukcja”. | Serving both paths (two addresses of one page, two entries in the statistics). |
+| D4 | **The guide's anchors in English, the 109 former ones aliases** (the plan's Appendix A). `ANCHORS` in `guide/guide.js` maps each former id to its part's id; on load and on `hashchange` the page writes the new fragment with `history.replaceState` and scrolls to the part. The 12 English or proper ids (`toc-title`, `camels`, `hydro`, `meteo`, `pmaxtp`, `pmaxtp-title`, `csv-excel`, `imgw`, `hydro-imgw`, `camels-pl`, `chmu`, `pig`) stay. The app's 45 links into the guide follow the new ids. | — |
+| D5 | **Internal names in the same change** (E1 c): the ten modules `sections/{info,data,current,catchment,download}.js` and `sections/meteo/{precipitation,drought,temperature,snow,trends}.js`, their constants `INFO`, `DATA`, `CURRENT`, `CATCHMENT`, `DOWNLOAD` and components (`AirTemperature` and `MeteoTrends` beside the hydrological `WaterTemperature` and `Trends`), and 213 message keys (`meteo.precipitation.*`, `meteo.drought.*`, `station.catchment.*`, `station.{info,data,now,files}.title`, `meteo.title.*`). | A later minor (two names of one card for a release). |
+| D6 | **Hydrolog's English hash:** „Otwórz Hydrologa” opens `<hydrolog>/#statistics` (the plan's Hydrolog table and E12). Until Hydrolog 0.11.1 is deployed it opens Hydrolog's first section. | — |
+| D7 | **Kit 1.4.2** (Nogat `develop` `18a9f81`): `nogat-app-menu.js`, `nogat-sources.js` and `nogat-sources.css` copied byte for byte (the comments and the class naming `terms.html`); `nogat-kit.json` is 1.4.2's without the command form, which the GUI does not carry. | — |
+
+### Consequences
+
+No public name of the CLI, the library, REST or MCP changes, so the patch breaks no caller (the plan's „Why patches hold”, point 4). Every address 3.5.0 served opens what it opened, and the address bar then shows the English form. Stored feedback contexts, access logs and statistics keep the old ids as recorded (the plan's R8). The `308` answers carry the app's default `Cache-Control: no-cache`, so a browser asks again rather than keeping the redirect for good. Tests: the alias tables and the guide's links (contract), the `308`s at the root and under a mount prefix (unit), and in Chromium every former card id with a station of its kind, the guide's former examples, an unknown id, every former anchor of the guide and `instrukcja/#…` through the redirect (`tests/e2e/test_former_addresses.py`).
