@@ -51,6 +51,11 @@ Changes since 3.5.0, for the patch 3.5.1 on `hotfix/english-identifiers` off `v3
   and `sections/meteo/{precipitation,drought,temperature,snow,trends}.js`, their constants and
   components, and 213 message keys (`meteo.precipitation.*`, `meteo.drought.*`,
   `station.catchment.*`, the cards' titles).
+- **The extras `catchments` and `full` install Kartograf 0.10.1** (Nogat release set v0.7.1,
+  REL-5.1): `[tool.uv.sources]` pins the tag `v0.10.1` instead of `v0.10.0`; the range
+  `kartograf>=0.9.0,<1` is unchanged. Kartograf 0.10.1 changes only its GUI (`terms.html`, kit
+  1.4.2, the Open Graph tags); its CAMELS-PL sidecars are 0.10.0's. `uv.lock`, the README's
+  install line and the hint of a missing extra name `v0.10.1`.
 
 ## [3.5.0] - 2026-12-01
 
