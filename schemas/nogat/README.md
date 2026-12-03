@@ -33,14 +33,15 @@ from its DEV-15.3 header, which names `14466a1`, its last change).
 
 The GUI holds another copy of Nogat files, in `src/obserwator/gui/web/nogat/`: the files
 of Nogat's `design/kit/` listed in its `nogat-kit.json` and `marks/` of `design/marks/`
-(ADR-011, ADR-013). The kit's files but `nogat-basemaps.js` are those of kit 1.4.0 as Nogat
-`v0.6.0` released it (`3d68439`), unchanged in kit 1.4.1: `nogat-sources.js` with PIG-PIB's
-W, WP and WK and the terms with the block `pig` unchanged since kit 1.3.0 (`ff18ee8`, copied
-on 2026-11-25), the others since kit 1.1.0, and, copied on 2026-11-30, the charts
-`nogat-chart.js` and `nogat-chart.css`, which draw every chart of the GUI (ADR-039), and the
-base maps' `nogat-basemaps.css` and `nogat-basemaps.json` (ADR-040). `nogat-basemaps.js` is
-kit 1.4.1's from Nogat's branch `fix/kit-basemaps-first-tile` at `844898e`, merged into
-Nogat's `develop` on 2026-11-30 (`1a32045`). Its `nogat-kit.json` is kit 1.4.1's at
-`844898e` with the files the GUI does not use left out (the command form), so `drift` names
-it modified while the GUI does not carry them.
+(ADR-011, ADR-013). They are kit 1.4.2's, copied on 2026-12-02 from Nogat's `develop` at
+`18a9f81` (the English identifiers, ADR-042): kit 1.4.2 changed `nogat-app-menu.js` and
+`nogat-sources.js` (comments naming `terms.html`) and `nogat-sources.css` (the class
+`nogat-sources-terms`), and every other file is as before: kit 1.4.0's as Nogat `v0.6.0`
+released it (`3d68439`), `nogat-sources.js` with PIG-PIB's W, WP and WK and the terms with
+the block `pig` since kit 1.3.0 (`ff18ee8`, copied on 2026-11-25), the others since kit
+1.1.0, the charts `nogat-chart.js` and `nogat-chart.css`, which draw every chart of the GUI
+(ADR-039), the base maps' `nogat-basemaps.css` and `nogat-basemaps.json` (ADR-040), and
+`nogat-basemaps.js` of kit 1.4.1 (Nogat `844898e`, merged into `develop` in `1a32045`). Its
+`nogat-kit.json` is kit 1.4.2's at `18a9f81` with the files the GUI does not use left out
+(the command form), so `drift` names it modified while the GUI does not carry them.
 Nogat's `scripts/ecosystem.py drift` reports every copy as current, behind or modified.

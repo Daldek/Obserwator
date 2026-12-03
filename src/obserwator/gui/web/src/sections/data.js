@@ -522,7 +522,7 @@ function unitsText(entry) {
   return [...units].map(([name, text]) => `${name} [${text}]`).join(" · ");
 }
 
-function Dane({ station }) {
+function Data({ station }) {
   const datasets = station.datasets;
   const [dataset, setDataset] = useState(datasets.length ? datasets[0].dataset : null);
   const entry = datasets.find((item) => item.dataset === dataset) || datasets[0] || null;
@@ -567,4 +567,4 @@ function Dane({ station }) {
 }
 
 /** The section „Dane pomiarowo-obserwacyjne”. */
-export const DANE = { id: "dane", title: "station.dane.title", component: Dane, part: "series" };
+export const DATA = { id: "data", title: "station.data.title", component: Data, part: "series" };

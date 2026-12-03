@@ -4,6 +4,59 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.5.1] - 2026-12-03
+
+Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (approved by the author on 2026-12-03; Nogat plan `2026-12-02-english-identifiers.md`, steps O1 and R1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.
+
+### Added
+
+- **The GUI's start page carries the social preview tags of Nogat standard 1.7 (DEV-15.18,
+  ECO-102; ADR-013 erratum of 2026-12-02),** so a link to it on LinkedIn shows Obserwator's
+  card: a `description`, `og:type`, `og:site_name`, `og:title`, `og:description` (English, the
+  image's name and tagline „Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP”) and
+  `twitter:card` `summary_large_image`. With Obserwator's own address in `[nogat.gui]` the server
+  adds `og:url` (that address with the page's path and the request's query, so a station's
+  address `?station=…&section=…` stays itself) and `og:image` (`nogat/og-image.png` under it,
+  `image/png`, 1200 × 630, with its alt); without it, it leaves both out. The request's `Host`
+  is never used; the guide and the regulamin carry no tag. The image is a copy of Nogat's
+  `design/social/obserwator/og-image.png` at `develop` `843f8dc`, recorded in
+  `gui/web/nogat/nogat.json`.
+
+### Changed
+
+- **The GUI's addresses are English (ADR-042).** Ten cards of the station panel have English ids
+  in `section=`: `stacja` → `info`, `dane` → `data`, `teraz` → `current`, `zlewnia` →
+  `catchment`, `pobierz` → `download`, and the meteorological `opady` → `precipitation`,
+  `susze` → `drought`, `temperatura` → `temperature`, `snieg` → `snow`, `trendy` → `trends`.
+  An address with a former id (`?station=149190310&section=dane`, as the guide's examples and
+  a published post wrote it) opens the same card, and the page writes the new id into the
+  address without a new history entry; the other parameters stay. An id of no card stays in
+  the address and opens none, as before.
+- **The guide is at `guide/` and the regulamin at `terms.html` (Nogat DEV-15.7 as amended).** The
+  former paths answer `308` for good with a relative `Location` that keeps the query:
+  `instrukcja` and every path under it to the same path under `guide/`, `regulamin.html` to
+  `terms.html`, so a mount prefix and the address's fragment stay. `api/session`'s `terms`,
+  the messages naming the regulamin, the access log's quiet paths and the admin panel's
+  statistics of pages name the new paths. The pages' titles and texts are unchanged.
+- **The guide's anchors are English.** 109 of its 121 ids are renamed (`#metody-opady` →
+  `#methods-precipitation`, `#stacja` → `#station`, …); a link with a former anchor, also
+  through `instrukcja/#…`, scrolls to its part and the address shows the new one. The guide's
+  script, stylesheet and pictures have English names (`guide.js`, `guide.css`, `screen.png`,
+  `analysis.png`, `download.png`, `current-measurements.png`, `phone.png`).
+- **„Otwórz Hydrologa” opens Hydrolog's statistics at `#statistics`,** its English hash from
+  Hydrolog 0.11.1; an older Hydrolog opens its first section.
+- **Nogat's GUI kit 1.4.2** (Nogat `18a9f81`): `nogat-app-menu.js`, `nogat-sources.js` and
+  `nogat-sources.css`, whose comments and class name `terms.html`.
+- Internal names follow the cards: the modules `sections/{info,data,current,catchment,download}.js`
+  and `sections/meteo/{precipitation,drought,temperature,snow,trends}.js`, their constants and
+  components, and 213 message keys (`meteo.precipitation.*`, `meteo.drought.*`,
+  `station.catchment.*`, the cards' titles).
+- **The extras `catchments` and `full` install Kartograf 0.10.1** (Nogat release set v0.7.1,
+  REL-5.1): `[tool.uv.sources]` pins the tag `v0.10.1` instead of `v0.10.0`; the range
+  `kartograf>=0.9.0,<1` is unchanged. Kartograf 0.10.1 changes only its GUI (`terms.html`, kit
+  1.4.2, the Open Graph tags); its CAMELS-PL sidecars are 0.10.0's. `uv.lock`, the README's
+  install line and the hint of a missing extra name `v0.10.1`.
+
 ## [3.5.0] - 2026-12-01
 
 Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop` (the merge of `integration/3.5.0`) in Nogat's release set v0.7.0 (approved by the author on 2026-12-01): the card „Zlewnia”'s two choices (#5, #6), the charts drawn by Nogat's kit chart module (Nogat plan `2026-11-24-unified-charts.md` step 2, ADR-039), Nogat's shared base maps (Nogat plan `2026-11-24-shared-base-maps.md` step 2, ADR-040), PIG-PIB's logger table (Nogat plan `2026-11-30-pig-logger-table.md` steps O1 to O4, ADR-041), CAMELS-PL's full citation (Nogat standard 1.6, ECO-100) and Kartograf 0.10.0 for the extra `catchments`. Upgrade notes: the GUI carries Nogat's kit 1.4.1, whose `nogat-basemaps.js` comes from Nogat's `fix/kit-basemaps-first-tile` (`844898e`, approved by the author and merged into Nogat's `develop` on 2026-11-30, `1a32045`; „Changed”); `gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` are deprecated but still accepted: each is translated at start into `basemaps` or `basemap_mirrors` with a warning in the app log and in `config show` („Deprecated”); a deployment that sets nothing now offers GUGiK's two base maps beside OpenFreeMap and its CSP names `https://mapy.geoportal.gov.pl` (`basemaps = ["openfreemap"]` keeps OpenFreeMap alone). `deploy/obserwator-jobs.sh` changed (the night harvests PIG-PIB's table 2 until 02:40, then the logger table until 02:45): a deployment copies it again (USAGE „Timers”), and imports S0's staging of the logger table (`store import --staging /mnt/magazyn/agent-tmp/obserwator-staging/pig/`) before its first night on 3.5.0, else the window rule may warn `rows_removed` wrongly (ADR-041). No rebuild and no new dependency: stored CAMELS-PL products keep their bytes and are read with the full L, and the build's method is unchanged (2), so `catchments build` on the same Kartograf files answers `unchanged`; the deployment is the author's.

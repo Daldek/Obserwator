@@ -39,7 +39,7 @@ class GuiConfig:
         The deployment's ``[nogat.gui]`` table (DEV-15.4).
     operator : Mapping of str to str or None
         The deployment's ``[nogat.operator]`` table when it is usable: the GUI is
-        public and serves ``regulamin.html`` (DEV-15.7); None otherwise.
+        public and serves ``terms.html`` (DEV-15.7); None otherwise.
     basemaps : Basemaps
         The base maps the map offers, in the catalogue's order (`resolve_basemaps`,
         ADR-040), and the warnings of the deprecated settings translated into them;

@@ -422,7 +422,7 @@ def test_the_catchment_and_the_gauges_upstream_draw_over_each_base_map(
     # Opened on the base map the browser keeps, with only the gauges upstream
     tab = tabs(
         base,
-        f"?station={SKOCZOW}&section=zlewnia&upstream=1",
+        f"?station={SKOCZOW}&section=catchment&upstream=1",
         width=width,
         kept=entry_id,
     )

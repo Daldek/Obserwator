@@ -36,7 +36,7 @@ from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from anyio import CapacityLimiter, to_thread
 from starlette.applications import Starlette
@@ -192,13 +192,15 @@ SEXT = {
     "gpkg": "application/geopackage+sqlite3",
 }
 QUIET = (
-    r"^/(css|src|vendor|nogat|data|instrukcja|v)/|^/(admin/)?theme-init\.js$"
-    r"|^/regulamin\.html$"
+    r"^/(css|src|vendor|nogat|data|guide|v)/|^/(admin/)?theme-init\.js$"
+    r"|^/terms\.html$"
     r"|^/(favicon\.ico|robots\.txt|apple-touch-icon(-precomposed)?\.png)$"
+    r"|^/instrukcja(/|$)|^/regulamin\.html$"
 )
 """The static content of the access log (Nogat DEV-12.5), paths at the origin's root: the
 page's files, the admin page's script, the packaged borders, the guide and the regulamin,
-the same for every client, are logged only when answered with 400 or more."""
+the same for every client, are logged only when answered with 400 or more; so are the
+guide's and the regulamin's former paths, which answer `moved`'s 308 (ADR-042)."""
 
 Handler = Callable[[Request], Awaitable[Response]]
 
@@ -836,7 +838,7 @@ async def session(request: Request) -> Response:
         # (ADR-040): the page offers them in its legend and draws the chosen one
         "basemaps": [dict(entry) for entry in config.basemaps.entries],
         "gui": dict(config.gui),
-        "terms": "regulamin.html" if state.terms is not None else None,
+        "terms": "terms.html" if state.terms is not None else None,
         "operator_email": (config.operator or {}).get("email")
         if state.terms is not None
         else None,
@@ -2143,18 +2145,51 @@ def _page_address(request: Request, code: str) -> str:
 
 
 @_route
-async def regulamin(request: Request) -> Response:
-    """``regulamin.html`` (DEV-15.7): the kit's terms, or the operator's, filled."""
+async def terms_html(request: Request) -> Response:
+    """``terms.html`` (DEV-15.7): the kit's terms, or the operator's, filled."""
     terms = _gui(request).terms
     if terms is None:
-        raise GuiError(
-            "not_found", message("gui.errors.not_found", path="regulamin.html")
-        )
+        raise GuiError("not_found", message("gui.errors.not_found", path="terms.html"))
     return Response(
         terms,
         media_type="text/html; charset=utf-8",
         headers={"Cache-Control": "no-cache"},
     )
+
+
+def _moved(request: Request, location: str) -> Response:
+    """``308`` to ``location``, relative to the request's path, with the request's query."""
+    query = request.url.query
+    return Response(
+        status_code=308,
+        headers={"Location": f"{location}?{query}" if query else location},
+    )
+
+
+async def terms_moved(request: Request) -> Response:
+    """
+    ``regulamin.html``, the regulamin's former path: ``308`` to ``terms.html`` for good.
+
+    Every former path of a page or file answers so (ADR-042, Nogat DEV-2.6, ECO-101): its
+    ``Location`` is relative, so the prefix the app is mounted under stays, and the
+    browser keeps the address's fragment (RFC 9110 §10.2.2).
+    """
+    return _moved(request, "terms.html")
+
+
+async def guide_moved(request: Request) -> Response:
+    """
+    ``instrukcja``, the guide's former folder, and every path under it: ``308`` to it.
+
+    The same path under ``guide/``, for good (ADR-042), as `terms_moved`. A file renamed
+    with the guide (``instrukcja.css``, its pictures) is not followed: the page fetches
+    its own files, and nobody links them.
+    """
+    rest = request.path_params.get("rest")
+    if rest is None:
+        return _moved(request, "guide/")
+    up = "../" * (1 + rest.count("/"))
+    return _moved(request, f"{up}guide/{quote(rest)}")
 
 
 @_route
@@ -2474,7 +2509,9 @@ def build_app(
 
     for suffix in (".js", ".mjs"):
         mimetypes.add_type("text/javascript", suffix)
-    site = Site.load(WEB)
+    # Obserwator's own address in [nogat.gui], as the regulamin's service_url reads it,
+    # fills the start page's og:url and og:image (Nogat DEV-15.18)
+    site = Site.load(WEB, address=config.gui.get("obserwator"))
 
     routes = [
         Route("/api/session", session),
@@ -2510,7 +2547,10 @@ def build_app(
         Route("/api/area", area_outline),
         Route("/api/{rest:path}", api_not_found),
         Route("/admin", admin_page),
-        Route("/regulamin.html", regulamin),
+        Route("/terms.html", terms_html),
+        Route("/regulamin.html", terms_moved),
+        Route("/instrukcja", guide_moved),
+        Route("/instrukcja/{rest:path}", guide_moved),
         Route("/data/{name}", border),
         Route("/apple-touch-icon-precomposed.png", touch_icon),
         Route("/robots.txt", robots),

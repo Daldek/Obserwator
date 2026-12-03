@@ -59,7 +59,7 @@ import { WelcomeDialog } from "./ui/welcome.js";
 import { setRegistry, shownClasses, shownKinds } from "./words.js";
 
 /** The sections open on a first visit: the current measurements and the measurement data. */
-const FIRST_OPEN = ["teraz", "dane"];
+const FIRST_OPEN = ["current", "data"];
 
 /** The views of the map's bar, named in the page's language. */
 function views() {

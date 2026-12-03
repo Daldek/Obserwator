@@ -1,7 +1,7 @@
 // The top bar (Nogat design/README.md, Layout; plan D15; after Hydrolog's GUI,
 // src/ui/top-bar.js): Obserwator's mark and name, the view and what it shows (the selected
 // station, or the PMAXTP point), „Zgłoś uwagę” (feedback.js), „Instrukcja” (the guide,
-// instrukcja/), Nogat's app menu „Aplikacje” (the kit's <nogat-app-menu>, the deployment's
+// guide/), Nogat's app menu „Aplikacje” (the kit's <nogat-app-menu>, the deployment's
 // [nogat.gui] of nogat.toml from the session, with „Regulamin” in a public deployment),
 // the language switch „PL | EN” (remembered under "obserwator-lang") and the theme switch
 // Auto, Jasny, Ciemny. On an operator's instance (ADR-025, I14) the operator's logo and
@@ -111,7 +111,7 @@ export function TopBar({ session, station, section, context = null }) {
     </nav>
     <div class="top-actions">
       <${FeedbackButton} />
-      <a class="btn ghost guide-btn" href="instrukcja/" target="_blank" rel="noopener" aria-label=${t("shell.guide")} title=${t("shell.guide_title")}>
+      <a class="btn ghost guide-btn" href="guide/" target="_blank" rel="noopener" aria-label=${t("shell.guide")} title=${t("shell.guide_title")}>
         ${GUIDE_ICON()}<span class="label">${t("shell.guide")}</span>
       </a>
       <${AppMenu} apps=${session ? session.gui : null} terms=${session ? session.terms : null} />

@@ -279,7 +279,7 @@ def test_the_strip_shows_the_declared_line_in_its_short_form(
     open_page: Any, file_provider_site: str, width: int, tmp_path: Path
 ) -> None:
     panel = _station(
-        open_page, file_provider_site, "SIEC-01", "dane", width=width, height=844
+        open_page, file_provider_site, "SIEC-01", "data", width=width, height=844
     )
     page = panel.page
     strip = page.locator(".view-foot nogat-sources")
@@ -344,7 +344,7 @@ def test_a_station_shows_another_source_and_its_unverified_data(
     notice = str(message("datasets.source_notice_other", "pl"))
     provider = _api(file_provider_site, "api/session")["providers"]["SIEC"]
     assert (provider["country"], provider["source_notice"]) == ("PL", notice)
-    panel = _station(open_page, file_provider_site, code, "dane")
+    panel = _station(open_page, file_provider_site, code, "data")
     # the header opens with the class of the source, its notice under the tags
     expect(panel.locator(".station-tags > *").first).to_have_text("Inne źródło")
     expect(panel.locator("[data-part=source-class]")).to_have_text("Inne źródło")
@@ -357,9 +357,9 @@ def test_a_station_shows_another_source_and_its_unverified_data(
 def test_a_hydrological_station_offers_no_handoff_to_hydrolog(
     open_page: Any, file_provider_site: str
 ) -> None:
-    panel = _station(open_page, file_provider_site, "SIEC-01", "pobierz")
+    panel = _station(open_page, file_provider_site, "SIEC-01", "download")
     page = panel.page
-    item = panel.locator('.acc-item[data-section="pobierz"]')
+    item = panel.locator('.acc-item[data-section="download"]')
     expect(item.locator(".files a").first).to_be_visible(timeout=WAIT)
     # its series file is offered, the hand-off of „Pobierz” and of the analyses is not
     expect(item).to_contain_text("obserwator_series_pl.siec.hydro_daily_SIEC-01.csv")
@@ -522,8 +522,8 @@ def test_a_station_of_another_source_is_outlined_dashed_and_a_service_solid(
 def test_every_chart_and_table_of_another_source_carries_its_class(
     open_page: Any, beside_site: str
 ) -> None:
-    panel = _station(open_page, beside_site, "SIEC-01", "dane")
-    card = panel.locator('.acc-item[data-section="dane"]')
+    panel = _station(open_page, beside_site, "SIEC-01", "data")
+    card = panel.locator('.acc-item[data-section="data"]')
     charts = card.locator(".chart")
     expect(charts.first).to_be_visible(timeout=WAIT)
     # a badge right above each chart, then above the table
@@ -537,8 +537,8 @@ def test_every_chart_and_table_of_another_source_carries_its_class(
     )
     # IMGW-PIB's station of the same page: no class, no notice, no badge (its
     # „Pomiary bieżące” stays closed: this server answers no current data)
-    panel = _station(open_page, beside_site, FIXTURE_STATIONS["hydro"], "dane")
-    card = panel.locator('.acc-item[data-section="dane"]')
+    panel = _station(open_page, beside_site, FIXTURE_STATIONS["hydro"], "data")
+    card = panel.locator('.acc-item[data-section="data"]')
     expect(card.locator(".chart").first).to_be_visible(timeout=WAIT)
     card.get_by_role("button", name="Tabela").click()
     expect(card.locator(".data-table .table-wrap")).to_have_count(1)

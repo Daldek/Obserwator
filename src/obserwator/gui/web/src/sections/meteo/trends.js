@@ -99,7 +99,7 @@ function SeriesChart({ item }) {
  *
  * @param {{station: object, analyses: object[]}} props
  */
-export function Trendy({ station, analyses }) {
+export function MeteoTrends({ station, analyses }) {
   const code = station.code;
   const [opt, setOpt] = useOptions({ first_year: undefined, last_year: undefined }, code);
   const states = SERIES.map(([id]) => useMeteo(code, analyses, id, opt));
@@ -145,7 +145,7 @@ export function Trendy({ station, analyses }) {
     html`<div class="me-toolbar">
       <${YearRange} first=${record.first} last=${record.last} from=${from} to=${to} onApply=${onRange} />
     </div>`}
-    <${Section} title=${t("meteo.trends.title")} info=${t("meteo.trends.info")} guide="metody-trendy" states=${sectionStates} failures=${false}>
+    <${Section} title=${t("meteo.trends.title")} info=${t("meteo.trends.info")} guide="methods-meteo-trends" states=${sectionStates} failures=${false}>
       <${Notices} states=${sectionStates} />
       <${Table} columns=${columns} rows=${items} />
       ${bracketed && Number.isFinite(alpha) && html`<${IntervalCaption} level=${1 - alpha} className="muted me-caption" />`}

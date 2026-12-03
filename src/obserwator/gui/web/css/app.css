@@ -427,7 +427,7 @@ pre.code {
   font-size: var(--text-xs); line-height: 1.5;
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
-/* The arguments of a command line (sections/pobierz.js Command), each a span: the line
+/* The arguments of a command line (sections/download.js Command), each a span: the line
    breaks between them, never after the hyphens of an option; one longer than the line
    wraps inside itself */
 pre.code .arg { display: inline-block; max-width: 100%; vertical-align: top; }

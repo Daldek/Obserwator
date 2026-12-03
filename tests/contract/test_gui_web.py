@@ -5,7 +5,10 @@ The copies of Nogat's tokens, marks and kit and the vendored libraries keep the 
 their manifests name; the page loads nothing from another origin and has no inline script
 or style (CSP ``'self'``); every text the page's scripts name is an entry of the catalog's
 area ``gui``, no Polish word is left in their literals, and every link of an explanation
-into the user guide names one of its parts (Nogat DEV-15.14).
+into the user guide names one of its parts (Nogat DEV-15.14). An id a release put into the
+address stays valid for good (ADR-042, Nogat DEV-2.6): every former id of a card is an
+alias of a card of its kind, every former anchor of the guide an alias of one of its parts,
+and no alias is a current id or written anywhere else.
 """
 
 import hashlib
@@ -25,7 +28,9 @@ SCRIPTS = sorted(SRC.rglob("*.js"))
 PAGES = sorted(path for path in WEB_DIR.rglob("*.html") if "nogat" not in path.parts)
 STYLES = sorted((WEB_DIR / "css").rglob("*.css"))
 # The user guide's own script and stylesheet, beside the page's
-GUIDE = WEB_DIR / "instrukcja"
+GUIDE = WEB_DIR / "guide"
+# The script that reads the address, with the cards' alias table
+STATE = SRC / "state.js"
 KEYS = {key.removeprefix("gui.") for key in MESSAGES}
 # Polish letters, and Polish words that no English text uses, as words of their own (not
 # joined by "-", "_" or "." into a class name, an id or a key)
@@ -36,20 +41,10 @@ POLISH = re.compile(
     r"|zobacz\w*|wynik\w*|okres\w*|lata|rok|dni|opad\w*|stany|stanu|wody|przep\w+)(?![\w.-])",
     re.IGNORECASE,
 )
-# Ids of the panel's sections in the address (``?section=dane``): names, not texts
-SECTION_IDS = frozenset(
-    {
-        "stacja",
-        "teraz",
-        "dane",
-        "pobierz",
-        "opady",
-        "susze",
-        "temperatura",
-        "snieg",
-        "trendy",
-    }
-)
+# The cards' ids of 3.5.0, the last release with Polish ones: a published link names them
+# (``?station=149190310&section=dane``), so each stays an alias for good (ADR-042)
+RELEASED_LEAD = frozenset({"stacja", "dane", "teraz", "zlewnia", "pobierz"})
+RELEASED_METEO = frozenset({"opady", "susze", "temperatura", "snieg", "trendy"})
 # The character before a slash that starts a regular expression, not a division
 _REGEX_AFTER = frozenset("(,=:[!&|?{};+-*%<>~^")
 
@@ -159,6 +154,37 @@ def literals(text: str) -> list[str]:
     return found
 
 
+def table(path: Path, name: str) -> dict[str, str]:
+    """The object literal ``const <name> = {…};`` of a script: each key and its string."""
+    text = path.read_text(encoding="utf-8")
+    found = re.search(
+        rf"^const {name} = \{{$(.*?)^\}};$", text, re.MULTILINE | re.DOTALL
+    )
+    assert found, f"{path.name} has no {name}"
+    return dict(re.findall(r'^\s*"?([\w-]+)"?: "([^"]+)",$', found[1], re.MULTILINE))
+
+
+def section_aliases() -> dict[str, str]:
+    """The cards' alias table of the address (``state.js``): each former id and its card."""
+    return table(STATE, "SECTION_ALIASES")
+
+
+def lead_ids() -> set[str]:
+    """The ids of the cards before the analyses: the card each module of ``sections/`` exports."""
+    entry = re.compile(r'^export const [A-Z]+ = \{\s*id: "([^"]+)"', re.MULTILINE)
+    return {
+        found
+        for path in (SRC / "sections").glob("*.js")
+        for found in entry.findall(path.read_text(encoding="utf-8"))
+    }
+
+
+def analysis_ids(kind: str) -> set[str]:
+    """The ids of the analysis cards of a kind of station (``sections/<kind>/index.js``)."""
+    registry = SRC / "sections" / kind / "index.js"
+    return set(re.findall(r'\bid: "([^"]+)"', registry.read_text(encoding="utf-8")))
+
+
 # --- copies ------------------------------------------------------------------------------
 
 
@@ -187,7 +213,19 @@ def test_nogat_copies_keep_the_bytes_of_their_manifests():
     changed = sorted(
         name for name, sha in files.items() if _sha256(nogat / name) != sha
     )
+    beside = {
+        path.relative_to(nogat).as_posix()
+        for path in nogat.rglob("*")
+        if path.is_file()
+    }
     assert changed == []
+    # Every copy is listed, the social preview image with the commit it came from
+    assert beside == {*files, "nogat.json", "nogat-kit.json"}
+    assert identity["files"]["og-image.png"] == {
+        "from": "design/social/obserwator/og-image.png",
+        "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+        "sha256": "3e553fa47d5fb7f13c5e401b85c01cc43e1065ebe4204f97156687f102a49722",
+    }
 
 
 # --- the page and the CSP -----------------------------------------------------------------
@@ -290,14 +328,52 @@ def test_every_text_the_page_names_is_an_entry_of_the_catalog():
 
 
 def test_the_page_scripts_hold_no_polish_text():
+    # Exactly the former ids of the cards, in their alias table, are names, not texts
+    aliases = set(section_aliases())
     found = []
     for path in SCRIPTS:
         for value in literals(path.read_text(encoding="utf-8")):
-            if value in SECTION_IDS or value.startswith(("https://", "http://")):
+            if (path == STATE and value in aliases) or value.startswith(
+                ("https://", "http://")
+            ):
                 continue
             if POLISH.search(value):
                 found.append(f"{path.relative_to(WEB_DIR).as_posix()}: {value[:60]!r}")
     assert found == [], "a text of the page belongs in obserwator.messages.gui"
+
+
+# --- the cards' former ids in the address (ADR-042) ------------------------------------------
+
+
+def test_every_former_card_id_is_an_alias_of_a_card_of_its_kind():
+    aliases = section_aliases()
+    lead = lead_ids()
+    meteo = analysis_ids("meteo")
+
+    assert set(aliases) == RELEASED_LEAD | RELEASED_METEO
+    assert {
+        old: aliases[old] for old in RELEASED_LEAD if aliases[old] not in lead
+    } == {}
+    assert {
+        old: aliases[old] for old in RELEASED_METEO if aliases[old] not in meteo
+    } == {}
+
+
+def test_a_former_card_id_is_no_card_id_and_named_by_the_alias_table_only():
+    aliases = section_aliases()
+    current = lead_ids() | analysis_ids("hydro") | analysis_ids("meteo")
+    former = "|".join(aliases)
+    written = re.compile(rf"^(?:{former})$|\bsection=(?:{former})\b")
+
+    assert set(aliases) & current == set()
+    # Never written into the address, never offered in a link
+    assert [
+        f"{path.relative_to(WEB_DIR).as_posix()}: {value!r}"
+        for path in SCRIPTS
+        if path != STATE
+        for value in literals(path.read_text(encoding="utf-8"))
+        if written.search(value)
+    ] == []
 
 
 # --- links into the guide ----------------------------------------------------------------
@@ -314,19 +390,44 @@ class _Ids(HTMLParser):
         self.found.update(value for name, value in attrs if name == "id" and value)
 
 
-def test_every_guide_link_of_an_explanation_names_a_part_of_the_guide():
+def guide_ids() -> set[str]:
+    """The ids of the guide's page: every part a fragment can name."""
     parser = _Ids()
     parser.feed((GUIDE / "index.html").read_text(encoding="utf-8"))
     parser.close()
-    # A section's `guide="…"` prop, or `guide: "…"` in a table of a section's texts
+    return parser.found
+
+
+def test_every_guide_link_of_an_explanation_names_a_part_of_the_guide():
+    ids = guide_ids()
+    # A section's `guide="…"` prop, `guide: "…"` in a table of a section's texts, or a
+    # module's `GUIDE = "…"`
     links = [
         (path.relative_to(WEB_DIR).as_posix(), anchor)
         for path in SCRIPTS
         for anchor in re.findall(
-            r"""\bguide(?:=|:\s*)["']([^"']+)["']""", path.read_text(encoding="utf-8")
+            r"""(?:\bguide(?:=|:\s*)|\bGUIDE = )["']([^"']+)["']""",
+            path.read_text(encoding="utf-8"),
         )
     ]
     assert links, "no explanation links the guide"
-    assert [
-        f"{where}: #{anchor}" for where, anchor in links if anchor not in parser.found
-    ] == []
+    assert [f"{where}: #{anchor}" for where, anchor in links if anchor not in ids] == []
+
+
+def test_every_link_within_the_guide_names_one_of_its_parts():
+    html = (GUIDE / "index.html").read_text(encoding="utf-8")
+    named = re.findall(r'href="#([^"]*)"', html) + [
+        part
+        for parts in re.findall(r'aria-labelledby="([^"]*)"', html)
+        for part in parts.split()
+    ]
+
+    assert sorted(set(named) - guide_ids()) == []
+
+
+def test_every_former_anchor_of_the_guide_is_an_alias_of_one_of_its_parts():
+    aliases = table(GUIDE / "guide.js", "ANCHORS")
+    ids = guide_ids()
+
+    assert {old: new for old, new in aliases.items() if new not in ids} == {}
+    assert set(aliases) & ids == set()

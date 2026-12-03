@@ -63,7 +63,7 @@ def test_a_gauge_of_camels_shows_its_attributes_right_after_station_information(
     sections = page.locator(".acc-item").evaluate_all(
         "(items) => items.map((item) => item.dataset.section)"
     )
-    assert sections[:2] == ["stacja", "camels"]
+    assert sections[:2] == ["info", "camels"]
     expect(attributes.locator(".acc-title")).to_have_text("Atrybuty zlewni CAMELS-PL")
     expect(attributes).to_contain_text("Wydanie CAMELS-PL 2.1.0")
     # The synthetic release's first gauge: 100 km², p_mean 2.13
@@ -91,10 +91,10 @@ def test_a_gauge_of_camels_shows_its_attributes_right_after_station_information(
 def test_a_station_camels_does_not_describe_has_no_attributes_card(
     open_page: Any, camels_url: str
 ) -> None:
-    page = open_page(f"?station={OTHER}&section=stacja", base=camels_url)
-    card(page, "stacja")
+    page = open_page(f"?station={OTHER}&section=info", base=camels_url)
+    card(page, "info")
 
-    expect(page.locator('.acc-item[data-section="dane"]')).to_have_count(1)
+    expect(page.locator('.acc-item[data-section="data"]')).to_have_count(1)
     expect(page.locator('.acc-item[data-section="camels"]')).to_have_count(0)
     # CAMELS-PL has no station of its own: the panel without a station counts none of it
     page.goto(camels_url)
@@ -109,8 +109,8 @@ def test_a_station_camels_does_not_describe_has_no_attributes_card(
 def test_the_e_obs_series_are_not_offered_by_default(
     open_page: Any, camels_url: str
 ) -> None:
-    page = open_page(f"?station={GAUGE}&section=dane", base=camels_url)
-    data = card(page, "dane")
+    page = open_page(f"?station={GAUGE}&section=data", base=camels_url)
+    data = card(page, "data")
 
     switch = data.get_by_role("radiogroup", name="Zbiór danych")
     expect(switch.get_by_role("radio", name="Meteorologia G2DC-PL+")).to_have_count(1)
@@ -122,8 +122,8 @@ def test_the_e_obs_series_are_not_offered_by_default(
 def test_with_e_obs_on_the_simulations_are_offered_and_marked_model_output(
     open_page: Any, camels_eobs_url: str
 ) -> None:
-    page = open_page(f"?station={GAUGE}&section=dane", base=camels_eobs_url)
-    data = card(page, "dane")
+    page = open_page(f"?station={GAUGE}&section=data", base=camels_eobs_url)
+    data = card(page, "data")
 
     switch = data.get_by_role("radiogroup", name="Zbiór danych")
     expect(switch.get_by_role("radio", name="Meteorologia E-OBS")).to_have_count(1)

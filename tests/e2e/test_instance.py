@@ -536,8 +536,8 @@ def test_with_pmaxtp_off_the_precipitation_card_never_asks_for_it(
         page.route(f"**/api/analysis/{code}/precipitation_quantiles*", quantiles_failed)
         if name == "served":
             page.route("**/api/pmaxtp?*", lambda route: route.fulfill(json={}))
-        page.goto(f"{base}?station={code}&section=opady")
-        card = page.locator('[data-section="opady"]')
+        page.goto(f"{base}?station={code}&section=precipitation")
+        card = page.locator('[data-section="precipitation"]')
         expect(
             card.get_by_text("Opad maksymalny o prawdopodobieństwie p")
         ).to_be_visible(timeout=15_000)
@@ -627,7 +627,7 @@ def test_the_lines_and_the_panel_name_only_the_providers_served(
 def test_the_regulamin_link_opens_the_operators_regulamin(open_page, operator_url):
     page = open_page(base=operator_url)
     link = page.locator("#panel-left .panel-foot").get_by_role("link", name="Regulamin")
-    expect(link).to_have_attribute("href", "regulamin.html")
+    expect(link).to_have_attribute("href", "terms.html")
     with page.expect_popup() as opened:
         link.click()
     terms = opened.value

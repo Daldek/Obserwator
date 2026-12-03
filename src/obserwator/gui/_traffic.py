@@ -59,10 +59,10 @@ TOTALS: tuple[Total, ...] = ("stations_opened", "analyses_run", "downloads")
 """The totals the routes count (`TrafficState.count`)."""
 COUNTERS: tuple[str, ...] = ("visitors", "page_views", *TOTALS)
 """The numbers of a day's line of ``stats.jsonl``, after its ``date``."""
-PAGES = frozenset(
-    {"/", "/index.html", "/regulamin.html", "/instrukcja/", "/instrukcja/index.html"}
-)
-"""The paths of the GUI's HTML pages, relative to its mount."""
+PAGES = frozenset({"/", "/index.html", "/terms.html", "/guide/", "/guide/index.html"})
+"""The paths of the GUI's HTML pages, relative to its mount. The former paths of the
+guide and the regulamin (``instrukcja/``, ``regulamin.html``) only redirect to theirs
+(ADR-042): static files here, neither limited nor counted; the page they lead to is."""
 ADMIN_PAGES = frozenset({"/admin", "/admin/", "/admin/index.html"})
 """The paths of the admin page (Nogat DEV-15.13), relative to the mount: pages the rate
 limit counts and the statistics do not (`is_admin`)."""

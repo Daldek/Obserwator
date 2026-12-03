@@ -108,7 +108,7 @@ def test_a_public_deployment_links_its_terms_at_the_bottom_of_the_left_panel(
     rail = page.locator("#panel-left .panel-foot")
     terms = rail.get_by_role("link", name="Regulamin")
     expect(terms).to_be_visible()
-    expect(terms).to_have_attribute("href", "regulamin.html")
+    expect(terms).to_have_attribute("href", "terms.html")
     expect(terms).to_have_attribute("target", "_blank")
     expect(terms).to_have_attribute("rel", "noopener")
     # the panel's last item; the view's foot holds only the providers' strip. Measured
@@ -138,7 +138,7 @@ def test_a_public_deployment_links_its_terms_at_the_bottom_of_the_left_panel(
 
 
 def test_feedback_sends_a_report_of_the_view_shown(open_page, public_url):
-    page = open_page(f"?station={STATION}&section=dane", base=public_url)
+    page = open_page(f"?station={STATION}&section=data", base=public_url)
     page.get_by_role("button", name="Zgłoś uwagę").click()
     dialog = page.get_by_role("dialog", name="Zgłoś uwagę")
     expect(dialog).to_be_visible()
@@ -160,7 +160,7 @@ def test_feedback_sends_a_report_of_the_view_shown(open_page, public_url):
         "context": {
             "view": "stations",
             "station": STATION,
-            "parameters": {"station": STATION, "section": "dane"},
+            "parameters": {"station": STATION, "section": "data"},
         },
     }
     expect(dialog).to_be_hidden()

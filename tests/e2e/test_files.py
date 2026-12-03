@@ -54,8 +54,8 @@ CHIPS = {
 
 def files_card(open_page: Any, code: str) -> Any:
     """„Pobierz” of a station, open, with its files listed."""
-    page = open_page(f"?station={code}&section=pobierz")
-    item = page.locator('.acc-item[data-section="pobierz"]')
+    page = open_page(f"?station={code}&section=download")
+    item = page.locator('.acc-item[data-section="download"]')
     item.locator(".files a").first.wait_for(timeout=WAIT)
     return item
 
@@ -142,8 +142,8 @@ def test_an_analysis_downloads_under_the_name_the_server_gives_it(
     open_page: Any, stored_url: str, fmt: str
 ) -> None:
     code = FIXTURE_STATIONS["hydro"]
-    page = open_page(f"?station={code}&section=pobierz", base=stored_url)
-    item = page.locator('.acc-item[data-section="pobierz"]')
+    page = open_page(f"?station={code}&section=download", base=stored_url)
+    item = page.locator('.acc-item[data-section="download"]')
     pattern = "api/files/analysis/" if fmt == "json" else "api/files/analyses/"
     link = item.locator(f'table a[href*="{pattern}"]').first
     link.wait_for(timeout=WAIT)

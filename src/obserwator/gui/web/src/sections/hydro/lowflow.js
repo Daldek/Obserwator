@@ -19,8 +19,8 @@ const EXCEEDANCE = { p70: 70, p90: 90 };
 const MEAN_MINIMUM = { Q: "SNQ", H: "SNW" };
 /** The texts of each variable: the (i) and its part of the guide, the threshold read off the duration curve, the daily series. */
 const TEXTS = {
-  Q: { info: "hydro.lowflow.info_q", guide: "metody-lowflow-q", exceedance: "hydro.lowflow.threshold_exceedance_q", daily: "hydro.lowflow.daily_q" },
-  H: { info: "hydro.lowflow.info_h", guide: "metody-lowflow-h", exceedance: "hydro.lowflow.threshold_exceedance_h", daily: "hydro.lowflow.daily_h" },
+  Q: { info: "hydro.lowflow.info_q", guide: "methods-lowflow-q", exceedance: "hydro.lowflow.threshold_exceedance_q", daily: "hydro.lowflow.daily_q" },
+  H: { info: "hydro.lowflow.info_h", guide: "methods-lowflow-h", exceedance: "hydro.lowflow.threshold_exceedance_h", daily: "hydro.lowflow.daily_h" },
 };
 /**
  * Hydrolog's deficits by variable (the fields of a period, a year and the whole): of Q as a

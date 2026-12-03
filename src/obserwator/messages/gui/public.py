@@ -12,8 +12,8 @@ MESSAGES: dict[str, Text] = {
         "GUI nie mogło odczytać ani zapisać pliku {file}: {reason}",
     ),
     "public.terms_not_served": Text(
-        "The GUI serves no regulamin.html and links none: {reason}",
-        "GUI nie udostępnia regulamin.html ani odnośnika do niego: {reason}",
+        "The GUI serves no terms.html and links none: {reason}",
+        "GUI nie udostępnia terms.html ani odnośnika do niego: {reason}",
     ),
     "public.terms_bad_values": Text(
         "values of the terms: missing or empty {missing}; unknown {unknown}",

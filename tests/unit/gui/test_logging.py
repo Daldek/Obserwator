@@ -56,7 +56,8 @@ def test_each_answered_request_is_one_access_record_without_the_client(
             "/nogat/tokens.css",
             "/theme-init.js",
             "/admin/theme-init.js",
-            "/instrukcja/",
+            "/guide/",
+            "/instrukcja/",  # its 308 (ADR-042), then the guide
             f"/data/{next(iter(BORDERS))}",
             "/favicon.ico",
             "/robots.txt",
@@ -65,7 +66,7 @@ def test_each_answered_request_is_one_access_record_without_the_client(
         )
     ]
     static_missing = client.get("/css/nothing.css")
-    terms = client.get("/regulamin.html")  # not public: 404
+    terms = client.get("/regulamin.html")  # its 308, then terms.html: not public, 404
 
     records = access_records(tmp_path)
     for record in records:
@@ -75,7 +76,7 @@ def test_each_answered_request_is_one_access_record_without_the_client(
         ("GET", "/api/session", 200),
         ("GET", "/api/nothing", 404),
         ("GET", "/css/nothing.css", 404),
-        ("GET", "/regulamin.html", 404),
+        ("GET", "/terms.html", 404),
     ]
     # TestClient names itself ``testclient`` unless told otherwise: a script.
     agents = ["browser", "script", "bot", "script", "script"]
