@@ -243,7 +243,7 @@ def _values(config: GuiConfig) -> dict[str, str]:
 
 def terms_page(config: GuiConfig, web: Path) -> bytes | None:
     """
-    ``regulamin.html`` of the deployment, or None when the GUI is not public.
+    ``terms.html`` of the deployment, or None when the GUI is not public.
 
     On an instance with ``terms`` (ADR-025, I15) it is the operator's regulamin, built
     from its Markdown with `build` and filled as the kit's page; otherwise the kit's

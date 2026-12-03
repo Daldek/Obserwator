@@ -71,7 +71,7 @@ _AT = """([lon, lat, code]) => {
 
 
 def zlewnia(page: Any) -> Any:
-    return page.locator('.acc-item[data-section="zlewnia"]')
+    return page.locator('.acc-item[data-section="catchment"]')
 
 
 def catalog(base: str) -> dict[str, dict[str, Any]]:
@@ -118,7 +118,7 @@ def expect_lines(page: Any, *, shown: bool) -> None:
 def test_the_catchment_turned_off_stays_off_for_the_next_gauge_and_in_the_address(
     open_page, catchments_url
 ):
-    page = open_page(f"?station={SKOCZOW}&section=zlewnia", base=catchments_url)
+    page = open_page(f"?station={SKOCZOW}&section=catchment", base=catchments_url)
     wait_drawn(page, OWN, {SKOCZOW})
     wait_drawn(page, UPSTREAM, {USTRON, GORKI, WISLA})
     legend = page.locator('[data-part="catchment-legend"] li')
@@ -166,7 +166,7 @@ def test_only_the_station_and_its_gauges_upstream_follow_a_click_and_the_filters
     stations = catalog(catchments_url)
     chosen = gauges(catchments_url, SKOCZOW)
     assert chosen == {SKOCZOW, USTRON, GORKI, WISLA}
-    page = open_page(f"?station={SKOCZOW}&section=zlewnia", base=catchments_url)
+    page = open_page(f"?station={SKOCZOW}&section=catchment", base=catchments_url)
     wait_drawn(page, OWN, {SKOCZOW})
     # The person's filters: hydrological stations, active ones (a first visit), a search
     kinds = page.get_by_role("radiogroup", name="Rodzaj stacji")
@@ -230,7 +230,7 @@ def test_the_address_keeps_both_choices_and_the_option_keeps_the_catchments_line
     stations = catalog(catchments_url)
     chosen = gauges(catchments_url, SKOCZOW)
     page = open_page(
-        f"?station={SKOCZOW}&section=zlewnia&catchment=0&upstream=1",
+        f"?station={SKOCZOW}&section=catchment&catchment=0&upstream=1",
         base=catchments_url,
     )
     card = zlewnia(page)
@@ -254,7 +254,7 @@ def test_a_station_without_a_catchment_or_of_another_kind_shows_only_itself(
 ):
     stations = catalog(catchments_url)
     page = open_page(
-        f"?station={HYDRO}&section=zlewnia&upstream=1", base=catchments_url
+        f"?station={HYDRO}&section=catchment&upstream=1", base=catchments_url
     )
     expect(zlewnia(page).locator('[data-part="no-catchment"]')).to_be_visible(
         timeout=WAIT
@@ -288,7 +288,7 @@ def test_krzyzanowice_shows_only_itself_and_the_gauges_upstream_the_api_counts(
         pytest.skip("the root holds no catchment of Krzyżanowice")
     stations = catalog(deployment_url)
     chosen = {KRZYZANOWICE, *upstream}
-    page = open_page(f"?station={KRZYZANOWICE}&section=zlewnia", base=deployment_url)
+    page = open_page(f"?station={KRZYZANOWICE}&section=catchment", base=deployment_url)
     links = zlewnia(page).locator('[data-part="upstream"] a')
     expect(links).to_have_count(len(upstream), timeout=WAIT)
     every = codes(active(list(stations.values())), located=True)

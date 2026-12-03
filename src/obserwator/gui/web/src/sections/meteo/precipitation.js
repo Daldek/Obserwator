@@ -77,12 +77,12 @@ function SumsChart({ r, view }) {
     if (view === "pct") {
       return {
         x,
-        y: { label: t("meteo.opady.sums.axis_pct"), unit: "%", zero: true },
+        y: { label: t("meteo.precipitation.sums.axis_pct"), unit: "%", zero: true },
         series: [
           {
             id: "pct",
             kind: "bars",
-            label: t("meteo.opady.sums.series_pct"),
+            label: t("meteo.precipitation.sums.series_pct"),
             align: "center",
             data: r.years.map((row) => ({
               x: row.year,
@@ -91,20 +91,20 @@ function SumsChart({ r, view }) {
             })),
           },
         ],
-        readout: { x: yearReadout, value: (v) => t("meteo.opady.sums.pct_of_normal", { pct: fmt(v + 100, 0) }) },
+        readout: { x: yearReadout, value: (v) => t("meteo.precipitation.sums.pct_of_normal", { pct: fmt(v + 100, 0) }) },
         fit: { ratio: 0.5, minHeight: 190 },
-        title: t("meteo.opady.sums.chart_pct"),
+        title: t("meteo.precipitation.sums.chart_pct"),
       };
     }
     const normal = r.period.normal_mm;
     return {
       x,
-      y: { label: t("meteo.opady.sums.axis_mm"), unit: "mm" },
-      series: [{ id: "sum", kind: "bars", cls: "bar-p", label: t("meteo.opady.sums.series_mm"), align: "center", data: byYear(r.years, "total_mm") }],
-      marks: normal === null || normal === undefined ? [] : [{ kind: "hline", y: normal, label: t("meteo.opady.sums.normal_mark", { value: fmt(normal, 0) }) }],
+      y: { label: t("meteo.precipitation.sums.axis_mm"), unit: "mm" },
+      series: [{ id: "sum", kind: "bars", cls: "bar-p", label: t("meteo.precipitation.sums.series_mm"), align: "center", data: byYear(r.years, "total_mm") }],
+      marks: normal === null || normal === undefined ? [] : [{ kind: "hline", y: normal, label: t("meteo.precipitation.sums.normal_mark", { value: fmt(normal, 0) }) }],
       readout: { x: yearReadout },
       fit: { ratio: 0.5, minHeight: 190 },
-      title: t("meteo.opady.sums.chart_mm"),
+      title: t("meteo.precipitation.sums.chart_mm"),
     };
   }, [r, view, lang()]);
   return html`<${Chart} spec=${spec} />`;
@@ -133,11 +133,11 @@ function AllYears({ r }) {
   }
   return html`<${Seg}
       value=${view}
-      label=${t("meteo.opady.sums.table_label")}
+      label=${t("meteo.precipitation.sums.table_label")}
       options=${[
-        ["mm", t("meteo.opady.sums.table.mm")],
-        ["pct", t("meteo.opady.sums.table.pct")],
-        ["seasons", t("meteo.opady.sums.table.seasons")],
+        ["mm", t("meteo.precipitation.sums.table.mm")],
+        ["pct", t("meteo.precipitation.sums.table.pct")],
+        ["seasons", t("meteo.precipitation.sums.table.seasons")],
       ]}
       onChange=${setView}
     />
@@ -153,15 +153,15 @@ function SumsBody({ station, doc, r, regime }) {
   const monthColumns = [
     { key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] },
     { key: "normal_mm", label: normal, format: (v) => num(v, 1) },
-    { key: "mean_mm", label: t("meteo.opady.sums.mean_col"), format: (v) => num(v, 1) },
-    { key: "min_mm", label: t("meteo.opady.sums.min_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.min_year})`) },
-    { key: "max_mm", label: t("meteo.opady.sums.max_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.max_year})`) },
-    { key: "month", label: t("meteo.opady.sums.share_col"), format: (v) => num(monthOf(shares, v, "share_percent"), 1) },
+    { key: "mean_mm", label: t("meteo.precipitation.sums.mean_col"), format: (v) => num(v, 1) },
+    { key: "min_mm", label: t("meteo.precipitation.sums.min_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.min_year})`) },
+    { key: "max_mm", label: t("meteo.precipitation.sums.max_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.max_year})`) },
+    { key: "month", label: t("meteo.precipitation.sums.share_col"), format: (v) => num(monthOf(shares, v, "share_percent"), 1) },
   ];
   const yearColumns = [
     { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
-    { key: "total_mm", label: t("meteo.opady.sums.total_col"), format: (v) => num(v, 1) },
-    { key: "percent_of_normal", label: t("meteo.opady.sums.pct_col"), format: (v) => num(v, 0) },
+    { key: "total_mm", label: t("meteo.precipitation.sums.total_col"), format: (v) => num(v, 1) },
+    { key: "percent_of_normal", label: t("meteo.precipitation.sums.pct_col"), format: (v) => num(v, 0) },
     { key: "winter_mm", label: "XI–IV", format: (v) => num(v, 1) },
     { key: "summer_mm", label: "V–X", format: (v) => num(v, 1) },
   ];
@@ -176,37 +176,37 @@ function SumsBody({ station, doc, r, regime }) {
   return html`<${Source} station=${station} doc=${doc} variable="P" />
     <${Figures}
       items=${[
-        { label: t("meteo.opady.sums.mean"), value: num(p.mean_mm, 0, "mm"), note: `${r.first_year}–${r.last_year}` },
-        { label: normal, value: num(p.normal_mm, 0, "mm"), note: tn("meteo.opady.sums.normal_years", p.normal_years) },
+        { label: t("meteo.precipitation.sums.mean"), value: num(p.mean_mm, 0, "mm"), note: `${r.first_year}–${r.last_year}` },
+        { label: normal, value: num(p.normal_mm, 0, "mm"), note: tn("meteo.precipitation.sums.normal_years", p.normal_years) },
         {
-          label: t("meteo.opady.sums.year", { year: last ? last.year : "–" }),
+          label: t("meteo.precipitation.sums.year", { year: last ? last.year : "–" }),
           value: last ? num(last.total_mm, 0, "mm") : "–",
-          note: last && last.percent_of_normal !== null ? t("meteo.opady.sums.pct_of_normal", { pct: fmt(last.percent_of_normal, 0) }) : "",
+          note: last && last.percent_of_normal !== null ? t("meteo.precipitation.sums.pct_of_normal", { pct: fmt(last.percent_of_normal, 0) }) : "",
         },
-        { label: t("meteo.opady.sums.extremes"), value: `${num(p.min_mm, 0)} · ${num(p.max_mm, 0)} mm`, note: `${p.min_year ?? "–"} · ${p.max_year ?? "–"}` },
-        { label: t("meteo.opady.sums.cv"), value: num(p.cv, 2), note: `σ = ${num(p.std_mm, 0, "mm")}` },
+        { label: t("meteo.precipitation.sums.extremes"), value: `${num(p.min_mm, 0)} · ${num(p.max_mm, 0)} mm`, note: `${p.min_year ?? "–"} · ${p.max_year ?? "–"}` },
+        { label: t("meteo.precipitation.sums.cv"), value: num(p.cv, 2), note: `σ = ${num(p.std_mm, 0, "mm")}` },
       ]}
     />
     <${Option} label=${t("meteo.common.chart")}>
       <${Seg}
         value=${view}
-        label=${t("meteo.opady.sums.view_label")}
+        label=${t("meteo.precipitation.sums.view_label")}
         options=${[
-          ["mm", t("meteo.opady.sums.view.mm")],
-          ["pct", t("meteo.opady.sums.view.pct")],
+          ["mm", t("meteo.precipitation.sums.view.mm")],
+          ["pct", t("meteo.precipitation.sums.view.pct")],
         ]}
         onChange=${setView}
       />
     </${Option}>
     <${SumsChart} r=${r} view=${view} />
-    <h4 class="me-sub">${t("meteo.opady.sums.months")}</h4>
+    <h4 class="me-sub">${t("meteo.precipitation.sums.months")}</h4>
     <${Table} columns=${monthColumns} rows=${p.months} />
-    <h4 class="me-sub">${t("meteo.opady.sums.normals")}</h4>
+    <h4 class="me-sub">${t("meteo.precipitation.sums.normals")}</h4>
     <${Table} columns=${normals.map(([key, label]) => ({ key, label, format: (v) => num(v, 1) }))} rows=${[p]} />
     <h4 class="me-sub">${t("meteo.common.years")}</h4>
     <${Table} columns=${yearColumns} rows=${newestFirst(r.years)} max=${10} />
     <details class="me-details">
-      <summary>${t("meteo.opady.sums.all_years")}</summary>
+      <summary>${t("meteo.precipitation.sums.all_years")}</summary>
       <${AllYears} r=${r} />
     </details>`;
 }
@@ -215,45 +215,45 @@ function RegimeBody({ r }) {
   const p = r.period;
   const spec = useMemo(
     () => ({
-      x: { label: t("meteo.opady.regime.axis_x"), tickList: ROMAN.map((label, at) => ({ value: at + 1, label })), min: 0.5, max: 12.5 },
-      y: { label: t("meteo.opady.regime.axis_y"), unit: "%" },
-      series: [{ id: "share", kind: "bars", cls: "bar-p", label: t("meteo.opady.regime.series"), align: "center", data: p.months.map((m) => [m.month, m.share_percent]) }],
+      x: { label: t("meteo.precipitation.regime.axis_x"), tickList: ROMAN.map((label, at) => ({ value: at + 1, label })), min: 0.5, max: 12.5 },
+      y: { label: t("meteo.precipitation.regime.axis_y"), unit: "%" },
+      series: [{ id: "share", kind: "bars", cls: "bar-p", label: t("meteo.precipitation.regime.series"), align: "center", data: p.months.map((m) => [m.month, m.share_percent]) }],
       marks: [{ kind: "hline", y: 100 / 12, label: "1/12" }],
       readout: { x: (x) => ROMAN[Math.round(x) - 1] || "" },
       zoom: false,
       fit: { ratio: 0.45, minHeight: 170 },
-      title: t("meteo.opady.regime.chart"),
+      title: t("meteo.precipitation.regime.chart"),
     }),
     [r, lang()],
   );
   if (p.pci === null || p.pci === undefined) {
-    return html`<p class="muted">${t("meteo.opady.regime.no_normal", { from: r.reference_first_year, to: r.reference_last_year })}</p>`;
+    return html`<p class="muted">${t("meteo.precipitation.regime.no_normal", { from: r.reference_first_year, to: r.reference_last_year })}</p>`;
   }
-  const pci = (cls) => (cls ? t(`meteo.opady.pci.${cls}`) : "");
-  const si = (cls) => (cls ? t(`meteo.opady.si.${cls}`) : "");
+  const pci = (cls) => (cls ? t(`meteo.precipitation.pci.${cls}`) : "");
+  const si = (cls) => (cls ? t(`meteo.precipitation.si.${cls}`) : "");
   return html`<${Chart} spec=${spec} />
     <${Figures}
       items=${[
-        { label: t("meteo.opady.regime.pci"), value: num(p.pci, 1), note: pci(p.pci_class) },
-        { label: t("meteo.opady.regime.pci_years"), value: num(p.mean_pci, 1), note: pci(p.mean_pci_class) },
-        { label: t("meteo.opady.regime.si"), value: num(p.si, 2), note: si(p.si_class) },
-        { label: t("meteo.opady.regime.si_years"), value: num(p.mean_si, 2), note: si(p.mean_si_class) },
+        { label: t("meteo.precipitation.regime.pci"), value: num(p.pci, 1), note: pci(p.pci_class) },
+        { label: t("meteo.precipitation.regime.pci_years"), value: num(p.mean_pci, 1), note: pci(p.mean_pci_class) },
+        { label: t("meteo.precipitation.regime.si"), value: num(p.si, 2), note: si(p.si_class) },
+        { label: t("meteo.precipitation.regime.si_years"), value: num(p.mean_si, 2), note: si(p.mean_si_class) },
       ]}
     />
     <${Table}
       columns=${[{ key: "name", label: "", format: (v) => v }, ...p.months.map((m, at) => ({ key: `m${at}`, label: ROMAN[m.month - 1], format: (v) => num(v, 2) }))]}
-      rows=${[{ name: t("meteo.opady.regime.coefficient"), ...Object.fromEntries(p.months.map((m, at) => [`m${at}`, m.coefficient])) }]}
+      rows=${[{ name: t("meteo.precipitation.regime.coefficient"), ...Object.fromEntries(p.months.map((m, at) => [`m${at}`, m.coefficient])) }]}
       className="tbl me-wide"
     />
     <details class="me-details">
-      <summary>${t("meteo.opady.regime.years")}</summary>
+      <summary>${t("meteo.precipitation.regime.years")}</summary>
       <${Table}
         columns=${[
           { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
           { key: "pci", label: "PCI", format: (v) => num(v, 1) },
-          { key: "pci_class", label: t("meteo.opady.regime.class_col"), format: pci },
+          { key: "pci_class", label: t("meteo.precipitation.regime.class_col"), format: pci },
           { key: "si", label: "SI", format: (v) => num(v, 2) },
-          { key: "si_class", label: t("meteo.opady.regime.class_col"), format: si },
+          { key: "si_class", label: t("meteo.precipitation.regime.class_col"), format: si },
         ]}
         rows=${newestFirst(r.years)}
         max=${10}
@@ -269,12 +269,12 @@ function DaysChart({ r, k }) {
     const mean = r.period.days[k];
     return {
       x: yearAxis(r.years, yearAxisLabel(r.year_type)),
-      y: { label: t("meteo.opady.days.axis", { threshold }), unit: t("meteo.common.days_unit") },
-      series: [{ id: `d${k}`, kind: "bars", cls: "bar-pe", label: t("meteo.opady.days.series", { threshold }), align: "center", data: r.years.map((row) => [row.year, row.days[k]]) }],
+      y: { label: t("meteo.precipitation.days.axis", { threshold }), unit: t("meteo.common.days_unit") },
+      series: [{ id: `d${k}`, kind: "bars", cls: "bar-pe", label: t("meteo.precipitation.days.series", { threshold }), align: "center", data: r.years.map((row) => [row.year, row.days[k]]) }],
       marks: mean === null || mean === undefined ? [] : [{ kind: "hline", y: mean, label: t("meteo.common.mean_value", { value: fmt(mean, 1) }) }],
       readout: { x: yearReadout, value: (v) => fmt(v, 0) },
       fit: { ratio: 0.45, minHeight: 170 },
-      title: t("meteo.opady.days.chart"),
+      title: t("meteo.precipitation.days.chart"),
     };
   }, [r, k, lang()]);
   return html`<${Chart} spec=${spec} />`;
@@ -296,19 +296,19 @@ function DaysBody({ r, intensity, wet, onWet, wetEntry }) {
   const yearRows = newestFirst(r.years).map((row) => ({ year: row.year, ...Object.fromEntries(row.days.map((v, at) => [`d${at}`, v])), sdii: sdiiByYear.get(row.year) ?? null }));
   return html`<${Figures}
       items=${[
-        ...thresholds.map((v, at) => ({ label: t("meteo.opady.days.figure", { threshold: mm(v) }), value: num(p.days[at], 0), note: t("meteo.opady.days.per_year") })),
-        ...(ip ? [{ label: t("meteo.opady.days.sdii", { threshold: mm(wetDay) }), value: num(ip.mean_sdii_mm, 1, "mm/d"), note: tn("meteo.common.complete_years", ip.sdii_years) }] : []),
+        ...thresholds.map((v, at) => ({ label: t("meteo.precipitation.days.figure", { threshold: mm(v) }), value: num(p.days[at], 0), note: t("meteo.precipitation.days.per_year") })),
+        ...(ip ? [{ label: t("meteo.precipitation.days.sdii", { threshold: mm(wetDay) }), value: num(ip.mean_sdii_mm, 1, "mm/d"), note: tn("meteo.common.complete_years", ip.sdii_years) }] : []),
       ]}
     />
     <div class="me-options">
       <${Option} label=${t("meteo.common.threshold")}>
-        <${Seg} value=${String(k)} label=${t("meteo.opady.days.threshold_label")} options=${thresholds.map((v, at) => [String(at), `≥ ${mm(v)} mm`])} onChange=${(v) => setK(+v)} />
+        <${Seg} value=${String(k)} label=${t("meteo.precipitation.days.threshold_label")} options=${thresholds.map((v, at) => [String(at), `≥ ${mm(v)} mm`])} onChange=${(v) => setK(+v)} />
       </${Option}>
       ${takes(wetEntry, "wet_day_mm") &&
-      html`<${Option} label=${t("meteo.opady.days.wet_day")}>
+      html`<${Option} label=${t("meteo.precipitation.days.wet_day")}>
         <${Seg}
           value=${String(wet)}
-          label=${t("meteo.opady.days.wet_day")}
+          label=${t("meteo.precipitation.days.wet_day")}
           options=${[
             ["1", "≥ 1 mm"],
             ["0.1", `≥ ${mm(0.1)} mm`],
@@ -318,7 +318,7 @@ function DaysBody({ r, intensity, wet, onWet, wetEntry }) {
       </${Option}>`}
     </div>
     <${DaysChart} r=${r} k=${k} />
-    <h4 class="me-sub">${t("meteo.opady.days.months")}</h4>
+    <h4 class="me-sub">${t("meteo.precipitation.days.months")}</h4>
     <${Table}
       columns=${[{ key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] }, ...dayColumns, { key: "sdii", label: "SDII [mm/d]", format: (v) => num(v, 1) }]}
       rows=${monthRows}
@@ -342,7 +342,7 @@ function HeavyBody({ r }) {
   const spec = useMemo(
     () => ({
       x: yearAxis(r.years, yearAxisLabel(r.year_type)),
-      y: { label: t("meteo.opady.heavy.axis", { wet }), unit: "%" },
+      y: { label: t("meteo.precipitation.heavy.axis", { wet }), unit: "%" },
       series: [
         { id: "r0", kind: "bars", cls: "bar-pe", label: `${names[0]}TOT`, align: "center", data: r.years.map((row) => [row.year, row.complete ? row.shares_percent[0] : null]) },
         ...names.slice(1).map((name, at) => ({
@@ -355,19 +355,19 @@ function HeavyBody({ r }) {
       legend: true,
       readout: { x: yearReadout, value: (v) => `${fmt(v, 1)} %` },
       fit: { ratio: 0.45, minHeight: 170 },
-      title: t("meteo.opady.heavy.chart"),
+      title: t("meteo.precipitation.heavy.chart"),
     }),
     [r, lang()],
   );
   return html`<${Figures}
       items=${[
         ...names.map((name, at) => ({
-          label: t("meteo.opady.heavy.threshold", { p: fmt(r.percentiles[at], 0) }),
+          label: t("meteo.precipitation.heavy.threshold", { p: fmt(r.percentiles[at], 0) }),
           value: num(p.thresholds_mm[at], 1, "mm"),
-          note: at === 0 ? t("meteo.opady.heavy.threshold_note", { from: r.reference_first_year, to: r.reference_last_year, wet, n: fmt(p.wet_days, 0) }) : "",
+          note: at === 0 ? t("meteo.precipitation.heavy.threshold_note", { from: r.reference_first_year, to: r.reference_last_year, wet, n: fmt(p.wet_days, 0) }) : "",
         })),
         ...names.map((name, at) => ({
-          label: t("meteo.opady.heavy.share_mean", { index: `${name}TOT` }),
+          label: t("meteo.precipitation.heavy.share_mean", { index: `${name}TOT` }),
           value: num(p.mean_shares_percent[at], 1, "%"),
           note: at === 0 ? tn("meteo.common.complete_years", p.n_years) : "",
         })),
@@ -377,9 +377,9 @@ function HeavyBody({ r }) {
     <${Table}
       columns=${[
         { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
-        { key: "wet_day_total_mm", label: t("meteo.opady.heavy.total_col", { wet }), format: (v) => num(v, 1) },
+        { key: "wet_day_total_mm", label: t("meteo.precipitation.heavy.total_col", { wet }), format: (v) => num(v, 1) },
         ...names.flatMap((name, at) => [
-          { key: "year", label: t("meteo.opady.heavy.sum_col", { index: name }), format: (v, row) => (row.sums_mm[at] === null ? "–" : `${num(row.sums_mm[at], 1)} (${row.days[at]})`) },
+          { key: "year", label: t("meteo.precipitation.heavy.sum_col", { index: name }), format: (v, row) => (row.sums_mm[at] === null ? "–" : `${num(row.sums_mm[at], 1)} (${row.days[at]})`) },
           { key: "year", label: `${name}TOT %`, format: (v, row) => num(row.shares_percent[at], 1) },
         ]),
       ]}
@@ -395,13 +395,13 @@ function MaximaChart({ r, k, duration }) {
     const s = r.period.durations[k];
     return {
       x: yearAxis(r.years, yearAxisLabel(r.year_type)),
-      y: { label: t("meteo.opady.maxima.axis", { duration }), unit: "mm" },
+      y: { label: t("meteo.precipitation.maxima.axis", { duration }), unit: "mm" },
       series: [
         {
           id: "max",
           kind: "bars",
           cls: "bar-p",
-          label: t("meteo.opady.maxima.series"),
+          label: t("meteo.precipitation.maxima.series"),
           align: "center",
           data: r.years.map((row) => [row.year, row.complete && row.durations[k] ? row.durations[k].sum_mm : null]),
         },
@@ -409,7 +409,7 @@ function MaximaChart({ r, k, duration }) {
       marks: s && s.mean_mm !== null ? [{ kind: "hline", y: s.mean_mm, label: t("meteo.common.mean_value", { value: `${fmt(s.mean_mm, 1)} mm` }) }] : [],
       readout: { x: yearReadout },
       fit: { ratio: 0.45, minHeight: 170 },
-      title: t("meteo.opady.maxima.chart", { duration }),
+      title: t("meteo.precipitation.maxima.chart", { duration }),
     };
   }, [r, k, duration, lang()]);
   return html`<${Chart} spec=${spec} />`;
@@ -417,11 +417,11 @@ function MaximaChart({ r, k, duration }) {
 
 /** The choice of the number of days of the maxima. */
 function DaysSeg({ durations, days, onDays }) {
-  return html`<${Option} label=${t("meteo.opady.maxima.duration")}>
+  return html`<${Option} label=${t("meteo.precipitation.maxima.duration")}>
     <${Seg}
       value=${String(days)}
-      label=${t("meteo.opady.maxima.duration_label")}
-      options=${durations.map((n) => [String(n), tn("meteo.opady.days_n", n)])}
+      label=${t("meteo.precipitation.maxima.duration_label")}
+      options=${durations.map((n) => [String(n), tn("meteo.precipitation.days_n", n)])}
       onChange=${(v) => onDays(+v)}
     />
   </${Option}>`;
@@ -431,7 +431,7 @@ function MaximaBody({ r, days, onDays }) {
   const k = Math.max(0, r.durations_days.indexOf(days));
   const n = r.durations_days[k];
   const s = r.period.durations[k];
-  const duration = tn("meteo.opady.days_n", n);
+  const duration = tn("meteo.precipitation.days_n", n);
   const skipped = r.period.incomplete_years || [];
   const top = r.years
     .filter((row) => row.complete && row.durations[k] && row.durations[k].sum_mm !== null)
@@ -442,40 +442,40 @@ function MaximaBody({ r, days, onDays }) {
     ...r.durations_days.map((d, at) => ({ key: "year", label: `${d} d`, format: (v, row) => (row.complete ? num(row.durations[at] && row.durations[at].sum_mm, 1) : "–") })),
     {
       key: "year",
-      label: t("meteo.opady.maxima.dates_col", { duration }),
+      label: t("meteo.precipitation.maxima.dates_col", { duration }),
       format: (v, row) => (row.complete && row.durations[k] ? dateRange(row.durations[k].start_date, row.durations[k].end_date) : "–"),
     },
   ];
   return html`<${DaysSeg} durations=${r.durations_days} days=${n} onDays=${onDays} />
     <${Figures}
       items=${[
-        { label: t("meteo.opady.maxima.mean"), value: num(s.mean_mm, 1, "mm"), note: t("meteo.opady.maxima.median", { value: num(s.median_mm, 1, "mm") }) },
-        { label: t("meteo.opady.maxima.largest"), value: num(s.max_mm, 1, "mm"), note: dateRange(s.max_start_date, s.max_end_date) },
-        { label: t("meteo.opady.maxima.smallest"), value: num(s.min_mm, 1, "mm") },
-        { label: t("meteo.opady.maxima.complete"), value: String(s.n_years), note: skipped.length ? t("meteo.opady.maxima.left_out", { n: skipped.length }) : "" },
+        { label: t("meteo.precipitation.maxima.mean"), value: num(s.mean_mm, 1, "mm"), note: t("meteo.precipitation.maxima.median", { value: num(s.median_mm, 1, "mm") }) },
+        { label: t("meteo.precipitation.maxima.largest"), value: num(s.max_mm, 1, "mm"), note: dateRange(s.max_start_date, s.max_end_date) },
+        { label: t("meteo.precipitation.maxima.smallest"), value: num(s.min_mm, 1, "mm") },
+        { label: t("meteo.precipitation.maxima.complete"), value: String(s.n_years), note: skipped.length ? t("meteo.precipitation.maxima.left_out", { n: skipped.length }) : "" },
       ]}
     />
     <${MaximaChart} r=${r} k=${k} duration=${duration} />
-    <h4 class="me-sub">${t("meteo.opady.maxima.table")}</h4>
+    <h4 class="me-sub">${t("meteo.precipitation.maxima.table")}</h4>
     <${Table} columns=${columns} rows=${newestFirst(r.years)} max=${10} />
-    ${skipped.length ? html`<p class="muted me-caption">${t("meteo.opady.maxima.incomplete", { years: skipped.join(", ") })}</p>` : null}
-    <h4 class="me-sub">${t("meteo.opady.maxima.months")}</h4>
+    ${skipped.length ? html`<p class="muted me-caption">${t("meteo.precipitation.maxima.incomplete", { years: skipped.join(", ") })}</p>` : null}
+    <h4 class="me-sub">${t("meteo.precipitation.maxima.months")}</h4>
     <${Table}
       columns=${[
         { key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] },
-        { key: "max_mm", label: t("meteo.opady.maxima.highest_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${date(row.date)})`) },
-        { key: "mean_max_mm", label: t("meteo.opady.maxima.mean_col"), format: (v) => num(v, 1) },
-        { key: "annual_maxima", label: t("meteo.opady.maxima.annual_col"), format: (v) => (v === null || v === undefined ? "–" : `${v}×`) },
+        { key: "max_mm", label: t("meteo.precipitation.maxima.highest_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${date(row.date)})`) },
+        { key: "mean_max_mm", label: t("meteo.precipitation.maxima.mean_col"), format: (v) => num(v, 1) },
+        { key: "annual_maxima", label: t("meteo.precipitation.maxima.annual_col"), format: (v) => (v === null || v === undefined ? "–" : `${v}×`) },
       ]}
       rows=${r.period.months}
     />
     <details class="me-details">
-      <summary>${t("meteo.opady.maxima.top", { duration })}</summary>
+      <summary>${t("meteo.precipitation.maxima.top", { duration })}</summary>
       <${Table}
         columns=${[
           { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
-          { key: "year", label: t("meteo.opady.maxima.value_col"), format: (v, row) => num(row.durations[k].sum_mm, 1) },
-          { key: "year", label: t("meteo.opady.maxima.date_col"), format: (v, row) => dateRange(row.durations[k].start_date, row.durations[k].end_date) },
+          { key: "year", label: t("meteo.precipitation.maxima.value_col"), format: (v, row) => num(row.durations[k].sum_mm, 1) },
+          { key: "year", label: t("meteo.precipitation.maxima.date_col"), format: (v, row) => dateRange(row.durations[k].start_date, row.durations[k].end_date) },
         ]}
         rows=${top}
       />
@@ -502,9 +502,9 @@ function usePmaxtpBeside(station, days, session) {
 
 /** Why a station has no PMAXTP beside its quantiles, or null. */
 function missingReason(station, minutes) {
-  if (station.provider !== "IMGW") return t("meteo.opady.pmaxtp.poland_only");
-  if (!Number.isFinite(station.lat) || !Number.isFinite(station.lon)) return t("meteo.opady.pmaxtp.no_point");
-  if (!minutes) return t("meteo.opady.pmaxtp.up_to_3_days");
+  if (station.provider !== "IMGW") return t("meteo.precipitation.pmaxtp.poland_only");
+  if (!Number.isFinite(station.lat) || !Number.isFinite(station.lon)) return t("meteo.precipitation.pmaxtp.no_point");
+  if (!minutes) return t("meteo.precipitation.pmaxtp.up_to_3_days");
   return null;
 }
 
@@ -537,7 +537,7 @@ function QuantilesChart({ r, pm, duration, level }) {
       data: d.return_periods.map((value, k) => [100 * d.exceedance_probabilities[k], d.quantiles[k]]).filter(([, q]) => Number.isFinite(q)),
     }));
     const legend = r.distributions.map((d, at) => ({
-      label: at === 0 ? `${distName(d.distribution_name)} ${t("meteo.opady.quantiles.best_mark")}` : distName(d.distribution_name),
+      label: at === 0 ? `${distName(d.distribution_name)} ${t("meteo.precipitation.quantiles.best_mark")}` : distName(d.distribution_name),
       kind: "stroke",
       cls: DIST_CLASS[d.distribution_name] || "s4",
     }));
@@ -555,24 +555,24 @@ function QuantilesChart({ r, pm, duration, level }) {
     series.push({
       id: "emp",
       kind: "points",
-      label: t("meteo.opady.quantiles.empirical"),
+      label: t("meteo.precipitation.quantiles.empirical"),
       data: r.empirical.values_sorted.map((v, k) => [100 * r.empirical.exceedance_prob[k], v]),
       readout: false,
     });
-    legend.push({ label: t("meteo.opady.quantiles.empirical"), kind: "points" });
+    legend.push({ label: t("meteo.precipitation.quantiles.empirical"), kind: "points" });
     for (const line of pm) {
       series.push({ id: `pmaxtp-${line.method}`, kind: "line", cls: line.cls, label: `PMAXTP ${line.method}`, data: line.points, readout: false });
       legend.push({ label: `PMAXTP ${line.method} (${line.hours} h)`, kind: "stroke", cls: line.cls });
     }
     return {
-      x: { scale: "gumbel", domain: [99, 0.1], label: t("meteo.opady.quantiles.axis_x") },
-      y: { label: t("meteo.opady.quantiles.axis_y", { duration }), unit: "mm" },
+      x: { scale: "gumbel", domain: [99, 0.1], label: t("meteo.precipitation.quantiles.axis_x") },
+      y: { label: t("meteo.precipitation.quantiles.axis_y", { duration }), unit: "mm" },
       series,
       legend,
       readout: { series: series[0].id },
       zoom: false,
       fit: { ratio: 0.66, minHeight: 240 },
-      title: t("meteo.opady.quantiles.chart"),
+      title: t("meteo.precipitation.quantiles.chart"),
     };
   }, [r, pm, duration, level, lang()]);
   return html`<${Chart} spec=${spec} />`;
@@ -581,7 +581,7 @@ function QuantilesChart({ r, pm, duration, level }) {
 function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
   const r = quantiles.result;
   const best = r.distributions[0];
-  const duration = tn("meteo.opady.days_n", days);
+  const duration = tn("meteo.precipitation.days_n", days);
   const lines = [];
   for (const [method, state, cls] of pmaxtp.methods) {
     const byP = pmaxtp.minutes ? pmaxtpLine(state, pmaxtp.minutes) : null;
@@ -610,12 +610,12 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
   // „P_p [dolna–górna]” at the level shown; the point alone where its fit has no interval
   const columns = [
     { key: "p", label: "p [%]", format: (v) => fmt(v, v >= 1 ? 0 : 1) },
-    { key: "T", label: t("meteo.opady.quantiles.t_col"), format: (v) => fmt(v, 0) },
+    { key: "T", label: t("meteo.precipitation.quantiles.t_col"), format: (v) => fmt(v, 0) },
     { key: "best", label: `${distName(best.distribution_name)} [mm]`, format: (v, row) => withInterval(fmtP(v), row.bounds, fmtP) },
     ...lines.map((line) => ({ key: line.method, label: `${line.method} ${line.hours} h`, format: (v) => num(v, 1) })),
   ];
   const allColumns = [
-    { key: "T", label: t("meteo.opady.quantiles.t_col"), format: (v) => fmt(v, 0) },
+    { key: "T", label: t("meteo.precipitation.quantiles.t_col"), format: (v) => fmt(v, 0) },
     ...r.distributions.map((d, at) => ({ key: `d${at}`, label: distName(d.distribution_name), format: (v, row) => withInterval(fmtP(v), row[`b${at}`], fmtP) })),
   ];
   const allRows = TABLE_T.map((years) => {
@@ -642,42 +642,42 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
   }));
   return html`<${Figures}
       items=${[
-        { label: t("meteo.opady.quantiles.years"), value: String(r.n_years), note: complete.length ? `${complete[0].year}–${complete[complete.length - 1].year}` : "" },
-        { label: t("meteo.opady.quantiles.best"), value: distName(best.distribution_name), note: t(`meteo.fit.${best.fit_method}`) },
+        { label: t("meteo.precipitation.quantiles.years"), value: String(r.n_years), note: complete.length ? `${complete[0].year}–${complete[complete.length - 1].year}` : "" },
+        { label: t("meteo.precipitation.quantiles.best"), value: distName(best.distribution_name), note: t(`meteo.fit.${best.fit_method}`) },
         {
-          label: t("meteo.opady.quantiles.p1"),
+          label: t("meteo.precipitation.quantiles.p1"),
           value: num(p1.best, 1, "mm"),
           interval: figureNote(level, p1.bounds, fmtP),
         },
         ...lines
           .filter((line) => line.method === "POT" && p1.POT !== null && p1.POT !== undefined)
-          .map((line) => ({ label: `PMAXTP ${line.method}, p = 1 %`, value: num(p1.POT, 1, "mm"), note: t("meteo.opady.quantiles.pmaxtp_note", { hours: line.hours }) })),
+          .map((line) => ({ label: `PMAXTP ${line.method}, p = 1 %`, value: num(p1.POT, 1, "mm"), note: t("meteo.precipitation.quantiles.pmaxtp_note", { hours: line.hours }) })),
       ]}
     />
     <${QuantilesChart} r=${r} pm=${pm} duration=${duration} level=${level} />
-    <h4 class="me-sub">${t("meteo.opady.quantiles.table")}</h4>
+    <h4 class="me-sub">${t("meteo.precipitation.quantiles.table")}</h4>
     <${Table} columns=${columns} rows=${rows} />
     ${bracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" quantiles />`}
     ${pmaxtp.off ? null : html`<${PmaxtpCaptions} pmaxtp=${pmaxtp} lines=${lines} />`}
     <details class="me-details">
-      <summary>${t("meteo.opady.quantiles.all")}</summary>
+      <summary>${t("meteo.precipitation.quantiles.all")}</summary>
       <${Table} columns=${allColumns} rows=${allRows} />
       ${allBracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" quantiles />`}
       <${Table}
         columns=${[
-          { key: "name", label: t("meteo.opady.quantiles.distribution"), format: (v) => v },
-          { key: "method", label: t("meteo.opady.quantiles.method"), format: (v) => v },
+          { key: "name", label: t("meteo.precipitation.quantiles.distribution"), format: (v) => v },
+          { key: "method", label: t("meteo.precipitation.quantiles.method"), format: (v) => v },
           { key: "aic", label: "AIC", format: (v) => num(v, 1) },
           { key: "ks", label: "KS (p)", format: (v) => v },
           { key: "ad", label: "A²", format: (v) => num(v, 3) },
-          { key: "params", label: t("meteo.opady.quantiles.params_col"), format: (v) => v },
+          { key: "params", label: t("meteo.precipitation.quantiles.params_col"), format: (v) => v },
         ]}
         rows=${fitRows}
       />
-      <p class="muted me-caption">${t("meteo.opady.quantiles.ks_note")}</p>
+      <p class="muted me-caption">${t("meteo.precipitation.quantiles.ks_note")}</p>
     </details>
     <details class="me-details">
-      <summary>${t("meteo.opady.quantiles.cli")}</summary>
+      <summary>${t("meteo.precipitation.quantiles.cli")}</summary>
       <pre class="me-cli">${commandLine(quantiles.data)}</pre>
     </details>`;
 }
@@ -688,12 +688,12 @@ function PmaxtpCaptions({ pmaxtp, lines }) {
   const error = pmaxtp.methods.map(([, state]) => state.error).find(Boolean);
   const loading = pmaxtp.methods.some(([, state]) => state.loading);
   if (pmaxtp.reason) return html`<p class="muted me-caption">${pmaxtp.reason}</p>`;
-  if (loading) return html`<p class="muted me-caption">${t("meteo.opady.pmaxtp.loading")}</p>`;
-  if (error) return html`<p class="muted me-caption">${t("meteo.opady.pmaxtp.failed", { error: error.message })}</p>`;
-  if (!lines.length) return html`<p class="muted me-caption">${t("meteo.opady.pmaxtp.no_duration", { hours: pmaxtp.hours })}</p>`;
+  if (loading) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.loading")}</p>`;
+  if (error) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.failed", { error: error.message })}</p>`;
+  if (!lines.length) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.no_duration", { hours: pmaxtp.hours })}</p>`;
   return html`<p class="muted me-caption">
-    ${t("meteo.opady.quantiles.pmaxtp_caption", { hours: pmaxtp.hours, point: `${fmt(point.lat, 4)}° N, ${fmt(point.lon, 4)}° E` })}
-    ${" "}<a href=${`?${new URLSearchParams({ view: "pmaxtp", ...pmaxtpQueryPoint(point) }).toString()}`}>${t("meteo.opady.quantiles.pmaxtp_link")}</a>
+    ${t("meteo.precipitation.quantiles.pmaxtp_caption", { hours: pmaxtp.hours, point: `${fmt(point.lat, 4)}° N, ${fmt(point.lon, 4)}° E` })}
+    ${" "}<a href=${`?${new URLSearchParams({ view: "pmaxtp", ...pmaxtpQueryPoint(point) }).toString()}`}>${t("meteo.precipitation.quantiles.pmaxtp_link")}</a>
   </p>`;
 }
 
@@ -717,19 +717,19 @@ function Quantiles({ station, session, quantiles, maxima, opt, setOpt, durations
   const options = html`<div class="me-options">
     ${durations.length > 1 && html`<${DaysSeg} durations=${durations} days=${days} onDays=${(n) => setOpt({ days: n })} />`}
     ${takes(entry, "distribution") &&
-    html`<${Option} label=${t("meteo.opady.quantiles.distribution")}>
+    html`<${Option} label=${t("meteo.precipitation.quantiles.distribution")}>
       <${Select}
         value=${distribution}
-        label=${t("meteo.opady.quantiles.distribution")}
+        label=${t("meteo.precipitation.quantiles.distribution")}
         options=${[["all", t("meteo.dist.all")], ...DISTRIBUTIONS.map((name) => [name, distName(name)])]}
         onChange=${(v) => setOpt({ distribution: v === defaults.distribution ? undefined : v })}
       />
     </${Option}>`}
     ${takes(entry, "fit_method") &&
-    html`<${Option} label=${t("meteo.opady.quantiles.method")}>
+    html`<${Option} label=${t("meteo.precipitation.quantiles.method")}>
       <${Select}
         value=${method}
-        label=${t("meteo.opady.quantiles.method_label")}
+        label=${t("meteo.precipitation.quantiles.method_label")}
         options=${FIT_METHODS.map((name) => [name, t(`meteo.fit.${name}`)])}
         onChange=${(v) => setOpt({ fit_method: v === defaults.fit_method ? undefined : v })}
       />
@@ -744,7 +744,7 @@ function Quantiles({ station, session, quantiles, maxima, opt, setOpt, durations
       quantiles
     />`}
   </div>`;
-  return html`<${Section} title=${t("meteo.opady.quantiles.title")} info=${t("meteo.opady.quantiles.info")} guide="metody-opady-kwantyle" states=${[quantiles]}>
+  return html`<${Section} title=${t("meteo.precipitation.quantiles.title")} info=${t("meteo.precipitation.quantiles.info")} guide="methods-precipitation-quantiles" states=${[quantiles]}>
     ${options}
     <${Notices} states=${[quantiles]} />
     ${quantiles.result &&
@@ -753,7 +753,7 @@ function Quantiles({ station, session, quantiles, maxima, opt, setOpt, durations
 }
 
 /** The card „Opady”. */
-export function Opady({ station, session, analyses }) {
+export function Precipitation({ station, session, analyses }) {
   const code = station.code;
   const list = listOf(analyses);
   const [opt, setOpt] = useOptions(
@@ -811,15 +811,15 @@ export function Opady({ station, session, analyses }) {
     </div>
     <${Notices} states=${[sums, regime, days, intensity, heavy, maxima]} />
     ${sums.entry &&
-    html`<${Section} title=${t("meteo.opady.sums.title")} info=${t("meteo.opady.sums.info")} guide="metody-opady-sumy" states=${[sums]}>
+    html`<${Section} title=${t("meteo.precipitation.sums.title")} info=${t("meteo.precipitation.sums.info")} guide="methods-precipitation-totals" states=${[sums]}>
       ${sums.result && html`<${SumsBody} station=${station} doc=${sums.data} r=${sums.result} regime=${regime.result} />`}
     </${Section}>`}
     ${regime.entry &&
-    html`<${Section} title=${t("meteo.opady.regime.title")} info=${t("meteo.opady.regime.info")} guide="metody-opady-rezim" states=${[regime]}>
+    html`<${Section} title=${t("meteo.precipitation.regime.title")} info=${t("meteo.precipitation.regime.info")} guide="methods-precipitation-regime" states=${[regime]}>
       ${regime.result && html`<${RegimeBody} r=${regime.result} />`}
     </${Section}>`}
     ${days.entry &&
-    html`<${Section} title=${t("meteo.opady.days.title")} info=${t("meteo.opady.days.info")} guide="metody-opady-dni" states=${[days, intensity]}>
+    html`<${Section} title=${t("meteo.precipitation.days.title")} info=${t("meteo.precipitation.days.info")} guide="methods-precipitation-days" states=${[days, intensity]}>
       ${days.result &&
       html`<${DaysBody}
         r=${days.result}
@@ -830,11 +830,11 @@ export function Opady({ station, session, analyses }) {
       />`}
     </${Section}>`}
     ${heavy.entry &&
-    html`<${Section} title=${t("meteo.opady.heavy.title")} info=${t("meteo.opady.heavy.info")} guide="metody-opady-duze" states=${[heavy]}>
+    html`<${Section} title=${t("meteo.precipitation.heavy.title")} info=${t("meteo.precipitation.heavy.info")} guide="methods-precipitation-heavy" states=${[heavy]}>
       ${heavy.result && html`<${HeavyBody} r=${heavy.result} />`}
     </${Section}>`}
     ${maxima.entry &&
-    html`<${Section} title=${t("meteo.opady.maxima.title")} info=${t("meteo.opady.maxima.info")} guide="metody-opady-maksima" states=${[maxima]}>
+    html`<${Section} title=${t("meteo.precipitation.maxima.title")} info=${t("meteo.precipitation.maxima.info")} guide="methods-precipitation-maxima" states=${[maxima]}>
       ${maxima.result && html`<${MaximaBody} r=${maxima.result} days=${opt.days} onDays=${(n) => setOpt({ days: n })} />`}
     </${Section}>`}
     ${quantiles.entry &&

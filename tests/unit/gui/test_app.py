@@ -11,7 +11,10 @@ import mimetypes
 import re
 import shlex
 import shutil
+import struct
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 import pytest
@@ -282,17 +285,59 @@ def test_a_public_deployment_serves_its_regulamin(make_client):
         operator=OPERATOR, gui={"obserwator": "https://obserwator.example/"}
     )
 
-    assert private.get("/regulamin.html").status_code == 404
+    assert private.get("/terms.html").status_code == 404
     session = public.get("/api/session").json()
-    page = public.get("/regulamin.html")
+    page = public.get("/terms.html")
 
-    assert session["terms"] == "regulamin.html"
+    assert session["terms"] == "terms.html"
     assert session["operator_email"] == "operator@example.org"
     assert session["gui"] == {"obserwator": "https://obserwator.example/"}
     assert page.status_code == 200
     assert page.headers["content-type"] == "text/html; charset=utf-8"
     assert "Operator testowy" in page.text
     assert "{{" not in page.text
+
+
+# The former paths of 3.5.0 (ADR-042): the Location each answers, relative to itself, and
+# the path the browser makes of it
+MOVED = [
+    ("regulamin.html", "terms.html", "terms.html"),
+    ("instrukcja", "guide/", "guide/"),
+    ("instrukcja/", "../guide/", "guide/"),
+    ("instrukcja/index.html", "../guide/index.html", "guide/index.html"),
+    ("instrukcja/theme-init.js", "../guide/theme-init.js", "guide/theme-init.js"),
+    ("instrukcja/img/pmaxtp.png", "../../guide/img/pmaxtp.png", "guide/img/pmaxtp.png"),
+]
+
+
+@pytest.mark.parametrize("prefix", ["", "/m/obserwator"])
+def test_a_former_path_answers_308_to_its_english_path_under_any_prefix(
+    read_only_root, live, tmp_path, prefix
+):
+    from obserwator.gui._app import build_app
+    from obserwator.gui._live import CurrentData
+    from tests.unit.gui.conftest import gui_config
+
+    config = gui_config(
+        read_only_root,
+        tmp_path / "state",
+        operator=OPERATOR,
+        gui={"obserwator": "https://obserwator.example/"},
+    )
+    gui = build_app(config)
+    gui.state.gui.current = CurrentData(sources=live.sources())
+    host = Starlette(routes=[Mount(prefix, app=gui)]) if prefix else gui
+
+    with TestClient(host, follow_redirects=False) as client:
+        for old, location, new in MOVED:
+            for query in ("", "?a=1&b=%C5%BC"):
+                answer = client.get(f"{prefix}/{old}{query}")
+                assert answer.status_code == 308, old
+                assert answer.headers["location"] == location + query
+                # The browser resolves it against the former address, prefix and all
+                target = urljoin(f"http://testserver{prefix}/{old}", location)
+                assert urlsplit(target).path == f"{prefix}/{new}"
+                assert client.get(target).status_code == 200, new
 
 
 def test_the_texts_are_the_gui_area_of_the_catalog_in_either_language(client):
@@ -1175,6 +1220,102 @@ def test_the_page_names_its_files_at_addresses_kept_for_a_year(client):
     assert client.get("/index.html").content == page.content
 
 
+class _Tags(HTMLParser):
+    """The ``<meta>`` tags of a page by their ``property`` or ``name``."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.found: dict[str, str] = {}
+        self.feed(text)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        key = values.get("property") or values.get("name")
+        if tag == "meta" and key and values.get("content") is not None:
+            self.found[key] = str(values["content"])
+
+
+TAGLINE = "Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP"
+FIXED_TAGS = {
+    "description": TAGLINE,
+    "og:type": "website",
+    "og:site_name": "Obserwator",
+    "og:title": "Obserwator",
+    "og:description": TAGLINE,
+    "twitter:card": "summary_large_image",
+}
+
+
+@pytest.mark.parametrize("prefix", ["", "/m/obserwator"])
+def test_the_page_names_its_address_from_nogat_gui_with_a_stations_query(
+    read_only_root, live, tmp_path, prefix
+):
+    from obserwator.gui._app import build_app
+    from obserwator.gui._live import CurrentData
+    from tests.unit.gui.conftest import gui_config
+
+    config = gui_config(
+        read_only_root,
+        tmp_path / "state",
+        operator=OPERATOR,
+        gui={"obserwator": "https://obserwator.example/"},
+    )
+    gui = build_app(config)
+    gui.state.gui.current = CurrentData(sources=live.sources())
+    host = Starlette(routes=[Mount(prefix, app=gui)]) if prefix else gui
+    station = f"?station={HYDRO}&section=data"
+
+    with TestClient(host) as client:
+        start = client.get(f"{prefix}/{station}")
+        index = client.get(f"{prefix}/index.html")
+        image = client.get(f"{prefix}/nogat/og-image.png")
+        pages = [client.get(f"{prefix}/{page}") for page in ("guide/", "terms.html")]
+
+    tags = _Tags(start.text).found
+    assert start.status_code == 200
+    assert start.headers["content-type"] == "text/html; charset=utf-8"
+    assert start.headers["cache-control"] == "no-cache"
+    assert "<!-- og:address -->" not in start.text
+    # Plan Test 4: a station's address keeps its query, its & escaped
+    assert (
+        f'<meta property="og:url" content="https://obserwator.example/?station={HYDRO}'
+        '&amp;section=data">'
+    ) in start.text
+    assert {
+        key: value for key, value in tags.items() if ":" in key or key in FIXED_TAGS
+    } == {
+        **FIXED_TAGS,
+        "og:url": f"https://obserwator.example/{station}",
+        "og:image": "https://obserwator.example/nogat/og-image.png",
+        "og:image:type": "image/png",
+        "og:image:width": "1200",
+        "og:image:height": "630",
+        "og:image:alt": f"Obserwator, Nogat ecosystem: {TAGLINE}",
+    }
+    assert _Tags(index.text).found["og:url"] == "https://obserwator.example/index.html"
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert image.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", image.content[16:24]) == (1200, 630)
+    # The guide and the regulamin are not what one shares
+    for page in pages:
+        assert page.status_code == 200
+        assert "og:" not in page.text and "twitter:" not in page.text
+
+
+@pytest.mark.parametrize("gui", [{}, {"hydrolog": "https://hydrolog.example/"}])
+def test_the_page_without_its_own_address_names_none(make_client, gui):
+    client = make_client(gui=gui)
+
+    start = client.get(f"/?station={HYDRO}", headers={"Host": "obserwator.example"})
+
+    tags = _Tags(start.text).found
+    assert start.status_code == 200 and "<!-- og:address -->" not in start.text
+    assert {key: tags[key] for key in FIXED_TAGS} == FIXED_TAGS
+    assert not [key for key in tags if key.startswith(("og:url", "og:image"))]
+    assert "obserwator.example" not in start.text
+
+
 def test_an_address_of_another_build_or_version_is_revalidated(client):
     build = re.search(r'src="v/([0-9a-f]{16})/src/main.js"', client.get("/").text)[1]
     current = client.get(f"/v/{build}/src/main.js")
@@ -1195,7 +1336,7 @@ def test_an_address_of_another_build_or_version_is_revalidated(client):
         assert answer.status_code == 200
         assert answer.headers["cache-control"] == "no-cache"
     # Only the page's files are under a build's address
-    for path in ("admin/index.html", "instrukcja/index.html", "index.html", "x/y.js"):
+    for path in ("admin/index.html", "guide/index.html", "index.html", "x/y.js"):
         assert client.get(f"/v/{build}/{path}").status_code == 404, path
     assert client.get(f"/v/{build}").status_code == 404
 
@@ -1242,7 +1383,8 @@ def test_every_answer_carries_the_security_headers(client):
         client.get("/api/pmaxtp?latitude=x"),
         client.get(f"/api/files/series/pl.imgw.hydro_daily/{HYDRO}"),
         client.get("/api/nothing"),
-        client.get("/regulamin.html"),
+        client.get("/terms.html"),
+        client.get("/regulamin.html", follow_redirects=False),
         client.post("/api/session"),
         client.post("/api/feedback", content=b"{}"),
         client.head("/api/session"),
@@ -1253,6 +1395,7 @@ def test_every_answer_carries_the_security_headers(client):
     assert {answer.status_code for answer in answers} == {
         200,
         304,
+        308,
         400,
         403,
         404,

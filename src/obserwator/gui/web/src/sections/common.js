@@ -208,7 +208,7 @@ export function Section({ title, info, guide, states = [], failures = true, chil
     ${open &&
     html`<div class="ana-info">
       <p>${info}</p>
-      ${guide && html`<p><a href=${`instrukcja/#${guide}`} target="_blank" rel="noopener">${t("sections.guide")}</a></p>`}
+      ${guide && html`<p><a href=${`guide/#${guide}`} target="_blank" rel="noopener">${t("sections.guide")}</a></p>`}
     </div>`}
     ${none
       ? html`<p class="ana-error">${failed.join(" ")}</p>`

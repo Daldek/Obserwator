@@ -69,7 +69,7 @@ def public(tmp_path, monkeypatch) -> None:
 
 
 def _chart(page: Any) -> Any:
-    card = page.locator('.acc-item[data-section="teraz"]')
+    card = page.locator('.acc-item[data-section="current"]')
     figure = card.locator(".now-figure")
     figure.locator("svg.nogat-chart-svg").wait_for(timeout=WAIT)
     return card, figure
@@ -80,7 +80,7 @@ def test_an_imgw_station_draws_its_tiers_the_live_tail_and_its_levels(
     open_page: Any, chart_url: str, public: None, width: int, tmp_path: Path
 ) -> None:
     asked: list[str] = []
-    page = open_page(f"?station={HYDRO}&section=teraz", base=chart_url, width=width)
+    page = open_page(f"?station={HYDRO}&section=current", base=chart_url, width=width)
     page.on("request", lambda request: asked.append(request.url))
     card, figure = _chart(page)
 
@@ -119,7 +119,7 @@ def test_the_readout_reads_the_live_tail_past_the_stored_hours(
 ) -> None:
     # The stored hours end yesterday; the live tail after them is a series of its own,
     # which the readout, stepping over the first line only, never reached (ECO-099)
-    page = open_page(f"?station={HYDRO}&section=teraz", base=chart_url)
+    page = open_page(f"?station={HYDRO}&section=current", base=chart_url)
     _, figure = _chart(page)
     # The answer the chart drew (the server keeps a live tail for 10 minutes), its hours
     # as the readout writes them
@@ -176,7 +176,7 @@ def test_a_private_source_draws_no_chart_and_asks_nothing(
     page = open_page(f"?station={HYDRO}", base=chart_url, ready=False)
     page.on("request", lambda request: asked.append(request.url))
     page.locator("#app > *").first.wait_for(state="attached", timeout=WAIT)
-    card = page.locator('.acc-item[data-section="teraz"]')
+    card = page.locator('.acc-item[data-section="current"]')
     expect(card.locator(".figures > div").first).to_be_visible(timeout=WAIT)
 
     expect(card.locator(".now-figure")).to_have_count(0)
@@ -186,7 +186,9 @@ def test_a_private_source_draws_no_chart_and_asks_nothing(
 def test_a_chmu_station_draws_its_stored_and_live_hours(
     open_page: Any, chart_url: str
 ) -> None:
-    page = open_page(f"?station={HYDRO_CHMU}&section=teraz", base=chart_url, width=390)
+    page = open_page(
+        f"?station={HYDRO_CHMU}&section=current", base=chart_url, width=390
+    )
     _, figure = _chart(page)
 
     legend = figure.locator(".nogat-chart-legend")

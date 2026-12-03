@@ -4,12 +4,12 @@ from obserwator.messages import Text
 
 MESSAGES: dict[str, Text] = {
     # --- the panel and its header ---------------------------------------------------------
-    "station.stacja.title": Text("Station information", "Informacje o stacji"),
-    "station.teraz.title": Text("Current measurements", "Pomiary bieżące"),
-    "station.dane.title": Text(
+    "station.info.title": Text("Station information", "Informacje o stacji"),
+    "station.now.title": Text("Current measurements", "Pomiary bieżące"),
+    "station.data.title": Text(
         "Measurement and observation data", "Dane pomiarowo-obserwacyjne"
     ),
-    "station.pobierz.title": Text("Download", "Pobierz"),
+    "station.files.title": Text("Download", "Pobierz"),
     "station.loading": Text("Loading the station…", "Wczytuję stację…"),
     "station.section_failed": Text(
         "This section does not work: {message}", "Sekcja nie działa: {message}"

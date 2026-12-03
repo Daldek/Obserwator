@@ -109,7 +109,7 @@ def provenance(where: Any, command: str, *, stored: bool = True) -> None:
 def test_temperature_shows_hydrologs_means_days_harmonics_and_coefficient(
     open_page, analysis_url, code
 ):
-    temperature = card(open_page, analysis_url, code, "temperatura")
+    temperature = card(open_page, analysis_url, code, "temperature")
     means = part(temperature, "Średnie, ekstrema i normalna")
     result = analysis(analysis_url, code, "temperature.means")
     period = result["period"]
@@ -150,7 +150,7 @@ def test_temperature_shows_hydrologs_means_days_harmonics_and_coefficient(
 def test_the_stripes_take_hydrologs_normal_and_name_its_computation(
     open_page, analysis_url, code
 ):
-    temperature = card(open_page, analysis_url, code, "temperatura")
+    temperature = card(open_page, analysis_url, code, "temperature")
     section = part(temperature, "Paski klimatyczne")
     section.locator("svg.stripes").wait_for(timeout=WAIT)
     provenance(section, "meteo temperature", stored=False)
@@ -184,7 +184,7 @@ def test_the_stripes_take_hydrologs_normal_and_name_its_computation(
 def test_the_stripes_files_carry_the_station_the_credit_and_the_lines(
     open_page, analysis_url
 ):
-    temperature = card(open_page, analysis_url, KRAKOW, "temperatura")
+    temperature = card(open_page, analysis_url, KRAKOW, "temperature")
     section = part(temperature, "Paski klimatyczne")
     section.locator("svg.stripes").wait_for(timeout=WAIT)
     document = stripes(analysis_url, KRAKOW)
@@ -224,7 +224,7 @@ def test_the_stripes_files_carry_the_station_the_credit_and_the_lines(
 
 @pytest.mark.parametrize("code", STATIONS)
 def test_snow_shows_the_winters_hydrolog_counted(open_page, analysis_url, code):
-    snow = card(open_page, analysis_url, code, "snieg")
+    snow = card(open_page, analysis_url, code, "snow")
     result = analysis(analysis_url, code, "snow")
     period = result["period"]
     cover = part(snow, "Pokrywa śnieżna")
@@ -246,7 +246,7 @@ def test_snow_shows_the_winters_hydrolog_counted(open_page, analysis_url, code):
 def test_trends_show_hydrologs_mann_kendall_of_each_annual_series(
     open_page, analysis_url, code
 ):
-    trends = card(open_page, analysis_url, code, "trendy")
+    trends = card(open_page, analysis_url, code, "trends")
     ids = [
         entry["analysis"]
         for entry in get(analysis_url, f"api/analyses/{urllib.parse.quote(code)}")[
@@ -283,7 +283,7 @@ def test_the_stripes_draw_in_both_themes_languages_and_widths(
         open_page,
         analysis_url,
         KRAKOW,
-        "temperatura",
+        "temperature",
         theme=theme,
         width=width,
         lang=lang,

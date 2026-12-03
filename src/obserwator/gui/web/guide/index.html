@@ -10,11 +10,11 @@
 <link rel="stylesheet" href="../nogat/tokens.css">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../css/map.css">
-<link rel="stylesheet" href="instrukcja.css">
-<script type="module" src="instrukcja.js"></script>
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="guide.js"></script>
 </head>
 <body>
-<a class="skip" href="#tresc">Przejdź do treści</a>
+<a class="skip" href="#content">Przejdź do treści</a>
 
 <!-- The top bar of the GUI: the mark leads back to the app, the theme is shared with it -->
 <header class="topbar">
@@ -38,7 +38,7 @@
   </div>
 </header>
 
-<main class="guide" id="tresc">
+<main class="guide" id="content">
 
 <div class="guide-head">
   <p class="kicker">Przewodnik użytkownika</p>
@@ -52,34 +52,34 @@
   <p class="toc-hint"><strong>Pierwszy raz?</strong> Wystarczy część „Na start”: kilka minut czytania. Rozdziały 01–09 opisują każdą część strony dokładnie; wracaj do nich, gdy będą potrzebne.</p>
   <ol class="toc">
     <li class="toc-start">
-      <a href="#na-start"><span class="toc-num">▶</span> Na start</a>
+      <a href="#getting-started"><span class="toc-num">▶</span> Na start</a>
       <ol>
-        <li><a href="#czym-jest">Czym jest Obserwator</a></li>
-        <li><a href="#czego-oczekiwac">Czego się spodziewać, a czego nie</a></li>
-        <li><a href="#trzy-kroki">Pierwszy wynik w trzech krokach</a></li>
+        <li><a href="#what-it-is">Czym jest Obserwator</a></li>
+        <li><a href="#what-to-expect">Czego się spodziewać, a czego nie</a></li>
+        <li><a href="#three-steps">Pierwszy wynik w trzech krokach</a></li>
       </ol>
     </li>
-    <li><a href="#ekran"><span class="toc-num">01</span> Ekran i wspólne elementy</a></li>
-    <li><a href="#mapa"><span class="toc-num">02</span> Mapa i lista stacji</a></li>
-    <li><a href="#stacja"><span class="toc-num">03</span> Stacja: dane i analizy</a></li>
-    <li><a href="#metody"><span class="toc-num">04</span> Metody analiz</a></li>
+    <li><a href="#screen"><span class="toc-num">01</span> Ekran i wspólne elementy</a></li>
+    <li><a href="#map"><span class="toc-num">02</span> Mapa i lista stacji</a></li>
+    <li><a href="#station"><span class="toc-num">03</span> Stacja: dane i analizy</a></li>
+    <li><a href="#methods"><span class="toc-num">04</span> Metody analiz</a></li>
     <li><a href="#pmaxtp"><span class="toc-num">05</span> PMAXTP</a></li>
-    <li><a href="#pobieranie"><span class="toc-num">06</span> Pobieranie i formaty</a></li>
-    <li><a href="#licencje"><span class="toc-num">07</span> Licencje i cytowanie</a></li>
-    <li><a href="#regulamin"><span class="toc-num">08</span> Regulamin, prywatność i „Zgłoś uwagę”</a></li>
-    <li><a href="#slowniczek"><span class="toc-num">09</span> Słowniczek</a></li>
+    <li><a href="#downloads"><span class="toc-num">06</span> Pobieranie i formaty</a></li>
+    <li><a href="#licences"><span class="toc-num">07</span> Licencje i cytowanie</a></li>
+    <li><a href="#terms"><span class="toc-num">08</span> Regulamin, prywatność i „Zgłoś uwagę”</a></li>
+    <li><a href="#glossary"><span class="toc-num">09</span> Słowniczek</a></li>
   </ol>
 </nav>
 
 <div class="guide-text">
 
 <!-- ============================ Na start ============================ -->
-<section class="part" id="na-start" aria-labelledby="na-start-title">
+<section class="part" id="getting-started" aria-labelledby="getting-started-title">
   <p class="kicker">Na start · bez szczegółów technicznych</p>
-  <h2 id="na-start-title">Na start</h2>
+  <h2 id="getting-started-title">Na start</h2>
 
-  <section id="czym-jest" aria-labelledby="czym-jest-title">
-    <h3 id="czym-jest-title">Czym jest Obserwator?</h3>
+  <section id="what-it-is" aria-labelledby="what-it-is-title">
+    <h3 id="what-it-is-title">Czym jest Obserwator?</h3>
     <p>Obserwator zbiera pomiary dwóch państwowych służb hydrologicznych i meteorologicznych: polskiego Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego (IMGW-PIB) i Czeskiego Instytutu Hydrometeorologicznego (ČHMÚ). Obok nich pokazuje punkty monitoringu wód podziemnych Państwowego Instytutu Geologicznego – Państwowego Instytutu Badawczego (PIG-PIB): to państwowa służba geologiczna, a nie hydrologiczno-meteorologiczna. Każdy z tych dostawców publikuje dane po swojemu: w innych plikach, z innymi nazwami i oznaczeniami braków. Obserwator zapisuje je w jednym formacie, z tymi samymi nazwami zmiennych, jednostkami i oznaczeniami dni bez pomiaru, więc stację polską i czeską czyta się i porównuje tak samo.</p>
     <p>Ta strona pokazuje w przeglądarce, co Obserwator ma w swoim katalogu danych:</p>
     <ul>
@@ -92,8 +92,8 @@
     <p>Wystarczy przeglądarka na komputerze albo telefonie, bez logowania i bez instalowania programów. Strona tylko czyta dane i niczego w nich nie zmienia.</p>
   </section>
 
-  <section id="czego-oczekiwac" aria-labelledby="czego-oczekiwac-title">
-    <h3 id="czego-oczekiwac-title">Czego się spodziewać, a czego nie</h3>
+  <section id="what-to-expect" aria-labelledby="what-to-expect-title">
+    <h3 id="what-to-expect-title">Czego się spodziewać, a czego nie</h3>
     <div class="cols">
       <div>
         <h4 class="col-title">Obserwator da Ci</h4>
@@ -112,54 +112,54 @@
     </div>
   </section>
 
-  <section id="trzy-kroki" aria-labelledby="trzy-kroki-title">
-    <h3 id="trzy-kroki-title">Pierwszy wynik w trzech krokach</h3>
+  <section id="three-steps" aria-labelledby="three-steps-title">
+    <h3 id="three-steps-title">Pierwszy wynik w trzech krokach</h3>
     <ol class="steps-3">
       <li class="card"><span class="number" aria-hidden="true">01</span><strong>Znajdź stację</strong><p>W panelu „Stacje” po lewej wpisz w wyszukiwarkę „Stróża”. Na liście będą dwie stacje o tej nazwie: wybierz hydrologiczną, na Rabie, o kodzie 149190310. Mapa przesunie się do niej, a po prawej otworzy się panel „Stacja”. Na telefonie listę otwiera przycisk „Stacje” nad mapą.</p></li>
       <li class="card"><span class="number" aria-hidden="true">02</span><strong>Przeczytaj dane</strong><p>Karta „Dane pomiarowo-obserwacyjne” jest już otwarta: wykres stanu wody H i wykres przepływu Q z całego okresu pomiarów. Przeciągnij myszą po wykresie, aby powiększyć kilka lat, a przycisk „Tabela” pokaże wartości dzień po dniu.</p></li>
       <li class="card"><span class="number" aria-hidden="true">03</span><strong>Pobierz plik</strong><p>Rozwiń kartę „Pobierz” na końcu panelu: przycisk CSV zapisze szereg w pliku, który otworzy arkusz kalkulacyjny, razem z informacją o źródle danych. Pod przyciskami jest polecenie, które zrobi ten sam plik w wierszu poleceń.</p></li>
     </ol>
-    <p class="hint-box">Ten sam widok otwiera odnośnik z kodem stacji i karty: <a href="../?station=149190310&amp;section=dane">dane pomiarowo-obserwacyjne Stróży</a>. Adres strony zawsze opisuje to, co widać, więc można go zapisać albo wysłać (<a href="#adres">rozdział 01</a>). Skróty, takie jak H, Q czy SNQ, wyjaśnia <a href="#slowniczek">Słowniczek</a>.</p>
+    <p class="hint-box">Ten sam widok otwiera odnośnik z kodem stacji i karty: <a href="../?station=149190310&amp;section=data">dane pomiarowo-obserwacyjne Stróży</a>. Adres strony zawsze opisuje to, co widać, więc można go zapisać albo wysłać (<a href="#address">rozdział 01</a>). Skróty, takie jak H, Q czy SNQ, wyjaśnia <a href="#glossary">Słowniczek</a>.</p>
     <p><a class="btn primary" href="../?station=149190310">Otwórz stację Stróża na Rabie</a></p>
   </section>
 </section>
 
 <!-- ============================ 01 Ekran ============================ -->
-<section class="part" id="ekran" aria-labelledby="ekran-title">
+<section class="part" id="screen" aria-labelledby="screen-title">
   <p class="kicker">01 · Orientacja</p>
-  <h2 id="ekran-title">Ekran i wspólne elementy</h2>
+  <h2 id="screen-title">Ekran i wspólne elementy</h2>
   <figure>
-    <a href="img/ekran.png"><img src="img/ekran.png" width="1440" height="900" alt="Ekran Obserwatora z wybraną stacją Stróża na Rabie: u góry pasek z nazwą widoku i stacji, „Zgłoś uwagę”, „Instrukcja”, „Aplikacje”, przełącznikiem języka PL | EN i motywu; po lewej panel Stacje z wyszukiwaniem „Stróża”, filtrami i dwiema stacjami na liście; w środku mapa ze znakami stacji, legendą i pasek widoków Stacje, Pomiary bieżące, PMAXTP; po prawej panel Stacja z otwartą kartą Dane pomiarowo-obserwacyjne: wybór zbioru, zmiennych H, Q i T, rodzaju roku i lat oraz wykresy stanu wody i przepływu; u dołu wąski pasek źródeł danych z przyciskiem „Źródła i warunki”."></a>
+    <a href="img/screen.png"><img src="img/screen.png" width="1440" height="900" alt="Ekran Obserwatora z wybraną stacją Stróża na Rabie: u góry pasek z nazwą widoku i stacji, „Zgłoś uwagę”, „Instrukcja”, „Aplikacje”, przełącznikiem języka PL | EN i motywu; po lewej panel Stacje z wyszukiwaniem „Stróża”, filtrami i dwiema stacjami na liście; w środku mapa ze znakami stacji, legendą i pasek widoków Stacje, Pomiary bieżące, PMAXTP; po prawej panel Stacja z otwartą kartą Dane pomiarowo-obserwacyjne: wybór zbioru, zmiennych H, Q i T, rodzaju roku i lat oraz wykresy stanu wody i przepływu; u dołu wąski pasek źródeł danych z przyciskiem „Źródła i warunki”."></a>
     <figcaption>Widok „Stacje” z wybraną stacją Stróża na Rabie. Kliknij obraz, aby zobaczyć go w pełnym rozmiarze.</figcaption>
   </figure>
   <dl class="defs">
-    <div><dt>Górny pasek</dt><dd>Znak Obserwatora (powrót do strony startowej), nazwa widoku i wybrana stacja z rzeką, a po prawej: „Zgłoś uwagę” (zgłoszenie błędu albo pomysłu, <a href="#zglos-uwage">rozdział 08</a>), „Instrukcja” (ten przewodnik w nowej karcie), „Aplikacje” (inne aplikacje ekosystemu Nogat, każda w swojej karcie; przycisk pojawia się, gdy serwer zna adres choć jednej z nich), przełącznik języka „PL | EN” i motyw: Auto (jak w systemie), Jasny albo Ciemny. Przeglądarka zapamiętuje język i motyw; motyw obowiązuje też w tym przewodniku, który jest tylko po polsku. Na węższym ekranie przyciski pokazują same ikony.</dd></div>
-    <div><dt>Pasek nad mapą</dt><dd>Przełącznik widoków: „Stacje” (stacje z katalogów, <a href="#mapa">rozdział 02</a>), „Pomiary bieżące” (ostatnie pomiary IMGW-PIB, <a href="#pomiary-biezace">rozdział 02</a>) i „PMAXTP” (opady maksymalne, <a href="#pmaxtp">rozdział 05</a>), obok podpowiedź, co można kliknąć. Gdy panel boczny jest zamknięty, na końcu paska stoi przycisk z jego nazwą, który go otwiera; na telefonie te przyciski są zawsze.</dd></div>
+    <div><dt>Górny pasek</dt><dd>Znak Obserwatora (powrót do strony startowej), nazwa widoku i wybrana stacja z rzeką, a po prawej: „Zgłoś uwagę” (zgłoszenie błędu albo pomysłu, <a href="#feedback">rozdział 08</a>), „Instrukcja” (ten przewodnik w nowej karcie), „Aplikacje” (inne aplikacje ekosystemu Nogat, każda w swojej karcie; przycisk pojawia się, gdy serwer zna adres choć jednej z nich), przełącznik języka „PL | EN” i motyw: Auto (jak w systemie), Jasny albo Ciemny. Przeglądarka zapamiętuje język i motyw; motyw obowiązuje też w tym przewodniku, który jest tylko po polsku. Na węższym ekranie przyciski pokazują same ikony.</dd></div>
+    <div><dt>Pasek nad mapą</dt><dd>Przełącznik widoków: „Stacje” (stacje z katalogów, <a href="#map">rozdział 02</a>), „Pomiary bieżące” (ostatnie pomiary IMGW-PIB, <a href="#current-measurements">rozdział 02</a>) i „PMAXTP” (opady maksymalne, <a href="#pmaxtp">rozdział 05</a>), obok podpowiedź, co można kliknąć. Gdy panel boczny jest zamknięty, na końcu paska stoi przycisk z jego nazwą, który go otwiera; na telefonie te przyciski są zawsze.</dd></div>
     <div><dt>Panel „Stacje”</dt><dd>Po lewej: wyszukiwarka, filtry i lista stacji. W widoku „PMAXTP” w tym miejscu jest formularz punktu.</dd></div>
     <div><dt>Mapa</dt><dd>Stacje w znakach mapy IMGW-PIB, przycisk „Legenda” (w legendzie także wybór podkładu, „Podkłady kartograficzne”), przyciski „Przybliż” i „Oddal” ze źródłem podkładu obok, a pod mapą i oboma panelami wąski pasek ze źródłami danych wszystkiego, co widok pokazuje, z przyciskiem „Źródła i warunki”.</dd></div>
-    <div><dt>Panel „Stacja”</dt><dd>Po prawej: wybrana stacja i jej karty (<a href="#stacja">rozdział 03</a>). Gdy żadna stacja nie jest wybrana, panel opisuje katalogi stacji (każdego dostawcę z rodzajami jego stacji i ich liczbą, np. „PIG-PIB: podziemne”, a gdy są stacje obu rodzajów źródeł, z liczbą stacji każdego rodzaju), szeregi i zapisane analizy w katalogu danych (tabela „Zapisane analizy w katalogu danych” wymienia tylko dostawców, których stacje mają analizy: IMGW-PIB i ČHMÚ, nigdy PIG-PIB), podaje wersję Obserwatora i Hydrologa i ma kartę „Pobierz listę stacji”. W widoku „PMAXTP” w tym miejscu są „Wyniki PMAXTP”.</dd></div>
+    <div><dt>Panel „Stacja”</dt><dd>Po prawej: wybrana stacja i jej karty (<a href="#station">rozdział 03</a>). Gdy żadna stacja nie jest wybrana, panel opisuje katalogi stacji (każdego dostawcę z rodzajami jego stacji i ich liczbą, np. „PIG-PIB: podziemne”, a gdy są stacje obu rodzajów źródeł, z liczbą stacji każdego rodzaju), szeregi i zapisane analizy w katalogu danych (tabela „Zapisane analizy w katalogu danych” wymienia tylko dostawców, których stacje mają analizy: IMGW-PIB i ČHMÚ, nigdy PIG-PIB), podaje wersję Obserwatora i Hydrologa i ma kartę „Pobierz listę stacji”. W widoku „PMAXTP” w tym miejscu są „Wyniki PMAXTP”.</dd></div>
   </dl>
 
-  <h3 id="panele">Szerokość paneli</h3>
+  <h3 id="panels">Szerokość paneli</h3>
   <p>Przeciągnij krawędź między panelem a mapą, aby poszerzyć albo zwęzić panel. Z klawiatury: przejdź do krawędzi klawiszem <kbd>Tab</kbd> i użyj strzałek (16&nbsp;px, z <kbd>Shift</kbd> 64&nbsp;px), <kbd>Home</kbd> (najwęższy) i <kbd>End</kbd> (najszerszy); <kbd>Enter</kbd> albo dwuklik przywraca szerokość domyślną. Panel „Stacje” ma od 260 do 560&nbsp;px, panel „Stacja” od 340 do 720&nbsp;px, a mapie zostaje co najmniej 480&nbsp;px. Przeglądarka zapamiętuje szerokości. <span class="key-mark" aria-hidden="true">×</span> w nagłówku zamyka panel, a przycisk z jego nazwą na pasku nad mapą otwiera go z powrotem.</p>
 
-  <h3 id="telefon">Telefon i wąski ekran</h3>
-  <p>Do szerokości 860&nbsp;px panele wysuwają się od dołu jako arkusze, jeden naraz: listę otwiera przycisk „Stacje” po lewej stronie paska nad mapą, a panel stacji przycisk po prawej, z nazwą wybranej stacji. Wybór stacji z listy albo z mapy od razu pokazuje jej arkusz. Arkusz zamyka <span class="key-mark" aria-hidden="true">×</span>, klawisz <kbd>Esc</kbd> albo dotknięcie uchwytu u góry arkusza. Pasek źródeł danych u dołu ma tu jeden wiersz: wiersze, które się w nim nie mieszczą, kończy wielokropek, przycisk „więcej” rozwija pasek, a „zwiń” zwija go z powrotem; przycisk „Źródła i warunki” jest zawsze obok (<a href="#gdzie-wiersze">rozdział 07</a>).</p>
+  <h3 id="phone">Telefon i wąski ekran</h3>
+  <p>Do szerokości 860&nbsp;px panele wysuwają się od dołu jako arkusze, jeden naraz: listę otwiera przycisk „Stacje” po lewej stronie paska nad mapą, a panel stacji przycisk po prawej, z nazwą wybranej stacji. Wybór stacji z listy albo z mapy od razu pokazuje jej arkusz. Arkusz zamyka <span class="key-mark" aria-hidden="true">×</span>, klawisz <kbd>Esc</kbd> albo dotknięcie uchwytu u góry arkusza. Pasek źródeł danych u dołu ma tu jeden wiersz: wiersze, które się w nim nie mieszczą, kończy wielokropek, przycisk „więcej” rozwija pasek, a „zwiń” zwija go z powrotem; przycisk „Źródła i warunki” jest zawsze obok (<a href="#where-lines-appear">rozdział 07</a>).</p>
   <figure class="phone-figure">
-    <a href="img/telefon.png"><img src="img/telefon.png" width="390" height="844" loading="lazy" alt="Obserwator na telefonie w ciemnym motywie: mapa z paskiem widoków, a na niej wysunięty od dołu arkusz stacji Stróża z kartami Pomiary bieżące i Dane pomiarowo-obserwacyjne."></a>
+    <a href="img/phone.png"><img src="img/phone.png" width="390" height="844" loading="lazy" alt="Obserwator na telefonie w ciemnym motywie: mapa z paskiem widoków, a na niej wysunięty od dołu arkusz stacji Stróża z kartami Pomiary bieżące i Dane pomiarowo-obserwacyjne."></a>
     <figcaption>Telefon, ciemny motyw: arkusz stacji nad mapą.</figcaption>
   </figure>
 
-  <h3 id="adres">Adres strony zapamiętuje widok</h3>
-  <p>Adres w pasku przeglądarki zmienia się razem z widokiem: <code>?station=149190310</code> to wybrana stacja, <code>&amp;section=dane</code> ostatnio otwarta karta, <code>?view=current</code> widok „Pomiary bieżące”, a <code>?view=pmaxtp&amp;lat=…&amp;lon=…</code> punkt PMAXTP (z <code>&amp;method=AMP</code> dla metody AMP). Wybory karty „Zlewnia” adres zapisuje jako <code>&amp;catchment=0</code> (zlewnia ukryta) i <code>&amp;upstream=1</code> (tylko ta stacja i wodowskazy powyżej; <a href="#zlewnia">rozdział 03</a>). Taki adres można zapisać w zakładkach albo wysłać: otworzy ten sam widok, a na telefonie od razu arkusz stacji albo wyników PMAXTP. Odnośnik z kartą otwiera tylko tę kartę i przewija do niej panel; bez karty otwierają się „Pomiary bieżące” i „Dane pomiarowo-obserwacyjne”.</p>
+  <h3 id="address">Adres strony zapamiętuje widok</h3>
+  <p>Adres w pasku przeglądarki zmienia się razem z widokiem: <code>?station=149190310</code> to wybrana stacja, <code>&amp;section=data</code> ostatnio otwarta karta, <code>?view=current</code> widok „Pomiary bieżące”, a <code>?view=pmaxtp&amp;lat=…&amp;lon=…</code> punkt PMAXTP (z <code>&amp;method=AMP</code> dla metody AMP). Wybory karty „Zlewnia” adres zapisuje jako <code>&amp;catchment=0</code> (zlewnia ukryta) i <code>&amp;upstream=1</code> (tylko ta stacja i wodowskazy powyżej; <a href="#catchment">rozdział 03</a>). Taki adres można zapisać w zakładkach albo wysłać: otworzy ten sam widok, a na telefonie od razu arkusz stacji albo wyników PMAXTP. Odnośnik z kartą otwiera tylko tę kartę i przewija do niej panel; bez karty otwierają się „Pomiary bieżące” i „Dane pomiarowo-obserwacyjne”.</p>
   <div class="table-scroll">
     <table class="tbl guide-table">
       <caption>Przykłady odnośników</caption>
       <thead><tr><th scope="col">Odnośnik</th><th scope="col">Co otwiera</th></tr></thead>
       <tbody>
-        <tr><td><a href="../?station=149190310&amp;section=stacja"><code>?station=149190310&amp;section=stacja</code></a></td><td>„Informacje o stacji” Stróży na Rabie</td></tr>
-        <tr><td><a href="../?station=149190310&amp;section=teraz"><code>?station=149190310&amp;section=teraz</code></a></td><td>jej „Pomiary bieżące”</td></tr>
-        <tr><td><a href="../?station=149190310&amp;section=pobierz"><code>?station=149190310&amp;section=pobierz</code></a></td><td>jej pliki w karcie „Pobierz”</td></tr>
+        <tr><td><a href="../?station=149190310&amp;section=info"><code>?station=149190310&amp;section=info</code></a></td><td>„Informacje o stacji” Stróży na Rabie</td></tr>
+        <tr><td><a href="../?station=149190310&amp;section=current"><code>?station=149190310&amp;section=current</code></a></td><td>jej „Pomiary bieżące”</td></tr>
+        <tr><td><a href="../?station=149190310&amp;section=download"><code>?station=149190310&amp;section=download</code></a></td><td>jej pliki w karcie „Pobierz”</td></tr>
         <tr><td><a href="../?view=current"><code>?view=current</code></a></td><td>mapę „Pomiary bieżące”</td></tr>
         <tr><td><a href="../?view=pmaxtp&amp;lat=52.2300&amp;lon=21.0100"><code>?view=pmaxtp&amp;lat=52.2300&amp;lon=21.0100</code></a></td><td>PMAXTP dla punktu w Warszawie, metoda POT</td></tr>
       </tbody>
@@ -169,39 +169,39 @@
 </section>
 
 <!-- ============================ 02 Mapa ============================ -->
-<section class="part" id="mapa" aria-labelledby="mapa-title">
+<section class="part" id="map" aria-labelledby="map-title">
   <p class="kicker">02 · Widoki „Stacje” i „Pomiary bieżące”</p>
-  <h2 id="mapa-title">Mapa i lista stacji</h2>
+  <h2 id="map-title">Mapa i lista stacji</h2>
   <p>Widok „Stacje” pokazuje stacje bieżących katalogów IMGW-PIB, ČHMÚ i PIG-PIB: hydrologiczne (wodowskazowe) i meteorologiczne, a gdy katalogi je mają, także obiekty wód podziemnych (otwory obserwacyjne i źródła) ČHMÚ i punkty monitoringu wód podziemnych PIG-PIB; przy pierwszej wizycie tylko czynne. Mapa i lista pokazują te same stacje, wybrane tymi samymi filtrami.</p>
 
-  <h3 id="znaki">Znaki stacji</h3>
+  <h3 id="symbols">Znaki stacji</h3>
   <p>Stacje wyglądają jak na mapie hydro.imgw.pl, serwisu hydrologicznego IMGW-PIB, więc kto zna tamtą mapę, odczyta tę od razu. Kształt i kolor znaku zależą od rodzaju stacji, a obrys od rodzaju jej źródła, nigdy od dostawcy: stacje IMGW-PIB i ČHMÚ tego samego rodzaju wyglądają tak samo, a dostawcę podaje podpowiedź. Obiekty wód podziemnych ČHMÚ i punkty PIG-PIB mają ten sam romb z tym samym obrysem, bo oba źródła to służby państwowe.</p>
   <ul class="symbols">
     <li><span class="sym-box"><svg class="sym hydro g-hydro" width="16.1" height="14" viewBox="0 0 39 34" aria-hidden="true"><path class="body" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z" fill-rule="evenodd"/><path class="edge" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z"/></svg></span><span><strong>trójkąt</strong>: stacja hydrologiczna;</span></li>
     <li><span class="sym-box"><svg class="sym meteo g-meteo" width="14" height="14" viewBox="0 0 38 38" aria-hidden="true"><path class="body" d="M3 19a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z" fill-rule="evenodd"/><path class="edge" d="M3 19a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z"/></svg></span><span><strong>koło</strong>: stacja meteorologiczna;</span></li>
     <li><span class="sym-box"><svg class="sym groundwater g-groundwater" width="14" height="14" viewBox="0 0 38 38" aria-hidden="true"><path class="body" d="M16.74 3.76Q19 1.5 21.26 3.76L34.24 16.74Q36.5 19 34.24 21.26L21.26 34.24Q19 36.5 16.74 34.24L3.76 21.26Q1.5 19 3.76 16.74Z" fill-rule="evenodd"/><path class="edge" d="M16.74 3.76Q19 1.5 21.26 3.76L34.24 16.74Q36.5 19 34.24 21.26L21.26 34.24Q19 36.5 16.74 34.24L3.76 21.26Q1.5 19 3.76 16.74Z"/></svg></span><span><strong>brązowy romb</strong>: obiekt wód podziemnych ČHMÚ albo punkt monitoringu wód podziemnych PIG-PIB, otwór obserwacyjny albo źródło; to znak Obserwatora, bo hydro.imgw.pl takich stacji nie ma;</span></li>
     <li><span class="sym-box"><svg class="sym hydro hollow g-hydro" width="16.1" height="14" viewBox="0 0 39 34" aria-hidden="true"><path class="body" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73ZM10.20 7.19Q9.6 6.15 10.80 6.15L28.20 6.15Q29.4 6.15 28.80 7.19L20.10 22.16Q19.5 23.2 18.90 22.16Z" fill-rule="evenodd"/><path class="edge" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z"/><path class="edge" d="M10.20 7.19Q9.6 6.15 10.80 6.15L28.20 6.15Q29.4 6.15 28.80 7.19L20.10 22.16Q19.5 23.2 18.90 22.16Z"/></svg></span><span><strong>pusty środek</strong>: stacja „tylko w katalogu”, bez szeregów w katalogu danych;</span></li>
-    <li><span class="sym-box"><svg class="sym hydro dashed g-hydro" width="16.1" height="14" viewBox="0 0 39 34" aria-hidden="true"><path class="body" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z" fill-rule="evenodd"/><path class="edge" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z"/></svg></span><span><strong>obrys przerywany</strong>: stacja innego źródła niż służba państwowa, np. stacja Gdańskich Wód, spółki miejskiej, albo stacja własnej sieci operatora (<a href="#serwis-operatora">niżej</a>); stacje służb państwowych, ustanowionych ustawą i prowadzonych przez organ albo instytut badawczy państwa, takich jak IMGW-PIB, ČHMÚ i PIG-PIB, mają obrys ciągły, jak na hydro.imgw.pl;</span></li>
+    <li><span class="sym-box"><svg class="sym hydro dashed g-hydro" width="16.1" height="14" viewBox="0 0 39 34" aria-hidden="true"><path class="body" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z" fill-rule="evenodd"/><path class="edge" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z"/></svg></span><span><strong>obrys przerywany</strong>: stacja innego źródła niż służba państwowa, np. stacja Gdańskich Wód, spółki miejskiej, albo stacja własnej sieci operatora (<a href="#operator-service">niżej</a>); stacje służb państwowych, ustanowionych ustawą i prowadzonych przez organ albo instytut badawczy państwa, takich jak IMGW-PIB, ČHMÚ i PIG-PIB, mają obrys ciągły, jak na hydro.imgw.pl;</span></li>
     <li><span class="sym-box"><svg class="sym hydro faded g-hydro" width="16.1" height="14" viewBox="0 0 39 34" aria-hidden="true"><path class="body" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z" fill-rule="evenodd"/><path class="edge" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z"/></svg></span><span><strong>znak blady</strong>: stacja nieczynna;</span></li>
     <li><span class="sym-box"><svg class="sym hydro g-hydro" width="27.5" height="24" viewBox="0 0 39 34" aria-hidden="true"><path class="body" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z" fill-rule="evenodd"/><path class="edge" d="M3.11 4.27Q1.5 1.5 4.70 1.50L34.30 1.50Q37.5 1.5 35.89 4.27L21.11 29.73Q19.5 32.5 17.89 29.73Z"/></svg></span><span><strong>znak większy</strong>: stacja wybrana.</span></li>
   </ul>
   <p>Na mapie nie ma podpisów: po najechaniu na znak podpowiedź pokazuje nazwę, rzekę, kod, dostawcę i rodzaj stacji (obiekt wód podziemnych także: „otwór obserwacyjny” albo „źródło”) oraz lata jej szeregów albo „tylko w katalogu”, a kliknięcie wybiera stację. Legenda w rogu mapy przypomina znaczenie znaków, a gdy katalogi mają stacje innego źródła, także obu obrysów: „Służba państwowa” (ciągły) i „Inne źródło” (przerywany); przy obiektach wód podziemnych dopisuje: „Romb obiektu wód podziemnych (otworu obserwacyjnego albo źródła) to znak Obserwatora: hydro.imgw.pl nie ma takich stacji.” Przycisk „Legenda” zwija ją i rozwija, a na telefonie jest na początku zwinięta.</p>
 
-  <h3 id="lista">Lista, wyszukiwarka i filtry</h3>
+  <h3 id="list">Lista, wyszukiwarka i filtry</h3>
   <ul>
     <li><strong>Wyszukiwarka</strong> („Nazwa, rzeka albo kod”) szuka fragmentu nazwy albo rzeki i początku kodu, bez względu na wielkość liter i znaki diakrytyczne: „lodz” znajdzie Łódź, a „spindleruv” Špindlerův Mlýn. Zawęża tylko listę, nie mapę.</li>
     <li><strong>Filtry</strong>: „Rodzaj źródła” (Wszystkie, Służby państwowe, Inne źródła; tylko gdy katalogi mają stacje obu rodzajów źródeł: służb państwowych, czyli IMGW-PIB, ČHMÚ i PIG-PIB, i innych źródeł, np. Gdańskich Wód albo własnej sieci operatora), „Rodzaj stacji” (obok siebie Hydrologiczne i Meteorologiczne, pod nimi Wszystkie; gdy katalog ma obiekty wód podziemnych, ČHMÚ albo PIG-PIB, pod nimi Podziemne, a obok Wszystkie), „Szeregi w katalogu danych” i „tylko czynne”. Chipy „Szeregi w katalogu danych” to zbiory danych każdego dostawcy, np. „Dobowe” czy „Opadowe”, pod nazwą dostawcy z kodem jego kraju, np. „IMGW-PIB · PL”; punkty PIG-PIB mają chipy „Odczyty” i „Godzinowe” pod „PIG-PIB · PL”. Pełną nazwę zbioru pokazuje podpowiedź. Gdy chipy obejmują oba rodzaje źródeł, stoją pod nagłówkami „Służby państwowe” i „Inne źródła”; dostawcy jednego rodzaju są ułożeni według kraju, potem nazwy, a gdy jest ich więcej niż sześciu, stoją pod nagłówkami krajów. Wybrany chip zostawia stacje, które mają szereg tego zbioru; kilka chipów zostawia stacje z którymkolwiek z nich, więc jednego dostawcę wybierasz jego chipami. Filtry zawężają i listę, i mapę.</li>
     <li><strong>„tylko czynne”</strong> jest zaznaczone przy pierwszej wizycie, więc lista i mapa zaczynają od stacji czynnych; odznacz je, aby zobaczyć też nieczynne. Przeglądarka zapamiętuje ten wybór na kolejne wizyty.</li>
-    <li><strong>„Tylko … i wodowskazy powyżej”</strong>: notka nad liczbami, gdy w karcie „Zlewnia” jest włączone „tylko ta stacja i wodowskazy powyżej” (<a href="#zlewnia">rozdział 03</a>). Lista i mapa widoku „Stacje” mają wtedy tylko wybraną stację i wodowskazy powyżej niej, a filtry są wyłączone. Przycisk „Pokaż pozostałe stacje” wyłącza ten wybór i przywraca filtry takie, jakie były przed jego włączeniem.</li>
+    <li><strong>„Tylko … i wodowskazy powyżej”</strong>: notka nad liczbami, gdy w karcie „Zlewnia” jest włączone „tylko ta stacja i wodowskazy powyżej” (<a href="#catchment">rozdział 03</a>). Lista i mapa widoku „Stacje” mają wtedy tylko wybraną stację i wodowskazy powyżej niej, a filtry są wyłączone. Przycisk „Pokaż pozostałe stacje” wyłącza ten wybór i przywraca filtry takie, jakie były przed jego włączeniem.</li>
     <li><strong>Liczby nad listą</strong> mówią, ile stacji pasuje, ile z nich jest na mapie, a ile nie ma współrzędnych, np. „6297 stacji · na mapie 4174 · bez współrzędnych 2123”. Gdy nic nie pasuje, „Wyczyść filtry” wraca do wszystkich stacji, także nieczynnych.</li>
     <li><strong>Stacje bez współrzędnych</strong> są tylko na liście, z dopiskiem „bez współrzędnych”. Ich dane i analizy otwierają się tak samo, tylko mapa nie ma ich gdzie pokazać; przyczynę braku położenia podaje karta „Informacje o stacji”.</li>
     <li><strong>Kolejność</strong>: najpierw stacje z szeregami, potem pozostałe. Lista pokazuje po 150 stacji, a „Pokaż kolejne” dokłada następne. Kliknięcie stacji wybiera ją, a mapa przesuwa się do niej, jeśli stacja ma współrzędne.</li>
   </ul>
 
-  <h3 id="pomiary-biezace">Pomiary bieżące</h3>
-  <p>Widok „Pomiary bieżące” pokazuje tylko stacje IMGW-PIB z ostatnimi pomiarami z jego publicznego API: znaki katalogu znikają, a wracają po wybraniu „Stacje”. Stacji ČHMÚ w tym widoku nie ma, bo Obserwator nie pokazuje bieżących wartości ČHMÚ; godziny stacji hydrologicznej ČHMÚ pokazuje <a href="#wykres-godzinowy">wykres godzinowy</a> w jej karcie „Pomiary bieżące”.</p>
+  <h3 id="current-measurements">Pomiary bieżące</h3>
+  <p>Widok „Pomiary bieżące” pokazuje tylko stacje IMGW-PIB z ostatnimi pomiarami z jego publicznego API: znaki katalogu znikają, a wracają po wybraniu „Stacje”. Stacji ČHMÚ w tym widoku nie ma, bo Obserwator nie pokazuje bieżących wartości ČHMÚ; godziny stacji hydrologicznej ČHMÚ pokazuje <a href="#hourly-chart">wykres godzinowy</a> w jej karcie „Pomiary bieżące”.</p>
   <figure class="map-figure">
-    <a href="img/pomiary-biezace.png"><img src="img/pomiary-biezace.png" width="1440" height="900" loading="lazy" alt="Widok Pomiary bieżące z panelami Stacje i Stacja po bokach: pasek widoków z czasem migawki IMGW-PIB, mapa Polski bez podkładu, z granicami, ze stacjami hydrologicznymi w kolorach stanu wody i meteorologicznymi w kolorach opadu, otwarta legenda stanów wody i klas opadu z liczbą stacji migawki, a u dołu pasek źródeł danych IMGW-PIB z przyciskiem „Źródła i warunki”."></a>
+    <a href="img/current-measurements.png"><img src="img/current-measurements.png" width="1440" height="900" loading="lazy" alt="Widok Pomiary bieżące z panelami Stacje i Stacja po bokach: pasek widoków z czasem migawki IMGW-PIB, mapa Polski bez podkładu, z granicami, ze stacjami hydrologicznymi w kolorach stanu wody i meteorologicznymi w kolorach opadu, otwarta legenda stanów wody i klas opadu z liczbą stacji migawki, a u dołu pasek źródeł danych IMGW-PIB z przyciskiem „Źródła i warunki”."></a>
     <figcaption>„Pomiary bieżące” z otwartą legendą; tłem są granice Polski i Czech, bo na zrzucie mapa jest bez podkładu.</figcaption>
   </figure>
   <p>Stacja hydrologiczna ma kolor stanu wody względem stanów charakterystycznych, jak na mapie hydro.imgw.pl:</p>
@@ -224,27 +224,27 @@
     <li><span class="sym-box"><svg class="sym meteo g-no-data" width="13" height="13" viewBox="0 0 38 38" aria-hidden="true"><path class="body" d="M3 19a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z" fill-rule="evenodd"/><path class="edge" d="M3 19a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z"/></svg></span><span>jasnofioletowy: „Brak danych opadowych”.</span></li>
   </ul>
   <p>Mapa hydro.imgw.pl klasyfikuje opad z 6 godzin. Klasa 6-godzinna IMGW-PIB jest tu niedostępna, więc klasę daje ostatnia suma 10-minutowa, z tą samą granicą opadu intensywnego przeliczoną na 10 minut (√10&nbsp;≈&nbsp;3,2&nbsp;mm).</p>
-  <p>Po najechaniu na znak podpowiedź pokazuje wartości z czasem pomiaru: stan wody H, przepływ Q i temperaturę wody, a dla stacji meteorologicznej opad w 10 min, temperaturę powietrza, średni wiatr i wilgotność względną. Kliknięcie wybiera stację; jej karta „Pomiary bieżące” pokazuje te same wartości (<a href="#karty">rozdział 03</a>).</p>
+  <p>Po najechaniu na znak podpowiedź pokazuje wartości z czasem pomiaru: stan wody H, przepływ Q i temperaturę wody, a dla stacji meteorologicznej opad w 10 min, temperaturę powietrza, średni wiatr i wilgotność względną. Kliknięcie wybiera stację; jej karta „Pomiary bieżące” pokazuje te same wartości (<a href="#cards">rozdział 03</a>).</p>
   <p class="hint-box">Serwer Obserwatora pyta IMGW-PIB najwyżej raz na 10 minut i trzyma odpowiedź, czyli migawkę, w pamięci; każdą odpowiedź zapisuje też wśród zapisanych odpowiedzi serwera. Otwarty widok odświeża się co 10 minut. Pasek nad mapą podaje czas migawki („Migawka IMGW-PIB z 14:20”) według zegara Twojego komputera, a legenda liczbę stacji. Czasy pomiarów są w UTC, tak jak podaje je IMGW-PIB. Gdy IMGW-PIB nie odpowiada, widok pokazuje ostatnią udaną migawkę. To dane operacyjne: bieżące, niesprawdzone, nie archiwalne.</p>
-  <p>W wierszu poleceń (<a href="#wiersz-polecen">rozdział 06</a>) te same dane IMGW-PIB pobierają polecenia <code>obserwator current hydro</code> (stan wody, przepływ i temperatura wody), <code>obserwator current hydro-states</code> (stany wody z mapy hydro.imgw.pl), <code>obserwator current meteo</code> (pomiary automatycznych stacji meteorologicznych) i <code>obserwator current synop</code> (depesze SYNOP).</p>
+  <p>W wierszu poleceń (<a href="#command-line">rozdział 06</a>) te same dane IMGW-PIB pobierają polecenia <code>obserwator current hydro</code> (stan wody, przepływ i temperatura wody), <code>obserwator current hydro-states</code> (stany wody z mapy hydro.imgw.pl), <code>obserwator current meteo</code> (pomiary automatycznych stacji meteorologicznych) i <code>obserwator current synop</code> (depesze SYNOP).</p>
 
-  <h4 id="wykres-godzinowy">Wykres godzinowy</h4>
+  <h4 id="hourly-chart">Wykres godzinowy</h4>
   <p>Karta „Pomiary bieżące” stacji hydrologicznej ma pod wartościami „Wykres godzinowy”: stan wody H, przepływ Q albo temperaturę wody T godzina po godzinie z ostatnich 3, 7 albo 30 dni („3 dni”, „7 dni”, „30 dni”) albo z całego zapisu („Cały zapis”). Wykres łączy szereg godzinowy z katalogu danych, do najnowszej zapisanej godziny, z godzinami po niej, o które serwer pyta dostawcę przy otwarciu karty (hydro.imgw.pl albo plik <code>now</code> ČHMÚ), najwyżej raz na 10 minut dla jednej stacji; każdą odpowiedź zapisuje wśród zapisanych odpowiedzi serwera. Każdy poziom danych ma swoją linię: dane zweryfikowane ciągłą, telemetria IMGW-PIB kreskowaną, zapisane odpowiedzi kropkowaną, a godziny pobrane teraz zieloną. Pomiar bez sąsiednich godzin, np. temperatura wody mierzona raz na dobę, jest punktem. Przy stanie wody linie pokazują stany ostrzegawczy i alarmowy IMGW-PIB z hydro.imgw.pl. Czasy są w strefie czasowej przeglądarki. Notka pod wykresem podaje, kiedy przyszły ostatnie godziny albo dlaczego nie udało się ich pobrać.</p>
   <p>Wykres jest tylko tam, gdzie serwer udostępnia jego źródła: stacje hydrologiczne ČHMÚ go mają, a stacje IMGW-PIB dopiero wtedy, gdy operator serwera udostępni dane hydro.imgw.pl. Stacja ČHMÚ nie ma bieżących wartości, więc jej karta „Pomiary bieżące” to sam wykres. To dane operacyjne, niezweryfikowane, poza liniami danych zweryfikowanych.</p>
 
-  <h3 id="podklad">Podkład mapy</h3>
+  <h3 id="basemap">Podkład mapy</h3>
   <p>Podkład wybierasz w legendzie mapy, w grupie „Podkłady kartograficzne”. Są w niej podkłady, które oferuje serwer, te same we wszystkich aplikacjach ekosystemu Nogat z mapą:</p>
   <ul>
     <li><strong>„OpenFreeMap szary”</strong>: szara mapa z danych OpenStreetMap z nazwami miejscowości po polsku (na stronie angielskiej po angielsku, gdzie kafelki je mają); podkład domyślny;</li>
     <li><strong>„OSM GUGiK szary (tylko Polska)”</strong>: szara mapa OpenStreetMap z serwisu geoportal.gov.pl Głównego Urzędu Geodezji i Kartografii (GUGiK), tylko w prostokącie obejmującym Polskę;</li>
     <li><strong>„Ortofotomapa GUGiK”</strong>: ortofotomapa GUGiK w kolorze, także tylko w prostokącie obejmującym Polskę;</li>
-    <li><strong>„bez podkładu”</strong>: tłem są granice państwowe Polski i Czech z pakietu Obserwatora, z państwowych rejestrów granic (<a href="#granice">PRG i RÚIAN</a>), o czym mówi legenda.</li>
+    <li><strong>„bez podkładu”</strong>: tłem są granice państwowe Polski i Czech z pakietu Obserwatora, z państwowych rejestrów granic (<a href="#borders">PRG i RÚIAN</a>), o czym mówi legenda.</li>
   </ul>
   <p>Przeglądarka zapamiętuje wybór na kolejne wizyty. Gdy serwer nie oferuje już zapamiętanego podkładu, mapa otwiera się na „OpenFreeMap szary”, a gdy i tego nie oferuje, bez podkładu. Serwer może oferować tylko niektóre podkłady albo żadnego; bez żadnego legenda nie ma wyboru podkładu, a tłem są granice.</p>
   <p>Gdy serwer dostawcy nie odpowiada albo nie wczytał się żaden kafelek podkładu, obok jego nazwy pojawia się „Podkład nie odpowiada”, tłem stają się granice, a legenda mówi „Podkład mapy się nie wczytał: tło to granice państwowe Polski (PRG, GUGiK) i Czech (RÚIAN, ČÚZK).”. Mapa sama nie zmienia podkładu: wybierz inny, a później możesz wybrać ten sam jeszcze raz. Gdy tłem są granice, pasek źródeł danych podaje też „Źródło: GUGiK (PRG)” i „Źródło: ČÚZK, CC BY 4.0”.</p>
-  <p>Źródło podkładu jest w prawym dolnym rogu mapy, obok przycisków „Przybliż” i „Oddal”, np. „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap”, z odnośnikami do stron dostawców (<a href="#mapa-zrodla">rozdział 07</a>). Na telefonie i w oknie do 860&nbsp;px szerokości widać je po otwarciu mapy, a po pierwszym przesunięciu mapy chowa się za przyciskiem „i”, który pokazuje je znowu. Kafelki podkładu Twoja przeglądarka pobiera wprost z serwerów jego dostawcy (<a href="#prywatnosc">rozdział 08</a>).</p>
+  <p>Źródło podkładu jest w prawym dolnym rogu mapy, obok przycisków „Przybliż” i „Oddal”, np. „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap”, z odnośnikami do stron dostawców (<a href="#map-sources">rozdział 07</a>). Na telefonie i w oknie do 860&nbsp;px szerokości widać je po otwarciu mapy, a po pierwszym przesunięciu mapy chowa się za przyciskiem „i”, który pokazuje je znowu. Kafelki podkładu Twoja przeglądarka pobiera wprost z serwerów jego dostawcy (<a href="#privacy">rozdział 08</a>).</p>
 
-  <h3 id="serwis-operatora">Serwis prowadzony przez operatora</h3>
+  <h3 id="operator-service">Serwis prowadzony przez operatora</h3>
   <p>Obserwatora może uruchomić u siebie także inny operator, np. zarząd zlewni albo gmina, dla swojego obszaru i wybranych dostawców danych. Taki serwis działa tak samo, z kilkoma różnicami:</p>
   <ul>
     <li><strong>Górny pasek</strong> ma obok znaku Obserwatora logo operatora, a na szerszym ekranie także jego nazwę. Nazwa operatora jest też w tytule karty przeglądarki: „Obserwator · <i>operator</i>”.</li>
@@ -252,51 +252,51 @@
     <li><strong>„Pokaż pozostałych dostawców”</strong> w filtrach panelu „Stacje” przywraca stacje pozostałych dostawców w pełnym rozmiarze, także ukrytych, nadal za stacjami wyróżnionego dostawcy. Wybór rodzaju źródła pokazuje w pełnym rozmiarze stacje tego rodzaju, także ukrytych dostawców, a wybór chipów zbiorów stacje z tymi zbiorami, także w pełnym rozmiarze; chipy jednego dostawcy pokazują więc tylko jego stacje. Przeglądarka nie zapamiętuje tego pola, więc kolejna wizyta zaczyna bez niego; odnośnik do stacji ukrytego dostawcy zaznacza je sam.</li>
     <li><strong>Obszar serwisu</strong>: mapa może zaczynać od obszaru operatora albo od stacji wyróżnionego dostawcy i rysuje obrys obszaru (w legendzie „obszar serwisu”). Gdy serwis obejmuje tylko ten obszar, mapy nie da się odsunąć daleko poza niego, a stacji spoza obszaru nie ma na liście, na mapie ani w plikach.</li>
     <li><strong>Widoki i źródła</strong>: serwis może nie podawać danych części dostawców, pomiarów bieżących albo PMAXTP. Pasek nad mapą ma wtedy tylko podawane widoki, a karta „Opady” nie pokazuje PMAXTP obok kwantyli. Pasek źródeł danych i okno „Źródła i warunki” wymieniają tylko podawanych dostawców.</li>
-    <li><strong>Własna sieć pomiarowa operatora</strong>: operator może dodać stacje i szeregi dobowe swojej sieci, np. wodowskazów zarządu zlewni albo deszczomierzy gminy. Są na mapie, na liście i w panelu „Stacja” tak jak stacje IMGW-PIB i ČHMÚ, a pasek źródeł danych podaje wiersz źródła, który operator dla nich określił (<a href="#gdzie-wiersze">rozdział 07</a>). Taka sieć to inne źródło niż służba państwowa: jej znaki mają obrys przerywany (<a href="#znaki">wyżej</a>), a gdy katalogi mają też stacje służb państwowych, filtry mają przełącznik „Rodzaj źródła”. Nagłówek panelu takiej stacji zaczyna się plakietką <strong>„Inne źródło”</strong>, a pod plakietkami stoi notka dostawcy jego słowami, np. „Dane nie pochodzą od państwowej służby hydrologiczno-meteorologicznej”; tę samą plakietkę ma nad sobą każdy wykres i każda tabela kart tej stacji, więc zostaje ona także na zrzucie ekranu. Gdy sieć podaje dane niezweryfikowane, lata danych w nagłówku i nazwa zbioru w karcie „Dane pomiarowo-obserwacyjne” mają dopisek <strong>„dane operacyjne, niezweryfikowane”</strong>. Szeregów takiej sieci nie przekażesz do Hydrologa, a serwis pokazuje je tylko wtedy, gdy operator je udostępni.</li>
-    <li><strong>Regulamin</strong>: w serwisie publicznym odnośnik „Regulamin” otwiera regulamin operatora, który mówi, kto prowadzi serwis i jak się z nim skontaktować (<a href="#serwis-publiczny">rozdział 08</a>).</li>
+    <li><strong>Własna sieć pomiarowa operatora</strong>: operator może dodać stacje i szeregi dobowe swojej sieci, np. wodowskazów zarządu zlewni albo deszczomierzy gminy. Są na mapie, na liście i w panelu „Stacja” tak jak stacje IMGW-PIB i ČHMÚ, a pasek źródeł danych podaje wiersz źródła, który operator dla nich określił (<a href="#where-lines-appear">rozdział 07</a>). Taka sieć to inne źródło niż służba państwowa: jej znaki mają obrys przerywany (<a href="#symbols">wyżej</a>), a gdy katalogi mają też stacje służb państwowych, filtry mają przełącznik „Rodzaj źródła”. Nagłówek panelu takiej stacji zaczyna się plakietką <strong>„Inne źródło”</strong>, a pod plakietkami stoi notka dostawcy jego słowami, np. „Dane nie pochodzą od państwowej służby hydrologiczno-meteorologicznej”; tę samą plakietkę ma nad sobą każdy wykres i każda tabela kart tej stacji, więc zostaje ona także na zrzucie ekranu. Gdy sieć podaje dane niezweryfikowane, lata danych w nagłówku i nazwa zbioru w karcie „Dane pomiarowo-obserwacyjne” mają dopisek <strong>„dane operacyjne, niezweryfikowane”</strong>. Szeregów takiej sieci nie przekażesz do Hydrologa, a serwis pokazuje je tylko wtedy, gdy operator je udostępni.</li>
+    <li><strong>Regulamin</strong>: w serwisie publicznym odnośnik „Regulamin” otwiera regulamin operatora, który mówi, kto prowadzi serwis i jak się z nim skontaktować (<a href="#public-service">rozdział 08</a>).</li>
   </ul>
   <p class="back"><a href="#toc-title">↑ Spis treści</a></p>
 </section>
 
 <!-- ============================ 03 Stacja ============================ -->
-<section class="part" id="stacja" aria-labelledby="stacja-title">
+<section class="part" id="station" aria-labelledby="station-title">
   <p class="kicker">03 · Panel „Stacja”</p>
-  <h2 id="stacja-title">Stacja: dane i analizy</h2>
-  <p>Wybrana stacja otwiera się w panelu „Stacja” po prawej (na telefonie w arkuszu). U góry są nazwa i rzeka, a pod nimi kod, dostawca (pełną nazwę pokazuje podpowiedź), rodzaj, plakietka „czynna” albo „nieczynna” i ewentualnie „bez współrzędnych”, a niżej lata danych stacji ze wszystkich jej szeregów z nazwą zbioru każdej części, np. „Dane 1961–2026: Klimatyczne 1961–1965 · Synoptyczne 1966–2026” dla stacji synoptycznej, którą IMGW-PIB publikuje w zbiorze klimatycznym tylko w latach 1961–1965. Pod spodem karty w stałej kolejności: kartę rozwija i zwija kliknięcie nagłówka, a otwartych może być kilka naraz. Źródła danych wszystkiego, co panel pokazuje, podaje pasek u dołu strony (<a href="#licencje">rozdział 07</a>).</p>
+  <h2 id="station-title">Stacja: dane i analizy</h2>
+  <p>Wybrana stacja otwiera się w panelu „Stacja” po prawej (na telefonie w arkuszu). U góry są nazwa i rzeka, a pod nimi kod, dostawca (pełną nazwę pokazuje podpowiedź), rodzaj, plakietka „czynna” albo „nieczynna” i ewentualnie „bez współrzędnych”, a niżej lata danych stacji ze wszystkich jej szeregów z nazwą zbioru każdej części, np. „Dane 1961–2026: Klimatyczne 1961–1965 · Synoptyczne 1966–2026” dla stacji synoptycznej, którą IMGW-PIB publikuje w zbiorze klimatycznym tylko w latach 1961–1965. Pod spodem karty w stałej kolejności: kartę rozwija i zwija kliknięcie nagłówka, a otwartych może być kilka naraz. Źródła danych wszystkiego, co panel pokazuje, podaje pasek u dołu strony (<a href="#licences">rozdział 07</a>).</p>
   <p>Nagłówek punktu PIG-PIB ma kod (identyfikator <code>ID</code> punktu w PIG-PIB, np. 6495), „PIG-PIB”, „wód podziemnych”, „otwór obserwacyjny” albo „źródło” i „czynna” albo „nieczynna”. Źródło to punkt, którego typ PIG-PIB publikuje jako „źródło”; każdy inny punkt to otwór obserwacyjny. Pod plakietkami stoi notka PIG-PIB: „Dane pochodzą z monitoringu wód podziemnych państwowej służby geologicznej (PIG-PIB), nie od państwowej służby hydrologiczno-meteorologicznej”. Żaden obiekt wód podziemnych, ČHMÚ ani PIG-PIB, nie ma karty „Pomiary bieżące” ani kart analiz, a jego karta „Pobierz” ma tylko pliki szeregów.</p>
 
-  <h3 id="karty">Karty każdej stacji</h3>
+  <h3 id="cards">Karty każdej stacji</h3>
   <div class="table-scroll">
     <table class="tbl guide-table">
       <caption>Karty w kolejności panelu; w adresie <code>section=…</code></caption>
       <thead><tr><th scope="col">Karta</th><th scope="col">Adres</th><th scope="col">Co pokazuje</th></tr></thead>
       <tbody>
         <tr><th scope="row">„Informacje o stacji”</th><td><code>stacja</code></td><td>„Dane katalogowe”: kod, nazwa, rzeka, dostawca, rodzaj, typ stacji meteorologicznej IMGW-PIB (stacja synoptyczna, stacja klimatologiczna albo posterunek opadowy), czy czynna, położenie w WGS84 ze źródłem i niepewnością albo z przyczyną braku, wysokość, zero wodowskazu z układem wysokości w nawiasie (np. „281,617 m n.p.m. (EVRF2007)”), kilometr rzeki, powierzchnia zlewni (np. „1082,27 km²”), kod hydrograficzny, rok założenia, województwo i powiat, jeśli katalog je ma; stacji hydrologicznej IMGW-PIB katalog bierze je ze strony stacji w serwisie hydro.imgw.pl (<a href="#hydro-imgw">rozdział 07</a>). Stacja hydrologiczna IMGW-PIB ma też „Progi i stany ekstremalne IMGW-PIB”: wiersze „Stan ostrzegawczy”, „Stan alarmowy”, „Absolutne minimum” i „Absolutne maksimum”, kolumny „H [cm]” i „Data” (daty skrajnych stanów tak, jak je podaje IMGW-PIB, przy obu stanach progowych „–”); wiersz bez wartości jest pominięty. Stacja hydrologiczna ČHMÚ ma „Progi ČHMÚ” (stopnie aktywności powodziowej SPA 1–3, próg suszy i q50) z metadanych stacji ČHMÚ (<a href="#chmu">rozdział 07</a>). Punkt PIG-PIB ma w „Danych katalogowych” także „Numer PSH” (np. II_963_1) i „Typ według dostawcy” (typ tak, jak go publikuje PIG-PIB, np. „st. wiercona”, „piezometr”, „źródło”); źródło położenia to „punkty monitoringu PIG-PIB, wody podziemne”, a wysokość to rzędna terenu z tyloma miejscami po przecinku, ile ma ona sama. Dalej część „Hydrogeologia” z objaśnieniem <span class="i-mark" aria-hidden="true">i</span> (<a href="#pig">rozdział 07</a>): opis punktu słowami PIG-PIB, tylko w wierszach, które punkt ma: „Charakter punktu” (zwierciadło napięte, zwierciadło swobodne albo pomiar wydajności), „Stratygrafia”, „Litologia”, „Typ ośrodka”, „Głębokość otworu”, „Głębokość ostateczna”, „Zwierciadło nawiercone”, „Zwierciadło ustalone”, „Strop warstwy wodonośnej” i „Spąg warstwy wodonośnej” (głębokości w m p.p.t., czyli w metrach poniżej powierzchni terenu), „Lata obserwacji”, „Jednolita część wód podziemnych (JCWPd)”, „Numer CBDH”, „Identyfikator UE”, „Numer w monitoringu stanu chemicznego”, „Numer w monitoringu badawczym”, „Monitoring badawczy”, „Numer w monitoringu granicznym”, „Numer w monitoringu obszarów silnej antropopresji”, „Województwo”, „Powiat”, „Gmina”, „Analizy chemiczne” (lata, tak jak je opublikowano) i „Pomiar automatyczny” (tak albo nie: czy punkt mierzy automatycznie co godzinę, według nocnego pobrania punktów automatycznych PIG-PIB). „Szeregi w katalogu danych”: dla każdego zbioru i zmiennej pierwszy i ostatni dzień, liczba okresów z wartością, sum z kilku dni i luk.</td></tr>
-        <tr><th scope="row">„Zlewnia”</th><td><code>zlewnia</code></td><td>Tylko stacji hydrologicznej IMGW-PIB, gdy katalog danych serwera ma granice zlewni z CAMELS-PL (<a href="#zlewnia">niżej</a>): na początku wybory „Pokaż zlewnię” i „tylko ta stacja i wodowskazy powyżej”, potem powierzchnia zlewni, wodowskazy powyżej jako odnośniki, wydanie CAMELS-PL i pliki GeoJSON i GeoPackage; mapa rysuje zlewnię i, delikatnie, zlewnie wodowskazów powyżej.</td></tr>
+        <tr><th scope="row">„Zlewnia”</th><td><code>zlewnia</code></td><td>Tylko stacji hydrologicznej IMGW-PIB, gdy katalog danych serwera ma granice zlewni z CAMELS-PL (<a href="#catchment">niżej</a>): na początku wybory „Pokaż zlewnię” i „tylko ta stacja i wodowskazy powyżej”, potem powierzchnia zlewni, wodowskazy powyżej jako odnośniki, wydanie CAMELS-PL i pliki GeoJSON i GeoPackage; mapa rysuje zlewnię i, delikatnie, zlewnie wodowskazów powyżej.</td></tr>
         <tr><th scope="row">„Atrybuty zlewni CAMELS-PL”</th><td><code>camels</code></td><td>Tylko wodowskazu IMGW-PIB, który opisuje CAMELS-PL: wydanie, najważniejsze liczby zlewni i wszystkie jej atrybuty z plików wydania (<a href="#camels">niżej</a>).</td></tr>
-        <tr><th scope="row">„Pomiary bieżące”</th><td><code>teraz</code></td><td>Ostatnie wartości stacji IMGW-PIB z migawki serwera. Stacja hydrologiczna: stan wody H, przepływ Q i temperatura wody z czasem pomiaru (UTC) oraz stan wody w znaku i kolorze mapy hydro.imgw.pl. Stacja meteorologiczna: opad z 10 minut z klasą, temperatura powietrza, średni wiatr i wilgotność; stacja synoptyczna dodaje ostatnią depeszę SYNOP. „Odśwież” pyta serwer ponownie. Pod wartościami stacja hydrologiczna ma „Wykres godzinowy”, gdy serwer go udostępnia: H, Q albo T godzina po godzinie z zapisanego szeregu i z godzin pobranych teraz od dostawcy (<a href="#wykres-godzinowy">rozdział 02</a>). Stacja ČHMÚ: wykres godzinowy stacji hydrologicznej, a bez niego „Dane bieżące ČHMÚ nie są udostępniane”. Obiekt wód podziemnych, ČHMÚ i PIG-PIB, nie ma tej karty.</td></tr>
+        <tr><th scope="row">„Pomiary bieżące”</th><td><code>teraz</code></td><td>Ostatnie wartości stacji IMGW-PIB z migawki serwera. Stacja hydrologiczna: stan wody H, przepływ Q i temperatura wody z czasem pomiaru (UTC) oraz stan wody w znaku i kolorze mapy hydro.imgw.pl. Stacja meteorologiczna: opad z 10 minut z klasą, temperatura powietrza, średni wiatr i wilgotność; stacja synoptyczna dodaje ostatnią depeszę SYNOP. „Odśwież” pyta serwer ponownie. Pod wartościami stacja hydrologiczna ma „Wykres godzinowy”, gdy serwer go udostępnia: H, Q albo T godzina po godzinie z zapisanego szeregu i z godzin pobranych teraz od dostawcy (<a href="#hourly-chart">rozdział 02</a>). Stacja ČHMÚ: wykres godzinowy stacji hydrologicznej, a bez niego „Dane bieżące ČHMÚ nie są udostępniane”. Obiekt wód podziemnych, ČHMÚ i PIG-PIB, nie ma tej karty.</td></tr>
         <tr><th scope="row">„Dane pomiarowo-obserwacyjne”</th><td><code>dane</code></td><td>Szeregi z katalogu danych: wykres i tabela (niżej). Obiekt wód podziemnych pokazuje na początku rzędną zwierciadła wody H_asl [m n.p.m.] otworu obserwacyjnego albo wydajność źródła spring_yield [l/s]; odczyty stoją w dniach pomiaru, linia przerywa się w tygodniu kalendarzowym bez odczytu, a tabela liczy „odczyty”. Punkt PIG-PIB ma zbiór „Odczyty” („Odczyty wód podziemnych (PIG-PIB)”): głębokość do zwierciadła wody <code>depth_to_water</code> [m], tak jak ją opublikowano, w m p.p.t.: dodatnia pod powierzchnią terenu, ujemna, gdy woda stoi nad terenem (punkt artezyjski); rzędna zwierciadła wody <code>H_asl</code> [m n.p.m.] = rzędna terenu − głębokość, którą Obserwator wylicza z rzędnej terenu z katalogu stacji, więc jest tak dokładna jak ta rzędna (zależnie od punktu do centymetra, decymetra albo całego metra), a PIG-PIB nie podaje jej układu wysokości; oraz wydajność źródła <code>spring_yield</code> [l/s]. Każdy odczyt stoi w swoim dniu: to pomiar z godziny 06:00 UTC, w punktach automatycznych z każdego dnia, w punktach ręcznych z każdego poniedziałku; baza MWP dostaje odczyty raz w miesiącu. Punkt automatyczny ma też zbiór „Godzinowe” („Dane godzinowe wód podziemnych (PIG-PIB)”, obok tytułu „dane operacyjne, niezweryfikowane”): <code>depth_to_water</code> i <code>H_asl</code> o każdej pełnej godzinie (UTC, pokazane w strefie czasowej przeglądarki) z pomiarów automatycznych PIG-PIB bez weryfikacji (serwis <code>mwp_auto</code>), pobierane co noc. Legenda wykresu nazywa je „zapisane odpowiedzi: dane operacyjne, niezweryfikowane”. Godzin nigdy nie łączy się z odczytami: odczyt dobowy punktu to jego wartość z 06:00 UTC zaokrąglona do centymetra. Wykresu głębokości rysowanej w dół nie ma.</td></tr>
         <tr><th scope="row">karty analiz</th><td>niżej</td><td>Analizy stacji hydrologicznej albo meteorologicznej; tylko te, na które pozwalają jej dane. Obiekt wód podziemnych, ČHMÚ i PIG-PIB, nie ma kart analiz.</td></tr>
-        <tr><th scope="row">„Pobierz”</th><td><code>pobierz</code></td><td>Pliki szeregów, zapisane wyniki analiz w JSON i CSV oraz przekazanie do Hydrologa (<a href="#pobieranie">rozdział 06</a>); obiekt wód podziemnych ma tu tylko pliki szeregów.</td></tr>
+        <tr><th scope="row">„Pobierz”</th><td><code>pobierz</code></td><td>Pliki szeregów, zapisane wyniki analiz w JSON i CSV oraz przekazanie do Hydrologa (<a href="#downloads">rozdział 06</a>); obiekt wód podziemnych ma tu tylko pliki szeregów.</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3 id="zlewnia">„Zlewnia”: granice zlewni wodowskazu</h3>
+  <h3 id="catchment">„Zlewnia”: granice zlewni wodowskazu</h3>
   <p>Granice zlewni wodowskazów IMGW-PIB pochodzą z CAMELS-PL, zbioru danych, którego granice zlewni wykonano na zamówienie IMGW-PIB dla jego wodowskazów. Karta „Zlewnia” jest tylko u stacji hydrologicznej IMGW-PIB i tylko wtedy, gdy katalog danych serwera ma te granice (buduje je polecenie <code>obserwator catchments build</code> z magazynu Kartografa).</p>
   <ul>
     <li><strong>Mapa</strong>: w widoku „Stacje” zlewnia wybranej stacji ma obrys i lekkie wypełnienie, a w niej delikatnie, cienką linią bez wypełnienia, widać zlewnie wodowskazów powyżej, które leżą w jej obrębie. Zlewni wodowskazów poniżej mapa nie rysuje. Legenda podaje oba znaki: „Zlewnia wybranej stacji” i „Zlewnie wodowskazów powyżej”. Kliknięcie w zlewnię niczego nie wybiera. Mapa rysuje granice uproszczone, z tolerancją 20 m, a gdy zlewni powyżej jest bardzo dużo (Tczew ma ich ponad 500), zlewnie powyżej z tolerancją 200 m; pliki mają granice w pełnej rozdzielczości.</li>
     <li><strong>„Pokaż zlewnię”</strong>, zaznaczone na początku: odznaczone ukrywa zlewnię. Mapa nie rysuje wtedy ani jej, ani zlewni wodowskazów powyżej, legenda nie podaje ich znaków, karta mówi tylko, że zlewnia jest ukryta, a pasek źródeł nie podaje CAMELS-PL. Wybór obowiązuje także dla wodowskazów wybranych później; adres zapisuje go jako <code>&amp;catchment=0</code>.</li>
-    <li><strong>„tylko ta stacja i wodowskazy powyżej”</strong>: na mapie widoku „Stacje” i na liście stacji zostają tylko wybrana stacja i te wodowskazy z listy „Wodowskazy powyżej”, które są w katalogach serwisu (wodowskaz bez współrzędnych jest tylko na liście); pozostałe wodowskazy, stacje meteorologiczne i punkty PIG-PIB znikają (mapa „Pomiary bieżące” pokazuje pomiary bieżące jak zwykle). Filtry listy są na ten czas wyłączone, a nad liczbami stacji stoi „Tylko … i wodowskazy powyżej” z przyciskiem „Pokaż pozostałe stacje” (<a href="#lista">rozdział 02</a>). Kliknięcie wodowskazu na mapie, na liście albo w karcie wybiera go, a widok pokazuje jego własne wodowskazy powyżej; stacja bez zlewni albo inna niż hydrologiczna zostaje sama. Po wyłączeniu, w karcie albo przyciskiem nad listą, filtry wracają takie, jakie były przed włączeniem. Adres zapisuje wybór jako <code>&amp;upstream=1</code>. Dopóki wybór decyduje o stacjach, pasek źródeł podaje CAMELS-PL, także przy ukrytej zlewni.</li>
+    <li><strong>„tylko ta stacja i wodowskazy powyżej”</strong>: na mapie widoku „Stacje” i na liście stacji zostają tylko wybrana stacja i te wodowskazy z listy „Wodowskazy powyżej”, które są w katalogach serwisu (wodowskaz bez współrzędnych jest tylko na liście); pozostałe wodowskazy, stacje meteorologiczne i punkty PIG-PIB znikają (mapa „Pomiary bieżące” pokazuje pomiary bieżące jak zwykle). Filtry listy są na ten czas wyłączone, a nad liczbami stacji stoi „Tylko … i wodowskazy powyżej” z przyciskiem „Pokaż pozostałe stacje” (<a href="#list">rozdział 02</a>). Kliknięcie wodowskazu na mapie, na liście albo w karcie wybiera go, a widok pokazuje jego własne wodowskazy powyżej; stacja bez zlewni albo inna niż hydrologiczna zostaje sama. Po wyłączeniu, w karcie albo przyciskiem nad listą, filtry wracają takie, jakie były przed włączeniem. Adres zapisuje wybór jako <code>&amp;upstream=1</code>. Dopóki wybór decyduje o stacjach, pasek źródeł podaje CAMELS-PL, także przy ukrytej zlewni.</li>
     <li><strong>„Powierzchnia zlewni”</strong> w km², liczona z granicy na elipsoidzie GRS 1980. Może się nieznacznie różnić od powierzchni zlewni z karty „Informacje o stacji”, którą podaje IMGW-PIB.</li>
     <li><strong>„Wodowskazy powyżej”</strong>: wodowskazy CAMELS-PL, których zlewnia jest mniejsza i leży w zlewni tej stacji co najmniej w 99 % swojej powierzchni, od największej zlewni, z rzeką i powierzchnią; długą listę przewija się w karcie. Kliknięcie nazwy wybiera ten wodowskaz: panel pokazuje go z otwartą kartą „Zlewnia”, a mapa jego zlewnię (kliknięcie z Ctrl otwiera go w nowej karcie). Nazwa bez odnośnika to wodowskaz, którego nie ma w katalogach serwisu.</li>
-    <li><strong>„Pobierz granice zlewni”</strong>: GeoJSON i GeoPackage (<a href="#zlewnia-pliki">rozdział 06</a>).</li>
+    <li><strong>„Pobierz granice zlewni”</strong>: GeoJSON i GeoPackage (<a href="#catchment-files">rozdział 06</a>).</li>
     <li><strong>„Granice zlewni: CAMELS-PL 2.1.0”</strong>: wydanie CAMELS-PL, z którego pochodzą granice, z jego identyfikatorem DOI. Granicę, którą CAMELS-PL publikuje jako niepoprawną geometrię (w wydaniu 2.1.0 trzy zlewnie), Obserwator naprawia z zachowaniem powierzchni, a karta podaje przyczynę.</li>
     <li>Stacja, której zlewni CAMELS-PL nie ma, mówi o tym: „CAMELS-PL 2.1.0 nie ma zlewni tej stacji.”, a mapa nie rysuje żadnej zlewni.</li>
   </ul>
-  <p>Serwis prowadzony przez operatora (<a href="#serwis-operatora">rozdział 02</a>) pokazuje zlewnie tak jak stacje IMGW-PIB: tylko gdy je pokazuje i tylko wodowskazów, które obejmuje, także wśród wodowskazów powyżej. Źródła zlewni, CAMELS-PL i IMGW-PIB, podaje pasek u dołu strony (<a href="#camels-pl">rozdział 07</a>).</p>
+  <p>Serwis prowadzony przez operatora (<a href="#operator-service">rozdział 02</a>) pokazuje zlewnie tak jak stacje IMGW-PIB: tylko gdy je pokazuje i tylko wodowskazów, które obejmuje, także wśród wodowskazów powyżej. Źródła zlewni, CAMELS-PL i IMGW-PIB, podaje pasek u dołu strony (<a href="#camels-pl">rozdział 07</a>).</p>
 
-  <h3 id="dane">„Dane pomiarowo-obserwacyjne”</h3>
+  <h3 id="data">„Dane pomiarowo-obserwacyjne”</h3>
   <ul>
     <li><strong>Zbiór danych</strong>: gdy stacja ma kilka zbiorów, przełącznik u góry wybiera jeden, np. „Dobowe” albo „Półroczne” IMGW-PIB, dla stacji synoptycznej „Klimatyczne” i „Synoptyczne”, a dla automatycznego punktu PIG-PIB „Odczyty” i „Godzinowe”; pod nim stoi pełna nazwa zbioru. Każdy zbiór pokazuje swój szereg tak, jak go opublikowano; dane synoptyczne mają oprócz zmiennych stacji klimatycznych m.in. usłonecznienie, zachmurzenie, wiatr, wilgotność, ciśnienie i czas trwania zjawisk.</li>
     <li><strong>Zmienne</strong>: przyciski zmiennych z jednostkami (np. H cm, Q m³/s, T °C, P mm) włączają je na wykresie; nazwę zmiennej pokazuje podpowiedź. Na początku widać stan wody i przepływ albo średnią temperaturę i opad. Każda jednostka ma osobny wykres.</li>
@@ -312,8 +312,8 @@
   <p>CAMELS-PL to zbiór danych o zlewniach 869 wodowskazów IMGW-PIB (Brzezińska i in., Zenodo; pełne cytowanie wydania, o które proszą autorzy, <a href="#camels-pl">w rozdziale o źródłach danych</a>). Jego wodowskazy są stacjami IMGW-PIB, więc CAMELS-PL nie ma na mapie własnych punktów: jego dane dochodzą do stacji IMGW-PIB o tym samym kodzie. Taka stacja ma kartę „Atrybuty zlewni CAMELS-PL” zaraz po „Informacjach o stacji”: wydanie (np. „Wydanie CAMELS-PL 2.1.0”), najważniejsze liczby (powierzchnia zlewni, średnia wysokość, średni opad i odpływ jednostkowy, współczynnik odpływu, wskaźnik odpływu podziemnego, udział opadu śniegu, udział lasów) i atrybuty każdego pliku wydania, rozwijane jego nazwą: topografia (GLO-30 i model 10 m), klimat, sygnatury hydrologiczne, pokrycie terenu (CORINE, BDOT10k), gleby i ocena symulacji. Nazwy i wartości atrybutów są takie, jak w plikach CAMELS-PL. Atrybuty klimatyczne i współczynnik odpływu pochodzą z danych E-OBS, więc pasek źródeł karty podaje też podziękowanie E-OBS i jego regulamin.</p>
   <p>W „Danych pomiarowo-obserwacyjnych” taka stacja ma też szeregi CAMELS-PL dla swojej zlewni: „Meteorologia G2DC-PL+” zawsze, a „Meteorologia E-OBS” i „Symulacje” tylko we wdrożeniu, które włącza dane E-OBS (<code>e_obs = "on"</code> w <code>[obserwator.instance]</code>), bo E-OBS udostępnia je na własnych zasadach. „Symulacje” to przepływ symulowany siecią LSTM i modelem HBV oraz ewapotranspiracja potencjalna: wynik modelu, nie obserwacje, co mówi plakietka „wynik modelu, nie obserwacje” przy nazwie zbioru i notka pod wykresem. Zmierzony przepływ podają dane dobowe IMGW-PIB. Linia źródła CAMELS-PL podaje wydanie, z którego pochodzą dane; dane z dwóch wydań mają dwie osobne linie.</p>
 
-  <h3 id="analizy">Analizy: wynik zapisany i liczony na żądanie</h3>
-  <p>Każdą liczbę analiz policzył Hydrolog z szeregu stacji w katalogu danych: polecenie <code>obserwator analyses build</code> zapisuje tam wyniki wszystkich analiz każdej stacji z całego jej zapisu, a strona je pokazuje. Karta analizy otwiera się z zapisanymi wynikami; Hydrolog liczy na żądanie dopiero wtedy, gdy zmienisz opcję. Stacja bez zapisanych analiz nie ma kart analiz, a panel mówi o tym notką. Karta analizy składa się z części z tytułem; przycisk <span class="i-mark" aria-hidden="true">i</span> („Objaśnienie”) przy tytule rozwija krótkie objaśnienie: definicję, wzór z oznaczeniami i jednostkami, jak czytać wynik i źródła, a jego odnośnik „Więcej w instrukcji” prowadzi do dokładniejszego opisu metody (<a href="#metody">rozdział 04</a>). Pod każdą częścią są plakietki pochodzenia:</p>
+  <h3 id="analyses">Analizy: wynik zapisany i liczony na żądanie</h3>
+  <p>Każdą liczbę analiz policzył Hydrolog z szeregu stacji w katalogu danych: polecenie <code>obserwator analyses build</code> zapisuje tam wyniki wszystkich analiz każdej stacji z całego jej zapisu, a strona je pokazuje. Karta analizy otwiera się z zapisanymi wynikami; Hydrolog liczy na żądanie dopiero wtedy, gdy zmienisz opcję. Stacja bez zapisanych analiz nie ma kart analiz, a panel mówi o tym notką. Karta analizy składa się z części z tytułem; przycisk <span class="i-mark" aria-hidden="true">i</span> („Objaśnienie”) przy tytule rozwija krótkie objaśnienie: definicję, wzór z oznaczeniami i jednostkami, jak czytać wynik i źródła, a jego odnośnik „Więcej w instrukcji” prowadzi do dokładniejszego opisu metody (<a href="#methods">rozdział 04</a>). Pod każdą częścią są plakietki pochodzenia:</p>
   <ul>
     <li><strong>„Hydrolog <i>wersja</i> · <i>obliczenie</i> · wynik zapisany <i>data</i>”</strong>: wynik policzony wcześniej z domyślnymi opcjami i przechowywany w katalogu danych; tak otwiera się każda karta;</li>
     <li><strong>„Hydrolog <i>wersja</i> · <i>obliczenie</i> · policzony na żądanie”</strong>: wynik, który serwer policzył przed chwilą, bo wybrałeś inne lata albo opcje. Hydrolog liczy na serwerze, zwykle kilka sekund („Liczę…”); wynik zostaje tylko w pamięci serwera i nie jest nigdzie zapisywany. Serwer bez programu Hydrologa pokazuje tylko wyniki zapisane: zmiana opcji kończy się wtedy komunikatem o braku programu, a paski klimatyczne, których środek Hydrolog liczy na żądanie, nie są rysowane;</li>
@@ -325,43 +325,43 @@
   <h3 id="hydro">Analizy stacji hydrologicznej</h3>
   <div class="table-scroll">
     <table class="tbl guide-table">
-      <caption>Karty analiz w kolejności panelu; metoda i źródło według ich objaśnień <span class="i-mark" aria-hidden="true">i</span>, dokładniej w <a href="#metody">rozdziale 04</a></caption>
+      <caption>Karty analiz w kolejności panelu; metoda i źródło według ich objaśnień <span class="i-mark" aria-hidden="true">i</span>, dokładniej w <a href="#methods">rozdziale 04</a></caption>
       <thead><tr><th scope="col">Karta i adres</th><th scope="col">Co pokazuje</th><th scope="col">Metoda i źródło</th></tr></thead>
       <tbody>
-        <tr><th scope="row"><a href="#metody-characteristic">„Stany charakterystyczne”</a> <code>characteristic</code></th><td>Wartości II stopnia (WWQ…NNQ, WWW…NNW) z wybranych lat; wartości I stopnia (NW, SW, WW; NQ, SQ, WQ; NT, ST, WT) w latach, z wykresem; „Progi i dni poza nimi”: progi ČHMÚ (SPA 1–3, Q50, susza) oraz SWW, SSW, SNW (SWQ, SSQ, SNQ) na wykresie dobowym, dni poza progiem w latach i ciągi takich dni.</td><td>Hydrolog „stats characteristic” według metodyki IMGW-PIB, z szeregu dobowego (pogrubione) i z charakterystyk półrocznych IMGW-PIB (mniejsze); dni poza progiem: „stats threshold-events”. Stany ostrzegawczy i alarmowy IMGW-PIB pokazuje karta „Informacje o stacji” („Progi i stany ekstremalne IMGW-PIB”); ta karta ich nie używa.</td></tr>
-        <tr><th scope="row"><a href="#metody-rating">„Krzywa natężenia przepływu”</a> <code>rating</code></th><td>Pary H–Q z tego samego dnia i krzywa Q = a·(H − H₀)^b wybranych lat, z możliwością odrzucenia par odstających (2σ) i z osią Q liniową albo logarytmiczną; „Kolejne okresy”: krzywe kolejnych okresów całego zapisu.</td><td>Hydrolog „hydrometrics rating-curve”, nieliniowa metoda najmniejszych kwadratów. Pary dobowe to nie pomiary hydrometryczne: przepływy wyznaczyła służba z krzywej, więc rozrzut punktów i przesuwanie się krzywych pokazują zmiany krzywej w czasie.</td></tr>
-        <tr><th scope="row"><a href="#metody-extremes">„Przepływy maksymalne i minimalne”</a> <code>extremes</code></th><td>Kwantyle przepływów maksymalnych rocznych Q<sub>p</sub> z wykresem na siatce prawdopodobieństwa, z wyborem rozkładu i metody; jednorodność maksimów; przepływy minimalne NQ<sub>T</sub>.</td><td>Hydrolog „stats flood-frequency”: rozkłady log-normalny, GEV, Pearsona III i Weibulla, domyślnie L-momenty (Hosking i Wallis 1997), miary zgodności KS, A² i AIC; maksima z charakterystyk półrocznych IMGW-PIB, gdzie są, inaczej z pełnych lat hydrologicznych szeregu dobowego. „stats homogeneity” (testy Manna–Whitneya U, Kołmogorowa–Smirnowa i Pettitta, α = 0,05); „stats low-flow” (rozkład Fishera–Tippetta minimów).</td></tr>
-        <tr><th scope="row"><a href="#metody-lowflow">„Niżówki”</a> <code>lowflow</code></th><td>Okresy z przepływem poniżej progu w latach: liczba, czas trwania, niedobór w mln m³, najdłuższa niżówka i wykres wybranego roku; próg (SNQ, Q70, Q90 albo podany) i najkrótszy czas trwania do wyboru.</td><td>Hydrolog „stats low-flow-sequences”, metoda progowa (Tallaksen i van Lanen 2004): domyślnie co najmniej 5 dni, ciągi rozdzielone przerwą krótszą niż 4 dni łączone w jedną niżówkę.</td></tr>
-        <tr><th scope="row"><a href="#metody-duration">„Czas trwania i strefy”</a> <code>duration</code></th><td>Krzywe czasu trwania stanów i przepływów, wartości o danym czasie trwania, częstość klas z klasą najczęstszą i liczebności klas w miesiącach; strefy stanów wody Rybczyńskiego (NTW, STW, WTW).</td><td>Hydrolog „stats duration-curve” (pozycje Weibulla m/(n+1); klasy stanów co 10&nbsp;cm, przepływów 40 klas logarytmicznych) i „hydrometrics water-level-zones”.</td></tr>
-        <tr><th scope="row"><a href="#metody-regime">„Reżim i sezonowość”</a> <code>regime</code></th><td>Reżim dobowy i statystyki miesięczne z całego zapisu; współczynniki Pardégo i typ reżimu; terminy rocznych maksimów i minimów na wykresie kołowym roku.</td><td>Hydrolog „stats daily”, „stats monthly”, „stats regime” (Pardé 1933; typ wg Dynowskiej 1997 według kryteriów Wrzesińskiego 2018; wskaźnik sezonowości Walsha i Lawlera 1981) i „stats seasonality” (Bayliss i Jones 1993, Burn 1997).</td></tr>
-        <tr><th scope="row"><a href="#metody-temperature">„Temperatura wody”</a> <code>temperature</code></th><td>Cykl roczny temperatury wody i jego dwie harmoniki (amplituda, termin maksimum), średnia i amplituda w latach, dni z temperaturą co najmniej 15, 20, 25&nbsp;°C i poniżej 1&nbsp;°C.</td><td>Hydrolog „stats harmonics” (analiza harmoniczna metodą najmniejszych kwadratów, Wilks 2011), „stats threshold-events” i „stats characteristic”.</td></tr>
-        <tr><th scope="row"><a href="#metody-trends">„Trendy i bilans”</a> <code>trends</code></th><td>Trendy rocznych maksimów, średnich i minimów z nachyleniem Sena na 10 lat; objętość odpływu w latach i miesiącach z krzywą sumową; przepływ podziemny i wskaźnik BFI.</td><td>Hydrolog „stats mann-kendall” (Kendall 1975, Sen 1968, Gilbert 1987), „stats runoff-volume” i „stats baseflow” (filtr Lyne’a i Hollicka 1979, α = 0,925, trzy przejścia).</td></tr>
+        <tr><th scope="row"><a href="#methods-characteristic">„Stany charakterystyczne”</a> <code>characteristic</code></th><td>Wartości II stopnia (WWQ…NNQ, WWW…NNW) z wybranych lat; wartości I stopnia (NW, SW, WW; NQ, SQ, WQ; NT, ST, WT) w latach, z wykresem; „Progi i dni poza nimi”: progi ČHMÚ (SPA 1–3, Q50, susza) oraz SWW, SSW, SNW (SWQ, SSQ, SNQ) na wykresie dobowym, dni poza progiem w latach i ciągi takich dni.</td><td>Hydrolog „stats characteristic” według metodyki IMGW-PIB, z szeregu dobowego (pogrubione) i z charakterystyk półrocznych IMGW-PIB (mniejsze); dni poza progiem: „stats threshold-events”. Stany ostrzegawczy i alarmowy IMGW-PIB pokazuje karta „Informacje o stacji” („Progi i stany ekstremalne IMGW-PIB”); ta karta ich nie używa.</td></tr>
+        <tr><th scope="row"><a href="#methods-rating">„Krzywa natężenia przepływu”</a> <code>rating</code></th><td>Pary H–Q z tego samego dnia i krzywa Q = a·(H − H₀)^b wybranych lat, z możliwością odrzucenia par odstających (2σ) i z osią Q liniową albo logarytmiczną; „Kolejne okresy”: krzywe kolejnych okresów całego zapisu.</td><td>Hydrolog „hydrometrics rating-curve”, nieliniowa metoda najmniejszych kwadratów. Pary dobowe to nie pomiary hydrometryczne: przepływy wyznaczyła służba z krzywej, więc rozrzut punktów i przesuwanie się krzywych pokazują zmiany krzywej w czasie.</td></tr>
+        <tr><th scope="row"><a href="#methods-extremes">„Przepływy maksymalne i minimalne”</a> <code>extremes</code></th><td>Kwantyle przepływów maksymalnych rocznych Q<sub>p</sub> z wykresem na siatce prawdopodobieństwa, z wyborem rozkładu i metody; jednorodność maksimów; przepływy minimalne NQ<sub>T</sub>.</td><td>Hydrolog „stats flood-frequency”: rozkłady log-normalny, GEV, Pearsona III i Weibulla, domyślnie L-momenty (Hosking i Wallis 1997), miary zgodności KS, A² i AIC; maksima z charakterystyk półrocznych IMGW-PIB, gdzie są, inaczej z pełnych lat hydrologicznych szeregu dobowego. „stats homogeneity” (testy Manna–Whitneya U, Kołmogorowa–Smirnowa i Pettitta, α = 0,05); „stats low-flow” (rozkład Fishera–Tippetta minimów).</td></tr>
+        <tr><th scope="row"><a href="#methods-lowflow">„Niżówki”</a> <code>lowflow</code></th><td>Okresy z przepływem poniżej progu w latach: liczba, czas trwania, niedobór w mln m³, najdłuższa niżówka i wykres wybranego roku; próg (SNQ, Q70, Q90 albo podany) i najkrótszy czas trwania do wyboru.</td><td>Hydrolog „stats low-flow-sequences”, metoda progowa (Tallaksen i van Lanen 2004): domyślnie co najmniej 5 dni, ciągi rozdzielone przerwą krótszą niż 4 dni łączone w jedną niżówkę.</td></tr>
+        <tr><th scope="row"><a href="#methods-duration">„Czas trwania i strefy”</a> <code>duration</code></th><td>Krzywe czasu trwania stanów i przepływów, wartości o danym czasie trwania, częstość klas z klasą najczęstszą i liczebności klas w miesiącach; strefy stanów wody Rybczyńskiego (NTW, STW, WTW).</td><td>Hydrolog „stats duration-curve” (pozycje Weibulla m/(n+1); klasy stanów co 10&nbsp;cm, przepływów 40 klas logarytmicznych) i „hydrometrics water-level-zones”.</td></tr>
+        <tr><th scope="row"><a href="#methods-regime">„Reżim i sezonowość”</a> <code>regime</code></th><td>Reżim dobowy i statystyki miesięczne z całego zapisu; współczynniki Pardégo i typ reżimu; terminy rocznych maksimów i minimów na wykresie kołowym roku.</td><td>Hydrolog „stats daily”, „stats monthly”, „stats regime” (Pardé 1933; typ wg Dynowskiej 1997 według kryteriów Wrzesińskiego 2018; wskaźnik sezonowości Walsha i Lawlera 1981) i „stats seasonality” (Bayliss i Jones 1993, Burn 1997).</td></tr>
+        <tr><th scope="row"><a href="#methods-temperature">„Temperatura wody”</a> <code>temperature</code></th><td>Cykl roczny temperatury wody i jego dwie harmoniki (amplituda, termin maksimum), średnia i amplituda w latach, dni z temperaturą co najmniej 15, 20, 25&nbsp;°C i poniżej 1&nbsp;°C.</td><td>Hydrolog „stats harmonics” (analiza harmoniczna metodą najmniejszych kwadratów, Wilks 2011), „stats threshold-events” i „stats characteristic”.</td></tr>
+        <tr><th scope="row"><a href="#methods-trends">„Trendy i bilans”</a> <code>trends</code></th><td>Trendy rocznych maksimów, średnich i minimów z nachyleniem Sena na 10 lat; objętość odpływu w latach i miesiącach z krzywą sumową; przepływ podziemny i wskaźnik BFI.</td><td>Hydrolog „stats mann-kendall” (Kendall 1975, Sen 1968, Gilbert 1987), „stats runoff-volume” i „stats baseflow” (filtr Lyne’a i Hollicka 1979, α = 0,925, trzy przejścia).</td></tr>
       </tbody>
     </table>
   </div>
   <figure class="panel-figure">
-    <a href="img/analiza.png"><img src="img/analiza.png" width="400" height="848" loading="lazy" alt="Karta Przepływy maksymalne i minimalne stacji Stróża: lata hydrologiczne 1956–2025 z przyciskiem Przelicz i notką o zalecanym minimalnym okresie 30 lat, część Przepływy maksymalne roczne z przyciskiem objaśnienia, wyborem rozkładu i metody, kafelkami (liczba lat, WWQ, najlepszy rozkład według AIC, Q1%) i wykresem maksimów rocznych z krzywymi czterech rozkładów na siatce prawdopodobieństwa przewyższenia."></a>
+    <a href="img/analysis.png"><img src="img/analysis.png" width="400" height="848" loading="lazy" alt="Karta Przepływy maksymalne i minimalne stacji Stróża: lata hydrologiczne 1956–2025 z przyciskiem Przelicz i notką o zalecanym minimalnym okresie 30 lat, część Przepływy maksymalne roczne z przyciskiem objaśnienia, wyborem rozkładu i metody, kafelkami (liczba lat, WWQ, najlepszy rozkład według AIC, Q1%) i wykresem maksimów rocznych z krzywymi czterech rozkładów na siatce prawdopodobieństwa przewyższenia."></a>
     <figcaption>„Przepływy maksymalne i minimalne” Stróży: okres, rozkład, metoda i maksima roczne na siatce prawdopodobieństwa.</figcaption>
   </figure>
 
   <h3 id="meteo">Analizy stacji meteorologicznej</h3>
   <div class="table-scroll">
     <table class="tbl guide-table">
-      <caption>Karty analiz w kolejności panelu; metoda i źródło według ich objaśnień <span class="i-mark" aria-hidden="true">i</span>, dokładniej w <a href="#metody">rozdziale 04</a></caption>
+      <caption>Karty analiz w kolejności panelu; metoda i źródło według ich objaśnień <span class="i-mark" aria-hidden="true">i</span>, dokładniej w <a href="#methods">rozdziale 04</a></caption>
       <thead><tr><th scope="col">Karta i adres</th><th scope="col">Co pokazuje</th><th scope="col">Metoda i źródło</th></tr></thead>
       <tbody>
-        <tr><th scope="row"><a href="#metody-opady">„Opady”</a> <code>opady</code></th><td>Sumy miesięczne, sezonowe i roczne z normalną i opadem względnym; reżim i sezonowość opadów; dni z opadem ≥&nbsp;0,1, 1, 10 i 20&nbsp;mm i natężenie dnia mokrego; opady duże R95p i R99p; opady maksymalne 1–10 dni; opad maksymalny o prawdopodobieństwie p obok PMAXTP dla punktu stacji.</td><td>Hydrolog „meteo precipitation” (wskaźniki ETCCDI, WMO-No. 1203) i „stats flood-frequency” na maksimach rocznych; PMAXTP pobrane z IMGW-PIB (<a href="#pmaxtp">rozdział 05</a>).</td></tr>
-        <tr><th scope="row"><a href="#metody-susze">„Susze i okresy bezopadowe”</a> <code>susze</code></th><td>Okresy bezopadowe i opadowe z progiem do wyboru; wskaźnik SPI dla 1, 3, 6 i 12 miesięcy z klasami McKee; opad względny i jego klasy.</td><td>Hydrolog „meteo spells” (CDD i CWD wg ETCCDI) i „meteo spi” (McKee i in. 1993, WMO-No. 1090; klasy lat wg Kaczorowskiej 1962).</td></tr>
-        <tr><th scope="row"><a href="#metody-temperatura">„Temperatura”</a> <code>temperatura</code></th><td>Średnie, ekstrema i normalna z anomalią średniej rocznej; paski klimatyczne; dni charakterystyczne (z przymrozkiem, mroźne, gorące, upalne, noce tropikalne) i stopniodni; cykl roczny i harmoniki; współczynnik hydrotermiczny.</td><td>Hydrolog „meteo temperature”, „stats harmonics” i „meteo hydrothermal” (WMO-No. 1203, ETCCDI; Sielianinow, klasy Skowery i Puły 2004). Paski klimatyczne: metoda Eda Hawkinsa (#ShowYourStripes) ze skalą kolorów według FAQ showyourstripes.info.</td></tr>
-        <tr><th scope="row"><a href="#metody-snieg">„Śnieg”</a> <code>snieg</code></th><td>Dni z pokrywą śnieżną i jej największa grubość w sezonach zimowych (od 1 VIII do 31 VII), pierwszy i ostatni dzień z pokrywą, śnieg świeży na stacjach opadowych.</td><td>Hydrolog „meteo snow” (WMO-No. 1203).</td></tr>
-        <tr><th scope="row"><a href="#metody-trendy">„Trendy”</a> <code>trendy</code></th><td>Test Manna–Kendalla i nachylenie Sena serii rocznych: suma roczna opadu, maksymalny opad dobowy, dni z opadem ≥&nbsp;10&nbsp;mm, najdłuższy okres bezopadowy, średnia roczna temperatura, dni z przymrozkiem i dni gorące.</td><td>Hydrolog „stats mann-kendall” (Kendall 1975, Sen 1968, Gilbert 1987, Conover 1980).</td></tr>
+        <tr><th scope="row"><a href="#methods-precipitation">„Opady”</a> <code>opady</code></th><td>Sumy miesięczne, sezonowe i roczne z normalną i opadem względnym; reżim i sezonowość opadów; dni z opadem ≥&nbsp;0,1, 1, 10 i 20&nbsp;mm i natężenie dnia mokrego; opady duże R95p i R99p; opady maksymalne 1–10 dni; opad maksymalny o prawdopodobieństwie p obok PMAXTP dla punktu stacji.</td><td>Hydrolog „meteo precipitation” (wskaźniki ETCCDI, WMO-No. 1203) i „stats flood-frequency” na maksimach rocznych; PMAXTP pobrane z IMGW-PIB (<a href="#pmaxtp">rozdział 05</a>).</td></tr>
+        <tr><th scope="row"><a href="#methods-drought">„Susze i okresy bezopadowe”</a> <code>susze</code></th><td>Okresy bezopadowe i opadowe z progiem do wyboru; wskaźnik SPI dla 1, 3, 6 i 12 miesięcy z klasami McKee; opad względny i jego klasy.</td><td>Hydrolog „meteo spells” (CDD i CWD wg ETCCDI) i „meteo spi” (McKee i in. 1993, WMO-No. 1090; klasy lat wg Kaczorowskiej 1962).</td></tr>
+        <tr><th scope="row"><a href="#methods-air-temperature">„Temperatura”</a> <code>temperatura</code></th><td>Średnie, ekstrema i normalna z anomalią średniej rocznej; paski klimatyczne; dni charakterystyczne (z przymrozkiem, mroźne, gorące, upalne, noce tropikalne) i stopniodni; cykl roczny i harmoniki; współczynnik hydrotermiczny.</td><td>Hydrolog „meteo temperature”, „stats harmonics” i „meteo hydrothermal” (WMO-No. 1203, ETCCDI; Sielianinow, klasy Skowery i Puły 2004). Paski klimatyczne: metoda Eda Hawkinsa (#ShowYourStripes) ze skalą kolorów według FAQ showyourstripes.info.</td></tr>
+        <tr><th scope="row"><a href="#methods-snow">„Śnieg”</a> <code>snieg</code></th><td>Dni z pokrywą śnieżną i jej największa grubość w sezonach zimowych (od 1 VIII do 31 VII), pierwszy i ostatni dzień z pokrywą, śnieg świeży na stacjach opadowych.</td><td>Hydrolog „meteo snow” (WMO-No. 1203).</td></tr>
+        <tr><th scope="row"><a href="#methods-meteo-trends">„Trendy”</a> <code>trendy</code></th><td>Test Manna–Kendalla i nachylenie Sena serii rocznych: suma roczna opadu, maksymalny opad dobowy, dni z opadem ≥&nbsp;10&nbsp;mm, najdłuższy okres bezopadowy, średnia roczna temperatura, dni z przymrozkiem i dni gorące.</td><td>Hydrolog „stats mann-kendall” (Kendall 1975, Sen 1968, Gilbert 1987, Conover 1980).</td></tr>
       </tbody>
     </table>
   </div>
   <p>Posterunek opadowy IMGW-PIB nie mierzy temperatury, więc nie ma karty „Temperatura”, a kartę „Śnieg” ma każda stacja, która mierzy pokrywę śnieżną, IMGW-PIB i ČHMÚ. Karty opadów i temperatury mają „Okres odniesienia” normalnej (domyślnie cały zapis stacji; WMO zaleca co najmniej 30 lat), a karta opadów także „Rodzaj roku”: kalendarzowy albo hydrologiczny XI–X.</p>
   <p><strong>Cały zapis stacji IMGW-PIB.</strong> Analizy meteorologiczne liczą się z dobowego zapisu stacji złożonego z jej szeregów: synoptycznego, potem klimatycznego, potem opadowego (opad i śnieg). Każdego dnia każda zmienna pochodzi z pierwszego z nich, który ma jej wartość, więc żaden dzień nie jest liczony dwa razy. Podpis pod wynikiem wymienia każdy użyty zbiór z jego okresem, np. dane synoptyczne od 1966 i klimatyczne 1961–1965 Świnoujścia.</p>
 
-  <h3 id="wykresy">Wykresy</h3>
+  <h3 id="charts">Wykresy</h3>
   <ul>
     <li><strong>Odczyt</strong>: najedź kursorem na wykres, a linia odczytu pokaże datę i wartości. Odczyt przechodzi przez punkty wszystkich linii wykresu, także tych, które zaczynają się albo kończą gdzie indziej, np. przez godziny pobrane teraz po ostatniej zapisanej godzinie „Wykresu godzinowego”; każdy wiersz odczytu nosi nazwę swojej linii, na „Wykresie godzinowym” z poziomem danych. Z klawiatury: przejdź do wykresu klawiszem <kbd>Tab</kbd> i przesuwaj odczyt strzałkami w lewo i w prawo; <kbd>Shift</kbd> albo <kbd>Page Up</kbd> i <kbd>Page Down</kbd> przesuwają o dziesięć kroków, <kbd>Home</kbd> i <kbd>End</kbd> na początek i koniec, a <kbd>Esc</kbd> ukrywa odczyt.</li>
     <li><strong>Powiększenie i przesuwanie</strong>: wykres w czasie albo wartościach, np. szereg dobowy, „Wykres godzinowy”, krzywa natężenia przepływu albo krzywe natężenia deszczu PMAXTP, pokazuje także część swojego zakresu. Przeciągnij myszą po wykresie, aby pokazać zaznaczony zakres; na krzywej natężenia przepływu i krzywych PMAXTP zaznaczasz prostokąt, więc zmieniają się obie osie. <kbd>Ctrl</kbd> z kółkiem myszy albo szczypanie na gładziku przybliża i oddala w miejscu kursora, a samo kółko przewija stronę. <kbd>Shift</kbd> z przeciąganiem albo przeciąganie środkowym przyciskiem myszy przesuwa widoczny zakres. Na ekranie dotykowym dwa palce przybliżają i przesuwają, a jeden palec przewija stronę i przesuwa odczyt. Z klawiatury <kbd>+</kbd> i <kbd>−</kbd> przybliżają i oddalają w miejscu odczytu albo w środku, a strzałki za brzegiem zakresu przesuwają go o ćwierć. Pod wykresem przed powiększeniem jest sam przycisk „+”, a po nim „−”, „+”, „Cały zakres” i widoczny zakres, np. „01.03.2024 – 30.04.2024”; „Cały zakres”, dwuklik albo <kbd>0</kbd> pokazują cały wykres. Oś pionowa dopasowuje się do widocznych wartości, a powiększenie zatrzymuje się na czterech punktach. Nie powiększają się wykresy miesięcy i dni roku (np. reżim, normalne miesięczne), słupki nazwanych klas („Rozkład długości ciągów”) i wykresy prawdopodobieństwa.</li>
@@ -372,15 +372,15 @@
 </section>
 
 <!-- ============================ 04 Metody ============================ -->
-<section class="part" id="metody" aria-labelledby="metody-title">
+<section class="part" id="methods" aria-labelledby="methods-title">
   <p class="kicker">04 · Objaśnienia metod</p>
-  <h2 id="metody-title">Metody analiz</h2>
+  <h2 id="methods-title">Metody analiz</h2>
   <p>Objaśnienie <span class="i-mark" aria-hidden="true">i</span> części karty analizy jest krótkie: definicja, wzór z oznaczeniami i jednostkami, jak czytać wynik i źródła. Ten rozdział opisuje metody dokładniej: opcje i ich wartości domyślne, warunki kompletności danych, klasy, przypadki szczególne i pełne pozycje literatury. Odnośnik „Więcej w instrukcji” na końcu objaśnienia prowadzi do właściwej części. Karty idą w kolejności panelu, najpierw stacji hydrologicznej, potem meteorologicznej (<a href="#hydro">rozdział 03</a>).</p>
 
-  <h3 id="metody-characteristic">„Stany charakterystyczne”</h3>
+  <h3 id="methods-characteristic">„Stany charakterystyczne”</h3>
   <p>Karta pokazuje wartości charakterystyczne stanu wody H, przepływu Q i temperatury wody T według metodyki IMGW-PIB oraz dni, w których wartość dobowa jest poza progiem. Przełącznik „Zmienna” wybiera H, Q albo T (na początku Q, gdy stacja ma przepływy), a pola „Lata hydrologiczne” z przyciskiem „Przelicz” wybierają okres całej karty: domyślnie to cały zapis stacji, a zalecany minimalny okres to 30 lat.</p>
 
-  <h4 id="metody-characteristic-wartosci">Wartości I i II stopnia</h4>
+  <h4 id="methods-characteristic-values">Wartości I i II stopnia</h4>
   <p>Rok hydrologiczny trwa od 1 listopada do 31 października i nosi numer roku, w którym się kończy; półrocze zimowe to XI–IV, a letnie V–X. Przełącznik „Okres” (rok, zima, lato) pokazuje wartości całego roku albo jednego półrocza.</p>
   <ul>
     <li><strong>Wartości I stopnia</strong> to najmniejsza, średnia i największa wartość każdego roku albo półrocza: NQ, SQ, WQ przepływu, NW, SW, WW stanu wody i NT, ST, WT temperatury wody.</li>
@@ -394,10 +394,10 @@
     <li>„półrocza IMGW-PIB” (dla stacji ČHMÚ „półrocza obliczone”): tylko lata z charakterystykami półrocznymi;</li>
     <li>„szereg dobowy”: tylko lata szeregu dobowego.</li>
   </ul>
-  <p>Pod tabelą wartości II stopnia stanu wody albo przepływu z szeregu dobowego są przyciski przekazania szeregu dobowego tych lat do Hydrologa (<a href="#przekazanie">rozdział 06</a>).</p>
+  <p>Pod tabelą wartości II stopnia stanu wody albo przepływu z szeregu dobowego są przyciski przekazania szeregu dobowego tych lat do Hydrologa (<a href="#handoff">rozdział 06</a>).</p>
   <p><strong>Źródła.</strong> Metodyka IMGW-PIB; Byczkowski A. (1996): Hydrologia, t. 1. Wydawnictwo SGGW, Warszawa. Dane: szeregi dobowe IMGW-PIB i ČHMÚ, charakterystyki półroczne IMGW-PIB, a dla stacji ČHMÚ charakterystyki półroczne obliczone przez Obserwatora z szeregu dobowego. Obliczenie: „Hydrolog · stats characteristic”.</p>
 
-  <h4 id="metody-characteristic-progi">„Progi i dni poza nimi”</h4>
+  <h4 id="methods-characteristic-thresholds">„Progi i dni poza nimi”</h4>
   <p>Część pokazuje progi stanu wody albo przepływu (przełącznik „Zmienna”, gdy progi mają obie zmienne) na wykresie szeregu dobowego wybranych lat i liczy dni poza wybranym progiem. Progi są dwojakie:</p>
   <ul>
     <li><strong>progi ČHMÚ</strong> stacji czeskich, z katalogu stacji ČHMÚ (opendata.chmi.cz), tak jak je opublikowano: SPA 1 (bdělost, stan czuwania), SPA 2 (pohotovost, stan gotowości), SPA 3 (ohrožení, stan zagrożenia), Q50 (stan albo przepływ wody 50-letniej) i próg suszy; lista oznacza je „ČHMÚ”;</li>
@@ -407,10 +407,10 @@
   <p>Stany ostrzegawczy i alarmowy IMGW-PIB, wartości bieżące ze strony stacji w hydro.imgw.pl, pokazuje karta „Informacje o stacji” w części „Progi i stany ekstremalne IMGW-PIB”; ta część ich nie używa.</p>
   <p><strong>Źródła.</strong> Metoda progowa: Tallaksen L. M., van Lanen H. A. J. (red., 2004): Hydrological Drought — Processes and Estimation Methods for Streamflow and Groundwater. Elsevier. Progi ČHMÚ: katalog stacji ČHMÚ (opendata.chmi.cz). Dane: szeregi dobowe IMGW-PIB i ČHMÚ. Obliczenie: „Hydrolog · stats threshold-events”.</p>
 
-  <h3 id="metody-rating">„Krzywa natężenia przepływu”</h3>
+  <h3 id="methods-rating">„Krzywa natężenia przepływu”</h3>
   <p>Karta dopasowuje krzywą natężenia przepływu Q = a·(H − H₀)^b do par stanu wody i przepływu z tego samego dnia szeregu dobowego stacji: krzywą wybranych lat i krzywe kolejnych okresów całego zapisu.</p>
 
-  <h4 id="metody-rating-krzywa">„Krzywa wybranych lat”</h4>
+  <h4 id="methods-rating-curve">„Krzywa wybranych lat”</h4>
   <ul>
     <li><strong>Pary</strong>: każdy dzień wybranych lat hydrologicznych, który ma i stan wody, i przepływ; dni bez jednej z wartości są pominięte, a uwaga pod wynikiem podaje ich liczbę.</li>
     <li><strong>Dopasowanie</strong>: nieliniowa metoda najmniejszych kwadratów, z nieujemnymi a i b oraz H₀ niższym od najniższego stanu par. Kafelki podają a (m³/s·cm⁻ᵇ), b, H₀ (cm), R², odchylenie standardowe reszt σ (m³/s) i liczbę par. Gdy pary nie układają się w jedną krzywą, bo przepływ rośnie jak funkcja wykładnicza stanu (np. dwie krzywe w wybranych latach, po przesunięciu zera wodowskazu albo zmianie koryta), suma kwadratów nie ma minimum: Hydrolog nie liczy krzywej, a komunikat prosi o wybór lat jednej krzywej.</li>
@@ -419,18 +419,18 @@
     <li><strong>Okres</strong>: domyślnie ostatnie 10 lat hydrologicznych szeregu przepływów, a nie cały zapis jak w pozostałych analizach. Krzywa zmienia się w czasie, więc jedna krzywa dopasowana do wielu dekad nie opisuje dobrze żadnej z nich; z tego powodu nie dotyczy jej zalecany minimalny okres 30 lat. Inne lata wybierzesz polami „Lata hydrologiczne” i przyciskiem „Przelicz”.</li>
     <li><strong>Wykres</strong>: punkty H–Q w kolorach grup kolejnych lat (najwyżej ośmiu, od najstarszych do najnowszych) i dopasowana krzywa. Punkty są przerzedzone do jednego na komórkę siatki wykresu; dopasowanie i kafelki obejmują wszystkie pary.</li>
   </ul>
-  <p>Pary dobowe to nie pomiary hydrometryczne: IMGW-PIB i ČHMÚ wyznaczają przepływy dobowe ze stanów własnymi krzywymi natężenia, więc pary z jednego roku leżą na krzywej obowiązującej w tym roku. Rozrzut punktów i przesuwanie się krzywych w kolejnych okresach pokazują zmiany krzywej, np. erozję albo zamulanie koryta czy zmianę zera wodowskazu, a nie błąd pomiaru. Przekazanie do Hydrologa (<a href="#przekazanie">rozdział 06</a>) niesie przepływy dobowe tych lat z dopasowaną krzywą.</p>
+  <p>Pary dobowe to nie pomiary hydrometryczne: IMGW-PIB i ČHMÚ wyznaczają przepływy dobowe ze stanów własnymi krzywymi natężenia, więc pary z jednego roku leżą na krzywej obowiązującej w tym roku. Rozrzut punktów i przesuwanie się krzywych w kolejnych okresach pokazują zmiany krzywej, np. erozję albo zamulanie koryta czy zmianę zera wodowskazu, a nie błąd pomiaru. Przekazanie do Hydrologa (<a href="#handoff">rozdział 06</a>) niesie przepływy dobowe tych lat z dopasowaną krzywą.</p>
   <p><strong>Źródła.</strong> Dane: szeregi dobowe IMGW-PIB i ČHMÚ. Obliczenie: „Hydrolog · hydrometrics rating-curve”.</p>
 
-  <h4 id="metody-rating-okresy">„Kolejne okresy”</h4>
+  <h4 id="methods-rating-periods">„Kolejne okresy”</h4>
   <p>Przełącznik „Okresy” dzieli cały zapis stacji na okresy 5, 10 (domyślnie) albo 20 lat hydrologicznych. Okres zaczyna się w roku, którego numer pomniejszony o 1 dzieli się przez długość okresu: okresy 10-letnie w latach 1941, 1951, 1961…, 5-letnie w latach 1951, 1956, 1961…, a 20-letnie w latach 1941, 1961, 1981…; pierwszy i ostatni okres są przycięte do lat zapisu. Krzywa każdego okresu jest dopasowana tak samo jak krzywa wybranych lat, z tym samym wyborem „Odstające”, ale tylko do par swojego okresu. Okres bez krzywej ma w tabeli jej powód: mniej niż 30 par, pary rosnące jak funkcja wykładnicza stanu (np. dwie krzywe w okresie, po przesunięciu zera wodowskazu albo zmianie koryta; suma kwadratów nie ma wtedy minimum) albo inne nieudane dopasowanie. Zapis krótszy niż jeden okres nie ma okresów.</p>
   <p>Tabela podaje dla każdego okresu liczbę par, a, b, H₀, R² oraz dwie liczby do porównania okresów: przepływ krzywej przy stanie równym medianie stanów wszystkich par całego zapisu („Q przy H = … cm”) i stan przy przepływie równym medianie ich przepływów („H przy Q = … m³/s”); obie mediany podaje podpis tabeli. Zmiana tych liczb z okresu na okres to przesunięcie krzywej. Wykres rysuje krzywe okresów w zakresie stanów całego zapisu, od NNW do WWW.</p>
   <p><strong>Źródła.</strong> Dane: szeregi dobowe IMGW-PIB i ČHMÚ. Obliczenie: „Hydrolog · hydrometrics rating-curve”.</p>
 
-  <h3 id="metody-extremes">„Przepływy maksymalne i minimalne”</h3>
+  <h3 id="methods-extremes">„Przepływy maksymalne i minimalne”</h3>
   <p>Karta liczy kwantyle przepływów maksymalnych rocznych, sprawdza jednorodność maksimów i liczy przepływy minimalne o okresie powtarzalności T. Pola „Lata hydrologiczne” z przyciskiem „Przelicz” wybierają okres wszystkich trzech części naraz: domyślnie to cały zapis, a zalecany minimalny okres to 30 lat.</p>
 
-  <h4 id="metody-extremes-maksima">„Przepływy maksymalne roczne”</h4>
+  <h4 id="methods-extremes-maxima">„Przepływy maksymalne roczne”</h4>
   <ul>
     <li><strong>Maksima roczne.</strong> Gdy katalog danych ma charakterystyki półroczne IMGW-PIB stacji, maksimum roku to większe z opublikowanych maksimów półrocza zimowego i letniego; może być wartością chwilową. Na pozostałych stacjach, także ČHMÚ, to największy przepływ dobowy każdego pełnego roku hydrologicznego (XI–X); rok z dniem bez wartości jest pominięty, a podpis pod wynikiem wymienia pominięte lata. Które maksima wzięto, mówi notka pod wyborem rozkładu i metody.</li>
     <li><strong>„Rozkład”</strong>: wszystkie cztery (domyślnie) albo jeden z nich: log-normalny, GEV, Pearson III, Weibull.</li>
@@ -440,26 +440,26 @@
     <li><strong>„Kwantyle Q_p [m³/s]”</strong>: dla każdego okresu powtarzalności T jego prawdopodobieństwo przewyższenia p = 1/T (w %) i kwantyl każdego rozkładu. Pole „Okresy powtarzalności T [lata]” przyjmuje liczby większe od 1, oddzielone średnikami albo spacjami, najwyżej 20; domyślnie 2, 5, 10, 20, 50, 100, 200, 500 i 1000 lat, czyli p od 50 do 0,1&nbsp;%. Te same okresy ma tabela przepływów minimalnych.</li>
     <li><strong>Zgodność.</strong> Tabela pod kwantylami podaje dla każdego rozkładu AIC, statystykę testu Kołmogorowa–Smirnowa z jego p („KS (p)”), statystykę Andersona–Darlinga A² i parametry. Gwiazdka przy p znaczy, że p jest orientacyjne, bo parametry oszacowano z tej samej próby; „&gt; 5&nbsp;%” przy A² znaczy, że A² przekracza wartość krytyczną dla poziomu 5&nbsp;%. Wartości krytyczne A² Hydrolog wyznacza dla każdego dopasowania osobno, bootstrapem parametrycznym (999 prób z dopasowanego rozkładu dopasowanych ponownie), tylko przy metodzie L-momentów; przy innej metodzie A² nie ma z czym porównać i stoi bez znaku.</li>
   </ul>
-  <p>Przycisk przekazania wysyła do Hydrologa maksima roczne z wybranymi opcjami (<a href="#przekazanie">rozdział 06</a>): jego GUI („Statystyka przepływów”) liczy z tych samych maksimów te same kwantyle i pokazuje obok liczby Obserwatora.</p>
+  <p>Przycisk przekazania wysyła do Hydrologa maksima roczne z wybranymi opcjami (<a href="#handoff">rozdział 06</a>): jego GUI („Statystyka przepływów”) liczy z tych samych maksimów te same kwantyle i pokazuje obok liczby Obserwatora.</p>
   <p><strong>Źródła.</strong> Hosking J. R. M., Wallis J. R. (1997): Regional Frequency Analysis: An Approach Based on L-Moments. Cambridge University Press. Weibull (1939): położenie punktów m/(n + 1). Dane: charakterystyki półroczne IMGW-PIB albo szeregi dobowe IMGW-PIB i ČHMÚ. Obliczenie: „Hydrolog · stats flood-frequency”.</p>
 
-  <h4 id="metody-extremes-jednorodnosc">„Jednorodność maksimów”</h4>
+  <h4 id="methods-extremes-homogeneity">„Jednorodność maksimów”</h4>
   <p>Testy biorą te same maksima roczne co kwantyle, z tych samych lat. Test Manna–Whitneya U i dwupróbkowy test Kołmogorowa–Smirnowa porównują maksima sprzed roku podziału z maksimami od tego roku; rok podziału dzieli próbę na połowy (przy nieparzystej liczbie lat druga część jest o rok dłuższa), a podpis pod tabelą go podaje. Test Pettitta sam szuka najbardziej prawdopodobnego roku zmiany; podpis podaje i ten rok.</p>
   <p>Tabela podaje dla każdego testu statystykę, p i ocenę „jednorodny”: „tak”, gdy p jest równe poziomowi istotności α = 0,05 lub większe, „nie”, gdy jest mniejsze; odrzucenie jednorodności powtarza uwaga pod tabelą, z nazwami testów. Niejednorodne maksima, np. po budowie zbiornika, osłabiają kwantyle przepływów maksymalnych.</p>
   <p><strong>Źródła.</strong> Mann H. B., Whitney D. R. (1947): On a test of whether one of two random variables is stochastically larger than the other. Annals of Mathematical Statistics 18, 50–60. Smirnov N. V. (1939): On the estimation of the discrepancy between empirical curves of distribution for two independent samples. Bulletin Mathématique de l’Université de Moscou 2(2). Pettitt A. N. (1979): A non-parametric approach to the change-point problem. Applied Statistics 28, 126–135. Obliczenie: „Hydrolog · stats homogeneity”.</p>
 
-  <h4 id="metody-extremes-minima">„Przepływy minimalne”</h4>
+  <h4 id="methods-extremes-minima">„Przepływy minimalne”</h4>
   <p>Minimum roczne to najmniejszy przepływ dobowy każdego pełnego roku hydrologicznego (XI–X) szeregu dobowego; rok z dniem bez wartości jest pominięty, a podpis pod wynikiem wymienia pominięte lata. Do minimów jest dopasowany rozkład Fishera–Tippetta wartości najmniejszych (GEV dla minimów); rozkład Gumbela dla minimów i trójparametrowy rozkład Weibulla to jego szczególne przypadki.</p>
   <p>NQ<sub>T</sub> to przepływ, do którego minimum roczne spada lub niżej średnio raz na T lat; jego prawdopodobieństwo nieprzekroczenia F = 1/T. Tabela podaje F, T i NQ<sub>T</sub> dla okresów powtarzalności z pola „Okresy powtarzalności T [lata]” części „Przepływy maksymalne roczne”. Kafelki podają liczbę lat z ich zakresem, NNQ (najmniejsze minimum z jego rokiem), NQ 10-letni (F = 10&nbsp;%) i parametry rozkładu. Wykres na siatce Gumbela ma oś prawdopodobieństwa nieprzekroczenia od 99 do 0,1&nbsp;%: linia to rozkład, a punkty minima roczne w położeniu F<sub>m</sub> = m/(n + 1), gdzie m to numer minimum w szeregu rosnącym.</p>
-  <p>Przycisk przekazania wysyła do Hydrologa przepływy dobowe tych lat (<a href="#przekazanie">rozdział 06</a>).</p>
+  <p>Przycisk przekazania wysyła do Hydrologa przepływy dobowe tych lat (<a href="#handoff">rozdział 06</a>).</p>
   <p><strong>Źródła.</strong> Fisher R. A., Tippett L. H. C. (1928): Limiting forms of the frequency distribution of the largest or smallest member of a sample. Proceedings of the Cambridge Philosophical Society 24(2), 180–190. Gumbel E. J. (1958): Statistics of Extremes. Columbia University Press. WMO-No. 1029 (2009): Manual on Low-flow Estimation and Prediction. Dane: szeregi dobowe IMGW-PIB i ČHMÚ. Obliczenie: „Hydrolog · stats low-flow”.</p>
 
     <!-- Karty stacji hydrologicznej: „Niżówki”, „Czas trwania i strefy”, „Reżim i sezonowość”, „Temperatura wody”, „Trendy i bilans” -->
 
-    <h3 id="metody-lowflow">„Niżówki”</h3>
+    <h3 id="methods-lowflow">„Niżówki”</h3>
     <p>Niżówki wyznacza metoda progowa (Tallaksen i van Lanen 2004) z dobowych przepływów albo stanów wody stacji; gdy stacja ma oba szeregi, przełącznik „Zmienna” wybiera jeden. Zapisany wynik obejmuje cały zapis stacji, z progiem SNQ albo SNW, najkrótszą niżówką 5&nbsp;dni i łączeniem przerw krótszych niż 4&nbsp;dni. Inne lata, próg albo limity liczone są na żądanie; plakietka pochodzenia podaje obliczenie „Hydrolog · stats low-flow-sequences”.</p>
 
-    <h4 id="metody-lowflow-q">Niżówki przepływów</h4>
+    <h4 id="methods-lowflow-q">Niżówki przepływów</h4>
     <ul>
       <li><strong>Dzień niżówki</strong>: dzień z przepływem dobowym niższym od progu. Dzień bez danych nigdy nie jest poniżej progu i liczy się jak przerwa.</li>
       <li><strong>„min. dni”</strong>: najkrótsza niżówka, domyślnie 5&nbsp;dni (1–90).</li>
@@ -477,7 +477,7 @@
       <li><strong>Braki danych</strong>: gdy dzień przed początkiem albo po końcu niżówki nie ma wartości, niżówka mogła zacząć się wcześniej albo trwać dłużej. Tabela „Niżówki (od najnowszej)” ma wtedy „≤” przed datą początku, „(urwana)” przy dacie końca i „≥” przed liczbą dni, a kolumna „braki” podaje dni bez danych wewnątrz niżówki. Notka pod tabelą podaje liczbę dni bez danych w okresie.</li>
     </ul>
 
-    <h4 id="metody-lowflow-h">Niżówki stanów wody</h4>
+    <h4 id="methods-lowflow-h">Niżówki stanów wody</h4>
     <p>Niżówki stanów wyznacza się tak samo jak niżówki przepływów (wyżej), z dobowych stanów wody. Różnią się progiem, niedoborem i wykresem roku:</p>
     <dl class="defs">
       <div><dt>SNW, H70, H90, „wartość”</dt><dd>Średni z rocznych minimów stanu wody w wybranych latach (próg domyślny), stan osiągany lub przekraczany przez 70 albo 90&nbsp;% dni albo próg wpisany w cm.</dd></div>
@@ -486,12 +486,12 @@
       <div><dt>Wykres roku</dt><dd>Dobowe stany wody na osi liniowej.</dd></div>
     </dl>
 
-    <h4 id="metody-lowflow-zrodla">Źródła</h4>
+    <h4 id="methods-lowflow-sources">Źródła</h4>
     <ul>
       <li>Tallaksen, L. M., van Lanen, H. A. J. (red.) 2004: Hydrological Drought – Processes and Estimation Methods for Streamflow and Groundwater. Elsevier, rozdz. 5 (metoda progowa).</li>
     </ul>
 
-    <h4 id="metody-przedzialy">Przedziały ufności kwantyli i mediany rocznej</h4>
+    <h4 id="methods-intervals">Przedziały ufności kwantyli i mediany rocznej</h4>
     <p>Obok oszacowań punktowych Hydrolog (od wersji 0.10.0) podaje ich przedziały ufności: kwantyli przepływów maksymalnych Q<sub>p</sub> i minimalnych NQ<sub>T</sub> („Ekstrema”), kwantyli opadu maksymalnego P<sub>max,p</sub> („Opady”) i mediany rocznej krzywej czasu trwania („Czas trwania i strefy”). Zapisany wynik ma dwa poziomy ufności, 95&nbsp;% i 68&nbsp;%, policzone jednym wywołaniem Hydrologa; przełącznik „Poziom ufności: 95&nbsp;% | 68&nbsp;% (górna granica 84&nbsp;%)” (przy medianie rocznej „95&nbsp;% | 68&nbsp;%”) wybiera poziom pokazany i o nic nie pyta serwera. Przedział 95&nbsp;% to przedział wyznaczony metodą, która przy wielokrotnym powtórzeniu obserwacji tej samej długości obejmowałaby prawdziwą wartość w około 95&nbsp;% przypadków. Przedział jest dwustronny i centralny, więc górna granica przedziału kwantyla przy 68&nbsp;% to jednostronna granica 84&nbsp;% (c = 2β − 1, u<sub>β</sub> = 0,994), której rozporządzenie wymaga przy przepływie kontrolnym i którą liczy KZGW (2017); kafelki „PU” i podpisy tabel kwantyli mają przy 68&nbsp;% dopisek „górna granica jednostronna 84&nbsp;%”. Przy dopasowaniu L-momentami ta granica to 84. percentyl bootstrapu parametrycznego, a nie metoda delta KZGW dla dopasowania metodą największej wiarygodności, więc nie jest to wartość KZGW.</p>
     <ul>
       <li><strong>Metody</strong>: dopasowanie L-momentami – bootstrap parametryczny (percentyle kwantyli prób losowanych z dopasowanego rozkładu i dopasowanych ponownie); największa wiarygodność – metoda delta, jak w KZGW (2017), także NQ<sub>T</sub>; metody momentów i najmniejszych kwadratów przedziału nie mają. Mediana roczna: dla każdego p mediana wartości krzywych poszczególnych pełnych lat hydrologicznych, a jej przedział to para statystyk pozycyjnych tych lat; wymaga co najmniej 6 pełnych lat przy 95&nbsp;% i 3 przy 68&nbsp;%.</li>
@@ -503,13 +503,13 @@
     </ul>
     <p><strong>Źródła.</strong> Efron B., Tibshirani R. J. (1993): An Introduction to the Bootstrap, rozdz. 13. Coles S. (2001): An Introduction to Statistical Modeling of Extreme Values, rozdz. 3.3. KZGW (2017): Aktualizacja metodyki obliczania przepływów i opadów maksymalnych o określonym prawdopodobieństwie przewyższenia dla zlewni kontrolowanych i niekontrolowanych. Vogel R. M., Fennessey N. M. (1994): Flow-duration curves. I: New interpretation and confidence intervals. Journal of Water Resources Planning and Management 120(4), 485–504. Helsel D. R., Hirsch R. M. (2002): Statistical Methods in Water Resources, rozdz. 3.3.</p>
 
-    <h3 id="metody-duration">„Czas trwania i strefy”</h3>
+    <h3 id="methods-duration">„Czas trwania i strefy”</h3>
     <p>Karta ma krzywe czasu trwania stanów wody i przepływów z wybranych lat („Hydrolog · stats duration-curve”) oraz strefy stanów wody Rybczyńskiego („Hydrolog · hydrometrics water-level-zones”). Lista „Miesiąc” zawęża krzywe i klasy do dni jednego miesiąca kalendarzowego, a „cały rok” bierze wszystkie dni. Strefy pochodzą zawsze z całego zapisu stacji; gdy wybrano lata albo miesiąc, przypomina o tym podpis pod wykresem.</p>
 
-    <h4 id="metody-duration-curve">Krzywa czasu trwania</h4>
+    <h4 id="methods-duration-curve">Krzywa czasu trwania</h4>
     <p>Wartości dobowe okresu uszeregowane od największej mają numery m = 1…n, a m-ta ma pozycję Weibulla p = m / (n + 1) · 100&nbsp;%. Wartość dla procentu między dwiema pozycjami jest interpolowana liniowo między ich wartościami, a poza skrajnymi pozycjami równa wartości skrajnej (Searcy 1959; Vogel i Fennessey 1994). Krzywa podaje więc wartość osiąganą lub przekraczaną przez p&nbsp;% dni: Q90 to przepływ osiągany lub przekraczany przez 90&nbsp;% dni, a kafelek „Q50 (mediana)” podaje medianę przepływów. Przepływy są na osi logarytmicznej. Podpis pod krzywą podaje lata, miesiąc i liczbę dni z wartością, a tabela „Wartości o danym czasie trwania” – H<sub>p</sub> i Q<sub>p</sub> dla p = 1, 5, 10, 30, 50, 70, 90, 95 i 99&nbsp;%.</p>
 
-    <h4 id="metody-duration-classes">Klasy i klasa modalna</h4>
+    <h4 id="methods-duration-classes">Klasy i klasa modalna</h4>
     <ul>
       <li><strong>Stany wody</strong>: klasy co 10&nbsp;cm, od wielokrotności 10&nbsp;cm nie większej niż najniższy stan; stan należy do klasy, gdy jest równy jej dolnej granicy albo wyższy, ale niższy od górnej. Wykres „Częstość klas stanów” kończy się na klasie stanu osiąganego przez 0,1&nbsp;% dni; wyższe klasy są tylko w tabeli.</li>
       <li><strong>Przepływy</strong>: 40 klas logarytmicznych od najmniejszego do największego przepływu dodatniego, bo przy klasach równej szerokości najczęstsza jest zawsze najniższa.</li>
@@ -517,26 +517,26 @@
       <li><strong>„Liczebność klas w miesiącach hydrologicznych”</strong> (stany wody, „cały rok”): dla każdej klasy, od najwyższej, liczba dni w miesiącach od XI do X, razem i w&nbsp;%, oraz „z wyższymi” (dni w tej klasie i wyższych) i „z niższymi” (dni w tej klasie i niższych), według Byczkowskiego (1996).</li>
     </ul>
 
-    <h4 id="metody-duration-zones">Strefy Rybczyńskiego</h4>
+    <h4 id="methods-duration-zones">Strefy Rybczyńskiego</h4>
     <p>Stany wody z całego zapisu stacji dzieli się na klasy co 10&nbsp;cm i wyznacza ich krzywą czasu trwania. Niskie tło wodne (NTW) sięga od najniższego stanu do środka klasy modalnej, średnie tło wodne (STW) – od niego do środka pierwszej klasy, w której krzywa czasu trwania spada poniżej 50&nbsp;%, a wyżej leży wysokie tło wodne (WTW). Kafelki podają granice stref, a wykres krzywej stanów rysuje strefy jako pasy w tle.</p>
 
-    <h4 id="metody-duration-zrodla">Źródła</h4>
+    <h4 id="methods-duration-sources">Źródła</h4>
     <ul>
       <li>Searcy, J. K. 1959: Flow-duration curves. Manual of Hydrology, Part 2. USGS Water-Supply Paper 1542-A.</li>
       <li>Vogel, R. M., Fennessey, N. M. 1994: Flow-duration curves. I: New interpretation and confidence intervals. Journal of Water Resources Planning and Management, 120(4), 485–504.</li>
       <li>Byczkowski, A. 1996: Hydrologia, t. 1. Wydawnictwo SGGW, Warszawa.</li>
     </ul>
 
-    <h3 id="metody-regime">„Reżim i sezonowość”</h3>
+    <h3 id="methods-regime">„Reżim i sezonowość”</h3>
     <p>Reżim dobowy i statystyki miesięczne („Hydrolog · stats daily”, „stats monthly”) obejmują zawsze cały zapis stacji; przełącznik „Zmienna” wybiera przepływ, stan wody albo temperaturę wody. Współczynniki Pardégo („stats regime”) i terminy ekstremów („stats seasonality”) liczy się z lat wybranych w polach „Lata hydrologiczne”.</p>
 
-    <h4 id="metody-regime-daily">Reżim dobowy i statystyki miesięczne</h4>
+    <h4 id="methods-regime-daily">Reżim dobowy i statystyki miesięczne</h4>
     <ul>
       <li><strong>„Reżim dobowy”</strong>: dla każdej doby roku hydrologicznego (doba 1 to 1 listopada) największa, średnia, mediana i najmniejsza wartość ze wszystkich lat zapisu; wykres rysuje pas od najmniejszej do największej z linią średniej i mediany.</li>
       <li><strong>„Statystyki miesięczne”</strong>: dla każdego miesiąca kalendarzowego, w kolejności roku hydrologicznego (XI–X), ze wszystkich wartości dobowych tego miesiąca: średnia, mediana, najmniejsza i największa wartość, odchylenie standardowe, współczynnik zmienności CV i skośność, a także przedział ufności średniej 95&nbsp;% (PU) z rozkładu t-Studenta, liczony ze średnich tego miesiąca w kolejnych latach (wartości dobowe kolejnych dni nie są niezależne). Miesiąc z jedną wartością nie ma odchylenia, CV, skośności ani przedziału, a miesiąc z wartościami tylko jednego roku nie ma przedziału („–”); mówi o tym uwaga pod kartą.</li>
     </ul>
 
-    <h4 id="metody-regime-parde">Współczynniki Pardégo i typ reżimu</h4>
+    <h4 id="methods-regime-parde">Współczynniki Pardégo i typ reżimu</h4>
     <p>Współczynnik Pardégo miesiąca to K<sub>m</sub> = SQ<sub>m</sub> / SQ: średni przepływ dni tego miesiąca kalendarzowego w wybranych latach podzielony przez średni przepływ wszystkich dni okresu (Pardé 1933). Typ reżimu według Dynowskiej (1997), z kryteriami w brzmieniu Wrzesińskiego (2018), wynika ze współczynnika miesiąca wiosennego, większego z marca i kwietnia (za Perz 2019), i miesiąca letniego, największego z czerwca, lipca i sierpnia. Rozstrzyga pierwszy spełniony warunek z tabeli:</p>
     <div class="table-scroll">
       <table class="tbl guide-table">
@@ -553,7 +553,7 @@
     </div>
     <p>„Odpływ III–IV” to udział marca i kwietnia w objętości rocznej. Wskaźnik sezonowości Walsha i Lawlera (1981), SI = Σ |V<sub>m</sub> − R/12| / R przy R = Σ V<sub>m</sub>, mierzy nierównomierność objętości miesięcznych V<sub>m</sub> (średni przepływ miesiąca razy liczba jego dni, dla lutego 28,25): 0 przy równych miesiącach, 11/6&nbsp;≈&nbsp;1,83, gdy cały odpływ przypada na jeden miesiąc.</p>
 
-    <h4 id="metody-regime-seasonality">Sezonowość ekstremów rocznych</h4>
+    <h4 id="methods-regime-seasonality">Sezonowość ekstremów rocznych</h4>
     <ul>
       <li><strong>Ekstrema</strong>: maksima roczne (WQ, WW) albo minima roczne (NQ, NW) przepływu albo stanu wody. Gdzie katalog danych ma półrocza IMGW-PIB, maksimum roku to większe z maksimów obu półroczy, a minimum mniejsze z minimów, z datą podaną dla tego półrocza; rok bez obu półroczy i ekstremum bez daty są pominięte. Inaczej ekstrema pochodzą z pełnych lat hydrologicznych szeregu dobowego, z datą pierwszego dnia ekstremum, a rok z dniem bez wartości jest pominięty. Kafelek „Źródło” podaje, skąd są.</li>
       <li><strong>Średni termin i koncentracja r</strong>: termin to kąt θ = 2π (d − 0,5) / L na okręgu roku kalendarzowego, gdzie d to doba roku (1 = 1 stycznia), a L = 365 albo 366. Średnia wektorów jednostkowych, x̄ = Σ cos θ / n i ȳ = Σ sin θ / n, wskazuje średni termin, a jej długość r = √(x̄² + ȳ²) to koncentracja: 1, gdy wszystkie ekstrema wypadają tego samego dnia, bliska 0, gdy są rozproszone w ciągu roku (Bayliss i Jones 1993; Burn 1997).</li>
@@ -561,7 +561,7 @@
       <li><strong>Wykresy</strong>: na okręgu 1 stycznia jest u góry, a terminy biegną zgodnie z ruchem wskazówek zegara; odległość punktu od środka to rok (pierwszy w środku), kolor – półrocze, a odcinek od środka wskazuje średni termin i ma długość r. Obok wykres „Terminy … w latach” pokazuje termin w każdym roku, w dniach roku hydrologicznego.</li>
     </ul>
 
-    <h4 id="metody-regime-zrodla">Źródła</h4>
+    <h4 id="methods-regime-sources">Źródła</h4>
     <ul>
       <li>Pardé, M. 1933: Fleuves et rivières. Armand Colin, Paris.</li>
       <li>Dynowska, I. 1997: Reżim odpływu rzecznego. W: Atlas Rzeczypospolitej Polskiej. Główny Geodeta Kraju, Warszawa.</li>
@@ -572,10 +572,10 @@
       <li>Burn, D. H. 1997: Catchment similarity for regional flood frequency analysis using seasonality measures. Journal of Hydrology, 202(1–4), 212–230.</li>
     </ul>
 
-    <h3 id="metody-temperature">„Temperatura wody”</h3>
+    <h3 id="methods-temperature">„Temperatura wody”</h3>
     <p>Karta opisuje dobową temperaturę wody z wybranych lat: cykl roczny i jego harmoniki („Hydrolog · stats harmonics”), dni z temperaturą poza progiem („stats threshold-events”) i najwyższą temperaturę każdego roku („stats characteristic”).</p>
 
-    <h4 id="metody-temperature-harmonics">Cykl roczny i harmoniki</h4>
+    <h4 id="methods-temperature-harmonics">Cykl roczny i harmoniki</h4>
     <p>Metodą najmniejszych kwadratów dopasowuje się T(t) = A₀ + Σ [aₖ·cos(2πkt/P) + bₖ·sin(2πkt/P)] z dwiema harmonikami (k = 1, 2), gdzie t to doba roku hydrologicznego liczona od 0 (1 listopada), a P = 365,25 doby (Wilks 2011, rozdz. 9.4). Harmonika k ma amplitudę Cₖ = √(aₖ² + bₖ²), termin pierwszego maksimum i udział w wariancji wyjaśnionej, czyli to, o ile zwiększa R² harmonik przed nią. Pierwsza harmonika ma jedno maksimum w roku, druga dwa, co pół roku. Dopasowanie liczy się dla całego okresu (średni cykl roczny) i osobno dla każdego roku z co najmniej 300 dniami pomiaru.</p>
     <ul>
       <li><strong>Kafelki</strong>: „A₀ średnia” z liczbą dni pomiaru, amplitudy C₁ i C₂ z terminami maksimów oraz „Wariancja wyjaśniona” pierwszej harmoniki z R² obu harmonik.</li>
@@ -583,36 +583,36 @@
       <li><strong>„Średnia i amplituda w latach”</strong>: A₀ i C₁ każdego roku z własnym dopasowaniem. Gdy żaden rok nie ma 300 dni pomiaru, harmoniki są tylko dla całego okresu.</li>
     </ul>
 
-    <h4 id="metody-temperature-days">Dni z temperaturą poza progiem</h4>
+    <h4 id="methods-temperature-days">Dni z temperaturą poza progiem</h4>
     <p>Dzień jest poza progiem, gdy temperatura wody wynosi co najmniej 15, 20 albo 25&nbsp;°C albo jest niższa od 1&nbsp;°C, zależnie od wybranego progu; dzień bez pomiaru nigdy nie jest poza progiem. Kolejne dni poza progiem tworzą ciąg; przerywa go dzień, który nie jest poza progiem, albo dzień bez pomiaru (metoda progowa, Tallaksen i van Lanen 2004). Kafelki podają dni poza progiem w okresie, liczbę ciągów i najdłuższy ciąg z datami, a wykres – dni poza progiem w każdym roku hydrologicznym.</p>
 
-    <h4 id="metody-temperature-years">Lata</h4>
+    <h4 id="methods-temperature-years">Lata</h4>
     <p>Tabela zestawia lata hydrologiczne od najnowszego: dni z pomiarem, A₀, C₁, termin maksimum pierwszej harmoniki („maks. 1. harm.”), C₂ i R² roku, liczbę dni z temperaturą co najmniej 20 i 25&nbsp;°C oraz poniżej 1&nbsp;°C, a także najwyższą temperaturę dobową roku z datą (pierwszym dniem, w którym wystąpiła).</p>
 
-    <h4 id="metody-temperature-zrodla">Źródła</h4>
+    <h4 id="methods-temperature-sources">Źródła</h4>
     <ul>
       <li>Wilks, D. S. 2011: Statistical Methods in the Atmospheric Sciences, wyd. 3. Academic Press, rozdz. 9.4 (analiza harmoniczna).</li>
       <li>Tallaksen, L. M., van Lanen, H. A. J. (red.) 2004: Hydrological Drought – Processes and Estimation Methods for Streamflow and Groundwater. Elsevier, rozdz. 5 (metoda progowa).</li>
     </ul>
 
-    <h3 id="metody-trends">„Trendy i bilans”</h3>
+    <h3 id="methods-trends">„Trendy i bilans”</h3>
     <p>Karta liczy z wybranych lat trendy wartości rocznych („Hydrolog · stats mann-kendall”), objętość odpływu („stats runoff-volume”) i przepływ podziemny („stats baseflow”).</p>
 
-    <h4 id="metody-trends-mann-kendall">Trendy roczne</h4>
+    <h4 id="methods-trends-mann-kendall">Trendy roczne</h4>
     <ul>
       <li><strong>Wartości roczne</strong>: największa, średnia i najmniejsza wartość dobowa każdego roku hydrologicznego szeregu dobowego, z jego dni z wartością: WQ, SQ i NQ przepływu, WW, SW i NW stanu wody, maks. T, śr. T i min. T temperatury wody.</li>
       <li><strong>Test Manna–Kendalla</strong>: S = Σ sgn(xⱼ − xᵢ) po wszystkich parach lat i &lt; j, wariancja S z poprawką na grupy równych wartości (Kendall 1975) i dwustronna wartość p: poniżej 10 lat dokładna, z rozkładu S (Gilbert 1987, 16.4.1), od 10 lat ze statystyki Z z poprawką na ciągłość; kolumna „metoda p” mówi która („rozkład dokładny” albo „przybliżenie normalne”). Trend jest „rosnący” (S &gt; 0) albo „malejący” (S &lt; 0), gdy p &lt; α = 0,05; inaczej „brak”.</li>
       <li><strong>Nachylenie Sena</strong>: mediana nachyleń (xⱼ − xᵢ) / (j − i) wszystkich par lat (Sen 1968), w tabeli na 10 lat, z przedziałem ufności 1 − α, czyli 95&nbsp;% (Gilbert 1987), od 10 lat; krótsza seria ma samo nachylenie. Linia na wykresie ma to nachylenie i wyraz wolny Conovera (1980): medianę wartości minus nachylenie razy medianę lat.</li>
     </ul>
 
-    <h4 id="metody-trends-runoff">Objętość odpływu</h4>
+    <h4 id="methods-trends-runoff">Objętość odpływu</h4>
     <ul>
       <li>Objętość miesiąca albo roku hydrologicznego to V = Σ Q · 86&nbsp;400&nbsp;s po jego dniach z wartością, podana w mln&nbsp;m³.</li>
       <li>Rok albo miesiąc jest pełny, gdy każdy jego dzień ma wartość. „Średni odpływ roczny” i „Średni odpływ miesięcy” liczy się tylko z pełnych lat i miesięcy. Rok niepełny ma objętość zaniżoną: wykres „Odpływ roczny” go wyróżnia, lista lat oznacza go „(niepełny)”, a kafelek roku podaje liczbę dni z danymi.</li>
       <li>„Krzywa sumowa odpływu” dodaje objętości kolejnych dni wybranego roku (domyślnie ostatniego pełnego; dzień bez wartości nic nie dodaje) na tle średniej krzywej lat pełnych z ich pierwszych 365 dni.</li>
     </ul>
 
-    <h4 id="metody-trends-baseflow">Przepływ podziemny</h4>
+    <h4 id="methods-trends-baseflow">Przepływ podziemny</h4>
     <ul>
       <li><strong>Filtr Lyne’a i Hollicka (1979)</strong>: qₜ = α·qₜ₋₁ + (1 + α)/2 · (Qₜ − Qₜ₋₁), a przepływ podziemny bₜ = Qₜ − qₜ, gdy qₜ &gt; 0, inaczej Qₜ; α = 0,925 i trzy przejścia: w przód, wstecz i znów w przód (Nathan i McMahon 1990). Filtr działa na każdym odcinku bez braków trwającym co najmniej 60 dni, odbitym o 30 dni na obu końcach, a ujemny przepływ podziemny po ostatnim przejściu staje się zerem (Ladson i in. 2013).</li>
       <li><strong>BFI</strong> = Σ b / Σ Q po dniach przefiltrowanych: dla okresu i dla każdego roku z co najmniej 300 dniami z przepływem podziemnym.</li>
@@ -620,7 +620,7 @@
       <li><strong>„Rozdział hydrogramu”</strong>: przepływ dobowy wybranego roku (domyślnie ostatniego pełnego) i jego przepływ podziemny na osi logarytmicznej.</li>
     </ul>
 
-    <h4 id="metody-trends-zrodla">Źródła</h4>
+    <h4 id="methods-trends-sources">Źródła</h4>
     <ul>
       <li>Mann, H. B. 1945: Nonparametric tests against trend. Econometrica, 13, 245–259.</li>
       <li>Kendall, M. G. 1975: Rank Correlation Methods, wyd. 4. Griffin, London.</li>
@@ -633,18 +633,18 @@
       <li>WMO-No. 1029 2009: Manual on Low-flow Estimation and Prediction. World Meteorological Organization, Geneva, rozdz. 5.3 (stała recesji).</li>
     </ul>
 
-    <h3 id="metody-opady">„Opady”</h3>
-    <p>Karta liczy z dobowych sum opadu stacji w latach z pól „Lata” (domyślnie cały zapis stacji), w roku kalendarzowym albo hydrologicznym XI–X („Rodzaj roku”). „Okres odniesienia” wybiera lata normalnych, reżimu i progów R95p i R99p; domyślnie to lata analizy, a zalecane jest co najmniej 30&nbsp;lat. Plakietka pod każdą częścią podaje obliczenie Hydrologa: „meteo precipitation”, a w części „Opad maksymalny o prawdopodobieństwie p” „stats flood-frequency” (<a href="#analizy">wynik zapisany i liczony na żądanie</a>).</p>
+    <h3 id="methods-precipitation">„Opady”</h3>
+    <p>Karta liczy z dobowych sum opadu stacji w latach z pól „Lata” (domyślnie cały zapis stacji), w roku kalendarzowym albo hydrologicznym XI–X („Rodzaj roku”). „Okres odniesienia” wybiera lata normalnych, reżimu i progów R95p i R99p; domyślnie to lata analizy, a zalecane jest co najmniej 30&nbsp;lat. Plakietka pod każdą częścią podaje obliczenie Hydrologa: „meteo precipitation”, a w części „Opad maksymalny o prawdopodobieństwie p” „stats flood-frequency” (<a href="#analyses">wynik zapisany i liczony na żądanie</a>).</p>
 
-    <h4 id="metody-opady-sumy">„Sumy opadów i normalna”</h4>
+    <h4 id="methods-precipitation-totals">„Sumy opadów i normalna”</h4>
     <ul>
-      <li><strong>Braki</strong>: suma miesięczna wymaga pomiaru w każdym dniu miesiąca. Suma z kilku dni, którą IMGW-PIB podaje po dniach bez pomiaru (w tabeli karty „Dane pomiarowo-obserwacyjne” z flagą „suma z kilku dni”, <a href="#dane">rozdział 03</a>), zastępuje dni, które obejmuje. Półrocza XI–IV i V–X, pory roku meteorologiczne (XII–II z grudniem roku poprzedniego, III–V, VI–VIII, IX–XI) i rok wymagają wszystkich swoich miesięcy.</li>
+      <li><strong>Braki</strong>: suma miesięczna wymaga pomiaru w każdym dniu miesiąca. Suma z kilku dni, którą IMGW-PIB podaje po dniach bez pomiaru (w tabeli karty „Dane pomiarowo-obserwacyjne” z flagą „suma z kilku dni”, <a href="#data">rozdział 03</a>), zastępuje dni, które obejmuje. Półrocza XI–IV i V–X, pory roku meteorologiczne (XII–II z grudniem roku poprzedniego, III–V, VI–VIII, IX–XI) i rok wymagają wszystkich swoich miesięcy.</li>
       <li><strong>Normalna</strong>: normalna miesiąca to średnia sum tego miesiąca z tych lat okresu odniesienia, które ją mają, liczona, gdy jest ich co najmniej 80&nbsp;% lat okresu (WMO-No. 1203, 2017, p. 4.4.2); normalna półrocza, pory roku i roku to suma normalnych jej miesięcy (4.3.3), więc nie wymaga lat, w których są wszystkie miesiące. Gdy któremuś miesiącowi brakuje lat, jego normalna, normalne z niej złożone i ich procenty są puste, a mówi o tym uwaga przy wyniku. Kafelek normalnej podaje, ile lat okresu ma sumę roczną. WMO-No. 1203 zaleca co najmniej 30 lat: normalna standardowa to lata 1991–2020, a normalna referencyjna do badania zmian klimatu – lata 1961–1990.</li>
       <li><strong>Lata analizy i okres odniesienia</strong>: średnia suma roczna, najsuchszy i najmokrzejszy rok oraz współczynnik zmienności dotyczą lat analizy, a normalne i procenty normalnej okresu odniesienia. „Udział %” w tabeli miesięcy to udział normalnej miesiąca w sumie dwunastu normalnych, jak w części „Reżim i sezonowość opadów”.</li>
       <li><strong>Wykres</strong>: „suma [mm]” pokazuje sumy roczne z linią normalnej, a „% normalnej” odchylenie opadu względnego od 100&nbsp;%: słupek w górę to rok wilgotniejszy, w dół suchszy od normalnej.</li>
     </ul>
 
-    <h4 id="metody-opady-rezim">„Reżim i sezonowość opadów”</h4>
+    <h4 id="methods-precipitation-regime">„Reżim i sezonowość opadów”</h4>
     <p>Reżim, współczynniki miesięcy oraz „PCI normalnych” i „SI normalnych” liczy się z normalnych miesięcznych okresu odniesienia, a „PCI lat, średnio” i „SI lat, średnio” to średnie wartości poszczególnych lat analizy; tabela „PCI i SI każdego roku” podaje je rok po roku z klasą. Linia 1/12 na wykresie to udział miesiąca przy opadzie rozłożonym równo na cały rok. Gdy normalna któregoś miesiąca ma wartości w mniej niż 80&nbsp;% lat okresu odniesienia, zamiast wyników stoi prośba o wybór innego okresu.</p>
     <div class="table-scroll">
       <table class="tbl guide-table">
@@ -674,28 +674,28 @@
       </table>
     </div>
 
-    <h4 id="metody-opady-dni">„Dni z opadem i natężenie”</h4>
+    <h4 id="methods-precipitation-days">„Dni z opadem i natężenie”</h4>
     <ul>
       <li><strong>Progi</strong>: 0,1, 1, 10 i 20&nbsp;mm opadu dobowego; „Próg” wybiera próg wykresu lat, a tabele mają wszystkie cztery. Liczby dni z co najmniej 10 i 20&nbsp;mm to wskaźniki R10mm i R20mm ETCCDI.</li>
       <li><strong>Braki</strong>: miesiąc się liczy, gdy brakuje w nim mniej niż 11 dni i mniej niż 5 kolejnych; jego liczba dni jest wtedy przeliczona na wszystkie dni miesiąca (WMO-No. 1203, 2017, p. 4.4.1), a rok wymaga dwunastu takich miesięcy. Suma z kilku dni po dniach bez pomiaru jest tu dniem bez wartości.</li>
       <li><strong>Natężenie dnia mokrego SDII</strong> (ETCCDI; Zhang i in. 2011): opad dni mokrych podzielony przez ich liczbę, tylko w latach z pomiarem w każdym dniu; natężenie miesiąca łączy wszystkie jego pełne miesiące. „Dzień mokry” to co najmniej 1&nbsp;mm albo, po wybraniu, 0,1&nbsp;mm.</li>
     </ul>
 
-    <h4 id="metody-opady-duze">„Opady duże (R95p, R99p)”</h4>
+    <h4 id="methods-precipitation-heavy">„Opady duże (R95p, R99p)”</h4>
     <ul>
       <li><strong>Progi P95 i P99</strong>: 95. i 99. percentyl opadu dni mokrych (co najmniej 1&nbsp;mm) okresu odniesienia, kwantyl typu 8 (Hyndman i Fan 1996), jak w climdex.pcic ETCCDI; liczy się je z co najmniej 100 dni mokrych. Pod kafelkiem progu stoją okres odniesienia i liczba jego dni mokrych.</li>
       <li><strong>Lata</strong>: R95p to suma opadu tych dni roku, w których opad przekroczył P95, a R99p tak samo z P99 (Zhang i in. 2011); tabela podaje przy sumie liczbę takich dni. Rok wymaga pomiaru w każdym dniu, więc wykres, tabela i średnie udziały biorą tylko lata pełne.</li>
       <li><strong>Okres odniesienia</strong>: ETCCDI bierze percentyle z okresu bazowego 1961–1990 (Klein Tank i in. 2009), a okres dłuższy niż 30 lat daje stabilniejsze percentyle (WMO-No. 1203, 2017, p. 5.2.2).</li>
     </ul>
 
-    <h4 id="metody-opady-maksima">„Opady maksymalne 1–10 dni”</h4>
+    <h4 id="methods-precipitation-maxima">„Opady maksymalne 1–10 dni”</h4>
     <ul>
       <li><strong>Sumy n-dniowe</strong>: suma n-dniowa dnia to opad n dni kończących się tym dniem; „Czas trwania” wybiera 1, 2, 3, 5 albo 10 dób. Suma należy do roku swojego ostatniego dnia i wymaga pomiaru we wszystkich n dniach. Rx1day i Rx5day to wskaźniki ETCCDI maksimów 1- i 5-dniowych.</li>
       <li><strong>Lata pełne</strong>: maksimum roczne wymaga pomiaru w każdym dniu roku. Rok z brakiem dnia jest pominięty: w tabeli „Maksima roczne [mm]” ma „–”, a notka pod nią go wymienia; kafelki, wykres i „Dziesięć największych maksimów rocznych” biorą tylko lata pełne.</li>
       <li><strong>Miesiące</strong>: „Najwyższy [mm] (data)” to największy opad dobowy miesiąca w latach analizy, ze wszystkich dni, które miesiąc ma; „Średnie maks. [mm]” to średnia maksimów miesięcznych z miesięcy z dostateczną liczbą dni (WMO-No. 1203, 2017, p. 4.4.2); „Maks. roczne” liczy lata pełne, w których największa suma dobowa roku przypadła na ten miesiąc.</li>
     </ul>
 
-    <h4 id="metody-opady-kwantyle">„Opad maksymalny o prawdopodobieństwie p”</h4>
+    <h4 id="methods-precipitation-quantiles">„Opad maksymalny o prawdopodobieństwie p”</h4>
     <ul>
       <li><strong>Próba</strong>: maksima roczne z wybranej liczby dni z lat pełnych, te same co w części „Opady maksymalne 1–10 dni”; kafelek „Lata (maksimów)” podaje ich liczbę i zakres. „To samo obliczenie w terminalu” pokazuje polecenie Hydrologa z tymi maksimami.</li>
       <li><strong>Rozkłady</strong>: log-normalny, GEV, Pearsona III i Weibulla („Rozkład”, domyślnie wszystkie cztery), dopasowane domyślnie metodą L-momentów (Hosking i Wallis 1997); „Metoda” daje też największą wiarygodność, momenty i najmniejsze kwadraty.</li>
@@ -704,17 +704,17 @@
       <li><strong>PMAXTP</strong>: przy maksimach z 1, 2 i 3 dni stoją kwantyle PMAXTP IMGW-PIB dla oczka jego siatki w punkcie stacji (z krigingu, nie oszacowanie IMGW-PIB dla samej stacji), opad o czasie trwania 24, 48 i 72&nbsp;h, metody POT i AMP (<a href="#pmaxtp">rozdział 05</a>), pobrane z IMGW-PIB, nie liczone tutaj; tylko dla stacji IMGW-PIB ze współrzędnymi. Suma dobowa ze stacji (doba 06–06 UTC) jest mniejsza od największej sumy 24-godzinnej w przesuwanym oknie, średnio około 1,13 raza (Weiss 1964), i nie jest przeliczana.</li>
     </ul>
 
-    <h3 id="metody-susze">„Susze i okresy bezopadowe”</h3>
+    <h3 id="methods-drought">„Susze i okresy bezopadowe”</h3>
     <p>Karta liczy z dobowych sum opadu stacji w latach z pól „Lata” (domyślnie cały zapis stacji). „Okres odniesienia” wybiera lata, do których dopasowuje się rozkłady SPI i z których liczy się normalne opadu względnego; domyślnie to lata analizy. Plakietki pod częściami podają obliczenia Hydrologa: „meteo spells” i „meteo spi”.</p>
 
-    <h4 id="metody-susze-ciagi">„Okresy bezopadowe i opadowe”</h4>
+    <h4 id="methods-drought-spells">„Okresy bezopadowe i opadowe”</h4>
     <ul>
       <li><strong>Próg</strong>: domyślnie 1&nbsp;mm; 0,1 albo 1&nbsp;mm jednym kliknięciem albo dowolny próg 0,1–500&nbsp;mm wpisany w pole i „Przelicz”. „Ciągi” przełącza okresy bezopadowe i opadowe. Przy progu 1&nbsp;mm najdłuższe ciągi lat to wskaźniki CDD i CWD ETCCDI (Zhang i in. 2011). Ciągi wyznacza metoda progowa (Tallaksen i van Lanen 2004).</li>
       <li><strong>Braki</strong>: dzień bez pomiaru przerywa ciąg, który jest wtedy otwarty i oznaczony ≥, bo mógł być dłuższy. Ciąg przez 1 stycznia należy w całości do roku, w którym się skończył (jak w ETCCDI, climdex.pcic i ECA&amp;D): suche dni od 15 grudnia do 11 lutego to jeden ciąg 59 dni roku następnego. Rok leżący w całości wewnątrz dłuższego ciągu nie ma własnego najdłuższego ciągu („–”). Kafelki i wykres najdłuższego ciągu biorą tylko lata z pomiarem w każdym dniu, a rozkład długości – ciągi tych lat, które nie są otwarte.</li>
       <li><strong>Lista</strong>: „Najdłuższe ciągi” podaje dziesięć najdłuższych spośród ciągów co najmniej 10-dniowych; kafelki, liczby ciągów w tabeli lat i rozkład długości biorą wszystkie ciągi, także krótsze. „Trwa na końcu zapisu” pokazuje ciąg z tej listy, który trwa w ostatnim dniu zapisu stacji; bez takiego ciągu stoi „brak ciągu ≥ 10 dni”.</li>
     </ul>
 
-    <h4 id="metody-susze-spi">„Wskaźnik standaryzowanego opadu SPI”</h4>
+    <h4 id="methods-drought-spi">„Wskaźnik standaryzowanego opadu SPI”</h4>
     <ul>
       <li><strong>Skale</strong>: SPI-1, SPI-3, SPI-6 i SPI-12 z sum z 1, 3, 6 i 12 miesięcy kończących się w danym miesiącu; na początku widać SPI-3. Każda skala i każdy miesiąc kalendarzowy mają własny rozkład, dopasowany do sum z okresu odniesienia (kafelek „Kalibracja”).</li>
       <li><strong>Dopasowanie</strong>: rozkład gamma dopasowany do sum dodatnich metodą największej wiarygodności w przybliżeniu Thoma (1958), z prawdopodobieństwem sumy zerowej q (McKee i in. 1993; Edwards i McKee 1997; WMO-No. 1090, 2012). Miesiąc jest dopasowany, gdy jego sumy są znane w co najmniej 80&nbsp;% lat okresu odniesienia i co najmniej trzy są dodatnie; inaczej jego SPI jest puste, a mówi o tym uwaga przy wyniku. Parametry α, β i q każdego miesiąca oraz liczbę sum n podaje tabela „Parametry rozkładu gamma”. SPI jest ograniczony do ±3,09.</li>
@@ -736,7 +736,7 @@
       </table>
     </div>
 
-    <h4 id="metody-susze-wzgledny">„Opad względny i jego klasy”</h4>
+    <h4 id="methods-drought-relative">„Opad względny i jego klasy”</h4>
     <p>Normalna każdego miesiąca kalendarzowego to średnia sum z okresu odniesienia, a normalna roku – suma dwunastu normalnych miesięcznych; jak w części „Sumy opadów i normalna” normalna miesiąca wymaga wartości w co najmniej 80&nbsp;% lat okresu. Kaczorowska (1962) podała klasy lat, a klasa roku liczy się z procentu zaokrąglonego do całości. Klas miesięcy Kaczorowska nie podała, więc miesiąc jest klasyfikowany według progów polskiej praktyki (Tomaszewska 1994, za Kosibą 1948, według Gąsiorka i Musiał 2011). Tabela ma 15 ostatnich lat, a „Pokaż wszystkie” rozwija resztę; podpowiedź komórki podaje klasę.</p>
     <div class="table-scroll">
       <table class="tbl guide-table">
@@ -754,8 +754,8 @@
       </table>
     </div>
 
-  <h3 id="metody-temperatura">„Temperatura”</h3>
-  <p>Karta liczy z dobowych temperatur powietrza stacji: średniej Tśr, maksymalnej Tmax i minimalnej Tmin. Pasek nad kartą ma pola „Lata” od–do, czyli okres analiz (domyślnie cały zapis stacji), i „Okres odniesienia” normalnej, domyślnie równy okresowi analiz; „Przelicz” liczy wybrany okres na żądanie (<a href="#analizy">rozdział 03</a>). Paski klimatyczne i harmoniki mają własne okresy. Braki danych karta traktuje według wytycznych WMO-No. 1203 (2017, 4.4):</p>
+  <h3 id="methods-air-temperature">„Temperatura”</h3>
+  <p>Karta liczy z dobowych temperatur powietrza stacji: średniej Tśr, maksymalnej Tmax i minimalnej Tmin. Pasek nad kartą ma pola „Lata” od–do, czyli okres analiz (domyślnie cały zapis stacji), i „Okres odniesienia” normalnej, domyślnie równy okresowi analiz; „Przelicz” liczy wybrany okres na żądanie (<a href="#analyses">rozdział 03</a>). Paski klimatyczne i harmoniki mają własne okresy. Braki danych karta traktuje według wytycznych WMO-No. 1203 (2017, 4.4):</p>
   <ul>
     <li>średnia miesięczna i liczba dni miesiąca wymagają, by brakowało mniej niż 11 dni i mniej niż 5 kolejnych (4.4.1 a, d); liczba dni to wtedy udział dni ze zjawiskiem wśród dni z pomiarem razy liczba dni miesiąca;</li>
     <li>suma miesięczna wymaga wartości każdego dnia; opad zebrany z kilku dni i podany w ostatnim z nich zastępuje dni bez pomiaru, gdy obejmuje mniej niż 5 kolejnych dni i mniej niż 11 dni miesiąca (4.4.1 c);</li>
@@ -763,7 +763,7 @@
     <li>wartość roczna wymaga dwunastu wartości miesięcznych, normalna miesiąca – wartości w co najmniej 80&nbsp;% lat okresu odniesienia (4.4.2), a normalna roku, półrocza i pory roku powstaje z normalnych miesięcznych (4.3.3); zalecany minimalny okres to 30 lat.</li>
   </ul>
 
-  <h4 id="metody-temperatura-srednie">„Średnie, ekstrema i normalna”</h4>
+  <h4 id="methods-air-temperature-means">„Średnie, ekstrema i normalna”</h4>
   <p>Normalna miesiąca to średnia z lat okresu odniesienia; gdy średnią ma mniej niż 80&nbsp;% lat okresu, normalnej nie ma. Normalna roku to średnia dwunastu normalnych miesięcznych (WMO-No. 1203, 4.3.3), a nie średnia średnich rocznych. Anomalia roku albo miesiąca to jego średnia minus normalna. Ekstrema bezwzględne, najwyższa Tmax i najniższa Tmin z datą, biorą każdy dzień z pomiarem, także w miesiącach bez średniej. Amplituda dobowa to średnia różnica Tmax − Tmin dni z oboma pomiarami (wskaźnik DTR według ETCCDI, Zhang i in. 2011).</p>
   <ul>
     <li><strong>Kafelki</strong>: normalna z liczbą lat ze średnią roczną, ostatni rok ze średnią roczną i jego anomalia, najwyższa Tmax i najniższa Tmin z datą oraz średnia amplituda dobowa.</li>
@@ -772,8 +772,8 @@
     <li><strong>„Anomalie miesięcy wszystkich lat [°C]”</strong> (rozwijane): komórka jest czerwona od +0,25&nbsp;°C, ciemniejsza od +1 i +2&nbsp;°C, a niebieska tak samo od −0,25, −1 i −2&nbsp;°C.</li>
   </ul>
 
-  <h4 id="metody-temperatura-paski">„Paski klimatyczne”</h4>
-  <p>Paski rysowane są metodą Eda Hawkinsa (#ShowYourStripes) z danych stacji: pasek na rok kalendarzowy, od pierwszego do ostatniego roku ze średnią roczną Tśr. Średnie roczne, normalną środka skali i anomalie liczy Hydrolog („meteo temperature”, jak podaje plakietka pod paskami); średnia roczna to średnia dwunastu średnich miesięcznych. Środek skali Hydrolog liczy na żądanie, więc serwer bez jego programu pasków nie rysuje (<a href="#analizy">rozdział 03</a>). Rok bez średniej rocznej jest szary i zakreskowany, a jego odczyt podaje, ilu miesiącom zabrakło średniej.</p>
+  <h4 id="methods-air-temperature-stripes">„Paski klimatyczne”</h4>
+  <p>Paski rysowane są metodą Eda Hawkinsa (#ShowYourStripes) z danych stacji: pasek na rok kalendarzowy, od pierwszego do ostatniego roku ze średnią roczną Tśr. Średnie roczne, normalną środka skali i anomalie liczy Hydrolog („meteo temperature”, jak podaje plakietka pod paskami); średnia roczna to średnia dwunastu średnich miesięcznych. Środek skali Hydrolog liczy na żądanie, więc serwer bez jego programu pasków nie rysuje (<a href="#analyses">rozdział 03</a>). Rok bez średniej rocznej jest szary i zakreskowany, a jego odczyt podaje, ilu miesiącom zabrakło średniej.</p>
   <p>Skala kolorów idzie za FAQ strony showyourstripes.info („How have these graphics been made?”). Przełącznik „Skala” wybiera jedną z dwóch wersji FAQ, a zmiana skali przywraca jej okresy:</p>
   <div class="table-scroll">
     <table class="tbl guide-table">
@@ -790,7 +790,7 @@
     <li><strong>Rozrzut σ</strong>: odchylenie standardowe z próby (dzielnik n&nbsp;−&nbsp;1) średnich rocznych z lat pól „Rozrzut σ z lat”; FAQ nie podaje, którego odchylenia używa.</li>
     <li><strong>Kolory</strong>: 16 kolorów dzieli przedział od środka − kσ do środka + kσ na równe części, a rok poza nim ma kolor skrajny. Legenda podaje szerokość jednego koloru („1 kolor = … °C”), a podpowiedź każdego koloru jego zakres w °C. To 8 najciemniejszych barw 9-klasowych palet Blues i Reds z ColorBrewer, jak u Hawkinsa; nie zmieniają się z motywem strony.</li>
     <li><strong>Za mało lat</strong>: okres, w którym średnią roczną ma mniej niż 80&nbsp;% lat (WMO-No. 1203, 4.4.2), zastępuje cały zapis stacji: notka pod polami podaje, ile lat wybranego okresu ma średnią, a kafelek dopisuje „(cały zapis)”. Na przykład stacja z pomiarami od 1951 roku ma w latach 1901–2000 najwyżej 50 lat ze średnią, więc jej rozrzut liczony jest z całego zapisu. Oba okresy możesz zmienić; zalecany minimalny okres to 30 lat.</li>
-    <li><strong>„Widok”</strong>: „paski” bez osi, jak oryginał, albo „z osią lat i odczytem”: najedź na pasek albo przejdź do pasków klawiszem <kbd>Tab</kbd> i wybierz rok strzałkami, jak na innych <a href="#wykresy">wykresach</a>; odczyt podaje średnią i anomalię roku.</li>
+    <li><strong>„Widok”</strong>: „paski” bez osi, jak oryginał, albo „z osią lat i odczytem”: najedź na pasek albo przejdź do pasków klawiszem <kbd>Tab</kbd> i wybierz rok strzałkami, jak na innych <a href="#charts">wykresach</a>; odczyt podaje średnią i anomalię roku.</li>
     <li><strong>Kafelki</strong>: środek skali z liczbą lat ze średnią, σ z liczbą lat, zakres skali w °C oraz najcieplejszy i najchłodniejszy rok ze średnią i anomalią.</li>
   </ul>
   <p>Pod paskami stoi „Metoda: Ed Hawkins (University of Reading), #ShowYourStripes” z odnośnikiem do showyourstripes.info: grafiki tej strony są na licencji CC BY 4.0 z obowiązkiem podania autora, prof. Eda Hawkinsa (University of Reading), i odnośnika, a te paski są rysowane od nowa jego metodą z danych stacji. Przyciski na końcu części zapisują pliki nazwane kodem stacji i latami pasków, w obu językach tak samo: <code>obserwator_climate-stripes_&lt;kod&gt;_&lt;od&gt;_&lt;do&gt;</code>, np. <code>obserwator_climate-stripes_250190390_1961_2025.png</code>:</p>
@@ -800,7 +800,7 @@
   </ul>
   <p>Kolory: palety ColorBrewer, © 2002 Cynthia Brewer, Mark Harrower i The Pennsylvania State University, licencja Apache 2.0. This product includes color specifications and designs developed by Cynthia Brewer (http://colorbrewer.org/).</p>
 
-  <h4 id="metody-temperatura-dni">„Dni charakterystyczne i stopniodni”</h4>
+  <h4 id="methods-air-temperature-days">„Dni charakterystyczne i stopniodni”</h4>
   <p>Dni z przymrozkiem (Tmin&nbsp;&lt;&nbsp;0&nbsp;°C), mroźne (Tmax&nbsp;&lt;&nbsp;0&nbsp;°C), gorące (Tmax&nbsp;&gt;&nbsp;25&nbsp;°C) i noce tropikalne (Tmin&nbsp;&gt;&nbsp;20&nbsp;°C) to wskaźniki FD, ID, SU i TR według ETCCDI (Zhang i in. 2011), a dni upalne (Tmax&nbsp;&gt;&nbsp;30&nbsp;°C) – wskaźnik praktyki polskiej. Dni przymrozkowe (Tmin&nbsp;&lt;&nbsp;0&nbsp;°C i Tmax&nbsp;&gt;&nbsp;0&nbsp;°C) to dni, które <i>Słownik meteorologiczny</i> (2003) i normalne IMGW-PIB 1991–2020 tak nazywają: dni z przymrozkiem bez dni mroźnych, np. w Warszawie 64 dni w roku wobec 98 dni z przymrozkiem. Wyniki zapisane przed Hydrologiem 0.9.0 nie mają dni przymrozkowych. Dni liczone są z Tmax i Tmin, a stopniodni z Tśr, więc stacja bez któregoś z tych pomiarów ma tylko część wskaźników. Liczba dni miesiąca to udział takich dni wśród dni z pomiarem razy liczba dni miesiąca, gdy brakuje mniej niż 11 dni i mniej niż 5 kolejnych (WMO-No. 1203, 4.4.1 d); rok wymaga dwunastu miesięcy.</p>
   <p>Stopniodni wzrostu sumują nadwyżki Tśr ponad 5&nbsp;°C, a stopniodni grzania według Eurostatu – różnice 18&nbsp;°C − Tśr w dniach z Tśr&nbsp;≤&nbsp;15&nbsp;°C, w °C·d. Obie sumy biorą tylko miesiące bez żadnego braku.</p>
   <ul>
@@ -809,7 +809,7 @@
     <li><strong>„Średnio w miesiącu [dni]”</strong>: średnia liczba dni każdego wskaźnika w każdym miesiącu.</li>
   </ul>
 
-  <h4 id="metody-temperatura-harmoniki">„Cykl roczny i harmoniki”</h4>
+  <h4 id="methods-air-temperature-harmonics">„Cykl roczny i harmoniki”</h4>
   <p>Cykl roczny średniej dobowej temperatury opisuje średnia A₀ i dwie harmoniki: pierwsza o okresie roku (365,25 dnia), druga o okresie pół roku. Dopasowanie metodą najmniejszych kwadratów (Wilks 2011, rozdz. 9.4) obejmuje wszystkie dni okresu, co daje średni cykl roczny, i osobno każdy rok hydrologiczny (od 1 listopada do 31 października) z co najmniej 300 dniami z wartością. Termin maksimum harmoniki panel podaje jako datę kalendarzową, np. „17 VII”. Pola „Lata hydrologiczne” od–do w tej części zawężają okres.</p>
   <ul>
     <li><strong>Kafelki</strong>: średnia A₀ z liczbą lat hydrologicznych, amplitudy C₁ i C₂ z terminami maksimum, udziały obu harmonik w wariancji i R² całego dopasowania z liczbą wartości dobowych.</li>
@@ -818,7 +818,7 @@
     <li><strong>Tabela „Lata hydrologiczne”</strong>: A₀, amplituda, termin maksimum i udział w wariancji obu harmonik w każdym roku, od najnowszych.</li>
   </ul>
 
-  <h4 id="metody-temperatura-hydrotermiczny">„Współczynnik hydrotermiczny”</h4>
+  <h4 id="methods-air-temperature-hydrothermal">„Współczynnik hydrotermiczny”</h4>
   <p>Współczynnik Sielianinowa k = P / (0,1·Σt) karta podaje w dwóch wersjach:</p>
   <ul>
     <li><strong>miesięcy IV–IX</strong> (Skowera i Puła 2004): P to suma opadu miesiąca, a Σt średnia miesięczna temperatura razy liczba dni miesiąca. Miesiąc ma współczynnik, gdy ma obie wartości według zasad braków karty (WMO-No. 1203, 4.4.1 a, c) i średnią temperaturę powyżej 0&nbsp;°C;</li>
@@ -847,7 +847,7 @@
     <li><strong>„Klasy miesięcy IV–IX”</strong>: k miesięcy i okresu z ostatnich 20 lat w kolorach klas, z nazwą klasy w podpowiedzi; <strong>„Częstość klas [lata]”</strong>: w ilu latach całego okresu każdy miesiąc miał każdą z 9 klas.</li>
   </ul>
 
-  <h3 id="metody-snieg">„Śnieg”</h3>
+  <h3 id="methods-snow">„Śnieg”</h3>
   <p>Karta liczy pokrywę śnieżną każdego sezonu zimowego z dobowych pomiarów IMGW-PIB i ČHMÚ (u ČHMÚ całkowita wysokość pokrywy SCE i wysokość śniegu nowego SNO z terminu porannego 06 UTC). Sezon trwa od 1 sierpnia do 31 lipca, żeby śnieg z końca października, a w górach i z września, należał do zimy, którą zaczyna. Sezon nosi rok swojego końca: na osi wykresu sezon 1990/91 to 1991, a tabele i odczyt piszą „1990/91”. Pola „Sezony” od–do nad kartą zawężają okres.</p>
   <ul>
     <li><strong>Dzień z pokrywą</strong>: pokrywa o grubości co najmniej 1&nbsp;cm w porannym pomiarze.</li>
@@ -859,7 +859,7 @@
     <li><strong>„Wykres”</strong>: „dni z pokrywą” sezonów pełnych albo „maksimum” każdego sezonu, z linią średniej. Tabele: dni z pokrywą średnio w miesiącach X–V, z miesięcy z dość dniami z pomiarem, i sezony od najnowszych. Notka „Sezonów bez pokrywy” podaje, ile sezonów pełnych nie miało dnia z pokrywą.</li>
   </ul>
 
-  <h3 id="metody-trendy">„Trendy”</h3>
+  <h3 id="methods-meteo-trends">„Trendy”</h3>
   <p>Karta sprawdza trend serii rocznych z wyników innych kart: „Suma roczna opadu”, „Maksymalny opad dobowy” i „Dni z opadem ≥&nbsp;10&nbsp;mm” z karty „Opady”, „Najdłuższy okres bezopadowy (P&nbsp;&lt;&nbsp;1&nbsp;mm)” z karty „Susze i okresy bezopadowe” (ciąg liczony w roku, w którym się kończy; rok bez własnego najdłuższego ciągu jest pomijany), a gdy stacja mierzy temperaturę, także „Średnia roczna temperatura”, „Dni z przymrozkiem (Tmin&nbsp;&lt;&nbsp;0&nbsp;°C)” i „Dni gorące (Tmax&nbsp;&gt;&nbsp;25&nbsp;°C)” z karty „Temperatura”. Rok bez pełnej wartości według WMO-No. 1203 jest pomijany; pozostałe lata zachowują kolejność i odstępy. Pola „Lata” od–do nad kartą zawężają okres: Hydrolog liczy wtedy serie i testy na żądanie.</p>
   <ul>
     <li><strong>Test Manna–Kendalla</strong> (Mann 1945, Kendall 1975): dwustronny, na poziomie istotności α&nbsp;=&nbsp;0,05; wariancja S ma poprawkę na powtarzające się wartości (Kendall 1975; Gilbert 1987). Poniżej 10 lat p jest dokładne, z rozkładu S przy wszystkich uporządkowaniach wartości równie prawdopodobnych (Gilbert 1987, 16.4.1), od 10 lat ze statystyki Z z poprawką na ciągłość. Trend jest istotny, gdy p&nbsp;&lt;&nbsp;α; jego kierunek daje znak S.</li>
@@ -888,7 +888,7 @@
     <li><strong>Metoda</strong>: przełącznik POT | AMP nad współrzędnymi; „Metody” na dole panelu opisują obie.</li>
     <li><strong>Tabele</strong> w panelu „Wyniki PMAXTP”: „Kwantyle” opadu maksymalnego, „Górna granica” przedziału ufności kwantyli i „Błąd estymacji” kwantyli, wszystkie w mm. Wiersze to czas trwania opadu t [min], kolumny prawdopodobieństwo przewyższenia p [%]: 16 czasów trwania i 27 prawdopodobieństw, od 0,01 do 99,9&nbsp;%.</li>
     <li><strong>Krzywe natężenia deszczu</strong> pod tabelą: maksymalne natężenie deszczu q [dm³/(s·ha)] w zależności od czasu trwania t [min], od 5&nbsp;minut do 72&nbsp;godzin, jedna krzywa dla każdego prawdopodobieństwa przewyższenia p, od najrzadszego (czerwona, najwyżej) do najczęstszego (niebieska); legenda podaje p w procentach. To definicja PMAXTP: q = 166,7·J, gdzie J = h/t [mm/min] to natężenie kwantyla h [mm] o czasie trwania t z tabeli „Kwantyle”, dla punktu i metody wyniku. Obie osie są logarytmiczne, bo q maleje od setek dm³/(s·ha) przy kilku minutach do pojedynczych przy trzech dobach. Najechanie na wykres albo strzałki na nim (po przejściu do niego klawiszem Tab) pokazują q każdej krzywej przy jednym czasie trwania. Krzywe liczy Obserwator z kwantyli IMGW-PIB, więc to dane przetworzone: pasek źródeł widoku ma obok wiersza źródła PMAXTP jego wiersz „…zostały przetworzone”.</li>
-    <li><strong>Pod wykresem</strong>: objaśnienie wzoru krzywych, odnośnik do monografii projektu PMAXTP (PDF w serwisie IMGW-PIB), pliki CSV i JSON (<a href="#pobieranie">rozdział 06</a>), odnośnik „Odpowiedź API IMGW-PIB (JSON)”, czyli ten punkt wprost z serwisu IMGW-PIB, i polecenie <code>obserwator pmaxtp fetch</code>, które pobiera te same liczby w wierszu poleceń. IMGW-PIB nie publikuje plików PMAXTP pod adresem punktu: jego strona klimat.imgw.pl/opady-maksymalne składa pliki w przeglądarce z tej samej odpowiedzi. Wiersze źródła danych PMAXTP i warunki IMGW-PIB podaje pasek źródeł danych u dołu widoku (<a href="#gdzie-wiersze">rozdział 07</a>).</li>
+    <li><strong>Pod wykresem</strong>: objaśnienie wzoru krzywych, odnośnik do monografii projektu PMAXTP (PDF w serwisie IMGW-PIB), pliki CSV i JSON (<a href="#downloads">rozdział 06</a>), odnośnik „Odpowiedź API IMGW-PIB (JSON)”, czyli ten punkt wprost z serwisu IMGW-PIB, i polecenie <code>obserwator pmaxtp fetch</code>, które pobiera te same liczby w wierszu poleceń. IMGW-PIB nie publikuje plików PMAXTP pod adresem punktu: jego strona klimat.imgw.pl/opady-maksymalne składa pliki w przeglądarce z tej samej odpowiedzi. Wiersze źródła danych PMAXTP i warunki IMGW-PIB podaje pasek źródeł danych u dołu widoku (<a href="#where-lines-appear">rozdział 07</a>).</li>
     <li><strong>„Odpowiedź IMGW-PIB”</strong> podaje czas pobrania. Serwer pyta IMGW-PIB o jeden punkt naraz i trzyma odpowiedź w pamięci do 24 godzin, bez zapisywania: ten sam punkt otwiera się wtedy od razu.</li>
   </ul>
   <p>Przykład: <a href="../?view=pmaxtp&amp;lat=52.2300&amp;lon=21.0100">PMAXTP dla punktu 52,2300° N, 21,0100° E</a> (Warszawa, metoda POT).</p>
@@ -896,16 +896,16 @@
 </section>
 
 <!-- ============================ 06 Pobieranie ============================ -->
-<section class="part" id="pobieranie" aria-labelledby="pobieranie-title">
+<section class="part" id="downloads" aria-labelledby="downloads-title">
   <p class="kicker">06 · Dane poza przeglądarką</p>
-  <h2 id="pobieranie-title">Pobieranie i formaty</h2>
-  <p>Każdy plik ma w sobie informację o źródle danych i warunkach dostawcy (<a href="#licencje">rozdział 07</a>), a obok przycisków stoi polecenie, które robi ten sam plik w wierszu poleceń.</p>
+  <h2 id="downloads-title">Pobieranie i formaty</h2>
+  <p>Każdy plik ma w sobie informację o źródle danych i warunkach dostawcy (<a href="#licences">rozdział 07</a>), a obok przycisków stoi polecenie, które robi ten sam plik w wierszu poleceń.</p>
   <figure class="panel-figure">
-    <a href="img/pobierz.png"><img src="img/pobierz.png" width="400" height="848" loading="lazy" alt="Karta Pobierz stacji Stróża: dla danych hydrologicznych dobowych i charakterystyk półrocznych IMGW-PIB przyciski CSV, JSON i Parquet z nazwami plików, przełącznik formatu polecenia, polecenie obserwator series export z przyciskiem Kopiuj, notka o wersji szeregu i odnośnik Regulamin IMGW-PIB; na dole początek części Wyniki analiz (JSON)."></a>
+    <a href="img/download.png"><img src="img/download.png" width="400" height="848" loading="lazy" alt="Karta Pobierz stacji Stróża: dla danych hydrologicznych dobowych i charakterystyk półrocznych IMGW-PIB przyciski CSV, JSON i Parquet z nazwami plików, przełącznik formatu polecenia, polecenie obserwator series export z przyciskiem Kopiuj, notka o wersji szeregu i odnośnik Regulamin IMGW-PIB; na dole początek części Wyniki analiz (JSON)."></a>
     <figcaption>Karta „Pobierz” stacji Stróża.</figcaption>
   </figure>
 
-  <h3 id="szeregi">Szeregi stacji: karta „Pobierz”</h3>
+  <h3 id="series">Szeregi stacji: karta „Pobierz”</h3>
   <p>Dla każdego zbioru danych stacji są trzy przyciski, CSV, JSON i Parquet, z nazwą pliku <code>obserwator_series_&lt;zbiór&gt;_&lt;kod&gt;.&lt;format&gt;</code>, np. <code>obserwator_series_pl.imgw.hydro_daily_149190310.csv</code>, a dla punktu PIG-PIB <code>obserwator_series_pl.pig.groundwater_readings_6495.csv</code>. Plik ma bieżącą wersję szeregu z katalogu danych serwera, z całego okresu. Pod przyciskami „Format polecenia” wybiera, które polecenie pokazać, a „Kopiuj” kopiuje je do schowka. Niżej odnośnik do warunków dostawcy: „Regulamin IMGW-PIB”, „Licencja CC BY 4.0” z „wyłączeniem odpowiedzialności” ČHMÚ albo „Licencja CC BY 4.0” · „Regulamin PIG-PIB”.</p>
   <dl class="defs">
     <div><dt>CSV</dt><dd>Tekst do arkusza kalkulacyjnego: UTF-8, przecinek jako separator, kropka dziesiętna. Kolumny: <code>date</code>, <code>year</code> (rok hydrologiczny albo kalendarzowy, jak w szeregu) i każda zmienna z jednostką i flagą (<code>H [cm]</code>, <code>H_flag</code>, <code>Q [m3/s]</code>, <code>Q_flag</code>…). Pusta komórka to dzień bez wartości; flagi to <code>value</code>, <code>missing</code> (brak), <code>no_phenomenon</code> (brak zjawiska) i <code>accumulated</code> (suma z kilku dni). Kolumny <code>attribution</code> i <code>terms_notice</code> niosą w pierwszych wierszach wiersze dostawcy i jego warunki.</dd></div>
@@ -913,27 +913,27 @@
     <div><dt>Parquet</dt><dd>Te same kolumny co w CSV, z typami (data, liczby, tekst), do pandas, R czy DuckDB; w metadanych pliku wersja szeregu, licencja, jednostki, opisy zmiennych, <code>attribution</code> i <code>terms_notice</code>.</dd></div>
   </dl>
 
-  <h3 id="lista-stacji">Lista stacji: „Pobierz listę stacji”</h3>
+  <h3 id="station-list">Lista stacji: „Pobierz listę stacji”</h3>
   <p>Gdy żadna stacja nie jest wybrana, panel „Stacja” (na telefonie jego arkusz) ma kartę „Pobierz listę stacji”: stacje bieżących katalogów jako GeoJSON albo CSV, razem ze stacjami bez współrzędnych. Plik uwzględnia rodzaj stacji wybrany na liście, a dostawcę tylko wtedy, gdy rodzaj źródła i chipy zbiorów zostawiają jednego: zbiory chipów i „tylko czynne” go nie zawężają. Karta podaje, ile stacji ma plik, a pod przyciskami są „GeoJSON z wiersza poleceń”, „CSV z wiersza poleceń”, licencje i wiersze dostawców. Nazwy plików: <code>obserwator_stations.geojson</code>, a z filtrami np. <code>obserwator_stations_imgw_hydro.csv</code> albo <code>obserwator_stations_pig_groundwater.csv</code> (dostawca skrótem z kluczy jego zbiorów: <code>imgw</code>, <code>chmu</code>, <code>pig</code>).</p>
   <dl class="defs">
     <div><dt>GeoJSON</dt><dd>Dokument <code>obserwator-stations-export/1</code>: FeatureCollection z odczytanymi katalogami, szeregami, w których jest każda stacja, i wierszami dostawców. Właściwości stacji: kod (<code>station_code</code>), nazwa, rodzaj, dostawca, rzeka, wysokość, źródło położenia i inne pola katalogu.</dd></div>
     <div><dt>CSV</dt><dd>UTF-8, przecinek jako separator, kropka dziesiętna; wiersz na stację z jej właściwościami z katalogu, współrzędnymi (<code>latitude</code>, <code>longitude</code>), zbiorami (<code>datasets</code>, rozdzielone średnikiem) i wierszami dostawców.</dd></div>
   </dl>
 
-  <h3 id="zlewnia-pliki">Granice zlewni: karta „Zlewnia”</h3>
-  <p>Karta „Zlewnia” stacji hydrologicznej IMGW-PIB (<a href="#zlewnia">rozdział 03</a>) ma dwa pliki granicy zlewni z CAMELS-PL w pełnej rozdzielczości, w układzie WGS 84: <code>obserwator_catchment_&lt;kod&gt;.geojson</code> i <code>obserwator_catchment_&lt;kod&gt;.gpkg</code>, np. <code>obserwator_catchment_154180150.gpkg</code> dla Tczewa. Wśród wodowskazów powyżej plik podaje tylko te, które serwis obejmuje. Wszystkie zlewnie naraz zapisuje wiersz poleceń: <code>obserwator catchments export</code>.</p>
+  <h3 id="catchment-files">Granice zlewni: karta „Zlewnia”</h3>
+  <p>Karta „Zlewnia” stacji hydrologicznej IMGW-PIB (<a href="#catchment">rozdział 03</a>) ma dwa pliki granicy zlewni z CAMELS-PL w pełnej rozdzielczości, w układzie WGS 84: <code>obserwator_catchment_&lt;kod&gt;.geojson</code> i <code>obserwator_catchment_&lt;kod&gt;.gpkg</code>, np. <code>obserwator_catchment_154180150.gpkg</code> dla Tczewa. Wśród wodowskazów powyżej plik podaje tylko te, które serwis obejmuje. Wszystkie zlewnie naraz zapisuje wiersz poleceń: <code>obserwator catchments export</code>.</p>
   <dl class="defs">
     <div><dt>GeoJSON</dt><dd>Jeden dokument <code>obserwator-catchments-export/1</code>: zlewnia z kodem wodowskazu jako identyfikatorem, nazwą (<code>name</code>), rzeką (<code>water_body</code>), powierzchnią (<code>area_km2</code>), wodowskazami powyżej (<code>upstream</code>) i wydaniem (<code>release</code>), a w nagłówku wersja zlewni w katalogu danych, wydanie CAMELS-PL z DOI, pliki Kartografa, z których je zbudowano, licencja oraz <code>attribution</code> i <code>terms_notice</code>.</dd></div>
     <div><dt>GeoPackage</dt><dd>Plik do QGIS i innych programów GIS: warstwa <code>catchments</code> z tymi samymi polami, z wierszami źródeł w każdym obiekcie i w opisie warstwy.</dd></div>
   </dl>
 
-  <h3 id="wyniki-analiz">Wyniki analiz</h3>
+  <h3 id="analysis-results">Wyniki analiz</h3>
   <p>„Wyniki analiz (JSON, CSV)” w karcie „Pobierz”: wszystkie zapisane analizy stacji w jednym pliku <code>obserwator_analyses_&lt;kod&gt;.json</code> albo <code>obserwator_analyses_&lt;kod&gt;.csv</code>, np. <code>obserwator_analyses_149190310.csv</code>, z poleceniem <code>obserwator analyses export</code>, które robi ten sam plik. JSON to jeden dokument <code>obserwator-analyses-export/1</code>: wersja analiz, wersje szeregów, wersja Hydrologa i wynik albo błąd każdej analizy z wersjami wzorów Hydrologa, które go dały (<code>formula_versions</code>), a w polu <code>derived</code> wartość <code>half_years</code>, gdy analiza czytała charakterystyki półroczne obliczone przez Obserwatora z szeregu dobowego (stacje ČHMÚ), a nie opublikowane przez dostawcę. CSV to długa tabela, wiersz na jedną wartość wyniku z jej ścieżką JSON Pointer (<code>path</code>, <code>value</code>), polem <code>derived</code>, obliczeniem, wersją szeregu i Hydrologa, wersjami wzorów (<code>formula_versions</code>, np. <code>mann_kendall=1;sen_slope=1</code>) oraz wierszami dostawcy w kolumnach <code>attribution</code> i <code>terms_notice</code>. Notka pod przyciskami podaje wersję analiz, wersję Hydrologa i datę obliczenia. Tabela niżej daje każdą analizę osobno: jako dokument <code>obserwator-analysis/1</code> w pliku <code>obserwator_analyses_&lt;kod&gt;_&lt;analiza&gt;.json</code>, np. <code>obserwator_analyses_149190310_flood_frequency.Q.json</code> (obliczenie Hydrologa, jego opcje i wersja, wersje wzorów, szereg, który Hydrolog przeczytał, z wersją i sumą SHA-256, wynik albo błąd oraz wiersze dostawców), i jako jej wiersze CSV w pliku <code>obserwator_analyses_&lt;kod&gt;_&lt;analiza&gt;.csv</code>. Pliki mają wyniki zapisane, z domyślnymi opcjami.</p>
 
-  <h3 id="pmaxtp-pliki">PMAXTP</h3>
+  <h3 id="pmaxtp-files">PMAXTP</h3>
   <p>Pod tabelami PMAXTP przyciski CSV i JSON, np. <code>obserwator_pmaxtp_POT_52.2300_21.0100.csv</code> (metoda i punkt z czterema miejscami po przecinku). Pliki składa serwer z odpowiedzi API IMGW-PIB dla tego punktu: trzy tabele (ks, sg, rb), wszystkie czasy trwania i prawdopodobieństwa. CSV: UTF-8, przecinek, kropka dziesiętna, wiersz na tabelę i czas trwania, kolumna na prawdopodobieństwo, a w kolumnach <code>attribution</code> i <code>terms_notice</code> wiersze źródła PMAXTP i regulamin, po jednym w wierszu. JSON: dokument <code>obserwator-pmaxtp-export/1</code> z jednostkami i polami <code>attribution</code> i <code>terms_notice</code>.</p>
 
-  <h3 id="przekazanie">Przekazanie do Hydrologa</h3>
+  <h3 id="handoff">Przekazanie do Hydrologa</h3>
   <p>Hydrolog, aplikacja ekosystemu Nogat do obliczeń hydrologicznych, policzy z szeregu stacji to samo co Obserwator i więcej, np. przepływ maksymalny o innym prawdopodobieństwie. Szereg przekazujesz mu bez zapisywania plików:</p>
   <ul>
     <li><strong>„Kopiuj do Hydrologa”</strong> kopiuje przekazanie do schowka, <strong>„Plik przekazania”</strong> zapisuje je jako plik <code>obserwator_handoff_&lt;temat&gt;.json</code>, np. <code>obserwator_handoff_stroza-raba-q-wartosci-dobowe.json</code> (temat przekazania małymi literami bez polskich znaków), a <strong>„Otwórz Hydrologa”</strong> otwiera Hydrologa w nowej karcie, gdy serwer zna jego adres. Gdy przeglądarka nie pozwala skopiować, tekst przekazania pojawia się zaznaczony w polu pod przyciskami: naciśnij <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
@@ -942,7 +942,7 @@
     <li><strong>Format</strong>: dokument <code>nogat-handoff/1</code> ekosystemu Nogat z szeregiem <code>hydrolog-series/1</code> (dzień bez wartości jako <code>null</code>), z pochodzeniem (stacja, zbiór, wersja szeregu, obliczenie i jego opcje) oraz wierszami i warunkami dostawcy.</li>
   </ul>
 
-  <h3 id="wiersz-polecen">Wiersz poleceń</h3>
+  <h3 id="command-line">Wiersz poleceń</h3>
   <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program wydania 3.2.0 instalujesz z repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.2.0"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --output obserwator_series_pl.imgw.hydro_daily_149190310.csv</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format json --output obserwator_series_pl.imgw.hydro_daily_149190310.json</code></pre>
@@ -965,7 +965,7 @@
   </ol>
   <p>LibreOffice Calc pyta o te ustawienia przy otwarciu pliku: zestaw znaków „Unicode (UTF-8)”, separator „Przecinek”, a w „Opcjach innych” język „Angielski (USA)”, aby kropka była separatorem dziesiętnym.</p>
 
-  <h3 id="czytanie">Czytanie plików: pandas, R, DuckDB</h3>
+  <h3 id="reading-files">Czytanie plików: pandas, R, DuckDB</h3>
   <p>Python z biblioteką pandas: średni przepływ każdego roku z pliku CSV i wiersze dostawcy z metadanych pliku Parquet.</p>
   <pre class="cmd"><code>import json
 
@@ -994,9 +994,9 @@ ORDER BY year;</code></pre>
 </section>
 
 <!-- ============================ 07 Licencje ============================ -->
-<section class="part" id="licencje" aria-labelledby="licencje-title">
+<section class="part" id="licences" aria-labelledby="licences-title">
   <p class="kicker">07 · Warunki dostawców</p>
-  <h2 id="licencje-title">Licencje i cytowanie</h2>
+  <h2 id="licences-title">Licencje i cytowanie</h2>
   <p>Dane pochodzą od IMGW-PIB, ČHMÚ i PIG-PIB, granice zlewni wodowskazów IMGW-PIB z CAMELS-PL, a granice państw od GUGiK i ČÚZK, i podlegają ich warunkom. Obserwator dołącza do wszystkiego, co pokazuje i zapisuje, wiersze, których te instytucje wymagają: na stronie w wąskim pasku u dołu każdego widoku, w pełnym brzmieniu w oknie „Źródła i warunki”, w każdym pliku w całości. Jeśli wykorzystujesz dane albo wyniki dalej, w pracy, raporcie, na stronie czy w zrzucie ekranu, zachowaj te wiersze bez zmian i przestrzegaj warunków dostawców. Poniżej ich dokładne brzmienie.</p>
 
   <h3 id="imgw">IMGW-PIB: dane publiczne</h3>
@@ -1012,14 +1012,14 @@ ORDER BY year;</code></pre>
   <p class="legal">Regulamin serwisu hydrologicznego IMGW-PIB: <a href="https://hydro.imgw.pl/#/regulamin" target="_blank" rel="noopener noreferrer">https://hydro.imgw.pl/#/regulamin</a></p>
 
   <h3 id="camels-pl">CAMELS-PL: granice zlewni wodowskazów IMGW-PIB</h3>
-  <p>Granice zlewni karty „Zlewnia” (<a href="#zlewnia">rozdział 03</a>) pochodzą z CAMELS-PL, na licencji CC BY 4.0, a wykonano je na zamówienie IMGW-PIB dla jego wodowskazów. Zlewnia niesie więc oba cytowania: wydania CAMELS-PL, z którego pochodzą granice, i IMGW-PIB (źródło i oznaczenie przetworzenia, <a href="#imgw">wyżej</a>), oraz regulamin danych IMGW-PIB. Cytowanie wydania to to, o które autorzy proszą w opisie danych wydania („When using the data please cite”): autorzy, rok, tytuł, wersja i DOI. Pasek u dołu widoku podaje je skrótem „Źródło: CAMELS-PL 2.1.0, CC BY 4.0”, z odnośnikami do DOI wydania i licencji, a okno „Źródła i warunki”, oba pliki zlewni i szeregi CAMELS-PL cały wiersz:</p>
+  <p>Granice zlewni karty „Zlewnia” (<a href="#catchment">rozdział 03</a>) pochodzą z CAMELS-PL, na licencji CC BY 4.0, a wykonano je na zamówienie IMGW-PIB dla jego wodowskazów. Zlewnia niesie więc oba cytowania: wydania CAMELS-PL, z którego pochodzą granice, i IMGW-PIB (źródło i oznaczenie przetworzenia, <a href="#imgw">wyżej</a>), oraz regulamin danych IMGW-PIB. Cytowanie wydania to to, o które autorzy proszą w opisie danych wydania („When using the data please cite”): autorzy, rok, tytuł, wersja i DOI. Pasek u dołu widoku podaje je skrótem „Źródło: CAMELS-PL 2.1.0, CC BY 4.0”, z odnośnikami do DOI wydania i licencji, a okno „Źródła i warunki”, oba pliki zlewni i szeregi CAMELS-PL cały wiersz:</p>
   <p class="legal-label">Źródło (wydanie 2.1.0)</p>
   <p class="legal">Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., &amp; Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. <a href="https://doi.org/10.5281/zenodo.23275336" target="_blank" rel="noopener noreferrer">https://doi.org/10.5281/zenodo.23275336</a>, licencja CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">https://creativecommons.org/licenses/by/4.0/</a>)</p>
   <p>Obserwator przetwarza granice: przelicza je z układu PL-1992 do WGS 84, naprawia niepoprawne geometrie i upraszcza obrysy rysowane na mapie. Dlatego zlewnia niesie też oznaczenie przetworzenia danych CAMELS-PL, które pasek podaje w całości za skrótem wydania, a okno „Źródła i warunki” i oba pliki zlewni po wierszu źródła:</p>
   <p class="legal-label">Oznaczenie przetworzenia</p>
   <p class="legal">Dane CAMELS-PL zostały przetworzone</p>
 
-  <h3 id="pmaxtp-warunki">IMGW-PIB: PMAXTP</h3>
+  <h3 id="pmaxtp-terms">IMGW-PIB: PMAXTP</h3>
   <p class="legal-label">Źródło i monografia projektu</p>
   <p class="legal">Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, dane pochodzą ze strony <a href="https://klimat.imgw.pl/opady-maksymalne" target="_blank" rel="noopener noreferrer">https://klimat.imgw.pl/opady-maksymalne</a></p>
   <p class="legal">„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, Warszawa 2022</p>
@@ -1035,10 +1035,10 @@ ORDER BY year;</code></pre>
   <p class="legal-label">Oznaczenie zmian</p>
   <p class="legal">Dane ČHMÚ zostały przetworzone</p>
   <p>Licencja CC BY 4.0 pozwala kopiować, zmieniać i wykorzystywać dane, także komercyjnie, pod warunkiem uznania autorstwa ČHMÚ, podania licencji i oznaczenia zmian: to właśnie robią oba wiersze. Wiersz o przetworzeniu nie opisuje, jak dane zmieniono. Pliki zapisane wcześniej mogą go mieć z takim opisem w nawiasie; Obserwator czyta je jako ten sam wiersz i nie powtarza go. ČHMÚ publikuje też wyłączenie odpowiedzialności, do którego prowadzi odnośnik „wyłączenie odpowiedzialności” w karcie „Pobierz”.</p>
-  <p>Z metadanych stacji ČHMÚ pochodzą też „Progi ČHMÚ” stacji hydrologicznej w karcie „Informacje o stacji”: stany i przepływy stopni aktywności powodziowej SPA 1–3 (1. czujność, 2. gotowość, 3. zagrożenie), progu suszy i wody 50-letniej q50 (<a href="#slowniczek">rozdział 09</a>).</p>
+  <p>Z metadanych stacji ČHMÚ pochodzą też „Progi ČHMÚ” stacji hydrologicznej w karcie „Informacje o stacji”: stany i przepływy stopni aktywności powodziowej SPA 1–3 (1. czujność, 2. gotowość, 3. zagrożenie), progu suszy i wody 50-letniej q50 (<a href="#glossary">rozdział 09</a>).</p>
 
   <h3 id="pig">PIG-PIB</h3>
-  <p>Punkty monitoringu wód podziemnych, ich odczyty i wartości godzinowe pochodzą z Monitoringu Wód Podziemnych (MWP), który prowadzi Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy jako państwowa służba geologiczna. To służba państwowa, więc punkty PIG-PIB mają obrys ciągły, jak obiekty ČHMÚ (<a href="#znaki">rozdział 02</a>), ale nie państwowa służba hydrologiczno-meteorologiczna, o czym mówi notka PIG-PIB w panelu „Stacja” i w każdym pliku z jego danymi.</p>
+  <p>Punkty monitoringu wód podziemnych, ich odczyty i wartości godzinowe pochodzą z Monitoringu Wód Podziemnych (MWP), który prowadzi Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy jako państwowa służba geologiczna. To służba państwowa, więc punkty PIG-PIB mają obrys ciągły, jak obiekty ČHMÚ (<a href="#symbols">rozdział 02</a>), ale nie państwowa służba hydrologiczno-meteorologiczna, o czym mówi notka PIG-PIB w panelu „Stacja” i w każdym pliku z jego danymi.</p>
   <p class="legal-label">Źródło i licencja</p>
   <p class="legal">Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej (wytworzono <i>rok</i>, pozyskano <i>dzień</i>), licencja CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">https://creativecommons.org/licenses/by/4.0/</a>)</p>
   <p><i>rok</i> to rok odczytów albo godzin, które pokazuje widok albo zawiera plik, albo pierwszy i ostatni z nich połączone półpauzą („2026”, „2025–2026”); dla samych punktów to rok ich pobrania. <i>dzień</i> to dzień pobrania, z którego pochodzą wersje danych w widoku albo pliku, w zapisie RRRR-MM-DD, albo pierwszy i ostatni z nich połączone półpauzą ze spacjami. Obserwator wpisuje je w każdym pliku i w oknie „Źródła i warunki”, np. „wytworzono 2026, pozyskano 2026-11-24”.</p>
@@ -1051,7 +1051,7 @@ ORDER BY year;</code></pre>
   <p>Licencję CC BY 4.0 podaje zbiór 170 „Monitoring Wód Podziemnych (MWP)” w portalu dane.gov.pl (<a href="https://dane.gov.pl/pl/dataset/170" target="_blank" rel="noopener noreferrer">https://dane.gov.pl/pl/dataset/170</a>), który wymienia ten serwis; własne zasady ponownego wykorzystywania danych PIG-PIB podaje wiersz regulaminu. Pasek u dołu widoku podaje wiersz źródła skrótem „Źródło: PIG-PIB, CC BY 4.0”: „PIG-PIB” prowadzi do strony Państwowej Służby Hydrogeologicznej (<a href="https://www.pgi.gov.pl/psh" target="_blank" rel="noopener noreferrer">https://www.pgi.gov.pl/psh</a>), a „CC BY 4.0” do licencji. Oznaczenia przetworzenia, informacji o źródle i regulaminu pasek nie ma: są w oknie „Źródła i warunki” i w plikach. Karta „Pobierz” punktu PIG-PIB ma odnośniki „Licencja CC BY 4.0” · „Regulamin PIG-PIB”.</p>
   <p>Wartości godzinowe to pomiary automatyczne PIG-PIB bez weryfikacji (dane operacyjne, niezweryfikowane), a rzędna zwierciadła wody H_asl to wyliczenie Obserwatora z rzędnej terenu punktu, tak dokładne jak ta rzędna.</p>
 
-  <h3 id="granice">Granice państw: GUGiK i ČÚZK</h3>
+  <h3 id="borders">Granice państw: GUGiK i ČÚZK</h3>
   <p>Pakiet Obserwatora ma granice państwowe Polski z Państwowego Rejestru Granic (PRG) Głównego Urzędu Geodezji i Kartografii (GUGiK) i Czech z rejestru RÚIAN, który prowadzi ČÚZK (Český úřad zeměměřický a katastrální), uproszczone tak, że odbiegają od granic z rejestrów najwyżej o 50&nbsp;m. Katalog stacji sprawdza nimi położenie każdej stacji: punkt za granicą kraju dostawcy dalej niż te 50&nbsp;m wraz z niepewnością położenia nie trafia na mapę, a karta „Informacje o stacji” podaje przyczynę „stacja poza krajem dostawcy”. Mapa rysuje te granice jako tło, gdy nie ma podkładu. Dlatego katalog stacji, lista stacji i jej pliki niosą też wiersze obu urzędów; rok wytworzenia i dzień pozyskania to daty pliku krajowego, z którego zbudowano granice w pakiecie.</p>
   <p class="legal-label">GUGiK: źródło i oznaczenie przetworzenia</p>
   <p class="legal">Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, PRG (wytworzono <i>rok</i>, pozyskano <i>dzień</i>); dane przetworzone</p>
@@ -1059,17 +1059,17 @@ ORDER BY year;</code></pre>
   <p class="legal-label">ČÚZK: źródło, licencja i oznaczenie przetworzenia</p>
   <p class="legal">Źródło: Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN (pozyskano <i>dzień</i>), licencja CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">https://creativecommons.org/licenses/by/4.0/</a>); dane przetworzone</p>
 
-  <h3 id="mapa-zrodla">Podkład i granice mapy</h3>
+  <h3 id="map-sources">Podkład i granice mapy</h3>
   <p>Źródło podkładu jest w prawym dolnym rogu mapy, obok przycisków „Przybliż” i „Oddal”, zawsze po polsku, także na stronie angielskiej: „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap” dla „OpenFreeMap szary”, „© autorzy OpenStreetMap, GUGiK” dla „OSM GUGiK szary (tylko Polska)” i „Ortofotomapa © GUGiK” dla „Ortofotomapa GUGiK”; nazwy prowadzą do stron OpenFreeMap, OpenMapTiles, praw autorskich OpenStreetMap i geoportalu GUGiK. Pasek źródeł danych go nie podaje. Gdy tłem są granice Polski i Czech z pakietu („bez podkładu” albo podkład, który nie odpowiada), pasek podaje ich źródła skrótami „Źródło: GUGiK (PRG)” i „Źródło: ČÚZK, CC BY 4.0”.</p>
 
-  <h3 id="gdzie-wiersze">Gdzie są te wiersze</h3>
+  <h3 id="where-lines-appear">Gdzie są te wiersze</h3>
   <ul>
-    <li><strong>Na stronie</strong>: jeden pasek u dołu widoku, pod mapą i oboma panelami, ze źródłami wszystkiego, co widok pokazuje (stacje na mapie i liście, stacja z otwartymi kartami, pliki listy stacji albo tabele PMAXTP, granice państw jako tło mapy). Pasek podaje wiersze IMGW-PIB i PMAXTP dosłownie, a ČHMÚ, PIG-PIB, GUGiK i ČÚZK skrótami „Źródło: ČHMÚ, CC BY 4.0”, „Źródło: PIG-PIB, CC BY 4.0”, „Źródło: GUGiK (PRG)” i „Źródło: ČÚZK, CC BY 4.0”; przycisk „Źródła i warunki” otwiera okno z każdym wierszem, warunkami i regulaminem. Wiersz źródła PIG-PIB okno podaje raz dla wszystkiego, co widać, z latami i dniami pobrania tego, co widok pokazuje (<a href="#pig">wyżej</a>). To samo okno pokazuje się przy pierwszej wizycie. Na telefonie pasek ma jeden wiersz, który przycisk „więcej” rozwija (<a href="#telefon">rozdział 01</a>), a arkusze kończą się nad paskiem, więc zostaje widoczny.</li>
-    <li><strong>Sieć operatora</strong>: gdy serwis pokazuje stacje własnej sieci operatora (<a href="#serwis-operatora">rozdział 02</a>), pasek podaje po pozostałych wierszach także wiersz źródła tej sieci, skrótem, jeśli operator go podał, a okno „Źródła i warunki” cały wiersz.</li>
+    <li><strong>Na stronie</strong>: jeden pasek u dołu widoku, pod mapą i oboma panelami, ze źródłami wszystkiego, co widok pokazuje (stacje na mapie i liście, stacja z otwartymi kartami, pliki listy stacji albo tabele PMAXTP, granice państw jako tło mapy). Pasek podaje wiersze IMGW-PIB i PMAXTP dosłownie, a ČHMÚ, PIG-PIB, GUGiK i ČÚZK skrótami „Źródło: ČHMÚ, CC BY 4.0”, „Źródło: PIG-PIB, CC BY 4.0”, „Źródło: GUGiK (PRG)” i „Źródło: ČÚZK, CC BY 4.0”; przycisk „Źródła i warunki” otwiera okno z każdym wierszem, warunkami i regulaminem. Wiersz źródła PIG-PIB okno podaje raz dla wszystkiego, co widać, z latami i dniami pobrania tego, co widok pokazuje (<a href="#pig">wyżej</a>). To samo okno pokazuje się przy pierwszej wizycie. Na telefonie pasek ma jeden wiersz, który przycisk „więcej” rozwija (<a href="#phone">rozdział 01</a>), a arkusze kończą się nad paskiem, więc zostaje widoczny.</li>
+    <li><strong>Sieć operatora</strong>: gdy serwis pokazuje stacje własnej sieci operatora (<a href="#operator-service">rozdział 02</a>), pasek podaje po pozostałych wierszach także wiersz źródła tej sieci, skrótem, jeśli operator go podał, a okno „Źródła i warunki” cały wiersz.</li>
     <li><strong>W plikach</strong>: CSV szeregu, listy stacji, wyników analiz i PMAXTP w kolumnach <code>attribution</code> i <code>terms_notice</code>; JSON, GeoJSON i przekazanie w polach <code>attribution</code> i <code>terms_notice</code>; Parquet w metadanych pliku; obrazy pasków klimatycznych w samym obrazie.</li>
   </ul>
 
-  <h3 id="cytowanie">Jak cytować</h3>
+  <h3 id="citing">Jak cytować</h3>
   <p>Dostawcy wymagają wierszy podanych wyżej. Do nich dopisz, skąd i kiedy plik pochodzi, żeby dało się go odtworzyć. Proponowany zapis:</p>
   <ul>
     <li><strong>Szereg</strong>: wiersze dostawcy, a po nich: „Szereg pl.imgw.hydro_daily stacji 149190310 (Stróża, Raba), wersja series/versions/imgw_hydro_daily/…, przygotowany programem Obserwator (https://github.com/Daldek/Obserwator), pobrany 13.11.2026.” Wersję szeregu podaje pole <code>series_version</code> pliku JSON i metadanych Parquet oraz notka w karcie „Pobierz” („plik stąd to wersja … szeregu”).</li>
@@ -1081,15 +1081,15 @@ ORDER BY year;</code></pre>
 </section>
 
 <!-- ============================ 08 Regulamin ============================ -->
-<section class="part" id="regulamin" aria-labelledby="regulamin-title">
+<section class="part" id="terms" aria-labelledby="terms-title">
   <p class="kicker">08 · Zasady</p>
-  <h2 id="regulamin-title">Regulamin, prywatność i „Zgłoś uwagę”</h2>
+  <h2 id="terms-title">Regulamin, prywatność i „Zgłoś uwagę”</h2>
 
-  <h3 id="serwis-publiczny">Serwis publiczny</h3>
+  <h3 id="public-service">Serwis publiczny</h3>
   <p>Gdy Obserwator działa jako serwis publiczny, dostępny dla każdego bez logowania, u dołu lewego panelu („Stacje”, w widoku PMAXTP formularz) jest mały odnośnik „Regulamin”. Ten sam odnośnik kończy menu „Aplikacje”, a okno powitalne pierwszej wizyty linkuje „Regulamin serwisu”. Każdy z nich otwiera regulamin w nowej karcie.</p>
-  <p>Regulamin (strona <code>regulamin.html</code> obok strony startowej) mówi, kto prowadzi serwis, na jakich warunkach pokazuje dane i co dzieje się z danymi osobowymi. Regulamin z pakietu Obserwatora w § 3 zaczyna się od oświadczenia, że serwis jest niekomercyjny i bezpłatny; serwis prowadzony przez operatora (<a href="#serwis-operatora">rozdział 02</a>) ma zamiast niego regulamin operatora. Obserwator uruchomiony na własnym komputerze albo dla zespołu za logowaniem nie ma regulaminu ani tych odnośników.</p>
+  <p>Regulamin (strona <code>terms.html</code> obok strony startowej) mówi, kto prowadzi serwis, na jakich warunkach pokazuje dane i co dzieje się z danymi osobowymi. Regulamin z pakietu Obserwatora w § 3 zaczyna się od oświadczenia, że serwis jest niekomercyjny i bezpłatny; serwis prowadzony przez operatora (<a href="#operator-service">rozdział 02</a>) ma zamiast niego regulamin operatora. Obserwator uruchomiony na własnym komputerze albo dla zespołu za logowaniem nie ma regulaminu ani tych odnośników.</p>
 
-  <h3 id="prywatnosc">Prywatność</h3>
+  <h3 id="privacy">Prywatność</h3>
   <ul>
     <li>Nie trzeba się logować ani podawać żadnych danych. Serwis nie ustawia plików cookie i nie korzysta z narzędzi analitycznych ani reklamowych.</li>
     <li>Serwer liczy użycie tylko w łącznych liczbach dziennych: odwiedzający, odsłony, otwarte stacje, wyniki analiz policzone na żądanie i pobrania. Adres IP jest tylko w pamięci: do limitu żądań i do policzenia odwiedzających danego dnia (skrót z adresu, oznaczenia przeglądarki i losowej wartości zmienianej o północy UTC); nie trafia na dysk ani do dzienników.</li>
@@ -1099,15 +1099,15 @@ ORDER BY year;</code></pre>
     <li>W pamięci przeglądarki (localStorage) zostają tylko ustawienia: motyw, język, szerokości paneli, wybrany podkład mapy i wybór „tylko czynne”, a także to, że zamknięto okno powitalne.</li>
   </ul>
 
-  <h3 id="zglos-uwage">„Zgłoś uwagę”</h3>
-  <p>Przycisk na górnym pasku otwiera okno z jednym polem, „Opis problemu lub sugestii”, na 1 do 5000 znaków (licznik pod polem). Zgłoszenie trafi do prowadzącego serwis: autora Obserwatora albo operatora (<a href="#serwis-operatora">rozdział 02</a>). Pod polem stoi „Nie wpisuj danych osobowych.”, a w serwisie publicznym także adres e-mail operatora („Jeśli chcesz odpowiedzi, napisz na …”): na zgłoszenie z formularza nie da się odpowiedzieć, bo formularz nie ma pól kontaktowych. Okno pokazuje, co zostanie dołączone do zgłoszenia: widok, stację, sekcję, parametry adresu strony i wersję Obserwatora. Adres IP ani oznaczenie przeglądarki nie są zapisywane. „Wyślij” zapisuje zgłoszenie na serwerze („Dziękujemy! Zgłoszenie zostało zapisane.”); z jednego adresu można wysłać najwyżej 5 zgłoszeń w ciągu 10 minut. <kbd>Esc</kbd> albo „Anuluj” zamyka okno bez wysyłania.</p>
+  <h3 id="feedback">„Zgłoś uwagę”</h3>
+  <p>Przycisk na górnym pasku otwiera okno z jednym polem, „Opis problemu lub sugestii”, na 1 do 5000 znaków (licznik pod polem). Zgłoszenie trafi do prowadzącego serwis: autora Obserwatora albo operatora (<a href="#operator-service">rozdział 02</a>). Pod polem stoi „Nie wpisuj danych osobowych.”, a w serwisie publicznym także adres e-mail operatora („Jeśli chcesz odpowiedzi, napisz na …”): na zgłoszenie z formularza nie da się odpowiedzieć, bo formularz nie ma pól kontaktowych. Okno pokazuje, co zostanie dołączone do zgłoszenia: widok, stację, sekcję, parametry adresu strony i wersję Obserwatora. Adres IP ani oznaczenie przeglądarki nie są zapisywane. „Wyślij” zapisuje zgłoszenie na serwerze („Dziękujemy! Zgłoszenie zostało zapisane.”); z jednego adresu można wysłać najwyżej 5 zgłoszeń w ciągu 10 minut. <kbd>Esc</kbd> albo „Anuluj” zamyka okno bez wysyłania.</p>
   <p class="back"><a href="#toc-title">↑ Spis treści</a></p>
 </section>
 
 <!-- ============================ 09 Słowniczek ============================ -->
-<section class="part" id="slowniczek" aria-labelledby="slowniczek-title">
+<section class="part" id="glossary" aria-labelledby="glossary-title">
   <p class="kicker">09 · Skróty i pojęcia</p>
-  <h2 id="slowniczek-title">Słowniczek</h2>
+  <h2 id="glossary-title">Słowniczek</h2>
   <dl class="defs glossary">
     <div><dt>H</dt><dd>Stan wody: wysokość lustra wody nad zerem wodowskazu, w cm.</dd></div>
     <div><dt>Q</dt><dd>Przepływ: objętość wody płynącej przez przekrój rzeki w sekundzie, w m³/s.</dd></div>

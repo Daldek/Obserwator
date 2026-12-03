@@ -109,7 +109,7 @@ def provenance(where: Any, command: str, *, stored: bool = True) -> None:
 def test_precipitation_shows_hydrologs_numbers_with_their_provenance(
     open_page: Any, analysis_url: str, code: str
 ) -> None:
-    card = section(open_page, analysis_url, code, "opady")
+    card = section(open_page, analysis_url, code, "precipitation")
 
     sums = part(card, "Sumy opadów i normalna")
     found = analysis(analysis_url, code, "precipitation.sums")
@@ -153,7 +153,7 @@ def test_precipitation_shows_hydrologs_numbers_with_their_provenance(
 def test_droughts_show_hydrologs_numbers_with_their_provenance(
     open_page: Any, analysis_url: str, code: str
 ) -> None:
-    card = section(open_page, analysis_url, code, "susze")
+    card = section(open_page, analysis_url, code, "drought")
 
     spells = part(card, "Okresy bezopadowe i opadowe")
     dry = analysis(analysis_url, code, "spells.dry")
@@ -186,14 +186,14 @@ def test_droughts_show_hydrologs_numbers_with_their_provenance(
 def test_a_dry_spell_threshold_chosen_by_the_person_recomputes(
     open_page: Any, analysis_url: str
 ) -> None:
-    card = section(open_page, analysis_url, KRAKOW, "susze")
+    card = section(open_page, analysis_url, KRAKOW, "drought")
     spells = part(card, "Okresy bezopadowe i opadowe")
     stored = figure(spells, "Najdłuższy w roku, średnio")
 
     spells.locator(".me-threshold input[type=number]").fill("2.5")
     spells.locator(".me-threshold button[type=submit]").click()
     card.page.wait_for_function(
-        """() => [...document.querySelectorAll('[data-section="susze"] dl.figures small')]
+        """() => [...document.querySelectorAll('[data-section="drought"] dl.figures small')]
             .some((note) => note.textContent.includes("P < 2,5 mm"))""",
         timeout=WAIT,
     )
@@ -212,7 +212,13 @@ def test_precipitation_fits_a_phone_in_english_and_the_dark_theme(
     open_page: Any, analysis_url: str
 ) -> None:
     card = section(
-        open_page, analysis_url, KRAKOW, "opady", theme="dark", width=390, lang="en"
+        open_page,
+        analysis_url,
+        KRAKOW,
+        "precipitation",
+        theme="dark",
+        width=390,
+        lang="en",
     )
     sums = part(card, "Precipitation totals and the normal")
     found = analysis(analysis_url, KRAKOW, "precipitation.sums")

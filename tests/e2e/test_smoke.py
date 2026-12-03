@@ -5,7 +5,7 @@ and the user guide's examples work on the fixture data root.
 
 The views: the start page of both servers, „Pomiary bieżące” and „PMAXTP” with the
 recorded point, each station of FIXTURE_STATIONS with every card opened, the guide
-(``instrukcja/``) and ``regulamin.html``. The stations open on ``stored_url``, the fixture
+(``guide/``) and ``terms.html``. The stations open on ``stored_url``, the fixture
 root with its analyses stored and no Hydrolog's program, so the test does not depend on
 it: a card opened shows the stored results, so none of its requests of an analysis names
 an option (a choice of the person is computed on request, which this server refuses),
@@ -32,7 +32,7 @@ from tests.e2e.conftest import FIXTURE_STATIONS, PMAXTP_POINT, THEMES, WIDTHS
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
-GUIDE = (WEB_DIR / "instrukcja" / "index.html").read_text(encoding="utf-8")
+GUIDE = (WEB_DIR / "guide" / "index.html").read_text(encoding="utf-8")
 WAIT = 20_000
 """How long a view may take to draw what it shows [ms]."""
 ANALYSIS_IDS = """async () => [
@@ -154,7 +154,7 @@ def test_every_view_opens_cleanly(
         if analysis_ids is None:
             analysis_ids = set(page.evaluate(ANALYSIS_IDS))
         cards, asked = open_cards(page)
-        assert {"stacja", "teraz", "dane", "pobierz"} <= set(cards)
+        assert {"info", "current", "data", "download"} <= set(cards)
         assert set(cards) & analysis_ids, code
         # A card opened shows the stored results: no request names an option
         results = [url for url in asked if "/api/analysis/" in url]
@@ -167,7 +167,7 @@ def test_every_view_opens_cleanly(
                 rest = rest.replace(failure, "")
             assert text.strip() and not rest.strip(), (code, text)
 
-    page = open_page("instrukcja/", ready=False, **options)
+    page = open_page("guide/", ready=False, **options)
     page.locator(".guide-toc").wait_for(timeout=WAIT)
     settle(page)
     assert page.evaluate("document.documentElement.lang") == "pl"
@@ -178,7 +178,7 @@ def test_every_view_opens_cleanly(
     assert page.evaluate(MISSING_ANCHORS) == []
     assert page.evaluate("document.documentElement.scrollWidth") <= width
 
-    page = open_page("regulamin.html", base=public_url, ready=False, **options)
+    page = open_page("terms.html", base=public_url, ready=False, **options)
     page.locator("main.nogat-terms h1").wait_for(timeout=WAIT)
     settle(page)
 
@@ -209,7 +209,7 @@ def test_the_guides_links_open_their_views(open_page, public_url):
             )
         settle(page)
     # Every picture of the guide is served
-    page = open_page("instrukcja/", base=public_url, ready=False)
+    page = open_page("guide/", base=public_url, ready=False)
     sources = page.locator("img").evaluate_all(
         "(images) => images.map((image) => image.src)"
     )

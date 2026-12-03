@@ -41,7 +41,7 @@ _LAYERS = """() => {
 
 
 def zlewnia(page):
-    return page.locator('.acc-item[data-section="zlewnia"]')
+    return page.locator('.acc-item[data-section="catchment"]')
 
 
 def test_the_map_draws_the_catchment_those_upstream_faint_and_none_downstream(
@@ -74,7 +74,7 @@ def test_the_map_draws_the_catchment_those_upstream_faint_and_none_downstream(
 def test_zlewnia_gives_the_area_and_links_that_select_the_gauges_upstream(
     open_page, catchments_url
 ):
-    page = open_page(f"?station={SKOCZOW}&section=zlewnia", base=catchments_url)
+    page = open_page(f"?station={SKOCZOW}&section=catchment", base=catchments_url)
     card = zlewnia(page)
 
     links = card.locator('[data-part="upstream"] a')
@@ -102,7 +102,7 @@ def test_zlewnia_gives_the_area_and_links_that_select_the_gauges_upstream(
 def test_the_catchment_downloads_under_the_names_the_server_gives(
     open_page, catchments_url
 ):
-    page = open_page(f"?station={USTRON}&section=zlewnia", base=catchments_url)
+    page = open_page(f"?station={USTRON}&section=catchment", base=catchments_url)
     files = zlewnia(page).locator('[data-part="files"]')
     files.locator("a").first.wait_for(timeout=WAIT)
 
@@ -123,7 +123,7 @@ def test_the_catchment_downloads_under_the_names_the_server_gives(
 def test_a_station_without_a_catchment_says_so_and_nothing_is_drawn(
     open_page, catchments_url
 ):
-    page = open_page(f"?station={HYDRO}&section=zlewnia", base=catchments_url)
+    page = open_page(f"?station={HYDRO}&section=catchment", base=catchments_url)
 
     expect(zlewnia(page).locator('[data-part="no-catchment"]')).to_have_text(
         "CAMELS-PL 2.1.0 nie ma zlewni tej stacji.", timeout=WAIT

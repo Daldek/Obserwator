@@ -448,9 +448,9 @@ export function Stripes({ station, session }) {
   const title = t("meteo.stripes.title");
   const info = t("meteo.stripes.info");
   if (compute === false) {
-    return html`<${Section} title=${title} info=${info} guide="metody-temperatura-paski"><p class="note" data-part="stripes-unavailable">${t("meteo.stripes.no_hydrolog")}</p></${Section}>`;
+    return html`<${Section} title=${title} info=${info} guide="methods-air-temperature-stripes"><p class="note" data-part="stripes-unavailable">${t("meteo.stripes.no_hydrolog")}</p></${Section}>`;
   }
-  if (!data) return html`<${Section} title=${title} info=${info} guide="metody-temperatura-paski" states=${parts} />`;
+  if (!data) return html`<${Section} title=${title} info=${info} guide="methods-air-temperature-stripes" states=${parts} />`;
   const s = data.scale;
   const c = s.centre;
   const d = s.spread;
@@ -467,7 +467,7 @@ export function Stripes({ station, session }) {
   const bounds = (period) => ({ first: Math.min(data.first_year, period.asked_first_year), last: Math.max(data.last_year, period.asked_last_year) });
   const centreBounds = bounds(c);
   const spreadBounds = bounds(d);
-  return html`<${Section} title=${title} info=${info} guide="metody-temperatura-paski" states=${parts}>
+  return html`<${Section} title=${title} info=${info} guide="methods-air-temperature-stripes" states=${parts}>
     <${Source} station=${station} doc=${data.analysis} variable="Tmean" />
     <${StripesSvg} data=${data} label=${label} axis=${view === "axis"} />
     <p class="stripes-credit">${t("meteo.stripes.credit")} <a href=${CREDIT_URL} target="_blank" rel="noopener noreferrer">${CREDIT_TAG}</a></p>

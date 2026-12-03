@@ -706,8 +706,8 @@ def _drag(
 
 @pytest.mark.parametrize("width", WIDTHS)
 def test_a_daily_chart_zooms_by_a_drag_and_shows_its_full_range_again(open_page, width):
-    page = _view(open_page, f"?station={HYDRO_CHMU}&section=dane", width)
-    chart = page.locator('.acc-item[data-section="dane"] .data-chart').first
+    page = _view(open_page, f"?station={HYDRO_CHMU}&section=data", width)
+    chart = page.locator('.acc-item[data-section="data"] .data-chart').first
     svg = chart.locator("svg.nogat-chart-svg")
     svg.wait_for(timeout=WAIT)
     zoom_in = chart.locator(".nogat-chart-zoom-in")
@@ -783,9 +783,9 @@ def test_a_chart_of_the_months_never_zooms_and_reads_out_by_keys(
 
 
 def test_the_language_switch_writes_a_charts_words_dates_and_numbers_anew(open_page):
-    page = open_page(f"?station={HYDRO}&section=dane")
+    page = open_page(f"?station={HYDRO}&section=data")
     # The second chart of „Dane”: Q, read with digits by magnitude
-    chart = page.locator('.acc-item[data-section="dane"] .data-chart').nth(1)
+    chart = page.locator('.acc-item[data-section="data"] .data-chart').nth(1)
     svg = chart.locator("svg.nogat-chart-svg")
     svg.wait_for(timeout=WAIT)
     zoom_in = chart.locator(".nogat-chart-zoom-in")

@@ -10,11 +10,11 @@ from obserwator.messages import Text
 
 MESSAGES: dict[str, Text] = {
     # --- the registry's titles -----------------------------------------------------------
-    "meteo.title.opady": Text("Precipitation", "Opady"),
-    "meteo.title.susze": Text("Droughts and dry spells", "Susze i okresy bezopadowe"),
-    "meteo.title.temperatura": Text("Temperature", "Temperatura"),
-    "meteo.title.snieg": Text("Snow", "Śnieg"),
-    "meteo.title.trendy": Text("Trends", "Trendy"),
+    "meteo.title.precipitation": Text("Precipitation", "Opady"),
+    "meteo.title.drought": Text("Droughts and dry spells", "Susze i okresy bezopadowe"),
+    "meteo.title.temperature": Text("Temperature", "Temperatura"),
+    "meteo.title.snow": Text("Snow", "Śnieg"),
+    "meteo.title.trends": Text("Trends", "Trendy"),
     # --- words of both halves ----------------------------------------------------------
     "meteo.common.year": Text("Year", "Rok"),
     "meteo.common.years": Text("Years", "Lata"),
@@ -50,10 +50,10 @@ MESSAGES: dict[str, Text] = {
     "meteo.fit.param.scale": Text("scale", "skala"),
     "meteo.fit.param.skew": Text("skewness", "skośność"),
     # --- „Opady”: sums and normals --------------------------------------------------------
-    "meteo.opady.sums.title": Text(
+    "meteo.precipitation.sums.title": Text(
         "Precipitation totals and the normal", "Sumy opadów i normalna"
     ),
-    "meteo.opady.sums.info": Text(
+    "meteo.precipitation.sums.info": Text(
         "Precipitation totals of a month, a half-year (XI–IV, V–X), a season and a "
         "year, from the station's daily totals. The normal is the mean of such totals "
         "over the years of the reference period, by default the station's whole "
@@ -80,68 +80,74 @@ MESSAGES: dict[str, Text] = {
         "roczne różnią się między latami.\n\n"
         "Źródła: WMO-No. 1203, 2017",
     ),
-    "meteo.opady.sums.mean": Text("Mean annual total", "Średnia suma roczna"),
-    "meteo.opady.sums.normal_years.one": Text(
+    "meteo.precipitation.sums.mean": Text("Mean annual total", "Średnia suma roczna"),
+    "meteo.precipitation.sums.normal_years.one": Text(
         "{n} year with an annual total", "{n} rok z sumą roczną"
     ),
-    "meteo.opady.sums.normal_years.few": Text(
+    "meteo.precipitation.sums.normal_years.few": Text(
         "{n} years with an annual total", "{n} lata z sumą roczną"
     ),
-    "meteo.opady.sums.normal_years.many": Text(
+    "meteo.precipitation.sums.normal_years.many": Text(
         "{n} years with an annual total", "{n} lat z sumą roczną"
     ),
-    "meteo.opady.sums.normal_years.other": Text(
+    "meteo.precipitation.sums.normal_years.other": Text(
         "{n} years with an annual total", "{n} roku z sumą roczną"
     ),
-    "meteo.opady.sums.year": Text("Year {year}", "Rok {year}"),
-    "meteo.opady.sums.pct_of_normal": Text(
+    "meteo.precipitation.sums.year": Text("Year {year}", "Rok {year}"),
+    "meteo.precipitation.sums.pct_of_normal": Text(
         "{pct} % of the normal", "{pct} % normalnej"
     ),
-    "meteo.opady.sums.extremes": Text("Driest · wettest", "Najsuchszy · najmokrzejszy"),
-    "meteo.opady.sums.cv": Text("Coefficient of variation", "Współczynnik zmienności"),
-    "meteo.opady.sums.view_label": Text("Chart of the totals", "Wykres sum"),
-    "meteo.opady.sums.view.mm": Text("total [mm]", "suma [mm]"),
-    "meteo.opady.sums.view.pct": Text("% of the normal", "% normalnej"),
-    "meteo.opady.sums.axis_mm": Text("annual total [mm]", "suma roczna [mm]"),
-    "meteo.opady.sums.series_mm": Text("annual total", "suma roczna"),
-    "meteo.opady.sums.normal_mark": Text("normal {value} mm", "normalna {value} mm"),
-    "meteo.opady.sums.chart_mm": Text(
+    "meteo.precipitation.sums.extremes": Text(
+        "Driest · wettest", "Najsuchszy · najmokrzejszy"
+    ),
+    "meteo.precipitation.sums.cv": Text(
+        "Coefficient of variation", "Współczynnik zmienności"
+    ),
+    "meteo.precipitation.sums.view_label": Text("Chart of the totals", "Wykres sum"),
+    "meteo.precipitation.sums.view.mm": Text("total [mm]", "suma [mm]"),
+    "meteo.precipitation.sums.view.pct": Text("% of the normal", "% normalnej"),
+    "meteo.precipitation.sums.axis_mm": Text("annual total [mm]", "suma roczna [mm]"),
+    "meteo.precipitation.sums.series_mm": Text("annual total", "suma roczna"),
+    "meteo.precipitation.sums.normal_mark": Text(
+        "normal {value} mm", "normalna {value} mm"
+    ),
+    "meteo.precipitation.sums.chart_mm": Text(
         "Annual precipitation totals", "Sumy roczne opadu"
     ),
-    "meteo.opady.sums.axis_pct": Text(
+    "meteo.precipitation.sums.axis_pct": Text(
         "relative precipitation − 100 [%]", "opad względny − 100 [%]"
     ),
-    "meteo.opady.sums.series_pct": Text(
+    "meteo.precipitation.sums.series_pct": Text(
         "departure from the normal", "odchylenie od normalnej"
     ),
-    "meteo.opady.sums.chart_pct": Text(
+    "meteo.precipitation.sums.chart_pct": Text(
         "Annual precipitation in % of the normal", "Opad roczny w % normalnej"
     ),
-    "meteo.opady.sums.months": Text("Months [mm]", "Miesiące [mm]"),
-    "meteo.opady.sums.mean_col": Text("Mean", "Średnia"),
-    "meteo.opady.sums.min_col": Text("Min (year)", "Min. (rok)"),
-    "meteo.opady.sums.max_col": Text("Max (year)", "Maks. (rok)"),
-    "meteo.opady.sums.share_col": Text("Share %", "Udział %"),
-    "meteo.opady.sums.normals": Text(
+    "meteo.precipitation.sums.months": Text("Months [mm]", "Miesiące [mm]"),
+    "meteo.precipitation.sums.mean_col": Text("Mean", "Średnia"),
+    "meteo.precipitation.sums.min_col": Text("Min (year)", "Min. (rok)"),
+    "meteo.precipitation.sums.max_col": Text("Max (year)", "Maks. (rok)"),
+    "meteo.precipitation.sums.share_col": Text("Share %", "Udział %"),
+    "meteo.precipitation.sums.normals": Text(
         "Normals of the half-years and seasons [mm]",
         "Normalne półroczy i pór roku [mm]",
     ),
-    "meteo.opady.sums.total_col": Text("Total [mm]", "Suma [mm]"),
-    "meteo.opady.sums.pct_col": Text("% of the normal", "% normalnej"),
-    "meteo.opady.sums.all_years": Text(
+    "meteo.precipitation.sums.total_col": Text("Total [mm]", "Suma [mm]"),
+    "meteo.precipitation.sums.pct_col": Text("% of the normal", "% normalnej"),
+    "meteo.precipitation.sums.all_years": Text(
         "Months and seasons of every year", "Miesiące i pory roku wszystkich lat"
     ),
-    "meteo.opady.sums.table_label": Text("Table of the years", "Tabela lat"),
-    "meteo.opady.sums.table.mm": Text("months [mm]", "miesiące [mm]"),
-    "meteo.opady.sums.table.pct": Text(
+    "meteo.precipitation.sums.table_label": Text("Table of the years", "Tabela lat"),
+    "meteo.precipitation.sums.table.mm": Text("months [mm]", "miesiące [mm]"),
+    "meteo.precipitation.sums.table.pct": Text(
         "months [% of the normal]", "miesiące [% normalnej]"
     ),
-    "meteo.opady.sums.table.seasons": Text("seasons [mm]", "pory roku [mm]"),
+    "meteo.precipitation.sums.table.seasons": Text("seasons [mm]", "pory roku [mm]"),
     # --- „Opady”: the regime ----------------------------------------------------------------
-    "meteo.opady.regime.title": Text(
+    "meteo.precipitation.regime.title": Text(
         "Regime and seasonality of precipitation", "Reżim i sezonowość opadów"
     ),
-    "meteo.opady.regime.info": Text(
+    "meteo.precipitation.regime.info": Text(
         "The regime is the share of each month's normal in the sum of the twelve "
         "normals. The indices PCI and SI tell how unevenly precipitation spreads over "
         "the months of the year.\n\n"
@@ -169,61 +175,65 @@ MESSAGES: dict[str, Text] = {
         "miesiącach.\n\n"
         "Źródła: Oliver 1980 (PCI); Walsh i Lawler 1981 (SI)",
     ),
-    "meteo.opady.regime.axis_x": Text("month", "miesiąc"),
-    "meteo.opady.regime.axis_y": Text(
+    "meteo.precipitation.regime.axis_x": Text("month", "miesiąc"),
+    "meteo.precipitation.regime.axis_y": Text(
         "share of the annual total [%]", "udział w sumie rocznej [%]"
     ),
-    "meteo.opady.regime.series": Text("share", "udział"),
-    "meteo.opady.regime.chart": Text("Precipitation regime", "Reżim opadów"),
-    "meteo.opady.regime.pci": Text("PCI of the normals", "PCI normalnych"),
-    "meteo.opady.regime.pci_years": Text("PCI of the years, mean", "PCI lat, średnio"),
-    "meteo.opady.regime.si": Text("SI of the normals", "SI normalnych"),
-    "meteo.opady.regime.si_years": Text("SI of the years, mean", "SI lat, średnio"),
-    "meteo.opady.regime.coefficient": Text("coefficient", "współczynnik"),
-    "meteo.opady.regime.no_normal": Text(
+    "meteo.precipitation.regime.series": Text("share", "udział"),
+    "meteo.precipitation.regime.chart": Text("Precipitation regime", "Reżim opadów"),
+    "meteo.precipitation.regime.pci": Text("PCI of the normals", "PCI normalnych"),
+    "meteo.precipitation.regime.pci_years": Text(
+        "PCI of the years, mean", "PCI lat, średnio"
+    ),
+    "meteo.precipitation.regime.si": Text("SI of the normals", "SI normalnych"),
+    "meteo.precipitation.regime.si_years": Text(
+        "SI of the years, mean", "SI lat, średnio"
+    ),
+    "meteo.precipitation.regime.coefficient": Text("coefficient", "współczynnik"),
+    "meteo.precipitation.regime.no_normal": Text(
         "A monthly normal of {from}–{to} has values in fewer than 80 % of the years: "
         "choose another reference period.",
         "Normalna któregoś miesiąca lat {from}–{to} ma wartości w mniej niż 80 % lat: "
         "wybierz inny okres odniesienia.",
     ),
-    "meteo.opady.regime.years": Text(
+    "meteo.precipitation.regime.years": Text(
         "PCI and SI of each year", "PCI i SI każdego roku"
     ),
-    "meteo.opady.regime.class_col": Text("class", "klasa"),
-    "meteo.opady.pci.uniform": Text("uniform", "równomierny"),
-    "meteo.opady.pci.moderate": Text(
+    "meteo.precipitation.regime.class_col": Text("class", "klasa"),
+    "meteo.precipitation.pci.uniform": Text("uniform", "równomierny"),
+    "meteo.precipitation.pci.moderate": Text(
         "moderately concentrated", "umiarkowanie skoncentrowany"
     ),
-    "meteo.opady.pci.irregular": Text("irregular", "nieregularny"),
-    "meteo.opady.pci.strongly_irregular": Text(
+    "meteo.precipitation.pci.irregular": Text("irregular", "nieregularny"),
+    "meteo.precipitation.pci.strongly_irregular": Text(
         "strongly irregular", "silnie nieregularny"
     ),
-    "meteo.opady.si.very_equable": Text("very equable", "bardzo równomierny"),
-    "meteo.opady.si.equable_wetter_season": Text(
+    "meteo.precipitation.si.very_equable": Text("very equable", "bardzo równomierny"),
+    "meteo.precipitation.si.equable_wetter_season": Text(
         "equable with a wetter season", "równomierny z porą wilgotniejszą"
     ),
-    "meteo.opady.si.rather_seasonal": Text(
+    "meteo.precipitation.si.rather_seasonal": Text(
         "rather seasonal with a short drier season",
         "raczej sezonowy z krótką porą suchszą",
     ),
-    "meteo.opady.si.seasonal": Text("seasonal", "sezonowy"),
-    "meteo.opady.si.markedly_seasonal": Text(
+    "meteo.precipitation.si.seasonal": Text("seasonal", "sezonowy"),
+    "meteo.precipitation.si.markedly_seasonal": Text(
         "markedly seasonal with a long drier season",
         "wyraźnie sezonowy z długą porą suchszą",
     ),
-    "meteo.opady.si.most_in_three_months": Text(
+    "meteo.precipitation.si.most_in_three_months": Text(
         "most precipitation in three months or less",
         "większość opadu w trzech miesiącach lub krócej",
     ),
-    "meteo.opady.si.extreme": Text(
+    "meteo.precipitation.si.extreme": Text(
         "extreme, almost all in one or two months",
         "skrajny, prawie cały opad w jednym lub dwóch miesiącach",
     ),
     # --- „Opady”: days with precipitation and the intensity -------------------------------
-    "meteo.opady.days.title": Text(
+    "meteo.precipitation.days.title": Text(
         "Days with precipitation and its intensity", "Dni z opadem i natężenie"
     ),
-    "meteo.opady.days.info": Text(
+    "meteo.precipitation.days.info": Text(
         "The number of days with daily precipitation of at least 0.1, 1, 10 and 20 mm, "
         "on average in a year and in a month (the counts of days of at least 10 and 20 "
         "mm are the indices R10mm and R20mm). The intensity of a wet day, SDII, is the "
@@ -246,29 +256,33 @@ MESSAGES: dict[str, Text] = {
         "dni.\n\n"
         "Źródła: ETCCDI (Zhang i in. 2011); WMO-No. 1203, 2017",
     ),
-    "meteo.opady.days.figure": Text("Days ≥ {threshold} mm", "Dni ≥ {threshold} mm"),
-    "meteo.opady.days.per_year": Text("mean in a year", "średnio w roku"),
-    "meteo.opady.days.sdii": Text(
+    "meteo.precipitation.days.figure": Text(
+        "Days ≥ {threshold} mm", "Dni ≥ {threshold} mm"
+    ),
+    "meteo.precipitation.days.per_year": Text("mean in a year", "średnio w roku"),
+    "meteo.precipitation.days.sdii": Text(
         "Intensity of a wet day (≥ {threshold} mm)",
         "Natężenie dnia mokrego (≥ {threshold} mm)",
     ),
-    "meteo.opady.days.wet_day": Text("Wet day", "Dzień mokry"),
-    "meteo.opady.days.threshold_label": Text(
+    "meteo.precipitation.days.wet_day": Text("Wet day", "Dzień mokry"),
+    "meteo.precipitation.days.threshold_label": Text(
         "Threshold of daily precipitation", "Próg opadu dobowego"
     ),
-    "meteo.opady.days.axis": Text(
+    "meteo.precipitation.days.axis": Text(
         "days with precipitation ≥ {threshold} mm", "dni z opadem ≥ {threshold} mm"
     ),
-    "meteo.opady.days.series": Text("days ≥ {threshold} mm", "dni ≥ {threshold} mm"),
-    "meteo.opady.days.chart": Text(
+    "meteo.precipitation.days.series": Text(
+        "days ≥ {threshold} mm", "dni ≥ {threshold} mm"
+    ),
+    "meteo.precipitation.days.chart": Text(
         "Days with precipitation in the years", "Dni z opadem w latach"
     ),
-    "meteo.opady.days.months": Text("Mean in a month", "Średnio w miesiącu"),
+    "meteo.precipitation.days.months": Text("Mean in a month", "Średnio w miesiącu"),
     # --- „Opady”: heavy precipitation -----------------------------------------------------
-    "meteo.opady.heavy.title": Text(
+    "meteo.precipitation.heavy.title": Text(
         "Heavy precipitation (R95p, R99p)", "Opady duże (R95p, R99p)"
     ),
-    "meteo.opady.heavy.info": Text(
+    "meteo.precipitation.heavy.info": Text(
         "R95p and R99p are the precipitation of the days of a year with precipitation "
         "above a threshold: the 95th or the 99th percentile of the precipitation of "
         "the wet days (at least 1 mm) of the reference period. R95pTOT and R99pTOT are "
@@ -295,27 +309,29 @@ MESSAGES: dict[str, Text] = {
         "Źródła: ETCCDI (Zhang i in. 2011; Klein Tank i in. 2009); Hyndman i Fan 1996; "
         "WMO-No. 1203, 2017",
     ),
-    "meteo.opady.heavy.threshold": Text("Threshold P{p}", "Próg P{p}"),
-    "meteo.opady.heavy.threshold_note": Text(
+    "meteo.precipitation.heavy.threshold": Text("Threshold P{p}", "Próg P{p}"),
+    "meteo.precipitation.heavy.threshold_note": Text(
         "{from}–{to}, days ≥ {wet} mm: {n}", "{from}–{to}, dni ≥ {wet} mm: {n}"
     ),
-    "meteo.opady.heavy.share_mean": Text("{index}, mean", "{index} średnio"),
-    "meteo.opady.heavy.axis": Text(
+    "meteo.precipitation.heavy.share_mean": Text("{index}, mean", "{index} średnio"),
+    "meteo.precipitation.heavy.axis": Text(
         "share in the total of the days ≥ {wet} mm [%]",
         "udział w sumie dni ≥ {wet} mm [%]",
     ),
-    "meteo.opady.heavy.chart": Text(
+    "meteo.precipitation.heavy.chart": Text(
         "Share of heavy precipitation", "Udział opadów dużych"
     ),
-    "meteo.opady.heavy.total_col": Text(
+    "meteo.precipitation.heavy.total_col": Text(
         "Total of the days ≥ {wet} mm", "Suma dni ≥ {wet} mm"
     ),
-    "meteo.opady.heavy.sum_col": Text("{index} [mm] (days)", "{index} [mm] (dni)"),
+    "meteo.precipitation.heavy.sum_col": Text(
+        "{index} [mm] (days)", "{index} [mm] (dni)"
+    ),
     # --- „Opady”: maxima of 1 to 10 days --------------------------------------------------
-    "meteo.opady.maxima.title": Text(
+    "meteo.precipitation.maxima.title": Text(
         "Maximum precipitation of 1–10 days", "Opady maksymalne 1–10 dni"
     ),
-    "meteo.opady.maxima.info": Text(
+    "meteo.precipitation.maxima.info": Text(
         "The annual maximum is the largest precipitation total of n consecutive days "
         "of the year (n = 1, 2, 3, 5, 10; for 1 and 5 days the indices Rx1day and "
         "Rx5day). An n-day total belongs to the year of its last day.\n\n"
@@ -331,57 +347,61 @@ MESSAGES: dict[str, Text] = {
         "dobowa przypadła na dany miesiąc.\n\n"
         "Źródła: ETCCDI (Zhang i in. 2011); WMO-No. 1203, 2017",
     ),
-    "meteo.opady.days_n.one": Text("{n} day", "{n} doba"),
-    "meteo.opady.days_n.few": Text("{n} days", "{n} doby"),
-    "meteo.opady.days_n.many": Text("{n} days", "{n} dób"),
-    "meteo.opady.days_n.other": Text("{n} days", "{n} doby"),
-    "meteo.opady.maxima.duration": Text("Duration", "Czas trwania"),
-    "meteo.opady.maxima.duration_label": Text(
+    "meteo.precipitation.days_n.one": Text("{n} day", "{n} doba"),
+    "meteo.precipitation.days_n.few": Text("{n} days", "{n} doby"),
+    "meteo.precipitation.days_n.many": Text("{n} days", "{n} dób"),
+    "meteo.precipitation.days_n.other": Text("{n} days", "{n} doby"),
+    "meteo.precipitation.maxima.duration": Text("Duration", "Czas trwania"),
+    "meteo.precipitation.maxima.duration_label": Text(
         "Number of days of the sums", "Liczba dni sumy"
     ),
-    "meteo.opady.maxima.mean": Text("Mean maximum", "Średnie maksimum"),
-    "meteo.opady.maxima.median": Text("median {value}", "mediana {value}"),
-    "meteo.opady.maxima.largest": Text("Largest", "Największe"),
-    "meteo.opady.maxima.smallest": Text("Smallest", "Najmniejsze"),
-    "meteo.opady.maxima.complete": Text("Complete years", "Lata pełne"),
-    "meteo.opady.maxima.left_out": Text(
+    "meteo.precipitation.maxima.mean": Text("Mean maximum", "Średnie maksimum"),
+    "meteo.precipitation.maxima.median": Text("median {value}", "mediana {value}"),
+    "meteo.precipitation.maxima.largest": Text("Largest", "Największe"),
+    "meteo.precipitation.maxima.smallest": Text("Smallest", "Najmniejsze"),
+    "meteo.precipitation.maxima.complete": Text("Complete years", "Lata pełne"),
+    "meteo.precipitation.maxima.left_out": Text(
         "incomplete left out: {n}", "pominięte niepełne: {n}"
     ),
-    "meteo.opady.maxima.axis": Text(
+    "meteo.precipitation.maxima.axis": Text(
         "maximum, {duration} [mm]", "maksimum, {duration} [mm]"
     ),
-    "meteo.opady.maxima.series": Text("annual maximum", "maksimum roczne"),
-    "meteo.opady.maxima.chart": Text(
+    "meteo.precipitation.maxima.series": Text("annual maximum", "maksimum roczne"),
+    "meteo.precipitation.maxima.chart": Text(
         "Annual maxima, {duration}", "Maksima roczne, {duration}"
     ),
-    "meteo.opady.maxima.table": Text("Annual maxima [mm]", "Maksima roczne [mm]"),
-    "meteo.opady.maxima.dates_col": Text("Dates ({duration})", "Termin ({duration})"),
-    "meteo.opady.maxima.incomplete": Text(
+    "meteo.precipitation.maxima.table": Text(
+        "Annual maxima [mm]", "Maksima roczne [mm]"
+    ),
+    "meteo.precipitation.maxima.dates_col": Text(
+        "Dates ({duration})", "Termin ({duration})"
+    ),
+    "meteo.precipitation.maxima.incomplete": Text(
         "Years left out (a day without a value): {years}.",
         "Lata pominięte (dzień bez pomiaru): {years}.",
     ),
-    "meteo.opady.maxima.months": Text(
+    "meteo.precipitation.maxima.months": Text(
         "Monthly maxima of daily precipitation", "Maksima miesięczne opadu dobowego"
     ),
-    "meteo.opady.maxima.highest_col": Text(
+    "meteo.precipitation.maxima.highest_col": Text(
         "Highest [mm] (date)", "Najwyższy [mm] (data)"
     ),
-    "meteo.opady.maxima.mean_col": Text(
+    "meteo.precipitation.maxima.mean_col": Text(
         "Mean of the maxima [mm]", "Średnie maks. [mm]"
     ),
-    "meteo.opady.maxima.annual_col": Text("Annual maxima", "Maks. roczne"),
-    "meteo.opady.maxima.top": Text(
+    "meteo.precipitation.maxima.annual_col": Text("Annual maxima", "Maks. roczne"),
+    "meteo.precipitation.maxima.top": Text(
         "The ten largest annual maxima ({duration})",
         "Dziesięć największych maksimów rocznych ({duration})",
     ),
-    "meteo.opady.maxima.value_col": Text("Precipitation [mm]", "Opad [mm]"),
-    "meteo.opady.maxima.date_col": Text("Dates", "Termin"),
+    "meteo.precipitation.maxima.value_col": Text("Precipitation [mm]", "Opad [mm]"),
+    "meteo.precipitation.maxima.date_col": Text("Dates", "Termin"),
     # --- „Opady”: quantiles and PMAXTP ----------------------------------------------------
-    "meteo.opady.quantiles.title": Text(
+    "meteo.precipitation.quantiles.title": Text(
         "Maximum precipitation of probability p",
         "Opad maksymalny o prawdopodobieństwie p",
     ),
-    "meteo.opady.quantiles.info": Text(
+    "meteo.precipitation.quantiles.info": Text(
         "The precipitation total of the chosen number of days that the annual maximum "
         "exceeds with the probability p, that is once in T years on average. Computed "
         "from distributions fitted to the annual maxima; beside them IMGW-PIB's PMAXTP "
@@ -411,38 +431,40 @@ MESSAGES: dict[str, Text] = {
         "średnio około 1,13 raza, i nie jest przeliczana.\n\n"
         "Źródła: Hosking i Wallis 1997; Weiss 1964; PMAXTP: IMGW-PIB",
     ),
-    "meteo.opady.quantiles.distribution": Text("Distribution", "Rozkład"),
-    "meteo.opady.quantiles.method": Text("Method", "Metoda"),
-    "meteo.opady.quantiles.method_label": Text(
+    "meteo.precipitation.quantiles.distribution": Text("Distribution", "Rozkład"),
+    "meteo.precipitation.quantiles.method": Text("Method", "Metoda"),
+    "meteo.precipitation.quantiles.method_label": Text(
         "Method of estimation", "Metoda estymacji"
     ),
-    "meteo.opady.quantiles.years": Text("Years (maxima)", "Lata (maksimów)"),
-    "meteo.opady.quantiles.best": Text("Best (AIC)", "Najlepszy (AIC)"),
-    "meteo.opady.quantiles.best_mark": Text("(best by AIC)", "(najlepszy wg AIC)"),
-    "meteo.opady.quantiles.p1": Text(
+    "meteo.precipitation.quantiles.years": Text("Years (maxima)", "Lata (maksimów)"),
+    "meteo.precipitation.quantiles.best": Text("Best (AIC)", "Najlepszy (AIC)"),
+    "meteo.precipitation.quantiles.best_mark": Text(
+        "(best by AIC)", "(najlepszy wg AIC)"
+    ),
+    "meteo.precipitation.quantiles.p1": Text(
         "p = 1 % (T = 100 years)", "p = 1 % (T = 100 lat)"
     ),
-    "meteo.opady.quantiles.pmaxtp_note": Text(
+    "meteo.precipitation.quantiles.pmaxtp_note": Text(
         "{hours} h, the station's point", "{hours} h, punkt stacji"
     ),
-    "meteo.opady.quantiles.axis_x": Text(
+    "meteo.precipitation.quantiles.axis_x": Text(
         "exceedance probability", "prawdopodobieństwo przewyższenia"
     ),
-    "meteo.opady.quantiles.axis_y": Text(
+    "meteo.precipitation.quantiles.axis_y": Text(
         "maximum precipitation, {duration} [mm]", "opad maksymalny, {duration} [mm]"
     ),
-    "meteo.opady.quantiles.empirical": Text(
+    "meteo.precipitation.quantiles.empirical": Text(
         "annual maxima (m/(n+1))", "maksima roczne (m/(n+1))"
     ),
-    "meteo.opady.quantiles.chart": Text(
+    "meteo.precipitation.quantiles.chart": Text(
         "Distributions of the annual maxima of precipitation on Gumbel paper",
         "Rozkłady maksimów rocznych opadu na siatce Gumbela",
     ),
-    "meteo.opady.quantiles.table": Text(
+    "meteo.precipitation.quantiles.table": Text(
         "Maximum precipitation P_p [mm]", "Opad maksymalny P_p [mm]"
     ),
-    "meteo.opady.quantiles.t_col": Text("T [years]", "T [lata]"),
-    "meteo.opady.quantiles.pmaxtp_caption": Text(
+    "meteo.precipitation.quantiles.t_col": Text("T [years]", "T [lata]"),
+    "meteo.precipitation.quantiles.pmaxtp_caption": Text(
         "POT and AMP: IMGW-PIB's PMAXTP (precipitation lasting {hours} h) of the cell "
         "of its grid at the point {point}, asked of IMGW-PIB, not computed here. "
         "PMAXTP's data have their own terms:",
@@ -450,50 +472,50 @@ MESSAGES: dict[str, Text] = {
         "siatki w punkcie {point}, pobrane z IMGW-PIB, nie liczone tutaj. Dane PMAXTP "
         "mają własne warunki korzystania:",
     ),
-    "meteo.opady.quantiles.pmaxtp_link": Text(
+    "meteo.precipitation.quantiles.pmaxtp_link": Text(
         "All PMAXTP tables of this point", "Wszystkie tabele PMAXTP tego punktu"
     ),
-    "meteo.opady.quantiles.all": Text(
+    "meteo.precipitation.quantiles.all": Text(
         "All distributions and the goodness of fit",
         "Wszystkie rozkłady i miary zgodności",
     ),
-    "meteo.opady.quantiles.params_col": Text("parameters", "parametry"),
-    "meteo.opady.quantiles.ks_note": Text(
+    "meteo.precipitation.quantiles.params_col": Text("parameters", "parametry"),
+    "meteo.precipitation.quantiles.ks_note": Text(
         "* The p-value of KS is approximate: the parameters were estimated from the "
         "same sample (Hydrolog ranks by AIC).",
         "* Wartość p testu KS jest orientacyjna: parametry oszacowano z tej samej "
         "próby (Hydrolog porządkuje według AIC).",
     ),
-    "meteo.opady.quantiles.cli": Text(
+    "meteo.precipitation.quantiles.cli": Text(
         "The same computation in a terminal", "To samo obliczenie w terminalu"
     ),
-    "meteo.opady.pmaxtp.poland_only": Text(
+    "meteo.precipitation.pmaxtp.poland_only": Text(
         "PMAXTP covers Poland only (IMGW-PIB's stations).",
         "PMAXTP obejmuje tylko Polskę (stacje IMGW-PIB).",
     ),
-    "meteo.opady.pmaxtp.no_point": Text(
+    "meteo.precipitation.pmaxtp.no_point": Text(
         "PMAXTP needs the station's coordinates, which the catalog does not give.",
         "PMAXTP wymaga współrzędnych stacji, których katalog nie podaje.",
     ),
-    "meteo.opady.pmaxtp.up_to_3_days": Text(
+    "meteo.precipitation.pmaxtp.up_to_3_days": Text(
         "PMAXTP gives precipitation lasting up to 72 hours (3 days).",
         "PMAXTP podaje opady o czasie trwania do 72 godzin (3 dób).",
     ),
-    "meteo.opady.pmaxtp.no_duration": Text(
+    "meteo.precipitation.pmaxtp.no_duration": Text(
         "PMAXTP's answer for this point has no precipitation lasting {hours} h.",
         "Odpowiedź PMAXTP dla tego punktu nie ma opadu o czasie trwania {hours} h.",
     ),
-    "meteo.opady.pmaxtp.loading": Text(
+    "meteo.precipitation.pmaxtp.loading": Text(
         "PMAXTP: asking IMGW-PIB…", "PMAXTP: pytam IMGW-PIB…"
     ),
-    "meteo.opady.pmaxtp.failed": Text(
+    "meteo.precipitation.pmaxtp.failed": Text(
         "PMAXTP is not available: {error}", "PMAXTP jest niedostępne: {error}"
     ),
     # --- „Susze i okresy bezopadowe”: spells ---------------------------------------------
-    "meteo.susze.spells.title": Text(
+    "meteo.drought.spells.title": Text(
         "Dry and wet spells", "Okresy bezopadowe i opadowe"
     ),
-    "meteo.susze.spells.info": Text(
+    "meteo.drought.spells.info": Text(
         "A dry spell is a run of consecutive days with precipitation below the "
         "threshold, a wet spell a run of days with at least the threshold (1 mm by "
         "default). A spell over 1 January counts whole in the year in which it ends; "
@@ -516,66 +538,68 @@ MESSAGES: dict[str, Text] = {
         "Źródła: ETCCDI (Zhang i in. 2011; climdex.pcic); ECA&D ATBD 2021; Tallaksen "
         "i van Lanen 2004",
     ),
-    "meteo.susze.spells.kind_label": Text("Spells", "Ciągi"),
-    "meteo.susze.spells.kind.dry": Text("dry", "bezopadowe"),
-    "meteo.susze.spells.kind.wet": Text("wet", "opadowe"),
-    "meteo.susze.spells.threshold_label": Text(
+    "meteo.drought.spells.kind_label": Text("Spells", "Ciągi"),
+    "meteo.drought.spells.kind.dry": Text("dry", "bezopadowe"),
+    "meteo.drought.spells.kind.wet": Text("wet", "opadowe"),
+    "meteo.drought.spells.threshold_label": Text(
         "Threshold of the spells", "Próg ciągów"
     ),
-    "meteo.susze.spells.threshold_input": Text(
+    "meteo.drought.spells.threshold_input": Text(
         "Threshold of the spells [mm]", "Próg ciągów [mm]"
     ),
-    "meteo.susze.spells.mean_longest": Text(
+    "meteo.drought.spells.mean_longest": Text(
         "Longest in a year, mean", "Najdłuższy w roku, średnio"
     ),
-    "meteo.susze.spells.record": Text("Longest on record", "Najdłuższy w zapisie"),
-    "meteo.susze.spells.counts": Text(
+    "meteo.drought.spells.record": Text("Longest on record", "Najdłuższy w zapisie"),
+    "meteo.drought.spells.counts": Text(
         "Spells ≥ 10 · 15 · 20 days a year", "Ciągów ≥ 10 · 15 · 20 dni na rok"
     ),
-    "meteo.susze.spells.counts_note": Text(
+    "meteo.drought.spells.counts_note": Text(
         "mean of the complete years", "średnio w latach pełnych"
     ),
-    "meteo.susze.spells.number": Text(
+    "meteo.drought.spells.number": Text(
         "Spells in a year, mean", "Ciągów w roku, średnio"
     ),
-    "meteo.susze.spells.number_note": Text("{n} in the period", "{n} w okresie"),
-    "meteo.susze.spells.ongoing": Text(
+    "meteo.drought.spells.number_note": Text("{n} in the period", "{n} w okresie"),
+    "meteo.drought.spells.ongoing": Text(
         "Lasting at the end of the record", "Trwa na końcu zapisu"
     ),
-    "meteo.susze.spells.since": Text(
+    "meteo.drought.spells.since": Text(
         "from {start} (as of {end})", "od {start} (stan na {end})"
     ),
-    "meteo.susze.spells.none": Text("no", "nie"),
-    "meteo.susze.spells.none_long": Text("none of ≥ {n} days", "brak ciągu ≥ {n} dni"),
-    "meteo.susze.spells.axis": Text("longest spell [days]", "najdłuższy ciąg [dni]"),
-    "meteo.susze.spells.series": Text("longest spell", "najdłuższy ciąg"),
-    "meteo.susze.spells.chart": Text(
+    "meteo.drought.spells.none": Text("no", "nie"),
+    "meteo.drought.spells.none_long": Text(
+        "none of ≥ {n} days", "brak ciągu ≥ {n} dni"
+    ),
+    "meteo.drought.spells.axis": Text("longest spell [days]", "najdłuższy ciąg [dni]"),
+    "meteo.drought.spells.series": Text("longest spell", "najdłuższy ciąg"),
+    "meteo.drought.spells.chart": Text(
         "The longest spell of each year", "Najdłuższy ciąg w roku"
     ),
-    "meteo.susze.spells.classes_axis": Text(
+    "meteo.drought.spells.classes_axis": Text(
         "duration of a spell [days]", "długość ciągu [dni]"
     ),
-    "meteo.susze.spells.per_year": Text("spells a year", "ciągów na rok"),
-    "meteo.susze.spells.classes_chart": Text(
+    "meteo.drought.spells.per_year": Text("spells a year", "ciągów na rok"),
+    "meteo.drought.spells.classes_chart": Text(
         "Distribution of the durations of the spells", "Rozkład długości ciągów"
     ),
-    "meteo.susze.spells.longest": Text("The longest spells", "Najdłuższe ciągi"),
-    "meteo.susze.spells.longest_listed": Text(
+    "meteo.drought.spells.longest": Text("The longest spells", "Najdłuższe ciągi"),
+    "meteo.drought.spells.longest_listed": Text(
         "The longest spells (of those of at least {n} days)",
         "Najdłuższe ciągi (spośród ciągów co najmniej {n}-dniowych)",
     ),
-    "meteo.susze.spells.no_long": Text(
+    "meteo.drought.spells.no_long": Text(
         "No spell of at least {n} days.", "Brak ciągów co najmniej {n}-dniowych."
     ),
-    "meteo.susze.spells.days_col": Text("Days", "Dni"),
-    "meteo.susze.spells.dates_col": Text("Dates", "Okres"),
-    "meteo.susze.spells.longest_col": Text("Longest", "Najdłuższy"),
-    "meteo.susze.spells.count_col": Text("Spells", "Ciągów"),
+    "meteo.drought.spells.days_col": Text("Days", "Dni"),
+    "meteo.drought.spells.dates_col": Text("Dates", "Okres"),
+    "meteo.drought.spells.longest_col": Text("Longest", "Najdłuższy"),
+    "meteo.drought.spells.count_col": Text("Spells", "Ciągów"),
     # --- „Susze i okresy bezopadowe”: the SPI ---------------------------------------------
-    "meteo.susze.spi.title": Text(
+    "meteo.drought.spi.title": Text(
         "Standardized precipitation index SPI", "Wskaźnik standaryzowanego opadu SPI"
     ),
-    "meteo.susze.spi.info": Text(
+    "meteo.drought.spi.info": Text(
         "The SPI is the precipitation total of k months (1, 3, 6, 12) ending in a "
         "month, expressed as a value of the standard normal distribution against such "
         "totals of the same month in the reference period.\n\n"
@@ -603,33 +627,35 @@ MESSAGES: dict[str, Text] = {
         "1.\n\n"
         "Źródła: McKee i in. 1993; Edwards i McKee 1997; Thom 1958; WMO-No. 1090, 2012",
     ),
-    "meteo.susze.spi.scale": Text("Scale", "Skala"),
-    "meteo.susze.spi.scale_label": Text("Scale of the SPI", "Skala SPI"),
-    "meteo.susze.spi.calibration": Text("Calibration", "Kalibracja"),
-    "meteo.susze.spi.gamma": Text("gamma distribution, Thom", "rozkład gamma, Thom"),
-    "meteo.susze.spi.last": Text("Last value of {name}", "Ostatnia wartość {name}"),
-    "meteo.susze.spi.fits": Text(
+    "meteo.drought.spi.scale": Text("Scale", "Skala"),
+    "meteo.drought.spi.scale_label": Text("Scale of the SPI", "Skala SPI"),
+    "meteo.drought.spi.calibration": Text("Calibration", "Kalibracja"),
+    "meteo.drought.spi.gamma": Text("gamma distribution, Thom", "rozkład gamma, Thom"),
+    "meteo.drought.spi.last": Text("Last value of {name}", "Ostatnia wartość {name}"),
+    "meteo.drought.spi.fits": Text(
         "Parameters of the gamma distribution ({name})",
         "Parametry rozkładu gamma ({name})",
     ),
-    "meteo.susze.spi_class.extremely_dry": Text("extremely dry", "ekstremalnie suchy"),
-    "meteo.susze.spi_class.severely_dry": Text("severely dry", "bardzo suchy"),
-    "meteo.susze.spi_class.moderately_dry": Text(
+    "meteo.drought.spi_class.extremely_dry": Text(
+        "extremely dry", "ekstremalnie suchy"
+    ),
+    "meteo.drought.spi_class.severely_dry": Text("severely dry", "bardzo suchy"),
+    "meteo.drought.spi_class.moderately_dry": Text(
         "moderately dry", "umiarkowanie suchy"
     ),
-    "meteo.susze.spi_class.near_normal": Text("near normal", "normalny"),
-    "meteo.susze.spi_class.moderately_wet": Text(
+    "meteo.drought.spi_class.near_normal": Text("near normal", "normalny"),
+    "meteo.drought.spi_class.moderately_wet": Text(
         "moderately wet", "umiarkowanie wilgotny"
     ),
-    "meteo.susze.spi_class.very_wet": Text("very wet", "bardzo wilgotny"),
-    "meteo.susze.spi_class.extremely_wet": Text(
+    "meteo.drought.spi_class.very_wet": Text("very wet", "bardzo wilgotny"),
+    "meteo.drought.spi_class.extremely_wet": Text(
         "extremely wet", "ekstremalnie wilgotny"
     ),
     # --- „Susze i okresy bezopadowe”: relative precipitation ----------------------------
-    "meteo.susze.relative.title": Text(
+    "meteo.drought.relative.title": Text(
         "Relative precipitation and its classes", "Opad względny i jego klasy"
     ),
-    "meteo.susze.relative.info": Text(
+    "meteo.drought.relative.info": Text(
         "The relative precipitation is the total of a month or a year in % of its "
         "normal, the mean of the reference period. The years are classed after "
         "Kaczorowska, the months by the limits of Polish practice.\n\n"
@@ -653,17 +679,19 @@ MESSAGES: dict[str, Text] = {
         "Źródła: Kaczorowska 1962 (lata); Tomaszewska 1994 za Kosibą 1948, według "
         "Gąsiorka i Musiał 2011 (miesiące)",
     ),
-    "meteo.susze.relative.table": Text(
+    "meteo.drought.relative.table": Text(
         "Relative precipitation of the months and years [% of the normal]",
         "Opad względny miesięcy i lat [% normalnej]",
     ),
-    "meteo.susze.relative.class.extremely_dry": Text("extremely dry", "skrajnie suchy"),
-    "meteo.susze.relative.class.very_dry": Text("very dry", "bardzo suchy"),
-    "meteo.susze.relative.class.dry": Text("dry", "suchy"),
-    "meteo.susze.relative.class.normal": Text("normal", "normalny"),
-    "meteo.susze.relative.class.wet": Text("wet", "wilgotny"),
-    "meteo.susze.relative.class.very_wet": Text("very wet", "bardzo wilgotny"),
-    "meteo.susze.relative.class.extremely_wet": Text(
+    "meteo.drought.relative.class.extremely_dry": Text(
+        "extremely dry", "skrajnie suchy"
+    ),
+    "meteo.drought.relative.class.very_dry": Text("very dry", "bardzo suchy"),
+    "meteo.drought.relative.class.dry": Text("dry", "suchy"),
+    "meteo.drought.relative.class.normal": Text("normal", "normalny"),
+    "meteo.drought.relative.class.wet": Text("wet", "wilgotny"),
+    "meteo.drought.relative.class.very_wet": Text("very wet", "bardzo wilgotny"),
+    "meteo.drought.relative.class.extremely_wet": Text(
         "extremely wet", "skrajnie wilgotny"
     ),
     # --- Hydrolog's notices of these commands -------------------------------------------

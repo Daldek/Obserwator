@@ -1,7 +1,7 @@
 // A gauge's CAMELS-PL catchment (ADR-037, api/catchments/{code}), asked for once per page
 // (api.js keeps the answer) by the map, which draws it in „Stacje” with its lines in the
 // view's strip (main.js), and by the station panel's section „Zlewnia”
-// (sections/zlewnia.js). Only a hydrological station of the provider whose gauges the
+// (sections/catchment.js). Only a hydrological station of the provider whose gauges the
 // data root's catchments cover has one to ask for (api/session `root.catchments`, null
 // without any or on an instance that does not serve that provider); CAMELS-PL may still
 // hold none of it (`held` false: the answer is no error, so the page logs none).

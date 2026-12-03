@@ -1,5 +1,5 @@
 {
-  "description": "Copies of Nogat's visual identity (DEV-15.3, DEV-15.6; GUI plan D15). Each file is byte-identical to the listed source at the commit except where 'modified' says otherwise; change Nogat, then copy again. Nogat's GUI kit (design/kit/: the app menu, the hand-off and the terms) is copied beside them with its own manifest, nogat-kit.json, which holds the SHA-256 of each of its files.",
+  "description": "Copies of Nogat's visual identity (DEV-15.3, DEV-15.6, DEV-15.18; GUI plan D15). Each file is byte-identical to the listed source at the commit except where 'modified' says otherwise; change Nogat, then copy again. A file with its own 'commit' (the social preview image og-image.png) comes from that commit. Nogat's GUI kit (design/kit/: the app menu, the hand-off and the terms) is copied beside them with its own manifest, nogat-kit.json, which holds the SHA-256 of each of its files.",
   "source": "https://github.com/Daldek/Nogat",
   "commit": "14466a1ac77587921b816def35bdd4e89433d718",
   "files": {
@@ -28,6 +28,11 @@
     "marks/obserwator.svg": {
       "from": "design/marks/obserwator.svg",
       "sha256": "b1b7616d947d71c9b046a89eacefa53abde9332dae32e114153a1878a729d40c"
+    },
+    "og-image.png": {
+      "from": "design/social/obserwator/og-image.png",
+      "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+      "sha256": "3e553fa47d5fb7f13c5e401b85c01cc43e1065ebe4204f97156687f102a49722"
     }
   }
 }
