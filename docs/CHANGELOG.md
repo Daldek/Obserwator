@@ -47,6 +47,15 @@ Changes since 3.5.1, for the patch 3.5.2 on `hotfix/snow-series` off `v3.5.1` (R
   view changes. In this view the switch offers only the kinds the current measurements hold;
   „Podziemne” chosen in „Stacje” reads as „Wszystkie” here and is back in „Stacje”. No new
   text: the switch keeps the list's words and look.
+### Changed
+
+- **„Śnieg” names the short months of each winter it leaves out (report #18, points 3 and 4;
+  Nogat plan `2026-12-05-obserwator-feedback.md`, R5).** The notice of the left-out winters
+  now says what makes a winter incomplete — a month of October–May counts with at most 10
+  days of snow cover missing, fewer than 5 of them in a row (WMO-No. 1203) — and, when
+  Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
+  it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
+  alone, as before.
 
 ## [3.5.1] - 2026-12-03
 
