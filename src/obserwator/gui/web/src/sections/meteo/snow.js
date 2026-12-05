@@ -21,6 +21,26 @@ function present(value) {
 }
 
 /**
+ * The notice of the winters left out: each winter as "2015/16", followed by its short
+ * months in Roman numerals when Hydrolog names them (`short_months` of a winter row,
+ * Hydrolog 0.12.0; absent in older results, then the winter stands alone).
+ *
+ * @param {number[]} incomplete the years of the winters left out (`period.incomplete_years`)
+ * @param {object[]} years the winter rows of the result (`years`)
+ * @returns {string}
+ */
+export function incompleteNotice(incomplete, years) {
+  const short = new Map((years || []).map((r) => [r.year, r.short_months]));
+  const named = incomplete.map((year) => {
+    const months = short.get(year);
+    return months && months.length
+      ? t("meteo.snow.incomplete_season", { season: season(year), months: months.map((m) => ROMAN[m - 1]).join(", ") })
+      : season(year);
+  });
+  return t("meteo.snow.incomplete", { seasons: named.join("; ") });
+}
+
+/**
  * The card „Śnieg”.
  *
  * @param {{station: object, analyses: object[]}} props
@@ -108,7 +128,7 @@ export function Snow({ station, analyses }) {
       <h4 class="me-sub">${t("meteo.snow.seasons_table")}</h4>
       <${Table} columns=${columns} rows=${newestFirst(data.years)} max=${10} />
       ${p.years_without_cover ? html`<p class="muted me-caption">${t("meteo.snow.no_cover", { count: p.years_without_cover })}</p>` : null}
-      ${incomplete.length ? html`<p class="muted me-caption">${t("meteo.snow.incomplete", { seasons: incomplete.map(season).join(", ") })}</p>` : null}
+      ${incomplete.length ? html`<p class="muted me-caption">${incompleteNotice(incomplete, data.years)}</p>` : null}
     </${Section}>
   </div>`;
 }

@@ -103,6 +103,7 @@ Further open backlog items (priority in the text):
 - M15 climate stripes: only the colour scale is a prototype (Hydrolog has no stripes yet); their centre, Hydrolog's normal of the scale's reference period, is computed on request (no stored analysis holds it), so a server without Hydrolog's program shows no stripes.
 - IMGW-PIB's 6-hour precipitation class is unavailable: the meteorological points of „Pomiary bieżące” are classed by the 10-minute sum.
 - ČHMÚ's published rating curve is not in the store.
+- „Śnieg” names a left-out winter's short months only for results of Hydrolog 0.12.0 or later (`short_months`); stored results of an older Hydrolog list the winters alone until the snow analyses are recomputed.
 - The source of the annual maxima (half-years or daily) cannot be chosen.
 - H–Q pairs cannot be handed off (`hydrolog-series/1` holds one variable).
 - Regime curves and Rybczyński's zones over a chosen period are not offered (Hydrolog's ids take no period).

@@ -4,6 +4,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Changed
+
+- **„Śnieg” names the short months of each winter it leaves out (report #18, points 3 and 4;
+  Nogat plan `2026-12-05-obserwator-feedback.md`, R5).** The notice of the left-out winters
+  now says what makes a winter incomplete — a month of October–May counts with at most 10
+  days of snow cover missing, fewer than 5 of them in a row (WMO-No. 1203) — and, when
+  Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
+  it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
+  alone, as before.
+
 ## [3.5.1] - 2026-12-03
 
 Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (approved by the author on 2026-12-03; Nogat plan `2026-12-02-english-identifiers.md`, steps O1 and R1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.

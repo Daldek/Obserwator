@@ -583,9 +583,16 @@ MESSAGES: dict[str, Text] = {
         "Winters without snow cover: {count}.", "Sezonów bez pokrywy: {count}."
     ),
     "meteo.snow.incomplete": Text(
-        "Winters left out for too few observations of the snow cover in October–May: "
-        "{seasons}.",
-        "Pominięte sezony bez dość pomiarów pokrywy w miesiącach X–V: {seasons}.",
+        "Winters left out as incomplete: a month of October–May counts when at most "
+        "10 days of snow cover are missing, fewer than 5 of them in a row (WMO-No. 1203); "
+        "a winter with a month that fails this is left out: {seasons}.",
+        "Pominięte niepełne sezony: miesiąc X–V liczy się, gdy brakuje w nim najwyżej "
+        "10 dni pomiarów pokrywy, w tym mniej niż 5 z rzędu (WMO-No. 1203); sezon z choć "
+        "jednym takim miesiącem pomijamy: {seasons}.",
+    ),
+    "meteo.snow.incomplete_season": Text(
+        "{season} (too few observations: {months})",
+        "{season} (za mało pomiarów: {months})",
     ),
     # --- „Trendy” ------------------------------------------------------------------------
     "meteo.trends.title": Text(
