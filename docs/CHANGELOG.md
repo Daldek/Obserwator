@@ -4,6 +4,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Added
+
+- **Trends and homogeneity of the half-years (report #18 of 2026-12-05; Nogat plan
+  `2026-12-05-obserwator-feedback.md`, R7).** The registry gains 14 analyses (101: 73 hydro,
+  28 meteo): `mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}`, the Mann–Kendall test with
+  Sen's slope of the maxima, means and minima of the winter (XI–IV) and summer (V–X)
+  half-years of the daily series' `characteristic.{Q,H}` (`/years/*/winter|summer/<statistic>`,
+  as the annual trends read `/annual/<statistic>`), and `homogeneity.Q.winter`,
+  `homogeneity.Q.summer`, `stats homogeneity` of the half-years' maxima of
+  `characteristic.Q.half_years` (IMGW-PIB's published half-years, or those computed for ČHMÚ;
+  an IMGW-PIB station without the half-year file has none) given as `values` and `years`.
+  Their own options are `alpha` (and `split_year`); `first_year` and `last_year` go to the
+  characteristic they read, as Hydrolog refuses them with values. Hydrolog 0.11.x computes
+  them all. The GUI: „Trendy i bilans” has „Okres: rok | zima (XI–IV) | lato (V–X)” beside the
+  annual trends; „Jednorodność maksimów” of „Przepływy maksymalne i minimalne” has „Maksima:
+  rok | zima | lato” and, where the result carries Hydrolog 0.12.0's optional `before` and
+  `after` (`hydrolog-stats-homogeneity/1`), the table „Porównane części” (years, n, mean and
+  median of each part); a result without them shows none. Deployment: the registry's digest
+  changes, so the next `obserwator analyses build` computes every station again (`--check`
+  first); the parts appear once a build runs Hydrolog 0.12.0.
+- **Two periods of snow side by side (report #18).** The card „Śnieg” has the part „Dwa
+  okresy”: two ranges of winters („Okres 1”, „Okres 2”, at first the halves of the record),
+  each computed on request on „Przelicz” (`snow` with `first_year` and `last_year`; the whole
+  record is the stored result), and a table of the complete winters and the means (not
+  medians) of the days with snow cover and of the winter's maximum of each; the page computes
+  none of them. A server without Hydrolog's program says so and asks nothing.
+
 ## [3.5.1] - 2026-12-03
 
 Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (approved by the author on 2026-12-03; Nogat plan `2026-12-02-english-identifiers.md`, steps O1 and R1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.
