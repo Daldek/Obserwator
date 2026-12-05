@@ -92,6 +92,15 @@ if TYPE_CHECKING:
 
 SERIES_SCHEMA: Final = "obserwator-series/1"
 SeriesState = Literal["current", "outdated", "missing"]
+# The method of a dataset's series: a version built by another method is never
+# reused, so a change of how its records are made of the same archives (a parser's
+# rule) writes the series again once. A sidecar without ``extra.method`` is of
+# method 1, and a dataset of method 1 writes none, so its sidecars keep their bytes.
+_METHODS: Final[Mapping[str, int]] = {
+    # 2 (3.5.2): a day absent from a precipitation file has no snow cover, or no
+    # fresh snow, in a month whose rows read it (ADR-001 erratum of 2026-12-05).
+    "pl.imgw.meteo_precip_daily": 2,
+}
 
 _FLAGS = ("value", "missing", "no_phenomenon", "accumulated")
 _PERIODS = ("winter", "summer", "annual")
@@ -635,6 +644,7 @@ class _SeriesVersion:
     manifest: tuple[tuple[str, str], ...]
     lines: Attribution = Attribution()
     subset: SeriesSubset | None = None
+    method: int = 1
 
 
 def _series_versions(
@@ -679,6 +689,9 @@ def _series_versions(
                     for source in extra["source_files"]
                 )
             )
+            method = extra.get("method", 1)
+            if type(method) is not int or method < 1:
+                continue
             _downloaded(meta)
             document = json.loads(content)
             lines = Attribution(
@@ -688,7 +701,7 @@ def _series_versions(
             subset = _document_subset(document.get("subset"))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-        result.append(_SeriesVersion(main, meta, manifest, lines, subset))
+        result.append(_SeriesVersion(main, meta, manifest, lines, subset, method))
     return result
 
 
@@ -699,18 +712,20 @@ def _reusable(
     subset: SeriesSubset | None,
 ) -> bool:
     """
-    Whether a series version stays current: the same inputs, lines and subset.
+    Whether a series version stays current: the same inputs, lines, subset and method.
 
     ``lines`` are those a build of ``manifest`` writes (`_lines`). A version written
     before the series carried the provider's attribution lines (ADR-012) is rebuilt
     once, so the store's products carry them; one whose CP names the processing
     (before ECO-071) stays current, as it holds CP. A subset is never the full
-    series, nor another subset (ADR-026).
+    series, nor another subset (ADR-026). A version of another method than its
+    dataset's (`_METHODS`) is rebuilt once.
     """
     return (
         version.manifest == manifest
         and version.lines == lines
         and version.subset == subset
+        and version.method == _METHODS.get(str(version.meta.get("dataset")), 1)
     )
 
 
@@ -2004,6 +2019,7 @@ def build_series(
     used = [*read, *station_sources]
     sources = [item.version.file for item in used]
     manifest = _manifest(used)
+    method = _METHODS.get(descriptor.key, 1)
     lines = _series_lines(descriptor, read, station_sources, subset)
     current = _current_series(_series_versions(path, descriptor))
     if current is not None and _reusable(current, manifest, lines, subset):
@@ -2306,6 +2322,7 @@ def build_series(
                         "derived": "series",
                         "series_schema": SERIES_SCHEMA,
                         "source_files": source_files,
+                        **({"method": method} if method > 1 else {}),
                     },
                 }
 
@@ -2341,6 +2358,7 @@ def build_series(
                         and winner.path.parent == target
                         and winner.manifest == manifest
                         and winner.subset == subset
+                        and winner.method == method
                     ):
                         # A concurrent build of the same inputs published first.
                         return _report(

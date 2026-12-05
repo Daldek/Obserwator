@@ -5,7 +5,6 @@ import re
 from collections.abc import Collection, Iterator
 from dataclasses import replace
 from datetime import date, timedelta
-from typing import Literal
 
 from obserwator._parsing.common import (
     _decode_content,
@@ -212,23 +211,31 @@ def _parse_daily(
         else ("P", "snow_cover", "fresh_snow")
     )
     for station, entries in fields.items():
-        present_months = {(day.year, day.month) for day in entries}
+        # What a day a precipitation file lacks had, by month (IMGW-PIB lists no
+        # row for a day without precipitation and snow): no precipitation in a
+        # month with the station's rows, and no snow cover, or no fresh snow, in
+        # a month whose rows carry a reading of that variable (a value or status
+        # 9). Older files carry no snow readings, and a station may read snow
+        # cover and never fresh snow (Sosnowiec-Juliusz 250190580: status 8).
+        zeros: dict[tuple[int, int], set[str]] = {}
+        if kind == "o_d":
+            for when, listed in entries.items():
+                zeros.setdefault((when.year, when.month), {"P"}).update(
+                    name
+                    for name in ("snow_cover", "fresh_snow")
+                    if listed.measurements[name].flag != "missing"
+                )
         previous_missing = None if carry is None else carry.get(station)
         for y, m in sorted(months):
             for day in range(1, calendar.monthrange(y, m)[1] + 1):
                 measured = date(y, m, day)
                 found = entries.get(measured)
                 if found is None:
-                    flag: Literal["no_phenomenon", "missing"] = (
-                        "no_phenomenon"
-                        if kind == "o_d" and (y, m) in present_months
-                        else "missing"
-                    )
+                    zero = zeros.get((y, m), set())
                     values = {
-                        name: Measurement(
-                            0.0 if name == "P" and flag == "no_phenomenon" else None,
-                            flag if name == "P" else "missing",
-                        )
+                        name: Measurement(0.0, "no_phenomenon")
+                        if name in zero
+                        else Measurement(None, "missing")
                         for name in variables
                     }
                     record = NormalizedRecord(
@@ -452,23 +459,32 @@ def parse_meteo_precip_daily(
 
     The archive period is taken from an ``o_d_<year>[_<month>].csv`` file
     name; without it, the months present in the file are used. For every
-    station, every day of that period is yielded: a day absent from a month
+    station, every day of that period is yielded. A day absent from a month
     in which the station has rows gets ``P = 0.0`` flagged
-    ``"no_phenomenon"``, a day in a month without any station rows gets
-    ``P`` flagged ``"missing"``; other variables of absent days are
-    ``"missing"``. A ``P`` value is an IMGW multi-day total, flagged
-    ``"accumulated"`` while the preceding days stay ``"missing"``, when its
-    status is ``Z`` (o_d_format.txt: a collective total of the days without
-    a measurement) or when it directly follows a listed day whose ``P`` is
-    missing (status 8). IMGW-PIB's format note gives the second rule for a
-    month whose total it computed; it is applied to every month, as a
-    reading after days without one (a weekend) is such a total in any month.
-    A file knows no day before its first, so a total on the first day of a
-    monthly file after missing days at the end of the previous month is
-    flagged here only by status ``Z``; the series build of the store carries
-    the missing days from one archive of a station to the next. A leading
-    row of column codes (IMGW header, e.g. ``kansp,kapost,dorok,...`` in
-    ``o_d_08_2025.csv``) is skipped; any other row must be a data row.
+    ``"no_phenomenon"``, and so does its ``snow_cover`` (its ``fresh_snow``)
+    when the station's rows of that month carry a reading of it, a value or
+    status 9; otherwise the variable is ``"missing"``. IMGW-PIB lists no row
+    for a day without precipitation and without snow (of 3,996 absent days
+    between two listed ones in five winter months, two had snow cover on
+    both sides), but older files carry no snow readings, and a station may
+    read snow cover and never fresh snow (Sosnowiec-Juliusz 250190580,
+    February 2019: snow cover status 9 and fresh snow status 8 on every
+    row). A day in a month without any station rows has every variable
+    ``"missing"``.
+
+    A ``P`` value is an IMGW multi-day total, flagged ``"accumulated"``
+    while the preceding days stay ``"missing"``, when its status is ``Z``
+    (o_d_format.txt: a collective total of the days without a measurement)
+    or when it directly follows a listed day whose ``P`` is missing (status
+    8). IMGW-PIB's format note gives the second rule for a month whose total
+    it computed; it is applied to every month, as a reading after days
+    without one (a weekend) is such a total in any month. A file knows no
+    day before its first, so a total on the first day of a monthly file
+    after missing days at the end of the previous month is flagged here only
+    by status ``Z``; the series build of the store carries the missing days
+    from one archive of a station to the next. A leading row of column codes
+    (IMGW header, e.g. ``kansp,kapost,dorok,...`` in ``o_d_08_2025.csv``) is
+    skipped; any other row must be a data row.
 
     Parameters
     ----------

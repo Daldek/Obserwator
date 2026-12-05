@@ -541,6 +541,62 @@ def test_meteo_precip_status_z_is_a_collective_total():
     assert found[("253220120", 19)] == (0.4, "value")
 
 
+def test_meteo_precip_absent_day_has_no_snow_only_where_the_month_reads_it():
+    # IMGW-PIB lists no row for a day without precipitation and snow (Nogat plan
+    # 2026-12-05, F2), but older files read no snow and some posts no fresh snow. Rows of
+    # the archives: Karpacz reads both in November 2016 (the 14th absent), Sosnowiec-
+    # Juliusz snow cover only in February 2019 (fresh snow status 8; the 5th to 9th
+    # absent), Warszowice neither in January 2006 (status 8; the 5th to 11th absent).
+    months = {
+        "o_d_11_2016.csv": (
+            '"250150220","KARPACZ","2016","11","13",.0,"9","",0,"",0,"9","","8","SL",""\n'
+            '"250150220","KARPACZ","2016","11","15",3.7,"","W",0,"9",0,"9","","9",".",""\n'
+        ),
+        "o_d_02_2019.csv": (
+            '"250190580","SOSNOWIEC-JULIUSZ","2019","02","04",.3,"","W",0,"9",0,"8","","8","",""\n'
+            '"250190580","SOSNOWIEC-JULIUSZ","2019","02","10",2.0,"","W",0,"9",0,"8","","8","",""\n'
+        ),
+        "o_d_2006.csv": (
+            '"249180020","WARSZOWICE","2006","01","04",1.7,"","S",0,"8",0,"8","","8","","8"\n'
+            '"249180020","WARSZOWICE","2006","01","12",.6,"","S",0,"8",0,"8","","8","","8"\n'
+        ),
+    }
+    days = {
+        filename: {
+            record.date.isoformat(): {
+                name: (value.value, value.flag)
+                for name, value in record.measurements.items()
+            }
+            for record in parse_meteo_precip_daily(rows, filename=filename)
+        }
+        for filename, rows in months.items()
+    }
+    zero, missing = (0.0, "no_phenomenon"), (None, "missing")
+
+    assert days["o_d_11_2016.csv"]["2016-11-14"] == {
+        "P": zero,
+        "snow_cover": zero,
+        "fresh_snow": zero,
+    }
+    assert days["o_d_02_2019.csv"]["2019-02-05"] == {
+        "P": zero,
+        "snow_cover": zero,
+        "fresh_snow": missing,
+    }
+    assert days["o_d_2006.csv"]["2006-01-05"] == {
+        "P": zero,
+        "snow_cover": missing,
+        "fresh_snow": missing,
+    }
+    # A month without a row of the station knows nothing.
+    assert days["o_d_2006.csv"]["2006-02-01"] == dict.fromkeys(
+        ("P", "snow_cover", "fresh_snow"), missing
+    )
+    # The listed days keep their own readings.
+    assert days["o_d_11_2016.csv"]["2016-11-13"]["snow_cover"] == (0.0, "value")
+    assert days["o_d_02_2019.csv"]["2019-02-10"]["fresh_snow"] == missing
+
+
 def test_meteo_archive_selects_only_daily_csv_and_reports_line():
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as zf:

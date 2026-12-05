@@ -339,6 +339,46 @@ def test_precip_total_after_missing_days_of_the_previous_archive_is_accumulated(
     assert others[date(2024, 7, 2)] == (4.2, "value")
 
 
+def test_a_precipitation_series_of_the_former_rule_is_outdated_and_built_again(
+    root, data
+):
+    # 3.5.2 (ADR-001 erratum of 2026-12-05): the absent days' snow changed while the
+    # archives did not, so the precipitation series built by 3.5.1 must not stay current
+    slug = "imgw_meteo_precip_daily"
+    store_archives(root, "pl.imgw.meteo_precip_daily", [2001], [1])
+    first = build_series(data, raw_root=root, dataset="pl.imgw.meteo_precip_daily")
+    sidecar = first.version.parent / "series.json.meta.json"
+    meta = json.loads(sidecar.read_text(encoding="utf-8"))
+    assert meta["extra"]["method"] == 2
+    del meta["extra"]["method"]  # as 3.5.1 wrote it
+    sidecar.write_text(json.dumps(meta), encoding="utf-8")
+
+    plan = check_series(data, raw_root=root, dataset="pl.imgw.meteo_precip_daily")
+
+    assert plan.series_state == {slug: "outdated"}
+    assert plan.actions[0].status == "newer"
+    again = build_series(data, raw_root=root, dataset="pl.imgw.meteo_precip_daily")
+    assert again.status == "new" and again.version != first.version
+    assert check_series(
+        data, raw_root=root, dataset="pl.imgw.meteo_precip_daily"
+    ).series_state == {slug: "current"}
+    # A dataset of the first method writes none and stays current.
+    store_archives(root, "pl.imgw.meteo_climate_daily", [2001], [1])
+    climate = build_series(data, raw_root=root, dataset="pl.imgw.meteo_climate_daily")
+    assert (
+        "method"
+        not in json.loads(
+            (climate.version.parent / "series.json.meta.json").read_text(
+                encoding="utf-8"
+            )
+        )["extra"]
+    )
+    assert (
+        build_series(data, raw_root=root, dataset="pl.imgw.meteo_climate_daily").status
+        == "unchanged"
+    )
+
+
 def test_monthly_and_semiannual_snapshots(root, data):
     store_archives(root, "pl.imgw.hydro_monthly", [2024])
     monthly = build_series(data, raw_root=root, dataset="pl.imgw.hydro_monthly")
