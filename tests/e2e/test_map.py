@@ -331,6 +331,51 @@ def test_current_measurements_replace_the_station_layer_and_stations_bring_it_ba
     wait_drawn(page, ["current", "current-selected"], set())
 
 
+def test_the_kind_switch_hides_the_current_measurements_of_the_other_kind(
+    open_page, catalog, gui_url, tmp_path
+):
+    # #16: only the hydrological stations of „Pomiary bieżące”, the meteorological hidden
+    page = open_page("?view=current")
+    wait_map(page)
+    current = api(gui_url, "api/current")
+    (west, south), (east, north) = page.evaluate(
+        "() => document.querySelector('.map').maplibre.getBounds().toArray()"
+    )
+
+    def shown(rows: list[dict[str, Any]]) -> set[str]:
+        return {
+            r["code"]
+            for r in rows
+            if west <= r["lon"] <= east and south <= r["lat"] <= north
+        }
+
+    hydro, meteo = shown(current["hydro"]), shown(current["meteo"])
+    assert hydro and meteo
+    wait_drawn(page, ["current"], hydro | meteo)
+    # the list's switch, its words and look: the kinds of the current measurements
+    kinds = page.get_by_role("radiogroup", name="Rodzaj stacji")
+    expect(kinds.get_by_role("radio")).to_have_text(
+        ["Hydrologiczne", "Meteorologiczne", "Wszystkie"]
+    )
+    kinds.get_by_role("radio", name="Hydrologiczne").click()
+    wait_drawn(page, ["current"], hydro)
+    wait_listed(page, codes([s for s in active(catalog) if s["kind"] == "hydro"]))
+    page.screenshot(path=str(tmp_path / "current-hydro.png"))
+    # one choice for both views: „Stacje” keeps it, and it comes back with the view
+    page.get_by_role("radio", name="Stacje").click()
+    wait_drawn(
+        page,
+        ["stations"],
+        codes([s for s in active(catalog) if s["kind"] == "hydro"], located=True),
+    )
+    page.get_by_role("radio", name="Pomiary bieżące").click()
+    wait_drawn(page, ["current"], hydro)
+    kinds.get_by_role("radio", name="Meteorologiczne").click()
+    wait_drawn(page, ["current"], meteo)
+    kinds.get_by_role("radio", name="Wszystkie").click()
+    wait_drawn(page, ["current"], hydro | meteo)
+
+
 def test_the_poll_of_current_measurements_is_revalidated_and_keeps_the_points(
     open_page, catalog, gui_url
 ):

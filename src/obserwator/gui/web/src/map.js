@@ -24,7 +24,8 @@
 //   only where a catalog holds a station of another source (`classes`);
 // - „Pomiary bieżące”: only IMGW-PIB's current measurements (api/current through
 //   current.js), hydrological stations filled by their water state and meteorological ones
-//   by their precipitation, as hydro.imgw.pl fills them;
+//   by their precipitation, as hydro.imgw.pl fills them; only those of the kind chosen in
+//   the switch „Rodzaj stacji” of the left panel (`kind`, #16);
 // - „PMAXTP”: no station and no layer of the PMAXTP grid, only the point picked by a click.
 // The selected station is its symbol at 32 px, as on hydro.imgw.pl. No text labels: a
 // tooltip names the station and its latest values with their times; a click selects it.
@@ -311,14 +312,15 @@ function stationFeatures(stations, featured, fade) {
 const HYDRO_RANK = { alarm: 9, warning: 8, high: 7, below: 6, medium: 5, low: 4, unknown: 3, "no-water-state-data": 2 };
 const METEO_RANK = { "high-precip": 1.6, precip: 1.4, "no-precip": 1.2, "no-precip-data": 1 };
 
-function currentFeatures(doc) {
+/** The points of „Pomiary bieżące” of the kind chosen ("all": both). */
+function currentFeatures(doc, kind) {
   if (!doc) return EMPTY;
   const features = [];
-  for (const row of doc.meteo) {
+  for (const row of kind === "hydro" ? [] : doc.meteo) {
     const entry = meteoClass(row.p10);
     features.push(point(row.lon, row.lat, { code: row.code, icon: `now-meteo-${entry.key}`, rank: METEO_RANK[entry.key] }));
   }
-  for (const row of doc.hydro) {
+  for (const row of kind === "meteo" ? [] : doc.hydro) {
     const state = hydroState(row.state);
     features.push(point(row.lon, row.lat, { code: row.code, icon: `now-hydro-${state.key}-${state.outdated ? 1 : 0}`, rank: HYDRO_RANK[state.key] - (state.outdated ? 0.5 : 0) }));
   }
@@ -416,7 +418,7 @@ function repaintLayers(map, colors) {
  * @param {{stations: object[], byCode: Map<string, object>, kinds: string[], classes: string[],
  *   selected: string|null, catchment: object|null, fly: {code: string, n: number}|null,
  *   view: "stations"|"current"|"pmaxtp",
- *   current: {doc: object|null, error: Error|null, loading: boolean},
+ *   current: {doc: object|null, error: Error|null, loading: boolean}, kind: string,
  *   pick: {lat: number, lon: number}|null, pickFly: {n: number}|null,
  *   onBorders: (drawn: boolean) => void,
  *   session: object|null, scope: object|null, fade: boolean,
@@ -427,7 +429,8 @@ function repaintLayers(map, colors) {
  *   (words.js `shownClasses`: the legend explains the outlines where a station of another
  *   source is held), the selected one, its catchment (api/catchments/{code}, null for none),
  *   a request to fly to a station, the view, the current
- *   measurements (current.js), the point picked for PMAXTP and a request to fly to it,
+ *   measurements (current.js) and the kind of those drawn ("all", "hydro" or "meteo": the
+ *   list's filter), the point picked for PMAXTP and a request to fly to it,
  *   whether the packaged borders are the background, api/session (null until it
  *   answers: its `basemaps`, the entries the switcher offers), what the deployment shows
  *   (instance.js `scopeOf`, null until
@@ -436,7 +439,7 @@ function repaintLayers(map, colors) {
  *   (null: none, or the address names a place), the selection's and the pick's handlers
  * @returns {object} the map with its legend and its zoom buttons
  */
-export function StationMap({ stations, byCode, kinds, classes, selected, catchment, fly, view, current, pick, pickFly, onBorders, session, scope, fade, startBox, onSelect, onPick }) {
+export function StationMap({ stations, byCode, kinds, classes, selected, catchment, fly, view, current, kind = "all", pick, pickFly, onBorders, session, scope, fade, startBox, onSelect, onPick }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const handlers = useRef({});
@@ -665,12 +668,12 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
     map.setPaintProperty("stations", "icon-opacity", stationOpacity(others));
   }, [ready, others]);
 
-  // The points of „Pomiary bieżące”
+  // The points of „Pomiary bieżące” of the kind chosen
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    map.getSource("current").setData(currentFeatures(rows));
-  }, [ready, rows]);
+    map.getSource("current").setData(currentFeatures(rows, kind));
+  }, [ready, rows, kind]);
 
   // The point of „PMAXTP”
   useEffect(() => {
