@@ -56,6 +56,11 @@ export function Snow({ station, analyses }) {
   if (!data) return html`<div class="me-card"><${Section} title=${title} info=${info} guide="methods-snow" states=${[state]} /></div>`;
   const p = data.period;
   const fresh = present(p.mean_fresh_snow_cm);
+  // The complete winters whose fresh snow Hydrolog summed: in a record joined of an earlier
+  // climate or synoptic series and a precipitation one, only the latter's (ADR-022 erratum
+  // of 2026-12-05), so the caption names them when they are fewer than the winters counted.
+  const freshWinters = data.years.filter((r) => r.complete && present(r.fresh_snow_cm)).map((r) => r.year);
+  const freshSeasons = freshWinters.length > 1 ? `${season(freshWinters[0])}–${season(freshWinters.at(-1))}` : freshWinters.map(season).join("");
   const months = new Map((p.months || []).map((m) => [m.month, m.cover_days]));
   const columns = [
     { key: "year", label: t("meteo.snow.col.season"), format: (v) => season(v) },
@@ -108,6 +113,9 @@ export function Snow({ station, analyses }) {
       <h4 class="me-sub">${t("meteo.snow.seasons_table")}</h4>
       <${Table} columns=${columns} rows=${newestFirst(data.years)} max=${10} />
       ${p.years_without_cover ? html`<p class="muted me-caption">${t("meteo.snow.no_cover", { count: p.years_without_cover })}</p>` : null}
+      ${fresh && freshWinters.length < p.n_years
+        ? html`<p class="muted me-caption">${t("meteo.snow.fresh_winters", { count: freshWinters.length, total: p.n_years, seasons: freshSeasons })}</p>`
+        : null}
       ${incomplete.length ? html`<p class="muted me-caption">${t("meteo.snow.incomplete", { seasons: incomplete.map(season).join(", ") })}</p>` : null}
     </${Section}>
   </div>`;

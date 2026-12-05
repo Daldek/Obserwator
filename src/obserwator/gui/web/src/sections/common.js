@@ -284,7 +284,8 @@ export const MIN_YEARS = 30;
  * The range of (hydrological) years an analysis uses; applied on „Przelicz”. Analyses start
  * from the station's whole record (the author's answer 5). Where the range feeds statistics
  * (`recommend`), it says that 30 years is the recommended minimum and warns, without
- * refusing, of a range shorter than that.
+ * refusing, of a range shorter than that. A year outside the record disables „Przelicz”, and
+ * a line names the record's years (#18).
  *
  * @param {{first: number, last: number, from: number, to: number,
  *   onApply: (from: number, to: number) => void, label?: string, recommend?: boolean}} props
@@ -296,15 +297,18 @@ export function YearRange({ first, last, from, to, onApply, label, recommend = t
     setA(from);
     setB(to);
   }, [from, to]);
-  const bad = !(a >= first && b <= last && a <= b);
+  const outside = !(a >= first && b <= last);
+  const bad = outside || !(a <= b);
   const years = b - a + 1;
   const record = last - first + 1;
   const short = recommend && !bad && years < MIN_YEARS;
+  const span = first === last ? String(first) : `${first}–${last}`;
   return html`<form class="years" onSubmit=${(e) => (e.preventDefault(), !bad && onApply(a, b))}>
     <label>${label || t("sections.years")} <input type="number" min=${first} max=${last} value=${a} onInput=${(e) => setA(+e.target.value)} /></label>
     <span>–</span>
     <input type="number" aria-label=${t("sections.to_year")} min=${first} max=${last} value=${b} onInput=${(e) => setB(+e.target.value)} />
     <button type="submit" disabled=${bad}>${t("sections.recompute")}</button>
+    ${outside && html`<small class="years-note warn" role="status">${t("sections.outside_record", { years: span })}</small>`}
     ${recommend &&
     html`<small class=${short ? "years-note warn" : "years-note"} role=${short ? "status" : null}>
       ${t("sections.min_years", { years: MIN_YEARS })}
