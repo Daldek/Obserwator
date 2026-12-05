@@ -82,13 +82,44 @@ export function Snow({ station, analyses }) {
   const freshWinters = data.years.filter((r) => r.complete && present(r.fresh_snow_cm)).map((r) => r.year);
   const freshSeasons = freshWinters.length > 1 ? `${season(freshWinters[0])}–${season(freshWinters.at(-1))}` : freshWinters.map(season).join("");
   const months = new Map((p.months || []).map((m) => [m.month, m.cover_days]));
+  // The CSV gives Hydrolog's fields as they are: the winter also by its end year with
+  // `complete`, the largest depth and the fresh snow each with their second field.
   const columns = [
-    { key: "year", label: t("meteo.snow.col.season"), format: (v) => season(v) },
+    {
+      key: "year",
+      label: t("meteo.snow.col.season"),
+      format: (v) => season(v),
+      csv: [
+        ["winter", (v) => season(v)],
+        ["year", (v) => v],
+        ["complete", (v, r) => r.complete],
+      ],
+    },
     { key: "cover_days", label: t("meteo.snow.col.days"), format: (v) => num(v, 0) },
-    { key: "max_depth_cm", label: t("meteo.snow.col.max"), format: (v, r) => (v ? `${fmt(v, 0)} (${date(r.max_date)})` : num(v, 0)) },
+    {
+      key: "max_depth_cm",
+      label: t("meteo.snow.col.max"),
+      format: (v, r) => (v ? `${fmt(v, 0)} (${date(r.max_date)})` : num(v, 0)),
+      csv: [
+        ["max_depth_cm", (v) => v],
+        ["max_date", (v, r) => r.max_date],
+      ],
+    },
     { key: "first_date", label: t("meteo.snow.col.first"), format: (v) => date(v) },
     { key: "last_date", label: t("meteo.snow.col.last"), format: (v) => date(v) },
-    ...(fresh ? [{ key: "fresh_snow_cm", label: t("meteo.snow.col.fresh"), format: (v, r) => (present(v) ? `${fmt(v, 0)} (${num(r.fresh_snow_days, 0)} d)` : "–") }] : []),
+    ...(fresh
+      ? [
+          {
+            key: "fresh_snow_cm",
+            label: t("meteo.snow.col.fresh"),
+            format: (v, r) => (present(v) ? `${fmt(v, 0)} (${num(r.fresh_snow_days, 0)} d)` : "–"),
+            csv: [
+              ["fresh_snow_cm", (v) => v],
+              ["fresh_snow_days", (v, r) => r.fresh_snow_days],
+            ],
+          },
+        ]
+      : []),
   ];
   const incomplete = p.incomplete_years || [];
   return html`<div class="me-card">
@@ -126,12 +157,13 @@ export function Snow({ station, analyses }) {
       <${Chart} spec=${spec} />
       <h4 class="me-sub">${t("meteo.snow.months_table")}</h4>
       <${Table}
-        columns=${WINTER_MONTHS.map((m) => ({ key: `m${m}`, label: ROMAN[m - 1], format: (v) => num(v, 1) }))}
+        columns=${WINTER_MONTHS.map((m) => ({ key: `m${m}`, label: ROMAN[m - 1], format: (v) => num(v, 1), csv: [[`cover_days_month_${m}`, (v) => v]] }))}
         rows=${[Object.fromEntries(WINTER_MONTHS.map((m) => [`m${m}`, months.has(m) ? months.get(m) : null]))]}
         className="tbl me-wide"
+        csv="snow-months"
       />
       <h4 class="me-sub">${t("meteo.snow.seasons_table")}</h4>
-      <${Table} columns=${columns} rows=${newestFirst(data.years)} max=${10} />
+      <${Table} columns=${columns} rows=${newestFirst(data.years)} max=${10} csv="snow-winters" />
       ${p.years_without_cover ? html`<p class="muted me-caption">${t("meteo.snow.no_cover", { count: p.years_without_cover })}</p>` : null}
       ${fresh && freshWinters.length < p.n_years
         ? html`<p class="muted me-caption">${t("meteo.snow.fresh_winters", { count: freshWinters.length, total: p.n_years, seasons: freshSeasons })}</p>`

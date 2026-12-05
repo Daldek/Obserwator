@@ -10,7 +10,7 @@ import { Chart, dayNumber, fmt, html, t, tn, useMemo } from "../../lib.js";
 import { Figures, Notices, Section, Seg, Table, YearRange, pValueMethod, useAnalysis } from "../common.js";
 import { IntervalCaption, signed, withInterval } from "../intervals.js";
 import { recordOf } from "./duration.js";
-import { DOY_TICKS, HYDRO_MONTHS, Option, Select, UNITS, VariableSeg, dailyDataset, digitsOf, doyLabel, fmtV, useOptions, useSeries } from "./util.js";
+import { DOY_TICKS, HYDRO_MONTHS, Option, RAW_UNITS, Select, UNITS, VariableSeg, dailyDataset, digitsOf, doyLabel, fmtV, useOptions, useSeries } from "./util.js";
 
 const VARIABLES = ["Q", "H", "T"];
 const STATISTICS = ["max", "mean", "min"];
@@ -73,6 +73,10 @@ function TrendTable({ variable, states }) {
     const result = states[statistic].result;
     const points = pointsOf(doc);
     return {
+      statistic,
+      result,
+      first_year: points.length ? points[0][0] : null,
+      last_year: points.length ? points[points.length - 1][0] : null,
       name: seriesName(variable, statistic),
       period: points.length ? `${points[0][0]}–${points[points.length - 1][0]}` : "–",
       s: result.s_statistic,
@@ -91,24 +95,55 @@ function TrendTable({ variable, states }) {
   });
   if (!rows.length) return null;
   const format = (value) => fmtV(value, variable);
+  // The CSV: Hydrolog's fields as they are, Sen's slope per year (the page shows it per decade)
+  const raw = RAW_UNITS[variable];
   const columns = [
-    { key: "name", label: t("hydro.trends.col.series"), format: (v) => v },
-    { key: "period", label: t("hydro.trends.col.years"), format: (v) => v },
-    { key: "s", label: "S", format: (v) => fmt(v, 0) },
-    { key: "z", label: "Z", format: (v) => fmt(v, 2) },
-    { key: "p", label: "p", format: (v) => fmt(v, 3) },
-    { key: "method", label: t("sections.p_value_method"), format: (v) => v },
-    { key: "trend", label: t("hydro.trends.col.trend", { alpha: fmt(rows[0].alpha, 2) }), format: (v) => v },
+    {
+      key: "name",
+      label: t("hydro.trends.col.series"),
+      format: (v) => v,
+      csv: [
+        ["variable", () => variable],
+        ["statistic", (v, row) => row.statistic],
+      ],
+    },
+    {
+      key: "period",
+      label: t("hydro.trends.col.years"),
+      format: (v) => v,
+      csv: [
+        ["first_year", (v, row) => row.first_year],
+        ["last_year", (v, row) => row.last_year],
+      ],
+    },
+    { key: "s", label: "S", format: (v) => fmt(v, 0), csv: [["s_statistic", (v) => v]] },
+    { key: "z", label: "Z", format: (v) => fmt(v, 2), csv: [["z_score", (v) => v]] },
+    { key: "p", label: "p", format: (v) => fmt(v, 3), csv: [["p_value", (v) => v]] },
+    { key: "method", label: t("sections.p_value_method"), format: (v) => v, csv: [["p_value_method", (v, row) => row.result.p_value_method]] },
+    {
+      key: "trend",
+      label: t("hydro.trends.col.trend", { alpha: fmt(rows[0].alpha, 2) }),
+      format: (v) => v,
+      csv: [
+        ["trend_direction", (v, row) => row.result.trend_direction],
+        ["significance_level", (v, row) => row.alpha],
+      ],
+    },
     {
       key: "slope",
       label: t("hydro.trends.col.sen", { unit: UNITS[variable] }),
       // „slope [dolna–górna]”, the common form of an interval (ADR-038)
       format: (v, row) => (v === null || v === undefined ? "–" : withInterval(signed(v * 10, format), row.bounds, format)),
+      csv: [
+        [`sen_slope_per_year [${raw}]`, (v) => v],
+        [`sen_slope_per_year_lower [${raw}]`, (v, row) => row.result.sen_slope_lower],
+        [`sen_slope_per_year_upper [${raw}]`, (v, row) => row.result.sen_slope_upper],
+      ],
     },
   ];
   // Gilbert's interval of Sen's slope is two-sided at the test's α: its level is 1 − α
   const shown = rows.find((row) => row.bounds);
-  return html`<${Table} columns=${columns} rows=${rows} />
+  return html`<${Table} columns=${columns} rows=${rows} csv=${`trends-${variable}`} />
     ${shown && Number.isFinite(shown.alpha) && html`<${IntervalCaption} level=${1 - shown.alpha} />`}`;
 }
 

@@ -1,7 +1,8 @@
 """
 The GUI's Starlette app: the page, its private API and its admin panel.
 
-The private API answers GET and HEAD and ``POST api/feedback``; the admin panel is
+The private API answers GET and HEAD, ``POST api/feedback`` and ``POST
+api/files/table/{code}``; the admin panel is
 ``admin/`` with ``api/admin/…`` (Nogat DEV-15.13, `obserwator.gui._admin`). Routes are
 relative to the page, so the app works at ``/`` and mounted under any prefix (GUI plan
 D5, D6). They serve this GUI only: no ``/api/v1``, no OpenAPI, no stability promise (a
@@ -55,6 +56,7 @@ from obserwator._file_names import (
     pmaxtp_file_name,
     series_file_name,
     stations_file_name,
+    table_file_name,
 )
 from obserwator._http_headers import security_headers
 from obserwator.attribution import (
@@ -85,6 +87,7 @@ from obserwator.datasets import (
 )
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui import _params as params
+from obserwator.gui import _tables as tables
 from obserwator.gui._admin import (
     admin_feedback,
     admin_not_found,
@@ -102,7 +105,7 @@ from obserwator.gui._catchments import (
     screen_lines,
 )
 from obserwator.gui._config import GuiConfig
-from obserwator.gui._feedback import Feedback, post_feedback
+from obserwator.gui._feedback import Feedback, _same_origin, post_feedback, read_body
 from obserwator.gui._http import (
     GuiError,
     attachment,
@@ -1180,6 +1183,82 @@ async def analyses_file(request: Request) -> Response:
         filename=analyses_file_name(code, name, fmt),
         media_type="text/csv" if fmt == "csv" else "application/json",
         etag=etag,
+    )
+
+
+@_route
+async def table_file(request: Request) -> Response:
+    """
+    A table of the station panel as a CSV file (`obserwator.gui._tables`, R2).
+
+    The page sends the table's id, its columns and cells and the analyses or datasets
+    they come from; the name and the lines are the server's: `table_file_name`, the
+    lines of those stored analyses (as `export_analyses` carries them) and of those
+    datasets (as their series files). ``forbidden`` from another site,
+    ``validation_error`` for a body not as `tables.parse_table` describes (``413``
+    above `tables.BODY_MAX_BYTES`), ``not_found`` for an analysis the station has not
+    stored or a dataset it has no series of.
+    """
+    if not _same_origin(request):
+        raise GuiError("forbidden", message("gui.errors.table_forbidden"))
+    media = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if media != "application/json":
+        raise GuiError(
+            "validation_error",
+            message("gui.errors.table_content_type"),
+            details={"reason": "content_type"},
+        )
+    state = _gui(request)
+    snapshot = await _thread(lambda: _snapshot(request))
+    code = _station(request, snapshot)
+    body = await read_body(request, tables.BODY_MAX_BYTES)
+    if body is None:
+        response = error_response(
+            request,
+            GuiError(
+                "validation_error",
+                message(
+                    "gui.errors.table_too_large", limit=tables.BODY_MAX_BYTES // 1024
+                ),
+                details={"reason": "too_large", "maximum": tables.BODY_MAX_BYTES},
+            ),
+        )
+        response.status_code = 413
+        return response
+    table = tables.parse_table(body)
+    lines = Attribution()
+    if table.analyses:
+        stored = await _thread(lambda: state.analyses.list(code))
+        held = [item["analysis"] for item in stored]
+        for name in table.analyses:
+            if name not in held:
+                raise GuiError(
+                    "not_found",
+                    message(
+                        "gui.errors.analysis_not_stored", analysis=name, station=code
+                    ),
+                    details={"option": "analyses", "value": name, "allowed": held},
+                )
+        lines |= tables.lines_of(stored, table.analyses)
+    for dataset in table.datasets:
+        if (
+            dataset not in snapshot.series
+            or code not in snapshot.series[dataset].stations
+        ):
+            raise GuiError(
+                "not_found",
+                message("gui.errors.no_series", station=code, dataset=dataset),
+                details={"option": "datasets", "value": dataset},
+            )
+        served = await _thread(partial(_served_w, snapshot, dataset))
+        lines |= attribution(*dataset_origins(dataset)) | served
+    body = tables.table_csv(table.columns, table.rows, lines).encode("utf-8")
+    state.traffic.count("downloads")
+    return attachment(
+        request,
+        body,
+        filename=table_file_name(code, table.table, "csv"),
+        media_type=SEXT["csv"],
     )
 
 
@@ -2321,6 +2400,7 @@ ADMIN_CSP = "; ".join(
 )
 """The admin panel's Content-Security-Policy (DEV-15.13): its own origin alone."""
 _REPORT_PATH = re.compile(r"/api/admin/feedback/[^/]+")
+_TABLE_PATH = re.compile(r"/api/files/table/[^/]+")
 
 
 def methods(path: str) -> tuple[str, ...]:
@@ -2335,10 +2415,11 @@ def methods(path: str) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        ``POST`` for ``api/feedback``, ``PATCH`` and ``DELETE`` for a report of the
-        admin panel (``api/admin/feedback/{id}``), ``GET`` and ``HEAD`` for the rest.
+        ``POST`` for ``api/feedback`` and a table's file (``api/files/table/{code}``),
+        ``PATCH`` and ``DELETE`` for a report of the admin panel
+        (``api/admin/feedback/{id}``), ``GET`` and ``HEAD`` for the rest.
     """
-    if path == "/api/feedback":
+    if path == "/api/feedback" or _TABLE_PATH.fullmatch(path):
         return ("POST",)
     if _REPORT_PATH.fullmatch(path):
         return ("PATCH", "DELETE")
@@ -2531,6 +2612,7 @@ def build_app(
         Route("/api/files/series/{dataset}/{code}", series_file),
         Route("/api/files/analysis/{code}/{analysis}", analysis_file),
         Route("/api/files/analyses/{code}", analyses_file),
+        Route("/api/files/table/{code}", table_file, methods=["POST"]),
         Route("/api/catchments/{code}", catchment),
         Route("/api/files/catchment/{code}", catchment_file_route),
         Route("/api/files/pmaxtp", pmaxtp_file),

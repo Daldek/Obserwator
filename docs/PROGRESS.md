@@ -162,6 +162,8 @@ Released on 2026-12-03 from `hotfix/english-identifiers` off `v3.5.0` (no commit
 
 ### Release 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05)
 - [x] R1, report #16: „Pomiary bieżące” follows the list's „Rodzaj stacji” — `feature/current-kind-filter`: one choice for both views (the list's filters stay the page's state, neither in the address nor in the browser), offering in this view only the kinds its points hold; e2e `test_the_kind_switch_hides_the_current_measurements_of_the_other_kind`.
+### Release 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, the author's answer 4 of 2026-12-05)
+- [x] R2, a table as CSV (report #18.8) — `feature/table-csv`: „Pobierz tabelę” under every table of the analysis cards (the snow winters and months, the characteristic values of the year and both half-years with their matrix, „Ekstrema”, „Opady”, „Temperatura”, „Susze”, „Trendy”, …) and under „Dane”'s tables of characteristics; the server writes the file (`POST api/files/table/{code}`, `_tables.py`) so its name (`table_file_name`, DEV-19.21) and its `attribution` and `terms_notice` (ADR-012) come from the one place of every other file; the coloured grids (anomalies, hydrothermal coefficients, relative precipitation) have none.
 
 ### Known defects, open after 3.2.0 (the author's decision of 2026-11-16)
 

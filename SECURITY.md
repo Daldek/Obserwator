@@ -70,7 +70,8 @@ the daily totals (`stats.jsonl`); the servers' logs (`<state_dir>/obserwator/log
 client address, 14 days); the operator's files under its configuration directory
 (`nogat.toml`, the area, the logo, the regulamin, the secret files).
 
-**Entry points.** The GUI's private API (`api/…`, GET and HEAD, `POST api/feedback`),
+**Entry points.** The GUI's private API (`api/…`, GET and HEAD, `POST api/feedback`,
+`POST api/files/table/{code}`, which writes nothing and answers a CSV of the cells sent),
 rate-limited per client address; the REST API `/api/v1` (reads; writes only with
 `OBSERWATOR_STORE_WRITES_ENABLED` and the token); the admin panel (`/admin`, `/admin/*`,
 `/api/admin/*`, header `X-Admin-Key`); `/mcp` when enabled (reads and plans only); the

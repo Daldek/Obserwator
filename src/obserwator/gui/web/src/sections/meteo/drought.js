@@ -152,18 +152,52 @@ function SpellsBody({ r, recordLast }) {
     ${longest.length
       ? html`<${Table}
           columns=${[
-            { key: "duration_days", label: t("meteo.drought.spells.days_col"), format: (v, s) => `${sign(s)}${v}` },
-            { key: "start_date", label: t("meteo.drought.spells.dates_col"), format: (v, s) => dateRange(v, s.end_date) },
+            {
+              key: "duration_days",
+              label: t("meteo.drought.spells.days_col"),
+              format: (v, s) => `${sign(s)}${v}`,
+              csv: [
+                ["duration_days", (v) => v],
+                ["open_start", (v, s) => s.open_start],
+                ["open_end", (v, s) => s.open_end],
+              ],
+            },
+            {
+              key: "start_date",
+              label: t("meteo.drought.spells.dates_col"),
+              format: (v, s) => dateRange(v, s.end_date),
+              csv: [
+                ["start_date", (v) => v],
+                ["end_date", (v, s) => s.end_date],
+              ],
+            },
           ]}
           rows=${longest}
+          csv=${`drought-spells-${r.kind}-${r.threshold_mm}mm-longest`}
         />`
       : html`<p class="muted">${t("meteo.drought.spells.no_long", { n: r.min_duration_days })}</p>`}
     <h4 class="me-sub">${t("meteo.common.years")}</h4>
     <${Table}
       columns=${[
-        { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
+        {
+          key: "year",
+          label: t("meteo.common.year"),
+          format: (v) => String(v),
+          csv: [
+            ["year", (v) => v],
+            ["complete", (v, row) => row.complete],
+          ],
+        },
         { key: "max_duration_days", label: t("meteo.drought.spells.longest_col"), format: (v) => num(v, 0) },
-        { key: "max_start_date", label: t("meteo.drought.spells.dates_col"), format: (v, row) => dateRange(v, row.max_end_date) },
+        {
+          key: "max_start_date",
+          label: t("meteo.drought.spells.dates_col"),
+          format: (v, row) => dateRange(v, row.max_end_date),
+          csv: [
+            ["max_start_date", (v) => v],
+            ["max_end_date", (v, row) => row.max_end_date],
+          ],
+        },
         { key: "spells_10_days", label: "≥ 10", format: (v) => num(v, 0) },
         { key: "spells_15_days", label: "≥ 15", format: (v) => num(v, 0) },
         { key: "spells_20_days", label: "≥ 20", format: (v) => num(v, 0) },
@@ -171,6 +205,7 @@ function SpellsBody({ r, recordLast }) {
       ]}
       rows=${newestFirst(r.years)}
       max=${10}
+      csv=${`drought-spells-${r.kind}-${r.threshold_mm}mm-years`}
     />`;
 }
 
@@ -234,11 +269,12 @@ function SpiBody({ r, k, onScale }) {
         columns=${[
           { key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] },
           { key: "alpha", label: "α", format: (v) => num(v, 3) },
-          { key: "beta", label: "β [mm]", format: (v) => num(v, 2) },
+          { key: "beta", label: "β [mm]", format: (v) => num(v, 2), csv: [["beta [mm]", (v) => v]] },
           { key: "zero_probability", label: "q", format: (v) => num(v, 3) },
           { key: "n_values", label: "n", format: (v) => num(v, 0) },
         ]}
         rows=${fits}
+        csv=${`drought-spi-${scale}m-fits`}
       />
     </details>`;
 }

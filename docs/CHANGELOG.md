@@ -56,6 +56,27 @@ Changes since 3.5.1, for the patch 3.5.2 on `hotfix/snow-series` off `v3.5.1` (R
   Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
   it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
   alone, as before.
+### Added
+
+- **A table of the station panel as CSV (report #18, point 8; Nogat plan
+  `2026-12-05-obserwator-feedback.md`, R2).** „Pobierz tabelę” (CSV) under every table of the
+  analysis cards, among them the winters and the months of „Śnieg”, the years of „Stany
+  charakterystyczne” in each period (the year, the winter or the summer half-year) with the
+  matrix of its characteristic values, the quantiles, fits and tests of „Ekstrema”, the tables of
+  „Opady”, „Temperatura”, „Susze”, „Trendy”, „Czas trwania i strefy”, „Reżim”, the rating curve's
+  periods and the low-flow periods, and under the monthly and half-year tables of a series of
+  characteristics in „Dane”, downloads every row of the table, not only those shown. The server
+  writes the file from the cells the page sends (`POST api/files/table/{code}`, new in the GUI's
+  private API; it writes nothing): its name comes from `_file_names`
+  (`obserwator_table_<code>_<table>.csv`, e.g. `obserwator_table_350150500_snow-winters.csv`;
+  Nogat DEV-19.21) and its columns `attribution` and `terms_notice` carry the lines of the stored
+  analyses or the series the table shows, one per cell from the first row down (ADR-012, Nogat
+  DEV-20.5), as the other CSVs of Obserwator: UTF-8, a comma, a decimal dot, CRLF. The columns
+  are English names with units (`Q_max [m3/s]`, `max_depth_cm`) and hold the values as
+  Hydrolog's result holds them, not as the page rounds them. Server-side rather than in the
+  page, so the naming and the lines stay in one place. The tables drawn as coloured grids
+  (temperature anomalies, hydrothermal coefficients, relative precipitation) and those of a
+  station's information, of „Pobierz” and of „Dane”'s daily page have no such file.
 
 ## [3.5.1] - 2026-12-03
 

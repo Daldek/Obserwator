@@ -88,18 +88,37 @@ function PeriodsForm({ periods, onApply }) {
  * the point alone where the fit has no interval there (stored before Hydrolog 0.10.0, a
  * method without one, a bound left out).
  */
-function QuantileTable({ periods, items, many, level }) {
+function QuantileTable({ periods, items, many, level, csv }) {
   const first = items[0];
+  // The CSV: Hydrolog's probability and return period, each fit's quantile with its interval
+  const leveled = level !== null && level !== undefined ? [["confidence_level", () => level]] : [];
   const columns = [
-    { key: "p", label: "p", format: (v) => v },
-    { key: "T", label: t("hydro.extremes.col_t"), format: (v) => fmt(v, Number.isInteger(v) ? 0 : 1) },
-    ...items.map((item, column) => ({ key: `d${column}`, label: label(item, many), format: (v, row) => withInterval(fmtQ(v), row[`b${column}`], fmtQ) })),
+    { key: "p", label: "p", format: (v) => v, csv: [["exceedance_probability", (v, row) => row.probability]] },
+    {
+      key: "T",
+      label: t("hydro.extremes.col_t"),
+      format: (v) => fmt(v, Number.isInteger(v) ? 0 : 1),
+      csv: [["return_period [years]", (v, row) => row.period], ...leveled],
+    },
+    ...items.map((item, column) => {
+      const name = many ? `${item.distribution_name}_${item.fit_method}_quantile` : `${item.distribution_name}_quantile`;
+      return {
+        key: `d${column}`,
+        label: label(item, many),
+        format: (v, row) => withInterval(fmtQ(v), row[`b${column}`], fmtQ),
+        csv: [
+          [`${name} [m3/s]`, (v) => v],
+          [`${name}_lower [m3/s]`, (v, row) => (row[`b${column}`] ? row[`b${column}`][0] : null)],
+          [`${name}_upper [m3/s]`, (v, row) => (row[`b${column}`] ? row[`b${column}`][1] : null)],
+        ],
+      };
+    }),
   ];
   const rows = periods
     .map((period) => ({ period, row: at(first.return_periods, period) }))
     .filter((item) => item.row >= 0)
     .map(({ period, row }) => {
-      const out = { p: percent(first.exceedance_probabilities[row]), T: period };
+      const out = { p: percent(first.exceedance_probabilities[row]), T: period, probability: first.exceedance_probabilities[row], period: first.return_periods[row] };
       items.forEach((item, column) => {
         out[`d${column}`] = item.quantiles[at(item.return_periods, period)];
         out[`b${column}`] = boundsOf(item, level, period);
@@ -107,20 +126,53 @@ function QuantileTable({ periods, items, many, level }) {
       return out;
     });
   const bracketed = rows.some((row) => items.some((item, column) => row[`b${column}`]));
-  return html`<${Table} columns=${columns} rows=${rows} className="tbl hy-quantiles" />
+  return html`<${Table} columns=${columns} rows=${rows} className="tbl hy-quantiles" csv=${csv} />
     ${bracketed && html`<${IntervalCaption} level=${level} quantiles />`}`;
 }
 
-function FitTable({ items, many }) {
+function FitTable({ items, many, csv }) {
+  // The CSV: the codes of the fit, its statistics and each parameter of Hydrolog's in a column
+  const names = [...new Set(items.flatMap((item) => Object.keys(item.parameters || {})))];
   const columns = [
-    { key: "label", label: t("hydro.extremes.distribution"), format: (v) => v },
+    {
+      key: "label",
+      label: t("hydro.extremes.distribution"),
+      format: (v) => v,
+      csv: [
+        ["distribution", (v, row) => row.item.distribution_name],
+        ["fit_method", (v, row) => row.item.fit_method],
+      ],
+    },
     { key: "aic", label: "AIC", format: (v) => fmt(v, 1) },
-    { key: "ks", label: "KS (p)", format: (v, row) => `${fmt(row.ks_statistic, 3)} (${fmt(v, 2)}${row.ks_valid === false ? "*" : ""})` },
+    {
+      key: "ks",
+      label: "KS (p)",
+      format: (v, row) => `${fmt(row.ks_statistic, 3)} (${fmt(v, 2)}${row.ks_valid === false ? "*" : ""})`,
+      csv: [
+        ["ks_statistic", (v, row) => row.ks_statistic],
+        ["ks_p_value", (v) => v],
+        ["ks_valid", (v, row) => row.ks_valid],
+      ],
+    },
     // the 5 % critical value of the fit: L-moments only, null for the other methods
-    { key: "ad", label: "A²", format: (v, row) => `${fmt(v, 3)}${Number.isFinite(row.ad5) && v > row.ad5 ? " > 5 %" : ""}` },
-    { key: "params", label: t("hydro.extremes.col_parameters"), format: (v) => v },
+    {
+      key: "ad",
+      label: "A²",
+      format: (v, row) => `${fmt(v, 3)}${Number.isFinite(row.ad5) && v > row.ad5 ? " > 5 %" : ""}`,
+      csv: [
+        ["ad_statistic", (v) => v],
+        ["ad_critical_value_5_percent", (v, row) => row.ad5],
+      ],
+    },
+    {
+      key: "params",
+      label: t("hydro.extremes.col_parameters"),
+      format: (v) => v,
+      csv: names.map((name) => [`parameter_${name}`, (v, row) => (row.item.parameters || {})[name]]),
+    },
   ];
   const rows = items.map((item) => ({
+    item,
     label: label(item, many),
     aic: item.aic,
     ks: item.ks_p_value,
@@ -132,7 +184,7 @@ function FitTable({ items, many }) {
       .map(([k, v]) => `${k} ${fmt(v, Math.abs(v) >= 100 ? 1 : 3)}`)
       .join(", "),
   }));
-  return html`<${Table} columns=${columns} rows=${rows} />
+  return html`<${Table} columns=${columns} rows=${rows} csv=${csv} />
     <p class="muted hy-caption">${t("hydro.extremes.fit_caption")}</p>`;
 }
 
@@ -143,17 +195,17 @@ function Homogeneity({ state }) {
         ["mann_whitney", result.mann_whitney],
         ["kolmogorov_smirnov", result.kolmogorov_smirnov],
         ["pettitt", result.pettitt],
-      ].map(([name, test]) => ({ name: t(`hydro.extremes.test.${name}`), statistic: test.statistic, p: test.p_value, ok: test.homogeneous }))
+      ].map(([name, test]) => ({ test: name, name: t(`hydro.extremes.test.${name}`), statistic: test.statistic, p: test.p_value, ok: test.homogeneous }))
     : [];
   const columns = result && [
-    { key: "name", label: "Test", format: (v) => v },
+    { key: "name", label: "Test", format: (v) => v, csv: [["test", (v, row) => row.test]] },
     { key: "statistic", label: t("hydro.extremes.col_statistic"), format: (v) => fmt(v, Math.abs(v) >= 10 ? 0 : 3) },
-    { key: "p", label: "p", format: (v) => fmt(v, 3) },
-    { key: "ok", label: t("hydro.extremes.col_homogeneous"), format: (v) => t(v ? "hydro.extremes.yes" : "hydro.extremes.no") },
+    { key: "p", label: "p", format: (v) => fmt(v, 3), csv: [["p_value", (v) => v]] },
+    { key: "ok", label: t("hydro.extremes.col_homogeneous"), format: (v) => t(v ? "hydro.extremes.yes" : "hydro.extremes.no"), csv: [["homogeneous", (v) => v]] },
   ];
   return html`<${Section} title=${t("hydro.extremes.homogeneity_title")} info=${t("hydro.extremes.homogeneity_info")} guide="methods-extremes-homogeneity" states=${[state]}>
     ${result &&
-    html`<${Table} columns=${columns} rows=${rows} className="tbl hy-compact" />
+    html`<${Table} columns=${columns} rows=${rows} className="tbl hy-compact" csv="extremes-homogeneity" />
       <p class="muted hy-caption">
         ${t("hydro.extremes.alpha", { alpha: fmt(result.significance_level, 2) })}
         ${" "}${result.split_year
@@ -196,16 +248,37 @@ function LowFlow({ state, code, session, periods, level }) {
   const lowest = result && result.empirical.values_ascending[0];
   const lowestYear = result && result.hydrological_years[result.annual_minima.indexOf(lowest)];
   const ten = fitted ? at(fitted.return_periods, 10) : -1;
+  // The CSV: Hydrolog's probability and return period, the quantile with its interval
   const columns = [
-    { key: "f", label: "F", format: (v) => v },
-    { key: "T", label: t("hydro.extremes.col_t"), format: (v) => fmt(v, Number.isInteger(v) ? 0 : 1) },
-    { key: "q", label: "NQ_T [m³/s]", format: (v, row) => withInterval(fmtQ(v), row.bounds, fmtQ) },
+    { key: "f", label: "F", format: (v) => v, csv: [["non_exceedance_probability", (v, row) => row.probability]] },
+    {
+      key: "T",
+      label: t("hydro.extremes.col_t"),
+      format: (v) => fmt(v, Number.isInteger(v) ? 0 : 1),
+      csv: [["return_period [years]", (v) => v], ...(level !== null && level !== undefined ? [["confidence_level", () => level]] : [])],
+    },
+    {
+      key: "q",
+      label: "NQ_T [m³/s]",
+      format: (v, row) => withInterval(fmtQ(v), row.bounds, fmtQ),
+      csv: [
+        ["quantile [m3/s]", (v) => v],
+        ["quantile_lower [m3/s]", (v, row) => (row.bounds ? row.bounds[0] : null)],
+        ["quantile_upper [m3/s]", (v, row) => (row.bounds ? row.bounds[1] : null)],
+      ],
+    },
   ];
   const rows = fitted
     ? periods
         .map((period) => at(fitted.return_periods, period))
         .filter((row) => row >= 0)
-        .map((row) => ({ f: percent(fitted.non_exceedance_probabilities[row]), T: fitted.return_periods[row], q: fitted.quantiles[row], bounds: boundsAt(interval, row) }))
+        .map((row) => ({
+          f: percent(fitted.non_exceedance_probabilities[row]),
+          probability: fitted.non_exceedance_probabilities[row],
+          T: fitted.return_periods[row],
+          q: fitted.quantiles[row],
+          bounds: boundsAt(interval, row),
+        }))
     : [];
   const tenMissing = ten >= 0 && !Number.isFinite(fitted.quantiles[ten]);
   const years = result ? result.hydrological_years : [];
@@ -225,7 +298,7 @@ function LowFlow({ state, code, session, periods, level }) {
         ]}
       />
       <${Chart} spec=${spec} />
-      <${Table} columns=${columns} rows=${rows} />
+      <${Table} columns=${columns} rows=${rows} csv="extremes-minima-quantiles" />
       ${rows.some((row) => row.bounds) && html`<${IntervalCaption} level=${level} quantiles />`}
       ${rows.some((row) => !Number.isFinite(row.q))
         ? html`<p class="muted hy-caption">${Number.isFinite(zero) ? t("hydro.extremes.low_negative", { years: fmt(zero, 1) }) : t("hydro.extremes.low_negative_any")}</p>`
@@ -350,8 +423,14 @@ export function Extremes({ station, session, analyses }) {
         <${Chart} spec=${spec} />
         <h4 class="hy-sub">${t("hydro.extremes.quantiles_title")}</h4>
         <${PeriodsForm} periods=${opt.periods} onApply=${(periods) => setOpt({ periods })} />
-        <${QuantileTable} periods=${opt.periods} items=${result.distributions} many=${many} level=${level} />
-        <${FitTable} items=${result.distributions} many=${many} />
+        <${QuantileTable}
+          periods=${opt.periods}
+          items=${result.distributions}
+          many=${many}
+          level=${level}
+          csv=${`extremes-maxima-quantiles-${opt.distribution}-${opt.fit_method}`}
+        />
+        <${FitTable} items=${result.distributions} many=${many} csv=${`extremes-maxima-fits-${opt.distribution}-${opt.fit_method}`} />
         ${result.incomplete_years && result.incomplete_years.length
           ? html`<p class="muted hy-caption">${t("hydro.extremes.incomplete", { years: result.incomplete_years.join(", ") })}</p>`
           : null}

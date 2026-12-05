@@ -148,6 +148,28 @@ export const api = {
    */
   handoff: (code, options) => get(`api/handoff/${enc(code)}`, options, { memo: false }),
   /**
+   * A table of the station panel as a CSV file: POST api/files/table/{code}. The server
+   * names the file (`_file_names`) and adds the lines of the stored analyses or the
+   * datasets the table names (ADR-012); it writes nothing.
+   *
+   * @param {string} code
+   * @param {{table: string, analyses?: string[], datasets?: string[], columns: string[],
+   *   rows: unknown[][]}} table the table's id, its sources, its column names and cells
+   * @returns {Promise<{blob: Blob, name: string}>} the file and the name the server gives it
+   */
+  async tableFile(code, table) {
+    const response = await fetch(`api/files/table/${enc(code)}`, {
+      method: "POST",
+      headers: { Accept: "text/csv, application/json", "Content-Type": "application/json", "Accept-Language": lang() },
+      body: JSON.stringify(table),
+    });
+    if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const exact = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    const plain = /filename="([^"]+)"/i.exec(disposition);
+    return { blob: await response.blob(), name: exact ? decodeURIComponent(exact[1]) : plain ? plain[1] : "" };
+  },
+  /**
    * „Zgłoś uwagę”: POST api/feedback, the server's only write.
    *
    * @param {{message: string, context: object}} report the text and the automatic context
