@@ -9,7 +9,7 @@
 // the CSV the columns `attribution` and `terms_notice`.
 
 import { api } from "../../api.js";
-import { BadgeLine, fmt, html, t, tn, useContext, useEffect, useMemo, useRef, useState } from "../../lib.js";
+import { BadgeLine, fmt, html, saveBlob, t, tn, useContext, useEffect, useMemo, useRef, useState } from "../../lib.js";
 import { Figures, Notices, ResultLines, Section, Seg, YearRange } from "../common.js";
 import { Option, Source, useOptions } from "./util.js";
 
@@ -342,18 +342,6 @@ export function stripesCsv(data, station) {
   return `${out.join("\r\n")}\r\n`;
 }
 
-function save(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
 function Downloads({ data, station, axis }) {
   const [error, setError] = useState(null);
   // One name in both languages (Nogat DEV-19.21): obserwator_climate-stripes_<code>_<first>_<last>[_axis].
@@ -367,9 +355,9 @@ function Downloads({ data, station, axis }) {
       setError(String(e.message || e));
     }
   };
-  const png = run(async () => save(await pngOf(stripesDocument(data, station, axis)), `${base}.png`));
-  const svg = run(() => save(new Blob([stripesDocument(data, station, axis).text], { type: "image/svg+xml" }), `${base}.svg`));
-  const csv = run(() => save(new Blob([stripesCsv(data, station)], { type: "text/csv;charset=utf-8" }), `${stem}.csv`));
+  const png = run(async () => saveBlob(await pngOf(stripesDocument(data, station, axis)), `${base}.png`));
+  const svg = run(() => saveBlob(new Blob([stripesDocument(data, station, axis).text], { type: "image/svg+xml" }), `${base}.svg`));
+  const csv = run(() => saveBlob(new Blob([stripesCsv(data, station)], { type: "text/csv;charset=utf-8" }), `${stem}.csv`));
   return html`<div class="btn-row files">
     <button type="button" class="btn sm" onClick=${png}><span class="fmt">PNG</span>${base}.png</button>
     <button type="button" class="btn sm" onClick=${svg}><span class="fmt">SVG</span>${base}.svg</button>

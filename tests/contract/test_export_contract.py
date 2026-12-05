@@ -15,6 +15,7 @@ import anyio
 import pytest
 
 from obserwator import ObserwatorValidationError, run_command
+from obserwator._file_names import table_file_name
 from obserwator.store import current_version
 from tests.contract.support import ANYWHERE, BEZ_Q, DAILY, RABA, SKOCZOW
 
@@ -237,3 +238,27 @@ def test_rest_names_an_attachment_by_its_tool_content_and_qualifiers(
 
     assert answered.status_code == 200, answered.text
     assert answered.headers["content-disposition"] == f'attachment; filename="{name}"'
+
+
+@pytest.mark.parametrize(
+    ("station", "table", "name"),
+    [
+        ("350150500", "snow-winters", "obserwator_table_350150500_snow-winters.csv"),
+        (
+            "149180010",
+            "characteristic-Q-winter",
+            "obserwator_table_149180010_characteristic-Q-winter.csv",
+        ),
+        (
+            STATION,
+            "data-pl.imgw.hydro_semiannual-H-annual",
+            f"obserwator_table_{STATION}_data-pl.imgw.hydro_semiannual-H-annual.csv",
+        ),
+    ],
+)
+def test_a_table_of_the_station_panel_is_named_as_every_other_file(
+    station, table, name
+):
+    # DEV-19.21: obserwator_<content>_<qualifiers>.<extension>, the content "table",
+    # the station's code and the table's id as they are
+    assert table_file_name(station, table, "csv") == name

@@ -55,6 +55,7 @@ MESSAGES: dict[str, Text] = {
         "Okres {from}–{to} ma {n} roku (cały zapis stacji): wyniki są mniej pewne.",
     ),
     "sections.show_all": Text("Show all ({count})", "Pokaż wszystkie ({count})"),
+    "sections.table_csv": Text("Download the table", "Pobierz tabelę"),
     "sections.notice.short_reference_period": Text(
         "The period has {years} years, fewer than the recommended {minimum}.",
         "Okres ma {years} lat, mniej niż zalecane {minimum}.",

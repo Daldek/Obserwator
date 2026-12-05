@@ -17,7 +17,7 @@
 
 import { api } from "../api.js";
 import { has } from "../i18n.js";
-import { BadgeLine, createContext, fmt, fmtDateTime, html, t, tn, useContext, useEffect, useState } from "../lib.js";
+import { BadgeLine, createContext, fmt, fmtDateTime, html, saveBlob, t, tn, useContext, useEffect, useState } from "../lib.js";
 import { modelOutput, unverified } from "../words.js";
 import { intervalNoticeKey, intervalNoticeText, isIntervalNotice } from "./intervals.js";
 
@@ -28,6 +28,14 @@ import { intervalNoticeKey, intervalNoticeText, isIntervalNotice } from "./inter
  * (a section that stops showing the document).
  */
 export const ResultLines = createContext(null);
+
+/**
+ * Where the numbers of a section's tables come from, for their CSV (`Table`'s `csv`):
+ * `{station, analyses}`, the station and the analysis ids of the section's results
+ * (`Section` gives it from its states). The server names the file and adds these
+ * analyses' lines (api/files/table).
+ */
+const TableSource = createContext(null);
 
 /**
  * „dane operacyjne, niezweryfikowane” beside a dataset whose series are not verified data
@@ -196,6 +204,8 @@ export function Section({ title, info, guide, states = [], failures = true, chil
   const done = states.filter((s) => s.data);
   const empty = states.length > 0 && done.length === 0;
   const none = failed.length > 0 && done.every((s) => s.data.status !== "ok");
+  const shown = done.map((s) => s.data).filter((doc) => doc.status === "ok" && doc.station && doc.analysis);
+  const source = shown.length ? { station: shown[0].station, analyses: [...new Set(shown.map((doc) => doc.analysis))] } : null;
   return html`<section class="ana">
     ${(title || info) &&
     html`<header class="ana-head">
@@ -214,7 +224,9 @@ export function Section({ title, info, guide, states = [], failures = true, chil
       ? html`<p class="ana-error">${failed.join(" ")}</p>`
       : html`${failures && failed.length > 0 ? html`<p class="ana-error">${failed.join(" ")}</p>` : null}
           <div class=${loading ? "ana-body is-loading" : "ana-body"}>
-            ${loading && empty ? html`<p class="muted">${t("sections.computing")}</p>` : children}
+            ${loading && empty
+              ? html`<p class="muted">${t("sections.computing")}</p>`
+              : html`<${TableSource.Provider} value=${source}>${children}</${TableSource.Provider}>`}
           </div>`}
     ${done.length > 0 && html`<${Provenance} results=${done.map((s) => s.data)} />`}
   </section>`;
@@ -314,23 +326,94 @@ export function YearRange({ first, last, from, to, onApply, label, recommend = t
 }
 
 /**
- * A plain table, under the badge of the station's class where the panel gives one
- * (`BadgeLine`).
+ * The cells of a table's CSV: per column its `csv` pairs `[name, (value, row) => cell]`
+ * (none leaves the column out), else its key with the row's value; a cell is the value
+ * as Hydrolog's result holds it (a number, a text, true or false, a list of them joined
+ * by ";"), never as the page writes it, and null for anything else.
  *
- * @param {{columns: {key: string, label: string, digits?: number, format?: (v, row) => string}[],
- *   rows: object[], className?: string, max?: number}} props `max` rows shown before „Pokaż wszystkie”
+ * @param {{key: string, csv?: [string, (value, row) => unknown][]}[]} columns
+ * @param {object[]} rows
+ * @returns {{columns: string[], rows: unknown[][]}}
  */
-export function Table({ columns, rows, className, max = 0 }) {
+export function csvTable(columns, rows) {
+  const parts = columns.flatMap((c) => (c.csv || [[c.key, (value) => value]]).map(([name, pick]) => [name, c.key, pick]));
+  return {
+    columns: parts.map(([name]) => name),
+    rows: rows.map((row) => parts.map(([, key, pick]) => csvCell(pick(row[key], row)))),
+  };
+}
+
+function csvCell(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string" || typeof value === "boolean") return value;
+  if (Array.isArray(value) && value.every((item) => ["number", "string", "boolean"].includes(typeof item))) return value.join(";");
+  return null;
+}
+
+/**
+ * „Pobierz tabelę (CSV)”: every row of a table as a file of the server (api/files/table),
+ * named by it and with the lines of the data it comes from: `source`, else the analyses of
+ * the section around it. `Table` shows it with `csv`; a table built by hand (the matrix of
+ * the characteristic values) shows it under itself, with `csvTable`'s columns and rows.
+ * Nothing without a source or rows.
+ *
+ * @param {{id: string, source?: object, columns: object[], rows: object[]}} props
+ */
+export function TableCsv({ id, source, columns, rows }) {
+  const [state, setState] = useState({ busy: false, error: null });
+  const around = useContext(TableSource);
+  const from = source || around;
+  if (!from || !rows.length) return null;
+  const download = async () => {
+    setState({ busy: true, error: null });
+    try {
+      const table = csvTable(columns, rows);
+      const { blob, name } = await api.tableFile(from.station, {
+        table: id,
+        analyses: from.analyses || [],
+        datasets: from.datasets || [],
+        ...table,
+      });
+      saveBlob(blob, name);
+      setState({ busy: false, error: null });
+    } catch (e) {
+      setState({ busy: false, error: String(e.message || e) });
+    }
+  };
+  return html`<button type="button" class="btn sm table-csv" data-table=${id} disabled=${state.busy} onClick=${download}>
+      <span class="fmt">CSV</span>${t("sections.table_csv")}
+    </button>
+    ${state.error && html`<span class="ana-error" role="alert">${state.error}</span>`}`;
+}
+
+/**
+ * A plain table, under the badge of the station's class where the panel gives one
+ * (`BadgeLine`), and with `csv` the button that downloads every row of it as CSV.
+ *
+ * @param {{columns: {key: string, label: string, digits?: number, format?: (v, row) => string,
+ *   csv?: [string, (v, row) => unknown][]}[], rows: object[], className?: string, max?: number,
+ *   csv?: string, source?: {station: string, analyses?: string[], datasets?: string[]}}} props
+ *   `max` rows shown before „Pokaż wszystkie”; `csv` the table's id in its file's name
+ *   (letters, digits, dots, underscores and hyphens: `snow-winters`), its numbers from the analyses of
+ *   the section around it or from `source`
+ */
+export function Table({ columns, rows, className, max = 0, csv, source }) {
   const [all, setAll] = useState(false);
+  const around = useContext(TableSource);
   const shown = max && !all ? rows.slice(0, max) : rows;
   const cell = (c, row) =>
     c.format ? c.format(row[c.key], row) : typeof row[c.key] === "number" ? fmt(row[c.key], c.digits ?? 2) : row[c.key] ?? "–";
+  const more = max && rows.length > max && !all;
+  const file = csv && (source || around) && rows.length > 0;
   return html`<${BadgeLine} /><div class="table-wrap"><table class=${className || "tbl"}>
       <thead><tr>${columns.map((c) => html`<th scope="col">${c.label}</th>`)}</tr></thead>
       <tbody>${shown.map((row) => html`<tr>${columns.map((c) => html`<td>${cell(c, row)}</td>`)}</tr>`)}</tbody>
     </table>
-    ${max && rows.length > max && !all
-      ? html`<button type="button" class="link" onClick=${() => setAll(true)}>${t("sections.show_all", { count: rows.length })}</button>`
+    ${more || file
+      ? html`<div class="table-actions">
+          ${more ? html`<button type="button" class="link" onClick=${() => setAll(true)}>${t("sections.show_all", { count: rows.length })}</button>` : null}
+          ${file ? html`<${TableCsv} id=${csv} source=${source} columns=${columns} rows=${rows} />` : null}
+        </div>`
       : null}
   </div>`;
 }

@@ -29,3 +29,16 @@ export function isoOfDay(day) {
 export function unit(text) {
   return { "m3/s": "m³/s", degC: "°C", "J/cm2": "J/cm²" }[text] || text || "";
 }
+
+/** A file the page made or fetched, saved under `name` by a link the page clicks. */
+export function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}

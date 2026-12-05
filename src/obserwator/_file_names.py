@@ -3,7 +3,8 @@ The names of the files Obserwator names for a user (Nogat DEV-19.21, ECO-083).
 
 A GUI's download and a REST attachment are named
 ``obserwator_<content>_<qualifiers>.<extension>``: the content in English (``stations``,
-``series``, ``analyses``, ``pmaxtp``, ``catchment``; ``catchments`` for all of them),
+``series``, ``analyses``, ``pmaxtp``, ``catchment``; ``catchments`` for all of them;
+``table`` for a table of the GUI's station panel),
 the qualifiers each after ``_`` with identifiers as they are (a dataset key, a station
 code, an analysis id, a method) and a provider by its national acronym in lower case
 (``imgw``, ``chmu``). Both servers, ``obserwator server`` and ``obserwator gui serve``,
@@ -20,6 +21,7 @@ __all__ = [
     "pmaxtp_file_name",
     "series_file_name",
     "stations_file_name",
+    "table_file_name",
 ]
 
 _TOOL = "obserwator"
@@ -142,3 +144,25 @@ def pmaxtp_file_name(
     return _name(
         "pmaxtp", method, f"{latitude:.4f}", f"{longitude:.4f}", extension=extension
     )
+
+
+def table_file_name(station: str, table: str, extension: str) -> str:
+    """
+    A table of the GUI's station panel: ``obserwator_table_<station>_<table>.<extension>``.
+
+    Parameters
+    ----------
+    station : str
+        The station's code.
+    table : str
+        The table's id, as the page names it (``snow-winters``,
+        ``characteristic-Q-winter``): letters, digits, dots, underscores and hyphens.
+    extension : str
+        ``csv``.
+
+    Returns
+    -------
+    str
+        For example ``obserwator_table_350150500_snow-winters.csv``.
+    """
+    return _name("table", station, table, extension=extension)
