@@ -125,3 +125,31 @@ def test_low_flow_quantiles_below_zero_flow_show_as_missing(
         LOW_FLOW["error"]["message"], timeout=WAIT
     )
     expect(part.locator(".figures")).to_have_count(0)
+
+
+def test_years_outside_the_record_disable_recompute_and_name_the_record(
+    open_page: Any, stored_url: str
+) -> None:
+    # Report #18: „Przelicz” of „Sezony” stood disabled without a reason when a winter
+    # lay outside the record of the station's snow cover
+    meteo = FIXTURE_STATIONS["meteo"]
+    page = open_page(f"?station={meteo}&section=snow", base=stored_url)
+    years = page.locator('.acc-item[data-section="snow"] form.years')
+    start = years.locator("input").nth(0)
+    expect(start).to_be_visible(timeout=WAIT)
+    first, last = int(start.get_attribute("min")), int(start.get_attribute("max"))
+    record = str(first) if first == last else f"{first}–{last}"
+    button = years.locator("button[type=submit]")
+    note = years.get_by_role("status").filter(has_text="Poza zapisem stacji")
+
+    start.fill(str(first - 1))
+
+    expect(button).to_be_disabled()
+    expect(note).to_have_text(
+        f"Poza zapisem stacji, {record}: wybierz lata z tego okresu."
+    )
+
+    start.fill(str(first))
+
+    expect(button).to_be_enabled()
+    expect(note).to_have_count(0)
