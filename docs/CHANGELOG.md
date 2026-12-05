@@ -61,7 +61,9 @@ Changes since 3.5.1 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   each computed on request on „Przelicz” (`snow` with `first_year` and `last_year`; the whole
   record is the stored result), and a table of the complete winters and the means (not
   medians) of the days with snow cover and of the winter's maximum of each; the page computes
-  none of them. A server without Hydrolog's program says so and asks nothing.
+  none of them. A server without Hydrolog's program says so and asks nothing. The new tables
+  have their CSV as every other: `trends-<V>-winter|summer`, `extremes-homogeneity-winter|summer`
+  with `…-parts`, and `snow-periods`.
 
 ### Changed
 

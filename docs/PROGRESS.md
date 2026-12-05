@@ -123,16 +123,6 @@ The quick fixes of the findings of 2026-11-20 (access logs, a phone's start, axe
 - [ ] Availability: one process behind one tunnel connector; the first requests after a start took 5.3–7.3 s (2026-11-14). Warm the snapshot and the station layer before the server reports itself ready, an external check of availability (requests to `/health` already come and get `404`), a second connector of the tunnel; the default base map depends on `tiles.openfreemap.org`, and without it the packaged borders are the background (ADR-040 D7).
 - [ ] To decide by the author: on a phone's first visit the notice of sources and terms is several screens long before „Rozumiem”; a short notice with the details folded is a change of what the regulamin shows.
 
-### Release 3.3.0 (the author's decision of 2026-11-22)
-
-Moved from 3.2.0 („też przenosimy do v3.3.0”, Nogat plan `docs/plans/2026-11-20-hydromet-providers.md`); its step 5 is built (ADR-034 with the intake note [providers/gdanskiewody.md](providers/gdanskiewody.md)), while the provider's terms (the plan's question 1) and the range of its first download stay open ("Next" item 6).
-
-- [x] Gdańskie Wody (ADR-034; P3 to P13, step 5) — merged into `develop` (`5d4ecd9`): the first adapter of a provider that is no national service, the two source classes (`state`/`other` since 3.3.1) and their GUI (class switch, class headings, outlines, panel badge), the daily values of the provider's day (P5); off by default and without history by the author's decision of 2026-11-25 („Nie czekamy na Gdańskie Wody z licencją, najwyżej wycofamy tę funkcjonalność - ale nie pobieramy danych historycznych. Dopiero wskażę zakres po przygotowaniu kodu.”). Its terms and the range: "Next" item 6.
-- [x] A provider fed by files (ADR-033; ADR-025 and its errata of 2026-11-23; Nogat plan `2026-11-21-obserwator-instance.md` step 6, decision I13) — done, merged into `develop` (`b5a1c1a`): an operator's own measurement network enters as data, not as code, through one adapter; its line reaches the GUI's sources strip by Nogat's kit 1.2.0 (`screen-lines`, ECO-087).
-- [x] PIG-PIB groundwater (Nogat plan `2026-11-24-pig-groundwater.md`, its ADR): the provider `PIG`, six datasets, the catalog `pig_stations`, the readings and hourly series, the GUI's „Podziemne” with PIG-PIB's points, the import of S0's staging. — merged into `develop` (ADR-035; the timers of O6 included); the plan's A1 (Archiwista) and D1 (deployment) are "Next" item 7.
-- [x] The map's basemap kept when its first tile to answer fails — merged into `develop` (`5400cc0`): the packaged borders replace it only once the map is idle and none of its tiles loaded ([CHANGELOG](CHANGELOG.md) „Fixed”).
-- [ ] Open after ADR-033 and ADR-034: only daily datasets of a provider file; the hand-off to Hydrolog for the state services' stations with Q or H only (IMGW-PIB and ČHMÚ); the regulamin's block list unchanged. P8's note („not from a national service”) is a line of every product since ADR-034 D10.
-
 ### Release 3.4.0 (approved by the author on 2026-11-29)
 
 Released on 2026-11-29 from `chore/release-3.4.0` off `develop` (`c08f865`), outside Nogat's release set, by the author's approval of the same day („Wydać Obserwator v3.4.0 i wdrożyć”): #4, the intervals beside Hydrolog's point estimates (ADR-038; the stored analyses need Hydrolog 0.10.0 or later), CAMELS-PL's data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037) ([CHANGELOG 3.4.0](CHANGELOG.md)). Deployed on 2026-11-29 as `app-340`, with the one `analyses build` of the intervals plan's step D1 and CAMELS-PL's catchments; CAMELS-PL's data on production wait for the author ("Next" item 8).
@@ -162,8 +152,9 @@ Released on 2026-12-03 from `hotfix/english-identifiers` off `v3.5.0` (no commit
 
 ### Release 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05)
 - [x] R1, report #16: „Pomiary bieżące” follows the list's „Rodzaj stacji” — `feature/current-kind-filter`: one choice for both views (the list's filters stay the page's state, neither in the address nor in the browser), offering in this view only the kinds its points hold; e2e `test_the_kind_switch_hides_the_current_measurements_of_the_other_kind`.
-### Release 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, the author's answer 4 of 2026-12-05)
 - [x] R2, a table as CSV (report #18.8) — `feature/table-csv`: „Pobierz tabelę” under every table of the analysis cards (the snow winters and months, the characteristic values of the year and both half-years with their matrix, „Ekstrema”, „Opady”, „Temperatura”, „Susze”, „Trendy”, …) and under „Dane”'s tables of characteristics; the server writes the file (`POST api/files/table/{code}`, `_tables.py`) so its name (`table_file_name`, DEV-19.21) and its `attribution` and `terms_notice` (ADR-012) come from the one place of every other file; the coloured grids (anomalies, hydrothermal coefficients, relative precipitation) have none.
+- [x] R5, report #18.3–4: „Śnieg” names a left-out winter's short months (`short_months` of Hydrolog 0.12.0) and the completeness rule — `feature/snow-short-months`.
+- [x] R7, report #18.5–6: trends and homogeneity of the winter and summer half-years (14 analyses), „Dwa okresy” of snow — `feature/half-year-tests`; all merged on `integration/3.6.0-feedback` with the patch 3.5.2.
 
 ### Known defects, open after 3.2.0 (the author's decision of 2026-11-16)
 
