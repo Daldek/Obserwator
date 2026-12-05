@@ -395,11 +395,17 @@ function datesOf(data, name, index) {
   return extremeDates(starts[index], ends ? ends[index] : null);
 }
 
+/** The first (`start`) or last (`end`) ISO date of a half-year's extreme as stored, or null. */
+function extremeDate(data, name, index, edge) {
+  const list = data.extremes && data.extremes[`${name}_${edge}`];
+  return list && index !== undefined ? list[index] ?? null : null;
+}
+
 /**
  * The rows of a group's half-year characteristics by hydrological year: a half-year's own,
  * or the year's: IMGW-PIB's annual mean, and as the year's extremes the higher maximum and
  * the lower minimum of its two half-years, picked with their dates (a year missing one of
- * them has none).
+ * them has none); `minAt`, `maxAt` the extremes' places in the series.
  */
 function halfYearRows(data, group, period) {
   const byYear = new Map();
@@ -418,22 +424,33 @@ function halfYearRows(data, group, period) {
         x: year,
         min: valueOf(data, `${group}_min`, i),
         minDate: datesOf(data, `${group}_min`, i),
+        minAt: i,
         mean: valueOf(data, `${group}_mean`, i),
         max: valueOf(data, `${group}_max`, i),
         maxDate: datesOf(data, `${group}_max`, i),
+        maxAt: i,
       });
       continue;
     }
     const pick = (name, higher) => {
       const winter = valueOf(data, name, at.winter);
       const summer = valueOf(data, name, at.summer);
-      if (!Number.isFinite(winter) || !Number.isFinite(summer)) return { value: NaN, date: "–" };
+      if (!Number.isFinite(winter) || !Number.isFinite(summer)) return { value: NaN, date: "–", at: undefined };
       const half = (higher ? summer > winter : summer < winter) ? at.summer : at.winter;
-      return { value: valueOf(data, name, half), date: datesOf(data, name, half) };
+      return { value: valueOf(data, name, half), date: datesOf(data, name, half), at: half };
     };
     const max = pick(`${group}_max`, true);
     const min = pick(`${group}_min`, false);
-    rows.push({ x: year, min: min.value, minDate: min.date, mean: valueOf(data, `${group}_mean`, at.annual), max: max.value, maxDate: max.date });
+    rows.push({
+      x: year,
+      min: min.value,
+      minDate: min.date,
+      minAt: min.at,
+      mean: valueOf(data, `${group}_mean`, at.annual),
+      max: max.value,
+      maxDate: max.date,
+      maxAt: max.at,
+    });
   }
   return rows;
 }
@@ -485,18 +502,33 @@ function Characteristics({ station, entry, data }) {
   };
   // A value with the dates of its extreme under it, so the table fits the panel
   const withDate = (key) => (value, row) => html`${fmt(value, info.digits)}<span class="cell-sub">${row[key]}</span>`;
+  // The CSV: the series' values with their variable and stored unit, the extremes' dates as stored
+  const raw = (name) => `${group}_${name} [${data.units[`${group}_${name}`]}]`;
+  const extreme = (name, key) => [
+    [raw(name), (v) => v],
+    [`${group}_${name}_start`, (v, row) => extremeDate(data, `${group}_${name}`, row[key], "start")],
+    [`${group}_${name}_end`, (v, row) => extremeDate(data, `${group}_${name}`, row[key], "end")],
+  ];
   const columns = half
     ? [
-        { key: "x", label: t("station.data.hydro_year"), format: String },
-        { key: "min", label: `min [${shownUnit}]`, format: withDate("minDate") },
-        { key: "mean", label: t("station.data.mean_column", { unit: shownUnit }), digits: info.digits },
-        { key: "max", label: t("station.data.max_column", { unit: shownUnit }), format: withDate("maxDate") },
+        {
+          key: "x",
+          label: t("station.data.hydro_year"),
+          format: String,
+          csv: [
+            ["hydrological_year", (v) => v],
+            ["period", () => period],
+          ],
+        },
+        { key: "min", label: `min [${shownUnit}]`, format: withDate("minDate"), csv: extreme("min", "minAt") },
+        { key: "mean", label: t("station.data.mean_column", { unit: shownUnit }), digits: info.digits, csv: [[raw("mean"), (v) => v]] },
+        { key: "max", label: t("station.data.max_column", { unit: shownUnit }), format: withDate("maxDate"), csv: extreme("max", "maxAt") },
       ]
     : [
         { key: "month", label: t("station.data.month"), format: monthText },
-        { key: "min", label: `min [${shownUnit}]`, digits: info.digits },
-        { key: "mean", label: t("station.data.mean_column", { unit: shownUnit }), digits: info.digits },
-        { key: "max", label: t("station.data.max_column", { unit: shownUnit }), digits: info.digits },
+        { key: "min", label: `min [${shownUnit}]`, digits: info.digits, csv: [[raw("min"), (v) => v]] },
+        { key: "mean", label: t("station.data.mean_column", { unit: shownUnit }), digits: info.digits, csv: [[raw("mean"), (v) => v]] },
+        { key: "max", label: t("station.data.max_column", { unit: shownUnit }), digits: info.digits, csv: [[raw("max"), (v) => v]] },
       ];
   const filled = [...rows].reverse().filter((row) => Number.isFinite(row.mean) || Number.isFinite(row.max) || Number.isFinite(row.min));
   return html`
@@ -511,7 +543,13 @@ function Characteristics({ station, entry, data }) {
       ${half ? (period === "annual" ? t("station.data.annual_note") : t("station.data.half_note", { period: periodName(period) })) : t("station.data.monthly_note")}
       ${half ? ` ${t("station.data.dates_note")}` : ""}
     </p>
-    <${Table} columns=${columns} rows=${filled} max=${half ? 20 : 24} />
+    <${Table}
+      columns=${columns}
+      rows=${filled}
+      max=${half ? 20 : 24}
+      csv=${`data-${entry.dataset}-${group}-${half ? period : "monthly"}`}
+      source=${{ station: station.code, datasets: [entry.dataset] }}
+    />
   `;
 }
 

@@ -27,6 +27,17 @@ function seriesKey(id) {
   return id.slice(PREFIX.length).replace(/\./g, "_");
 }
 
+/** The unit of a series in the CSV: `degC` for °C, `d` for days. */
+function csvUnit(id) {
+  const unit = SERIES.find(([key]) => key === id)[2];
+  return unit === "°C" ? "degC" : unit || "d";
+}
+
+/** A CSV column `name` of a field of a test's result (null without a result). */
+function resultField(name, field = name) {
+  return [name, (result) => (result ? result[field] : null)];
+}
+
 /** A slope per year as per decade, signed: "+0,42". */
 function perDecade(slope, digits) {
   if (slope === null || slope === undefined) return "–";
@@ -125,16 +136,43 @@ export function MeteoTrends({ station, analyses }) {
   // Gilbert's interval of Sen's slope is two-sided at the test's α: its level is 1 − α
   const bracketed = items.some((item) => item.result && Number.isFinite(item.result.sen_slope_lower) && Number.isFinite(item.result.sen_slope_upper));
   const columns = [
-    { key: "label", label: t("meteo.trends.col.series"), format: (v) => v },
-    { key: "values", label: t("meteo.trends.col.years"), format: (v) => (v.length ? String(v.length) : "–") },
-    { key: "result", label: t("meteo.trends.col.sen"), format: (v, r) => (v ? slopeText(v, r.unit) : "–") },
-    { key: "result", label: "Z", format: (v) => (v ? num(v.z_score, 2) : "–") },
-    { key: "result", label: "p", format: (v) => (v ? num(v.p_value, 3) : "–") },
-    { key: "result", label: t("sections.p_value_method"), format: (v) => pValueMethod(v) },
+    {
+      key: "label",
+      label: t("meteo.trends.col.series"),
+      format: (v) => v,
+      csv: [
+        ["series", (v, r) => r.key],
+        ["unit", (v, r) => csvUnit(r.key)],
+      ],
+    },
+    {
+      key: "values",
+      label: t("meteo.trends.col.years"),
+      format: (v) => (v.length ? String(v.length) : "–"),
+      csv: [
+        ["n_years", (v) => v.length || null],
+        ["first_year", (v, r) => r.years[0]],
+        ["last_year", (v, r) => r.years[r.years.length - 1]],
+      ],
+    },
+    {
+      key: "result",
+      label: t("meteo.trends.col.sen"),
+      format: (v, r) => (v ? slopeText(v, r.unit) : "–"),
+      csv: [
+        resultField("sen_slope_per_year", "sen_slope"),
+        resultField("sen_slope_per_year_lower", "sen_slope_lower"),
+        resultField("sen_slope_per_year_upper", "sen_slope_upper"),
+      ],
+    },
+    { key: "result", label: "Z", format: (v) => (v ? num(v.z_score, 2) : "–"), csv: [resultField("z_score")] },
+    { key: "result", label: "p", format: (v) => (v ? num(v.p_value, 3) : "–"), csv: [resultField("p_value")] },
+    { key: "result", label: t("sections.p_value_method"), format: (v) => pValueMethod(v), csv: [resultField("p_value_method")] },
     {
       key: "result",
       label: alpha === undefined ? t("meteo.trends.col.trend") : t("meteo.trends.col.trend_at", { alpha: fmt(alpha, 2) }),
       format: (v, r) => (v ? (v.trend_detected ? html`<strong>${verdict(v)}</strong>` : verdict(v)) : r.failure || "–"),
+      csv: [resultField("significance_level"), resultField("trend_detected"), resultField("trend_direction")],
     },
   ];
   const sectionStates = shown.map((item) => item.state);
@@ -147,7 +185,7 @@ export function MeteoTrends({ station, analyses }) {
     </div>`}
     <${Section} title=${t("meteo.trends.title")} info=${t("meteo.trends.info")} guide="methods-meteo-trends" states=${sectionStates} failures=${false}>
       <${Notices} states=${sectionStates} />
-      <${Table} columns=${columns} rows=${items} />
+      <${Table} columns=${columns} rows=${items} csv="trends-annual" />
       ${bracketed && Number.isFinite(alpha) && html`<${IntervalCaption} level=${1 - alpha} className="muted me-caption" />`}
       <div class="me-trends">${items.filter((item) => item.values.length > 0).map((item) => html`<${SeriesChart} key=${item.key} item=${item} />`)}</div>
     </${Section}>

@@ -9,7 +9,7 @@
 import { BadgeLine, Chart, fmt, html, t, tn, useMemo } from "../../lib.js";
 import { periodName } from "../../words.js";
 import { Figures, Notices, Section, Seg, Table, useAnalysis } from "../common.js";
-import { DOY_TICKS, HYDRO_MONTHS, Option, ROMAN, UNITS, VariableSeg, Years, date, digitsOf, doyLabel, fmtV, recordYears, useOptions, withUnit } from "./util.js";
+import { DOY_TICKS, HYDRO_MONTHS, Option, RAW_UNITS, ROMAN, UNITS, VariableSeg, Years, date, digitsOf, doyLabel, fmtV, recordYears, useOptions, withUnit } from "./util.js";
 
 const VARIABLES = ["Q", "H", "T"];
 const REGIME = "regime.Q";
@@ -221,20 +221,27 @@ export function Regime({ station, analyses }) {
   const chosen = opt.from !== undefined || opt.to !== undefined;
   const applyYears = (from, to) => setOpt({ from: flows && from === flows.first ? undefined : from, to: flows && to === flows.last ? undefined : to });
   const extremes = seasonal.length > 0;
+  // The CSV: the calendar month and Hydrolog's statistics with their variable and unit
+  const value = (key) => [[`${variable}_${key} [${RAW_UNITS[variable]}]`, (v) => v]];
   const columns = variable && [
-    { key: "month", label: t("hydro.regime.col.month"), format: (v) => v },
-    { key: "mean", label: t("hydro.regime.col.mean"), format: (v) => fmtV(v, variable) },
-    { key: "median", label: t("hydro.regime.col.median"), format: (v) => fmtV(v, variable) },
-    { key: "min", label: t("hydro.regime.col.min"), format: (v) => fmtV(v, variable) },
-    { key: "max", label: t("hydro.regime.col.max"), format: (v) => fmtV(v, variable) },
-    { key: "std", label: t("hydro.regime.col.std"), format: (v) => fmtV(v, variable) },
+    { key: "month", label: t("hydro.regime.col.month"), format: (v) => v, csv: [["month", (v, row) => CALENDAR[row.at - 1]]] },
+    { key: "mean", label: t("hydro.regime.col.mean"), format: (v) => fmtV(v, variable), csv: value("mean") },
+    { key: "median", label: t("hydro.regime.col.median"), format: (v) => fmtV(v, variable), csv: value("median") },
+    { key: "min", label: t("hydro.regime.col.min"), format: (v) => fmtV(v, variable), csv: value("min") },
+    { key: "max", label: t("hydro.regime.col.max"), format: (v) => fmtV(v, variable), csv: value("max") },
+    { key: "std", label: t("hydro.regime.col.std"), format: (v) => fmtV(v, variable), csv: value("std") },
     { key: "cv", label: "CV", format: (v) => fmt(v, 2) },
-    { key: "skew", label: t("hydro.regime.col.skew"), format: (v) => fmt(v, 2) },
+    { key: "skew", label: t("hydro.regime.col.skew"), format: (v) => fmt(v, 2), csv: [["skewness", (v) => v]] },
     {
       key: "low",
       label: t("hydro.regime.col.ci", { level: mr ? fmt(mr.confidence_level * 100, 0) : "" }),
       // null for a month of a single year (notice `single_year_month`, Hydrolog 0.9.0)
       format: (v, row) => (Number.isFinite(row.low) && Number.isFinite(row.high) ? `${fmtV(row.low, variable)}–${fmtV(row.high, variable)}` : "–"),
+      csv: [
+        [`${variable}_mean_ci_lower [${RAW_UNITS[variable]}]`, (v, row) => row.low],
+        [`${variable}_mean_ci_upper [${RAW_UNITS[variable]}]`, (v, row) => row.high],
+        ["confidence_level", () => (mr ? mr.confidence_level : null)],
+      ],
     },
   ];
   const type = rr && rr.regime_type;
@@ -250,7 +257,7 @@ export function Regime({ station, analyses }) {
         ${mr &&
         html`<h4 class="hy-sub">${t("hydro.regime.monthly_title")}</h4>
           <${Chart} spec=${monthlyChart} />
-          <${Table} columns=${columns} rows=${monthlyRows(mr)} className="tbl hy-compact" />`}
+          <${Table} columns=${columns} rows=${monthlyRows(mr)} className="tbl hy-compact" csv=${`regime-monthly-${variable}`} />`}
       </${Section}>
     </${Section}>`}
     ${(ids.has(REGIME) || extremes) &&

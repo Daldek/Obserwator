@@ -156,17 +156,41 @@ export function WaterTemperature({ station, analyses }) {
   const applyYears = (from, to) => setOpt({ from: record && from === record.first ? undefined : from, to: record && to === record.last ? undefined : to });
   const fit = hr && hr.period;
   const [h1, h2] = fit ? fit.harmonics : [];
+  // The CSV: Hydrolog's fields of each year, the harmonics' in °C, the days by threshold key
   const columns = [
     { key: "year", label: t("hydro.temperature.col.year"), format: (v) => String(v) },
-    { key: "days", label: t("hydro.temperature.col.days"), format: (v) => fmt(v, 0) },
-    { key: "a0", label: "A₀", format: (v) => fmt(v, 2) },
-    { key: "c1", label: "C₁", format: (v) => fmt(v, 2) },
-    { key: "phase1", label: t("hydro.temperature.col.phase1"), format: (v) => (v === undefined ? "–" : doyLabel(v)) },
-    { key: "c2", label: "C₂", format: (v) => fmt(v, 2) },
-    { key: "r2", label: "R²", format: (v) => fmt(v, 3) },
-    ...TABLE_KEYS.filter((key) => keys.includes(key)).map((key) => ({ key, label: thresholdText((entryOf(analyses, `threshold_events.T.${key}`) || {}).options, "°"), format: (v) => fmt(v, 0) })),
-    { key: "max", label: t("hydro.temperature.col.max"), format: (v, row) => (v === undefined ? "–" : `${fmt(v, 1)} (${date(row.max_date)})`) },
+    { key: "days", label: t("hydro.temperature.col.days"), format: (v) => fmt(v, 0), csv: [["days_with_data", (v) => v]] },
+    { key: "a0", label: "A₀", format: (v) => fmt(v, 2), csv: [["harmonic_mean [degC]", (v) => v]] },
+    { key: "c1", label: "C₁", format: (v) => fmt(v, 2), csv: [["harmonic_1_amplitude [degC]", (v) => v]] },
+    {
+      key: "phase1",
+      label: t("hydro.temperature.col.phase1"),
+      format: (v) => (v === undefined ? "–" : doyLabel(v)),
+      csv: [["harmonic_1_phase_day", (v) => v]],
+    },
+    { key: "c2", label: "C₂", format: (v) => fmt(v, 2), csv: [["harmonic_2_amplitude [degC]", (v) => v]] },
+    { key: "r2", label: "R²", format: (v) => fmt(v, 3), csv: [["harmonic_r_squared", (v) => v]] },
+    ...TABLE_KEYS.filter((key) => keys.includes(key)).map((key) => ({
+      key,
+      label: thresholdText((entryOf(analyses, `threshold_events.T.${key}`) || {}).options, "°"),
+      format: (v) => fmt(v, 0),
+      csv: [[`days_beyond_${key}`, (v) => v]],
+    })),
+    {
+      key: "max",
+      label: t("hydro.temperature.col.max"),
+      format: (v, row) => (v === undefined ? "–" : `${fmt(v, 1)} (${date(row.max_date)})`),
+      csv: [
+        ["T_max [degC]", (v) => v],
+        ["T_max_date", (v, row) => row.max_date],
+      ],
+    },
   ];
+  // The table joins the results of several ids: its numbers come from each one loaded
+  const tableSource = {
+    station: code,
+    analyses: [hr && HARMONICS, characteristic.result && CHARACTERISTIC, ...Object.keys(loaded).map((key) => `threshold_events.T.${key}`)].filter(Boolean),
+  };
   const active = (state) => state.loading || state.data || state.error;
   return html`<${Section} info=${t("hydro.temperature.info")} guide="methods-temperature"><div class="hy-card">
     <${Years} station=${station} variables=${["T"]} from=${opt.from} to=${opt.to} onApply=${applyYears} label=${t("hydro.axis.hydro_years")} />
@@ -215,7 +239,7 @@ export function WaterTemperature({ station, analyses }) {
     </${Section}>`}
     ${rows.length > 0 &&
     html`<${Section} title=${t("hydro.temperature.years_part")} states=${[characteristic].filter(active)}>
-      <${Table} columns=${columns} rows=${rows} max=${12} className="tbl hy-compact" />
+      <${Table} columns=${columns} rows=${rows} max=${12} className="tbl hy-compact" csv="temperature-years" source=${tableSource} />
     </${Section}>`}
     <${Notices} states=${[harmonics, daily, characteristic, ...Object.values(events)]} />
   </div></${Section}>`;

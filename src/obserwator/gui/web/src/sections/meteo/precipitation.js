@@ -128,7 +128,10 @@ function AllYears({ r }) {
   } else {
     const field = view === "pct" ? "percent_of_normal" : "total_mm";
     const months = (r.years[0] && r.years[0].months.map((m) => m.month)) || [];
-    columns = [year, ...months.map((month, at) => ({ key: `m${at}`, label: ROMAN[month - 1], format: (v) => num(v, view === "pct" ? 0 : 1) }))];
+    columns = [
+      year,
+      ...months.map((month, at) => ({ key: `m${at}`, label: ROMAN[month - 1], format: (v) => num(v, view === "pct" ? 0 : 1), csv: [[`${field}_month_${month}`, (v) => v]] })),
+    ];
     rows = newestFirst(r.years).map((row) => Object.fromEntries([["year", row.year], ...row.months.map((m, at) => [`m${at}`, m[field]])]));
   }
   return html`<${Seg}
@@ -141,7 +144,7 @@ function AllYears({ r }) {
       ]}
       onChange=${setView}
     />
-    <${Table} className="tbl me-wide" columns=${columns} rows=${rows} />`;
+    <${Table} className="tbl me-wide" columns=${columns} rows=${rows} csv=${`precipitation-sums-all-${view}`} />`;
 }
 
 function SumsBody({ station, doc, r, regime }) {
@@ -154,10 +157,28 @@ function SumsBody({ station, doc, r, regime }) {
     { key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] },
     { key: "normal_mm", label: normal, format: (v) => num(v, 1) },
     { key: "mean_mm", label: t("meteo.precipitation.sums.mean_col"), format: (v) => num(v, 1) },
-    { key: "min_mm", label: t("meteo.precipitation.sums.min_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.min_year})`) },
-    { key: "max_mm", label: t("meteo.precipitation.sums.max_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.max_year})`) },
-    { key: "month", label: t("meteo.precipitation.sums.share_col"), format: (v) => num(monthOf(shares, v, "share_percent"), 1) },
+    {
+      key: "min_mm",
+      label: t("meteo.precipitation.sums.min_col"),
+      format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.min_year})`),
+      csv: [
+        ["min_mm", (v) => v],
+        ["min_year", (v, row) => row.min_year],
+      ],
+    },
+    {
+      key: "max_mm",
+      label: t("meteo.precipitation.sums.max_col"),
+      format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${row.max_year})`),
+      csv: [
+        ["max_mm", (v) => v],
+        ["max_year", (v, row) => row.max_year],
+      ],
+    },
+    { key: "month", label: t("meteo.precipitation.sums.share_col"), format: (v) => num(monthOf(shares, v, "share_percent"), 1), csv: [["share_percent", (v) => monthOf(shares, v, "share_percent")]] },
   ];
+  // the share of each month comes from `precipitation.seasonality`, the rest from `precipitation.sums`
+  const monthSource = { station: station.code, analyses: shares.length ? ["precipitation.sums", "precipitation.seasonality"] : ["precipitation.sums"] };
   const yearColumns = [
     { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
     { key: "total_mm", label: t("meteo.precipitation.sums.total_col"), format: (v) => num(v, 1) },
@@ -200,11 +221,11 @@ function SumsBody({ station, doc, r, regime }) {
     </${Option}>
     <${SumsChart} r=${r} view=${view} />
     <h4 class="me-sub">${t("meteo.precipitation.sums.months")}</h4>
-    <${Table} columns=${monthColumns} rows=${p.months} />
+    <${Table} columns=${monthColumns} rows=${p.months} csv="precipitation-sums-months" source=${monthSource} />
     <h4 class="me-sub">${t("meteo.precipitation.sums.normals")}</h4>
-    <${Table} columns=${normals.map(([key, label]) => ({ key, label, format: (v) => num(v, 1) }))} rows=${[p]} />
+    <${Table} columns=${normals.map(([key, label]) => ({ key, label, format: (v) => num(v, 1) }))} rows=${[p]} csv="precipitation-sums-normals" />
     <h4 class="me-sub">${t("meteo.common.years")}</h4>
-    <${Table} columns=${yearColumns} rows=${newestFirst(r.years)} max=${10} />
+    <${Table} columns=${yearColumns} rows=${newestFirst(r.years)} max=${10} csv="precipitation-sums-years" />
     <details class="me-details">
       <summary>${t("meteo.precipitation.sums.all_years")}</summary>
       <${AllYears} r=${r} />
@@ -241,9 +262,13 @@ function RegimeBody({ r }) {
       ]}
     />
     <${Table}
-      columns=${[{ key: "name", label: "", format: (v) => v }, ...p.months.map((m, at) => ({ key: `m${at}`, label: ROMAN[m.month - 1], format: (v) => num(v, 2) }))]}
+      columns=${[
+        { key: "name", label: "", format: (v) => v, csv: [] },
+        ...p.months.map((m, at) => ({ key: `m${at}`, label: ROMAN[m.month - 1], format: (v) => num(v, 2), csv: [[`coefficient_month_${m.month}`, (v) => v]] })),
+      ]}
       rows=${[{ name: t("meteo.precipitation.regime.coefficient"), ...Object.fromEntries(p.months.map((m, at) => [`m${at}`, m.coefficient])) }]}
       className="tbl me-wide"
+      csv="precipitation-regime-coefficients"
     />
     <details class="me-details">
       <summary>${t("meteo.precipitation.regime.years")}</summary>
@@ -257,6 +282,7 @@ function RegimeBody({ r }) {
         ]}
         rows=${newestFirst(r.years)}
         max=${10}
+        csv="precipitation-regime-years"
       />
     </details>`;
 }
@@ -287,7 +313,7 @@ function DaysBody({ r, intensity, wet, onWet, wetEntry }) {
   const ip = intensity && intensity.period;
   const wetDay = intensity ? intensity.wet_day_mm : 1;
   const sdiiByYear = new Map(((intensity && intensity.years) || []).map((row) => [row.year, row.sdii_mm]));
-  const dayColumns = thresholds.map((v, at) => ({ key: `d${at}`, label: `≥ ${mm(v)} mm`, format: (x) => num(x, 1) }));
+  const dayColumns = thresholds.map((v, at) => ({ key: `d${at}`, label: `≥ ${mm(v)} mm`, format: (x) => num(x, 1), csv: [[`days_ge_${v}mm [d]`, (x) => x]] }));
   const monthRows = p.months.map((m) => ({
     month: m.month,
     ...Object.fromEntries(m.days.map((v, at) => [`d${at}`, v])),
@@ -320,18 +346,24 @@ function DaysBody({ r, intensity, wet, onWet, wetEntry }) {
     <${DaysChart} r=${r} k=${k} />
     <h4 class="me-sub">${t("meteo.precipitation.days.months")}</h4>
     <${Table}
-      columns=${[{ key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] }, ...dayColumns, { key: "sdii", label: "SDII [mm/d]", format: (v) => num(v, 1) }]}
+      columns=${[
+        { key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] },
+        ...dayColumns,
+        { key: "sdii", label: "SDII [mm/d]", format: (v) => num(v, 1), csv: [["sdii_mm", (v) => v]] },
+      ]}
       rows=${monthRows}
+      csv=${`precipitation-days-months-wet-${wetDay}`}
     />
     <h4 class="me-sub">${t("meteo.common.years")}</h4>
     <${Table}
       columns=${[
         { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
         ...dayColumns.map((c) => ({ ...c, format: (x) => num(x, 0) })),
-        { key: "sdii", label: "SDII [mm/d]", format: (v) => num(v, 1) },
+        { key: "sdii", label: "SDII [mm/d]", format: (v) => num(v, 1), csv: [["sdii_mm", (v) => v]] },
       ]}
       rows=${yearRows}
       max=${10}
+      csv=${`precipitation-days-years-wet-${wetDay}`}
     />`;
 }
 
@@ -379,12 +411,21 @@ function HeavyBody({ r }) {
         { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
         { key: "wet_day_total_mm", label: t("meteo.precipitation.heavy.total_col", { wet }), format: (v) => num(v, 1) },
         ...names.flatMap((name, at) => [
-          { key: "year", label: t("meteo.precipitation.heavy.sum_col", { index: name }), format: (v, row) => (row.sums_mm[at] === null ? "–" : `${num(row.sums_mm[at], 1)} (${row.days[at]})`) },
-          { key: "year", label: `${name}TOT %`, format: (v, row) => num(row.shares_percent[at], 1) },
+          {
+            key: "year",
+            label: t("meteo.precipitation.heavy.sum_col", { index: name }),
+            format: (v, row) => (row.sums_mm[at] === null ? "–" : `${num(row.sums_mm[at], 1)} (${row.days[at]})`),
+            csv: [
+              [`sum_mm_p${r.percentiles[at]}`, (v, row) => row.sums_mm[at]],
+              [`days_p${r.percentiles[at]} [d]`, (v, row) => row.days[at]],
+            ],
+          },
+          { key: "year", label: `${name}TOT %`, format: (v, row) => num(row.shares_percent[at], 1), csv: [[`share_percent_p${r.percentiles[at]}`, (v, row) => row.shares_percent[at]]] },
         ]),
       ]}
       rows=${newestFirst(r.years).filter((row) => row.complete)}
       max=${8}
+      csv="precipitation-heavy-years"
     />`;
 }
 
@@ -438,12 +479,29 @@ function MaximaBody({ r, days, onDays }) {
     .sort((a, b) => b.durations[k].sum_mm - a.durations[k].sum_mm)
     .slice(0, 10);
   const columns = [
-    { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
-    ...r.durations_days.map((d, at) => ({ key: "year", label: `${d} d`, format: (v, row) => (row.complete ? num(row.durations[at] && row.durations[at].sum_mm, 1) : "–") })),
+    {
+      key: "year",
+      label: t("meteo.common.year"),
+      format: (v) => String(v),
+      csv: [
+        ["year", (v) => v],
+        ["complete", (v, row) => row.complete],
+      ],
+    },
+    ...r.durations_days.map((d, at) => ({
+      key: "year",
+      label: `${d} d`,
+      format: (v, row) => (row.complete ? num(row.durations[at] && row.durations[at].sum_mm, 1) : "–"),
+      csv: [[`sum_${d}d_mm`, (v, row) => row.durations[at] && row.durations[at].sum_mm]],
+    })),
     {
       key: "year",
       label: t("meteo.precipitation.maxima.dates_col", { duration }),
       format: (v, row) => (row.complete && row.durations[k] ? dateRange(row.durations[k].start_date, row.durations[k].end_date) : "–"),
+      csv: [
+        [`start_date_${n}d`, (v, row) => row.durations[k] && row.durations[k].start_date],
+        [`end_date_${n}d`, (v, row) => row.durations[k] && row.durations[k].end_date],
+      ],
     },
   ];
   return html`<${DaysSeg} durations=${r.durations_days} days=${n} onDays=${onDays} />
@@ -457,27 +515,45 @@ function MaximaBody({ r, days, onDays }) {
     />
     <${MaximaChart} r=${r} k=${k} duration=${duration} />
     <h4 class="me-sub">${t("meteo.precipitation.maxima.table")}</h4>
-    <${Table} columns=${columns} rows=${newestFirst(r.years)} max=${10} />
+    <${Table} columns=${columns} rows=${newestFirst(r.years)} max=${10} csv=${`precipitation-maxima-years-${n}d`} />
     ${skipped.length ? html`<p class="muted me-caption">${t("meteo.precipitation.maxima.incomplete", { years: skipped.join(", ") })}</p>` : null}
     <h4 class="me-sub">${t("meteo.precipitation.maxima.months")}</h4>
     <${Table}
       columns=${[
         { key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] },
-        { key: "max_mm", label: t("meteo.precipitation.maxima.highest_col"), format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${date(row.date)})`) },
+        {
+          key: "max_mm",
+          label: t("meteo.precipitation.maxima.highest_col"),
+          format: (v, row) => (v === null ? "–" : `${fmt(v, 1)} (${date(row.date)})`),
+          csv: [
+            ["max_mm", (v) => v],
+            ["date", (v, row) => row.date],
+          ],
+        },
         { key: "mean_max_mm", label: t("meteo.precipitation.maxima.mean_col"), format: (v) => num(v, 1) },
         { key: "annual_maxima", label: t("meteo.precipitation.maxima.annual_col"), format: (v) => (v === null || v === undefined ? "–" : `${v}×`) },
       ]}
       rows=${r.period.months}
+      csv="precipitation-maxima-months"
     />
     <details class="me-details">
       <summary>${t("meteo.precipitation.maxima.top", { duration })}</summary>
       <${Table}
         columns=${[
           { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
-          { key: "year", label: t("meteo.precipitation.maxima.value_col"), format: (v, row) => num(row.durations[k].sum_mm, 1) },
-          { key: "year", label: t("meteo.precipitation.maxima.date_col"), format: (v, row) => dateRange(row.durations[k].start_date, row.durations[k].end_date) },
+          { key: "year", label: t("meteo.precipitation.maxima.value_col"), format: (v, row) => num(row.durations[k].sum_mm, 1), csv: [["sum_mm", (v, row) => row.durations[k].sum_mm]] },
+          {
+            key: "year",
+            label: t("meteo.precipitation.maxima.date_col"),
+            format: (v, row) => dateRange(row.durations[k].start_date, row.durations[k].end_date),
+            csv: [
+              ["start_date", (v, row) => row.durations[k].start_date],
+              ["end_date", (v, row) => row.durations[k].end_date],
+            ],
+          },
         ]}
         rows=${top}
+        csv=${`precipitation-maxima-top-${n}d`}
       />
     </details>`;
 }
@@ -578,7 +654,7 @@ function QuantilesChart({ r, pm, duration, level }) {
   return html`<${Chart} spec=${spec} />`;
 }
 
-function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
+function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level, distribution }) {
   const r = quantiles.result;
   const best = r.distributions[0];
   const duration = tn("meteo.precipitation.days_n", days);
@@ -607,16 +683,51 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
   const rows = TABLE_T.map(rowOf);
   const complete = maxima && maxima.years ? maxima.years.filter((row) => row.complete) : [];
   const p1 = rowOf(100);
-  // „P_p [dolna–górna]” at the level shown; the point alone where its fit has no interval
+  // „P_p [dolna–górna]” at the level shown; the point alone where its fit has no interval.
+  // The CSV leaves PMAXTP out: IMGW-PIB's data, not of the analysis the file names.
   const columns = [
-    { key: "p", label: "p [%]", format: (v) => fmt(v, v >= 1 ? 0 : 1) },
-    { key: "T", label: t("meteo.precipitation.quantiles.t_col"), format: (v) => fmt(v, 0) },
-    { key: "best", label: `${distName(best.distribution_name)} [mm]`, format: (v, row) => withInterval(fmtP(v), row.bounds, fmtP) },
-    ...lines.map((line) => ({ key: line.method, label: `${line.method} ${line.hours} h`, format: (v) => num(v, 1) })),
+    {
+      key: "p",
+      label: "p [%]",
+      format: (v) => fmt(v, v >= 1 ? 0 : 1),
+      csv: [["exceedance_probability", (v, row) => best.exceedance_probabilities[atPeriod(best.return_periods, row.T)]]],
+    },
+    { key: "T", label: t("meteo.precipitation.quantiles.t_col"), format: (v) => fmt(v, 0), csv: [["return_period [years]", (v) => v]] },
+    {
+      key: "best",
+      label: `${distName(best.distribution_name)} [mm]`,
+      format: (v, row) => withInterval(fmtP(v), row.bounds, fmtP),
+      csv: [
+        ["distribution", () => best.distribution_name],
+        ["fit_method", () => best.fit_method],
+        ["quantile [mm]", (v) => v],
+        ["quantile_lower [mm]", (v, row) => row.bounds && row.bounds[0]],
+        ["quantile_upper [mm]", (v, row) => row.bounds && row.bounds[1]],
+        ["confidence_level", (v, row) => (row.bounds ? level : null)],
+      ],
+    },
+    ...lines.map((line) => ({ key: line.method, label: `${line.method} ${line.hours} h`, format: (v) => num(v, 1), csv: [] })),
   ];
   const allColumns = [
-    { key: "T", label: t("meteo.precipitation.quantiles.t_col"), format: (v) => fmt(v, 0) },
-    ...r.distributions.map((d, at) => ({ key: `d${at}`, label: distName(d.distribution_name), format: (v, row) => withInterval(fmtP(v), row[`b${at}`], fmtP) })),
+    {
+      key: "T",
+      label: t("meteo.precipitation.quantiles.t_col"),
+      format: (v) => fmt(v, 0),
+      csv: [
+        ["return_period [years]", (v) => v],
+        ["confidence_level", () => (allBracketed ? level : null)],
+      ],
+    },
+    ...r.distributions.map((d, at) => ({
+      key: `d${at}`,
+      label: distName(d.distribution_name),
+      format: (v, row) => withInterval(fmtP(v), row[`b${at}`], fmtP),
+      csv: [
+        [`${d.distribution_name}_quantile [mm]`, (v) => v],
+        [`${d.distribution_name}_quantile_lower [mm]`, (v, row) => row[`b${at}`] && row[`b${at}`][0]],
+        [`${d.distribution_name}_quantile_upper [mm]`, (v, row) => row[`b${at}`] && row[`b${at}`][1]],
+      ],
+    })),
   ];
   const allRows = TABLE_T.map((years) => {
     const row = { T: years };
@@ -631,6 +742,7 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
   const allBracketed = allRows.some((row) => r.distributions.some((d, at) => row[`b${at}`]));
   const paramName = (name) => (["shape", "loc", "scale", "skew"].includes(name) ? t(`meteo.fit.param.${name}`) : name);
   const fitRows = r.distributions.map((d) => ({
+    fit: d,
     name: distName(d.distribution_name),
     method: t(`meteo.fit.${d.fit_method}`),
     aic: d.aic,
@@ -640,6 +752,7 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
       .map(([name, value]) => `${paramName(name)} ${fmt(value, Math.abs(value) >= 100 ? 1 : 3)}`)
       .join(", "),
   }));
+  const paramNames = [...new Set(r.distributions.flatMap((d) => Object.keys(d.parameters || {})))];
   return html`<${Figures}
       items=${[
         { label: t("meteo.precipitation.quantiles.years"), value: String(r.n_years), note: complete.length ? `${complete[0].year}–${complete[complete.length - 1].year}` : "" },
@@ -656,23 +769,38 @@ function QuantilesBody({ station, quantiles, maxima, days, pmaxtp, level }) {
     />
     <${QuantilesChart} r=${r} pm=${pm} duration=${duration} level=${level} />
     <h4 class="me-sub">${t("meteo.precipitation.quantiles.table")}</h4>
-    <${Table} columns=${columns} rows=${rows} />
+    <${Table} columns=${columns} rows=${rows} csv=${`precipitation-quantiles-${days}d-${distribution}-${best.fit_method}`} />
     ${bracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" quantiles />`}
     ${pmaxtp.off ? null : html`<${PmaxtpCaptions} pmaxtp=${pmaxtp} lines=${lines} />`}
     <details class="me-details">
       <summary>${t("meteo.precipitation.quantiles.all")}</summary>
-      <${Table} columns=${allColumns} rows=${allRows} />
+      <${Table} columns=${allColumns} rows=${allRows} csv=${`precipitation-quantiles-by-distribution-${days}d-${distribution}-${best.fit_method}`} />
       ${allBracketed && html`<${IntervalCaption} level=${level} className="muted me-caption" quantiles />`}
       <${Table}
         columns=${[
-          { key: "name", label: t("meteo.precipitation.quantiles.distribution"), format: (v) => v },
-          { key: "method", label: t("meteo.precipitation.quantiles.method"), format: (v) => v },
+          { key: "name", label: t("meteo.precipitation.quantiles.distribution"), format: (v) => v, csv: [["distribution", (v, row) => row.fit.distribution_name]] },
+          { key: "method", label: t("meteo.precipitation.quantiles.method"), format: (v) => v, csv: [["fit_method", (v, row) => row.fit.fit_method]] },
           { key: "aic", label: "AIC", format: (v) => num(v, 1) },
-          { key: "ks", label: "KS (p)", format: (v) => v },
-          { key: "ad", label: "A²", format: (v) => num(v, 3) },
-          { key: "params", label: t("meteo.precipitation.quantiles.params_col"), format: (v) => v },
+          {
+            key: "ks",
+            label: "KS (p)",
+            format: (v) => v,
+            csv: [
+              ["ks_statistic", (v, row) => row.fit.ks_statistic],
+              ["ks_p_value", (v, row) => row.fit.ks_p_value],
+              ["ks_valid", (v, row) => row.fit.ks_valid],
+            ],
+          },
+          { key: "ad", label: "A²", format: (v) => num(v, 3), csv: [["ad_statistic", (v) => v]] },
+          {
+            key: "params",
+            label: t("meteo.precipitation.quantiles.params_col"),
+            format: (v) => v,
+            csv: paramNames.map((name) => [`parameter_${name}`, (v, row) => (row.fit.parameters || {})[name]]),
+          },
         ]}
         rows=${fitRows}
+        csv=${`precipitation-quantiles-fits-${days}d-${distribution}-${best.fit_method}`}
       />
       <p class="muted me-caption">${t("meteo.precipitation.quantiles.ks_note")}</p>
     </details>
@@ -748,7 +876,7 @@ function Quantiles({ station, session, quantiles, maxima, opt, setOpt, durations
     ${options}
     <${Notices} states=${[quantiles]} />
     ${quantiles.result &&
-    html`<${QuantilesBody} station=${station} quantiles=${quantiles} maxima=${maxima.result} days=${shown} pmaxtp=${pmaxtp} level=${level} />`}
+    html`<${QuantilesBody} station=${station} quantiles=${quantiles} maxima=${maxima.result} days=${shown} pmaxtp=${pmaxtp} level=${level} distribution=${distribution} />`}
   </${Section}>`;
 }
 
