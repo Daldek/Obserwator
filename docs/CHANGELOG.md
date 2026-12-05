@@ -4,6 +4,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+Changes since 3.5.1, for the patch 3.5.2 on `hotfix/snow-series` off `v3.5.1` (REL-2.4; Nogat plan `2026-12-05-obserwator-feedback.md`, step O1, approved by the author on 2026-12-05): the snow of report #18 („Zgłoś uwagę” of 2026-12-05). No command, option, route, REST or MCP name changes. Deployment (the plan's D1): `obserwator series build --dataset pl.imgw.meteo_precip_daily --check` reports the series `outdated` (action `newer`) although no archive changed, then the build writes it again; then `obserwator analyses build --check` and `obserwator analyses build`, which computes every station of every provider again, because the registry's digest changed (the last full build took about 7.9 h, 28,334 s, on 2026-11-23).
+
+### Fixed
+
+- **The snow of a station with climate and precipitation series spans both (#18; ADR-022
+  erratum of 2026-12-05).** The analysis `snow` reads snow cover and fresh snow, and only the
+  precipitation series has fresh snow, so at 73 IMGW-PIB stations that series alone was the
+  snow record and the earlier climate (72) or synoptic (1) snow cover was dropped: Karpacz
+  250150220 showed the winters 2015–2023 of its record 1961–2023, and „Sezony” refused 1961.
+  The snow record now joins every series of the station with snow cover, synoptic, climate,
+  then precipitation, and carries fresh snow where the precipitation series gives it.
+  `AnalysisInput` gains the last field `partial` (`("fresh_snow",)` of `snow`), part of the
+  registry's digest. „Śnieg” says over which winters the means of fresh snow are taken when
+  they are fewer than the winters counted („Śnieg świeży: średnie z 8 z 50 sezonów z jego
+  pomiarami, 2015/16–2022/23.”). No other analysis changes its inputs.
+- **A day missing from a precipitation file has no snow where the month reads it (#18;
+  ADR-001 erratum of 2026-12-05).** IMGW-PIB lists no row for a day without precipitation and
+  without snow; the parser gave such a day `P` 0 but left its snow cover and fresh snow
+  `missing`, so Hydrolog's completeness rule (WMO-No. 1203) dropped whole winters of the
+  precipitation posts („0 sezonów”, „bez dość pomiarów”; Karpacz's 2016/17: 71 of 243 days
+  `missing`). Now each gets 0.0 `no_phenomenon` when the station's rows of that month read it
+  (a value or status 9), and stays `missing` otherwise (older files read no snow; some posts
+  read snow cover and never fresh snow). `parse_meteo_precip_daily`, `normalize_archive` and
+  `series build` follow it; a precipitation series records its method in its sidecar
+  (`extra.method` 2, absent in the sidecars of every other series, which keep their bytes),
+  so the series of 3.5.1 is built again once.
+- **„Przelicz” says why it is disabled (#18).** When a year typed into the years of a card
+  lies outside the station's record, a line under the fields names the record's years
+  („Poza zapisem stacji, 1961–2023: wybierz lata z tego okresu.”), in every card with years.
+
 ## [3.5.1] - 2026-12-03
 
 Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (approved by the author on 2026-12-03; Nogat plan `2026-12-02-english-identifiers.md`, steps O1 and R1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.
