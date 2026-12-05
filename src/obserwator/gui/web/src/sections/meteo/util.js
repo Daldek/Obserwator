@@ -214,6 +214,11 @@ export function monthText(year, month) {
   return `${ROMAN[month - 1]} ${year}`;
 }
 
+/** A winter as "1990/91": the season August–July that ends in `year`. */
+export function season(year) {
+  return `${year - 1}/${String(year).slice(2)}`;
+}
+
 /** Day numbers of the first day of each month (a 365-day year): ticks of a day-of-year axis. */
 export const MONTH_TICKS = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335].map((value, at) => ({ value, label: ROMAN[at] }));
 

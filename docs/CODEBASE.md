@@ -57,7 +57,7 @@ src/obserwator/
 │   ├── export.py         # export_archive, export_series (CSV/JSON/Parquet), export_stations (GeoJSON/CSV); ADR-014
 │   ├── analyses.py       # build_analyses, check_analyses, list/read/export_analyses, compute_analysis (Hydrolog's answers, ADR-016)
 │   ├── catchments.py     # build_catchments, check_catchments, list/export_catchments, read_catchments_index (CAMELS-PL's catchments read from Kartograf's store, ADR-037; extra catchments)
-│   ├── analysis_registry.py # The 87 analyses: AnalysisDefinition (variants, picks, overridable, locked, rounds), definitions_digest
+│   ├── analysis_registry.py # The 101 analyses: AnalysisDefinition (variants, picks, overridable, locked, rounds), definitions_digest
 │   └── plain.py          # plain_actions: the obserwator-plan/1 actions of a plain write
 ├── api/                  # FastAPI REST API [optional: obserwator[api]]
 │   ├── main.py           # App entry point (/health, /api/v1, /llms.txt, /docs, /mcp; GET / redirects to /docs)
@@ -203,7 +203,7 @@ Every live function but `download_archives` has an `*_async` twin with identical
 **Stored Analyses** (ADR-016; also in `obserwator.store`; every number is Hydrolog's, run through the setting `hydrolog_command`, else `hydrolog` on `PATH`):
 |Function|Description|
 |---|---|
-|`analysis_definitions(kind=None)`|The registry: 87 `AnalysisDefinition` (59 `hydro`, 28 `meteo`) with `id`, `kind`, title key, Hydrolog `command`, `options`, `variants` (`AnalysisVariant`, `AnalysisInput`), `picks` (`AnalysisPick`), `overridable` (`AnalysisOption` with type and bounds), `depends_on`, `level` (round), `locked`; `kind` other than `hydro`/`meteo` → `validation_error`|
+|`analysis_definitions(kind=None)`|The registry: 101 `AnalysisDefinition` (73 `hydro`, 28 `meteo`) with `id`, `kind`, title key, Hydrolog `command`, `options`, `variants` (`AnalysisVariant`, `AnalysisInput`), `picks` (`AnalysisPick`), `overridable` (`AnalysisOption` with type and bounds), `depends_on`, `level` (round), `locked`; `kind` other than `hydro`/`meteo` → `validation_error`|
 |`build_analyses(root=None, /, *, stations=None, workers=1, on_progress, on_notice, cancel)`, `check_analyses(...)`|Compute every station of the data root with Hydrolog and store one version per provider there (no raw root is read; `AnalysesReport` `obserwator-analyses-report/1`: `status`, `hydrolog_version`, `providers[]` = `ProviderAnalyses` with `new`/`unchanged`/`cancelled`/`failed`, `computed`, `carried`, `results_ok`, `results_failed`, `resumed`); carry-forward by hard links on an equal fingerprint; an interrupted build keeps its staged stations in `.incoming/`, and the next one takes by hard links those whose inputs, series versions included, are unchanged (`resumed`, progress status `resumed`; ADR-016 erratum 2026-11-21); the check is an `obserwator-plan/1` of the stations to compute, carry and resume|
 |`list_analyses(version=None, /, *, root=None, station)`|`AnalysisSummary` (`obserwator-analysis-summary/1`) per stored analysis of a station: command, options, `inputs` (`AnalysisSource`: dataset, series version, SHA-256s), status, `error_code`, versions (`hydrolog`, `formula_versions` of Hydrolog's envelope, CMP-2.8), attribution|
 |`read_analysis(version=None, /, *, root=None, station, analysis)`|`AnalysisResult` (`obserwator-analysis/1`): the summary with Hydrolog's `envelope` (`hydrolog-result/1`) or `error` (`hydrolog-error/1`) as stored|

@@ -422,7 +422,7 @@ from obserwator import (
     read_analysis,
 )
 
-# The registry: 87 analyses (59 hydro, 28 meteo), each one Hydrolog command over the whole record
+# The registry: 101 analyses (73 hydro, 28 meteo), each one Hydrolog command over the whole record
 for definition in analysis_definitions("meteo")[:2]:
     print(definition.id, definition.command, [option.name for option in definition.overridable])
 # precipitation.sums meteo precipitation ['first_year', 'last_year', 'year_type', ...]
@@ -452,6 +452,7 @@ subset = compute_analysis(data, station="149190310", analysis="characteristic.Q"
 - **Spells:** the stored `spells.dry`/`spells.wet` list only spells of 10 days or more; their summaries count every spell.
 - **Half-years of ČHMÚ:** ČHMÚ publishes no half-year characteristics, so `characteristic.{H,Q,T}.half_years` of a ČHMÚ station read the file Obserwator computes of its daily series (`cz.chmu.hydro_daily`) with the definitions of IMGW-PIB's `pl.imgw.hydro_semiannual`, in the columns `series export` gives of that file: per hydrological year (XI–X) `winter` (XI–IV) and `summer` (V–X) with the lowest, mean and highest daily value, the first and last day of each extreme and the number of its runs of days, and `annual` with the mean of the year only, as IMGW-PIB publishes it; a half-year with a day without a value has no values. IMGW-PIB stations read IMGW-PIB's published file; the flood frequency, homogeneity and seasonality of ČHMÚ stations read the daily series. Such a result says so: `derived` is `"half_years"` in its entry of `stations/<code>.json`, in `AnalysisSummary` and `AnalysisResult` and in `export_analyses` (`json`: per result; `csv`: the column `derived` after `value`); it is None (an empty cell) where an analysis read the provider's series (ADR-016, erratum 2026-11-21).
 - **Analyses of one provider:** every analysis of the registry exists for both providers except `threshold_events.{H,Q}.{spa1,spa2,spa3,q50,drought}` (ČHMÚ only: days beyond ČHMÚ's own levels of its station catalog) and `snow` (snow depth, which ČHMÚ's daily series lack until `cz.chmu.meteo_daily` reads ČHMÚ's daily snow); a station gets the analyses its series allow.
+- **Half-years (report #18 of 2026-12-05):** `mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}` test the trend of the winter (XI–IV) and summer (V–X) maxima, means and minima of the daily series (`characteristic.{Q,H}`, `/years/*/<half-year>/<statistic>`), and `homogeneity.Q.{winter,summer}` the homogeneity of the half-years' maxima of `characteristic.Q.half_years` (IMGW-PIB's published half-years or those computed for ČHMÚ; none at an IMGW-PIB station without the half-year file), each as `values` and `years` copied from the stored characteristic; `first_year` and `last_year` change the characteristic, `alpha` and `split_year` the test. Hydrolog 0.12.0 adds the optional `before` and `after` of `hydrolog-stats-homogeneity/1` (years, n, mean and median of each part), which the GUI shows where present.
 
 ### CAMELS-PL catchments (read from Kartograf's store)
 

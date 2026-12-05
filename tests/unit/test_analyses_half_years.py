@@ -39,6 +39,8 @@ from obserwator.datasets import archive_files
 from obserwator.fetch import DownloadResult
 from obserwator.models import Measurement
 from obserwator.store import write_archive
+from obserwator.store.analyses import _plan
+from obserwator.store.analysis_registry import analysis_definitions
 from obserwator.store.export import _export_half_years, _half_year_table
 from tests.contract.support import (
     RABA,
@@ -529,3 +531,99 @@ def test_the_real_hydrolog_takes_the_half_years_of_the_computed_file(
         if row["period"] != "annual"
     }
     assert list(temporary.iterdir()) == []
+
+
+# --------------------------------------------------------------------------
+# The trends and the homogeneity of the half-years (report #18 of 2026-12-05)
+# --------------------------------------------------------------------------
+
+IMGW_DAILY = "pl.imgw.hydro_daily"
+HALF_YEAR_TRENDS = {
+    f"mann_kendall.{variable}.{period}.{statistic}"
+    for variable in ("Q", "H")
+    for period in ("winter", "summer")
+    for statistic in ("max", "mean", "min")
+}
+HALF_YEAR_HOMOGENEITY = {"homogeneity.Q.winter", "homogeneity.Q.summer"}
+
+
+@pytest.mark.parametrize(
+    ("held", "homogeneity"),
+    [
+        pytest.param(
+            {IMGW_DAILY: {"H", "Q"}, SEMIANNUAL: {"Q_min", "Q_mean", "Q_max"}},
+            True,
+            id="imgw-published-half-years",
+        ),
+        pytest.param({IMGW_DAILY: {"H", "Q"}}, False, id="imgw-daily-only"),
+        pytest.param({CHMU_DAILY: {"H", "Q"}}, True, id="chmu-computed-half-years"),
+    ],
+)
+def test_the_half_years_get_trends_and_their_maxima_homogeneity_where_they_exist(
+    held, homogeneity
+):
+    holdings = {key: frozenset(variables) for key, variables in held.items()}
+    planned = {
+        item.definition.id: item
+        for item in _plan("hydro", holdings, {}, analysis_definitions(kind="hydro"))
+    }
+
+    expected = HALF_YEAR_TRENDS | (HALF_YEAR_HOMOGENEITY if homogeneity else set())
+    assert {name for name in planned if ".winter" in name or ".summer" in name} == (
+        expected
+    )
+    for name in expected:
+        definition = planned[name].definition
+        kind, variable, period, *rest = name.split(".")
+        source = (
+            "characteristic.Q.half_years"
+            if kind == "homogeneity"
+            else f"characteristic.{variable}"
+        )
+        statistic = rest[0] if rest else "max"
+        # Hydrolog's values of the half-year, copied in the round after the characteristic
+        assert (planned[name].files, definition.level) == ((), 1)
+        assert definition.depends_on == (source,)
+        values, years = definition.picks
+        assert (values.option, values.pointer, values.analysis, values.each) == (
+            "values",
+            "/years",
+            source,
+            f"/{period}/{statistic}",
+        )
+        assert (years.option, years.analysis, years.each) == ("years", source, "/year")
+        # Hydrolog refuses first_year and last_year with values: they go to the source
+        assert {option.name for option in definition.overridable} <= {
+            "alpha",
+            "split_year",
+        }
+
+
+def test_a_build_gives_the_half_years_tests_the_values_of_the_stored_half_years(built):
+    version = version_of(built, "pl.imgw")
+    results = {entry["analysis"]: entry for entry in records(version)[RABA]["results"]}
+
+    for name, source, period, dataset in (
+        ("homogeneity.Q.winter", "characteristic.Q.half_years", "winter", SEMIANNUAL),
+        ("homogeneity.Q.summer", "characteristic.Q.half_years", "summer", SEMIANNUAL),
+        ("mann_kendall.Q.winter.max", "characteristic.Q", "winter", IMGW_DAILY),
+        ("mann_kendall.Q.summer.max", "characteristic.Q", "summer", IMGW_DAILY),
+    ):
+        stored = load(version / results[source]["file"])["result"]
+        rows = [
+            (item["year"], item[period]["max"])
+            for item in stored["years"]
+            if isinstance(item[period]["max"], int | float)
+        ]
+        if (
+            not rows
+        ):  # Hydrolog gave no maximum of the half-year: nothing called or stored
+            assert name not in results
+            continue
+        entry = results[name]
+        assert entry["options"] == {
+            "alpha": 0.05,
+            "values": [value for _, value in rows],
+            "years": [year for year, _ in rows],
+        }
+        assert (entry["datasets"], entry["derived"]) == ([dataset], None)

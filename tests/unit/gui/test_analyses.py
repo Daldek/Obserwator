@@ -253,6 +253,27 @@ def test_an_option_of_a_dependency_reaches_it_and_not_the_id(
     assert second[0]["options"]["alpha"] == 0.1
 
 
+def test_the_years_of_a_half_years_homogeneity_reach_its_half_year_characteristics(
+    client: TestClient, batches: Path
+) -> None:
+    options = overridable(client, CZ_HYDRO, "homogeneity.Q.winter")
+    response = client.get(
+        f"api/analysis/{CZ_HYDRO}/homogeneity.Q.winter?first_year=2023&split_year=2024"
+    )
+
+    assert set(options) == {"alpha", "split_year", "first_year", "last_year"}
+    assert response.status_code == 200
+    first, second = ran(batches)
+    assert first[0]["command"] == "stats characteristic"
+    assert first[0]["options"]["half_year_file"].endswith("_half_years.csv")
+    assert first[0]["options"]["first_year"] == 2023
+    # Hydrolog refuses the years of values without dates: the maxima carry them
+    assert second[0]["command"] == "stats homogeneity"
+    assert {"values", "years"} <= set(second[0]["options"])
+    assert second[0]["options"]["split_year"] == 2024
+    assert "first_year" not in second[0]["options"]
+
+
 # --- Hydrolog's answers and failures --------------------------------------------------------
 
 

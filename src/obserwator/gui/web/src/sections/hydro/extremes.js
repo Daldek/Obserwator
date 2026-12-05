@@ -1,15 +1,19 @@
 // „Przepływy maksymalne i minimalne” (Nogat plan H5, H6, H16): Hydrolog's `stats
 // flood-frequency` of the annual maxima (`flood_frequency.Q`: IMGW-PIB's half-years where the
 // store has them, else the daily series), `stats homogeneity` of the same maxima
-// (`homogeneity.Q`) and `stats low-flow` of the annual minima of the daily series
-// (`low_flow.Q`). The curves are Hydrolog's quantiles at the registry's return periods, with
-// Hydrolog's intervals at the stored level the person chooses (ADR-038, sections/intervals.js):
-// a band under the best fit's curve and the low-flow curve, „Q_p [dolna–górna]” in the tables.
+// (`homogeneity.Q`) and of the maxima of the winter (XI–IV) and summer (V–X) half-years
+// (`homogeneity.Q.{winter,summer}`, report #18 of 2026-12-05), with the count, mean and median
+// of the two parts the tests compare where Hydrolog gives them (`before`, `after`, Hydrolog
+// 0.12.0), and `stats low-flow` of the annual minima of the daily series (`low_flow.Q`). The
+// curves are Hydrolog's quantiles at the registry's return periods, with Hydrolog's intervals
+// at the stored level the person chooses (ADR-038, sections/intervals.js): a band under the
+// best fit's curve and the low-flow curve, „Q_p [dolna–górna]” in the tables.
 
 import { Chart, fmt, html, lang, t, useEffect, useMemo, useState } from "../../lib.js";
-import { Figures, Notices, Section, Table, useAnalysis } from "../common.js";
+import { periodName } from "../../words.js";
+import { Figures, Notices, Section, Seg, Table, useAnalysis } from "../common.js";
 import { IntervalCaption, LevelSwitch, bandLabel, bandPoints, boundsAt, figureNote, intervalAt, levelShown, levelText, levelsOf, withInterval } from "../intervals.js";
-import { HALF_YEARS, Handoff, Option, Select, Years, analysisIds, dailyDataset, fmtV, useOptions, withUnit } from "./util.js";
+import { HALF_YEARS, Handoff, Option, Select, UNITS, Years, analysisIds, dailyDataset, fmtV, useOptions, withUnit } from "./util.js";
 
 /** The return periods of the quantile tables by default [years]: p = 50 … 0,1 %. */
 const TABLE_PERIODS = [2, 5, 10, 20, 50, 100, 200, 500, 1000];
@@ -26,6 +30,8 @@ const DIST_CLASS = { gev: "s1", log_normal: "s2", pearson3: "s3", weibull: "s6" 
 const METHOD_CLASS = { l_moments: "fm-lmom", mle: "fm-mle", moments: "fm-mom", least_squares: "fm-lsq" };
 /** Names of distributions, the same in every language except the log-normal. */
 const NAMES = { gev: "GEV", pearson3: "Pearson III", weibull: "Weibull" };
+/** The maxima of the homogeneity tests: of the year, and of each half-year (the year first). */
+const HOMOGENEITY = { annual: "homogeneity.Q", winter: "homogeneity.Q.winter", summer: "homogeneity.Q.summer" };
 
 function distName(name) {
   return name === "log_normal" ? t("hydro.extremes.dist_log_normal") : NAMES[name] || name;
@@ -188,7 +194,47 @@ function FitTable({ items, many, csv }) {
     <p class="muted hy-caption">${t("hydro.extremes.fit_caption")}</p>`;
 }
 
-function Homogeneity({ state }) {
+/**
+ * The two parts the two-sample tests compare (Hydrolog 0.12.0's `before` and `after`): the
+ * years, the count, the mean and the median of each; nothing for a result without them.
+ */
+function Parts({ result, csv }) {
+  if (!result.before || !result.after) return null;
+  const part = (id, name, item) => ({
+    id,
+    name,
+    first_year: item.first_year,
+    last_year: item.last_year,
+    years: Number.isFinite(item.first_year) && Number.isFinite(item.last_year) ? `${item.first_year}–${item.last_year}` : "–",
+    n: item.n,
+    mean: item.mean,
+    median: item.median,
+  });
+  const rows = [part("before", t("hydro.extremes.part_before"), result.before), part("after", t("hydro.extremes.part_after"), result.after)];
+  const columns = [
+    { key: "name", label: t("hydro.extremes.col_part"), format: (v) => v, csv: [["part", (v, row) => row.id]] },
+    {
+      key: "years",
+      label: t("hydro.extremes.col_years"),
+      format: (v) => v,
+      csv: [
+        ["first_year", (v, row) => row.first_year],
+        ["last_year", (v, row) => row.last_year],
+      ],
+    },
+    { key: "n", label: "n", format: (v) => fmt(v, 0) },
+    { key: "mean", label: t("hydro.extremes.col_mean", { unit: UNITS.Q }), format: fmtQ, csv: [["mean [m3/s]", (v) => v]] },
+    { key: "median", label: t("hydro.extremes.col_median", { unit: UNITS.Q }), format: fmtQ, csv: [["median [m3/s]", (v) => v]] },
+  ];
+  return html`<h4 class="hy-sub">${t("hydro.extremes.parts_title")}</h4>
+    <${Table} columns=${columns} rows=${rows} className="tbl hy-compact" csv=${csv} />`;
+}
+
+/**
+ * „Jednorodność maksimów” of the year or of a half-year (`half`, chosen among `halves`): the
+ * switch stays above the result, so a failed result keeps it.
+ */
+function Homogeneity({ state, halves, half, onHalf }) {
   const result = state.result;
   const rows = result
     ? [
@@ -203,17 +249,31 @@ function Homogeneity({ state }) {
     { key: "p", label: "p", format: (v) => fmt(v, 3), csv: [["p_value", (v) => v]] },
     { key: "ok", label: t("hydro.extremes.col_homogeneous"), format: (v) => t(v ? "hydro.extremes.yes" : "hydro.extremes.no"), csv: [["homogeneous", (v) => v]] },
   ];
-  return html`<${Section} title=${t("hydro.extremes.homogeneity_title")} info=${t("hydro.extremes.homogeneity_info")} guide="methods-extremes-homogeneity" states=${[state]}>
-    ${result &&
-    html`<${Table} columns=${columns} rows=${rows} className="tbl hy-compact" csv="extremes-homogeneity" />
-      <p class="muted hy-caption">
-        ${t("hydro.extremes.alpha", { alpha: fmt(result.significance_level, 2) })}
-        ${" "}${result.split_year
-          ? t("hydro.extremes.split_year", { year: result.split_year, n: result.n_years })
-          : t("hydro.extremes.split_index", { count: result.split_index, n: result.n_years })}
-        ${" "}${result.pettitt.change_point_year ? t("hydro.extremes.change_point", { year: result.pettitt.change_point_year }) : ""}
-      </p>`}
-    <${Notices} states=${[state]} />
+  // A half-year's maxima: IMGW-PIB's published half-years, else those computed of the daily series
+  const inputs = (state.data && state.data.inputs) || [];
+  const published = inputs.some((input) => input.dataset === HALF_YEARS);
+  const csv = half === "annual" ? "extremes-homogeneity" : `extremes-homogeneity-${half}`;
+  return html`<${Section} title=${t("hydro.extremes.homogeneity_title")} info=${t("hydro.extremes.homogeneity_info")} guide="methods-extremes-homogeneity">
+    ${halves.length > 1 &&
+    html`<div class="hy-options">
+      <${Option} label=${t("hydro.extremes.homogeneity_maxima")}><${Seg} value=${half} label=${t("hydro.extremes.homogeneity_maxima")} options=${halves.map((p) => [p, periodName(p)])} onChange=${onHalf} /></${Option}>
+    </div>`}
+    <${Section} states=${[state]}>
+      ${half !== "annual" &&
+      state.data &&
+      html`<p class="muted hy-caption">${published ? t("hydro.extremes.homogeneity_source_half") : t("hydro.extremes.homogeneity_source_computed")}</p>`}
+      ${result &&
+      html`<${Table} columns=${columns} rows=${rows} className="tbl hy-compact" csv=${csv} />
+        <p class="muted hy-caption">
+          ${t("hydro.extremes.alpha", { alpha: fmt(result.significance_level, 2) })}
+          ${" "}${result.split_year
+            ? t("hydro.extremes.split_year", { year: result.split_year, n: result.n_years })
+            : t("hydro.extremes.split_index", { count: result.split_index, n: result.n_years })}
+          ${" "}${result.pettitt.change_point_year ? t("hydro.extremes.change_point", { year: result.pettitt.change_point_year }) : ""}
+        </p>
+        <${Parts} result=${result} csv=${`${csv}-parts`} />`}
+      <${Notices} states=${[state]} />
+    </${Section}>
   </${Section}>`;
 }
 
@@ -320,7 +380,7 @@ export function Extremes({ station, session, analyses }) {
   const entry = list.find((item) => item.analysis === "flood_frequency.Q");
   const maximaDataset = entry && entry.inputs && entry.inputs[0] ? entry.inputs[0].dataset : dailyDataset(station);
   // `level` is the stored confidence level shown, never an option of Hydrolog's call
-  const [opt, setOpt] = useOptions({ distribution: "all", fit_method: "l_moments", from: undefined, to: undefined, periods: TABLE_PERIODS, level: undefined }, code);
+  const [opt, setOpt] = useOptions({ distribution: "all", fit_method: "l_moments", from: undefined, to: undefined, periods: TABLE_PERIODS, level: undefined, half: undefined }, code);
   const returnPeriods = periodsOverride(opt.periods);
   const years = { first_year: opt.from, last_year: opt.to };
   const overrides = {
@@ -330,7 +390,10 @@ export function Extremes({ station, session, analyses }) {
     ...years,
   };
   const state = useAnalysis(code, ids.has("flood_frequency.Q") ? "flood_frequency.Q" : null, overrides);
-  const homogeneity = useAnalysis(code, ids.has("homogeneity.Q") ? "homogeneity.Q" : null, years);
+  // The maxima of the homogeneity tests: of the year, else of a half-year the person chooses
+  const halves = Object.keys(HOMOGENEITY).filter((p) => ids.has(HOMOGENEITY[p]));
+  const half = halves.includes(opt.half) ? opt.half : halves[0];
+  const homogeneity = useAnalysis(code, half ? HOMOGENEITY[half] : null, years);
   const low = useAnalysis(code, ids.has("low_flow.Q") ? "low_flow.Q" : null, { return_periods: returnPeriods, ...years });
   const result = state.result;
   const many = result && result.fit_method === "all";
@@ -438,7 +501,7 @@ export function Extremes({ station, session, analyses }) {
         <p class="muted hy-caption">${t("hydro.extremes.handoff_note")}</p>`}
       <${Notices} states=${[state]} />
     </${Section}>
-    ${ids.has("homogeneity.Q") && html`<${Homogeneity} state=${homogeneity} />`}
+    ${half && html`<${Homogeneity} state=${homogeneity} halves=${halves} half=${half} onHalf=${(v) => setOpt({ half: v })} />`}
     ${ids.has("low_flow.Q") && html`<${LowFlow} state=${low} code=${code} session=${session} periods=${opt.periods} level=${level} />`}
   </div>`;
 }

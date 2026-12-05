@@ -6,7 +6,74 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
-Changes since 3.5.1, for the patch 3.5.2 on `hotfix/snow-series` off `v3.5.1` (REL-2.4; Nogat plan `2026-12-05-obserwator-feedback.md`, step O1, approved by the author on 2026-12-05): the snow of report #18 („Zgłoś uwagę” of 2026-12-05). No command, option, route, REST or MCP name changes. Deployment (the plan's D1): `obserwator series build --dataset pl.imgw.meteo_precip_daily --check` reports the series `outdated` (action `newer`) although no archive changed, then the build writes it again; then `obserwator analyses build --check` and `obserwator analyses build`, which computes every station of every provider again, because the registry's digest changed (the last full build took about 7.9 h, 28,334 s, on 2026-11-23).
+Changes since 3.5.1 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05), after the patch 3.5.2 below.
+
+### Added
+
+- **„Pomiary bieżące” hides a kind of station (report #16; Nogat plan
+  `2026-12-05-obserwator-feedback.md`, R1).** The left panel's switch „Rodzaj stacji”, which
+  the view already showed above the station list, now chooses its points too: „Hydrologiczne”
+  leaves only the hydrological stations on the map, „Meteorologiczne” only the meteorological
+  ones, „Wszystkie” both. It is one choice for both views, as every filter of the list (the
+  page's state, neither in the address nor in the browser's storage), so it stays when the
+  view changes. In this view the switch offers only the kinds the current measurements hold;
+  „Podziemne” chosen in „Stacje” reads as „Wszystkie” here and is back in „Stacje”. No new
+  text: the switch keeps the list's words and look.
+- **A table of the station panel as CSV (report #18, point 8; Nogat plan
+  `2026-12-05-obserwator-feedback.md`, R2).** „Pobierz tabelę” (CSV) under every table of the
+  analysis cards, among them the winters and the months of „Śnieg”, the years of „Stany
+  charakterystyczne” in each period (the year, the winter or the summer half-year) with the
+  matrix of its characteristic values, the quantiles, fits and tests of „Ekstrema”, the tables of
+  „Opady”, „Temperatura”, „Susze”, „Trendy”, „Czas trwania i strefy”, „Reżim”, the rating curve's
+  periods and the low-flow periods, and under the monthly and half-year tables of a series of
+  characteristics in „Dane”, downloads every row of the table, not only those shown. The server
+  writes the file from the cells the page sends (`POST api/files/table/{code}`, new in the GUI's
+  private API; it writes nothing): its name comes from `_file_names`
+  (`obserwator_table_<code>_<table>.csv`, e.g. `obserwator_table_350150500_snow-winters.csv`;
+  Nogat DEV-19.21) and its columns `attribution` and `terms_notice` carry the lines of the stored
+  analyses or the series the table shows, one per cell from the first row down (ADR-012, Nogat
+  DEV-20.5), as the other CSVs of Obserwator: UTF-8, a comma, a decimal dot, CRLF. The columns
+  are English names with units (`Q_max [m3/s]`, `max_depth_cm`) and hold the values as
+  Hydrolog's result holds them, not as the page rounds them. Server-side rather than in the
+  page, so the naming and the lines stay in one place. The tables drawn as coloured grids
+  (temperature anomalies, hydrothermal coefficients, relative precipitation) and those of a
+  station's information, of „Pobierz” and of „Dane”'s daily page have no such file.
+- **Trends and homogeneity of the half-years (report #18 of 2026-12-05; Nogat plan
+  `2026-12-05-obserwator-feedback.md`, R7).** The registry gains 14 analyses (101: 73 hydro,
+  28 meteo): `mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}`, the Mann–Kendall test with
+  Sen's slope of the maxima, means and minima of the winter (XI–IV) and summer (V–X)
+  half-years of the daily series' `characteristic.{Q,H}` (`/years/*/winter|summer/<statistic>`,
+  as the annual trends read `/annual/<statistic>`), and `homogeneity.Q.winter`,
+  `homogeneity.Q.summer`, `stats homogeneity` of the half-years' maxima of
+  `characteristic.Q.half_years` (IMGW-PIB's published half-years, or those computed for ČHMÚ;
+  an IMGW-PIB station without the half-year file has none) given as `values` and `years`.
+  Their own options are `alpha` (and `split_year`); `first_year` and `last_year` go to the
+  characteristic they read, as Hydrolog refuses them with values. Hydrolog 0.11.x computes
+  them all. The GUI: „Trendy i bilans” has „Okres: rok | zima (XI–IV) | lato (V–X)” beside the
+  annual trends; „Jednorodność maksimów” of „Przepływy maksymalne i minimalne” has „Maksima:
+  rok | zima | lato” and, where the result carries Hydrolog 0.12.0's optional `before` and
+  `after` (`hydrolog-stats-homogeneity/1`), the table „Porównane części” (years, n, mean and
+  median of each part); a result without them shows none. Deployment: the registry's digest
+  changes, so the next `obserwator analyses build` computes every station again (`--check`
+  first); the parts appear once a build runs Hydrolog 0.12.0.
+- **Two periods of snow side by side (report #18).** The card „Śnieg” has the part „Dwa
+  okresy”: two ranges of winters („Okres 1”, „Okres 2”, at first the halves of the record),
+  each computed on request on „Przelicz” (`snow` with `first_year` and `last_year`; the whole
+  record is the stored result), and a table of the complete winters and the means (not
+  medians) of the days with snow cover and of the winter's maximum of each; the page computes
+  none of them. A server without Hydrolog's program says so and asks nothing.
+
+### Changed
+
+- **„Śnieg” names the short months of each winter it leaves out (report #18, points 3 and 4;
+  Nogat plan `2026-12-05-obserwator-feedback.md`, R5).** The notice of the left-out winters
+  now says what makes a winter incomplete — a month of October–May counts with at most 10
+  days of snow cover missing, fewer than 5 of them in a row (WMO-No. 1203) — and, when
+  Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
+  it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
+  alone, as before.
+
+The patch 3.5.2 on `hotfix/snow-series` off `v3.5.1` (REL-2.4; Nogat plan `2026-12-05-obserwator-feedback.md`, step O1, approved by the author on 2026-12-05): the snow of report #18 („Zgłoś uwagę” of 2026-12-05). No command, option, route, REST or MCP name changes. Deployment (the plan's D1): `obserwator series build --dataset pl.imgw.meteo_precip_daily --check` reports the series `outdated` (action `newer`) although no archive changed, then the build writes it again; then `obserwator analyses build --check` and `obserwator analyses build`, which computes every station of every provider again, because the registry's digest changed (the last full build took about 7.9 h, 28,334 s, on 2026-11-23). With 3.6.0 one full build covers both registry changes.
 
 ### Fixed
 
@@ -35,48 +102,6 @@ Changes since 3.5.1, for the patch 3.5.2 on `hotfix/snow-series` off `v3.5.1` (R
 - **„Przelicz” says why it is disabled (#18).** When a year typed into the years of a card
   lies outside the station's record, a line under the fields names the record's years
   („Poza zapisem stacji, 1961–2023: wybierz lata z tego okresu.”), in every card with years.
-
-### Added
-
-- **„Pomiary bieżące” hides a kind of station (report #16; Nogat plan
-  `2026-12-05-obserwator-feedback.md`, R1).** The left panel's switch „Rodzaj stacji”, which
-  the view already showed above the station list, now chooses its points too: „Hydrologiczne”
-  leaves only the hydrological stations on the map, „Meteorologiczne” only the meteorological
-  ones, „Wszystkie” both. It is one choice for both views, as every filter of the list (the
-  page's state, neither in the address nor in the browser's storage), so it stays when the
-  view changes. In this view the switch offers only the kinds the current measurements hold;
-  „Podziemne” chosen in „Stacje” reads as „Wszystkie” here and is back in „Stacje”. No new
-  text: the switch keeps the list's words and look.
-### Changed
-
-- **„Śnieg” names the short months of each winter it leaves out (report #18, points 3 and 4;
-  Nogat plan `2026-12-05-obserwator-feedback.md`, R5).** The notice of the left-out winters
-  now says what makes a winter incomplete — a month of October–May counts with at most 10
-  days of snow cover missing, fewer than 5 of them in a row (WMO-No. 1203) — and, when
-  Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
-  it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
-  alone, as before.
-### Added
-
-- **A table of the station panel as CSV (report #18, point 8; Nogat plan
-  `2026-12-05-obserwator-feedback.md`, R2).** „Pobierz tabelę” (CSV) under every table of the
-  analysis cards, among them the winters and the months of „Śnieg”, the years of „Stany
-  charakterystyczne” in each period (the year, the winter or the summer half-year) with the
-  matrix of its characteristic values, the quantiles, fits and tests of „Ekstrema”, the tables of
-  „Opady”, „Temperatura”, „Susze”, „Trendy”, „Czas trwania i strefy”, „Reżim”, the rating curve's
-  periods and the low-flow periods, and under the monthly and half-year tables of a series of
-  characteristics in „Dane”, downloads every row of the table, not only those shown. The server
-  writes the file from the cells the page sends (`POST api/files/table/{code}`, new in the GUI's
-  private API; it writes nothing): its name comes from `_file_names`
-  (`obserwator_table_<code>_<table>.csv`, e.g. `obserwator_table_350150500_snow-winters.csv`;
-  Nogat DEV-19.21) and its columns `attribution` and `terms_notice` carry the lines of the stored
-  analyses or the series the table shows, one per cell from the first row down (ADR-012, Nogat
-  DEV-20.5), as the other CSVs of Obserwator: UTF-8, a comma, a decimal dot, CRLF. The columns
-  are English names with units (`Q_max [m3/s]`, `max_depth_cm`) and hold the values as
-  Hydrolog's result holds them, not as the page rounds them. Server-side rather than in the
-  page, so the naming and the lines stay in one place. The tables drawn as coloured grids
-  (temperature anomalies, hydrothermal coefficients, relative precipitation) and those of a
-  station's information, of „Pobierz” and of „Dane”'s daily page have no such file.
 
 ## [3.5.1] - 2026-12-03
 

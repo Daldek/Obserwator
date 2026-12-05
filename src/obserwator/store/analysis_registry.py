@@ -602,6 +602,12 @@ _EVENT_OPTIONS = (
     AnalysisOption("min_duration_days", "integer", minimum=1),
     AnalysisOption("max_gap_days", "integer", minimum=0),
 )
+# The options of a homogeneity test a person may change; its years are those of the
+# maxima, chosen where the maxima come from.
+_HOMOGENEITY = (
+    AnalysisOption("alpha", "number", exclusive_minimum=0.0, exclusive_maximum=1.0),
+    AnalysisOption("split_year", "integer", minimum=1),
+)
 _DAILY_TITLES = {
     "H": ("analyses.title_daily_h", "analyses.title_monthly_h"),
     "Q": ("analyses.title_daily_q", "analyses.title_monthly_q"),
@@ -617,6 +623,28 @@ _TREND_TITLES = {
     ("T", "max"): "analyses.title_trend_t_max",
     ("T", "mean"): "analyses.title_trend_t_mean",
     ("T", "min"): "analyses.title_trend_t_min",
+}
+# The half-years of `stats characteristic`'s years (report #18 of 2026-12-05): winter XI–IV
+# and summer V–X. Their trends read the characteristic of the daily series, as the annual
+# trends do; their homogeneity reads the half-year characteristics, whose larger maximum
+# is the annual maximum of `homogeneity.Q` where IMGW-PIB publishes them.
+_HALF_YEAR_TREND_TITLES = {
+    ("Q", "winter", "max"): "analyses.title_trend_q_winter_max",
+    ("Q", "winter", "mean"): "analyses.title_trend_q_winter_mean",
+    ("Q", "winter", "min"): "analyses.title_trend_q_winter_min",
+    ("Q", "summer", "max"): "analyses.title_trend_q_summer_max",
+    ("Q", "summer", "mean"): "analyses.title_trend_q_summer_mean",
+    ("Q", "summer", "min"): "analyses.title_trend_q_summer_min",
+    ("H", "winter", "max"): "analyses.title_trend_h_winter_max",
+    ("H", "winter", "mean"): "analyses.title_trend_h_winter_mean",
+    ("H", "winter", "min"): "analyses.title_trend_h_winter_min",
+    ("H", "summer", "max"): "analyses.title_trend_h_summer_max",
+    ("H", "summer", "mean"): "analyses.title_trend_h_summer_mean",
+    ("H", "summer", "min"): "analyses.title_trend_h_summer_min",
+}
+_HALF_YEAR_HOMOGENEITY_TITLES = {
+    "winter": "analyses.title_homogeneity_winter",
+    "summer": "analyses.title_homogeneity_summer",
 }
 _WATER_TEMPERATURE = (
     ("ge15", 15.0, "above", "analyses.title_events_t_ge15"),
@@ -772,15 +800,34 @@ def _hydro() -> list[AnalysisDefinition]:
             "stats homogeneity",
             (_half_years("Q"), _daily("Q")),
             options={"alpha": 0.05},
-            overridable=(
-                AnalysisOption(
-                    "alpha", "number", exclusive_minimum=0.0, exclusive_maximum=1.0
-                ),
-                AnalysisOption("split_year", "integer", minimum=1),
-                *_YEARS,
-            ),
+            overridable=(*_HOMOGENEITY, *_YEARS),
         ),
     ]
+    # Values and years without dates: Hydrolog refuses first_year and last_year with them,
+    # so the years go to the half-year characteristics that give the maxima.
+    for period, title in _HALF_YEAR_HOMOGENEITY_TITLES.items():
+        found.append(
+            _define(
+                f"homogeneity.Q.{period}",
+                "hydro",
+                title,
+                "stats homogeneity",
+                (AnalysisVariant(()),),
+                options={"alpha": 0.05},
+                picks=(
+                    AnalysisPick(
+                        "values",
+                        "/years",
+                        "characteristic.Q.half_years",
+                        each=f"/{period}/max",
+                    ),
+                    AnalysisPick(
+                        "years", "/years", "characteristic.Q.half_years", each="/year"
+                    ),
+                ),
+                overridable=_HOMOGENEITY,
+            )
+        )
     for variable, title in (
         ("Q", "analyses.title_low_flow_sequences"),
         ("H", "analyses.title_low_flow_sequences_h"),
@@ -986,6 +1033,16 @@ def _hydro() -> list[AnalysisDefinition]:
                 title,
                 f"characteristic.{variable}",
                 f"/annual/{statistic}",
+            )
+        )
+    for (variable, period, statistic), title in _HALF_YEAR_TREND_TITLES.items():
+        found.append(
+            _trend(
+                f"mann_kendall.{variable}.{period}.{statistic}",
+                "hydro",
+                title,
+                f"characteristic.{variable}",
+                f"/{period}/{statistic}",
             )
         )
     return found

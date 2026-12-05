@@ -479,32 +479,33 @@ MESSAGES: dict[str, Text] = {
     "hydro.temperature.col.max": Text("max. T", "maks. T"),
     # --- „Trendy i bilans” ------------------------------------------------------------
     "hydro.trends.info": Text(
-        "The Mann–Kendall test checks whether the annual maxima, means and minima rise "
-        "or fall; Sen's slope gives the change per 10 years. The runoff volume of each "
-        "year and month adds up the daily discharges, and Lyne and Hollick's filter "
-        "separates the baseflow from the discharge.\n\n"
+        "The Mann–Kendall test checks whether the annual maxima, means and minima, or "
+        "those of the winter (XI–IV) and summer (V–X) half-years, rise or fall; Sen's "
+        "slope gives the change per 10 years. The runoff volume of each year and month "
+        "adds up the daily discharges, and Lyne and Hollick's filter separates the "
+        "baseflow from the discharge.\n\n"
         "β = median of (xⱼ − xᵢ) / (j − i) over all pairs of years i < j\n"
         "V = Σ Q · 86,400 s\n"
         "BFI = Σ Qb / Σ Q\n"
-        "where: xᵢ – annual value of year i, β – Sen's slope [unit per year; shown per "
-        "10 years], V – runoff volume [m³], Q – daily discharge [m³/s], Qb – baseflow "
-        "[m³/s]\n\n"
+        "where: xᵢ – value of year i or of its half-year, β – Sen's slope [unit per "
+        "year; shown per 10 years], V – runoff volume [m³], Q – daily discharge "
+        "[m³/s], Qb – baseflow [m³/s]\n\n"
         "A trend is increasing or decreasing when p < α = 0.05, otherwise “none”; below "
         "10 years p is exact and Sen's interval is not given. A BFI near 1 means that "
         "nearly all of the runoff is baseflow.\n\n"
         "Sources: Kendall 1975; Sen 1968; Gilbert 1987; Conover 1980; Lyne and Hollick "
         "1979; Nathan and McMahon 1990; Ladson et al. 2013; WMO-No. 1029 2009; daily "
         "data of IMGW-PIB or ČHMÚ",
-        "Test Manna–Kendalla sprawdza, czy roczne maksima, średnie i minima rosną albo "
-        "maleją; nachylenie Sena podaje zmianę na 10 lat. Objętość odpływu roku i "
-        "miesiąca sumuje przepływy dobowe, a filtr Lyne’a i Hollicka wydziela z "
-        "przepływu przepływ podziemny.\n\n"
+        "Test Manna–Kendalla sprawdza, czy roczne maksima, średnie i minima albo te z "
+        "półrocza zimowego (XI–IV) i letniego (V–X) rosną albo maleją; nachylenie Sena "
+        "podaje zmianę na 10 lat. Objętość odpływu roku i miesiąca sumuje przepływy "
+        "dobowe, a filtr Lyne’a i Hollicka wydziela z przepływu przepływ podziemny.\n\n"
         "β = mediana (xⱼ − xᵢ) / (j − i) dla wszystkich par lat i < j\n"
         "V = Σ Q · 86 400 s\n"
         "BFI = Σ Qb / Σ Q\n"
-        "gdzie: xᵢ – wartość roczna roku i, β – nachylenie Sena [jednostka na rok; na "
-        "stronie na 10 lat], V – objętość odpływu [m³], Q – przepływ dobowy [m³/s], Qb "
-        "– przepływ podziemny [m³/s]\n\n"
+        "gdzie: xᵢ – wartość roku i albo jego półrocza, β – nachylenie Sena [jednostka "
+        "na rok; na stronie na 10 lat], V – objętość odpływu [m³], Q – przepływ dobowy "
+        "[m³/s], Qb – przepływ podziemny [m³/s]\n\n"
         "Trend jest rosnący albo malejący, gdy p < α = 0,05, inaczej „brak”; poniżej "
         "10 lat p jest dokładne, a przedziału Sena nie ma. BFI bliski 1 oznacza, że "
         "prawie cały odpływ to przepływ podziemny.\n\n"
@@ -513,12 +514,25 @@ MESSAGES: dict[str, Text] = {
         "dobowe IMGW-PIB albo ČHMÚ",
     ),
     "hydro.trends.annual_trends_title": Text("Annual trends", "Trendy roczne"),
+    "hydro.trends.half_trends_title": Text(
+        "Trends of the year and its half-years", "Trendy roku i półroczy"
+    ),
+    "hydro.trends.period": Text("Period", "Okres"),
+    "hydro.trends.half_name": Text("{name}, {period}", "{name}, {period}"),
     "hydro.trends.variable": Text("Variable", "Zmienna"),
     "hydro.trends.source_note": Text(
         "Annual values: the highest, mean and lowest daily value of each hydrological "
         "year of the daily series (Hydrolog's “stats characteristic”).",
         "Wartości roczne: największa, średnia i najmniejsza wartość dobowa każdego roku "
         "hydrologicznego szeregu dobowego (Hydrolog „stats characteristic”).",
+    ),
+    "hydro.trends.source_note_half": Text(
+        "Half-year values: the highest, mean and lowest daily value of the winter "
+        "(XI–IV) or summer (V–X) half-year of each hydrological year of the daily series "
+        "(Hydrolog's “stats characteristic”).",
+        "Wartości półrocza: największa, średnia i najmniejsza wartość dobowa półrocza "
+        "zimowego (XI–IV) albo letniego (V–X) każdego roku hydrologicznego szeregu "
+        "dobowego (Hydrolog „stats characteristic”).",
     ),
     "hydro.trends.col.series": Text("Series", "Szereg"),
     "hydro.trends.col.years": Text("years", "lata"),

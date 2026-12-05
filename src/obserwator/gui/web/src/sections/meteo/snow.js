@@ -1,19 +1,16 @@
 // „Śnieg” (Nogat plan M10): Hydrolog's snow cover of each winter (`meteo snow`, the id
 // `snow`): days with snow cover, the largest depth, the first and the last day with cover
-// and fresh snow, of the winters August–July named after the year they end in. Every number
-// is a field of Hydrolog's result; the page picks, formats and draws.
+// and fresh snow, of the winters August–July named after the year they end in, and two
+// periods side by side (snow-periods.js, report #18 of 2026-12-05). Every number is a field
+// of Hydrolog's result; the page picks, formats and draws.
 
 import { Chart, fmt, html, t, tn, useMemo, useState } from "../../lib.js";
 import { Figures, Notices, Section, Seg, Table, YearRange } from "../common.js";
-import { Option, ROMAN, Source, date, monthDay, newestFirst, num, recordYears, useMeteo, useOptions, yearAxis } from "./util.js";
+import { Option, ROMAN, Source, date, monthDay, newestFirst, num, recordYears, season, useMeteo, useOptions, yearAxis } from "./util.js";
+import { SnowPeriods } from "./snow-periods.js";
 
 /** The months of the table of days with snow cover: October to May, as the winter runs. */
 const WINTER_MONTHS = [10, 11, 12, 1, 2, 3, 4, 5];
-
-/** A winter as "1990/91": the season August–July that ends in `year`. */
-function season(year) {
-  return `${year - 1}/${String(year).slice(2)}`;
-}
 
 /** Whether Hydrolog gave a value (not null). */
 function present(value) {
@@ -43,9 +40,9 @@ export function incompleteNotice(incomplete, years) {
 /**
  * The card „Śnieg”.
  *
- * @param {{station: object, analyses: object[]}} props
+ * @param {{station: object, session: object|null, analyses: object[]}} props
  */
-export function Snow({ station, analyses }) {
+export function Snow({ station, session, analyses }) {
   const code = station.code;
   const [opt, setOpt] = useOptions({ first_year: undefined, last_year: undefined }, code);
   const state = useMeteo(code, analyses, "snow", opt);
@@ -170,5 +167,6 @@ export function Snow({ station, analyses }) {
         : null}
       ${incomplete.length ? html`<p class="muted me-caption">${incompleteNotice(incomplete, data.years)}</p>` : null}
     </${Section}>
+    <${SnowPeriods} station=${station} session=${session} analyses=${analyses} record=${record} />
   </div>`;
 }

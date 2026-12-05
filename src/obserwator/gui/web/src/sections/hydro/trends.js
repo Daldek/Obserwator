@@ -1,12 +1,15 @@
 // „Trendy i bilans” (Nogat plan H16 to H18): the Mann–Kendall test with Sen's slope of the
 // annual maxima, means and minima (Hydrolog's `stats mann-kendall`, O2's ids
 // `mann_kendall.{Q,H,T}.{max,mean,min}`, on the annual values of `characteristic.{Q,H,T}` that
-// O2 passes it and keeps in the result's options), the runoff volumes (`stats runoff-volume`,
-// `runoff_volume.Q`) and the baseflow with its index (`stats baseflow`, `baseflow.Q`), over the
-// whole record or the years the person chooses. Every number is Hydrolog's; Sen's line is
-// its slope and intercept evaluated at the ends of the chart.
+// O2 passes it and keeps in the result's options) and of those of the winter (XI–IV) and
+// summer (V–X) half-years (`mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}`, report #18 of
+// 2026-12-05), the runoff volumes (`stats runoff-volume`, `runoff_volume.Q`) and the baseflow
+// with its index (`stats baseflow`, `baseflow.Q`), over the whole record or the years the
+// person chooses. Every number is Hydrolog's; Sen's line is its slope and intercept
+// evaluated at the ends of the chart.
 
 import { Chart, dayNumber, fmt, html, t, tn, useMemo } from "../../lib.js";
+import { periodName } from "../../words.js";
 import { Figures, Notices, Section, Seg, Table, YearRange, pValueMethod, useAnalysis } from "../common.js";
 import { IntervalCaption, signed, withInterval } from "../intervals.js";
 import { recordOf } from "./duration.js";
@@ -14,6 +17,8 @@ import { DOY_TICKS, HYDRO_MONTHS, Option, RAW_UNITS, Select, UNITS, VariableSeg,
 
 const VARIABLES = ["Q", "H", "T"];
 const STATISTICS = ["max", "mean", "min"];
+/** The year and its half-years, of `characteristic.{Q,H}`'s `years[].annual|winter|summer`. */
+const PERIODS = ["annual", "winter", "summer"];
 const RUNOFF = "runoff_volume.Q";
 const BASEFLOW = "baseflow.Q";
 const MILLION = 1e6;
@@ -21,9 +26,15 @@ const MILLION = 1e6;
 const SYMBOLS = { Q: { max: "WQ", mean: "SQ", min: "NQ" }, H: { max: "WW", mean: "SW", min: "NW" } };
 const MONTH_TICKS = HYDRO_MONTHS.map((label, at) => ({ value: at + 1, label }));
 
-/** The name of an annual series: „WQ”, or the words of the water temperature's. */
-function seriesName(variable, statistic) {
-  return SYMBOLS[variable] ? SYMBOLS[variable][statistic] : t(`hydro.trends.t_name.${statistic}`);
+/** The id of a trend: the annual `mann_kendall.Q.max`, a half-year's `mann_kendall.Q.winter.max`. */
+function trendId(variable, period, statistic) {
+  return period === "annual" ? `mann_kendall.${variable}.${statistic}` : `mann_kendall.${variable}.${period}.${statistic}`;
+}
+
+/** The name of a series: „WQ”, or the words of the water temperature's; a half-year's „WQ, zima (XI–IV)”. */
+function seriesName(variable, statistic, period = "annual") {
+  const name = SYMBOLS[variable] ? SYMBOLS[variable][statistic] : t(`hydro.trends.t_name.${statistic}`);
+  return period === "annual" ? name : t("hydro.trends.half_name", { name, period: periodName(period) });
 }
 
 /** A state worth listing: its id applies (it loads, has a result or failed). */
@@ -66,8 +77,8 @@ function trendSpec(doc, variable, name) {
   };
 }
 
-/** The table of the tests of the annual series. */
-function TrendTable({ variable, states }) {
+/** The table of the tests of the series of the year or of a half-year (`half`). */
+function TrendTable({ variable, half, states }) {
   const rows = STATISTICS.filter((statistic) => states[statistic].result).map((statistic) => {
     const doc = states[statistic].data;
     const result = states[statistic].result;
@@ -77,7 +88,7 @@ function TrendTable({ variable, states }) {
       result,
       first_year: points.length ? points[0][0] : null,
       last_year: points.length ? points[points.length - 1][0] : null,
-      name: seriesName(variable, statistic),
+      name: seriesName(variable, statistic, half),
       period: points.length ? `${points[0][0]}–${points[points.length - 1][0]}` : "–",
       s: result.s_statistic,
       z: result.z_score,
@@ -105,6 +116,7 @@ function TrendTable({ variable, states }) {
       csv: [
         ["variable", () => variable],
         ["statistic", (v, row) => row.statistic],
+        ["period", () => half],
       ],
     },
     {
@@ -143,7 +155,7 @@ function TrendTable({ variable, states }) {
   ];
   // Gilbert's interval of Sen's slope is two-sided at the test's α: its level is 1 − α
   const shown = rows.find((row) => row.bounds);
-  return html`<${Table} columns=${columns} rows=${rows} csv=${`trends-${variable}`} />
+  return html`<${Table} columns=${columns} rows=${rows} csv=${half === "annual" ? `trends-${variable}` : `trends-${variable}-${half}`} />
     ${shown && Number.isFinite(shown.alpha) && html`<${IntervalCaption} level=${1 - shown.alpha} />`}`;
 }
 
@@ -325,11 +337,14 @@ function Baseflow({ station, state, onYear }) {
 export function Trends({ station, analyses }) {
   const code = station.code;
   const ids = new Set((analyses || []).map((item) => item.analysis));
-  const variables = VARIABLES.filter((v) => STATISTICS.some((statistic) => ids.has(`mann_kendall.${v}.${statistic}`)));
-  const [opt, setOpt] = useOptions({ var: undefined, from: undefined, to: undefined, pick: "max", ryear: undefined, byear: undefined }, code);
+  const variables = VARIABLES.filter((v) => STATISTICS.some((statistic) => ids.has(trendId(v, "annual", statistic))));
+  const [opt, setOpt] = useOptions({ var: undefined, half: undefined, from: undefined, to: undefined, pick: "max", ryear: undefined, byear: undefined }, code);
   const variable = variables.includes(opt.var) ? opt.var : variables[0];
+  // The year and the half-years the variable has trends of: the year first
+  const halves = variable ? PERIODS.filter((p) => STATISTICS.some((statistic) => ids.has(trendId(variable, p, statistic)))) : [];
+  const half = halves.includes(opt.half) ? opt.half : halves[0];
   const period = { first_year: opt.from, last_year: opt.to };
-  const id = (statistic) => (variable && ids.has(`mann_kendall.${variable}.${statistic}`) ? `mann_kendall.${variable}.${statistic}` : null);
+  const id = (statistic) => (variable && half && ids.has(trendId(variable, half, statistic)) ? trendId(variable, half, statistic) : null);
   const trends = { max: useAnalysis(code, id("max"), period), mean: useAnalysis(code, id("mean"), period), min: useAnalysis(code, id("min"), period) };
   const runoff = useAnalysis(code, ids.has(RUNOFF) ? RUNOFF : null, { ...period, cumulative_year: opt.ryear });
   const base = useAnalysis(code, ids.has(BASEFLOW) ? BASEFLOW : null, { ...period, series_year: opt.byear });
@@ -337,7 +352,7 @@ export function Trends({ station, analyses }) {
   const picks = STATISTICS.filter((statistic) => id(statistic));
   const pick = picks.includes(opt.pick) ? opt.pick : picks[0];
   const shown = pick && trends[pick].data && trends[pick].result ? trends[pick].data : null;
-  const name = pick ? seriesName(variable, pick) : "";
+  const name = pick ? seriesName(variable, pick, half) : "";
   const spec = useMemo(() => shown && trendSpec(shown, variable, name), [shown, variable, name]);
   const apply = (from, to) =>
     setOpt({ from: record && from === record.first ? undefined : from, to: record && to === record.last ? undefined : to, ryear: undefined, byear: undefined });
@@ -352,12 +367,14 @@ export function Trends({ station, analyses }) {
       label=${t("hydro.axis.hydro_years")}
     />`}
     ${variables.length > 0 &&
-    html`<${Section} title=${t("hydro.trends.annual_trends_title")}>
+    html`<${Section} title=${halves.length > 1 ? t("hydro.trends.half_trends_title") : t("hydro.trends.annual_trends_title")}>
       ${variables.length > 1 &&
       html`<${Option} label=${t("hydro.trends.variable")}><${VariableSeg} value=${variable} variables=${variables} onChange=${(v) => setOpt({ var: v })} /></${Option}>`}
-      <p class="muted hy-caption">${t("hydro.trends.source_note")}</p>
+      ${halves.length > 1 &&
+      html`<${Option} label=${t("hydro.trends.period")}><${Seg} value=${half} label=${t("hydro.trends.period")} options=${halves.map((p) => [p, periodName(p)])} onChange=${(v) => setOpt({ half: v })} /></${Option}>`}
+      <p class="muted hy-caption">${half === "annual" ? t("hydro.trends.source_note") : t("hydro.trends.source_note_half")}</p>
       <${Section} states=${Object.values(trends).filter(active)}>
-        <${TrendTable} variable=${variable} states=${trends} />
+        <${TrendTable} variable=${variable} half=${half} states=${trends} />
         ${picks.length > 1 &&
         html`<${Option} label=${t("hydro.trends.chart")}>
           <${Seg} value=${pick} label=${t("hydro.trends.chart")} options=${picks.map((statistic) => [statistic, seriesName(variable, statistic)])} onChange=${(v) => setOpt({ pick: v })} />
