@@ -4,6 +4,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Added
+
+- **„Pomiary bieżące” hides a kind of station (report #16; Nogat plan
+  `2026-12-05-obserwator-feedback.md`, R1).** The left panel's switch „Rodzaj stacji”, which
+  the view already showed above the station list, now chooses its points too: „Hydrologiczne”
+  leaves only the hydrological stations on the map, „Meteorologiczne” only the meteorological
+  ones, „Wszystkie” both. It is one choice for both views, as every filter of the list (the
+  page's state, neither in the address nor in the browser's storage), so it stays when the
+  view changes. In this view the switch offers only the kinds the current measurements hold;
+  „Podziemne” chosen in „Stacje” reads as „Wszystkie” here and is back in „Stacje”. No new
+  text: the switch keeps the list's words and look.
+
 ## [3.5.1] - 2026-12-03
 
 Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (approved by the author on 2026-12-03; Nogat plan `2026-12-02-english-identifiers.md`, steps O1 and R1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.
