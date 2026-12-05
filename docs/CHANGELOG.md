@@ -4,6 +4,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Added
+
+- **A table of the station panel as CSV (report #18, point 8; Nogat plan
+  `2026-12-05-obserwator-feedback.md`, R2).** „Pobierz tabelę” (CSV) under every table of the
+  analysis cards, among them the winters and the months of „Śnieg”, the years of „Stany
+  charakterystyczne” in each period (the year, the winter or the summer half-year) with the
+  matrix of its characteristic values, the quantiles, fits and tests of „Ekstrema”, the tables of
+  „Opady”, „Temperatura”, „Susze”, „Trendy”, „Czas trwania i strefy”, „Reżim”, the rating curve's
+  periods and the low-flow periods, and under the monthly and half-year tables of a series of
+  characteristics in „Dane”, downloads every row of the table, not only those shown. The server
+  writes the file from the cells the page sends (`POST api/files/table/{code}`, new in the GUI's
+  private API; it writes nothing): its name comes from `_file_names`
+  (`obserwator_table_<code>_<table>.csv`, e.g. `obserwator_table_350150500_snow-winters.csv`;
+  Nogat DEV-19.21) and its columns `attribution` and `terms_notice` carry the lines of the stored
+  analyses or the series the table shows, one per cell from the first row down (ADR-012, Nogat
+  DEV-20.5), as the other CSVs of Obserwator: UTF-8, a comma, a decimal dot, CRLF. The columns
+  are English names with units (`Q_max [m3/s]`, `max_depth_cm`) and hold the values as
+  Hydrolog's result holds them, not as the page rounds them. Server-side rather than in the
+  page, so the naming and the lines stay in one place. The tables drawn as coloured grids
+  (temperature anomalies, hydrothermal coefficients, relative precipitation) and those of a
+  station's information, of „Pobierz” and of „Dane”'s daily page have no such file.
+
 ## [3.5.1] - 2026-12-03
 
 Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (approved by the author on 2026-12-03; Nogat plan `2026-12-02-english-identifiers.md`, steps O1 and R1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.
