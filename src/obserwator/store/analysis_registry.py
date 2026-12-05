@@ -219,22 +219,30 @@ class AnalysisInput:
         series) or ``half_year_file`` (half-year characteristics).
     datasets : tuple of str
         Dataset keys, in order of preference: the first whose current series
-        holds the station with every variable is exported (``series export``).
+        holds the station with every variable (but those of ``partial``) is
+        exported (``series export``).
     variables : tuple of str
         The variables that need values at the station.
     joined : tuple of str, optional
         Datasets of ``datasets`` read as one daily record of the station
         (ADR-022): when the dataset chosen is one of them, the later ones
-        whose series hold the station with every variable fill, day by day
-        and variable by variable, what it lacks (a ``missing`` value or a day
-        without a row), the earlier dataset taking precedence; empty reads the
-        chosen dataset alone.
+        whose series hold the station with every variable (but those of
+        ``partial``) fill, day by day and variable by variable, what it lacks
+        (a ``missing`` value or a day without a row), the earlier dataset
+        taking precedence; empty reads the chosen dataset alone.
     derived : str or None, optional
         None: the file is the series of the dataset (``series export``).
         ``"half_years"``: the half-year characteristics Obserwator computes
         from the daily series of the dataset with the definitions of
         IMGW-PIB's ``pl.imgw.hydro_semiannual``, for a provider that publishes
         none (ČHMÚ): computed, not published by the provider.
+    partial : tuple of str, optional
+        Variables of ``variables`` that one dataset of the record is enough
+        to hold (ADR-022 erratum of 2026-12-05): the record is made of the
+        datasets holding the other variables, and the file applies when one
+        of them holds these too; the record carries them on the days that
+        dataset gives them, ``missing`` elsewhere. Empty: every dataset of
+        the record holds every variable.
     """
 
     option: str
@@ -242,6 +250,7 @@ class AnalysisInput:
     variables: tuple[str, ...]
     joined: tuple[str, ...] = ()
     derived: str | None = None
+    partial: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -378,6 +387,9 @@ _METEO_DAILY = (
 # The daily meteo record of an IMGW-PIB station (ADR-022): its synoptic series,
 # then its climate series, then its precipitation series (P and snow only) for
 # what the earlier ones lack (Świnoujście: climate 1961-1965, synop from 1966).
+# The snow record joins every one with snow cover, and its fresh snow comes from
+# the precipitation series alone (`AnalysisInput.partial`; Karpacz: climate
+# 1961-2014, precipitation 2015-2023).
 _METEO_JOINED = (
     "pl.imgw.meteo_synop_daily",
     "pl.imgw.meteo_climate_daily",
@@ -513,10 +525,16 @@ def _computed_half_years(variable: str) -> AnalysisVariant:
     )
 
 
-def _meteo(*variables: str, columns: Mapping[str, Any]) -> AnalysisVariant:
+def _meteo(
+    *variables: str, columns: Mapping[str, Any], partial: tuple[str, ...] = ()
+) -> AnalysisVariant:
     """A variant reading a station's daily meteorological record (IMGW-PIB or ČHMÚ)."""
     return AnalysisVariant(
-        (AnalysisInput("input_file", _METEO_DAILY, variables, _METEO_JOINED),),
+        (
+            AnalysisInput(
+                "input_file", _METEO_DAILY, variables, _METEO_JOINED, partial=partial
+            ),
+        ),
         _frozen({**columns, **_DATE}),
     )
 
@@ -1207,6 +1225,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
                         "snow_cover_column": "snow_cover",
                         "fresh_snow_column": "fresh_snow",
                     },
+                    partial=("fresh_snow",),
                 ),
                 _meteo("snow_cover", columns={"snow_cover_column": "snow_cover"}),
             ),
@@ -1368,6 +1387,7 @@ def _digest_document(definition: AnalysisDefinition) -> dict[str, Any]:
                         list(item.variables),
                         list(item.joined),
                         item.derived,
+                        list(item.partial),
                     ]
                     for item in variant.inputs
                 ],

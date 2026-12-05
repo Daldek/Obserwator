@@ -551,6 +551,12 @@ MESSAGES: dict[str, Text] = {
     ),
     "meteo.snow.fresh": Text("Fresh snow", "Śnieg świeży"),
     "meteo.snow.fresh_note": Text("{days} days per winter", "{days} dni w sezonie"),
+    "meteo.snow.fresh_winters": Text(
+        "Fresh snow: the means of the {count} of {total} winters with its readings, "
+        "{seasons}.",
+        "Śnieg świeży: średnie z {count} z {total} sezonów z jego pomiarami, "
+        "{seasons}.",
+    ),
     "meteo.snow.chart_label": Text("Snow chart", "Wykres śniegu"),
     "meteo.snow.view_days": Text("days with cover", "dni z pokrywą"),
     "meteo.snow.view_max": Text("maximum", "maksimum"),

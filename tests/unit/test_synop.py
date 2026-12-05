@@ -394,3 +394,107 @@ def test_meteo_analyses_read_the_joined_record_of_the_station():
     # A station with a climate series only reads it alone.
     alone = _plan("meteo", {CLIMATE: held[CLIMATE]}, {}, analysis_definitions())
     assert {keys for item in alone for _, keys, _ in item.files} == {(CLIMATE,)}
+
+
+# --------------------------------------------------------------------------
+# The snow record (ADR-022 erratum of 2026-12-05, Nogat plan 2026-12-05 F1)
+# --------------------------------------------------------------------------
+
+KARPACZ = "250150220"
+
+
+def snow_of(held):
+    """The variables and series files of the snow analysis of a station holding ``held``."""
+    (planned,) = [
+        item
+        for item in _plan("meteo", held, {}, analysis_definitions(kind="meteo"))
+        if item.definition.id == "snow"
+    ]
+    return planned.variant.inputs[0].variables, planned.files
+
+
+def test_the_snow_record_joins_every_series_with_snow_cover():
+    # Report #18: fresh snow, which only the precipitation series has, made that series
+    # the whole snow record, so Karpacz 250150220 (climate 1961-2014, precipitation
+    # 2015-2023) lost its climate winters.
+    climate = frozenset({"P", "Tmax", "Tmin", "Tmean", "Tground", "snow_cover"})
+    synop = climate | {"snow_water_equivalent", "sunshine"}
+    precip = frozenset({"P", "snow_cover", "fresh_snow"})
+    both = ("snow_cover", "fresh_snow")
+
+    assert snow_of({CLIMATE: climate, PRECIP: precip}) == (
+        both,
+        (("input_file", (CLIMATE, PRECIP), None),),
+    )
+    # The one station of the 73 with a synoptic series before them.
+    assert snow_of({SYNOP: synop, CLIMATE: climate, PRECIP: precip}) == (
+        both,
+        (("input_file", (SYNOP, CLIMATE, PRECIP), None),),
+    )
+    assert snow_of({PRECIP: precip}) == (both, (("input_file", (PRECIP,), None),))
+    # Jelenia Góra 350150500: no precipitation series, no fresh snow; unchanged.
+    assert snow_of({SYNOP: synop, CLIMATE: climate}) == (
+        ("snow_cover",),
+        (("input_file", (SYNOP, CLIMATE), None),),
+    )
+    # Sosnowiec-Juliusz 250190580: a precipitation series without fresh snow.
+    assert snow_of({PRECIP: precip - {"fresh_snow"}}) == (
+        ("snow_cover",),
+        (("input_file", (PRECIP,), None),),
+    )
+
+
+def precip_row(code, day, p, cover, fresh):
+    """A row of IMGW-PIB's o_d file: P, snow cover and fresh snow read, no status."""
+    return [code, "KARPACZ", day.year, f"{day.month:02d}", f"{day.day:02d}",
+            p, "", "S", cover, "", fresh, "", "", "8", "", ""]  # fmt: skip
+
+
+def test_the_joined_snow_record_has_fresh_snow_where_the_precipitation_series_has(
+    raw, tmp_path
+):
+    # Karpacz: the climate series ends on 2014-12-31 and the precipitation series, the
+    # only one with fresh snow, starts on 2015-01-01.
+    (climate_archive,) = archive_files(CLIMATE, years=[2014], months=[12])
+    store(
+        raw,
+        climate_archive,
+        zipped(
+            "k_d_12_2014.csv", [climate_row(KARPACZ, date(2014, 12, 31), -3.0, 1.2)]
+        ),
+    )
+    (precip_archive,) = archive_files(PRECIP, years=[2015], months=[1])
+    store(
+        raw,
+        precip_archive,
+        zipped(
+            "o_d_01_2015.csv",
+            [
+                precip_row(KARPACZ, date(2015, 1, 1), 4.1, 25, 3),
+                precip_row(KARPACZ, date(2015, 1, 2), 0.2, 27, 0),
+            ],
+        ),
+    )
+    data = tmp_path / "data"
+    climate = build_series(data, raw_root=raw, dataset=CLIMATE).version
+    precip = build_series(data, raw_root=raw, dataset=PRECIP).version
+    target = tmp_path / f"{KARPACZ}.csv"
+
+    _export_joined([climate, precip], station=KARPACZ, output=target)
+
+    with target.open(encoding="utf-8", newline="") as stream:
+        rows = {row["date"]: row for row in csv.DictReader(stream)}
+    columns = (
+        "snow_cover [cm]",
+        "snow_cover_flag",
+        "fresh_snow [cm]",
+        "fresh_snow_flag",
+    )
+
+    def snow(day):
+        return tuple(rows[day][column] for column in columns)
+
+    assert snow("2014-12-31") == ("0.0", "no_phenomenon", "", "missing")
+    assert snow("2015-01-01") == ("25.0", "value", "3.0", "value")
+    # A day the precipitation file lacks, in a month whose rows read snow.
+    assert snow("2015-01-03") == ("0.0", "no_phenomenon", "0.0", "no_phenomenon")
