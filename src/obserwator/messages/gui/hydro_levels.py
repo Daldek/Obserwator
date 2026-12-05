@@ -464,25 +464,38 @@ _EXTREMES: dict[str, Text] = {
         "Homogeneity of the maxima", "Jednorodność maksimów"
     ),
     "hydro.extremes.homogeneity_info": Text(
-        "A check whether the annual maxima come from one distribution, as the "
-        "computation of the quantiles assumes: the Mann–Whitney U and "
-        "Kolmogorov–Smirnov tests compare the years before the split year with the "
-        "years from it, and Pettitt's test looks for the most probable year of "
-        "change.\n\n"
-        "A p-value below the significance level α = 0.05 rejects homogeneity (“no” in "
-        "the table). A sample that is not homogeneous (e.g. after a reservoir was "
-        "built) weakens the quantiles.\n\n"
+        "A check whether the maxima of the year or of a half-year (winter XI–IV, summer "
+        "V–X) come from one distribution: the Mann–Whitney U and Kolmogorov–Smirnov "
+        "tests compare the years before the split year with the years from it, and "
+        "Pettitt's test looks for the year of change.\n\n"
+        "p below α = 0.05 rejects homogeneity (“no”); the count, mean and median of "
+        "each part show the difference. A sample that is not homogeneous (e.g. after a "
+        "reservoir was built) weakens the quantiles.\n\n"
         "Sources: Mann and Whitney 1947; Smirnov 1939; Pettitt 1979; data: IMGW-PIB "
         "(danepubliczne.imgw.pl), ČHMÚ (opendata.chmi.cz)",
-        "Sprawdzenie, czy maksima roczne pochodzą z jednego rozkładu, jak zakłada "
-        "obliczenie kwantyli: testy Manna–Whitneya U i Kołmogorowa–Smirnowa porównują "
-        "lata przed rokiem podziału z latami od niego, a test Pettitta szuka "
-        "najbardziej prawdopodobnego roku zmiany.\n\n"
-        "Wartość p mniejsza od poziomu istotności α = 0,05 odrzuca jednorodność (w "
-        "tabeli „nie”). Niejednorodna próba (np. po budowie zbiornika) osłabia "
-        "kwantyle.\n\n"
+        "Sprawdzenie, czy maksima roku albo półrocza (zima XI–IV, lato V–X) pochodzą z "
+        "jednego rozkładu: testy Manna–Whitneya U i Kołmogorowa–Smirnowa porównują lata "
+        "przed rokiem podziału z latami od niego, a test Pettitta szuka roku zmiany.\n\n"
+        "p mniejsze od α = 0,05 odrzuca jednorodność („nie”); liczba, średnia i mediana "
+        "każdej części pokazują różnicę. Niejednorodna próba (np. po budowie zbiornika) "
+        "osłabia kwantyle.\n\n"
         "Źródła: Mann i Whitney 1947; Smirnov 1939; Pettitt 1979; dane: IMGW-PIB "
         "(danepubliczne.imgw.pl), ČHMÚ (opendata.chmi.cz)",
+    ),
+    "hydro.extremes.homogeneity_maxima": Text("Maxima", "Maksima"),
+    "hydro.extremes.homogeneity_source_half": Text(
+        "Maxima of the half-year: IMGW-PIB's published half-year characteristics (they "
+        "may be instantaneous values).",
+        "Maksima półrocza: z charakterystyk półrocznych opublikowanych przez IMGW-PIB "
+        "(mogą być wartościami chwilowymi).",
+    ),
+    "hydro.extremes.homogeneity_source_computed": Text(
+        "Maxima of the half-year: from the half-year characteristics Obserwator computed "
+        "from ČHMÚ's daily series, as ČHMÚ publishes none; a half-year with a day "
+        "without a value is left out.",
+        "Maksima półrocza: z charakterystyk półrocznych, które Obserwator obliczył z "
+        "szeregu dobowego ČHMÚ, bo ČHMÚ ich nie publikuje; półrocze z dniem bez wartości "
+        "jest pominięte.",
     ),
     "hydro.extremes.test.mann_whitney": Text("Mann–Whitney U", "Manna–Whitneya U"),
     "hydro.extremes.test.kolmogorov_smirnov": Text(
@@ -508,6 +521,13 @@ _EXTREMES: dict[str, Text] = {
         "Pettitt's most probable change point: {year}.",
         "Najbardziej prawdopodobny punkt zmiany wg Pettitta: {year}.",
     ),
+    "hydro.extremes.parts_title": Text("The parts compared", "Porównane części"),
+    "hydro.extremes.part_before": Text("before the split", "przed podziałem"),
+    "hydro.extremes.part_after": Text("from the split", "od podziału"),
+    "hydro.extremes.col_part": Text("part", "część"),
+    "hydro.extremes.col_years": Text("years", "lata"),
+    "hydro.extremes.col_mean": Text("mean [{unit}]", "średnia [{unit}]"),
+    "hydro.extremes.col_median": Text("median [{unit}]", "mediana [{unit}]"),
     "hydro.extremes.low_title": Text("Minimum discharges", "Przepływy minimalne"),
     "hydro.extremes.low_info": Text(
         "NQ_T is the annual minimum discharge reached or undercut on average once in T "

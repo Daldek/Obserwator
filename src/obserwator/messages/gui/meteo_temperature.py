@@ -579,6 +579,49 @@ MESSAGES: dict[str, Text] = {
     "meteo.snow.col.first": Text("First", "Pierwszy"),
     "meteo.snow.col.last": Text("Last", "Ostatni"),
     "meteo.snow.col.fresh": Text("Fresh [cm]", "Świeży [cm]"),
+    "meteo.snow.periods.title": Text("Two periods", "Dwa okresy"),
+    "meteo.snow.periods.info": Text(
+        "A comparison of the snow cover of two periods: for each, the number of "
+        "complete winters, the mean number of days with snow cover of at least 1 cm and "
+        "the mean largest depth of the winter, over its complete winters, as in the "
+        "card's tiles. Each period is computed on request on “Recompute”; the period of "
+        "the whole record is the stored result.\n\n"
+        "A difference between the means of short periods may come from the chance "
+        "variation of the winters; at least 30 years are recommended.\n\n"
+        "Sources: WMO-No. 1203 (2017), 4.3 and 4.4.1 d; data: IMGW-PIB, ČHMÚ",
+        "Porównanie pokrywy śnieżnej dwóch okresów: dla każdego liczba sezonów pełnych, "
+        "średnia liczba dni z pokrywą co najmniej 1 cm i średnie maksimum sezonu z jego "
+        "sezonów pełnych, jak w kafelkach karty. Każdy okres jest liczony na żądanie po "
+        "„Przelicz”; okres całego zapisu to wynik zapisany.\n\n"
+        "Różnica średnich krótkich okresów może wynikać z losowej zmienności zim; "
+        "zalecany okres to co najmniej 30 lat.\n\n"
+        "Źródła: WMO-No. 1203 (2017), 4.3 i 4.4.1 d; dane: IMGW-PIB, ČHMÚ",
+    ),
+    "meteo.snow.periods.first": Text("Period 1", "Okres 1"),
+    "meteo.snow.periods.second": Text("Period 2", "Okres 2"),
+    "meteo.snow.periods.hint": Text(
+        "Choose the winters of each period and press “Recompute”: each period is "
+        "computed on request.",
+        "Wybierz sezony każdego okresu i kliknij „Przelicz”: każdy okres jest liczony "
+        "na żądanie.",
+    ),
+    "meteo.snow.periods.no_hydrolog": Text(
+        "The periods are computed on request, and this server has no Hydrolog program.",
+        "Okresy są liczone na żądanie, a ten serwer nie ma programu Hydrologa.",
+    ),
+    "meteo.snow.periods.col.period": Text("Period", "Okres"),
+    "meteo.snow.periods.col.winters": Text("Winters", "Sezony"),
+    "meteo.snow.periods.col.complete": Text("Complete winters", "Sezony pełne"),
+    "meteo.snow.periods.col.days": Text("Days ≥ 1 cm, mean", "Dni ≥ 1 cm, średnia"),
+    "meteo.snow.periods.col.max": Text(
+        "Maximum of the winter, mean [cm]", "Maksimum sezonu, średnia [cm]"
+    ),
+    "meteo.snow.periods.caption": Text(
+        "Means (not medians) over the complete winters of each period; the other "
+        "winters are left out.",
+        "Średnie (nie mediany) z sezonów pełnych każdego okresu; pozostałe sezony są "
+        "pominięte.",
+    ),
     "meteo.snow.no_cover": Text(
         "Winters without snow cover: {count}.", "Sezonów bez pokrywy: {count}."
     ),
