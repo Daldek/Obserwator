@@ -18,6 +18,10 @@ MESSAGES: dict[str, Text] = {
         "Recommended minimum period: {years} years.",
         "Zalecany minimalny okres: {years} lat.",
     ),
+    "sections.outside_record": Text(
+        "Outside the station's record, {years}: choose years within it.",
+        "Poza zapisem stacji, {years}: wybierz lata z tego okresu.",
+    ),
     "sections.short_period.one": Text(
         "The period {from}–{to} has {n} year: the results are less certain.",
         "Okres {from}–{to} ma {n} rok: wyniki są mniej pewne.",

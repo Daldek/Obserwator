@@ -646,7 +646,8 @@ obserwator catchments export -s 149190310 --format gpkg --output obserwator_catc
 
 # IMGW-PIB daily synoptic data (ADR-022): the files come from the folder index of the
 # selected years; -s (9-digit codes, the files carry the last three digits) is optional;
-# the station's analyses read its synop, then climate, then precipitation series by day.
+# the station's analyses read its synop, then climate, then precipitation series by day;
+# the snow analysis joins every one with snow cover, fresh snow from the precipitation one.
 obserwator store sync -d pl.imgw.meteo_synop_daily -s 353140200 -y 1966-2026
 obserwator store sync -d pl.imgw.meteo_climate_daily -y 1961-1965
 obserwator series build -d pl.imgw.meteo_synop_daily

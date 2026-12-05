@@ -653,7 +653,7 @@ Archive files are inconsistent between years — parsers auto-detect the format 
 - **Encoding**: CP1250 (Polish Windows encoding) for most archives; `codz_2023.zip` is UTF-8 with BOM (auto-detected)
 - **Delimiter**: comma with quoted fields (e.g. 2019-2022, 2024) or semicolon (e.g. 2023) — auto-detected from the first line
 - **Quoting**: daily/monthly 2024 files wrap whole lines in outer quotes with doubled inner quotes (auto-unwrapped); some files carry a header row of column codes (skipped)
-- **Missing data codes**: `9999` (water level), `99999.999` (flow), `99.9` (temperature); meteo status 8 = `missing`, 9 = `no_phenomenon`
+- **Missing data codes**: `9999` (water level), `99999.999` (flow), `99.9` (temperature); meteo status 8 = `missing`, 9 = `no_phenomenon`; a day an `o_d` precipitation file lacks in a month with the station's rows has `P` 0.0 `no_phenomenon`, and so has its `snow_cover` (`fresh_snow`) when those rows read it, a value or status 9, else `missing` (ADR-001 erratum of 2026-12-05). A series sidecar records `extra.method` when its dataset's method is above 1 (`pl.imgw.meteo_precip_daily`: 2); a version of another method is not reused (`series build --check`: `outdated`)
 - **Hydrological year**: November 1 - October 31 (month 1 = November)
 
 ## Project structure (from README)

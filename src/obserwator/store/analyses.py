@@ -649,19 +649,26 @@ def _plan(
         for variant in definition.variants:
             files: list[tuple[str, tuple[str, ...], str | None]] = []
             for item in variant.inputs:
+                needed = set(item.variables) - set(item.partial)
                 held = [
                     key
                     for key in item.datasets
-                    if set(item.variables) <= holdings.get(key, frozenset())
+                    if needed <= holdings.get(key, frozenset())
                 ]
                 if not held:
                     break
                 # The station's daily record: the chosen dataset, then the later
-                # datasets it is joined with (ADR-022).
+                # datasets it is joined with (ADR-022); one of them is enough to
+                # hold a partial variable (fresh snow, ADR-022 erratum 2026-12-05).
                 keys: tuple[str, ...] = (held[0],)
                 if held[0] in item.joined:
                     later = item.joined[item.joined.index(held[0]) + 1 :]
                     keys += tuple(key for key in later if key in held)
+                if not all(
+                    any(name in holdings.get(key, frozenset()) for key in keys)
+                    for name in item.partial
+                ):
+                    break
                 files.append((item.option, keys, item.derived))
             else:
                 planned[definition.id] = _Planned(definition, variant, tuple(files))
