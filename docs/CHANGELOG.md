@@ -15,7 +15,8 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   Core, GeoJSON, OpenAPI 3.0 at `/ogcapi/api`, CRS84): `stations-<provider>` of each served
   provider's current station catalog (flat properties, `datasets`) and
   `latest-<provider>-<kind>` of `current read`'s snapshot (each pair read whole and not
-  private, so no ČHMÚ meteorological collection; „dane operacyjne, niezweryfikowane”),
+  private, so no ČHMÚ meteorological collection; per variable value, unit, time and, of a
+  sum, `_period`; „dane operacyjne, niezweryfikowane”),
   paged by `limit` (1,000, at most 10,000) and `offset` with `next`, `numberMatched`,
   `bbox`, the lines in each collection's `description` and `rel="license"` and as
   `attribution`/`terms_notice` of each answer; GET and HEAD. `GET /api/v1/server` answers
@@ -28,10 +29,11 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   and `pmaxtp fetch` only from the server's own cache (the GUI's `gui/_live.py`: a snapshot
   ≤ 600 s, a day per point), each client address limited as the GUI's (429 `rate_limited`,
   a new code of `ERROR_CODES`). Every GET answer under `/health`, `/api/v1` and `/ogcapi`
-  has a strong ETag (package version and a digest of the lines in it; `304` on
-  `If-None-Match`), `Vary: Accept-Encoding, Accept-Language` (each field once) and
-  `Cache-Control` by class
-  (`public` only with `api_public`); errors are `no-store`.
+  has a strong ETag (package version and a digest of the lines in it; a compressed
+  answer's ends with `-gzip`; `304` on `If-None-Match` of either form), `Vary:
+  Accept-Encoding, Accept-Language` (each field once) and `Cache-Control` by class
+  (`public` only with `api_public`); errors are `no-store`. With a clipping instance
+  `current read` keeps only the rows of the stations served (ADR-025 D3).
 - **„Pomiary bieżące” hides a kind of station (report #16; Nogat plan
   `2026-12-05-obserwator-feedback.md`, R1).** The left panel's switch „Rodzaj stacji”, which
   the view already showed above the station list, now chooses its points too: „Hydrologiczne”
