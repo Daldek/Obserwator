@@ -62,6 +62,7 @@ from tests.contract.test_interface_contract import (
     Scenario,
     Setting,
     fresh_roots,
+    read_only,
     recorded,  # noqa: F401 (fixture)
     relative_reference_dir,  # noqa: F401 (fixture)
     resolved,
@@ -147,18 +148,19 @@ def test_every_rest_command_answers_alike_in_mcp_python_and_cli(
     fixture_raw_root,
     served_root,
     served_raw_root,
+    profile_roots,
     recorded,  # noqa: F811
     frozen,
     relative_reference_dir,  # noqa: F811
 ):
-    served = Roots(served_root, served_raw_root)
+    shared = read_only(Roots(served_root, served_raw_root), profile_roots)
     fixture = Roots(fixture_root, fixture_raw_root)
     for case in CASES[command]:
         writes = case.store in WRITTEN
         if writes:
             roots = written(tmp_path)
         else:
-            roots = served if case.store == "served" else None
+            roots = None if case.store is None else shared[case.store]
         root = None if roots is None else roots.root(command)
         raw_root = None if roots is None else roots.raw_root(command)
         options = case.options if writes else resolved(case.options, root)
@@ -166,7 +168,7 @@ def test_every_rest_command_answers_alike_in_mcp_python_and_cli(
         local = dict(given)
         if ROUTES[command]["result"] == "list" and "limit" not in options:
             local["limit"] = PAGE  # the page MCP takes without limit
-        before = stamps_of(served)
+        before = [stamps_of(kept) for kept in shared.values()]
         answers, requests, written_trees = {}, {}, {}
         for interface in ("python", "cli", "mcp"):
             if writes:
@@ -192,7 +194,7 @@ def test_every_rest_command_answers_alike_in_mcp_python_and_cli(
             assert (
                 written_trees["mcp"] == written_trees["python"] == written_trees["cli"]
             )
-        assert stamps_of(served) == before
+        assert [stamps_of(kept) for kept in shared.values()] == before
 
 
 @pytest.mark.parametrize("command", POST_COMMANDS)

@@ -23,7 +23,12 @@ from obserwator.cli.main import app as cli_app
 from obserwator.config import settings
 from obserwator.store import build_catchments, open_store, sync_pmaxtp
 from obserwator.testing import FixtureRoots
-from tests.contract.support import FakeImgw, build_served_analyses, use_fake_hydrolog
+from tests.contract.support import (
+    FakeImgw,
+    build_profiles,
+    build_served_analyses,
+    use_fake_hydrolog,
+)
 
 FROZEN_AT = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)
 WRITE_TOKEN = "kontrakt-token"
@@ -146,6 +151,21 @@ def served_root(served_roots):
 def served_raw_root(served_roots):
     """The served raw root (archives, station sources, a PMAXTP cell): a ``Path``."""
     return served_roots.raw.root
+
+
+@pytest.fixture(scope="session")
+def profile_roots(tmp_path_factory):
+    """
+    Read-only roots of ``profiles read`` (ADR-047): a mooring's month and its profiles.
+
+    Apart from the served roots: the servers leave Copernicus Marine, off by default,
+    out of the lists of those roots (``store scan``) that the contract compares with
+    Python's.
+    """
+    base = tmp_path_factory.mktemp("profiles")
+    raw, data = base / "raw", base / "data"
+    build_profiles(data, raw)
+    return FixtureRoots(open_store(raw, kind="raw"), open_store(data, kind="data"))
 
 
 @pytest.fixture

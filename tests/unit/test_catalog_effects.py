@@ -33,6 +33,7 @@ from tests.contract.support import (
     NEW,
     V3,
     FakeImgw,
+    build_profiles,
     build_served_analyses,
     snapshot,
     stamps,
@@ -188,6 +189,8 @@ def case_roots(
         with respx.mock(assert_all_called=False) as router:
             FakeImgw(router).publish_catalog_sources()
             sync_store(roots.raw, datasets=IMGW_SOURCES)
+    if case.store == "profiles":
+        build_profiles(roots.data, roots.raw)
     if case.store in ("served", "fixture"):
         copied = (
             served

@@ -28,7 +28,9 @@ from tests.contract.test_interface_contract import (
     WRITTEN,
     Roots,
     Setting,
+    deploy,  # noqa: F401 (fixture)
     fresh_roots,
+    read_only,
     recorded,  # noqa: F401 (fixture)
     relative_reference_dir,  # noqa: F401 (fixture)
     resolved,
@@ -117,21 +119,24 @@ async def test_every_rest_case_is_the_answer_of_its_mcp_tool(
     fixture_raw_root,
     served_root,
     served_raw_root,
+    profile_roots,
     recorded,  # noqa: F811
     frozen,
     relative_reference_dir,  # noqa: F811
+    deploy,  # noqa: F811
 ):
     app = enabled(monkeypatch)
     tool = ROUTES[command]["operation_id"]
-    served = Roots(served_root, served_raw_root)
+    shared = read_only(Roots(served_root, served_raw_root), profile_roots)
     fixture = Roots(fixture_root, fixture_raw_root)
     async with connected(app) as client:
         for case in CASES[command]:
+            deploy(case)
             writes = case.store in WRITTEN
             if writes:
                 roots = written(tmp_path)
             else:
-                roots = served if case.store == "served" else None
+                roots = None if case.store is None else shared[case.store]
             serve(server, monkeypatch, roots)
             root = None if roots is None else roots.root(command)
             options = case.options if writes else resolved(case.options, root)

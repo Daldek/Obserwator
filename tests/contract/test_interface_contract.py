@@ -42,14 +42,18 @@ from obserwator import (
     sync_store,
 )
 from obserwator.api.errors import hide_server_paths
+from obserwator.api.instance import served_instance
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import describe_os_error
 from obserwator.messages import localize
 from obserwator.store.types import page_cursor
+from obserwator.testing import FixtureRoots
 from tests.contract.support import (
     BEZ_Q,
     DAILY,
+    DROGDEN,
     H2024,
+    MOORINGS,
     NEW,
     PRECIP,
     RABA,
@@ -157,12 +161,15 @@ class Case:
     Options of one run of a command (JSON form, without ``root`` and ``raw_root``).
 
     ``store``: ``None`` = no root; ``"served"`` = the shared read-only roots;
+    ``"profiles"`` = the read-only roots of a mooring's profiles (`profile_roots`);
     ``"empty"``, ``"sources"`` and ``"fixture"`` = fresh roots for each
-    interface (writes).
+    interface (writes). ``serves``: the providers off by default that the servers'
+    instance serves for the case (`deploy`).
     """
 
     options: dict[str, object]
     store: str | None = None
+    serves: tuple[str, ...] = ()
 
 
 # Kinds of ``Case.store`` that are fresh roots written by the command.
@@ -271,6 +278,26 @@ CASES: dict[str, list[Case]] = {
             "served",
         ),
     ],
+    # Copernicus Marine is off by default (ADR-047): an instance serves it to REST.
+    "profiles read": [
+        Case(
+            {
+                "dataset": MOORINGS,
+                "station": DROGDEN,
+                "variables": ["T", "salinity"],
+                "start": "2026-11-02",
+                "end": "2026-11-02",
+            },
+            "profiles",
+            serves=("CMEMS",),
+        ),
+        # The levels whose QC flag does not count: rows without a value.
+        Case(
+            {"dataset": MOORINGS, "station": DROGDEN, "variables": "current_direction"},
+            "profiles",
+            serves=("CMEMS",),
+        ),
+    ],
     "stations export": [
         Case({"format": "csv", "kind": "hydro"}, "served"),
         Case({"series": False}, "served"),
@@ -340,6 +367,29 @@ def relative_reference_dir(monkeypatch, server):
     monkeypatch.setattr(server, "reference_dir", Path("brak-danych-referencyjnych"))
 
 
+@pytest.fixture
+def deploy(monkeypatch, tmp_path):
+    """
+    Deploy the servers of a case: its ``nogat.toml``, an instance serving `Case.serves`.
+
+    The servers leave the providers off by default out (ADR-034); Python, the CLI and
+    MCP stdio never apply an instance. A case that serves none has no
+    ``[obserwator.instance]``. `served_instance` keeps an instance per process: it
+    reads the file again for each case and after the test.
+    """
+    config = tmp_path / "nogat.toml"
+
+    def deployed(case: Case) -> None:
+        states = "".join(f'{provider} = "visible"\n' for provider in case.serves)
+        section = f"[obserwator.instance.providers]\n{states}" if states else ""
+        config.write_text(section, encoding="utf-8")
+        monkeypatch.setenv("NOGAT_CONFIG", str(config))
+        served_instance.cache_clear()
+
+    yield deployed
+    served_instance.cache_clear()
+
+
 def rooted(
     options: dict[str, object], root: Path | None, raw_root: Path | None = None
 ) -> dict[str, object]:
@@ -397,6 +447,11 @@ IMGW_SOURCES = [
 def written(tmp_path: Path) -> Roots:
     """The place of the fresh roots of a writing case."""
     return Roots(tmp_path / "roots" / "data", tmp_path / "roots" / "raw")
+
+
+def read_only(served: Roots, profiles: FixtureRoots) -> dict[str, Roots]:
+    """The read-only roots by `Case.store`: the served roots and the profiles' roots."""
+    return {"served": served, "profiles": Roots(profiles.data.root, profiles.raw.root)}
 
 
 def fresh_roots(kind: str, roots: Roots, fixture: Roots) -> None:
@@ -529,18 +584,21 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
     fixture_raw_root,
     served_root,
     served_raw_root,
+    profile_roots,
     recorded,
     frozen,
     relative_reference_dir,
+    deploy,
 ):
-    served = Roots(served_root, served_raw_root)
+    shared = read_only(Roots(served_root, served_raw_root), profile_roots)
     fixture = Roots(fixture_root, fixture_raw_root)
     for case in CASES[command]:
+        deploy(case)
         writes = case.store in WRITTEN
         if writes:
             roots = written(tmp_path)
         else:
-            roots = served if case.store == "served" else None
+            roots = None if case.store is None else shared[case.store]
         serve(server, monkeypatch, roots)
         root = None if roots is None else roots.root(command)
         raw_root = None if roots is None else roots.raw_root(command)
@@ -550,7 +608,7 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
             # REST pages by OBSERWATOR_API_MAX_LIMIT when no limit is given (spec §13.6).
             local = {"limit": server.api_max_limit, **options}
         given = {"python": local, "cli": local, "rest": options}
-        before = stamps_of(served)
+        before = [stamps_of(kept) for kept in shared.values()]
         answers, requests, written_trees = {}, {}, {}
         for interface in INTERFACES:
             if writes:
@@ -585,7 +643,7 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
             assert (
                 written_trees["python"] == written_trees["cli"] == written_trees["rest"]
             )
-        assert stamps_of(served) == before
+        assert [stamps_of(kept) for kept in shared.values()] == before
         if roots is not None and ROUTES[command]["result"] != "stream":
             # Every slot of an answer names a version current_version finds in the
             # root of its kind (§13.7, ADR-017 D2).
