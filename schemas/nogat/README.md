@@ -33,19 +33,21 @@ Verbatim copies (ERR-3, AGI-4.1) of the files below, from the
 Do not edit these files; copy them again when the standard changes (DEV-15.6).
 On 2026-11-29 all six, `src/obserwator/nogat_logging.py` and the GUI's `tokens.css` and
 `marks/` were byte for byte equal to Nogat's `develop` at commit `1b92b2a` (`tokens.css` apart
-from its DEV-15.3 header, which names `14466a1`, its last change).
+from its DEV-15.3 header, which named `14466a1`, its last change then). `tokens.css` was
+copied again on 2026-12-06 from Nogat `f4f7657` (the accents of the new tools, ECO-105), and
+its header and `nogat.json` name that commit.
 
 The GUI holds another copy of Nogat files, in `src/obserwator/gui/web/nogat/`: the files
 of Nogat's `design/kit/` listed in its `nogat-kit.json` and `marks/` of `design/marks/`
-(ADR-011, ADR-013). They are kit 1.4.2's, copied on 2026-12-02 from Nogat's `develop` at
-`18a9f81` (the English identifiers, ADR-042): kit 1.4.2 changed `nogat-app-menu.js` and
-`nogat-sources.js` (comments naming `terms.html`) and `nogat-sources.css` (the class
-`nogat-sources-terms`), and every other file is as before: kit 1.4.0's as Nogat `v0.6.0`
-released it (`3d68439`), `nogat-sources.js` with PIG-PIB's W, WP and WK and the terms with
-the block `pig` since kit 1.3.0 (`ff18ee8`, copied on 2026-11-25), the others since kit
-1.1.0, the charts `nogat-chart.js` and `nogat-chart.css`, which draw every chart of the GUI
-(ADR-039), the base maps' `nogat-basemaps.css` and `nogat-basemaps.json` (ADR-040), and
-`nogat-basemaps.js` of kit 1.4.1 (Nogat `844898e`, merged into `develop` in `1a32045`). Its
-`nogat-kit.json` is kit 1.4.2's at `18a9f81` with the files the GUI does not use left out
+(ADR-011, ADR-013). They are kit 1.5.0's, copied on 2026-12-06 from Nogat's `develop` at
+`f4f7657` (equal on Nogat's `develop` at `8c1dd8b`): its terms `nogat-terms.md`,
+`nogat-terms.html` and `nogat-terms-operator.md` are regulamin 1.2, with the block `cmems` of
+Copernicus Marine and its line CM (ECO-104, DEV-20.14; ADR-047); kit 1.5.0 changed
+`nogat-basemaps.js` and `.css` (the base-map control) and added `nogat-map-legend.js` and
+`.css` (DEV-15.19, ECO-103, Nogat `a63189b`); and every other file is as before: kit
+1.4.2's (`18a9f81`, the English identifiers, ADR-042) with `nogat-sources.js` with PIG-PIB's
+W, WP and WK and the charts `nogat-chart.js` and `nogat-chart.css`, which draw every chart
+of the GUI (ADR-039), and the base maps' `nogat-basemaps.json` (ADR-040). Its
+`nogat-kit.json` is kit 1.5.0's at `f4f7657` with the files the GUI does not use left out
 (the command form), so `drift` names it modified while the GUI does not carry them.
 Nogat's `scripts/ecosystem.py drift` reports every copy as current, behind or modified.
