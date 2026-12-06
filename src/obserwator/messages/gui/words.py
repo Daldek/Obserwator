@@ -122,8 +122,8 @@ MESSAGES: dict[str, Text] = {
         "są łączone z odczytami: odczyt punktu to jego wartość z godz. 6:00 UTC, "
         "sprawdzona i zaokrąglona do centymetra.",
     ),
-    # The hourly water temperature of PIG-PIB's loggers (ADR-041): the info text of
-    # its GUI step; the GUI does not serve the series before it (`gui._root`).
+    # The hourly water temperature of PIG-PIB's loggers (ADR-041 and its erratum of
+    # 2026-12-06): „Dane” offers it at a point that has it, the card mentions it.
     "words.dataset.pl_pig_groundwater_logger_subdaily.title": Text(
         "Hourly water temperature (PIG-PIB)", "Godzinowa temperatura wody (PIG-PIB)"
     ),
@@ -139,6 +139,16 @@ MESSAGES: dict[str, Text] = {
         "rejestrator nie jest zanurzony, to temperatura powietrza w otworze. Każda "
         "wartość o pełnej godzinie UTC (czas rejestratora obcięty do godziny), jak "
         "publikuje ją PIG-PIB (mwp_auto), pobierana co noc.",
+    ),
+    "words.dataset.pl_pig_groundwater_logger_subdaily.card": Text(
+        "The point's logger also measures the water temperature every hour: its series "
+        "is in “Measurement and observation data”, dataset “Temperature”, as "
+        "operational data, unverified. Where the logger is not under water, it "
+        "measures the temperature of the air in the bore.",
+        "Rejestrator punktu mierzy też co godzinę temperaturę wody: jej szereg jest w "
+        "sekcji „Dane pomiarowo-obserwacyjne”, zbiór „Temperatura”, jako dane "
+        "operacyjne, niezweryfikowane. Gdy rejestrator nie jest zanurzony, mierzy "
+        "temperaturę powietrza w otworze.",
     ),
     # CAMELS-PL's catchment series of IMGW-PIB's gauges (ADR-036): the E-OBS and G2DC-PL+
     # forcings and the simulations, a model's output
