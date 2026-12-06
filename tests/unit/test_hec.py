@@ -452,6 +452,7 @@ def test_a_variable_without_a_value_in_the_range_has_no_data(root):
 def test_a_ras_dss_file_holds_the_stage_until_its_end_and_the_flow_to_the_last_row(
     root, tmp_path
 ):
+    pytest.importorskip("hecdss")
     target = tmp_path / "raba.zip"
     run = run_command(
         "series hec",
@@ -508,6 +509,7 @@ def test_a_ras_dss_file_holds_the_stage_until_its_end_and_the_flow_to_the_last_r
 
 
 def test_an_hms_dss_file_holds_a_gap_as_a_missing_value(root, tmp_path):
+    pytest.importorskip("hecdss")
     target = tmp_path / "raba.zip"
     result, _ = export(
         root,
@@ -530,6 +532,7 @@ def test_an_hms_dss_file_holds_a_gap_as_a_missing_value(root, tmp_path):
 def test_an_hourly_dss_record_with_operational_values_names_them_in_its_f_part(
     root, tmp_path
 ):
+    pytest.importorskip("hecdss")
     target = tmp_path / "raba.zip"
     result, _ = export(
         root,

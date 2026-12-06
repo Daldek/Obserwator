@@ -10,6 +10,7 @@ write creates (or replaces) its file. The declarations are the §3.2 table,
 published in the catalog (``effects`` and the ``writes`` of an option).
 """
 
+import importlib.util
 import re
 import shutil
 from collections.abc import Iterable
@@ -121,6 +122,12 @@ LOCAL_WRITES = {
 # Options a writing case adds to its contract case: only the HEC-DSS form of series hec
 # writes output, its table is the result (ADR-045).
 WRITING_OPTIONS = {"series hec": {"form": "dss"}}
+# The HEC-DSS form needs HEC's hecdss (extra ``hec``), which not every platform installs.
+WRITING_MARKS = {
+    "series hec": pytest.mark.skipif(
+        importlib.util.find_spec("hecdss") is None, reason="hecdss is not installed"
+    )
+}
 
 
 @pytest.fixture(scope="module")
@@ -327,7 +334,10 @@ def test_every_writing_option_has_a_case():
 @pytest.mark.parametrize("existing", [False, True], ids=["new", "existing"])
 @pytest.mark.parametrize(
     ("command", "case", "option"),
-    [pytest.param(*row, id=f"{row[0]} {row[2]}") for row in writing_cases()],
+    [
+        pytest.param(*row, id=f"{row[0]} {row[2]}", marks=WRITING_MARKS.get(row[0], ()))
+        for row in writing_cases()
+    ],
 )
 def test_a_writing_option_writes_its_file(
     command, case, option, existing, tmp_path, served_roots, fixture_roots, recorded
