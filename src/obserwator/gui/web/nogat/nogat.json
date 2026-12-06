@@ -1,12 +1,13 @@
 {
-  "description": "Copies of Nogat's visual identity (DEV-15.3, DEV-15.6, DEV-15.18; GUI plan D15). Each file is byte-identical to the listed source at the commit except where 'modified' says otherwise; change Nogat, then copy again. A file with its own 'commit' (the social preview image og-image.png) comes from that commit. Nogat's GUI kit (design/kit/: the app menu, the hand-off and the terms) is copied beside them with its own manifest, nogat-kit.json, which holds the SHA-256 of each of its files.",
+  "description": "Copies of Nogat's visual identity (DEV-15.3, DEV-15.6, DEV-15.18; GUI plan D15). Each file is byte-identical to the listed source at the commit except where 'modified' says otherwise; change Nogat, then copy again. A file with its own 'commit' (tokens.css, the social preview image og-image.png) comes from that commit. Nogat's GUI kit (design/kit/: the app menu, the hand-off and the terms) is copied beside them with its own manifest, nogat-kit.json, which holds the SHA-256 of each of its files.",
   "source": "https://github.com/Daldek/Nogat",
   "commit": "14466a1ac77587921b816def35bdd4e89433d718",
   "files": {
     "tokens.css": {
       "from": "design/tokens.css",
-      "from_sha256": "8776321068d198fa85f0c58878d8193f24b34df28aa265059b4066c6b1bcc420",
-      "sha256": "f092a904f5626b7a585df1ecc01fe25ee55c35e5ab59b85fccffc397e635b4ef",
+      "commit": "f4f765747bac2c4965c3482657893816fa997c34",
+      "from_sha256": "6a0ce4da4ac8e1a321fa94488654851cf8075db3012659a2ac6bd2a7e5308684",
+      "sha256": "4f2b8088e8befa09ad3756f5ead07a87a6c4d75ad4562f3dfb7e0415532dd56e",
       "modified": "two comment lines at the top name the commit (DEV-15.3); the rest is the source unchanged"
     },
     "marks/archiwista.svg": {
