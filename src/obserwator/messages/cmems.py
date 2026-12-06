@@ -48,4 +48,10 @@ MESSAGES = {
         "Install the extra obserwator[cmems] (netCDF4)",
         "Zainstaluj dodatek obserwator[cmems] (netCDF4)",
     ),
+    "files_from_listing": Text(
+        "The files of {key} are named by the S3 listing of their directories: store "
+        "check and store sync of a raw root name and download them",
+        "Pliki zbioru {key} wskazuje lista S3 ich katalogów: wskazują je i pobierają "
+        "store check i store sync surowego magazynu",
+    ),
 }

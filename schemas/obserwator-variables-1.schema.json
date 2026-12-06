@@ -65,7 +65,7 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": {"enum": ["hydro", "meteo", "groundwater"]}
+          "items": {"enum": ["hydro", "meteo", "groundwater", "sea"]}
         },
         "definition": {
           "description": "What the variable is, in the chosen language",

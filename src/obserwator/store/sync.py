@@ -1016,7 +1016,7 @@ def _folder_request(
             message("sync.imgw_datasets_need_option"),
             details={"option": "years", "value": None},
         )
-    selected = parse_years(years, option="years") if years is not None else []
+    selected = parse_years(years, option="years") if years is not None else ()
     if months is not None:
         parse_months(months, option="months")
     codes = (

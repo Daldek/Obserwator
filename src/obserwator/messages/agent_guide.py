@@ -11,6 +11,10 @@ MESSAGES = {
         "Czechia",
         "Czechy",
     ),
+    "country_none": Text(
+        "the Baltic Sea, no single country",
+        "Morze Bałtyckie, bez jednego kraju",
+    ),
     "effect_read": Text(
         "Read — no network, no writes",
         "Odczyt — bez sieci i zapisu",

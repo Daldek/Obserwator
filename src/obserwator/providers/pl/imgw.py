@@ -1748,8 +1748,8 @@ class ImgwAdapter(ProviderAdapter):
     def parse_station_list(
         self, content: bytes, /, *, kind: Kind, filename: str
     ) -> list[StationListEntry]:
-        """The station list CSV of a family (IMGW-PIB publishes no groundwater list)."""
-        if kind == "groundwater":
+        """The station list CSV of the hydro or meteo family (IMGW-PIB's only lists)."""
+        if kind == "groundwater" or kind == "sea":
             raise ValueError(f"{self.provider_id} publishes no {kind} station list")
         return list(parse_stations_csv(content, kind=kind))
 

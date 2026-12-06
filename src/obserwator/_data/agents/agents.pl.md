@@ -41,8 +41,8 @@ Klucz zbioru: `<kraj>.<dostawca>.<zbiór>`; slug (`imgw_hydro_daily`) i alias le
 
 <!-- obserwator:datasets -->
 
-- `stations`: WIGOS (wymagane dla `cz.chmu.*`), 9 cyfr (`pl.imgw.meteo_synop_*`) albo `GDANSKIEWODY-<nr>` z zapisanej listy `pl.gdanskiewody.station_list`, dwa ostatnie opcjonalne w `store check|sync`; jeden rodzaj plików na wywołanie.
-- `years`: wymagane w `datasets files|download` i, dla `pl.{imgw,gdanskiewody}.*`, w `store check|sync`; tam opcjonalne dla `cz.chmu.*` (brak = opublikowane); nigdy dla `cz.chmu.{meteo_daily,groundwater_characteristic}`; nie przed `first_year` z `datasets list`. `months` tylko dla `pl.*`, `params` tylko dla `pl.imgw.hydro_semiannual`, `release` tylko dla `pl.camels.release` (domyślnie najnowsze obsługiwane), bez innych selektorów.
+- `stations`: WIGOS (wymagane dla `cz.chmu.*`), 9 cyfr (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<nr>` z zapisanej listy `pl.gdanskiewody.station_list` albo `CMEMS-<platforma>` (`xx.cmems.*`), trzy ostatnie opcjonalne w `store check|sync`; jeden rodzaj plików na wywołanie.
+- `years`: wymagane w `datasets files|download` i, dla `pl.{imgw,gdanskiewody}.*` oraz `xx.cmems.{monthly,latest}`, w `store check|sync`; tam opcjonalne dla `cz.chmu.*` (brak = opublikowane); nigdy dla `cz.chmu.{meteo_daily,groundwater_characteristic}` ani `xx.cmems.history` (cały zapis platformy, zapisywany raz); nie przed `first_year` z `datasets list`. `months` tylko dla `pl.*` i `xx.cmems.{monthly,latest}`, `params` tylko dla `pl.imgw.hydro_semiannual`, `release` tylko dla `pl.camels.release` (domyślnie najnowsze obsługiwane), bez innych selektorów. Profile (`xx.cmems.*_profiles`): `series build`, potem `profiles read`.
 
 ## Komendy
 

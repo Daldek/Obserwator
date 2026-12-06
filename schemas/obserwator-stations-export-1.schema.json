@@ -167,7 +167,7 @@
           "required": ["station_code", "kind", "name", "provider"],
           "properties": {
             "station_code": {"$ref": "#/$defs/station_code"},
-            "kind": {"enum": ["hydro", "meteo", "groundwater"]},
+            "kind": {"enum": ["hydro", "meteo", "groundwater", "sea"]},
             "groundwater_kind": {
               "description": "What a groundwater object is (ČHMÚ's OBJECT_TYPE, ADR-032); only on groundwater objects",
               "enum": ["bore", "spring", null]
