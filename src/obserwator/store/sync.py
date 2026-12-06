@@ -2425,7 +2425,17 @@ def _stale(item: PlanItem, signal: _Signal | None, *, length: bool = False) -> b
     Whether the HEAD signal differs from the signal the item was planned with.
 
     With ``length`` (a release's file, `_compare`) its ``Content-Length`` counts too.
+    A file kept once (`ProviderAdapter.kept_once`, ADR-047 D4) was planned without
+    asking the server, so ``store sync --force`` has nothing to compare: never stale.
     """
+    descriptor = get_dataset(item.archive.dataset)
+    if (
+        item.remote_etag is None
+        and item.remote_last_modified is None
+        and item.signal != "listing"
+        and descriptor.key in get_provider(descriptor.provider).adapter.kept_once
+    ):
+        return False
     if signal is None:
         return True
     if item.signal == "listing":
