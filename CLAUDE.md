@@ -4,7 +4,7 @@ Instructions for Claude Code (claude.ai/code) working in this repository. Refere
 
 ## 1. Project
 
-Obserwator (distribution `obserwator`, installed from Git by tag, not on PyPI; v3.5.2, profiles `tool` and `app`) is a Python library, CLI (`obserwator`), REST API, MCP server and web GUI (`obserwator gui serve`, extra `gui`, ADR-013) for public hydro-meteorological data of IMGW-PIB (Poland) and, since 3.0.0, ČHMÚ (Czechia), of an operator's own networks declared in provider files beside `nogat.toml` (ADR-033), of Gdańskie Wody, the first provider that is no national service (ADR-034; off in the servers by default, its terms unknown), and of PIG-PIB's groundwater monitoring, each monthly publication kept before its service replaces it (ADR-035), with an optional versioned local store in two roots: a raw root of the downloaded source archives and a data root of the series, catalogs and analyses built from them (ADR-017). Python, CLI, REST and MCP are generated from one command catalog (`obserwator.commands`, ADR-002); the GUI reads data only through public functions (it uses the internal helpers `_environment`, `_jsonable`, `_hydrolog`, `_borders`, `_http_headers` and `_file_names` for settings, JSON, Hydrolog's program, the packaged borders, and the security headers and download names (Nogat DEV-19.21) shared with the REST server). Overview: [README.md](README.md); architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Obserwator (distribution `obserwator`, installed from Git by tag, not on PyPI; v3.5.2, profiles `tool` and `app`) is a Python library, CLI (`obserwator`), REST API, MCP server and web GUI (`obserwator gui serve`, extra `gui`, ADR-013) for public hydro-meteorological data of IMGW-PIB (Poland) and, since 3.0.0, ČHMÚ (Czechia), of an operator's own networks declared in provider files beside `nogat.toml` (ADR-033), of Gdańskie Wody, the first provider that is no national service (ADR-034; off in the servers by default, its terms unknown), of PIG-PIB's groundwater monitoring, each monthly publication kept before its service replaces it (ADR-035), and of Copernicus Marine's Baltic in situ platforms, stations of the kind `sea` with hourly series and profiles (ADR-047; extra `cmems`, off in the servers by default), with an optional versioned local store in two roots: a raw root of the downloaded source archives and a data root of the series, catalogs and analyses built from them (ADR-017). Python, CLI, REST and MCP are generated from one command catalog (`obserwator.commands`, ADR-002); the GUI reads data only through public functions (it uses the internal helpers `_environment`, `_jsonable`, `_hydrolog`, `_borders`, `_http_headers` and `_file_names` for settings, JSON, Hydrolog's program, the packaged borders, and the security headers and download names (Nogat DEV-19.21) shared with the REST server). Overview: [README.md](README.md); architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 2. Critical rules
 
@@ -37,27 +37,28 @@ obserwator commands guide --format agents --output AGENTS.md --force  # regenera
 obserwator commands guide --format llms --output llms.txt --force  # regenerate llms.txt (English)
 ```
 
-Extras: `obserwator[cli|api|store|mcp|gui|catchments|hec|pandas|full]` (install lines in the README). Settings (`OBSERWATOR_*`, `NOGAT_*`, `nogat.toml`): [docs/CODEBASE.md](docs/CODEBASE.md) section "Versioned Store → Configuration". Test layout and markers: [docs/TESTING.md](docs/TESTING.md).
+Extras: `obserwator[cli|api|store|mcp|gui|catchments|hec|cmems|pandas|full]` (install lines in the README). Settings (`OBSERWATOR_*`, `NOGAT_*`, `nogat.toml`): [docs/CODEBASE.md](docs/CODEBASE.md) section "Versioned Store → Configuration". Test layout and markers: [docs/TESTING.md](docs/TESTING.md).
 
 ## 4. Code map
 
 ```
 src/obserwator/
 ├── __init__.py, fetch.py, models.py, stations.py, datasets.py, urls.py, parsers.py   # PUBLIC API (single __all__)
-├── commands.py           # command catalog (43 commands), run_command, command_schema
+├── commands.py           # command catalog (44 commands), run_command, command_schema
 ├── variables.py          # the registry of variables (ADR-043): units, UCUM, definitions, providers' codes
 ├── current.py            # current read: the current values of any provider (ADR-043)
 ├── agent_guide.py        # AGENTS.md / llms.txt generator, MCP instructions
 ├── coverage.py, exceptions.py (ERROR_CODES), error_report.py, output.py, testing.py, config.py, reference_data.py
 ├── captures.py           # captures of current data (ADR-030): the spool in state_dir, [obserwator.capture], current poll
+├── use_records.py        # records of use of Copernicus Marine's data a server served (licence 2.6, ADR-047): use-records.jsonl
 ├── nogat_logging.py      # Nogat's server logs: reference module, byte copy, never edited (ADR-019)
 ├── attribution.py        # provider attribution lines and terms notice of every product (ADR-012)
-├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), files.py (every provider fed by files, ADR-033)
+├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), xx/cmems.py (Copernicus Marine, ADR-047), files.py (every provider fed by files, ADR-033)
 ├── _provider_files.py    # provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, ProviderFile
 ├── messages/             # message catalog: English text with a Polish variant per key (ADR-006); gui/ = the GUI's texts
-├── _parsing/             # IMGW-PIB, ČHMÚ, Gdańskie Wody and PIG-PIB file parsers; files.py: the station and series files of a provider fed by files
+├── _parsing/             # IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB and Copernicus Marine (NetCDF, extra cmems) parsers; files.py: the station and series files of a provider fed by files
 ├── _data/                # borders, agents/ templates, packaged fixtures
-├── store/                # versioned store, raw and data roots (ADR-017): writer, sync, captures (sealing the spool, ADR-030), files (store import, ADR-033), staging (store import --staging, ADR-035), series, catalog, pmaxtp, reader, export, hec (series hec: HEC-RAS and HEC-HMS forms, ADR-045), analyses (Hydrolog's results, ADR-016), catchments (CAMELS-PL's, read from Kartograf's store, ADR-037)
+├── store/                # versioned store, raw and data roots (ADR-017): writer, sync, captures (sealing the spool, ADR-030), files (store import, ADR-033), staging (store import --staging, ADR-035), series, profiles (profiles/ of the data root, profiles read, ADR-047), catalog, pmaxtp, reader, export, hec (series hec: HEC-RAS and HEC-HMS forms, ADR-045), analyses (Hydrolog's results, ADR-016), catchments (CAMELS-PL's, read from Kartograf's store, ADR-037)
 ├── api/                  # FastAPI REST (routes generated from the catalog)   [obserwator[api]]
 ├── cli/                  # Typer CLI (_dispatch.py = only catalog adapter)    [obserwator[cli]]
 ├── mcp/                  # MCP adapter (stdio and /mcp)                       [obserwator[mcp]]
@@ -77,8 +78,8 @@ Full tree with module descriptions: [docs/CODEBASE.md](docs/CODEBASE.md) ("Packa
 | Public API, command catalog, option and error tables, data sources and formats, configuration variables, deployment | [docs/CODEBASE.md](docs/CODEBASE.md) |
 | Running tests, test layout, markers | [docs/TESTING.md](docs/TESTING.md), plan in [docs/TEST_PLAN.md](docs/TEST_PLAN.md) |
 | Product goals and requirements | [docs/PRD.md](docs/PRD.md) |
-| Why a design was chosen (ADR-001..045) | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| A provider's intake: terms, access, errors, stations, quantities, evidence | `docs/providers/` (one note per provider, e.g. [docs/providers/gdanskiewody.md](docs/providers/gdanskiewody.md)) |
+| Why a design was chosen (ADR-001..047) | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| A provider's intake: terms, access, errors, stations, quantities, evidence | `docs/providers/` (one note per provider, e.g. [docs/providers/gdanskiewody.md](docs/providers/gdanskiewody.md), [docs/providers/cmems.md](docs/providers/cmems.md)) |
 | Current state, next steps, open questions | [docs/PROGRESS.md](docs/PROGRESS.md) |
 | Release history, closed backlog, cross-project analysis | [docs/HISTORY.md](docs/HISTORY.md) |
 | What changed in a release, breaking list, migration tables | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
