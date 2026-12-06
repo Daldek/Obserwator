@@ -63,10 +63,15 @@ src/obserwator/
 │   ├── analysis_registry.py # The 101 analyses: AnalysisDefinition (variants, picks, overridable, locked, rounds), definitions_digest
 │   └── plain.py          # plain_actions: the obserwator-plan/1 actions of a plain write
 ├── api/                  # FastAPI REST API [optional: obserwator[api]]
-│   ├── main.py           # App entry point (/health, /api/v1, /llms.txt, /docs, /mcp; GET / redirects to /docs)
-│   ├── routes/commands.py# Routes generated from the catalog (commands._input_schemas, x-obserwator.rest), Accept-Language (English by default)
+│   ├── main.py           # App entry point (/health, /api/v1, /api/v1/server, /llms.txt, /docs, /ogcapi/, /mcp; GET / redirects to /docs); middleware: GZip, CORS, DistinctVary, PublicMode, security headers, access log
+│   ├── routes/commands.py# Routes generated from the catalog (commands._input_schemas, x-obserwator.rest), Accept-Language (English by default), the resource class of each GET answer (_caching)
 │   ├── instance.py       # [obserwator.instance] on the REST routes (ADR-025): check_start (the instance, the roots' layouts, the write token), Scope of each request
-│   ├── publication.py    # [obserwator.capture] on the REST routes (ADR-030 D5): guard, refuse_version (a private source of a tier other than verified → not_found)
+│   ├── publication.py    # [obserwator.capture] on the REST routes (ADR-030 D5): guard, refuse_version (a private source of a tier other than verified → not_found; current read of a private pair)
+│   ├── public.py         # api_public (ADR-044): PublicMode (each address's limit, 429 rate_limited; every POST and /mcp 403 public_read_only), refuse (stations find without source=store, store check: public_live), LiveCache (current * and current read from a snapshot ≤ 600 s, pmaxtp fetch a day per point; the GUI's Snapshots and PointCache)
+│   ├── caching.py        # Caching by resource class (server, catalog, versioned, current_series, current_data): strong ETag of the inputs, lines and body, Cache-Control, 304 (cached), DistinctVary (each field of Vary once)
+│   ├── ogcapi.py         # OGC API – Features at /ogcapi/ (Part 1 Core, GeoJSON, OAS 3.0, CRS84): stations-<provider>, latest-<provider>-<kind> from current read's snapshot, paging, bbox, the OpenAPI 3.0.3 definition
+│   ├── discovery.py      # GET /api/v1/server: nogat-server/1 (capabilities, ogcapi, gui, instance, terms, lines)
+│   ├── _current.py       # current read's tables as the server looks them up (obserwator.current): sources, variables, by_station, served_pairs (read whole, served, not private), lines
 │   ├── errors.py         # application/problem+json handlers, hide_server_paths, accept_language
 │   └── schemas.py        # HealthCheck
 ├── cli/                  # Typer/Click CLI [optional: obserwator[cli]]
@@ -427,7 +432,7 @@ Python, CLI, REST and MCP share the names of the write targets (DEV-19.1, ADR-00
 - CLI stdout with `--json`: compact one-line JSON envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`, `check`, `status` ok|partial|failed|cancelled, `result`, `notices`, `page` of a list command); `result` is a document with its own `schema` `obserwator-<kind>/1`, a list of them or null; store paths relative to the root. `stations export`/`store export`/`series export`/`analyses export`/`commands guide` without `--output` stream GeoJSON/CSV/JSONL/JSON/Markdown bytes; with it the `result` is `{schema, output, files[]}` (`OutputReport`, `obserwator-output/1`; `files[]` = `{path, size_bytes, sha256, status}`). Progress and notices (once per distinct notice) go to stderr.
 - CLI stdout without `--json`: a short summary for a person in the language of `--lang` (`cli/_render.py`; status, the items of a list as a table of key fields and the page, the main fields of a document, the notices); not a contract.
 - CLI error: stdout empty, last stderr line the `obserwator-error/1` document (`schema`, `code`, `title`, `message`, `hint`?, `details`, `exit_code`, `command`?; `error_report.py`); without `--json` one readable line in the language of `--lang` comes before it.
-- REST: same envelope as the body; errors as `application/problem+json` (`type`, `title`, `status`, `detail`, `instance`, `code`, `hint`?, `details`); list `limit` default/maximum `OBSERWATOR_API_MAX_LIMIT` (1000). The texts of an answer (notices, item and plan texts, `title`, `detail` and `hint` of problem+json) are in the language of `?lang=` (commands with a `lang` option), else `Accept-Language`, else English; every command answer has `Content-Language`, and `Vary: Accept-Language` when the header decided. The OpenAPI document is English.
+- REST: same envelope as the body; errors as `application/problem+json` (`type`, `title`, `status`, `detail`, `instance`, `code`, `hint`?, `details`), `Cache-Control: no-store`; list `limit` default/maximum `OBSERWATOR_API_MAX_LIMIT` (1000). The texts of an answer (notices, item and plan texts, `title`, `detail` and `hint` of problem+json) are in the language of `?lang=` (commands with a `lang` option), else `Accept-Language`, else English; every command answer has `Content-Language` and `Vary: Accept-Encoding, Accept-Language` (each field once). Every GET answer carries a strong `ETag` and the `Cache-Control` of its class (`api/caching.py`, ADR-044: `server` no-cache; `catalog` and `versioned` a day; `current_series` an hour; `current_data` the remaining life of the server's cache, 0 when asked live; `public` only with `OBSERWATOR_API_PUBLIC`), `304` for an `If-None-Match` holding it; a POST answer is `no-store`. The OpenAPI document is English.
 - MCP: `structuredContent` = envelope (`isError=false` also for `partial`/`failed`); errors `isError=true` with the CLI's `obserwator-error/1` document; lists default to 50 items; streams up to 256 KiB; without `--allow-writes` writing commands return the plan (`check` fixed `true`), refused writes → `forbidden` (`details.reason="writes_disabled"`); with it a write needs `--allow-dir` and a target inside it (`no_allowed_dir`, `outside_allowed_dirs`).
 
 |Code|Title (`title` / `title.localized("pl")`)|CLI exit|HTTP|
@@ -445,6 +450,7 @@ Python, CLI, REST and MCP share the names of the write targets (DEV-19.1, ADR-00
 |`no_data`|No data / Brak danych|14|404|
 |`unsupported`|Not supported / Nieobsługiwane|15|422|
 |`method_not_allowed`|Method not allowed / Niedozwolona metoda|—|405|
+|`rate_limited`|Too many requests / Zbyt wiele żądań|—|429|
 |`internal_error`|Internal error / Błąd wewnętrzny|1|500|
 
 Envelope status exit codes: `ok` 0, `partial` 10, `failed` 11, `cancelled` 130.
@@ -554,7 +560,7 @@ Application hosted on a private server. Components:
 ### Rate limiting
 - Nginx: `limit_req_zone` `api_limit` (10 req/s per IP, burst 20) on `/api/` and `/mcp`; the zone `key_limit` (100 req/min per `X-API-Key`) is declared but used by no location
 - API keys carry a rate limit (`obserwator admin create --limit`, default 100, stored in JSON), not enforced (see below)
-- GUI: per client address in the app, 300 requests in 60 s by default (`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`; Nogat DEV-15.9), static files not counted; behind a proxy uvicorn's `FORWARDED_ALLOW_IPS` names the proxy
+- GUI, and `obserwator server` with `OBSERWATOR_API_PUBLIC` (ADR-044): per client address in the app, 300 requests in 60 s by default (`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`; Nogat DEV-15.9), over it 429 `rate_limited` with `Retry-After`; the GUI's static files not counted; behind a proxy uvicorn's `FORWARDED_ALLOW_IPS` names the proxy
 
 ### Authorization
 API keys in a JSON file (`api_keys.json`). Header: `X-API-Key: <token>`
@@ -592,6 +598,7 @@ The key `provider_files` of `[obserwator]` (ADR-033; `obserwator._provider_files
 |`OBSERWATOR_USER_LOCATIONS_DIR`|unset|Directory of user location CSVs allowed in REST `user_locations`|
 |`OBSERWATOR_API_MAX_LIMIT`|`1000`|Default and maximum `limit` of REST list commands|
 |`OBSERWATOR_CORS_ORIGINS`|unset (no cross-origin access)|Browser origins that may call the REST server cross-origin (CORS; comma-separated `https://example.org`, scheme and host with an optional port, or `*` for every origin; also `cors_origins` in `[obserwator]`); never with credentials (the API authenticates with `X-API-Key`, not cookies)|
+|`OBSERWATOR_API_PUBLIC`|`false`|`api_public` (also `[obserwator] api_public`), read on every request: the REST server is public and read-only (ADR-044): every POST (`?check=true` included) and `/mcp` 403 `forbidden` (`public_read_only`), `stations find` without `source=store` and `store check` 403 (`public_live`), `current *` and `current read` from the server's snapshot of a whole answer (≤ 600 s; a pair read per station only is 403), `pmaxtp fetch` from a day's cache per point at four decimals, each client address limited by `OBSERWATOR_REQUEST_LIMIT`/`OBSERWATOR_REQUEST_WINDOW` (429 `rate_limited`), answers `Cache-Control: public`|
 |`OBSERWATOR_DATA_DIR`|user data dir of `nogat`|DEV-18.2 meaning since 3.0.0: parent of the roots (`<data_dir>/obserwator-raw`, `<data_dir>/obserwator`), of the API keys and of the GUI's `stats.jsonl` and `feedback.jsonl`; shared key (also `NOGAT_DATA_DIR`, `[nogat] data_dir`). Until 3.0.0 `IMGW_DATA_DIR` held the reference data: that is `OBSERWATOR_REFERENCE_DIR` now|
 |`OBSERWATOR_REFERENCE_DIR`|`<cache_dir>/obserwator/reference`|IMGW-PIB reference data (`hydro_stations_locations.csv`, `desc/`; `python -m obserwator.reference_data`); `settings.reference_dir`|
 |`OBSERWATOR_LANG`|`pl`|`pl`\|`en`: CLI help, progress and notice lines only (`--lang` of `commands list\|schema\|guide` defaults to English whatever it says; REST answers follow `Accept-Language`, English without it; MCP is always English; the CLI error line and the envelope are English)|
@@ -611,9 +618,9 @@ The key `provider_files` of `[obserwator]` (ADR-033; `obserwator._provider_files
 |`OBSERWATOR_GUI_BASEMAP_URL`, `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION`|unset|Deprecated (`gui_basemap_url`, `gui_basemap_attribution`), removed in the next major version: translated at start with a warning (`none`, `off`, empty → `basemaps = []`; OpenFreeMap's address → nothing; another address → `basemap_mirrors = { openfreemap = … }`; the attribution ignored)|
 |`OBSERWATOR_HYDROLOG_COMMAND`|unset|`hydrolog_command` (also `[obserwator] hydrolog_command`): Hydrolog's program of `analyses build`, `compute_analysis` (ADR-016) and the GUI's choices computed on request (looked for once when it starts; without it the GUI shows only stored results), a command line split as a shell splits it; unset → `hydrolog` on `PATH`, none → `missing_dependency` (`details.reason="hydrolog_missing"`); no command option replaces it|
 |`KARTOGRAF_ROOT`|unset: `[kartograf] root`, else `<data_dir>/kartograf`|Kartograf's own setting of its store (its DEV-19.2), read by `catchments build` without `kartograf_root` and always by a REST server (ADR-037); only read, never written|
-|`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`|`300`, `60`|The GUI's rate limit: counted requests of one client address in a window of seconds (DEV-15.9)|
+|`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`|`300`, `60`|The rate limit of the GUI and of a public REST server: counted requests of one client address in a window of seconds (DEV-15.9)|
 
-`FORWARDED_ALLOW_IPS` is uvicorn's own variable (default `127.0.0.1,::1`): the addresses whose `X-Forwarded-For` the GUI's server trusts.
+`FORWARDED_ALLOW_IPS` is uvicorn's own variable (default `127.0.0.1,::1`): the addresses whose `X-Forwarded-For` the GUI's server and the REST server trust.
 
 ### Layout
 
@@ -676,7 +683,7 @@ Directory tree from the README (moved unchanged); the detailed module tree: "Pac
 
 ```
 src/obserwator/
-├── api/          # REST API (FastAPI): routes/commands.py (routes from the catalog), errors.py (problem+json), main.py (/health, /api/v1, /llms.txt, /mcp)
+├── api/          # REST API (FastAPI): routes/commands.py (routes from the catalog), errors.py (problem+json), main.py (/health, /api/v1, /api/v1/server, /llms.txt, /mcp), ogcapi.py (/ogcapi/), public.py (api_public), caching.py (ETag, Cache-Control), discovery.py (nogat-server/1)
 ├── cli/          # CLI: _dispatch.py (commands from the catalog), admin.py, config_cmd.py (config show), gui_cmd.py (gui serve), main.py (version, server, mcp, admin, config, gui)
 ├── mcp/          # MCP server (extra obserwator[mcp]): tools from the catalog, stdio and /mcp
 ├── _parsing/     # Parsers of IMGW-PIB, ČHMÚ, Gdańskie Wody and PIG-PIB files, listings and station lists (public: obserwator.parsers)

@@ -127,7 +127,7 @@ obserwator server   # extra api; Swagger UI at http://localhost:8000/docs
 curl "http://localhost:8000/api/v1/datasets/files?dataset=hydro/dobowe&years=2023&months=1"
 ```
 
-The body is the same `obserwator-result/1` envelope; an error is `application/problem+json` with the registry code.
+The body is the same `obserwator-result/1` envelope; an error is `application/problem+json` with the registry code. The server also answers `GET /api/v1/server` (`nogat-server/1`) and OGC API – Features at `/ogcapi/` (QGIS); `OBSERWATOR_API_PUBLIC=true` makes it public and read-only (every POST and `/mcp` refused, current data and PMAXTP from the server's own cache, a limit per client address): [USAGE.md "Serving the API publicly"](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#serving-the-api-publicly).
 
 ### MCP
 
@@ -268,7 +268,7 @@ Data is written only where the user says: `--output-dir` (plain files), `--root`
 | [USAGE.md](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md) | task-oriented guide to the library, the CLI, REST, the GUI and the MCP server; configuration, the versioned store, Docker, server logs |
 | [ARCHITECTURE.md](https://github.com/Daldek/Obserwator/blob/main/docs/ARCHITECTURE.md) | layers, store layout, data flow, CI/CD |
 | [CODEBASE.md](https://github.com/Daldek/Obserwator/blob/main/docs/CODEBASE.md) | public API, command catalog, option and error tables, data formats |
-| [DECISIONS.md](https://github.com/Daldek/Obserwator/blob/main/docs/DECISIONS.md) | architecture decision records ADR-001 to ADR-043 |
+| [DECISIONS.md](https://github.com/Daldek/Obserwator/blob/main/docs/DECISIONS.md) | architecture decision records ADR-001 to ADR-045 |
 | [PRD.md](https://github.com/Daldek/Obserwator/blob/main/docs/PRD.md) | product requirements and scope |
 | [CHANGELOG.md](https://github.com/Daldek/Obserwator/blob/main/docs/CHANGELOG.md) | changes per release, including the breaking changes and the migration from IMGWTools 2.1.1 |
 

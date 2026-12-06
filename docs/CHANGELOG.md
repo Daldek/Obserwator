@@ -14,20 +14,23 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   `2026-11-24-qgis-plugin.md`, O1 S1–S4).** OGC API – Features at `/ogcapi/` (Part 1:
   Core, GeoJSON, OpenAPI 3.0 at `/ogcapi/api`, CRS84): `stations-<provider>` of each served
   provider's current station catalog (flat properties, `datasets`) and
-  `latest-<provider>-<kind>` of `current read`'s snapshot („dane operacyjne,
-  niezweryfikowane”), paged by `limit` (1,000, at most 10,000) and `offset` with `next`,
-  `numberMatched`, `bbox`, the lines in each collection's `description` and `rel="license"`
-  and as `attribution`/`terms_notice` of each answer. `GET /api/v1/server` answers
+  `latest-<provider>-<kind>` of `current read`'s snapshot (each pair read whole and not
+  private, so no ČHMÚ meteorological collection; „dane operacyjne, niezweryfikowane”),
+  paged by `limit` (1,000, at most 10,000) and `offset` with `next`, `numberMatched`,
+  `bbox`, the lines in each collection's `description` and `rel="license"` and as
+  `attribution`/`terms_notice` of each answer; GET and HEAD. `GET /api/v1/server` answers
   `nogat-server/1` (copied into `schemas/nogat/`): version, `api`, capabilities `stations`,
-  `current`, `series`, `hec-table`, `hec-dss`, `analyses` (each only when served), `ogcapi`,
-  `gui`, `instance`, `terms` and the lines. The setting `api_public`
+  `current`, `series`, `hec-table`, `hec-dss`, `analyses` (each only when served;
+  `hec-table` where a served series has a HEC type), `ogcapi`, `gui`, `instance`, `terms`
+  and the lines. The setting `api_public`
   (`OBSERWATOR_API_PUBLIC`) makes the server public and read-only: every POST and `/mcp` 403,
   `stations find` without `source=store` and `store check` 403, `current *`, `current read`
   and `pmaxtp fetch` only from the server's own cache (the GUI's `gui/_live.py`: a snapshot
   ≤ 600 s, a day per point), each client address limited as the GUI's (429 `rate_limited`,
   a new code of `ERROR_CODES`). Every GET answer under `/health`, `/api/v1` and `/ogcapi`
   has a strong ETag (package version and a digest of the lines in it; `304` on
-  `If-None-Match`), `Vary: Accept-Encoding, Accept-Language` and `Cache-Control` by class
+  `If-None-Match`), `Vary: Accept-Encoding, Accept-Language` (each field once) and
+  `Cache-Control` by class
   (`public` only with `api_public`); errors are `no-store`.
 - **„Pomiary bieżące” hides a kind of station (report #16; Nogat plan
   `2026-12-05-obserwator-feedback.md`, R1).** The left panel's switch „Rodzaj stacji”, which
