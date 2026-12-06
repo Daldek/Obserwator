@@ -64,6 +64,17 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   none of them. A server without Hydrolog's program says so and asks nothing. The new tables
   have their CSV as every other: `trends-<V>-winter|summer`, `extremes-homogeneity-winter|summer`
   with `…-parts`, and `snow-periods`.
+- **The loggers' water temperature in the GUI (ADR-041's erratum of 2026-12-06; Nogat plan
+  `2026-11-30-pig-logger-table.md`, „The GUI step”).** The GUI now serves
+  `pl.pig.groundwater_logger_subdaily`, which 3.5.0 left out of its session (`GUI_LATER` is
+  gone). At a PIG-PIB point that has the series, „Dane” offers the dataset „Temperatura”
+  („Godzinowa temperatura wody (PIG-PIB)”): `T` [°C] hourly with its chart and table, labelled
+  „dane operacyjne, niezweryfikowane” as the automatic hours, its note under the series and
+  PIG-PIB's W, WP and RW on the strip and in „Źródła i warunki”; „Pobierz” offers its files as
+  every series'. The card „Informacje o stacji” of such a point has a short note under
+  „Hydrogeologia” that the logger also measures the water temperature and where its series is
+  (the GUI catalog's new `words.dataset.<key>.card`). A point without the series shows nothing
+  new. The guide's groundwater parts describe both.
 
 ### Changed
 

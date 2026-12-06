@@ -1822,6 +1822,10 @@ Additive under ECO-085; every new value is one Archiwista's A1 accepts (the plan
 - **For the operator:** S1, S0 asking table 1's stored hour 02 by `czas_pomiaru`, if the plan's D1 has not run by 2027-03-01 (else the stored 01:00 and 02:00 of 2027-03-28 stay `hour_unresolved`); S0's part retired by L10.
 - **Later plans:** the GUI step („Dane”'s switch with `T`, the point card's mention of the logger), analyses of groundwater temperature once a year of hours exists, the pressures as series if a consumer asks.
 
+### Errata
+
+**2026-12-06 — L8, D6: the GUI step (the plan's „The GUI step”, approved with the plan on 2026-11-30; Obserwator 3.6.0).** The production instance holds `pl.pig.groundwater_logger_subdaily` from 2026-10-27 (about 780 points), so the GUI serves it: `gui/_root.py`'s `GUI_LATER` is gone and `series_datasets()` keeps only its rules of publication and of the E-OBS data policy, so the session's datasets (`_session_datasets`), the root's snapshot and „Dane” have the series, and the plan's test 15 is inverted (the session lists it, hourly, `operational`, unverified as a whole). „Dane” offers it in its switch („Temperatura”) at a PIG-PIB point that has it, with `T` [°C] hourly, labelled „dane operacyjne, niezweryfikowane” (DEV-20.8) like the automatic hours, its note under the series and PIG-PIB's W, WP and RW on the strip and in its dialog (DEV-20.5); a point without it shows nothing new. The card „Informacje o stacji” mentions the logger under „Hydrogeologia” where the point has the series: the GUI catalog's `words.dataset.<key>.card` (`datasetCard`), a short text under DEV-15.14 naming the section, the dataset and the tier, and the air in the bore where the logger is not under water, so the page names no dataset key (P1). Rejected: a row „Rejestrator” in the hydrogeology table, whose rows are PIG-PIB's description as published (ADR-035 W6), while the logger's temperature is a series Obserwator builds. The analyses of groundwater temperature stay a later plan.
+
 ## ADR-042: English identifiers
 
 **Date:** 2026-12-02  
