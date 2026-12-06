@@ -1,4 +1,4 @@
-"""Command catalog (spec §13.3, §13.6): 37 commands, validation, envelope, paging, checks."""
+"""Command catalog (spec §13.3, §13.6): 42 commands, validation, envelope, paging, checks."""
 
 import functools
 import importlib
@@ -64,8 +64,10 @@ SPEC_COMMANDS = [
     "datasets files",
     "datasets download",
     "datasets providers",
+    "variables list",
     "stations find",
     "stations export",
+    "current read",
     "current hydro",
     "current meteo",
     "current synop",
@@ -104,7 +106,9 @@ SPEC_COMMANDS = [
 GROUPS = list(dict.fromkeys(name.split()[0] for name in SPEC_COMMANDS))
 PUBLIC_MODULES = (
     "obserwator.datasets",
+    "obserwator.variables",
     "obserwator.fetch",
+    "obserwator.current",
     "obserwator.stations",
     "obserwator.urls",
     "obserwator.store",
@@ -142,6 +146,17 @@ VALID: dict[str, list[dict[str, object]]] = {
             "output": "/tmp/stacje.csv",
             "force": True,
         },
+    ],
+    "variables list": [{}],
+    "current read": [
+        {"provider": "IMGW", "kind": "hydro", "station": RABA},
+        {
+            "provider": "CHMU",
+            "kind": "meteo",
+            "station": "0-20000-0-11406",
+            "variables": ["Tair", "P"],
+        },
+        {"provider": "PIG", "kind": "groundwater"},
     ],
     "current hydro": [{"station": RABA}],
     "current meteo": [{}],
@@ -317,6 +332,12 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT, "kind": "air"}, "kind"),
         ({"root": ROOT, "provider": "DWD"}, "provider"),
         ({"root": ROOT, "force": True}, "output"),
+    ],
+    "variables list": [({"provider": "IMGW"}, "provider")],
+    "current read": [
+        ({"provider": "CAMELS", "kind": "hydro"}, "provider"),
+        ({"provider": "IMGW"}, "kind"),
+        ({"provider": "IMGW", "kind": "air"}, "kind"),
     ],
     "current hydro": [({"station": "12345"}, "station")],
     "current meteo": [({"station": "abc"}, "station")],
@@ -1066,8 +1087,10 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "output_dir": tmp_path / "out",
         },
         "datasets providers": {},
+        "variables list": {},
         "stations find": {"source": "store", "root": root},
         "stations export": {"root": root, "output": tmp_path / "stations.geojson"},
+        "current read": {"provider": "PIG", "kind": "groundwater"},
         "current hydro": {},
         "current meteo": {"station": RABA},
         "current synop": {"station": "12375"},

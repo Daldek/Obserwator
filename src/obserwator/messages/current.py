@@ -38,6 +38,5 @@ MESSAGES = {
         "Odpowiedzi {url} nie da się odczytać jako danych bieżących: {reason}",
     ),
     "no_objects": Text("no list of stations", "brak listy stacji"),
-    "no_table": Text("no table of values", "brak tabeli wartości"),
     "no_rows": Text("no rows of a page", "brak wierszy strony"),
 }

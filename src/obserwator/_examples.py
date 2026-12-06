@@ -219,6 +219,33 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             ),
         ),
     ),
+    "variables list": (
+        Example(
+            "obserwator variables list --json",
+            {
+                "schema": "obserwator-variables/1",
+                "variables": [
+                    {
+                        "id": "H",
+                        "unit": "cm",
+                        "ucum": "cm",
+                        "standard_name": "water_surface_height_above_reference_datum",
+                        "kinds": ["hydro"],
+                        "definition": "Water level: the height of the water surface "
+                        "above the gauge zero",
+                        "providers": {
+                            "IMGW": [
+                                {"code": "COSTAN", "datasets": ["pl.imgw.hydro_daily"]}
+                            ],
+                            "CHMU": [
+                                {"code": "HD", "datasets": ["cz.chmu.hydro_daily"]}
+                            ],
+                        },
+                    }
+                ],
+            },
+        ),
+    ),
     "stations find": (
         Example(
             "obserwator stations find --kind hydro --query raba --json",
@@ -249,6 +276,68 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             {
                 "output": "/data/stations.csv",
                 "files": [{"path": "/data/stations.csv", "status": "written"}],
+            },
+        ),
+    ),
+    "current read": (
+        Example(
+            "obserwator current read --provider IMGW --kind hydro --station 149190310 "
+            "--json",
+            {
+                "schema": "obserwator-current/1",
+                "provider": "IMGW",
+                "kind": "hydro",
+                "rows": [
+                    {
+                        "provider": "IMGW",
+                        "station": "149190310",
+                        "variable": "H",
+                        "value": 162.0,
+                        "unit": "cm",
+                        "time": "2026-10-25T08:00:00Z",
+                        "flag": "value",
+                        "tier": "operational",
+                    }
+                ],
+            },
+        ),
+        Example(
+            "obserwator current read --provider CHMU --kind meteo "
+            "--station 0-20000-0-11406 --variables Tair,P --json",
+            {
+                "schema": "obserwator-current/1",
+                "provider": "CHMU",
+                "kind": "meteo",
+                "rows": [
+                    {
+                        "provider": "CHMU",
+                        "station": "0-20000-0-11406",
+                        "variable": "Tair",
+                        "value": -6.0,
+                        "unit": "degC",
+                        "time": "2026-12-06T09:50:00Z",
+                        "flag": "value",
+                        "tier": "operational",
+                    },
+                    {
+                        "provider": "CHMU",
+                        "station": "0-20000-0-11406",
+                        "variable": "P",
+                        "value": 0.0,
+                        "unit": "mm",
+                        "time": "2026-12-06T09:50:00Z",
+                        "flag": "value",
+                        "tier": "operational",
+                        "period": "PT10M",
+                    },
+                ],
+            },
+        ),
+        Example(
+            "obserwator current read --provider PIG --kind groundwater --check --json",
+            {
+                "schema": "obserwator-plan/1",
+                "actions": [{"command": "current read", "status": "unverifiable"}],
             },
         ),
     ),

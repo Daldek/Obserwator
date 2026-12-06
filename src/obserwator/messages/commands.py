@@ -524,14 +524,15 @@ MESSAGES = {
         "wyszukiwaniu po obszarze",
     ),
     "current_read_description": Text(
-        "Read the current values of a provider's stations: one row per station and "
-        "variable with its value, unit, time, flag and tier (obserwator-current/1). It "
-        "reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic "
-        "groundwater points and Gdańskie Wody's hourly values (with its key).",
-        "Odczytaj bieżące wartości stacji dostawcy: jeden wiersz na stację i zmienną z "
-        "wartością, jednostką, czasem, flagą i poziomem danych (obserwator-current/1). "
-        "Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne punkty wód "
-        "podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego kluczem).",
+        "Read the current values of a provider's stations (obserwator-current/1). One "
+        "row per station and variable with a value: its value, unit, time, flag and "
+        "tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's "
+        "automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
+        "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1). Jeden wiersz "
+        "na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom "
+        "danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne "
+        "punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego "
+        "kluczem).",
     ),
     "current_read_provider_help": Text(
         "Provider of the current values, an ID of datasets providers: IMGW, CHMU, "

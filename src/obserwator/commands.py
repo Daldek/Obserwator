@@ -127,7 +127,7 @@ from obserwator.store.types import (
     page_cursor,
 )
 from obserwator.urls import build_api_url, build_pmaxtp_url
-from obserwator.variables import get_variable, variables
+from obserwator.variables import variables
 
 if TYPE_CHECKING:
     from obserwator.captures import PollReport
@@ -526,19 +526,13 @@ _VARIABLES = _option(
     message("commands.variables_help"),
     items="str",
 )
-# ``current read`` (ADR-043): the providers with current data, and the variables any of
-# them gives, in the registry's order; the pair of provider and kind narrows both (its
-# rule, `obserwator.current.check_request`).
+# ``current read`` (ADR-043): the providers with current data; the pair of provider and
+# kind narrows the kinds and the variables (its rule, `obserwator.current.check_request`).
 _CURRENT_READ_PROVIDER = replace(
     _PROVIDER,
     required=True,
     choices=tuple(_current.CURRENT_KINDS),
     help=message("commands.current_read_provider_help"),
-)
-_CURRENT_VARIABLES = tuple(
-    variable.id
-    for variable in variables()
-    if any(variable.id in served for served in _current.CURRENT_VARIABLES.values())
 )
 _YEAR_TYPE = _option(
     "year_type",
@@ -867,13 +861,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             replace(
                 _STATION_OPTION, help=message("commands.current_read_station_help")
             ),
-            _option(
-                "variables",
-                "list",
-                message("commands.current_read_variables_help"),
-                choices=_CURRENT_VARIABLES,
-                items="choice",
-            ),
+            replace(_VARIABLES, help=message("commands.current_read_variables_help")),
         ),
         function="read_current",
         check="check_command",
@@ -1665,22 +1653,12 @@ def _narrowed_current(
     """
     ``current read`` as offered for one provider (ADR-043); None without current data.
 
-    The ``provider`` is fixed to it, ``kind`` keeps its kinds and ``variables`` the
-    variables it gives of any of them.
+    The ``provider`` is fixed to it and ``kind`` keeps its kinds.
     """
     kinds = _current.CURRENT_KINDS.get(owner.id)
     if kinds is None:
         return None
-    served = {
-        variable
-        for kind in kinds
-        for variable in _current.CURRENT_VARIABLES[owner.id, kind]
-    }
-    choices: dict[str, tuple[str, ...]] = {
-        "provider": (owner.id,),
-        "kind": kinds,
-        "variables": tuple(item for item in _CURRENT_VARIABLES if item in served),
-    }
+    choices: dict[str, tuple[str, ...]] = {"provider": (owner.id,), "kind": kinds}
     return replace(
         command,
         options=tuple(
@@ -1758,8 +1736,8 @@ def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
         ``catchments …`` and ``store import``; for a provider fed by files:
         ``current …``, ``pmaxtp …``, ``catchments …``, ``datasets
         files|download`` and ``store check|sync``, ADR-033); ``current read`` keeps
-        the provider's kinds and variables (ADR-043). `validate_command`
-        and the other functions always use the whole catalog.
+        the provider's kinds (ADR-043). `validate_command` and the other functions
+        always use the whole catalog.
 
     Returns
     -------
@@ -4927,8 +4905,6 @@ def _meaning(option: CommandOption, value: str, lang: Lang) -> str:
         return get_provider(value).name
     if option.name == "command":
         return _summary(localize(_BY_NAME[value].description, lang))
-    if option.name == "variables":
-        return localize(get_variable(value).definition, lang)
     if option.name in ("analysis", "analyses"):
         return localize(message(get_definition(value).title), lang)
     return localize(_MEANINGS[option.name, value], lang)

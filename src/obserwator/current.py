@@ -137,7 +137,8 @@ CURRENT_SOURCES: Mapping[tuple[str, Kind], tuple[str, ...]] = MappingProxyType(
 The datasets whose answers give the current values of each provider and kind.
 
 ``(provider, kind)`` to the keys of the datasets read: a capture dataset (ADR-030), or
-Gdańskie Wody's month files, whose publication state (ADR-030 D5) the servers honour.
+the month files of ``GDANSKIEWODY`` (ADR-034), whose publication state (ADR-030 D5)
+the servers honour.
 """
 CURRENT_KINDS: Mapping[str, tuple[Kind, ...]] = MappingProxyType(
     {

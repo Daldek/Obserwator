@@ -180,6 +180,7 @@ _CHMU_KEYS = [
     "cz.chmu.groundwater_now",
     "cz.chmu.hydro_recent",
     "cz.chmu.hydro_current",
+    "cz.chmu.meteo_current",
     "cz.chmu.hydro_hourly",
     "cz.chmu.hydro_subdaily",
 ]
@@ -247,6 +248,7 @@ def test_datasets_kind_filter():
         "cz.chmu.meteo_daily",
         "cz.chmu.meteo_stations",
         "cz.chmu.meteo_now",
+        "cz.chmu.meteo_current",
         "pl.gdanskiewody.meteo_hourly",
         "pl.gdanskiewody.meteo_daily",
     ]
@@ -331,9 +333,9 @@ def test_aliases_without_descriptor_explain_reason(alias, reason):
 
 
 # ADR-030: the captures (H2a's six of current data, O2's of hydro.imgw.pl's station
-# endpoints and map and ČHMÚ's day files), served with their (tier, time_unit,
-# archive_scope); every other served dataset but IMGW-PIB's telemetry and ČHMÚ's
-# groundwater months is verified.
+# endpoints and map and ČHMÚ's day files; ADR-043's of ČHMÚ's climate now files),
+# served with their (tier, time_unit, archive_scope); every other served dataset but
+# IMGW-PIB's telemetry and ČHMÚ's groundwater months is verified.
 _CAPTURES = {
     "pl.imgw.hydro_current": ("operational", "snapshot", "country_day"),
     "pl.imgw.meteo_current": ("operational", "snapshot", "country_day"),
@@ -346,6 +348,7 @@ _CAPTURES = {
     "pl.imgw.meteo_states_current": ("operational", "snapshot", "country_day"),
     "cz.chmu.hydro_recent": ("operational", "ten_minutes", "country_day"),
     "cz.chmu.hydro_current": ("operational", "ten_minutes", "country_day"),
+    "cz.chmu.meteo_current": ("operational", "ten_minutes", "country_day"),
 }
 # ADR-030, ADR-032: the datasets declared before the steps that serve them, with
 # their (tier, time_unit, archive_scope).

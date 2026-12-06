@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import httpx
 
+from obserwator import fetch as _fetch
 from obserwator._borders import CZECHIA
 from obserwator._parsing.chmu import (
     GROUNDWATER_CHARACTERISTIC_FILE,
@@ -70,7 +71,6 @@ from obserwator.fetch import (
     _NOT_PUBLISHED,
     PacedRequest,
     PacedSession,
-    _clock,
     _get,
     _get_async,
     _keep,
@@ -1130,7 +1130,8 @@ class ChmuAdapter(ProviderAdapter):
         """
         if station is None:
             return [_station_files(self.station_sources[2])[0].url]
-        return [self._now_url(kind, station, _clock().now().astimezone(UTC).date())]
+        today = _fetch._clock().now().astimezone(UTC).date()
+        return [self._now_url(kind, station, today)]
 
     def current_values(
         self,
@@ -1157,7 +1158,7 @@ class ChmuAdapter(ProviderAdapter):
         with httpx.Client(timeout=timeout, headers={**_GZIP, **_IDENTIFY}) as client:
             if kind == "meteo":
                 assert station is not None, "the climate now files are read per station"
-                today = _clock().now().astimezone(UTC).date()
+                today = _fetch._clock().now().astimezone(UTC).date()
                 for day in (today, today - timedelta(days=1)):
                     url = self._now_url(kind, station, day)
                     content = _now_file(client, url, source=self.server_name)

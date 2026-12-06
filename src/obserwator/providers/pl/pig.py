@@ -54,6 +54,7 @@ from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 import httpx
 
+from obserwator import fetch as _fetch
 from obserwator._borders import POLAND
 from obserwator._parsing.pig import (
     _DST_WHERE,
@@ -102,7 +103,6 @@ from obserwator.fetch import (
     ArcgisAnswer,
     DownloadResult,
     PacedRequest,
-    _clock,
     arcgis_pages,
     arcgis_query,
 )
@@ -533,7 +533,7 @@ class PigAdapter(ProviderAdapter):
         if not wanted:
             return []
         url = _auto_url(_AUTO_ROWS)
-        since = _clock().now().astimezone(UTC) - timedelta(days=_CURRENT_DAYS)
+        since = _fetch._clock().now().astimezone(UTC) - timedelta(days=_CURRENT_DAYS)
         where = (
             f"TIME >= TIMESTAMP '{since:%Y-%m-%d %H:%M:%S}' AND PSH_MONITORING_ID > 0"
         )
