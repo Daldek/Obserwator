@@ -297,7 +297,8 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
     served = {
         (method.upper(), path): operation
         for path, operations in document["paths"].items()
-        if path.startswith("/api/v1/")
+        # /api/v1/server is the server's own document (nogat-server/1), no command.
+        if path.startswith("/api/v1/") and path != "/api/v1/server"
         for method, operation in operations.items()
     }
 
@@ -398,8 +399,10 @@ def test_api_lang_comes_from_the_query_then_accept_language_then_english(
         json.dumps(command_schema("store sync", lang=lang))
     )
     assert response.headers["content-language"] == lang
+    # Every answer varies by its language and compression for a cache (ADR-044).
     vary = response.headers.get("vary", "").lower()
-    assert ("accept-language" in vary) == (query is None)
+    assert "accept-language" in vary
+    assert "accept-encoding" in vary
 
 
 def test_api_problem_title_detail_and_hint_follow_accept_language(client):

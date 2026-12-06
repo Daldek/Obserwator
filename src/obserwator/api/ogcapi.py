@@ -1,0 +1,1204 @@
+"""
+OGC API – Features of ``obserwator server`` at ``/ogcapi/`` (ADR-044).
+
+Nogat plan ``2026-11-24-qgis-plugin.md`` S1, amended by plan
+``2026-12-05-obserwator-providers-api.md`` G0.
+
+Part 1, Core, in GeoJSON with an OpenAPI 3.0 definition, every coordinate in CRS84 (WGS 84
+longitude and latitude): the landing page ``/ogcapi/``, ``conformance``, ``api``,
+``collections``, ``collections/{collectionId}``, its ``items`` and
+``items/{featureId}``. The links are absolute, made from the request's scheme and
+``Host`` (QGIS takes an ``href`` as it is); behind a proxy the scheme of
+``X-Forwarded-Proto`` from the local proxy only, as uvicorn takes it, and never
+``X-Forwarded-Host``, which a client could set to poison a shared cache.
+
+Collections, each only as the instance serves it (ADR-025 D3):
+
+- ``stations-<provider>`` (the provider's identifier in lower case, ``stations-imgw``):
+  one per served provider whose current station catalog the data root holds; a feature
+  per station the instance keeps (`obserwator.instance.Instance.keeps`; null geometry
+  without a location), the station's code its ``id``, the catalog's properties flat (a
+  scalar as it is, an object or a list as compact JSON text, every property of the
+  collection in every feature, null where a station has none), ``provider`` and
+  ``datasets``: the keys of the current series that hold the station, joined with ``;``.
+- ``latest-<provider>-<kind>`` (``latest-imgw-hydro``): one per pair ``current read``
+  reads whole (ADR-043; `obserwator.api._current`) whose provider is served, none of
+  whose capture datasets is ``private`` (ADR-030 D5) and whose catalog the data root
+  holds; from the server's snapshot of the whole reading, at most 600 s old, in either
+  mode (`obserwator.api.public.LiveCache`, one code path for every provider): a
+  feature per station of the catalog with a reading, at its point, with ``name``, per
+  variable its value, ``<variable>_unit`` and ``<variable>_time`` (UTC), ``tier`` and
+  ``fetched_at``, the time of the server's snapshot.
+
+Each collection's ``description`` carries its provider's lines (a ``latest-*`` one's
+first the words „dane operacyjne, niezweryfikowane”, DEV-20.8) and its ``rel="license"``
+links the provider's licence and terms; each ``items`` answer and each feature carry
+``attribution`` and ``terms_notice`` beside ``features`` (DEV-20.5). ``items`` pages by
+``limit`` (default 1,000, at most 10,000, a larger one being the maximum) and ``offset``,
+with ``numberMatched``, ``numberReturned`` and a ``next`` link; ``bbox`` keeps the
+features inside and those without a location, as the standard asks; ``datetime`` is
+checked and matches every feature, none having a temporal geometry. A parameter the
+definition does not name, or a value it does not allow, is ``400`` ``validation_error``;
+an unknown collection or feature ``404``. Ready for WFS: one feature source per
+collection, flat properties of one schema per collection, stable ids. Answers carry the
+caching headers of their class (`obserwator.api.caching`): ``catalog`` but ``latest-*``,
+``current_data``.
+"""
+
+from __future__ import annotations
+
+import re
+import threading
+from collections import OrderedDict
+from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, cast
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse, Response
+
+from obserwator import _version
+from obserwator.api import _current
+from obserwator.api.caching import Caching, cached, catalog_state
+from obserwator.api.errors import accept_language
+from obserwator.api.instance import served_instance
+from obserwator.api.public import Fresh, LiveCache
+from obserwator.attribution import Attribution, attribution, dataset_origins
+from obserwator.captures import publication
+from obserwator.config import settings
+from obserwator.datasets import ProviderDescriptor, providers
+from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
+from obserwator.instance import Instance
+from obserwator.messages import Lang, message
+from obserwator.store import store_info
+from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact, _holdings
+
+__all__ = [
+    "CONFORMANCE",
+    "DEFAULT_LIMIT",
+    "MAX_LIMIT",
+    "data_root",
+    "router",
+    "station_providers",
+]
+
+router = APIRouter(prefix="/ogcapi", include_in_schema=False)
+
+CONFORMANCE = (
+    "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core",
+    "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson",
+    "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30",
+)
+"""The conformance classes: Part 1's Core, GeoJSON and OpenAPI 3.0."""
+CRS84 = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
+DEFAULT_LIMIT = 1000
+"""The features of a page without ``limit``: a provider's stations in one page or two."""
+MAX_LIMIT = 10000
+"""The most features of a page; a larger ``limit`` is this one (Part 1, Req. 22 C)."""
+JSON = "application/json"
+GEOJSON = "application/geo+json"
+OPENAPI = "application/vnd.oai.openapi+json;version=3.0"
+STATIONS = "stations"
+LATEST = "latest"
+KINDS = ("hydro", "meteo", "groundwater")
+_LAYERS_KEPT = 32
+"""How many collections' features stay in memory, the least recently served going."""
+_DATE_TIME = re.compile(
+    r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})"
+)
+_ITEMS = ("limit", "offset", "bbox", "datetime", "f")
+"""The parameters of ``items``: Part 1's, ``offset`` of the ``next`` links and ``f``."""
+
+
+# --------------------------------------------------------------------------
+# What the server serves
+# --------------------------------------------------------------------------
+
+
+def data_root() -> Path | None:
+    """The server's data root when it is set, absolute and of a layout this version reads."""
+    root = settings.root
+    if root is None or not root.is_absolute():
+        return None
+    try:
+        info = store_info(root)
+    except ObserwatorError:
+        return None
+    return info.root if info.supported else None
+
+
+def _serves(instance: Instance | None, provider: str) -> bool:
+    return instance is None or instance.serves(provider)
+
+
+def _instance_key(instance: Instance | None) -> str | None:
+    return None if instance is None else instance.key
+
+
+@dataclass(frozen=True)
+class _Layer:
+    """
+    The features of one collection, made once per what they were made from.
+
+    Attributes
+    ----------
+    features : tuple of dict
+        GeoJSON features with flat properties, in the catalog's or the reading's order.
+    ids : Mapping of str to int
+        The place of each feature by its ``id``.
+    bbox : tuple of float or None
+        West, south, east, north of the located features; None without any.
+    lines : Attribution
+        The lines of the data the features hold.
+    inputs : tuple
+        What the features were made from: part of the ETags.
+    """
+
+    features: tuple[dict[str, Any], ...]
+    ids: Mapping[str, int]
+    bbox: tuple[float, float, float, float] | None
+    lines: Attribution
+    inputs: tuple[object, ...]
+
+
+_layers: OrderedDict[Hashable, _Layer | None] = OrderedDict()
+_layers_lock = threading.Lock()
+
+
+def _layer(key: Hashable, build: Callable[[], _Layer | None]) -> _Layer | None:
+    """A collection's features from memory, else made by ``build`` and kept."""
+    with _layers_lock:
+        if key in _layers:
+            _layers.move_to_end(key)
+            return _layers[key]
+    made = build()
+    with _layers_lock:
+        _layers[key] = made
+        _layers.move_to_end(key)
+        while len(_layers) > _LAYERS_KEPT:
+            _layers.popitem(last=False)
+    return made
+
+
+def _bbox(
+    features: Iterable[Mapping[str, Any]],
+) -> tuple[float, float, float, float] | None:
+    points = [
+        cast("Sequence[float]", f["geometry"]["coordinates"])
+        for f in features
+        if f["geometry"] is not None
+    ]
+    if not points:
+        return None
+    longitudes = [p[0] for p in points]
+    latitudes = [p[1] for p in points]
+    return min(longitudes), min(latitudes), max(longitudes), max(latitudes)
+
+
+def _flat(value: object) -> object:
+    """A property as a feature holds it: a scalar as it is, else compact JSON text."""
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
+    return _compact(value)
+
+
+def _stations(
+    root: Path, owner: ProviderDescriptor, instance: Instance | None
+) -> _Layer | None:
+    """The stations of a provider's current catalog the instance keeps; None without."""
+    state = catalog_state(root, owner.id, series=True)
+    if state[0][1] is None:
+        return None
+    key = (STATIONS, str(root), owner.id, state, _instance_key(instance))
+
+    def build() -> _Layer | None:
+        keep = None if instance is None else instance.keeps
+        try:
+            catalogs = _catalogs(root, owner.id, None, keep)
+        except ObserwatorError:
+            return None  # no station of the catalog is kept
+        _, held = _holdings(root, catalogs, None)
+        (catalog,) = catalogs
+        names = dict.fromkeys(
+            name for station in catalog.stations for name in station.properties
+        )
+        others = sorted(name for name in names if name not in _STATION_COLUMNS)
+        features = []
+        for station in catalog.stations:
+            properties: dict[str, object] = {
+                name: _flat(station.properties.get(name)) for name in _STATION_COLUMNS
+            }
+            properties["provider"] = owner.id
+            properties.update(
+                (name, _flat(station.properties.get(name))) for name in others
+            )
+            properties["datasets"] = ";".join(held.get(station.station_code, {}))
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": station.station_code,
+                    "geometry": None
+                    if station.geometry is None
+                    else {"type": "Point", "coordinates": list(station.geometry)},
+                    "properties": properties,
+                }
+            )
+        return _Layer(
+            tuple(features),
+            {str(feature["id"]): place for place, feature in enumerate(features)},
+            _bbox(features),
+            catalog.lines,
+            state,
+        )
+
+    return _layer(key, build)
+
+
+def station_providers(
+    root: Path | None, instance: Instance | None
+) -> tuple[ProviderDescriptor, ...]:
+    """
+    The providers with a station collection: served, with a current catalog kept.
+
+    Parameters
+    ----------
+    root : Path or None
+        The server's data root (`data_root`); None: none.
+    instance : Instance or None
+        The instance the server applies.
+    """
+    if root is None:
+        return ()
+    return tuple(
+        owner
+        for owner in providers()
+        if _serves(instance, owner.id) and _stations(root, owner, instance) is not None
+    )
+
+
+def _latest_pairs(owner: ProviderDescriptor) -> tuple[str, ...]:
+    """The kinds of a provider's ``latest-*`` collections: read whole, none private."""
+    return tuple(
+        kind
+        for provider, kind in _current.whole_pairs()
+        if provider == owner.id
+        and all(
+            publication(key) != "private" for key in _current.sources(provider, kind)
+        )
+    )
+
+
+def _iso(moment: datetime) -> str:
+    """An instant in UTC, ISO 8601 with ``Z``."""
+    aware = moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+    return aware.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _latest(
+    stations: _Layer,
+    owner: ProviderDescriptor,
+    kind: str,
+    whole: Any,
+    fresh: Fresh,
+    instance: Instance | None,
+) -> _Layer:
+    """The latest readings of a provider's stations of one kind, at their points."""
+    key = (
+        LATEST,
+        owner.id,
+        kind,
+        stations.inputs,
+        fresh.serials,
+        _instance_key(instance),
+    )
+
+    def build() -> _Layer:
+        reading = whole.result
+        located = {
+            feature["id"]: feature
+            for feature in stations.features
+            if feature["geometry"] is not None
+            and feature["properties"].get("kind") == kind
+        }
+        rows: dict[str, list[Any]] = {}
+        for row in reading.rows:
+            rows.setdefault(str(row.station), []).append(row)
+        variables = _current.variables(owner.id, kind) or tuple(
+            dict.fromkeys(row.variable for row in reading.rows)
+        )
+        features = []
+        for code, found in rows.items():
+            station = located.get(code)
+            if station is None:
+                continue  # not in the catalog, or without a point, or not kept
+            by_variable = {row.variable: row for row in found}
+            properties: dict[str, object] = {
+                "station_code": code,
+                "name": station["properties"].get("name"),
+                "provider": owner.id,
+                "kind": kind,
+            }
+            for variable in variables:
+                row = by_variable.get(variable)
+                properties[variable] = None if row is None else row.value
+                properties[f"{variable}_unit"] = None if row is None else row.unit
+                properties[f"{variable}_time"] = None if row is None else _iso(row.time)
+            properties["tier"] = ";".join(dict.fromkeys(str(r.tier) for r in found))
+            properties["fetched_at"] = fresh.fetched_at
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": code,
+                    "geometry": station["geometry"],
+                    "properties": properties,
+                }
+            )
+        lines = (
+            Attribution(tuple(reading.attribution), tuple(reading.terms_notice))
+            | stations.lines
+        )
+        return _Layer(
+            tuple(features),
+            {str(feature["id"]): place for place, feature in enumerate(features)},
+            _bbox(features),
+            lines,
+            (stations.inputs, fresh.serials),
+        )
+
+    made = _layer(key, build)
+    assert made is not None
+    return made
+
+
+# --------------------------------------------------------------------------
+# Collections
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Collection:
+    """A collection the server serves: its id, provider, kind and station features."""
+
+    id: str
+    owner: ProviderDescriptor
+    kind: str | None
+    stations: _Layer
+
+    @property
+    def latest(self) -> bool:
+        return self.kind is not None
+
+    def metadata_lines(self) -> Attribution:
+        """The lines of its metadata: the catalog's and, of a ``latest-*``, its sources'."""
+        if self.kind is None:
+            return self.stations.lines
+        origins = (
+            origin
+            for key in _current.sources(self.owner.id, self.kind)
+            for origin in dataset_origins(key)
+        )
+        return self.stations.lines | attribution(*origins)
+
+    def bbox(self) -> tuple[float, float, float, float] | None:
+        """The extent of its points: a ``latest-*`` one's, of the catalog's of its kind."""
+        if self.kind is None:
+            return self.stations.bbox
+        return _bbox(
+            f
+            for f in self.stations.features
+            if f["properties"].get("kind") == self.kind
+        )
+
+
+def _identifier(owner: ProviderDescriptor, kind: str | None) -> str:
+    acronym = owner.id.lower()
+    return f"{STATIONS}-{acronym}" if kind is None else f"{LATEST}-{acronym}-{kind}"
+
+
+def _collections(root: Path | None, instance: Instance | None) -> list[_Collection]:
+    """Every collection served, in the registry's order, each provider's stations first."""
+    found: list[_Collection] = []
+    if root is None:
+        return found
+    for owner in providers():
+        if not _serves(instance, owner.id):
+            continue
+        stations = _stations(root, owner, instance)
+        if stations is None:
+            continue
+        found.append(_Collection(_identifier(owner, None), owner, None, stations))
+        found.extend(
+            _Collection(_identifier(owner, kind), owner, kind, stations)
+            for kind in _latest_pairs(owner)
+        )
+    return found
+
+
+def _collection(collection_id: str) -> _Collection:
+    """The collection of an id, read for its provider only; ``not_found`` without one."""
+    root, instance = data_root(), served_instance()
+    prefix, _, rest = collection_id.partition("-")
+    acronym, _, kind = rest.partition("-") if prefix == LATEST else (rest, "", "")
+    for owner in providers():
+        if owner.id.lower() != acronym or root is None:
+            continue
+        if not _serves(instance, owner.id):
+            break
+        if prefix == LATEST and kind not in _latest_pairs(owner):
+            break
+        if prefix not in (STATIONS, LATEST):
+            break
+        stations = _stations(root, owner, instance)
+        if stations is None:
+            break
+        return _Collection(collection_id, owner, kind or None, stations)
+    raise ObserwatorError(
+        message("ogcapi.no_collection", collection=collection_id[:100]),
+        code="not_found",
+        details={"option": "collectionId", "value": collection_id[:100]},
+    )
+
+
+def _kind_word(kind: str, lang: Lang) -> str:
+    words = {
+        "hydro": message("ogcapi.kind_hydro", lang=lang),
+        "meteo": message("ogcapi.kind_meteo", lang=lang),
+        "groundwater": message("ogcapi.kind_groundwater", lang=lang),
+    }
+    return str(words.get(kind, kind))
+
+
+def _description(collection: _Collection, lang: Lang) -> str:
+    """Its text, then its lines, one a line: QGIS's abstract of the layer."""
+    name = collection.owner.short_name
+    if collection.kind is None:
+        text = message("ogcapi.stations_description", lang=lang, provider=name)
+    else:
+        text = message(
+            "ogcapi.latest_description",
+            lang=lang,
+            provider=name,
+            kind=_kind_word(collection.kind, lang),
+        )
+    lines = collection.metadata_lines()
+    return "\n\n".join((str(text), "\n".join(lines.lines))) if lines else str(text)
+
+
+def _title(collection: _Collection, lang: Lang) -> str:
+    name = collection.owner.short_name
+    if collection.kind is None:
+        return str(message("ogcapi.stations_title", lang=lang, provider=name))
+    return str(
+        message(
+            "ogcapi.latest_title",
+            lang=lang,
+            provider=name,
+            kind=_kind_word(collection.kind, lang),
+        )
+    )
+
+
+def _link(href: str, rel: str, kind: str, title: str | None = None) -> dict[str, str]:
+    link = {"href": href, "rel": rel, "type": kind}
+    if title is not None:
+        link["title"] = title
+    return link
+
+
+def _base(request: Request) -> str:
+    """The absolute address of the API's root, ``…/ogcapi``, without a closing slash."""
+    return f"{str(request.base_url).rstrip('/')}/ogcapi"
+
+
+def _metadata(collection: _Collection, base: str, lang: Lang) -> dict[str, Any]:
+    """The description of a collection, as ``collections`` and its own path give it."""
+    href = f"{base}/collections/{collection.id}"
+    license_ = collection.owner.license
+    links = [
+        _link(href, "self", JSON),
+        _link(f"{href}/items", "items", GEOJSON),
+        _link(license_.url, "license", "text/html", license_.id),
+    ]
+    if license_.terms_url:
+        links.append(_link(license_.terms_url, "license", "text/html"))
+    document: dict[str, Any] = {
+        "id": collection.id,
+        "title": _title(collection, lang),
+        "description": _description(collection, lang),
+        "links": links,
+        "itemType": "feature",
+        "crs": [CRS84],
+    }
+    bbox = collection.bbox()
+    if bbox is not None:
+        document["extent"] = {"spatial": {"bbox": [list(bbox)], "crs": CRS84}}
+    return document
+
+
+# --------------------------------------------------------------------------
+# Parameters
+# --------------------------------------------------------------------------
+
+
+def _invalid(text: str, name: str, value: object = None) -> ObserwatorValidationError:
+    """``validation_error`` of a parameter's value (Req. 9): ``details.option`` names it."""
+    details: dict[str, object] = {"option": name}
+    if value is not None:
+        details["value"] = value
+    return ObserwatorValidationError(text, details=details)
+
+
+def _only(request: Request, allowed: Sequence[str]) -> dict[str, str]:
+    """The query's parameters, each once and each one the definition names (Req. 8, 9)."""
+    found: dict[str, str] = {}
+    for name, value in request.query_params.multi_items():
+        if name not in allowed:
+            raise ObserwatorValidationError(
+                message(
+                    "ogcapi.unknown_parameter",
+                    name=name[:100],
+                    allowed=", ".join(allowed) or message("common.none"),
+                ),
+                details={"option": name[:100], "allowed": list(allowed)},
+            )
+        if name in found:
+            raise ObserwatorValidationError(
+                message("api.parameter_given_more_than_once", name=name),
+                details={"option": name},
+            )
+        found[name] = value
+    if found.get("f", "json") != "json":
+        raise _invalid(message("ogcapi.bad_format", value=found["f"][:100]), "f")
+    return found
+
+
+def _whole_number(given: Mapping[str, str], name: str, low: int) -> int | None:
+    text = given.get(name)
+    if text is None:
+        return None
+    try:
+        number = int(text.strip())
+    except ValueError:
+        number = low - 1
+    if number < low:
+        key = "ogcapi.bad_limit" if name == "limit" else "ogcapi.bad_offset"
+        raise _invalid(message(key, value=text[:100]), name, text[:100])
+    return number
+
+
+def _box(given: Mapping[str, str]) -> tuple[float, float, float, float] | None:
+    """``bbox``: 4 or 6 numbers in CRS84, the heights of 6 left out (Req. 23, 24)."""
+    text = given.get("bbox")
+    if text is None:
+        return None
+    try:
+        numbers = [float(part) for part in text.split(",")]
+    except ValueError:
+        numbers = []
+    if len(numbers) == 6:
+        numbers = [numbers[0], numbers[1], numbers[3], numbers[4]]
+    if len(numbers) == 4:
+        west, south, east, north = numbers
+        if (
+            all(-180.0 <= x <= 180.0 for x in (west, east))
+            and all(-90.0 <= y <= 90.0 for y in (south, north))
+            and south <= north
+        ):
+            return west, south, east, north
+    raise _invalid(message("ogcapi.bad_bbox", value=text[:200]), "bbox", text[:200])
+
+
+def _instant(text: str) -> bool:
+    if not _DATE_TIME.fullmatch(text):
+        return False
+    try:
+        datetime.fromisoformat(text.upper())
+    except ValueError:
+        return False
+    return True
+
+
+def _check_datetime(given: Mapping[str, str]) -> None:
+    """``datetime``: an RFC 3339 date-time or an interval, an end open (Req. 25, 26)."""
+    text = given.get("datetime")
+    if text is None:
+        return
+    ends = text.split("/")
+    if len(ends) == 1 and _instant(text):
+        return
+    if len(ends) == 2:
+        open_ends = [end in ("", "..") for end in ends]
+        if not all(open_ends) and all(
+            is_open or _instant(end)
+            for end, is_open in zip(ends, open_ends, strict=True)
+        ):
+            return
+    raise _invalid(
+        message("ogcapi.bad_datetime", value=text[:100]), "datetime", text[:100]
+    )
+
+
+def _inside(feature: Mapping[str, Any], box: tuple[float, float, float, float]) -> bool:
+    """Whether a feature lies in a box; one without a location does (Req. 24 C)."""
+    geometry = feature["geometry"]
+    if geometry is None:
+        return True
+    longitude, latitude = geometry["coordinates"][:2]
+    west, south, east, north = box
+    if not south <= latitude <= north:
+        return False
+    if west <= east:
+        return bool(west <= longitude <= east)
+    return bool(longitude >= west or longitude <= east)  # across the antimeridian
+
+
+# --------------------------------------------------------------------------
+# Answers
+# --------------------------------------------------------------------------
+
+
+def _answer(
+    request: Request,
+    document: Mapping[str, Any],
+    caching: Caching,
+    *,
+    lang: Lang,
+    media_type: str = JSON,
+    lines: Attribution | None = None,
+) -> Response:
+    response = JSONResponse(document, media_type=media_type)
+    response.headers["Content-Language"] = lang
+    return cached(
+        request,
+        response,
+        caching,
+        attribution=None if lines is None else lines.attribution,
+        terms_notice=None if lines is None else lines.terms_notice,
+    )
+
+
+def _lang(request: Request) -> Lang:
+    return accept_language(request.headers.get("accept-language"))
+
+
+def _features(request: Request, collection: _Collection) -> tuple[_Layer, Caching]:
+    """A collection's features and the caching of an answer made from them."""
+    key = _instance_key(served_instance())
+    if collection.kind is None:
+        layer = collection.stations
+        return layer, Caching("catalog", (key, layer.inputs))
+    live: LiveCache = request.app.state.live
+    whole, fresh = live.answer(
+        _current.COMMAND, {"provider": collection.owner.id, "kind": collection.kind}
+    )
+    layer = _latest(
+        collection.stations,
+        collection.owner,
+        collection.kind,
+        whole,
+        fresh,
+        served_instance(),
+    )
+    return layer, Caching("current_data", (key, layer.inputs), fresh.max_age)
+
+
+@router.api_route("/", methods=["GET", "HEAD"])
+def landing(request: Request) -> Response:
+    """The landing page: links to the definition, the conformance and the collections."""
+    _only(request, ("f",))
+    lang = _lang(request)
+    base = _base(request)
+    instance = served_instance()
+    title = instance.title if instance is not None and instance.title else "Obserwator"
+    document = {
+        "title": title,
+        "description": str(message("ogcapi.landing_description", lang=lang)),
+        "links": [
+            _link(f"{base}/", "self", JSON),
+            _link(f"{base}/api", "service-desc", OPENAPI),
+            _link(f"{base}/conformance", "conformance", JSON),
+            _link(f"{base}/collections", "data", JSON),
+        ],
+    }
+    return _answer(
+        request, document, Caching("catalog", (_instance_key(instance),)), lang=lang
+    )
+
+
+@router.api_route("/conformance", methods=["GET", "HEAD"])
+def conformance(request: Request) -> Response:
+    """The conformance classes the API meets."""
+    _only(request, ("f",))
+    return _answer(
+        request, {"conformsTo": list(CONFORMANCE)}, Caching("catalog"), lang="en"
+    )
+
+
+@router.api_route("/api", methods=["GET", "HEAD"])
+def definition(request: Request) -> Response:
+    """The API's definition in OpenAPI 3.0 (English, AGI-9.2)."""
+    _only(request, ("f",))
+    return _answer(
+        request,
+        openapi(_base(request)),
+        Caching("catalog"),
+        lang="en",
+        media_type=OPENAPI,
+    )
+
+
+@router.api_route("/collections", methods=["GET", "HEAD"])
+def collections(request: Request) -> Response:
+    """Every collection served, with its description, links and extent."""
+    _only(request, ("f",))
+    lang = _lang(request)
+    base = _base(request)
+    instance = served_instance()
+    found = _collections(data_root(), instance)
+    document = {
+        "links": [_link(f"{base}/collections", "self", JSON)],
+        "collections": [_metadata(collection, base, lang) for collection in found],
+    }
+    inputs = tuple(collection.stations.inputs for collection in found)
+    return _answer(
+        request,
+        document,
+        Caching("catalog", (_instance_key(instance), inputs)),
+        lang=lang,
+    )
+
+
+@router.api_route("/collections/{collection_id}", methods=["GET", "HEAD"])
+def collection(request: Request, collection_id: str) -> Response:
+    """One collection, as ``collections`` describes it."""
+    _only(request, ("f",))
+    lang = _lang(request)
+    found = _collection(collection_id)
+    document = _metadata(found, _base(request), lang)
+    key = _instance_key(served_instance())
+    return _answer(
+        request, document, Caching("catalog", (key, found.stations.inputs)), lang=lang
+    )
+
+
+@router.api_route("/collections/{collection_id}/items", methods=["GET", "HEAD"])
+def items(request: Request, collection_id: str) -> Response:
+    """A page of a collection's features, with their lines (DEV-20.5)."""
+    given = _only(request, _ITEMS)
+    limit = min(_whole_number(given, "limit", 1) or DEFAULT_LIMIT, MAX_LIMIT)
+    offset = _whole_number(given, "offset", 0) or 0
+    box = _box(given)
+    _check_datetime(given)
+    found = _collection(collection_id)
+    layer, caching = _features(request, found)
+    matched = [f for f in layer.features if box is None or _inside(f, box)]
+    page = matched[offset : offset + limit]
+    href = f"{_base(request)}/collections/{found.id}"
+    links = [
+        _link(str(request.url), "self", GEOJSON),
+        _link(href, "collection", JSON),
+    ]
+    if offset + limit < len(matched):
+        following = request.url.include_query_params(offset=offset + limit)
+        links.append(_link(str(following), "next", GEOJSON))
+    document: dict[str, Any] = {
+        "type": "FeatureCollection",
+        "features": page,
+        "numberMatched": len(matched),
+        "numberReturned": len(page),
+        "links": links,
+        **layer.lines.fields(),
+    }
+    return _answer(
+        request,
+        document,
+        caching,
+        lang=_lang(request),
+        media_type=GEOJSON,
+        lines=layer.lines,
+    )
+
+
+@router.api_route(
+    "/collections/{collection_id}/items/{feature_id}", methods=["GET", "HEAD"]
+)
+def feature(request: Request, collection_id: str, feature_id: str) -> Response:
+    """One feature of a collection, by its ``id``, with its lines."""
+    _only(request, ("f",))
+    found = _collection(collection_id)
+    layer, caching = _features(request, found)
+    place = layer.ids.get(feature_id)
+    if place is None:
+        raise ObserwatorError(
+            message("ogcapi.no_feature", feature=feature_id[:100], collection=found.id),
+            code="not_found",
+            details={"option": "featureId", "value": feature_id[:100]},
+        )
+    href = f"{_base(request)}/collections/{found.id}"
+    document = {
+        **layer.features[place],
+        "links": [
+            _link(f"{href}/items/{feature_id}", "self", GEOJSON),
+            _link(href, "collection", JSON),
+        ],
+        **layer.lines.fields(),
+    }
+    return _answer(
+        request,
+        document,
+        caching,
+        lang=_lang(request),
+        media_type=GEOJSON,
+        lines=layer.lines,
+    )
+
+
+# --------------------------------------------------------------------------
+# The definition: OpenAPI 3.0
+# --------------------------------------------------------------------------
+
+
+def _ok(description: str, media: str, schema: str) -> dict[str, Any]:
+    return {
+        "description": description,
+        "content": {media: {"schema": {"$ref": f"#/components/schemas/{schema}"}}},
+    }
+
+
+_ERRORS = {
+    "304": {
+        "description": "Not modified: the client's copy is current (If-None-Match)"
+    },
+    "400": {"$ref": "#/components/responses/Problem"},
+    "404": {"$ref": "#/components/responses/Problem"},
+    "429": {"$ref": "#/components/responses/Problem"},
+    "500": {"$ref": "#/components/responses/Problem"},
+    "502": {"$ref": "#/components/responses/Problem"},
+    "503": {"$ref": "#/components/responses/Problem"},
+}
+
+
+def _operation(
+    operation_id: str,
+    summary: str,
+    ok: dict[str, Any],
+    parameters: Sequence[str] = (),
+) -> dict[str, Any]:
+    return {
+        "get": {
+            "operationId": operation_id,
+            "summary": summary,
+            "parameters": [
+                {"$ref": f"#/components/parameters/{name}"}
+                for name in (*parameters, "f")
+            ],
+            "responses": {"200": ok, **_ERRORS},
+        }
+    }
+
+
+def openapi(base: str) -> dict[str, Any]:
+    """
+    The API's definition: OpenAPI 3.0.3 of every path and parameter it serves.
+
+    Parameters
+    ----------
+    base : str
+        The absolute address of the API's root, ``…/ogcapi``: its ``servers``.
+
+    Returns
+    -------
+    dict
+        The definition; its schemas are those of Part 1 (``landingPage``,
+        ``confClasses``, ``collections``, ``collection``, ``featureCollectionGeoJSON``,
+        ``featureGeoJSON``), written out, and a problem document of every error.
+    """
+    link = {
+        "type": "object",
+        "required": ["href", "rel"],
+        "properties": {
+            "href": {"type": "string"},
+            "rel": {"type": "string"},
+            "type": {"type": "string"},
+            "title": {"type": "string"},
+        },
+    }
+    links = {"type": "array", "items": {"$ref": "#/components/schemas/link"}}
+    lines = {"type": "array", "items": {"type": "string"}}
+    geometry = {
+        "nullable": True,
+        "type": "object",
+        "required": ["type", "coordinates"],
+        "properties": {
+            "type": {"type": "string", "enum": ["Point"]},
+            "coordinates": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {"type": "number"},
+            },
+        },
+    }
+    feature = {
+        "type": "object",
+        "required": ["type", "geometry", "properties"],
+        "properties": {
+            "type": {"type": "string", "enum": ["Feature"]},
+            "id": {"type": "string"},
+            "geometry": geometry,
+            "properties": {"type": "object", "nullable": True},
+            "links": links,
+            "attribution": lines,
+            "terms_notice": lines,
+        },
+    }
+    return {
+        "openapi": "3.0.3",
+        "info": {
+            "title": "Obserwator: OGC API – Features",
+            "version": _version.__version__,
+            "description": "The stations of the data providers an Obserwator server "
+            "serves and their latest readings, as OGC API – Features, Part 1: Core, "
+            "GeoJSON and OpenAPI 3.0, every coordinate in CRS84. Each collection's "
+            "description carries its provider's attribution and terms lines, and every "
+            "answer of features carries them as attribution and terms_notice.",
+            "license": {"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
+        },
+        "servers": [{"url": base}],
+        "paths": {
+            "/": _operation(
+                "getLandingPage",
+                "The landing page",
+                _ok(
+                    "The links to the definition, the conformance and the data",
+                    JSON,
+                    "landingPage",
+                ),
+            ),
+            "/conformance": _operation(
+                "getConformanceDeclaration",
+                "The conformance classes",
+                _ok("The conformance classes the API meets", JSON, "confClasses"),
+            ),
+            "/api": _operation(
+                "getApiDefinition",
+                "This definition",
+                {
+                    "description": "The definition in OpenAPI 3.0",
+                    "content": {OPENAPI: {"schema": {"type": "object"}}},
+                },
+            ),
+            "/collections": _operation(
+                "getCollections",
+                "The collections",
+                _ok("Every collection the server serves", JSON, "collections"),
+            ),
+            "/collections/{collectionId}": _operation(
+                "describeCollection",
+                "One collection",
+                _ok("The collection's description", JSON, "collection"),
+                ("collectionId",),
+            ),
+            "/collections/{collectionId}/items": _operation(
+                "getFeatures",
+                "A page of a collection's features",
+                _ok(
+                    "The features of the page, with their lines",
+                    GEOJSON,
+                    "featureCollectionGeoJSON",
+                ),
+                ("collectionId", "limit", "offset", "bbox", "datetime"),
+            ),
+            "/collections/{collectionId}/items/{featureId}": _operation(
+                "getFeature",
+                "One feature",
+                _ok("The feature, with its lines", GEOJSON, "featureGeoJSON"),
+                ("collectionId", "featureId"),
+            ),
+        },
+        "components": {
+            "parameters": {
+                "collectionId": {
+                    "name": "collectionId",
+                    "in": "path",
+                    "required": True,
+                    "description": "stations-<provider> or latest-<provider>-<kind>",
+                    "schema": {"type": "string"},
+                },
+                "featureId": {
+                    "name": "featureId",
+                    "in": "path",
+                    "required": True,
+                    "description": "The station's code",
+                    "schema": {"type": "string"},
+                },
+                "limit": {
+                    "name": "limit",
+                    "in": "query",
+                    "required": False,
+                    "description": "The most features of a page; a larger value is "
+                    "the maximum",
+                    "schema": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": MAX_LIMIT,
+                        "default": DEFAULT_LIMIT,
+                    },
+                    "style": "form",
+                    "explode": False,
+                },
+                "offset": {
+                    "name": "offset",
+                    "in": "query",
+                    "required": False,
+                    "description": "The features matched before the page's first "
+                    "(the next links)",
+                    "schema": {"type": "integer", "minimum": 0, "default": 0},
+                    "style": "form",
+                    "explode": False,
+                },
+                "bbox": {
+                    "name": "bbox",
+                    "in": "query",
+                    "required": False,
+                    "description": "West, south, east, north in CRS84 (six numbers: "
+                    "with heights, left out); a feature without a location matches",
+                    "schema": {
+                        "type": "array",
+                        "oneOf": [
+                            {"minItems": 4, "maxItems": 4},
+                            {"minItems": 6, "maxItems": 6},
+                        ],
+                        "items": {"type": "number"},
+                    },
+                    "style": "form",
+                    "explode": False,
+                },
+                "datetime": {
+                    "name": "datetime",
+                    "in": "query",
+                    "required": False,
+                    "description": "An RFC 3339 date-time or interval; no feature has "
+                    "a temporal geometry, so every feature matches",
+                    "schema": {"type": "string"},
+                    "style": "form",
+                    "explode": False,
+                },
+                "f": {
+                    "name": "f",
+                    "in": "query",
+                    "required": False,
+                    "description": "The encoding: JSON (GeoJSON of features) only",
+                    "schema": {"type": "string", "enum": ["json"]},
+                    "style": "form",
+                    "explode": False,
+                },
+            },
+            "responses": {
+                "Problem": {
+                    "description": "An error: RFC 9457 problem document, never kept "
+                    "by a cache (no-store); 429 with Retry-After",
+                    "content": {
+                        "application/problem+json": {
+                            "schema": {"$ref": "#/components/schemas/exception"}
+                        }
+                    },
+                }
+            },
+            "schemas": {
+                "link": link,
+                "landingPage": {
+                    "type": "object",
+                    "required": ["links"],
+                    "properties": {
+                        "title": {"type": "string"},
+                        "description": {"type": "string"},
+                        "links": links,
+                    },
+                },
+                "confClasses": {
+                    "type": "object",
+                    "required": ["conformsTo"],
+                    "properties": {
+                        "conformsTo": {"type": "array", "items": {"type": "string"}}
+                    },
+                },
+                "extent": {
+                    "type": "object",
+                    "properties": {
+                        "spatial": {
+                            "type": "object",
+                            "properties": {
+                                "bbox": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "items": {
+                                        "type": "array",
+                                        "minItems": 4,
+                                        "maxItems": 4,
+                                        "items": {"type": "number"},
+                                    },
+                                },
+                                "crs": {"type": "string", "enum": [CRS84]},
+                            },
+                        }
+                    },
+                },
+                "collection": {
+                    "type": "object",
+                    "required": ["id", "links"],
+                    "properties": {
+                        "id": {"type": "string"},
+                        "title": {"type": "string"},
+                        "description": {"type": "string"},
+                        "links": links,
+                        "extent": {"$ref": "#/components/schemas/extent"},
+                        "itemType": {"type": "string"},
+                        "crs": {"type": "array", "items": {"type": "string"}},
+                    },
+                },
+                "collections": {
+                    "type": "object",
+                    "required": ["links", "collections"],
+                    "properties": {
+                        "links": links,
+                        "collections": {
+                            "type": "array",
+                            "items": {"$ref": "#/components/schemas/collection"},
+                        },
+                    },
+                },
+                "featureGeoJSON": feature,
+                "featureCollectionGeoJSON": {
+                    "type": "object",
+                    "required": ["type", "features"],
+                    "properties": {
+                        "type": {"type": "string", "enum": ["FeatureCollection"]},
+                        "features": {
+                            "type": "array",
+                            "items": {"$ref": "#/components/schemas/featureGeoJSON"},
+                        },
+                        "links": links,
+                        "numberMatched": {"type": "integer", "minimum": 0},
+                        "numberReturned": {"type": "integer", "minimum": 0},
+                        "attribution": lines,
+                        "terms_notice": lines,
+                    },
+                },
+                "exception": {
+                    "type": "object",
+                    "required": ["code", "title", "status", "detail"],
+                    "properties": {
+                        "type": {"type": "string"},
+                        "code": {"type": "string"},
+                        "title": {"type": "string"},
+                        "status": {"type": "integer"},
+                        "detail": {"type": "string"},
+                        "details": {"type": "object"},
+                    },
+                },
+            },
+        },
+    }

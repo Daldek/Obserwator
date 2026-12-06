@@ -49,6 +49,15 @@ with a ``lang`` option are in the language of ``?lang=``, else of
 ``Content-Language`` and adds ``Vary`` when the header decided. The OpenAPI
 document is English (AGI-9.2); ``operationId`` is ``x-obserwator.operation_id`` of the
 catalog.
+
+Every GET answer carries a strong ETag and the ``Cache-Control`` of its resource class
+(`obserwator.api.caching`, ADR-044): ``catalog`` and ``versioned`` a day,
+``current_series`` an hour, ``current_data`` the remaining life of the server's cache
+(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. With
+``OBSERWATOR_API_PUBLIC`` (`obserwator.api.public`) ``stations find`` without
+``source=store`` and ``store check`` are ``forbidden`` before the root is looked up, and
+``current *``, ``current read`` and ``pmaxtp fetch`` answer from the server's own cache
+(`LiveCache`), narrowed to the request's options and paged as `run_command` pages.
 """
 
 import hmac
@@ -56,10 +65,11 @@ import inspect
 import json
 import shutil
 import tempfile
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal, NoReturn, TypedDict, cast
 
@@ -87,8 +97,17 @@ from obserwator._file_names import (
 )
 from obserwator._jsonable import jsonable
 from obserwator.api import publication
+from obserwator.api.caching import (
+    NO_STORE,
+    Caching,
+    cached,
+    catalog_state,
+    pointers,
+    series_pointers,
+)
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
-from obserwator.api.instance import Scope, scope_of
+from obserwator.api.instance import Scope, scope_of, served_instance
+from obserwator.api.public import Fresh, LiveCache, refuse
 from obserwator.commands import (
     _input_schemas,
     _root_kind,
@@ -98,7 +117,7 @@ from obserwator.commands import (
     validate_command,
 )
 from obserwator.config import configured_token, settings
-from obserwator.datasets import ArchiveFile, License, ProviderDescriptor
+from obserwator.datasets import ArchiveFile, License, ProviderDescriptor, providers
 from obserwator.exceptions import (
     ErrorCode,
     ObserwatorDataError,
@@ -110,6 +129,7 @@ from obserwator.messages import Lang, message
 from obserwator.models import PMaXTPResult
 from obserwator.store import store_info
 from obserwator.store.export import _BINARY_FORMATS
+from obserwator.store.reader import CATCHMENTS_SLOT
 from obserwator.store.types import (
     CommandOption,
     CommandResult,
@@ -745,10 +765,17 @@ def _ascii_json(value: object) -> str:
 
 
 def _respond(
-    route: _Route, options: dict[str, object], *, check: bool, lang: Lang
+    route: _Route,
+    options: dict[str, object],
+    *,
+    check: bool,
+    lang: Lang,
+    request: Request,
 ) -> Response:
     # An instance refuses a route it does not serve before anything else (ADR-025).
     scope = scope_of(route.spec)
+    # The public mode asks no provider on a request (ADR-044).
+    refuse(route.spec.name, options)
     root = _server_root(route, options)
     if root is not None:
         options["root"] = root
@@ -760,6 +787,7 @@ def _respond(
     if "user_locations" in options:
         options["user_locations"] = _user_locations(options["user_locations"])
     data: bytes | None = None
+    fresh: Fresh | None = None
     with ExitStack() as stack:
         document = options.pop(_PLAN, None)
         if document is not None:
@@ -783,10 +811,16 @@ def _respond(
         else:
             if route.spec.result == "list":
                 _paged(normalized)
+            run: Callable[..., CommandResult[object]] = run_command
+            if settings.api_public and LiveCache.serves(route.spec.name):
+                # From the server's own cache, never one provider request per request.
+                live: LiveCache = request.app.state.live
+                whole, fresh = live.answer(route.spec.name, normalized)
+                run = partial(LiveCache.narrowed, whole)
             envelope = (
-                run_command(route.spec.name, options=normalized)
+                run(route.spec.name, options=normalized)
                 if scope is None
-                else scope.run(normalized)
+                else scope.run(normalized, run=run)
             )
             if binary and envelope.status != "cancelled":
                 data = cast(Path, normalized["output"]).read_bytes()
@@ -803,7 +837,121 @@ def _respond(
             hide_server_paths(envelope.to_json(root=root, server=True, lang=language))
         )
     response.headers["Content-Language"] = language
-    return response
+    if route.method == "POST":
+        # A plan or a write is never kept.
+        response.headers["Cache-Control"] = NO_STORE
+        return response
+    return cached(
+        request,
+        response,
+        _caching(route, normalized, root, fresh),
+        attribution=envelope.attribution,
+        terms_notice=envelope.terms_notice,
+        # A file's ETag is of its inputs: a HEC-DSS file holds its time of writing.
+        digest_body=not binary,
+    )
+
+
+# The resource classes of the answers of the GET routes (ADR-044, the plan's S3).
+_CATALOG_CLASS = frozenset(
+    {
+        "datasets list",
+        "datasets files",
+        "datasets providers",
+        "stations find",
+        "stations export",
+        "pmaxtp url",
+        "commands list",
+        "commands schema",
+        "commands guide",
+        "variables list",
+    }
+)
+"""Answers made from the registry, the catalog or the current station catalogs."""
+_VERSIONED = frozenset(
+    {
+        "series read",
+        "series summary",
+        "series export",
+        "series hec",
+        "analyses list",
+        "analyses read",
+        "analyses export",
+        "catchments list",
+        "catchments export",
+        "pmaxtp read",
+        "store export",
+    }
+)
+"""Answers of a stored version: ``versioned`` with ``version``, else of the current one."""
+
+
+def _analyses_slots() -> tuple[str, ...]:
+    """The slot of the stored analyses of every provider that has them (ADR-016)."""
+    return tuple(
+        f"analyses:{owner.key_prefix}.analyses"
+        for owner in providers()
+        if owner.adapter.joins is None
+    )
+
+
+def _current_inputs(
+    name: str, options: Mapping[str, object], root: Path | None
+) -> tuple[object, ...]:
+    """The current versions an answer without ``version`` reads: part of its ETag."""
+    if root is None:
+        return ()
+    group = name.split(" ", 1)[0]
+    dataset = options.get("dataset")
+    if group == "series" and isinstance(dataset, str):
+        return series_pointers(root, dataset)
+    if group == "analyses":
+        return pointers(root, _analyses_slots())
+    if group == "catchments":
+        return pointers(root, (CATCHMENTS_SLOT,))
+    return ()
+
+
+def _caching(
+    route: _Route,
+    options: Mapping[str, object],
+    root: Path | None,
+    fresh: Fresh | None,
+) -> Caching:
+    """
+    The resource class of a GET answer and what its ETag is made from (ADR-044).
+
+    An answer of the server's cache is ``current_data`` with the snapshot's serials
+    and remaining life; one asked of a provider for this request (the server not
+    public) too, with ``max-age=0``. A stored version read by ``version`` is
+    ``versioned``, the current one ``current_series`` with the versions it reads;
+    the registry's, the catalog's and the station catalogs' answers are ``catalog``
+    with the versions of the catalogs (and of the series ``stations export`` names);
+    any other is ``current_series``. Each carries the instance's key.
+    """
+    name = route.spec.name
+    instance = served_instance()
+    key = None if instance is None else instance.key
+    if fresh is not None:
+        return Caching("current_data", (key, fresh.serials), fresh.max_age)
+    store_search = name == "stations find" and options.get("source") == "store"
+    if route.spec.network and not store_search:
+        return Caching("current_data", (key,), 0)
+    if name in _VERSIONED:
+        if options.get("version") is not None:
+            return Caching("versioned", (key,))
+        return Caching("current_series", (key, _current_inputs(name, options, root)))
+    if name in _CATALOG_CLASS:
+        state: tuple[object, ...] = ()
+        if root is not None and name in ("stations find", "stations export"):
+            state = catalog_state(
+                root,
+                cast("str | None", options.get("provider")),
+                series=name == "stations export" and bool(options.get("series", True)),
+                kind=cast("str | None", options.get("kind")),
+            )
+        return Caching("catalog", (key, state))
+    return Caching("current_series", (key,))
 
 
 class _Endpoint:
@@ -850,7 +998,7 @@ class _Endpoint:
         negotiated = _LANG not in options
         if negotiated and any(option.name == _LANG for option in route.params):
             options[_LANG] = header
-        response = _respond(route, options, check=check, lang=header)
+        response = _respond(route, options, check=check, lang=header, request=request)
         if negotiated:
             response.headers.add_vary_header("Accept-Language")
         return response
@@ -923,7 +1071,23 @@ def _description(route: _Route) -> str:
             "",
             "Writing needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the "
             "header X-API-Key; ?check=true returns the obserwator-plan/1 plan without "
-            "writing and without a token.",
+            "writing and without a token. A public server (OBSERWATOR_API_PUBLIC) "
+            "refuses every POST, ?check=true included (403 forbidden).",
+        ]
+    elif route.spec.name in ("stations find", "store check"):
+        lines += [
+            "",
+            "A public server (OBSERWATOR_API_PUBLIC) asks no provider for a request: it "
+            "refuses this command (403 forbidden)"
+            + (" unless source=store." if route.spec.name == "stations find" else "."),
+        ]
+    elif route.spec.network:
+        lines += [
+            "",
+            "A public server (OBSERWATOR_API_PUBLIC) answers it from its own cache: "
+            "current data from a snapshot of the whole answer at most 600 s old, "
+            "PMAXTP from a day's cache of the point at four decimals "
+            "(Cache-Control max-age: the cache's remaining life).",
         ]
     return "\n".join(lines)
 

@@ -1,17 +1,27 @@
 """
-Main FastAPI application of Obserwator: catalog routes, system routes, MCP.
+Main FastAPI application of Obserwator: catalog routes, system routes, OGC API, MCP.
 
 The catalog routes ``/api/v1/<group>/<command>`` come from
-`obserwator.api.routes.commands`; ``GET /health`` and ``GET /api/v1`` describe the
-server, ``GET /llms.txt`` is the agent guide in the llms.txt format in the
-language of ``Accept-Language`` (spec 2026-10-19 §5.8), and ``GET /`` redirects to
-the documentation ``/docs``. With ``OBSERWATOR_MCP_ENABLED=true`` and the ``mcp``
-extra, ``/mcp`` serves the MCP server in mode ``http`` (Streamable HTTP, spec §6.2,
-§6.9), in English like every MCP server; its session manager runs in the lifespan of
-this application. The web GUI is a server of its own, ``obserwator gui serve``
-(ADR-013), which this application does not serve. A browser page of another origin may
-call it only from an origin of ``OBSERWATOR_CORS_ORIGINS`` (`cors_options`; none by
-default), never with credentials.
+`obserwator.api.routes.commands`; ``GET /health``, ``GET /api/v1`` and ``GET
+/api/v1/server`` (``nogat-server/1``, `obserwator.api.discovery`) describe the server,
+``GET /llms.txt`` is the agent guide in the llms.txt format in the language of
+``Accept-Language`` (spec 2026-10-19 §5.8), ``/ogcapi/`` the OGC API – Features of the
+station collections (`obserwator.api.ogcapi`), and ``GET /`` redirects to the
+documentation ``/docs``. With ``OBSERWATOR_MCP_ENABLED=true`` and the ``mcp`` extra,
+``/mcp`` serves the MCP server in mode ``http`` (Streamable HTTP, spec §6.2, §6.9), in
+English like every MCP server; its session manager runs in the lifespan of this
+application. The web GUI is a server of its own, ``obserwator gui serve`` (ADR-013),
+which this application does not serve. A browser page of another origin may call it
+only from an origin of ``OBSERWATOR_CORS_ORIGINS`` (`cors_options`; none by default),
+never with credentials.
+
+The answers under ``/health``, ``/api/v1`` and ``/ogcapi`` carry an ETag and the
+``Cache-Control`` of their class (`obserwator.api.caching`, ADR-044). With
+``OBSERWATOR_API_PUBLIC=true`` the server is public and read-only (`PublicMode`,
+`obserwator.api.public`): each client address is limited, every POST and ``/mcp`` are
+refused, and the commands that ask a provider answer from the server's own cache
+(``app.state.live``, a `LiveCache`, which the ``latest-*`` collections read in either
+mode).
 
 The server keeps Nogat's logs (DEV-12.4 to DEV-12.9) with `SERVER_LOG`: the access log
 of the outermost middleware `obserwator.nogat_logging.AccessLog` (no client address,
@@ -31,7 +41,7 @@ from typing import Any, cast
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.routing import APIRoute
 from starlette.applications import Starlette
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -40,8 +50,11 @@ from obserwator import _environment as environment
 from obserwator._http_headers import security_headers
 from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
+from obserwator.api import discovery, ogcapi
+from obserwator.api.caching import Caching, cached
 from obserwator.api.errors import EXCEPTION_HANDLERS, accept_language
-from obserwator.api.instance import check_start
+from obserwator.api.instance import check_start, served_instance
+from obserwator.api.public import LiveCache, PublicMode
 from obserwator.api.routes import commands
 from obserwator.api.schemas import HealthCheck
 from obserwator.commands import command_schema
@@ -54,10 +67,11 @@ SERVER_LOG = ServerLog(environment.TOOL, __version__, settings.log_dir)
 """The server's logs in ``<state_dir>/obserwator/logs`` (Nogat DEV-12.6)."""
 QUIET = (
     r"^/(docs|redoc)(/|$)|^/openapi\.json$|^/llms\.txt$|^/health$"
-    r"|^/api/v1(/commands/schema)?$"
+    r"|^/api/v1(/commands/schema|/server)?$|^/ogcapi/(conformance|api)?$"
 )
 """The static content of the access log (Nogat DEV-12.5): the documentation, the OpenAPI
-document, the guide, the list of routes, the catalog's schema and the health answer, the
+document, the guide, the list of routes, the catalog's schema, the server's document,
+the OGC API's landing page, conformance and definition, and the health answer, the
 same for every client, are logged only when answered with 400 or more."""
 
 # API metadata
@@ -70,6 +84,11 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
 * `GET|POST /api/v1/<group>/<command>` — one route per catalog command
   (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the
   description of the options: `GET /api/v1/commands/schema`.
+* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API
+  base, capabilities, OGC API, GUI, regulamin and lines.
+* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of
+  the station collections `stations-<provider>` and the latest readings
+  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.
 * `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language
   comes from the `Accept-Language` header: `en` or `pl`, `en` by default).
 * `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when
@@ -82,9 +101,24 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
 * List commands return the list of items as `result` and page by `limit` (default
   and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while
   `page.truncated` is true.
-* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`.
+* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,
+  never kept by a cache (`Cache-Control: no-store`).
 * The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by
   default); every answer names its language in `Content-Language`.
+* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets
+  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,
+  an hour for the current series, the remaining life of the server's cache for current
+  data; `Vary: Accept-Encoding, Accept-Language`.
+
+## Public mode
+
+With `OBSERWATOR_API_PUBLIC=true` the server is for clients outside the machine: every
+POST (`?check=true` included) and `/mcp` answer 403 `forbidden`, `stations find`
+without `source=store` and `store check` too; `current *`, `current read` and `pmaxtp
+fetch` answer from the server's own cache (current data at most 600 s old, PMAXTP of a
+point a day); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in
+`OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`); answers are
+`Cache-Control: public`.
 
 ## Store
 
@@ -146,6 +180,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             "raw_root": settings.raw_root,
             "store_writes_enabled": settings.store_writes_enabled,
             "mcp": _MCP is not None,
+            "api_public": settings.api_public,
         }
     )
     try:
@@ -258,12 +293,20 @@ app = FastAPI(
 # Middleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, **cors_options(settings.cors_origins))
+# The public mode's limit and refusals, inside the security headers (ADR-044).
+app.add_middleware(PublicMode)
 app.add_middleware(SecurityHeaders)
 # Outermost: the access log records every answer, the middleware's own too (DEV-12.8).
 app.add_middleware(AccessLog, log=SERVER_LOG, quiet=QUIET)
 
+# The server's own cache of the commands that ask a provider (S2) and of the latest-*
+# collections: in memory, for the life of the process.
+app.state.live = LiveCache(log=SERVER_LOG)
+
 # Catalog routes /api/v1/<group>/<command>
 app.include_router(commands.router)
+# OGC API – Features at /ogcapi/ (S1)
+app.include_router(ogcapi.router)
 
 if _MCP is not None:
     # Only the /mcp route: a mount at "/" would answer unknown paths with a
@@ -278,20 +321,60 @@ async def root() -> RedirectResponse:
 
 
 @app.get("/health", response_model=HealthCheck, tags=["System"], summary="Server state")
-async def health_check() -> HealthCheck:
+async def health_check(request: Request) -> Response:
     """State of the server and the version of the package."""
-    return HealthCheck(status="ok", version=API_VERSION)
+    response = JSONResponse(
+        HealthCheck(status="ok", version=API_VERSION).model_dump(mode="json")
+    )
+    response.headers["Content-Language"] = "en"
+    instance = served_instance()
+    key = None if instance is None else instance.key
+    return cached(request, response, Caching("server", (key,)))
 
 
 @app.get("/api/v1", tags=["System"], summary="API routes")
-async def api_info() -> dict[str, object]:
+async def api_info(request: Request) -> Response:
     """List the routes of the command catalog."""
-    return {
-        "name": API_TITLE,
-        "version": API_VERSION,
-        "schema": "/api/v1/commands/schema",
-        "routes": commands.catalog_routes(),
-    }
+    response = JSONResponse(
+        {
+            "name": API_TITLE,
+            "version": API_VERSION,
+            "schema": "/api/v1/commands/schema",
+            "routes": commands.catalog_routes(),
+        }
+    )
+    response.headers["Content-Language"] = "en"
+    return cached(request, response, Caching("catalog"))
+
+
+@app.get(
+    "/api/v1/server",
+    tags=["System"],
+    summary="What the server serves",
+    responses={
+        200: {
+            "description": "The document nogat-server/1 (Nogat "
+            "schemas/exchange/server-1.schema.json): one service, Obserwator's, with "
+            "its version, api base, capabilities (stations, current, series, "
+            "hec-table, hec-dss, analyses, each only when served), ogcapi, gui, "
+            "instance, terms and the served providers' attribution and terms_notice",
+            "content": {"application/json": {"schema": {"type": "object"}}},
+        }
+    },
+)
+def server(request: Request) -> Response:
+    """What the server serves: nogat-server/1, one GET for a client such as Goniec."""
+    instance = served_instance()
+    document, lines, inputs = discovery.server_document(instance)
+    response = JSONResponse(document)
+    response.headers["Content-Language"] = "en"
+    return cached(
+        request,
+        response,
+        Caching("server", inputs),
+        attribution=lines.attribution,
+        terms_notice=lines.terms_notice,
+    )
 
 
 @app.get(

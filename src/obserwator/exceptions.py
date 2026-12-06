@@ -37,6 +37,7 @@ ErrorCode = Literal[
     "no_data",
     "unsupported",
     "method_not_allowed",
+    "rate_limited",
     "internal_error",
 ]
 
@@ -55,7 +56,7 @@ class ErrorSpec:
         ``title.localized("pl")`` is the Polish one.
     exit_code : int or None
         CLI exit code, or ``None`` when the CLI never reports this code
-        (``method_not_allowed``).
+        (``method_not_allowed``, ``rate_limited``).
     http_status : int or None
         HTTP status, or ``None`` when REST never reports this code.
     """
@@ -98,6 +99,9 @@ ERROR_CODES: Mapping[ErrorCode, ErrorSpec] = MappingProxyType(
                 None,
                 405,
             ),
+            # Over a client address's limit (DEV-15.9): the GUI and the public REST
+            # server (``api_public``, ADR-044), with ``Retry-After``.
+            ErrorSpec("rate_limited", message("errors.title_rate_limited"), None, 429),
             ErrorSpec("internal_error", message("errors.title_internal_error"), 1, 500),
         )
     }
