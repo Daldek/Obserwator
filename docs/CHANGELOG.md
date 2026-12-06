@@ -207,6 +207,20 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   station (`GDANSKIEWODY-<no>`) or of a provider fed by files (ADR-033) failed Obserwator's own
   schema.
 
+- **A negative snow depth of IMGW-PIB's daily meteorological files is missing (ADR-001 and
+  ADR-022 errata of 2026-12-06; the author's decision of 2026-12-06).** A negative
+  `snow_cover` (`k_d`, `o_d`, `s_d`), `fresh_snow` (`o_d`) or `snow_water_equivalent` (`s_d`)
+  was read as a value, and Hydrolog's `meteo snow` refuses a negative depth, so the whole
+  `snow` analysis of the station failed: Sukowice 250180380 (-1 cm on 1969-08-01) and
+  Sanok-Trepcza 249220080 (-16 cm on 1964-10-13), the only two such rows of the deployment's
+  archives, both in climate files. Such a value is now `None` flagged `missing`; the
+  temperatures and the other quantities are read as before. What IMGW-PIB means by it is an
+  open question to IMGW-PIB (ADR-001's erratum). The series method rises
+  (`pl.imgw.meteo_climate_daily` 2, `pl.imgw.meteo_precip_daily` 3,
+  `pl.imgw.meteo_synop_daily` 2), so on the deployment `obserwator series build --check`
+  reports the three series `outdated` (action `newer`) although no archive changed, and the
+  next `series build` writes each again once; then `analyses build`.
+
 ## [3.5.2] - 2026-12-05
 
 Changes since 3.5.1, in the patch 3.5.2, released from `hotfix/snow-series` off `v3.5.1` (REL-2.4; Nogat plan `2026-12-05-obserwator-feedback.md`, step O1, approved by the author on 2026-12-05, the release the same day: „Zatwierdzam 4 kroki.”): the snow of report #18 („Zgłoś uwagę” of 2026-12-05). No command, option, route, REST or MCP name changes. Deployment (the plan's D1): `obserwator series build --dataset pl.imgw.meteo_precip_daily --check` reports the series `outdated` (action `newer`) although no archive changed, then the build writes it again; then `obserwator analyses build --check` and `obserwator analyses build`, which computes every station of every provider again, because the registry's digest changed (the last full build took about 7.9 h, 28,334 s, on 2026-11-23).

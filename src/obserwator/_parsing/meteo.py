@@ -120,8 +120,15 @@ _SYNOP_MEMBER = re.compile(
     r"|([0-9]{2})_([0-9]{4}))\.csv$"
 )
 
+# Snow depths that cannot be below 0: a negative value of IMGW-PIB's files (-1 cm
+# of snow cover at Sukowice 250180380 on 1969-08-01, status empty) is read as
+# missing, as a value Obserwator cannot take (ADR-001 erratum of 2026-12-06).
+_NON_NEGATIVE = frozenset({"snow_cover", "fresh_snow", "snow_water_equivalent"})
 
-def _measurement(raw: str, status: str, *, filename: str, number: int) -> Measurement:
+
+def _measurement(
+    name: str, raw: str, status: str, *, filename: str, number: int
+) -> Measurement:
     status = status.strip()
     if status == "8":
         return Measurement(None, "missing")
@@ -130,13 +137,16 @@ def _measurement(raw: str, status: str, *, filename: str, number: int) -> Measur
     if not raw.strip():
         return Measurement(None, "missing")
     try:
-        return Measurement(float(raw.strip().replace(",", ".")), "value")
+        value = float(raw.strip().replace(",", "."))
     except ValueError as exc:
         raise ObserwatorDataError(
             message(
                 "meteo.invalid_value_row", filename=filename, number=number, raw=raw
             )
         ) from exc
+    if value < 0 and name in _NON_NEGATIVE:
+        return Measurement(None, "missing")
+    return Measurement(value, "value")
 
 
 def _parse_daily(
@@ -184,7 +194,7 @@ def _parse_daily(
                 continue
             values = {
                 key: _measurement(
-                    row[offset], row[offset + 1], filename=filename, number=number
+                    key, row[offset], row[offset + 1], filename=filename, number=number
                 )
                 for key, offset in _DAILY_COLUMNS[kind]
             }
@@ -382,7 +392,11 @@ def _parse_synop(
                 None,
                 {
                     name: _measurement(
-                        row[column], row[column + 1], filename=filename, number=line
+                        name,
+                        row[column],
+                        row[column + 1],
+                        filename=filename,
+                        number=line,
                     )
                     for name, column in columns
                 },
@@ -426,8 +440,10 @@ def parse_meteo_climate_daily(
     Variables ``Tmax``, ``Tmin``, ``Tmean``, ``Tground`` [degC], ``P`` [mm]
     and ``snow_cover`` [cm] are read with their status codes: status 8 gives
     ``None`` flagged ``"missing"``, status 9 gives ``0.0`` flagged
-    ``"no_phenomenon"``, an empty value is ``"missing"``. The precipitation
-    type (``S``, ``W`` or empty) is kept in ``attributes["precip_type"]``.
+    ``"no_phenomenon"``, an empty value is ``"missing"``, and so is a
+    negative ``snow_cover``, a depth that cannot be below 0 (ADR-001 erratum
+    of 2026-12-06). The precipitation type (``S``, ``W`` or empty) is kept in
+    ``attributes["precip_type"]``.
 
     The archive period is taken from a ``k_d_<year>[_<month>].csv`` file
     name; without it, the months present in the file are used. For every
@@ -471,8 +487,10 @@ def parse_meteo_precip_daily(
     Variables ``P`` [mm], ``snow_cover`` [cm] and ``fresh_snow`` [cm] are
     read with their status codes: status 8 gives ``None`` flagged
     ``"missing"``, status 9 gives ``0.0`` flagged ``"no_phenomenon"``, an
-    empty value is ``"missing"``. Classification codes are kept as text in
-    ``attributes`` (``precip_type``, ``snow_species``, ``snow_cover_type``).
+    empty value is ``"missing"``, and so is a negative ``snow_cover`` or
+    ``fresh_snow``, a depth that cannot be below 0 (ADR-001 erratum of
+    2026-12-06). Classification codes are kept as text in ``attributes``
+    (``precip_type``, ``snow_species``, ``snow_cover_type``).
 
     The archive period is taken from an ``o_d_<year>[_<month>].csv`` file
     name; without it, the months present in the file are used. For every
@@ -555,7 +573,8 @@ def parse_meteo_synop_daily(
     precipitation sums ``P_day`` and ``P_night`` [mm]; its ``TEMP``, the mean
     temperature that ``Tmean`` gives, is not read. Status 8 gives ``None``
     flagged ``"missing"``, status 9 gives ``0.0`` flagged
-    ``"no_phenomenon"``, an empty value is ``"missing"``, as for
+    ``"no_phenomenon"``, an empty value is ``"missing"``, and so is a
+    negative ``snow_cover`` or ``snow_water_equivalent``, as for
     ``parse_meteo_climate_daily``.
 
     The period is taken from the file name: a station's file
