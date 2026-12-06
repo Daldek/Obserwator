@@ -6,7 +6,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
-Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05).
+Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05; Nogat plan `2026-12-05-obserwator-providers-api.md`, step O1, approved by the author on 2026-12-05, ADR-043).
 
 ### Added
 
@@ -64,6 +64,40 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   none of them. A server without Hydrolog's program says so and asks nothing. The new tables
   have their CSV as every other: `trends-<V>-winter|summer`, `extremes-homogeneity-winter|summer`
   with `…-parts`, and `snow-periods`.
+- **`variables list`: the registry of variables (report #19, point 2; ADR-043 D1 to D5).** The
+  new group `variables` has one offline command, `obserwator variables list` (`GET
+  /api/v1/variables/list`, MCP `obserwator_variables_list`, `list_variables()`), which returns
+  `obserwator-variables/1` (`schemas/obserwator-variables-1.schema.json`): each of the 71
+  variables with its `unit` as every file already writes it (`degC`, `m3/s`), its UCUM code
+  beside it (`ucum`: `Cel`, `m3/s`; null for `okta` and the occurrences `0/1`), its CF
+  `standard_name` where one fits (table version 95), its `kinds` (an array: `T` and `H_asl` are
+  measured at hydrological and groundwater stations), a definition in English or Polish, and
+  each provider's own codes with the datasets that use them (`{code, datasets}`: ČHMÚ's `T` is
+  `Tmean` in `cz.chmu.meteo_daily` and `Tair` in `cz.chmu.meteo_current`). `get_variable(id)`
+  returns one entry; `Variable`, `SourceCode` and `VariablesDocument` are public. No unit
+  string, file or `datasets list` field changes.
+- **`current read`: the current values of any provider (report #19, point 1; ADR-043 D6 to
+  D13).** `obserwator current read --provider IMGW|CHMU|PIG|GDANSKIEWODY --kind
+  hydro|meteo|groundwater [--station CODE] [--variables H,Q]` (`GET /api/v1/current/read`, MCP
+  `obserwator_current_read`, `read_current()`) returns `obserwator-current/1`
+  (`schemas/obserwator-current-1.schema.json`): one row per station and variable with a value,
+  `{provider, station, variable, value, unit, time, flag, tier}`, `time` in UTC, `flag`
+  `value`, `tier` `operational`, and `period` for a sum (`P`: `PT10M` of IMGW-PIB and ČHMÚ,
+  `PT1H` of Gdańskie Wody), with the lines of the source read. It reads IMGW-PIB's current-data
+  API (one request), ČHMÚ's hydrological `now` files (one station's file, or the `now` metadata
+  and each of its 548 stations' files one after another), one ČHMÚ station's 10-minute climate
+  `now` file (`--station` required), PIG-PIB's automatic points of the last 7 days (paced ArcGIS
+  queries) and Gdańskie Wody's newest hours (its key; about 95 requests a kind at one a second).
+  Over REST the provider is filtered by `[obserwator.instance]` and a `private` source is
+  refused (`not_found`, `details.reason` `private`). `CurrentReading` and `CurrentRow` are
+  public. The five other `current` commands are unchanged.
+- **`cz.chmu.meteo_current` (ADR-043 D11).** ČHMÚ's 10-minute climate `now` files
+  (`meteorology/climate/now/data/10m-<WIGOS>-<YYYYMMDD>.json`) that `current read` asks are kept
+  in the capture spool as a new capture dataset: tier `operational`, `public` by default (CC BY
+  4.0), `archive_scope` `country_day`, `time_unit` `ten_minutes`; `store sync` seals it as every
+  capture.
+- **Schemas `obserwator-variables-1` and `obserwator-current-1`** in `schemas/`, beside the two
+  export schemas.
 
 ### Changed
 
@@ -74,6 +108,27 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
   it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
   alone, as before.
+- **The export schemas' station code is opaque (report #19, point 3; ADR-043 D14).**
+  `station` of `schemas/obserwator-series-export-1.schema.json` and `station_code` of
+  `schemas/obserwator-stations-export-1.schema.json` take `^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`,
+  and their description names the provider's `station_code_pattern` of `obserwator datasets
+  providers` as the code's grammar. Every code valid before stays valid (`/1`, ECO-085).
+- **The parsers read their providers' code tables from the registry of variables** (ADR-043
+  D3): ČHMÚ's elements and series, IMGW-PIB's columns, telemetry parameters and API fields,
+  Gdańskie Wody's symbols, PIG-PIB's fields and CAMELS-PL's columns come from
+  `obserwator.variables.source_codes`, so each code is written once, in the registry.
+- **The group `current` describes both kinds of command:** „Current data: the current values
+  of every provider and IMGW-PIB's own views” (was „Current data from the IMGW API”).
+- **The dataset key's first part for a source with no single country is `xx`** (report #19,
+  point 4; ADR-001's erratum of 2026-12-06): a convention for later keys such as
+  `xx.grdc.discharge_daily`; `eu` is not used. No key or pattern changes.
+
+### Fixed
+
+- **The published export schemas accept `<ID>-<code>` station codes (ADR-043 D14).** Their
+  pattern listed IMGW-PIB's, ČHMÚ's and PIG-PIB's grammars only, so an export of a Gdańskie Wody
+  station (`GDANSKIEWODY-<no>`) or of a provider fed by files (ADR-033) failed Obserwator's own
+  schema.
 
 ## [3.5.2] - 2026-12-05
 

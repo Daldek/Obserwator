@@ -44,7 +44,9 @@ Extras: `obserwator[cli|api|store|mcp|gui|pandas|full]` (install lines in the RE
 ```
 src/obserwator/
 ├── __init__.py, fetch.py, models.py, stations.py, datasets.py, urls.py, parsers.py   # PUBLIC API (single __all__)
-├── commands.py           # command catalog (40 commands), run_command, command_schema
+├── commands.py           # command catalog (42 commands), run_command, command_schema
+├── variables.py          # the registry of variables (ADR-043): units, UCUM, definitions, providers' codes
+├── current.py            # current read: the current values of any provider (ADR-043)
 ├── agent_guide.py        # AGENTS.md / llms.txt generator, MCP instructions
 ├── coverage.py, exceptions.py (ERROR_CODES), error_report.py, output.py, testing.py, config.py, reference_data.py
 ├── captures.py           # captures of current data (ADR-030): the spool in state_dir, [obserwator.capture], current poll
@@ -75,7 +77,7 @@ Full tree with module descriptions: [docs/CODEBASE.md](docs/CODEBASE.md) ("Packa
 | Public API, command catalog, option and error tables, data sources and formats, configuration variables, deployment | [docs/CODEBASE.md](docs/CODEBASE.md) |
 | Running tests, test layout, markers | [docs/TESTING.md](docs/TESTING.md), plan in [docs/TEST_PLAN.md](docs/TEST_PLAN.md) |
 | Product goals and requirements | [docs/PRD.md](docs/PRD.md) |
-| Why a design was chosen (ADR-001..041) | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Why a design was chosen (ADR-001..043) | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | A provider's intake: terms, access, errors, stations, quantities, evidence | `docs/providers/` (one note per provider, e.g. [docs/providers/gdanskiewody.md](docs/providers/gdanskiewody.md)) |
 | Current state, next steps, open questions | [docs/PROGRESS.md](docs/PROGRESS.md) |
 | Release history, closed backlog, cross-project analysis | [docs/HISTORY.md](docs/HISTORY.md) |

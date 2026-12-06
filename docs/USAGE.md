@@ -67,6 +67,84 @@ report = poll_current()
 print([(answer.dataset, answer.status) for answer in report.answers])  # captured, skipped, failed
 ```
 
+### Current values of any provider (`current read`)
+
+`current read` (ADR-043) reads the current values of one provider's stations of one kind and returns `obserwator-current/1` (`CurrentReading`; schema `schemas/obserwator-current-1.schema.json`): one row per station and variable with a value, `{provider, station, variable, value, unit, time, flag, tier}`, `unit` from the registry of variables (next section), `time` in UTC, `flag` `value`, `tier` `operational`, and `period`, the ISO 8601 duration of a sum, only where the value is one (`P`: `PT10M` of IMGW-PIB and ČHMÚ, `PT1H` of Gdańskie Wody). A variable without a value, a value without its time and a station the source does not hold (404) give no row. The document and the envelope carry the lines of the source read (PIG-PIB's W with the years of the rows and the day of the read). The five other `current` commands stay as they are: IMGW-PIB's views of its own answers.
+
+| `provider` | `kind` | Variables | Source and requests |
+|---|---|---|---|
+| `IMGW` | `hydro` | `H`, `Q`, `T` | IMGW-PIB's current-data API: one GET of `api/data/hydro` (`…/id/<station>` with `station`), the answer `current hydro` reads; captured as `pl.imgw.hydro_current` |
+| `IMGW` | `meteo` | `Tair`, `P`, `wind_speed`, `wind_direction`, `humidity` | one GET of `api/data/meteo` (or one station's); `P` is the 10-minute sum `opad_10min`; captured as `pl.imgw.meteo_current` |
+| `CHMU` | `hydro` | `H`, `Q`, `T` | ČHMÚ's `hydrology/now/data/<WIGOS>.json`, the newest point of `H`, `Q` and `TH`: one request with `station`; without it the `now` metadata, then each of its stations' files one after another (1 + 548 requests on 2026-11-23); captured as `cz.chmu.hydro_current` |
+| `CHMU` | `meteo` | `Tair`, `P`, `wind_speed`, `wind_direction`, `humidity`, `pressure_station` | **one station only** (`--station` required, else `validation_error`, `details.reason` `per_station`): its 10-minute climate file `meteorology/climate/now/data/10m-<WIGOS>-<YYYYMMDD>.json` of the current UTC day, else of the day before (1 or 2 requests of 75 to 200 kB); `SRA10M` is `P`; captured as `cz.chmu.meteo_current` |
+| `PIG` | `groundwater` | `depth_to_water` | PIG-PIB's automatic points (`mwp_auto` table 2), the newest hour of each point of the last 7 days: paced POSTs, a statistics query, then the rows by `OBJECTID` (1,000 a page), and once more for a point whose newest row holds an older time; captured as `pl.pig.groundwater_operational` |
+| `GDANSKIEWODY` | `hydro`, `meteo` | `Q`, `T`, `H_asl`; `Tair`, `P`, `wind_speed`, `wind_direction`, `humidity`, `pressure`, `irradiance` | with its key (`OBSERWATOR_GDANSKIE_WODY_API_KEY[_FILE]`, ADR-034): the station list, then each station's quantity of the kind for the provider's day in progress (else the day before), its newest hour, labelled by the hour's start (the hour in progress a running value); one request a second (`OBSERWATOR_GDANSKIE_WODY_REQUEST_INTERVAL`), about 95 for a kind (1.5 to 2 minutes); no capture: its month files keep the same hours |
+
+```python
+from obserwator import read_current
+
+reading = read_current(provider="IMGW", kind="hydro", station="149190310")
+for row in reading.rows:
+    print(row.variable, row.value, row.unit, row.time.isoformat())
+read_current(provider="CHMU", kind="hydro", variables=["H", "Q"])            # every ČHMÚ station: 1 + 548 sequential requests
+read_current(provider="CHMU", kind="meteo", station="0-203-0-11799")       # ČHMÚ meteo: one station only
+read_current(provider="PIG", kind="groundwater", station="6495")
+read_current(provider="GDANSKIEWODY", kind="meteo", variables="P,Tair")    # its key; forbidden without it
+```
+
+```bash
+obserwator current read --provider IMGW -k hydro -s 149190310 --json
+obserwator current read --provider CHMU -k meteo -s 0-203-0-11799 --variables Tair,P
+obserwator current read --provider CHMU -k hydro --check      # the addresses asked first; no request
+curl "http://localhost:8000/api/v1/current/read?provider=IMGW&kind=hydro&station=149190310&variables=H,Q"
+```
+
+MCP: the tool `obserwator_current_read`, e.g. `{"provider": "PIG", "kind": "groundwater"}`. The `result` of the envelope (values of an example):
+
+```json
+{"schema": "obserwator-current/1", "provider": "IMGW", "kind": "hydro",
+ "rows": [{"provider": "IMGW", "station": "149190310", "variable": "H", "value": 162.0, "unit": "cm",
+           "time": "2026-12-06T10:00:00Z", "flag": "value", "tier": "operational"},
+          {"provider": "IMGW", "station": "149190310", "variable": "T", "value": 6.4, "unit": "degC",
+           "time": "2026-12-06T10:00:00Z", "flag": "value", "tier": "operational"}],
+ "attribution": ["Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+                 "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone"],
+ "terms_notice": ["Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"]}
+```
+
+A ČHMÚ or Gdańskie Wody precipitation row adds `"period": "PT10M"` or `"PT1H"`. The station's code follows its provider's `station_code_pattern` (`datasets providers`); another is `validation_error` (`details.option` `station`). A REST server applies `[obserwator.instance]` through `provider` (an `off` provider or a station not served → 404 `not_served`) and refuses a source set `private` in `[obserwator.capture]` (404, `details.reason` `private`); Gdańskie Wody is off in both servers by default and its `pl.gdanskiewody.measurements` `private`.
+
+### The registry of variables (`variables list`)
+
+Every variable of Obserwator's data is an entry of one registry (ADR-043): its `unit` as every file writes it (unchanged: `degC`, `m3/s`, `l/s`), the UCUM code of that unit (`ucum`: `Cel`, `m3/s`, `L/s`; null for `okta` and the occurrences `0/1`), a CF `standard_name` where one fits (CF standard name table, version 95; left out otherwise), the `kinds` of station that measure it (an array: `T` and `H_asl` are measured at hydrological and groundwater stations), a definition, and each provider's own codes, each with the datasets whose files or answers use it (ČHMÚ's `T` is `Tmean` in `cz.chmu.meteo_daily` and `Tair` in `cz.chmu.meteo_current`; a code qualified by another field of its row is written `MCSTAN[MCWSKEX=1]`). `variables list` publishes it offline as `obserwator-variables/1` (`VariablesDocument`; schema `schemas/obserwator-variables-1.schema.json`); a dataset's `variable_notes` (`datasets list`) still say what its column is in the source.
+
+```python
+from obserwator import get_variable, list_variables
+
+q = get_variable("Q")             # an unknown id: validation_error with details.allowed
+print(q.unit, q.ucum, q.standard_name, q.kinds)   # m3/s m3/s water_volume_transport_in_river_channel ('hydro',)
+for source in q.providers["CHMU"]:
+    print(source.code, source.datasets)           # QD ('cz.chmu.hydro_daily',), Q (…hydro_recent, …hydro_current), QH (…)
+document = list_variables()       # every variable, in the registry's order
+```
+
+```bash
+obserwator variables list --json                  # MCP: obserwator_variables_list
+curl http://localhost:8000/api/v1/variables/list
+```
+
+One entry of the document:
+
+```json
+{"id": "Q", "unit": "m3/s", "ucum": "m3/s", "standard_name": "water_volume_transport_in_river_channel",
+ "kinds": ["hydro"],
+ "definition": "Discharge: the volume of water that flows through a river's cross-section in a unit of time",
+ "providers": {"IMGW": [{"code": "COPRZP", "datasets": ["pl.imgw.hydro_daily"]},
+                        {"code": "przeplyw", "datasets": ["pl.imgw.hydro_current"]}, …],
+               "CHMU": [{"code": "QD", "datasets": ["cz.chmu.hydro_daily"]}, …],
+               "GDANSKIEWODY": [{"code": "flow", "datasets": ["pl.gdanskiewody.measurements"]}]}}
+```
+
 ### Stations
 
 ```python
@@ -601,6 +679,8 @@ obserwator datasets download -d meteo/miesieczne/synop -y 2020-2023 -o dane
 # Stations, current data and PMAXTP
 obserwator stations find -k hydro -q wisla --limit 5
 obserwator stations find -k hydro --bbox 16.5,51.3,17.9,51.7   # area: west,south,east,north (WGS84)
+obserwator current read --provider CHMU -k hydro -s 0-203-1-001000   # any provider's current values (obserwator-current/1)
+obserwator variables list                            # the registry of variables (obserwator-variables/1), offline
 obserwator current hydro -s 150160180
 obserwator current hydro -s 150160180 --json     # the obserwator-result/1 envelope, one JSON line
 obserwator current warnings -k meteo
@@ -703,7 +783,9 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator datasets files` | `archive_files` | — | `GET /api/v1/datasets/files` |
 | `obserwator datasets download` | `download_archives` | `check_command` | — (local) |
 | `obserwator datasets providers` | `providers` | — | `GET /api/v1/datasets/providers` |
+| `obserwator variables list` | `list_variables` | — | `GET /api/v1/variables/list` |
 | `obserwator stations find` | `find_stations` | `check_command` | `GET /api/v1/stations/find` |
+| `obserwator current read` | `read_current` | `check_command` | `GET /api/v1/current/read` |
 | `obserwator current hydro` | `fetch_hydro_current` | `check_command` | `GET /api/v1/current/hydro` |
 | `obserwator current meteo` | `fetch_meteo_current` | `check_command` | `GET /api/v1/current/meteo` |
 | `obserwator current synop` | `fetch_synop` | `check_command` | `GET /api/v1/current/synop` |
@@ -767,7 +849,10 @@ obserwator datasets download -d hydro/miesieczne -y 2023             # no target
 
 The stations of the current catalogs as GeoJSON or CSV, and one station's series as CSV, JSON or
 Parquet; every file carries the attribution lines of its providers (ADR-012). JSON Schemas:
-`schemas/obserwator-stations-export-1.schema.json`, `schemas/obserwator-series-export-1.schema.json`.
+`schemas/obserwator-stations-export-1.schema.json`, `schemas/obserwator-series-export-1.schema.json`;
+their station code is opaque (`^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`), its grammar the provider's
+`station_code_pattern` of `datasets providers` (ADR-043). The documents of `variables list` and
+`current read`: `schemas/obserwator-variables-1.schema.json`, `schemas/obserwator-current-1.schema.json`.
 
 ```python
 from obserwator import export_series, export_stations
@@ -830,6 +915,8 @@ Every answer carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-ref
 ```bash
 # Current data and archive URLs
 curl "http://localhost:8000/api/v1/current/hydro?station=150160180"
+curl "http://localhost:8000/api/v1/current/read?provider=IMGW&kind=hydro&station=150160180&variables=H,Q"
+curl http://localhost:8000/api/v1/variables/list
 curl "http://localhost:8000/api/v1/datasets/files?dataset=hydro/dobowe&years=2023&months=1"
 curl "http://localhost:8000/api/v1/datasets/files?dataset=cz.chmu.hydro_daily&stations=0-203-1-001000&years=2024"
 
@@ -1153,8 +1240,10 @@ Every provider's stations are drawn by kind (a triangle hydrological, a circle m
 | Command (REST route) | Rule with an instance |
 |---|---|
 | `datasets list`, `datasets providers` | an `off` provider → 404; items of the served providers only (`pl.imgw.pmaxtp` only with `pmaxtp = "on"`), filtered before paging |
+| `variables list` | unchanged (no provider) |
 | `datasets files` | a dataset of an `off` provider → 404; a station not served → 404 |
 | `stations find`, `stations export` | an `off` provider → 404; without `provider` the one served provider is chosen; items, the export and its lines of served stations only (`keep`) |
+| `current read` | an `off` provider (`provider`) or a station not served → 404 before any request; a source `private` in `[obserwator.capture]` → 404 (`private`); served while IMGW-PIB is `off` for the other providers |
 | `current hydro`, `meteo`, `hydro-states` | IMGW-PIB `off` → 404 before any request; a station not served → 404; with `clip` the items outside the area dropped |
 | `current synop`, `current warnings` | IMGW-PIB `off` → 404; synop with `clip` → 403 (no locations); warnings are regional, served unfiltered |
 | `pmaxtp fetch`, `url`, `check`, `sync`, `read` | `pmaxtp = "off"` → 404 before any request; with `clip` a point (or a read cell) outside the area → 404 |
@@ -1354,9 +1443,9 @@ rsync -aH /mnt/nas/backup/obserwator/weekly/2026-11-29/raw/ /srv/obserwator-raw/
 - Language: the MCP server always speaks English (tool descriptions, instructions, error documents; AGI-9.2), regardless of `OBSERWATOR_LANG`. There is no `--lang` option; an agent gets Polish text only on explicit request (the `lang: "pl"` argument of the `obserwator_commands_list`, `obserwator_commands_schema`, `obserwator_commands_guide` tools).
 - `root` as in the CLI: a tool argument, else the default root of the command's kind — the data root (`OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator`) or, for the commands of the raw root, the raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`); `raw_root` of `obserwator_series_build` and `obserwator_store_catalog` defaults to the raw root. With `--allow-dir` every root a call uses, a default root included, must lie within one of the directories; relative paths are resolved from the server's working directory, and the server instructions give the working directory and both default roots.
 
-Tool result: `structuredContent` = the `obserwator-result/1` envelope (the same bytes as CLI stdout with `--json`, also as text), `isError=false` also for `partial` and `failed`. Error: `isError=true` and the `obserwator-error/1` document of the CLI error line (with the tool's `command`, in English) as `structuredContent` and as text. List commands without `limit` return a page of 50 items (at most `OBSERWATOR_API_MAX_LIMIT`; next pages with `cursor` = `page.next_cursor`); streams (`store export`, `series export`, `analyses export`, `commands guide` without `output`) — text up to 256 KiB with the envelope `result={schema: "obserwator-stream/1", format, bytes, lines}`, larger → `validation_error` (narrow the selection, read page by page with `series read` or write a file with the `output` option; writing requires `--allow-writes` and an `--allow-dir` directory). Progress is sent as `notifications/progress`; cancelling the request stops work between files. The list of 36 tools with descriptions is about 60 KB of schemas (read-only mode).
+Tool result: `structuredContent` = the `obserwator-result/1` envelope (the same bytes as CLI stdout with `--json`, also as text), `isError=false` also for `partial` and `failed`. Error: `isError=true` and the `obserwator-error/1` document of the CLI error line (with the tool's `command`, in English) as `structuredContent` and as text. List commands without `limit` return a page of 50 items (at most `OBSERWATOR_API_MAX_LIMIT`; next pages with `cursor` = `page.next_cursor`); streams (`store export`, `series export`, `analyses export`, `commands guide` without `output`) — text up to 256 KiB with the envelope `result={schema: "obserwator-stream/1", format, bytes, lines}`, larger → `validation_error` (narrow the selection, read page by page with `series read` or write a file with the `output` option; writing requires `--allow-writes` and an `--allow-dir` directory). Progress is sent as `notifications/progress`; cancelling the request stops work between files. The list of 42 tools with descriptions is about 83 KB of JSON (read-only mode, measured on 2026-12-06).
 
-**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 34 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
+**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 39 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
 
 ```bash
 OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=/srv/obserwator-raw obserwator server  # → http://127.0.0.1:8000/mcp
@@ -1394,8 +1483,9 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 - **station metadata** (`cz.chmu.hydro_now`, `cz.chmu.meteo_now`): `hydrology/now/metadata/meta1.json` and `meta3.json`, the newest `meteorology/climate/now/metadata/meta1-<YYYYMMDD>.json` — station metadata only (names, rivers, coordinates, SPA thresholds), stored verbatim for the catalog; the catalog never reads the measurements of `now/data/` (captures of `cz.chmu.hydro_current`)
 - **inventory**: server directory listings (name, time to the minute, size) — one GET of the hydro listing (about 5.3 MB) replaces a HEAD of each of about 39 thousand files; the server keeps only the latest version of a file, and a year enters `historical` only with the annual publication (hydro 2025: 2026-05-21)
 - **hourly hydro** (`cz.chmu.hydro_hourly`, verified): `hydrology/historical/data/hourly/H_<WIGOS>_HQ_<year>.json` — one JSON file per station and year (the oldest from 1905), `HH` and `QH`; checked as the daily files (directory listing, a HEAD before the GET), content form `chmu-json/1`, no series yet
-- **operational hydro** (captures, tier `operational`, ADR-030): `hydrology/recent/data/<YYYYMMDD>_<WIGOS>.json` (`cz.chmu.hydro_recent`: H, Q and TH every 10 minutes of a station and UTC day, published about 00:20 UTC the next day; asked by `store sync --pace-until`) and `hydrology/now/data/<WIGOS>.json` (`cz.chmu.hydro_current`: the current UTC day, rewritten every 20 minutes; never polled)
-- Out of scope: 10-minute meteorological data, ČHMÚ's groundwater `now` data (declared, ADR-032), CAP warnings; ČHMÚ does not publish a PMAXTP equivalent
+- **operational hydro** (captures, tier `operational`, ADR-030): `hydrology/recent/data/<YYYYMMDD>_<WIGOS>.json` (`cz.chmu.hydro_recent`: H, Q and TH every 10 minutes of a station and UTC day, published about 00:20 UTC the next day; asked by `store sync --pace-until`) and `hydrology/now/data/<WIGOS>.json` (`cz.chmu.hydro_current`: the current UTC day, rewritten every 20 minutes; never polled; read by `current read`)
+- **10-minute meteo** (capture `cz.chmu.meteo_current`, tier `operational`, ADR-043): `meteorology/climate/now/data/10m-<WIGOS>-<YYYYMMDD>.json`, one station's UTC day every 10 minutes, the table `STATION,ELEMENT,DT,VAL,FLAG,QUALITY` in the JSON envelope of ČHMÚ's metadata files (75 to 200 kB); asked by `current read` for one station only, `T` → `Tair`, `F` → `wind_speed`, `D` → `wind_direction`, `H` → `humidity`, `P` → `pressure_station`, `SRA10M` → `P` (a 10-minute sum); never polled, no series
+- Out of scope: ČHMÚ's groundwater `now` data (declared, ADR-032), CAP warnings; ČHMÚ does not publish a PMAXTP equivalent
 
 ### Gdańskie Wody data (pomiary.gdanskiewody.pl, ADR-034)
 - **station list** (`pl.gdanskiewody.station_list`): `GET rest/stations` with `Authorization: Bearer <key>`: `{"status": "success", "message": …, "data": [{"no", "name", "lat", "long", "active", <symbol>: true|false, …}]}`, 131 stations on 2026-11-25; the number (1–999) gives the code `GDANSKIEWODY-<no>`, the point is two texts in WGS84 (empty for 5 stations), no river, elevation or datum
@@ -1562,7 +1652,7 @@ A write moves version files from the `.incoming/` staging area with hard links t
 
 ### Captures of current data
 
-Every answer of a source of current data is kept as it came (ADR-030, Nogat ECO-084), whichever path asked for it: the `current` commands and their functions, the GUI's snapshots and live tails, IMGW-PIB's live station search (`stations find`), `store sync` of the station sources, the hourly poll and the night's harvest below. The sources, one capture dataset each (tier `operational`: operational data, unverified), are IMGW-PIB's current-data API (`api/data/hydro`, `meteo`, `synop`, `warningshydro`, `warningsmeteo`) and the maps of hydro.imgw.pl's backend (`pl.imgw.*_current`, `pl.imgw.meteo_states_current`), the backend's station pages and hourly series (`pl.imgw.hydro_operational`, `pl.imgw.meteo_operational`), ČHMÚ's `recent` day files and `now` files (`cz.chmu.hydro_recent`, `cz.chmu.hydro_current`), and PIG-PIB's automatic measurements of `mwp_auto`, asked only by the night's harvests by watermark (`pl.pig.groundwater_operational`: layer 0 and table 2; `pl.pig.groundwater_logger`: table 1, the loggers' raw measurements; section [PIG-PIB groundwater (Poland)](#pig-pib-groundwater-poland)). The library writes each answer to the **capture spool** under `state_dir`, never into a root:
+Every answer of a source of current data is kept as it came (ADR-030, Nogat ECO-084), whichever path asked for it: the `current` commands and their functions, the GUI's snapshots and live tails, IMGW-PIB's live station search (`stations find`), `store sync` of the station sources, the hourly poll and the night's harvest below. The sources, one capture dataset each (tier `operational`: operational data, unverified), are IMGW-PIB's current-data API (`api/data/hydro`, `meteo`, `synop`, `warningshydro`, `warningsmeteo`) and the maps of hydro.imgw.pl's backend (`pl.imgw.*_current`, `pl.imgw.meteo_states_current`), the backend's station pages and hourly series (`pl.imgw.hydro_operational`, `pl.imgw.meteo_operational`), ČHMÚ's `recent` day files and `now` files (`cz.chmu.hydro_recent`, `cz.chmu.hydro_current`) and the 10-minute climate `now` files of the stations `current read` asks for (`cz.chmu.meteo_current`, ADR-043), and PIG-PIB's automatic measurements of `mwp_auto`, asked by the night's harvests by watermark and by `current read` (`pl.pig.groundwater_operational`: layer 0 and table 2; `pl.pig.groundwater_logger`: table 1, the loggers' raw measurements; section [PIG-PIB groundwater (Poland)](#pig-pib-groundwater-poland)). Gdańskie Wody's answers to `current read` are no capture: its month files keep the same hours. The library writes each answer to the **capture spool** under `state_dir`, never into a root:
 
 ```text
 <state_dir>/obserwator/captures/<dataset>/<YYYY-MM-DD>/<YYYYMMDDTHHMMSS.ffffffZ>_<sha256>.json   # one answer: time, address, status, sha256, body (or body_base64)
@@ -1581,7 +1671,7 @@ obserwator current poll --json                        # obserwator-poll-report/1
 **Sealing.** `store sync` of the capture datasets seals every closed UTC day of the spool into one archive version of the raw root per dataset and day; the day of today (UTC) is sealed only by a harvest (below). `store check` plans the same days offline, without a request: `missing` (no version of the day), `newer` (the spool holds answers its version lacks), `current` (every answer is in it) or `check_failed` (no readable answer, or a broken version). The capture datasets go in a call of their own, without `--years` or `--months` and without `--stations` but for a harvest, and only into a root (`--output-dir` is refused):
 
 ```bash
-CAPTURES=pl.imgw.hydro_current,pl.imgw.meteo_current,pl.imgw.meteo_synop_current,pl.imgw.warnings_hydro_current,pl.imgw.warnings_meteo_current,pl.imgw.hydro_states_current,pl.imgw.hydro_operational,pl.imgw.meteo_operational,pl.imgw.meteo_states_current,cz.chmu.hydro_recent,cz.chmu.hydro_current
+CAPTURES=pl.imgw.hydro_current,pl.imgw.meteo_current,pl.imgw.meteo_synop_current,pl.imgw.warnings_hydro_current,pl.imgw.warnings_meteo_current,pl.imgw.hydro_states_current,pl.imgw.hydro_operational,pl.imgw.meteo_operational,pl.imgw.meteo_states_current,cz.chmu.hydro_recent,cz.chmu.hydro_current,cz.chmu.meteo_current
 obserwator store check -d "$CAPTURES"                 # one item per closed UTC day of the spool
 obserwator store sync -d "$CAPTURES"                  # archives/versions/<server path>/<YYYY-MM-DD>/… in the raw root
 ```
@@ -1730,7 +1820,8 @@ for target, trees in ((raw, ("archives", "pmaxtp")), (data, ("series", "stations
 | `pl.imgw.hydro_operational`, `pl.imgw.meteo_operational` | — | Captures of hydro.imgw.pl's backend `station/hydro/…` and `station/meteo/…`: the night's hourly series (H, Q, T; `store sync --pace-until`), the GUI's live tails and the station pages (`private` by default) |
 | `pl.imgw.meteo_states_current` | — | Captures of the map of meteorological stations of hydro.imgw.pl's backend (`map/stations/meteorologic`; `private` by default) |
 | `pl.imgw.hydro_telemetry` | — | IMGW-PIB's monthly telemetry (tier `telemetry`): H, Q, T of every station every 10 minutes, one zip per month from 2008, checked by the datastore's listing |
-| `cz.chmu.hydro_recent`, `cz.chmu.hydro_current` | — | Captures of ČHMÚ's `recent` day files (`store sync --pace-until`) and `now` files (the GUI's live tails): H, Q, TH every 10 minutes |
+| `cz.chmu.hydro_recent`, `cz.chmu.hydro_current` | — | Captures of ČHMÚ's `recent` day files (`store sync --pace-until`) and `now` files (the GUI's live tails, `current read`): H, Q, TH every 10 minutes |
+| `cz.chmu.meteo_current` | — | Captures of one ČHMÚ station's 10-minute climate `now` file (`10m-<WIGOS>-<YYYYMMDD>.json`) as `current read` asks it: Tair, wind speed and direction, humidity, station pressure, P (ADR-043); `public` by default |
 | `cz.chmu.hydro_hourly` | — | ČHMÚ's validated hourly hydro (`HH`, `QH`): one file per station and year from 1905, the verified tier of `cz.chmu.hydro_subdaily` |
 | `pl.imgw.hydro_subdaily`, `cz.chmu.hydro_subdaily` | — | Hourly series of the tiers (H, Q, T; ADR-031): the telemetry and hydro-back's full hours of IMGW-PIB, the validated hours and `recent` of ČHMÚ; one version per month, each point with its tier (section "Hourly series"); built from their inputs, no files of their own |
 | `pl.gdanskiewody.station_list` | — | Gdańskie Wody's station list (JSON; an API key): input of its catalog, and the names of its month files (ADR-034) |
@@ -1745,11 +1836,11 @@ for target, trees in ((raw, ("archives", "pmaxtp")), (data, ("series", "stations
 | `pl.pig.groundwater_logger` | — | Captures of PIG-PIB's loggers' raw hourly measurements (`mwp_auto` table 1: water temperature, air pressure, the sensor's pressure; the table holds 31 days): the night's harvest by watermark (`store sync --pace-until`), one version per UTC day (`public` by default) |
 | `pl.pig.groundwater_logger_subdaily` | — | PIG-PIB's hourly water temperature of the loggers (T), one version per month, tier `operational`; built from the captures, no files of its own; not in the GUI yet |
 
-"Download only" datasets support `datasets files|download`, but not the store. Current data, warnings and `fetch_pmaxtp` remain live queries; the answers of current data and warnings are also kept as captures, which `store check|sync` take and `datasets files|download` do not. `datasets(provider="CHMU")` or `obserwator datasets list --provider CHMU` lists the datasets of one provider, and `providers()` / `obserwator datasets providers` — the providers with licenses and station code patterns. The registry has 63 datasets: 33 of IMGW-PIB, 16 of ČHMÚ, 6 of Gdańskie Wody and 8 of PIG-PIB. Every dataset has a `tier` (`verified` for each one above but the captures, `cz.chmu.groundwater_recent`, the four sub-daily series and Gdańskie Wody's datasets other than its station list, which are `operational`, and the telemetry, `telemetry`; ADR-030, ADR-031, ADR-032, ADR-034, ADR-035, ADR-041), which every `datasets list` document carries. `datasets(pending=True)` also lists, after them, the one dataset of 3.2.0 still declared ahead of its step, `cz.chmu.groundwater_current` (ADR-032 D6); no command, MCP tool, REST route or GUI view lists or accepts it yet, and `get_dataset` refuses its key.
+"Download only" datasets support `datasets files|download`, but not the store. Current data, warnings and `fetch_pmaxtp` remain live queries; the answers of current data and warnings are also kept as captures, which `store check|sync` take and `datasets files|download` do not. `datasets(provider="CHMU")` or `obserwator datasets list --provider CHMU` lists the datasets of one provider, and `providers()` / `obserwator datasets providers` — the providers with licenses and station code patterns. The registry has 64 datasets: 33 of IMGW-PIB, 17 of ČHMÚ, 6 of Gdańskie Wody and 8 of PIG-PIB. A key's first part is the country of the source's provider; a source with no single country takes `xx` (ISO 3166-1's user-assigned range, e.g. a later `xx.grdc.discharge_daily`), never `eu` (ADR-001 erratum of 2026-12-06). Every dataset has a `tier` (`verified` for each one above but the captures, `cz.chmu.groundwater_recent`, the four sub-daily series and Gdańskie Wody's datasets other than its station list, which are `operational`, and the telemetry, `telemetry`; ADR-030, ADR-031, ADR-032, ADR-034, ADR-035, ADR-041), which every `datasets list` document carries. `datasets(pending=True)` also lists, after them, the one dataset of 3.2.0 still declared ahead of its step, `cz.chmu.groundwater_current` (ADR-032 D6); no command, MCP tool, REST route or GUI view lists or accepts it yet, and `get_dataset` refuses its key.
 
 ### Schemas
 
-`obserwator-store/1` (the marker of a raw root), `obserwator-data/1` (the marker of a data root, ADR-017), `obserwator-meta/1`, `obserwator-series/1`, `obserwator-plan/1`, `obserwator-observation/1` (and the `obserwator-pmaxtp/1` extension) have their own version counters, independent of the package version; the command result envelope is `obserwator-result/1`. The analyses (ADR-016) add `obserwator-analyses/1` (main file of a version), `obserwator-station-analyses/1` (a station's record), `obserwator-analysis-summary/1`, `obserwator-analysis/1`, `obserwator-analyses-report/1`, `obserwator-analyses-export/1` and `obserwator-analysis-definition/1`; the stored answers keep Hydrolog's `hydrolog-result/1` and `hydrolog-error/1`. Within `/1` only optional fields are added (e.g. `subset` of `series.json` and `request.stations` and `request.years` of a series sidecar, ADR-026; `month` and `tiers` of `series.json` and the columns `time` and `<V>_tier` of an hourly series, ADR-031), and a new value of a field or a new form of an identifier stays within `/1` under Nogat's ECO-085 when every consumer that tells it apart is changed first (`time_unit` `hour`, the slot `series:<key>:<YYYY-MM>`; Archiwista's A1); an incompatible change means `/2`. An unknown version is reported (`store_info(...).supported is False`), not guessed. The `/1` domains are open to further providers (key `<country>.<provider>.<slug>`, IMGW or WIGOS station code; ADR-003).
+`obserwator-store/1` (the marker of a raw root), `obserwator-data/1` (the marker of a data root, ADR-017), `obserwator-meta/1`, `obserwator-series/1`, `obserwator-plan/1`, `obserwator-observation/1` (and the `obserwator-pmaxtp/1` extension) have their own version counters, independent of the package version; the command result envelope is `obserwator-result/1`. The analyses (ADR-016) add `obserwator-analyses/1` (main file of a version), `obserwator-station-analyses/1` (a station's record), `obserwator-analysis-summary/1`, `obserwator-analysis/1`, `obserwator-analyses-report/1`, `obserwator-analyses-export/1` and `obserwator-analysis-definition/1`; the stored answers keep Hydrolog's `hydrolog-result/1` and `hydrolog-error/1`. `variables list` returns `obserwator-variables/1` and `current read` `obserwator-current/1` (ADR-043; schemas `schemas/obserwator-variables-1.schema.json`, `schemas/obserwator-current-1.schema.json`). Within `/1` only optional fields are added (e.g. `subset` of `series.json` and `request.stations` and `request.years` of a series sidecar, ADR-026; `month` and `tiers` of `series.json` and the columns `time` and `<V>_tier` of an hourly series, ADR-031), and a new value of a field or a new form of an identifier stays within `/1` under Nogat's ECO-085 when every consumer that tells it apart is changed first (`time_unit` `hour`, the slot `series:<key>:<YYYY-MM>`; Archiwista's A1); an incompatible change means `/2`. An unknown version is reported (`store_info(...).supported is False`), not guessed. The `/1` domains are open to further providers (key `<country>.<provider>.<slug>`, `xx` for a source with no single country; the station code of the provider's `station_code_pattern`, opaque in the export schemas; ADR-003, ADR-043).
 
 ### Integrations
 
