@@ -27,7 +27,13 @@ from obserwator import (
 from obserwator.datasets import _archive_from_path, archive_files
 from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.fetch import DownloadResult
-from obserwator.store import build_series, init_store, read_series, write_archive
+from obserwator.store import (
+    build_series,
+    check_series,
+    init_store,
+    read_series,
+    write_archive,
+)
 from obserwator.store.analyses import _plan
 from obserwator.store.analysis_registry import analysis_definitions
 from obserwator.store.export import _export_joined
@@ -317,6 +323,24 @@ def test_station_archive_of_a_year_supersedes_the_monthly_files_of_its_year(
     assert index["stations"][BIELSKO]["periods"] == [["2024-01-01", "2024-01-31"]]
     first = next(read_series(report.version, station=SWINOUJSCIE))
     assert first.measurements["Tmax"].value == 6.2
+
+
+def test_a_synop_series_of_3_5_2_is_outdated_and_built_again(raw, tmp_path):
+    # 3.6.0 (ADR-001 erratum of 2026-12-06): a negative snow depth is missing, so a
+    # series built before from the same archives must not stay current.
+    store(raw, S2024)
+    data = tmp_path / "data"
+    first = build_series(data, raw_root=raw, dataset=SYNOP)
+    sidecar = first.version.parent / "series.json.meta.json"
+    meta = json.loads(sidecar.read_text(encoding="utf-8"))
+    assert meta["extra"]["method"] == 2
+    del meta["extra"]["method"]  # as 3.5.2 wrote it
+    sidecar.write_text(json.dumps(meta), encoding="utf-8")
+
+    assert check_series(data, raw_root=raw, dataset=SYNOP).series_state == {
+        "imgw_meteo_synop_daily": "outdated"
+    }
+    assert build_series(data, raw_root=raw, dataset=SYNOP).status == "new"
 
 
 # --------------------------------------------------------------------------

@@ -339,44 +339,53 @@ def test_precip_total_after_missing_days_of_the_previous_archive_is_accumulated(
     assert others[date(2024, 7, 2)] == (4.2, "value")
 
 
-def test_a_precipitation_series_of_the_former_rule_is_outdated_and_built_again(
-    root, data
+@pytest.mark.parametrize(
+    ("dataset", "method", "former"),
+    [
+        # 3.5.2 (ADR-001 erratum of 2026-12-05): the absent days' snow; 3.6.0 (erratum
+        # of 2026-12-06): a negative snow depth is missing.
+        ("pl.imgw.meteo_precip_daily", 3, 2),
+        ("pl.imgw.meteo_climate_daily", 2, None),
+    ],
+)
+def test_a_meteo_series_of_a_former_rule_is_outdated_and_built_again(
+    root, data, dataset, method, former
 ):
-    # 3.5.2 (ADR-001 erratum of 2026-12-05): the absent days' snow changed while the
-    # archives did not, so the precipitation series built by 3.5.1 must not stay current
-    slug = "imgw_meteo_precip_daily"
-    store_archives(root, "pl.imgw.meteo_precip_daily", [2001], [1])
-    first = build_series(data, raw_root=root, dataset="pl.imgw.meteo_precip_daily")
+    # The records changed while the archives did not, so a series built by a former
+    # rule must not stay current.
+    slug = "imgw_" + dataset.removeprefix("pl.imgw.")
+    store_archives(root, dataset, [2001], [1])
+    first = build_series(data, raw_root=root, dataset=dataset)
     sidecar = first.version.parent / "series.json.meta.json"
     meta = json.loads(sidecar.read_text(encoding="utf-8"))
-    assert meta["extra"]["method"] == 2
-    del meta["extra"]["method"]  # as 3.5.1 wrote it
+    assert meta["extra"]["method"] == method
+    if former is None:
+        del meta["extra"]["method"]  # as 3.5.2 wrote it
+    else:
+        meta["extra"]["method"] = former
     sidecar.write_text(json.dumps(meta), encoding="utf-8")
 
-    plan = check_series(data, raw_root=root, dataset="pl.imgw.meteo_precip_daily")
+    plan = check_series(data, raw_root=root, dataset=dataset)
 
     assert plan.series_state == {slug: "outdated"}
     assert plan.actions[0].status == "newer"
-    again = build_series(data, raw_root=root, dataset="pl.imgw.meteo_precip_daily")
+    again = build_series(data, raw_root=root, dataset=dataset)
     assert again.status == "new" and again.version != first.version
-    assert check_series(
-        data, raw_root=root, dataset="pl.imgw.meteo_precip_daily"
-    ).series_state == {slug: "current"}
-    # A dataset of the first method writes none and stays current.
-    store_archives(root, "pl.imgw.meteo_climate_daily", [2001], [1])
-    climate = build_series(data, raw_root=root, dataset="pl.imgw.meteo_climate_daily")
+    assert check_series(data, raw_root=root, dataset=dataset).series_state == {
+        slug: "current"
+    }
+
+
+def test_a_series_of_the_first_method_writes_none_and_stays_current(root, data):
+    store_archives(root, HYDRO, [2023], [1])
+    hydro = build_series(data, raw_root=root, dataset=HYDRO)
     assert (
         "method"
         not in json.loads(
-            (climate.version.parent / "series.json.meta.json").read_text(
-                encoding="utf-8"
-            )
+            (hydro.version.parent / "series.json.meta.json").read_text(encoding="utf-8")
         )["extra"]
     )
-    assert (
-        build_series(data, raw_root=root, dataset="pl.imgw.meteo_climate_daily").status
-        == "unchanged"
-    )
+    assert build_series(data, raw_root=root, dataset=HYDRO).status == "unchanged"
 
 
 def test_monthly_and_semiannual_snapshots(root, data):
