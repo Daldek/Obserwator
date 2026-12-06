@@ -45,6 +45,14 @@ MESSAGES = {
         "There is no feature {feature} in the collection {collection}",
         "Nie ma obiektu {feature} w kolekcji {collection}",
     ),
+    "hint_collections": Text(
+        "GET /ogcapi/collections lists the collections this server serves",
+        "GET /ogcapi/collections wypisuje kolekcje udostępniane przez ten serwer",
+    ),
+    "hint_features": Text(
+        "GET /ogcapi/collections/{collection}/items lists the features of the collection",
+        "GET /ogcapi/collections/{collection}/items wypisuje obiekty tej kolekcji",
+    ),
     "unknown_parameter": Text(
         "Unknown parameter {name!r}; available: {allowed}",
         "Nieznany parametr {name!r}; dostępne: {allowed}",

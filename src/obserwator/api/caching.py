@@ -34,7 +34,9 @@ regulamin's version, the snapshot's serials) and, for an answer made in memory, 
 bytes: a release or a change of the lines is a new ETag. A request whose
 ``If-None-Match`` holds it (weak comparison, RFC 9110 §13.1.2, so an ETag an edge
 weakened still matches) gets ``304`` without a body. Errors, refusals and ``429`` are
-``no-store`` without an ETag (`obserwator.api.errors.problem_response`).
+``no-store`` without an ETag (`obserwator.api.errors.problem_response`). `DistinctVary`
+names each field of an answer's ``Vary`` once, though GZip adds ``Accept-Encoding`` to
+an answer that names it already.
 """
 
 from __future__ import annotations
@@ -47,8 +49,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Literal
 
+from starlette.datastructures import MutableHeaders
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from obserwator import _version
 from obserwator.config import settings
@@ -68,6 +72,7 @@ __all__ = [
     "NO_STORE",
     "VARY",
     "Caching",
+    "DistinctVary",
     "ResourceClass",
     "cached",
     "catalog_state",
@@ -257,6 +262,44 @@ def cached(
     response.headers.update(headers)
     _vary(response)
     return response
+
+
+class DistinctVary:
+    """
+    ASGI middleware: each field of an answer's ``Vary`` once, in its first place.
+
+    `cached` and a route's language negotiation name ``Accept-Language``, GZip adds
+    ``Accept-Encoding`` to an answer it compresses and CORS adds ``Origin``, each by
+    appending; a field named twice tells a cache nothing more.
+
+    Parameters
+    ----------
+    app : ASGIApp
+        The wrapped app.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Serve one request; its answer's ``Vary`` without a field named twice."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def distinct(message: Message) -> None:
+            if message["type"] == "http.response.start" and "headers" in message:
+                headers = MutableHeaders(scope=message)
+                once: dict[str, str] = {}
+                for value in headers.getlist("vary"):
+                    for name in value.split(","):
+                        if name.strip():
+                            once.setdefault(name.strip().lower(), name.strip())
+                if once:
+                    headers["Vary"] = ", ".join(once.values())
+            await send(message)
+
+        await self.app(scope, receive, distinct)
 
 
 def pointers(root: Path, slots: Iterable[str]) -> tuple[tuple[str, str | None], ...]:

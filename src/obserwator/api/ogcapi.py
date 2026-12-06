@@ -22,12 +22,13 @@ Collections, each only as the instance serves it (ADR-025 D3):
   collection in every feature, null where a station has none), ``provider`` and
   ``datasets``: the keys of the current series that hold the station, joined with ``;``.
 - ``latest-<provider>-<kind>`` (``latest-imgw-hydro``): one per pair ``current read``
-  reads whole (ADR-043; `obserwator.api._current`) whose provider is served, none of
-  whose capture datasets is ``private`` (ADR-030 D5) and whose catalog the data root
-  holds; from the server's snapshot of the whole reading, at most 600 s old, in either
-  mode (`obserwator.api.public.LiveCache`, one code path for every provider): a
-  feature per station of the catalog with a reading, at its point, with ``name``, per
-  variable its value, ``<variable>_unit`` and ``<variable>_time`` (UTC), ``tier`` and
+  reads whole (ADR-043; `obserwator.api._current.served_pairs`: not ČHMÚ's
+  meteorological data, read per station only) whose provider is served, none of whose
+  sources is ``private`` (ADR-030 D5) and whose catalog the data root holds; from the
+  server's snapshot of the whole reading, at most 600 s old, in either mode
+  (`obserwator.api.public.LiveCache`, one code path for every provider): a feature per
+  station of the catalog with a reading, at its point, with ``name``, per variable its
+  value, ``<variable>_unit`` and ``<variable>_time`` (UTC), ``tier`` and
   ``fetched_at``, the time of the server's snapshot.
 
 Each collection's ``description`` carries its provider's lines (a ``latest-*`` one's
@@ -39,10 +40,10 @@ with ``numberMatched``, ``numberReturned`` and a ``next`` link; ``bbox`` keeps t
 features inside and those without a location, as the standard asks; ``datetime`` is
 checked and matches every feature, none having a temporal geometry. A parameter the
 definition does not name, or a value it does not allow, is ``400`` ``validation_error``;
-an unknown collection or feature ``404``. Ready for WFS: one feature source per
-collection, flat properties of one schema per collection, stable ids. Answers carry the
-caching headers of their class (`obserwator.api.caching`): ``catalog`` but ``latest-*``,
-``current_data``.
+an unknown collection or feature ``404``, its hint naming where the collections or the
+features are listed. Ready for WFS: one feature source per collection, flat properties
+of one schema per collection, stable ids. Answers carry the caching headers of their
+class (`obserwator.api.caching`): ``catalog`` but ``latest-*``, ``current_data``.
 """
 
 from __future__ import annotations
@@ -65,15 +66,16 @@ from obserwator.api.caching import Caching, cached, catalog_state
 from obserwator.api.errors import accept_language
 from obserwator.api.instance import served_instance
 from obserwator.api.public import Fresh, LiveCache
-from obserwator.attribution import Attribution, attribution, dataset_origins
-from obserwator.captures import publication
+from obserwator.attribution import Attribution
 from obserwator.config import settings
+from obserwator.current import CurrentReading, CurrentRow
 from obserwator.datasets import ProviderDescriptor, providers
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.instance import Instance
 from obserwator.messages import Lang, message
 from obserwator.store import store_info
 from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact, _holdings
+from obserwator.store.types import CommandResult
 
 __all__ = [
     "CONFORMANCE",
@@ -278,15 +280,14 @@ def station_providers(
     )
 
 
-def _latest_pairs(owner: ProviderDescriptor) -> tuple[str, ...]:
-    """The kinds of a provider's ``latest-*`` collections: read whole, none private."""
+def _latest_kinds(
+    owner: ProviderDescriptor, instance: Instance | None
+) -> tuple[str, ...]:
+    """The kinds of a provider's ``latest-*`` collections (`_current.served_pairs`)."""
     return tuple(
         kind
-        for provider, kind in _current.whole_pairs()
+        for provider, kind in _current.served_pairs(instance)
         if provider == owner.id
-        and all(
-            publication(key) != "private" for key in _current.sources(provider, kind)
-        )
     )
 
 
@@ -300,7 +301,7 @@ def _latest(
     stations: _Layer,
     owner: ProviderDescriptor,
     kind: str,
-    whole: Any,
+    whole: CommandResult[object],
     fresh: Fresh,
     instance: Instance | None,
 ) -> _Layer:
@@ -315,25 +316,23 @@ def _latest(
     )
 
     def build() -> _Layer:
-        reading = whole.result
+        reading = cast(CurrentReading, whole.result)
         located = {
             feature["id"]: feature
             for feature in stations.features
             if feature["geometry"] is not None
             and feature["properties"].get("kind") == kind
         }
-        rows: dict[str, list[Any]] = {}
-        for row in reading.rows:
-            rows.setdefault(str(row.station), []).append(row)
-        variables = _current.variables(owner.id, kind) or tuple(
-            dict.fromkeys(row.variable for row in reading.rows)
-        )
+        rows: dict[str, list[CurrentRow]] = {}
+        for each in reading.rows:
+            rows.setdefault(each.station, []).append(each)
+        variables = _current.variables(owner.id, kind)
         features = []
         for code, found in rows.items():
             station = located.get(code)
             if station is None:
                 continue  # not in the catalog, or without a point, or not kept
-            by_variable = {row.variable: row for row in found}
+            by_variable = {each.variable: each for each in found}
             properties: dict[str, object] = {
                 "station_code": code,
                 "name": station["properties"].get("name"),
@@ -345,7 +344,7 @@ def _latest(
                 properties[variable] = None if row is None else row.value
                 properties[f"{variable}_unit"] = None if row is None else row.unit
                 properties[f"{variable}_time"] = None if row is None else _iso(row.time)
-            properties["tier"] = ";".join(dict.fromkeys(str(r.tier) for r in found))
+            properties["tier"] = ";".join(dict.fromkeys(each.tier for each in found))
             properties["fetched_at"] = fresh.fetched_at
             features.append(
                 {
@@ -355,10 +354,7 @@ def _latest(
                     "properties": properties,
                 }
             )
-        lines = (
-            Attribution(tuple(reading.attribution), tuple(reading.terms_notice))
-            | stations.lines
-        )
+        lines = Attribution(reading.attribution, reading.terms_notice) | stations.lines
         return _Layer(
             tuple(features),
             {str(feature["id"]): place for place, feature in enumerate(features)},
@@ -391,15 +387,10 @@ class _Collection:
         return self.kind is not None
 
     def metadata_lines(self) -> Attribution:
-        """The lines of its metadata: the catalog's and, of a ``latest-*``, its sources'."""
+        """The lines of its metadata: of a ``latest-*`` its sources' first, the catalog's."""
         if self.kind is None:
             return self.stations.lines
-        origins = (
-            origin
-            for key in _current.sources(self.owner.id, self.kind)
-            for origin in dataset_origins(key)
-        )
-        return self.stations.lines | attribution(*origins)
+        return _current.lines(self.owner.id, self.kind) | self.stations.lines
 
     def bbox(self) -> tuple[float, float, float, float] | None:
         """The extent of its points: a ``latest-*`` one's, of the catalog's of its kind."""
@@ -431,7 +422,7 @@ def _collections(root: Path | None, instance: Instance | None) -> list[_Collecti
         found.append(_Collection(_identifier(owner, None), owner, None, stations))
         found.extend(
             _Collection(_identifier(owner, kind), owner, kind, stations)
-            for kind in _latest_pairs(owner)
+            for kind in _latest_kinds(owner, instance)
         )
     return found
 
@@ -446,7 +437,7 @@ def _collection(collection_id: str) -> _Collection:
             continue
         if not _serves(instance, owner.id):
             break
-        if prefix == LATEST and kind not in _latest_pairs(owner):
+        if prefix == LATEST and kind not in _latest_kinds(owner, instance):
             break
         if prefix not in (STATIONS, LATEST):
             break
@@ -458,6 +449,7 @@ def _collection(collection_id: str) -> _Collection:
         message("ogcapi.no_collection", collection=collection_id[:100]),
         code="not_found",
         details={"option": "collectionId", "value": collection_id[:100]},
+        hint=message("ogcapi.hint_collections"),
     )
 
 
@@ -835,6 +827,7 @@ def feature(request: Request, collection_id: str, feature_id: str) -> Response:
             message("ogcapi.no_feature", feature=feature_id[:100], collection=found.id),
             code="not_found",
             details={"option": "featureId", "value": feature_id[:100]},
+            hint=message("ogcapi.hint_features", collection=found.id),
         )
     href = f"{_base(request)}/collections/{found.id}"
     document = {

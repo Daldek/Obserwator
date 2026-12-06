@@ -398,10 +398,10 @@ class LiveCache:
         if command == PMAXTP:
             return self._point(options)
         if command == _current.COMMAND:
-            pair = (str(options.get("provider")), str(options.get("kind")))
-            if pair in _current.by_station():
+            provider, kind = str(options.get("provider")), str(options.get("kind"))
+            if _current.by_station(provider, kind):
                 raise ObserwatorError(
-                    message("api.public_by_station", provider=pair[0], kind=pair[1]),
+                    message("api.public_by_station", provider=provider, kind=kind),
                     code="forbidden",
                     details={"reason": "public_live", "option": "kind"},
                 )

@@ -22,6 +22,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
+from obserwator.api import _current
 from obserwator.captures import publication, publication_sources
 from obserwator.datasets import (
     CAPTURE_SCOPE,
@@ -112,14 +113,11 @@ def guard(options: Mapping[str, object], *, command: str | None = None) -> None:
                 raise _not_found(
                     private[item.archive.dataset], "plan", item.archive.server_path
                 )
-    if command == "current read":
-        from obserwator.current import CURRENT_SOURCES
-
-        sources: Mapping[tuple[str, str], tuple[str, ...]] = CURRENT_SOURCES
-        pair = (str(options.get("provider")), str(options.get("kind")))
-        for key in sources.get(pair, ()):
+    if command == _current.COMMAND:
+        provider = options.get("provider")
+        for key in _current.sources(str(provider), str(options.get("kind"))):
             if key in private:
-                raise _not_found(private[key], "provider", options.get("provider"))
+                raise _not_found(private[key], "provider", provider)
 
 
 def _owner(rest: Sequence[str]) -> DatasetDescriptor | None:

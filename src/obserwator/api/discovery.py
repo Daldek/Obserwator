@@ -11,12 +11,12 @@ served:
 - ``stations``: a station collection of the OGC API (a served provider's current
   catalog in the data root, `obserwator.api.ogcapi.station_providers`);
 - ``current``: current data of a served provider (IMGW-PIB's ``current *``, or a pair
-  ``current read`` reads whole, ADR-043);
+  ``current read`` reads whole, none of whose sources is private, ADR-043);
 - ``series``: a current series of a served dataset, none of whose sources is private
   (`obserwator.api.publication`), in the data root;
-- ``hec-table``: with ``series``, while the catalog has ``series hec`` (ADR-045); and
-  ``hec-dss`` while the extra ``hec`` is installed too (``hecdss`` found), both read at
-  run time;
+- ``hec-table``: a current series ``series hec`` converts, of a dataset with a HEC type
+  (ADR-045 D2), served as ``series`` is; and ``hec-dss`` while the extra ``hec`` is
+  installed too (``hecdss`` found, read at run time);
 - ``analyses``: stored analyses of a served provider in the data root (ADR-016).
 
 ``gui`` is ``[nogat.gui] obserwator`` of ``nogat.toml`` (DEV-15.4); ``instance`` the
@@ -43,7 +43,7 @@ from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.ogcapi import data_root, station_providers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
-from obserwator.commands import _GROUP_PROVIDERS, data_commands
+from obserwator.commands import _GROUP_PROVIDERS
 from obserwator.datasets import builds_series, datasets, providers
 from obserwator.exceptions import ObserwatorError
 from obserwator.instance import Instance
@@ -57,7 +57,6 @@ TOOL = "obserwator"
 API = {"1": "/api/v1"}
 OGCAPI = "/ogcapi/"
 TERMS_PAGE = "terms.html"
-HEC_COMMAND = "series hec"
 HEC_DSS_MODULE = "hecdss"
 """The module of the extra ``hec`` (HEC's ``hecdss``), which writes HEC-DSS files."""
 _VERSION_LINE = re.compile(
@@ -83,10 +82,17 @@ def _served_dataset(instance: Instance | None, key: str) -> bool:
     return True
 
 
-def _series(root: Path, instance: Instance | None) -> bool:
-    """Whether the data root holds a current series the server serves."""
+def _series(root: Path, instance: Instance | None, *, hec: bool = False) -> bool:
+    """
+    Whether the data root holds a current series the server serves.
+
+    With ``hec``, a series of a dataset with a HEC type, the only ones ``series hec``
+    converts (`DatasetDescriptor.hec_type`, ADR-045 D2).
+    """
     for descriptor in datasets():
         if not builds_series(descriptor) or not _serves(instance, descriptor.provider):
+            continue
+        if hec and descriptor.hec_type is None:
             continue
         if not _served_dataset(instance, descriptor.key):
             continue
@@ -106,11 +112,16 @@ def _analyses(root: Path, instance: Instance | None) -> bool:
 
 
 def _current_served(instance: Instance | None) -> bool:
-    """Whether a served provider's current data are served (``current *``, ``current read``)."""
+    """
+    Whether a served provider's current data are served.
+
+    IMGW-PIB's ``current *``, or a pair ``current read`` reads whole whose sources are
+    not private (`obserwator.api._current.served_pairs`).
+    """
     group = _GROUP_PROVIDERS.get("current")
     if group is not None and _serves(instance, group):
         return True
-    return any(_serves(instance, provider) for provider, _ in _current.whole_pairs())
+    return bool(_current.served_pairs(instance))
 
 
 def capabilities(root: Path | None, instance: Instance | None) -> list[str]:
@@ -124,16 +135,14 @@ def capabilities(root: Path | None, instance: Instance | None) -> list[str]:
     instance : Instance or None
         The instance the server applies.
     """
-    commands = {spec.name for spec in data_commands()}
     series = root is not None and _series(root, instance)
+    hec = series and root is not None and _series(root, instance, hec=True)
     found = {
         "stations": bool(station_providers(root, instance)),
         "current": _current_served(instance),
         "series": series,
-        "hec-table": series and HEC_COMMAND in commands,
-        "hec-dss": series
-        and HEC_COMMAND in commands
-        and importlib.util.find_spec(HEC_DSS_MODULE) is not None,
+        "hec-table": hec,
+        "hec-dss": hec and importlib.util.find_spec(HEC_DSS_MODULE) is not None,
         "analyses": root is not None and _analyses(root, instance),
     }
     return [word for word, served in found.items() if served]
