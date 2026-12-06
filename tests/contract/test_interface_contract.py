@@ -929,6 +929,12 @@ def _method_not_allowed(setting: Setting) -> Scenario:
     return Scenario("store info", {}, setting.roots(), ("rest",), method="DELETE")
 
 
+def _rate_limited(setting: Setting) -> Scenario:
+    # Only the public REST server limits an address (ADR-044); the test turns it on
+    # with a limit of one request and spends it, so the scenario's request is refused.
+    return Scenario("datasets list", {}, None, ("rest",))
+
+
 def _internal_error(setting: Setting) -> Scenario:
     registry = importlib.import_module("obserwator.datasets")
     setting.raising(
@@ -952,6 +958,7 @@ SCENARIOS = {
     "unsupported": _unsupported,
     "method_not_allowed": _method_not_allowed,
     "internal_error": _internal_error,
+    "rate_limited": _rate_limited,
 }
 
 
@@ -1058,6 +1065,10 @@ def test_every_error_code_is_reported_alike_by_every_interface(
     serve(server, monkeypatch, scenario.roots)
     if code == "forbidden":
         monkeypatch.setattr(server, "store_writes_enabled", False)
+    if code == "rate_limited":
+        monkeypatch.setattr(server, "api_public", True)
+        monkeypatch.setattr(server, "request_limit", 1)
+        assert rest.request(**rest_request("datasets list", {})).status_code == 200
 
     assert_reported_alike(
         code,

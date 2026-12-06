@@ -127,8 +127,8 @@ def chmu():
 # --------------------------------------------------------------------------
 
 
-def test_catalog_has_40_commands_and_datasets_providers_lists_every_provider():
-    assert len(data_commands()) == 40
+def test_catalog_has_43_commands_and_datasets_providers_lists_every_provider():
+    assert len(data_commands()) == 43
 
     listed = run_command("datasets providers", options={})
     planned = check_command("datasets providers", options={})
@@ -151,6 +151,7 @@ def test_catalog_has_40_commands_and_datasets_providers_lists_every_provider():
         *GROUNDWATER,
         "cz.chmu.hydro_recent",
         "cz.chmu.hydro_current",
+        "cz.chmu.meteo_current",
         "cz.chmu.hydro_hourly",
         "cz.chmu.hydro_subdaily",
     ]
@@ -217,10 +218,12 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     view = data_commands(provider="CHMU")
 
     groups = {command.name.split()[0] for command in view}
-    assert not groups & {"current", "pmaxtp", "catchments"}
-    # 40 without six current, five pmaxtp and three catchments commands and store
-    # import (fed by files)
-    assert len(view) == 25
+    assert not groups & {"pmaxtp", "catchments"}
+    # Of the group `current` only the neutral `current read` (ADR-043) is ČHMÚ's.
+    assert [c.name for c in view if c.name.startswith("current ")] == ["current read"]
+    # 43 without IMGW-PIB's six current, five pmaxtp and three catchments commands
+    # and store import (fed by files)
+    assert len(view) == 28
     for command in view:
         for option in command.options:
             if option.name in ("dataset", "datasets"):

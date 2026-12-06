@@ -151,7 +151,8 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   (`meteorology/climate/now/data/10m-<WIGOS>-<YYYYMMDD>.json`) that `current read` asks are kept
   in the capture spool as a new capture dataset: tier `operational`, `public` by default (CC BY
   4.0), `archive_scope` `country_day`, `time_unit` `ten_minutes`; `store sync` seals it as every
-  capture.
+  capture. `deploy/obserwator-jobs.sh` seals its closed days every night (`SEALED`), so a
+  deployment copies the script again.
 - **Schemas `obserwator-variables-1` and `obserwator-current-1`** in `schemas/`, beside the two
   export schemas.
 
