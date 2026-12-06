@@ -15,7 +15,7 @@ import httpx
 import pytest
 import respx
 
-from obserwator import fetch
+from obserwator import fetch, run_command
 from obserwator.datasets import (
     CMEMS_BUCKET,
     _archive_from_path,
@@ -26,7 +26,14 @@ from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import DownloadResult
 from obserwator.providers.base import CurrentValue, SeriesContext
 from obserwator.providers.xx.cmems import ADAPTER
-from obserwator.store import build_catalog, init_store, read_catalog, write_archive
+from obserwator.store import (
+    build_catalog,
+    build_series,
+    init_store,
+    read_catalog,
+    read_series,
+    write_archive,
+)
 from tests.unit.test_paced import FakeClock
 from tests.unit.test_parsing_cmems import (
     ADCP,
@@ -329,6 +336,40 @@ def test_the_hours_of_a_stored_file_are_read_in_place(tmp_path):
     assert in_place[0][:2] == ("CMEMS-Heiligenhafen", "T")
 
 
+def test_a_tide_gauges_month_is_an_hourly_series_with_line_cm(tmp_path):
+    raw = init_store(tmp_path / "raw").root
+    store(raw, archive_of(MONTHLY, f"TG/202611/{DROGDEN}"), fixture(DROGDEN))
+    data = tmp_path / "data"
+
+    report = build_series(
+        data,
+        raw_root=raw,
+        dataset="xx.cmems.tide_gauge_hourly",
+        start=date(2026, 11, 1),
+        end=date(2026, 11, 30),
+    )
+
+    assert report.status == "new" and report.version is not None
+    assert report.version.parent.parent.name == "2026-11"
+    assert json.loads(report.version.read_text(encoding="utf-8"))["attribution"] == [CM]
+    records = list(
+        read_series(
+            root=data, dataset="xx.cmems.tide_gauge_hourly", station="CMEMS-Drogden"
+        )
+    )
+    # Every hour of the station's span; the file's 72 hours carry a value.
+    valued = [item for item in records if item.measurements["sea_level"].value]
+    assert len(valued) == 72
+    first = records[0]
+    assert first.time == datetime(2026, 11, 1, tzinfo=UTC)
+    sea_level = first.measurements["sea_level"]
+    assert (sea_level.value, sea_level.flag, sea_level.tier) == (
+        0.27,
+        "value",
+        "operational",
+    )
+
+
 # --------------------------------------------------------------------------
 # current read: one platform's day of latest/
 # --------------------------------------------------------------------------
@@ -461,6 +502,38 @@ def test_current_urls_are_the_listings_of_today_and_yesterday():
         f"native/{PRODUCT}/latest/20261205/",
     ]
     assert ADAPTER.current_urls("hydro", station=None) == []
+
+
+def test_the_command_current_read_answers_a_platforms_values_and_captures_nothing(
+    tmp_path,
+):
+    with respx.mock(assert_all_called=False) as router:
+        serve_latest(
+            router, {NOW.date(): {"BO_TS_TG_Drogden_20261206.nc": fixture(DROGDEN)}}
+        )
+        envelope = run_command(
+            "current read",
+            options={"provider": "CMEMS", "kind": "sea", "station": "CMEMS-Drogden"},
+        )
+
+    document = envelope.to_json()
+    assert (document["status"], document["attribution"]) == ("ok", [CM])
+    result = document["result"]
+    assert isinstance(result, dict)
+    assert result["rows"] == [
+        {
+            "provider": "CMEMS",
+            "station": "CMEMS-Drogden",
+            "variable": "sea_level",
+            "value": 0.27,
+            "unit": "m",
+            "time": "2026-11-03T23:50:00Z",
+            "flag": "value",
+            "tier": "operational",
+        }
+    ]
+    # The monthly files keep the same values: no answer goes to the capture spool.
+    assert not list((tmp_path / "state").rglob("*.json*"))
 
 
 # --------------------------------------------------------------------------

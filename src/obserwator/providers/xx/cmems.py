@@ -206,6 +206,8 @@ class CmemsAdapter(ProviderAdapter):
     identifies = True
     station_sources = (PLATFORMS, PLATFORMS, PLATFORMS, PLATFORMS)
     kinds: tuple[Kind, ...] = ("sea",)
+    # The command group of its own data: only its moorings and ADCPs have profiles.
+    groups = frozenset({"profiles"})
     archive_suffixes = (_SUFFIX, ".txt")
     sidecar_station = True
     # The author's decision of the deployment (step D): until an instance names it, the

@@ -15,6 +15,7 @@ Use it for archive and current data of the providers' stations, local copies and
 |`GDANSKIEWODY` (Gdańskie Wody), Poland|`pl.gdanskiewody.*`|`^GDANSKIEWODY-[1-9][0-9]{0,2}$`|[gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup); API key from `OBSERWATOR_GDANSKIE_WODY_API_KEY`, off by default (servers, `stations find`), draft attribution lines|
 |`PIG` (PIG-PIB), Poland|`pl.pig.*`|`^[1-9][0-9]{0,5}$`|CC-BY-4.0|
 |`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
+|`CMEMS` (Copernicus Marine), the Baltic Sea, no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default (servers, `stations find`)|
 
 ## Rules: check → run → read
 
@@ -87,15 +88,21 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`pl.camels.forcing_eobs_daily`|`P, P_min, P_max`, … (11)|
 |`pl.camels.forcing_g2dc_daily`|`P, P_min, P_max`, … (8)|
 |`pl.camels.simulations_daily`|`q_lstm, Q_lstm, q_lstm_sd`, … (8)|
+|`xx.cmems.latest`|`sea_level, T, salinity`, … (12)|
+|`xx.cmems.monthly`|`sea_level, T, salinity`, … (12)|
+|`xx.cmems.history`|`sea_level, T, salinity`, … (12)|
+|`xx.cmems.tide_gauge_hourly`|`sea_level, T`|
+|`xx.cmems.mooring_hourly`|`sea_level, T, salinity`, … (12)|
+|`xx.cmems.mooring_profiles`|`T, salinity, current_speed`, … (6)|
+|`xx.cmems.adcp_profiles`|`current_speed, current_direction, current_east`, … (4)|
 
-Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`): `store sync` alone.
+Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `xx.cmems.platforms`): `store sync` alone.
 
 Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_recent,meteo_current}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 
 Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 
-- `stations`: WIGOS (required for `cz.chmu.*`), 9 digits (`pl.imgw.meteo_synop_*`) or `GDANSKIEWODY-<no>` of the stored `pl.gdanskiewody.station_list`, the last two optional in `store check|sync`; one kind of files per call.
-- `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`; not before the `first_year` of `datasets list`. `months` only for `pl.*`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default the newest supported), without other selectors.
+- `stations`: WIGOS (required for `cz.chmu.*`), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>` of the stored `pl.gdanskiewody.station_list` or `CMEMS-<platform>` (`xx.cmems.*`), the last three optional in `store check|sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `xx.cmems.{monthly,latest}`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}` or `xx.cmems.history` (each platform's record, kept once); not before the `first_year` of `datasets list`. `months` only for `pl.*` and `xx.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default the newest supported), without other selectors. Profiles (`xx.cmems.*_profiles`): `series build`, then `profiles read`.
 
 ## Commands
 
@@ -119,6 +126,7 @@ Marks: `[output, …]` — the options that write a file when given; `[is a chec
 - `series summary` — Show the coverage of stations and variables of a series.
 - `series export` — Export one station's series as CSV, JSON or Parquet. [output, force]
 - `series hec` — Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. [output, force]
+- `profiles read` — Read one platform's profiles (obserwator-profile/1): hourly values at each depth with their QC flags, from the data root
 - `analyses list` — List the stored analyses of a station.
 - `analyses read` — Read one stored analysis of a station.
 - `analyses export` — Export the stored analyses of a station as JSON or CSV. [output, force]
