@@ -38,6 +38,7 @@ __all__ = [
     "AnalysisPick",
     "AnalysisVariant",
     "analysis_definitions",
+    "definition_digest",
     "definitions_digest",
     "get_definition",
 ]
@@ -1429,6 +1430,18 @@ def get_definition(analysis: object) -> AnalysisDefinition:
     return found
 
 
+def _chain(definition: AnalysisDefinition) -> list[AnalysisDefinition]:
+    """``definition`` and every analysis it depends on, in registry order."""
+    needed = {definition.id}
+    pending = [definition]
+    while pending:
+        for name in pending.pop().depends_on:
+            if name not in needed:
+                needed.add(name)
+                pending.append(get_definition(name))
+    return [item for item in analysis_definitions() if item.id in needed]
+
+
 def _digest_document(definition: AnalysisDefinition) -> dict[str, Any]:
     return {
         "id": definition.id,
@@ -1474,4 +1487,34 @@ def definitions_digest() -> str:
     """
     document = [_digest_document(definition) for definition in _DEFINITIONS]
     text = _canonical_text(document)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def definition_digest(analysis: str) -> str:
+    """
+    SHA-256 of what the registry gives Hydrolog for one analysis (ADR-046).
+
+    The analogue of `definitions_digest` for one analysis: the same documents in
+    the same canonical form, of the analysis and of every analysis it depends on
+    (transitively, the analyses whose results its picks read), in registry order.
+    It changes when the command, options, inputs or picks of the analysis or of
+    one it depends on change, and with no other change of the registry.
+
+    Parameters
+    ----------
+    analysis : str
+        Id of the analysis (`analysis_definitions`).
+
+    Returns
+    -------
+    str
+        The hexadecimal SHA-256.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If the id is not in the registry (``details.option`` ``analysis``).
+    """
+    chain = _chain(get_definition(analysis))
+    text = _canonical_text([_digest_document(definition) for definition in chain])
     return hashlib.sha256(text.encode("utf-8")).hexdigest()

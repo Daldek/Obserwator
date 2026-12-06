@@ -70,6 +70,8 @@ _COLUMNS: Mapping[str, tuple[str, ...]] = {
         "computed",
         "carried",
         "resumed",
+        "results_computed",
+        "results_carried",
     ),
     "examples": ("call",),
 }
