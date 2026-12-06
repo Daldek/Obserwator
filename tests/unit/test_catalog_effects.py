@@ -89,6 +89,8 @@ EFFECTS = {
     "series summary": ("none", False, {}),
     "series export": ("none", False, {"output": "add", "force": "replace"}),
     "series hec": ("none", False, {"output": "add", "force": "replace"}),
+    # ADR-047: a read of the data root, like series read.
+    "profiles read": ("none", False, {}),
     # Hydrolog's program runs locally: no request.
     "analyses build": ("add", False, {}),
     "analyses list": ("none", False, {}),

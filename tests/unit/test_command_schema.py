@@ -122,7 +122,7 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
         for name, option in find["properties"].items()
     }
     assert properties == {
-        "kind": {"enum": ["hydro", "meteo", "groundwater"]},
+        "kind": {"enum": ["hydro", "meteo", "groundwater", "sea"]},
         "query": {"type": "string", "minLength": 1},
         "source": {"enum": ["live", "store"], "default": "live"},
         "root": {
@@ -132,7 +132,9 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
         },
         "limit": {"type": "integer", "minimum": 1},
         "cursor": {"type": "string", "minLength": 1},
-        "provider": {"enum": ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS"]},
+        "provider": {
+            "enum": ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS", "CMEMS"]
+        },
         "bbox": {
             "type": "array",
             "items": {"type": "number", "minimum": -180.0, "maximum": 180.0},
