@@ -523,6 +523,65 @@ MESSAGES = {
         "bieżących; store: stacja katalogu z geometry null) jest pomijana w "
         "wyszukiwaniu po obszarze",
     ),
+    "current_read_description": Text(
+        "Read the current values of a provider's stations (obserwator-current/1). One "
+        "row per station and variable with a value: its value, unit, time, flag and "
+        "tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's "
+        "automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
+        "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1). Jeden wiersz "
+        "na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom "
+        "danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne "
+        "punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego "
+        "kluczem).",
+    ),
+    "current_read_provider_help": Text(
+        "Provider of the current values, an ID of datasets providers: IMGW, CHMU, "
+        "GDANSKIEWODY or PIG",
+        "Dostawca wartości bieżących, identyfikator z datasets providers: IMGW, CHMU, "
+        "GDANSKIEWODY albo PIG",
+    ),
+    "current_read_kind_help": Text(
+        "Kind of station: hydro, meteo or groundwater, one the provider has",
+        "Rodzaj stacji: hydro, meteo albo groundwater, jeden z rodzajów dostawcy",
+    ),
+    "current_read_station_help": Text(
+        "One station's code, of the provider's station_code_pattern (datasets "
+        "providers); none = all its stations",
+        "Kod jednej stacji, według station_code_pattern dostawcy (datasets providers); "
+        "brak = wszystkie jego stacje",
+    ),
+    "current_read_variables_help": Text(
+        "Comma-separated variables of the registry (variables list), e.g. H,Q "
+        "(default: all the provider gives of the kind)",
+        "Zmienne rejestru rozdzielone przecinkami (variables list), np. H,Q "
+        "(domyślnie wszystkie, które dostawca podaje dla rodzaju)",
+    ),
+    "current_read_rule_kind": Text(
+        "kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; "
+        "GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider "
+        "and kind",
+        "kind jeden z rodzajów dostawcy: IMGW hydro, meteo; CHMU hydro, meteo; "
+        "GDANSKIEWODY hydro, meteo; PIG groundwater; variables wyłącznie tego dostawcy "
+        "i rodzaju",
+    ),
+    "current_read_rule_station": Text(
+        "station of the provider's grammar; CHMU meteo needs one station (its now "
+        "files are read station by station)",
+        "station według gramatyki dostawcy; CHMU meteo wymaga jednej stacji (jego "
+        "pliki now czyta się stacja po stacji)",
+    ),
+    "variables_list_description": Text(
+        "List the registry of variables (obserwator-variables/1). Each gives its unit "
+        "as the files write it, its UCUM code, its CF standard name where one fits, "
+        "the kinds of station, a definition and each provider's own codes.",
+        "Wypisz rejestr zmiennych (obserwator-variables/1). Każda podaje jednostkę, "
+        "jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje "
+        "stacji, definicję i własne kody każdego dostawcy.",
+    ),
+    "variables_registry": Text(
+        "Variable registry (offline): {count}",
+        "Rejestr zmiennych (offline): {count}",
+    ),
     "current_hydro_description": Text(
         "Fetch current hydrological data from the IMGW API.",
         "Pobierz bieżące dane hydrologiczne z API IMGW.",
@@ -1260,13 +1319,17 @@ MESSAGES = {
         "Registry of providers and datasets: list, files and download",
         "Rejestr dostawców i zbiorów: lista, pliki i pobieranie",
     ),
+    "group_variables": Text(
+        "Registry of variables: units, definitions and the providers' codes",
+        "Rejestr zmiennych: jednostki, definicje i kody dostawców",
+    ),
     "group_stations": Text(
         "Stations: search and export",
         "Stacje: wyszukiwanie i eksport",
     ),
     "group_current": Text(
-        "Current data from the IMGW API",
-        "Dane bieżące z API IMGW",
+        "Current data: the current values of every provider and IMGW-PIB's own views",
+        "Dane bieżące: bieżące wartości każdego dostawcy i widoki IMGW-PIB",
     ),
     "group_pmaxtp": Text(
         "PMAXTP maximum precipitation",

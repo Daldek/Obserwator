@@ -49,10 +49,12 @@ CHMU_KEYS = [
     "cz.chmu.hydro_now",
     "cz.chmu.meteo_now",
     *GROUNDWATER_KEYS,
-    # The operational day files, the live tail's now files and the validated hourly
-    # set (ADR-030, O2), then the hourly series built per month from them (ADR-031).
+    # The operational day files, the live tail's now files, the climate now files of
+    # current read (ADR-043) and the validated hourly set (ADR-030, O2), then the
+    # hourly series built per month from them (ADR-031).
     "cz.chmu.hydro_recent",
     "cz.chmu.hydro_current",
+    "cz.chmu.meteo_current",
     "cz.chmu.hydro_hourly",
     "cz.chmu.hydro_subdaily",
 ]
@@ -327,6 +329,7 @@ def test_chmu_descriptors_follow_the_spec_table():
         METEO,
         "cz.chmu.meteo_stations",
         "cz.chmu.meteo_now",
+        "cz.chmu.meteo_current",
     ]
     hydro, meteo, hydro_list, meteo_list, hydro_now, meteo_now = datasets(
         provider="CHMU"

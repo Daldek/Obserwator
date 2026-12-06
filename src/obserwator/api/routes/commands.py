@@ -802,7 +802,7 @@ def _respond(
             # After the catalog's normalization, before any request or write.
             scope.guard(normalized)
         # A private capture is no answer of the server's (ADR-030 D5).
-        publication.guard(normalized)
+        publication.guard(normalized, command=route.spec.name)
         if check:
             envelope: CommandResult[Any] = check_command(
                 route.spec.name, options=normalized

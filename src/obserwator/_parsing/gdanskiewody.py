@@ -42,6 +42,7 @@ from obserwator.datasets import Kind
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import message
 from obserwator.models import Measurement, NormalizedRecord, StationListEntry
+from obserwator.variables import source_codes
 
 __all__ = [
     "CODE_PREFIX",
@@ -109,22 +110,37 @@ class Quantity:
     statistic: Literal["sum", "mean"] | None
 
 
+_HOURLY: Mapping[str, str] = source_codes(PROVIDER, "pl.gdanskiewody.measurements")
+"""The variable of each symbol in the hourly series, by the registry."""
+
+
+def _quantity(
+    symbol: str,
+    kind: Kind,
+    daily: str | None,
+    unit: str | None,
+    statistic: Literal["sum", "mean"] | None,
+) -> Quantity:
+    """A quantity whose hourly variable is the registry's of its symbol (or None)."""
+    return Quantity(symbol, kind, _HOURLY.get(symbol), daily, unit, statistic)
+
+
 QUANTITIES: tuple[Quantity, ...] = (
-    Quantity("rain", "meteo", "P", "P", "mm", "sum"),
-    Quantity("water", "hydro", "H_asl", "H_asl", "m", "mean"),
-    Quantity("flow", "hydro", "Q", "Q", "m3/s", "mean"),
-    Quantity("winddir", "meteo", "wind_direction", None, "deg", None),
-    Quantity("windlevel", "meteo", "wind_speed", "wind_speed", "m/s", "mean"),
-    Quantity("temp", "meteo", "Tair", "Tmean", "degC", "mean"),
-    Quantity("pressure", "meteo", "pressure", "pressure", "hPa", "mean"),
-    Quantity("humidity", "meteo", "humidity", "humidity", "%", "mean"),
-    Quantity("sun", "meteo", "irradiance", "irradiance", "W/m2", "mean"),
-    Quantity("turbidity", "hydro", None, None, "FNU", None),
-    Quantity("dissolvedoxygen", "hydro", None, None, "mg/l", None),
-    Quantity("redox", "hydro", None, None, "mV", None),
-    Quantity("ph", "hydro", None, None, None, None),
-    Quantity("conductivity", "hydro", None, None, None, None),
-    Quantity("watertemp", "hydro", "T", "T", "degC", "mean"),
+    _quantity("rain", "meteo", "P", "mm", "sum"),
+    _quantity("water", "hydro", "H_asl", "m", "mean"),
+    _quantity("flow", "hydro", "Q", "m3/s", "mean"),
+    _quantity("winddir", "meteo", None, "deg", None),
+    _quantity("windlevel", "meteo", "wind_speed", "m/s", "mean"),
+    _quantity("temp", "meteo", "Tmean", "degC", "mean"),
+    _quantity("pressure", "meteo", "pressure", "hPa", "mean"),
+    _quantity("humidity", "meteo", "humidity", "%", "mean"),
+    _quantity("sun", "meteo", "irradiance", "W/m2", "mean"),
+    _quantity("turbidity", "hydro", None, "FNU", None),
+    _quantity("dissolvedoxygen", "hydro", None, "mg/l", None),
+    _quantity("redox", "hydro", None, "mV", None),
+    _quantity("ph", "hydro", None, None, None),
+    _quantity("conductivity", "hydro", None, None, None),
+    _quantity("watertemp", "hydro", "T", "degC", "mean"),
 )
 """Every quantity of the station list, in its order."""
 _BY_SYMBOL: Mapping[str, Quantity] = {item.symbol: item for item in QUANTITIES}

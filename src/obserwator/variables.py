@@ -1,0 +1,896 @@
+"""
+The registry of variables (ADR-043): what each variable of Obserwator's data is.
+
+One `Variable` per id the datasets hold (``DatasetDescriptor.variables``): its
+``unit``, the string every file of Obserwator already carries (the CSV header
+``Q [m3/s]``, the Parquet metadata, ``obserwator-series-export/1``, ``series.json``),
+the UCUM code of that unit (None where UCUM has none), the CF standard name where one
+fits, the kinds of station that measure it, its definition (a catalog message in
+English and Polish, ADR-006) and each provider's own codes of it, by the datasets
+whose files or answers carry them. The parsers read their tables of a provider's
+codes from here (`source_codes`) instead of writing them a second time.
+`list_variables` publishes the registry as ``obserwator-variables/1`` (the command
+``variables list``); a new variable is a new entry, additive within ``/1`` (Nogat
+ECO-085). The datasets' ``variable_notes`` stay: they say what one dataset's column is
+in its source, the registry what the variable is.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import ClassVar
+
+from obserwator.datasets import Kind
+from obserwator.exceptions import ObserwatorValidationError
+from obserwator.messages import message
+
+__all__ = [
+    "SourceCode",
+    "Variable",
+    "VariablesDocument",
+    "get_variable",
+    "list_variables",
+    "source_codes",
+    "variables",
+]
+
+
+@dataclass(frozen=True)
+class SourceCode:
+    """
+    A provider's own code of a variable, in the files or answers of some datasets.
+
+    Attributes
+    ----------
+    code : str
+        The code as the provider writes it: an element (ČHMÚ's ``SRA``), a column or
+        field (IMGW-PIB's ``SMDB``, ``stan_wody``), a series (``TH``), a symbol of an
+        API (Gdańskie Wody's ``rain``). A code that the value of another field of its
+        row qualifies is written ``<code>[<field>=<value>,…]`` (IMGW-PIB's monthly
+        ``MCSTAN[MCWSKEX=1]``).
+    datasets : tuple of str
+        Keys of the datasets whose files or answers name the variable by it: one code
+        may be another variable in another dataset of the provider (ČHMÚ's ``T`` is
+        the daily mean in ``cz.chmu.meteo_daily`` and the air temperature of ten
+        minutes in ``cz.chmu.meteo_current``).
+    """
+
+    code: str
+    datasets: tuple[str, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class Variable:
+    """
+    One variable of the registry (an entry of ``obserwator-variables/1``).
+
+    Attributes
+    ----------
+    id : str
+        Its id in every dataset, series and file (``H``, ``Q``, ``snow_cover``).
+    unit : str
+        The unit string the files carry, unchanged (``degC``, ``m3/s``, ``l/s``).
+    ucum : str or None
+        The UCUM code of that unit (``Cel`` for ``degC``, ``L/s`` for ``l/s``); None
+        where UCUM has none (``okta``, an occurrence ``0/1``).
+    standard_name : str or None
+        The CF standard name (CF standard name table, version 95) of the quantity,
+        where one fits; None (left out of the document) where none does.
+    kinds : tuple of str
+        The kinds of station that measure it, in ``hydro``, ``meteo``,
+        ``groundwater`` order (a water temperature: ``hydro`` and ``groundwater``).
+    definition : str
+        What the variable is: a catalog message, English by default, Polish with
+        ``lang="pl"`` (ADR-006).
+    providers : Mapping of str to tuple of SourceCode
+        Each provider's own codes of it, by provider id (`obserwator.datasets.
+        providers`); a provider whose files carry the id itself, or a value Obserwator
+        derives (PIG-PIB's ``H_asl``), has none.
+    """
+
+    id: str
+    unit: str
+    ucum: str | None
+    standard_name: str | None = field(default=None, metadata={"omit_none": True})
+    kinds: tuple[Kind, ...]
+    definition: str
+    providers: Mapping[str, tuple[SourceCode, ...]]
+
+
+@dataclass(frozen=True)
+class VariablesDocument:
+    """
+    The registry of variables as a document: ``obserwator-variables/1`` (ADR-043).
+
+    Attributes
+    ----------
+    variables : tuple of Variable
+        Every variable of the registry, in its order.
+    """
+
+    SCHEMA: ClassVar[str] = "obserwator-variables/1"
+
+    variables: tuple[Variable, ...]
+
+
+_HYDRO: tuple[Kind, ...] = ("hydro",)
+_METEO: tuple[Kind, ...] = ("meteo",)
+_GROUNDWATER: tuple[Kind, ...] = ("groundwater",)
+_WATER: tuple[Kind, ...] = ("hydro", "groundwater")
+# The datasets whose files or answers name a variable by a provider's own code.
+_IMGW_HYDRO_DAILY = "pl.imgw.hydro_daily"
+_IMGW_HYDRO_MONTHLY = "pl.imgw.hydro_monthly"
+_IMGW_HYDRO_SEMIANNUAL = "pl.imgw.hydro_semiannual"
+_IMGW_CLIMATE = "pl.imgw.meteo_climate_daily"
+_IMGW_PRECIP = "pl.imgw.meteo_precip_daily"
+_IMGW_SYNOP = "pl.imgw.meteo_synop_daily"
+_IMGW_HYDRO_CURRENT = "pl.imgw.hydro_current"
+_IMGW_METEO_CURRENT = "pl.imgw.meteo_current"
+_IMGW_OPERATIONAL = "pl.imgw.hydro_operational"
+_IMGW_TELEMETRY = "pl.imgw.hydro_telemetry"
+_IMGW_PMAXTP = "pl.imgw.pmaxtp"
+_CHMU_HYDRO_DAILY = "cz.chmu.hydro_daily"
+_CHMU_METEO_DAILY = "cz.chmu.meteo_daily"
+_CHMU_GROUNDWATER_DAILY = "cz.chmu.groundwater_daily"
+_CHMU_GROUNDWATER_WEEKLY = "cz.chmu.groundwater_weekly"
+_CHMU_NOW = ("cz.chmu.hydro_recent", "cz.chmu.hydro_current")
+_CHMU_HOURLY = "cz.chmu.hydro_hourly"
+_CHMU_METEO_CURRENT = "cz.chmu.meteo_current"
+_PIG_READINGS = "pl.pig.groundwater_readings"
+_PIG_OPERATIONAL = "pl.pig.groundwater_operational"
+_PIG_LOGGER = "pl.pig.groundwater_logger"
+_GDANSKIEWODY = "pl.gdanskiewody.measurements"
+_EOBS = "pl.camels.forcing_eobs_daily"
+_G2DC = "pl.camels.forcing_g2dc_daily"
+_SIMULATIONS = "pl.camels.simulations_daily"
+_FORCINGS = (_EOBS, _G2DC)
+_SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
+_PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
+# CF standard names (CF standard name table, version 95).
+_LEVEL = "water_surface_height_above_reference_datum"
+_DISCHARGE = "water_volume_transport_in_river_channel"
+_AIR_TEMPERATURE = "air_temperature"
+_PRECIPITATION = "lwe_thickness_of_precipitation_amount"
+
+Codes = tuple[tuple[str, tuple[str, ...] | str], ...]
+"""Codes of one provider: ``(code, dataset or datasets)`` pairs."""
+
+
+def _variable(
+    id_: str,
+    unit: str,
+    ucum: str | None,
+    kinds: tuple[Kind, ...],
+    definition: str,
+    *,
+    standard_name: str | None = None,
+    providers: Mapping[str, Codes] | None = None,
+) -> Variable:
+    """An entry of the registry; ``providers`` as ``(code, datasets)`` pairs."""
+    return Variable(
+        id=id_,
+        unit=unit,
+        ucum=ucum,
+        standard_name=standard_name,
+        kinds=kinds,
+        definition=definition,
+        providers=MappingProxyType(
+            {
+                provider: tuple(
+                    SourceCode(code, (keys,) if isinstance(keys, str) else keys)
+                    for code, keys in codes
+                )
+                for provider, codes in (providers or {}).items()
+            }
+        ),
+    )
+
+
+def _monthly(field_: str, indicator: int) -> str:
+    """A field of IMGW-PIB's monthly files at an extremum indicator (MCWSKEX)."""
+    return f"{field_}[MCWSKEX={indicator}]"
+
+
+def _semiannual(quantity: str, indicator: int) -> str:
+    """PLWLKS of IMGW-PIB's half-year files at a quantity and an extremum indicator."""
+    return f"PLWLKS[PLRDZW={quantity},PLWSKEX={indicator}]"
+
+
+def _statistics(
+    id_: str,
+    unit: str,
+    ucum: str,
+    field_: str,
+    definitions: tuple[str, str, str],
+    standard_name: str | None,
+) -> tuple[Variable, ...]:
+    """The minimum, mean and maximum of IMGW-PIB's monthly and half-year files."""
+    return tuple(
+        _variable(
+            f"{id_}_{statistic}",
+            unit,
+            ucum,
+            _HYDRO,
+            definition,
+            standard_name=standard_name,
+            providers={
+                "IMGW": (
+                    (_monthly(field_, indicator), _IMGW_HYDRO_MONTHLY),
+                    (_semiannual(id_, indicator), _IMGW_HYDRO_SEMIANNUAL),
+                )
+            },
+        )
+        for statistic, indicator, definition in zip(
+            ("min", "mean", "max"), (1, 2, 3), definitions, strict=True
+        )
+    )
+
+
+def _synop(
+    id_: str, unit: str, ucum: str | None, code: str, definition: str
+) -> Variable:
+    """A variable of IMGW-PIB's daily synoptic data alone, by its code."""
+    return _variable(
+        id_, unit, ucum, _METEO, definition, providers={"IMGW": ((code, _IMGW_SYNOP),)}
+    )
+
+
+_REGISTRY: tuple[Variable, ...] = (
+    # --- hydrology ------------------------------------------------------------------
+    _variable(
+        "H",
+        "cm",
+        "cm",
+        _HYDRO,
+        message("variables.water_level"),
+        standard_name=_LEVEL,
+        providers={
+            "IMGW": (
+                ("COSTAN", _IMGW_HYDRO_DAILY),
+                ("stan_wody", _IMGW_HYDRO_CURRENT),
+                ("status/data", _IMGW_OPERATIONAL),
+                ("B00020S", _IMGW_TELEMETRY),
+            ),
+            "CHMU": (
+                ("HD", _CHMU_HYDRO_DAILY),
+                ("H", _CHMU_NOW),
+                ("HH", _CHMU_HOURLY),
+            ),
+        },
+    ),
+    _variable(
+        "Q",
+        "m3/s",
+        "m3/s",
+        _HYDRO,
+        message("variables.discharge"),
+        standard_name=_DISCHARGE,
+        providers={
+            "IMGW": (
+                ("COPRZP", _IMGW_HYDRO_DAILY),
+                ("przeplyw", _IMGW_HYDRO_CURRENT),
+                ("discharge", _IMGW_OPERATIONAL),
+                ("B00050S", _IMGW_TELEMETRY),
+            ),
+            "CHMU": (
+                ("QD", _CHMU_HYDRO_DAILY),
+                ("Q", _CHMU_NOW),
+                ("QH", _CHMU_HOURLY),
+            ),
+            "GDANSKIEWODY": (("flow", _GDANSKIEWODY),),
+        },
+    ),
+    _variable(
+        "T",
+        "degC",
+        "Cel",
+        _WATER,
+        message("variables.water_temperature"),
+        providers={
+            "IMGW": (
+                ("COPTMP", _IMGW_HYDRO_DAILY),
+                ("temperatura_wody", _IMGW_HYDRO_CURRENT),
+                ("water-temperature", _IMGW_OPERATIONAL),
+                ("B00100S", _IMGW_TELEMETRY),
+            ),
+            "CHMU": (
+                ("TD", (_CHMU_HYDRO_DAILY, _CHMU_GROUNDWATER_DAILY)),
+                ("TH", _CHMU_NOW),
+                ("TT", _CHMU_GROUNDWATER_WEEKLY),
+            ),
+            "GDANSKIEWODY": (("watertemp", _GDANSKIEWODY),),
+            "PIG": (("Temperature", _PIG_LOGGER),),
+        },
+    ),
+    *_statistics(
+        "H",
+        "cm",
+        "cm",
+        "MCSTAN",
+        (
+            message("variables.water_level_min"),
+            message("variables.water_level_mean"),
+            message("variables.water_level_max"),
+        ),
+        _LEVEL,
+    ),
+    *_statistics(
+        "Q",
+        "m3/s",
+        "m3/s",
+        "MCPRZP",
+        (
+            message("variables.discharge_min"),
+            message("variables.discharge_mean"),
+            message("variables.discharge_max"),
+        ),
+        _DISCHARGE,
+    ),
+    *_statistics(
+        "T",
+        "degC",
+        "Cel",
+        "MCPTMP",
+        (
+            message("variables.water_temperature_min"),
+            message("variables.water_temperature_mean"),
+            message("variables.water_temperature_max"),
+        ),
+        None,
+    ),
+    _variable(
+        "H_asl",
+        "m",
+        "m",
+        _WATER,
+        message("variables.water_level_asl"),
+        providers={
+            "CHMU": (
+                ("HD", _CHMU_GROUNDWATER_DAILY),
+                ("HT", _CHMU_GROUNDWATER_WEEKLY),
+            ),
+            "GDANSKIEWODY": (("water", _GDANSKIEWODY),),
+        },
+    ),
+    _variable(
+        "spring_yield",
+        "l/s",
+        "L/s",
+        _GROUNDWATER,
+        message("variables.spring_yield"),
+        providers={
+            "CHMU": (
+                ("YD", _CHMU_GROUNDWATER_DAILY),
+                ("YT", _CHMU_GROUNDWATER_WEEKLY),
+            ),
+            "PIG": (("WYDAJNOSC", _PIG_READINGS),),
+        },
+    ),
+    _variable(
+        "depth_to_water",
+        "m",
+        "m",
+        _GROUNDWATER,
+        message("variables.depth_to_water"),
+        standard_name="water_table_depth",
+        providers={
+            "PIG": (
+                ("GLEBOKOSC_ZWIERCIADLA", _PIG_READINGS),
+                ("VALUE", _PIG_OPERATIONAL),
+            )
+        },
+    ),
+    # --- meteorology ----------------------------------------------------------------
+    _variable(
+        "Tair",
+        "degC",
+        "Cel",
+        _METEO,
+        message("variables.air_temperature"),
+        standard_name=_AIR_TEMPERATURE,
+        providers={
+            "IMGW": (("temperatura_powietrza", _IMGW_METEO_CURRENT),),
+            "CHMU": (("T", _CHMU_METEO_CURRENT),),
+            "GDANSKIEWODY": (("temp", _GDANSKIEWODY),),
+        },
+    ),
+    _variable(
+        "Tmax",
+        "degC",
+        "Cel",
+        _METEO,
+        message("variables.air_temperature_max"),
+        standard_name=_AIR_TEMPERATURE,
+        providers={
+            "IMGW": (("TMAX", _SYNOP_DAILY),),
+            "CHMU": (("TMA", _CHMU_METEO_DAILY),),
+            "CAMELS": (("maximum_temperature_mean", _FORCINGS),),
+        },
+    ),
+    _variable(
+        "Tmin",
+        "degC",
+        "Cel",
+        _METEO,
+        message("variables.air_temperature_min"),
+        standard_name=_AIR_TEMPERATURE,
+        providers={
+            "IMGW": (("TMIN", _SYNOP_DAILY),),
+            "CHMU": (("TMI", _CHMU_METEO_DAILY),),
+            "CAMELS": (("minimum_temperature_mean", _FORCINGS),),
+        },
+    ),
+    _variable(
+        "Tmean",
+        "degC",
+        "Cel",
+        _METEO,
+        message("variables.air_temperature_mean"),
+        standard_name=_AIR_TEMPERATURE,
+        providers={
+            "IMGW": (("STD", _SYNOP_DAILY),),
+            "CHMU": (("T", _CHMU_METEO_DAILY),),
+            "CAMELS": (("temperature_mean", _EOBS),),
+        },
+    ),
+    _variable(
+        "Tground",
+        "degC",
+        "Cel",
+        _METEO,
+        message("variables.ground_temperature_min"),
+        standard_name=_AIR_TEMPERATURE,
+        providers={"IMGW": (("TMNG", _SYNOP_DAILY),)},
+    ),
+    _variable(
+        "P",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation"),
+        standard_name=_PRECIPITATION,
+        providers={
+            "IMGW": (
+                ("SMDB", _PRECIP_DAILY),
+                ("opad_10min", _IMGW_METEO_CURRENT),
+            ),
+            "CHMU": (
+                ("SRA", _CHMU_METEO_DAILY),
+                ("SRA10M", _CHMU_METEO_CURRENT),
+            ),
+            "GDANSKIEWODY": (("rain", _GDANSKIEWODY),),
+            "CAMELS": (("precipitation_mean", _FORCINGS),),
+        },
+    ),
+    _variable(
+        "P_day",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation_day"),
+        standard_name=_PRECIPITATION,
+        providers={"IMGW": (("WODZ", _IMGW_SYNOP),)},
+    ),
+    _variable(
+        "P_night",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation_night"),
+        standard_name=_PRECIPITATION,
+        providers={"IMGW": (("WONO", _IMGW_SYNOP),)},
+    ),
+    _variable(
+        "snow_cover",
+        "cm",
+        "cm",
+        _METEO,
+        message("variables.snow_cover"),
+        standard_name="surface_snow_thickness",
+        providers={
+            "IMGW": (("PKSN", _PRECIP_DAILY),),
+            "CHMU": (("SCE", _CHMU_METEO_DAILY),),
+        },
+    ),
+    _variable(
+        "fresh_snow",
+        "cm",
+        "cm",
+        _METEO,
+        message("variables.fresh_snow"),
+        standard_name="thickness_of_snowfall_amount",
+        providers={
+            "IMGW": (("HSS", _IMGW_PRECIP),),
+            "CHMU": (("SNO", _CHMU_METEO_DAILY),),
+        },
+    ),
+    _synop(
+        "snow_water_equivalent",
+        "mm/cm",
+        "mm/cm",
+        "RWSN",
+        message("variables.snow_water_equivalent"),
+    ),
+    _variable(
+        "sunshine",
+        "h",
+        "h",
+        _METEO,
+        message("variables.sunshine"),
+        standard_name="duration_of_sunshine",
+        providers={"IMGW": (("USL", _IMGW_SYNOP),)},
+    ),
+    _synop("rain_duration", "h", "h", "DESZ", message("variables.rain_duration")),
+    _synop(
+        "snowfall_duration", "h", "h", "SNEG", message("variables.snowfall_duration")
+    ),
+    _synop("sleet_duration", "h", "h", "DISN", message("variables.sleet_duration")),
+    _synop("hail_duration", "h", "h", "GRAD", message("variables.hail_duration")),
+    _synop("fog_duration", "h", "h", "MGLA", message("variables.fog_duration")),
+    _synop("mist_duration", "h", "h", "ZMGL", message("variables.mist_duration")),
+    _synop("rime_duration", "h", "h", "SADZ", message("variables.rime_duration")),
+    _synop("glaze_duration", "h", "h", "GOLO", message("variables.glaze_duration")),
+    _synop(
+        "drifting_snow_duration",
+        "h",
+        "h",
+        "ZMNI",
+        message("variables.drifting_snow_duration"),
+    ),
+    _synop(
+        "blowing_snow_duration",
+        "h",
+        "h",
+        "ZMWS",
+        message("variables.blowing_snow_duration"),
+    ),
+    _synop("haze_duration", "h", "h", "ZMET", message("variables.haze_duration")),
+    _synop("wind_10_duration", "h", "h", "FF10", message("variables.wind_10_duration")),
+    _synop("wind_15_duration", "h", "h", "FF15", message("variables.wind_15_duration")),
+    _synop(
+        "thunderstorm_duration",
+        "h",
+        "h",
+        "BRZA",
+        message("variables.thunderstorm_duration"),
+    ),
+    _synop("dew_duration", "h", "h", "ROSA", message("variables.dew_duration")),
+    _synop(
+        "hoarfrost_duration", "h", "h", "SZRO", message("variables.hoarfrost_duration")
+    ),
+    _synop(
+        "snow_cover_occurrence",
+        "0/1",
+        None,
+        "DZPS",
+        message("variables.snow_cover_occurrence"),
+    ),
+    _synop(
+        "lightning_occurrence",
+        "0/1",
+        None,
+        "DZBL",
+        message("variables.lightning_occurrence"),
+    ),
+    _synop("isotherm_lower", "cm", "cm", "IZD", message("variables.isotherm_lower")),
+    _synop("isotherm_upper", "cm", "cm", "IZG", message("variables.isotherm_upper")),
+    _synop("actinometry", "J/cm2", "J/cm2", "AKTN", message("variables.actinometry")),
+    _synop("cloud_cover", "okta", None, "NOS", message("variables.cloud_cover")),
+    _variable(
+        "wind_speed",
+        "m/s",
+        "m/s",
+        _METEO,
+        message("variables.wind_speed"),
+        standard_name="wind_speed",
+        providers={
+            "IMGW": (
+                ("FWS", _IMGW_SYNOP),
+                ("wiatr_srednia_predkosc", _IMGW_METEO_CURRENT),
+            ),
+            "CHMU": (("F", _CHMU_METEO_CURRENT),),
+            "GDANSKIEWODY": (("windlevel", _GDANSKIEWODY),),
+            "CAMELS": (("wind_speed_mean", _FORCINGS),),
+        },
+    ),
+    _variable(
+        "wind_direction",
+        "deg",
+        "deg",
+        _METEO,
+        message("variables.wind_direction"),
+        standard_name="wind_from_direction",
+        providers={
+            "IMGW": (("wiatr_kierunek", _IMGW_METEO_CURRENT),),
+            "CHMU": (("D", _CHMU_METEO_CURRENT),),
+            "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
+        },
+    ),
+    _variable(
+        "vapour_pressure",
+        "hPa",
+        "hPa",
+        _METEO,
+        message("variables.vapour_pressure"),
+        standard_name="water_vapor_partial_pressure_in_air",
+        providers={"IMGW": (("CPW", _IMGW_SYNOP),)},
+    ),
+    _variable(
+        "humidity",
+        "%",
+        "%",
+        _METEO,
+        message("variables.humidity"),
+        standard_name="relative_humidity",
+        providers={
+            "IMGW": (
+                ("WLGS", _IMGW_SYNOP),
+                ("wilgotnosc_wzgledna", _IMGW_METEO_CURRENT),
+            ),
+            "CHMU": (("H", _CHMU_METEO_CURRENT),),
+            "GDANSKIEWODY": (("humidity", _GDANSKIEWODY),),
+            "CAMELS": (("relative_humidity_mean", _FORCINGS),),
+        },
+    ),
+    _variable(
+        "pressure_station",
+        "hPa",
+        "hPa",
+        _METEO,
+        message("variables.pressure_station"),
+        standard_name="surface_air_pressure",
+        providers={
+            "IMGW": (("PPPS", _IMGW_SYNOP),),
+            "CHMU": (("P", _CHMU_METEO_CURRENT),),
+        },
+    ),
+    _variable(
+        "pressure_sea",
+        "hPa",
+        "hPa",
+        _METEO,
+        message("variables.pressure_sea"),
+        standard_name="air_pressure_at_mean_sea_level",
+        providers={
+            "IMGW": (("PPPM", _IMGW_SYNOP),),
+            "CAMELS": (("sea_level_air_pressure_mean", _EOBS),),
+        },
+    ),
+    _variable(
+        "pressure",
+        "hPa",
+        "hPa",
+        _METEO,
+        message("variables.air_pressure"),
+        standard_name="air_pressure",
+        providers={"GDANSKIEWODY": (("pressure", _GDANSKIEWODY),)},
+    ),
+    _variable(
+        "irradiance",
+        "W/m2",
+        "W/m2",
+        _METEO,
+        message("variables.irradiance"),
+        standard_name="surface_downwelling_shortwave_flux_in_air",
+        providers={
+            "GDANSKIEWODY": (("sun", _GDANSKIEWODY),),
+            "CAMELS": (("radiation_global_mean", _EOBS),),
+        },
+    ),
+    # --- PMAXTP (IMGW-PIB): the keys of a cell's answer ----------------------------------
+    _variable(
+        "ks",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.pmaxtp_ks"),
+        providers={"IMGW": (("ks", _IMGW_PMAXTP),)},
+    ),
+    _variable(
+        "sg",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.pmaxtp_sg"),
+        providers={"IMGW": (("sg", _IMGW_PMAXTP),)},
+    ),
+    _variable(
+        "rb",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.pmaxtp_rb"),
+        providers={"IMGW": (("rb", _IMGW_PMAXTP),)},
+    ),
+    # --- a catchment's series (CAMELS-PL, ADR-036) --------------------------------------
+    _variable(
+        "P_min",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation_min"),
+        standard_name=_PRECIPITATION,
+        providers={"CAMELS": (("precipitation_min", _FORCINGS),)},
+    ),
+    _variable(
+        "P_max",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation_max"),
+        standard_name=_PRECIPITATION,
+        providers={"CAMELS": (("precipitation_max", _FORCINGS),)},
+    ),
+    _variable(
+        "P_sd",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation_sd"),
+        providers={"CAMELS": (("precipitation_stdev", _FORCINGS),)},
+    ),
+    _variable(
+        "q_lstm",
+        "mm",
+        "mm",
+        _HYDRO,
+        message("variables.specific_discharge_lstm"),
+        providers={"CAMELS": (("discharge_spec_sim_lstm", _SIMULATIONS),)},
+    ),
+    _variable(
+        "Q_lstm",
+        "m3/s",
+        "m3/s",
+        _HYDRO,
+        message("variables.discharge_lstm"),
+        standard_name=_DISCHARGE,
+        providers={"CAMELS": (("discharge_vol_sim_lstm", _SIMULATIONS),)},
+    ),
+    _variable(
+        "q_lstm_sd",
+        "mm",
+        "mm",
+        _HYDRO,
+        message("variables.specific_discharge_lstm_sd"),
+        providers={"CAMELS": (("discharge_spec_sim_lstm_ensemble_std", _SIMULATIONS),)},
+    ),
+    _variable(
+        "q_hbv",
+        "mm",
+        "mm",
+        _HYDRO,
+        message("variables.specific_discharge_hbv"),
+        providers={"CAMELS": (("discharge_spec_sim_hbv", _SIMULATIONS),)},
+    ),
+    _variable(
+        "Q_hbv",
+        "m3/s",
+        "m3/s",
+        _HYDRO,
+        message("variables.discharge_hbv"),
+        standard_name=_DISCHARGE,
+        providers={"CAMELS": (("discharge_vol_sim_hbv", _SIMULATIONS),)},
+    ),
+    _variable(
+        "q_hbv_sd",
+        "mm",
+        "mm",
+        _HYDRO,
+        message("variables.specific_discharge_hbv_sd"),
+        providers={"CAMELS": (("discharge_spec_sim_hbv_ensemble_std", _SIMULATIONS),)},
+    ),
+    _variable(
+        "PET_hargreaves",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.pet_hargreaves"),
+        providers={"CAMELS": (("pet_hargreaves", _SIMULATIONS),)},
+    ),
+    _variable(
+        "PET_penman",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.pet_penman"),
+        providers={"CAMELS": (("pet_penman", _SIMULATIONS),)},
+    ),
+)
+_BY_ID: Mapping[str, Variable] = MappingProxyType({v.id: v for v in _REGISTRY})
+
+
+def variables() -> tuple[Variable, ...]:
+    """
+    Return the registry of variables.
+
+    Returns
+    -------
+    tuple of Variable
+        Every variable, hydrology first, then meteorology, PMAXTP and the series of a
+        catchment (ADR-043).
+    """
+    return _REGISTRY
+
+
+def get_variable(id_: str, /) -> Variable:
+    """
+    Return one variable of the registry by its id.
+
+    Parameters
+    ----------
+    id_ : str
+        The id, as the datasets hold it (``H``, ``snow_cover``; case matters:
+        ``Q_lstm`` is a discharge, ``q_lstm`` a specific discharge).
+
+    Returns
+    -------
+    Variable
+        The registry's entry.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If no variable has that id (``details.value``, ``details.allowed``).
+    """
+    found = _BY_ID.get(id_)
+    if found is None:
+        raise ObserwatorValidationError(
+            message(
+                "variables.unknown_variable", variable=id_, known=", ".join(_BY_ID)
+            ),
+            details={"value": id_, "allowed": list(_BY_ID)},
+        )
+    return found
+
+
+def source_codes(provider: str, dataset: str, /) -> Mapping[str, str]:
+    """
+    The codes of a provider in the files or answers of one dataset, and their variables.
+
+    Parameters
+    ----------
+    provider : str
+        The provider's id (``"CHMU"``).
+    dataset : str
+        The key of the dataset (``"cz.chmu.meteo_daily"``).
+
+    Returns
+    -------
+    Mapping of str to str
+        Each code (``"SRA"``) and the id of its variable (``"P"``), in the order of
+        the registry; empty for a dataset whose files name no variable by a code.
+    """
+    return MappingProxyType(
+        {
+            source.code: variable.id
+            for variable in _REGISTRY
+            for source in variable.providers.get(provider, ())
+            if dataset in source.datasets
+        }
+    )
+
+
+def list_variables() -> VariablesDocument:
+    """
+    Return the registry of variables as the document ``obserwator-variables/1``.
+
+    The command ``variables list`` (``GET /api/v1/variables/list``, MCP
+    ``obserwator_variables_list``, ADR-043): every variable with its unit as the files
+    carry it, its UCUM code, its CF standard name where one fits, the kinds of station
+    that measure it, its definition and each provider's own codes of it.
+
+    Returns
+    -------
+    VariablesDocument
+        ``{"schema": "obserwator-variables/1", "variables": [...]}`` in JSON; the
+        definitions in the language of the caller (``lang``, English by default).
+
+    Examples
+    --------
+    >>> document = list_variables()
+    >>> [v.unit for v in document.variables if v.id == "Q"]
+    ['m3/s']
+    """
+    return VariablesDocument(_REGISTRY)

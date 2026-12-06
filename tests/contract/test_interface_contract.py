@@ -182,12 +182,19 @@ CASES: dict[str, list[Case]] = {
         )
     ],
     "datasets providers": [Case({"limit": 1, "cursor": page_cursor(1)})],
+    # No option, and no lang of its own (--lang is a flag of a CLI run).
+    "variables list": [Case({})],
     "stations find": [
         Case({"kind": "hydro", "query": "raba", "provider": "IMGW", "limit": 2}),
         Case({"source": "store", "query": "1491", "cursor": page_cursor(1)}, "served"),
         # Live and stored coordinates in one area (the recorded Raba Górna).
         Case({"kind": "hydro", "provider": "IMGW", "bbox": [19, 49, 21, 50]}),
         Case({"source": "store", "bbox": "19,49,21,50"}, "served"),
+    ],
+    # The recorded Raba Górna's values; the recorded meteo answer has stations only.
+    "current read": [
+        Case({"provider": "IMGW", "kind": "hydro", "station": RABA}),
+        Case({"provider": "IMGW", "kind": "meteo", "variables": "Tair,P"}),
     ],
     "current hydro": [Case({"station": RABA})],
     "current meteo": [Case({"limit": 1, "cursor": page_cursor(1)})],

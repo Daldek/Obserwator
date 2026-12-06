@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-variables-1.schema.json",
+  "title": "obserwator-variables/1",
+  "description": "The registry of variables returned by `obserwator variables list` (ADR-043): every variable a provider's data hold, in registry order, with its unit, its UCUM unit and CF standard name where they exist, the kinds of station that measure it, its definition in the chosen language and, per provider, the provider's own codes of it with the datasets that use each code. Unknown fields are allowed: adding optional fields keeps the version.",
+  "type": "object",
+  "required": ["schema", "variables"],
+  "properties": {
+    "schema": {"const": "obserwator-variables/1"},
+    "variables": {
+      "description": "Every variable, in registry order",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/variable"}
+    }
+  },
+  "$defs": {
+    "dataset": {
+      "type": "string",
+      "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+    },
+    "source_code": {
+      "description": "One code of the provider for the variable and the datasets that use it",
+      "type": "object",
+      "required": ["code", "datasets"],
+      "properties": {
+        "code": {
+          "description": "The provider's name of the variable as its data write it (a column, field or element)",
+          "type": "string",
+          "minLength": 1
+        },
+        "datasets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/dataset"}
+        }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "required": ["id", "unit", "ucum", "kinds", "definition", "providers"],
+      "properties": {
+        "id": {
+          "description": "The variable's id, the name of its value column in every series",
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "description": "The unit of its values as Obserwator writes them",
+          "type": "string",
+          "minLength": 1
+        },
+        "ucum": {
+          "description": "The unit in UCUM, or null where UCUM has none (a code or a class)",
+          "type": ["string", "null"]
+        },
+        "standard_name": {
+          "description": "The CF standard name (absent without one)",
+          "type": "string",
+          "minLength": 1
+        },
+        "kinds": {
+          "description": "The kinds of station that measure the variable",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["hydro", "meteo", "groundwater"]}
+        },
+        "definition": {
+          "description": "What the variable is, in the chosen language",
+          "type": "string",
+          "minLength": 1
+        },
+        "providers": {
+          "description": "Per provider id, the provider's codes of the variable",
+          "type": "object",
+          "propertyNames": {"minLength": 1},
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"$ref": "#/$defs/source_code"}
+          }
+        }
+      }
+    }
+  }
+}

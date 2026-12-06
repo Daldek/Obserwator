@@ -73,6 +73,9 @@ from obserwator.commands import (
 from obserwator.config import StoreRoot, store_root
 from obserwator.coverage import summarize_coverage
 
+# The current values of any provider (ADR-043)
+from obserwator.current import CurrentReading, CurrentRow, read_current
+
 # Dataset registry
 from obserwator.datasets import (
     STATION_CODE_PATTERN,
@@ -282,6 +285,15 @@ from obserwator.urls import (
     build_pmaxtp_url,
 )
 
+# The registry of variables (ADR-043)
+from obserwator.variables import (
+    SourceCode,
+    Variable,
+    VariablesDocument,
+    get_variable,
+    list_variables,
+)
+
 __all__ = [
     # Version
     "__version__",
@@ -351,6 +363,10 @@ __all__ = [
     "poll_current",
     "PollReport",
     "PolledAnswer",
+    # The current values of any provider's stations (ADR-043)
+    "read_current",
+    "CurrentReading",
+    "CurrentRow",
     # Parsers
     "parse_daily_csv",
     "parse_monthly_csv",
@@ -384,6 +400,12 @@ __all__ = [
     "get_dataset",
     "archive_files",
     "station_source_files",
+    # Registry of variables (ADR-043)
+    "Variable",
+    "SourceCode",
+    "VariablesDocument",
+    "get_variable",
+    "list_variables",
     # Coverage
     "summarize_coverage",
     # Store types
