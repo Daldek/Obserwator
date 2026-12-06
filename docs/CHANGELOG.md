@@ -113,7 +113,9 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   zero where the catalog has one (`--stage gauge`: metres above it). HEC-RAS refuses a gap
   (`unsupported`, the first missing time named), only the stage may end before the flow; a
   DSS record with an operational value ends its F part with `DANE OPERACYJNE
-  NIEZWERYFIKOWANE`.
+  NIEZWERYFIKOWANE`. HEC-DSS 7 cannot hold the -901.0 that ends the stage of Stage and Flow,
+  so the stage record ends at its last value; whether HEC-RAS then switches to the flow when
+  it reads Stage and Flow from such a DSS file is untested in HEC-RAS itself (ADR-045 D7).
 - **The optional extra `hec`** (`pip install "obserwator[hec]"`, part of `full`): HEC's
   `hecdss` (MIT), which writes the HEC-DSS files; its native library exists for x86-64 Linux
   and Windows only, so elsewhere the extra installs nothing and `--form dss` is

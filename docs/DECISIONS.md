@@ -1946,7 +1946,7 @@ Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outs
 ## ADR-045: A station's H and Q in the forms of HEC-RAS and HEC-HMS
 
 **Date:** 2026-12-06  
-**Status:** Accepted (Nogat plan `docs/plans/2026-11-24-qgis-plugin.md`, step O1's S5, approved by the author on 2026-11-24: „Goniec: wszystko dobowe, reszta ok”; branch `feature/series-hec`); D2 narrows S5's „every daily series” and D7 records that DSS 7 cannot hold S5's -901.0, both for the author to confirm  
+**Status:** Accepted (Nogat plan `docs/plans/2026-11-24-qgis-plugin.md`, step O1's S5, approved by the author on 2026-11-24: „Goniec: wszystko dobowe, reszta ok”; branch `feature/series-hec`); D2 narrows S5's „every daily series” to four series and D7 records that DSS 7 cannot hold S5's -901.0, both confirmed by Fable on 2026-12-06 under the author's delegation („Wszystkie pytania rozwiaz wg rekomendacji Fable.”); whether HEC-RAS switches to the flow after the stage's last value (D7) remains the author's manual check in O1's acceptance (Open questions)  
 **Standard:** Nogat AGI-3.4, AGI-4.1, DEV-19.1, DEV-19.6, DEV-19.21, DEV-20.5, DEV-20.8, ECO-085; builds on ADR-002 (the catalog), ADR-012 (attribution), ADR-021 (the gauge zero of the station page) and ADR-031 (hourly series)
 
 ### Context
@@ -1975,7 +1975,7 @@ Additive under ECO-085: a new command, route and tool, the result `obserwator-he
 ### Open questions
 
 - **For the author (the plan's O1 acceptance):** each form pasted into HEC-RAS 7.0.2 and 6.6 and HEC-HMS 4.14 on Windows with Polish regional settings, HEC-HMS with each decimal separator; whether HEC-RAS reading Stage and Flow from DSS switches to the flow after the stage's last value (D7); whether HEC-RAS and HEC-HMS shift a DSS record that carries a time zone (D3); the DSS file opened in HEC-DSSVue.
-- **For the author:** D2's four series instead of „every daily series”.
+- **Decided (Fable, 2026-12-06, under the author's delegation):** D2's four series instead of „every daily series” — a meteorological daily value is PER-CUM or PER-MAX, Gdańskie Wody's day, stage and aggregation are unstated, groundwater and CAMELS-PL have no H and Q; a fifth series later is additive (`hec_type` on one more descriptor). D7 as recorded. Until the author's HEC-RAS check of D7, the CHANGELOG of 3.6.0 says that Stage and Flow read from a DSS written by `series hec` is untested in HEC-RAS itself.
 
 ---
 
