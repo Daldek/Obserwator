@@ -325,6 +325,12 @@ CASES: dict[str, list[Case]] = {
     ],
     "commands guide": [Case({}), Case({"format": "llms", "lang": "en"})],
 }
+# Every case of every write, planned by ``--check``: (command, case) with an id per case.
+PLANNED = [
+    pytest.param(command, case, id=f"{command}-{index}")
+    for command in POST_COMMANDS
+    for index, case in enumerate(CASES[command])
+]
 
 
 @pytest.fixture
@@ -596,9 +602,10 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
                 assert current_version(roots.of_slot(slot), slot=slot).slot == slot
 
 
-@pytest.mark.parametrize("command", POST_COMMANDS)
+@pytest.mark.parametrize(("command", "case"), PLANNED)
 def test_every_write_is_planned_alike_by_check_in_python_cli_and_rest(
     command,
+    case,
     cli,
     rest,
     server,
@@ -610,7 +617,6 @@ def test_every_write_is_planned_alike_by_check_in_python_cli_and_rest(
     frozen,
     relative_reference_dir,
 ):
-    (case,) = CASES[command]
     roots = written(tmp_path)
     fresh_roots(case.store, roots, Roots(fixture_root, fixture_raw_root))
     start = len(recorded.router.calls)  # after the sync of a "sources" raw root
