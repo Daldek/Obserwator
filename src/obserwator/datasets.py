@@ -441,6 +441,13 @@ class DatasetDescriptor:
         their files a series reads (`ProviderAdapter.series_reads`). None for every
         other dataset (an optional field of ``obserwator-dataset/1``, written only
         when set).
+    hec_type : {"PER-AVER", "INST-VAL"} or None, optional
+        The data type HEC-DSS gives the series' H and Q, which ``series hec`` exports
+        (ADR-045): ``"PER-AVER"`` the daily series of IMGW-PIB and ČHMÚ, a value of a
+        day stamped at its end (24:00, interval ``1DAY``), ``"INST-VAL"`` their hourly
+        series, a full-hour record stamped at its hour (``1HOUR``). None for every
+        other dataset, which ``series hec`` refuses (an optional field of
+        ``obserwator-dataset/1``, written only when set).
     """
 
     SCHEMA: ClassVar[str] = "obserwator-dataset/1"
@@ -490,6 +497,9 @@ class DatasetDescriptor:
     kept_fields: tuple[str, ...] = ()
     tier: Literal["verified", "telemetry", "operational"] = "verified"
     inputs: tuple[str, ...] | None = field(default=None, metadata={"omit_none": True})
+    hec_type: Literal["PER-AVER", "INST-VAL"] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -857,6 +867,9 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
             "Q": message("datasets.note_imgw_hydro_daily_q"),
             "T": message("datasets.note_imgw_hydro_daily_t"),
         },
+        # Daily values, a mean of the day by the author's decision of 2026-11-24 (the
+        # format description says neither; ADR-045).
+        hec_type="PER-AVER",
     ),
     DatasetDescriptor(
         key="pl.imgw.hydro_monthly",
@@ -1412,6 +1425,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         in_store=True,
         tier="operational",
         inputs=("pl.imgw.hydro_telemetry", "pl.imgw.hydro_operational"),
+        hec_type="INST-VAL",
     ),
     DatasetDescriptor(
         key="pl.imgw.hydro_phenomena",
@@ -1587,6 +1601,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         },
         content_form=_CHMU_JSON,
         volatile_fields=_CHMU_VOLATILE,
+        hec_type="PER-AVER",
     ),
     DatasetDescriptor(
         key="cz.chmu.meteo_daily",
@@ -1917,6 +1932,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         provider="CHMU",
         tier="operational",
         inputs=("cz.chmu.hydro_hourly", "cz.chmu.hydro_recent"),
+        hec_type="INST-VAL",
     ),
     # Gdańskie Wody (ADR-034): the provider's station list, the month files of each
     # station's quantity gathered from its answers of a day (plan P6) and the series

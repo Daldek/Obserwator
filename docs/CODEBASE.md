@@ -13,7 +13,7 @@ src/obserwator/
 ├── stations.py           # PUBLIC: find_stations (live lists of IMGW-PIB, ČHMÚ and PIG-PIB, of Gdańskie Wody where named, or the current catalogs of a data root)
 ├── datasets.py           # PUBLIC: Provider registry (providers, get_provider) + 63 dataset descriptors of IMGW-PIB, ČHMÚ, Gdańskie Wody and PIG-PIB (1 more declared, ADR-030, ADR-032) and those of the provider files (provider_files, check_provider_files; ADR-033), archive_files; KINDS, SERIES_TIME_UNITS, builds_series, monthly_series
 ├── _provider_files.py    # Provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, read_provider_file, ProviderFile (screen_line, dataset_title), LoadedFiles (resolve, find)
-├── commands.py           # PUBLIC: Command catalog (40 commands, PL + EN texts, effects), run_command, command_schema, list_commands
+├── commands.py           # PUBLIC: Command catalog (41 commands, PL + EN texts, effects), run_command, command_schema, list_commands
 ├── agent_guide.py        # PUBLIC: agent_guide (AGENTS.md / llms.txt), MCP server instructions
 ├── coverage.py           # PUBLIC: summarize_coverage (per-station periods for ČHMÚ)
 ├── exceptions.py         # PUBLIC: ObserwatorError hierarchy + ERROR_CODES registry (title as a catalog message)
@@ -55,6 +55,7 @@ src/obserwator/
 │   ├── pmaxtp.py         # check_pmaxtp, sync_pmaxtp, read_pmaxtp
 │   ├── reader.py         # store_info, iter_store, current_version, read_*, select/summarize_series
 │   ├── export.py         # export_archive, export_series (CSV/JSON/Parquet), export_stations (GeoJSON/CSV); ADR-014
+│   ├── hec.py            # export_hec, HecExport, HecColumn: a station's H and Q as a table to paste into HEC-RAS or HEC-HMS, or a HEC-DSS 7 file in a ZIP (extra hec); ADR-045
 │   ├── analyses.py       # build_analyses, check_analyses, list/read/export_analyses, compute_analysis (Hydrolog's answers, ADR-016)
 │   ├── catchments.py     # build_catchments, check_catchments, list/export_catchments, read_catchments_index (CAMELS-PL's catchments read from Kartograf's store, ADR-037; extra catchments)
 │   ├── analysis_registry.py # The 101 analyses: AnalysisDefinition (variants, picks, overridable, locked, rounds), definitions_digest
@@ -195,6 +196,7 @@ Every live function but `download_archives` has an `*_async` twin with identical
 |`read_meta`, `read_archive`, `read_station_list(root, /, *, kind, provider="IMGW")`, `read_catalog(version=None, /, *, root=None, provider=None)`, `read_series_index`, `read_series`|Offline readers (`read_archive` and `read_station_list` of the raw root, `read_catalog` and the series readers of the data root); `SeriesIndex.subset` is the `SeriesSubset(stations, years)` of a subset version (ADR-026), None for a full series|
 |`select_series`, `summarize_series`|Series selection and coverage (data root)|
 |`export_archive`, `export_series`|CSV/JSONL export of an archive version; one station's series as CSV, JSON (`obserwator-series-export/1`) or Parquet (needs `output`); a line iterator, or with `output` (+ `force`) one plain file and its `OutputReport`|
+|`export_hec(version=None, /, *, root=None, dataset=None, station, variables, program, form="table", stage=None, tz="UTC", start=None, end=None, output=None, force=False, ...)`, `HecExport`, `HecColumn`|One station's H and Q of a series with a HEC type (`DatasetDescriptor.hec_type`: the daily and hourly hydrological series of IMGW-PIB and ČHMÚ) in a form of HEC-RAS (`ras`) or HEC-HMS (`hms`): `table` (the result's `table`, tab-separated, SI, CRLF, with the start in the program's form, interval, count, units, HEC type, tiers and stage form; HEC-RAS refuses a gap, `unsupported`) or `dss` (a ZIP of one HEC-DSS 7 file and `ATTRIBUTION.txt` at `output`, extra `hec`); `stage` `elevation` (H plus the catalog's gauge zero) or `gauge`; `tz` `UTC+01:00` for an hourly series only (`obserwator-hec/1`, ADR-045)|
 |`export_stations`|The stations of the current catalogs as GeoJSON (`obserwator-stations-export/1`, RFC 7946) or CSV, with the series that hold them (ADR-014; schemas in `schemas/`); `keep=` a predicate of the stations exported (a server's instance filter, no catalog option)|
 |`build_catchments(root=None, /, *, kartograf_root=None, ...)`, `check_catchments(...)`, `list_catchments(version=None, /, *, root=None, stations=None, keep=None)`, `export_catchments(version=None, /, *, root=None, station=None, format="geojson", output=None, force=False, ..., keep=None)`, `CatchmentsReport`, `CatchmentSummary`|CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037): the build reads the catchments and gauges of Kartograf's store (`kartograf_root`, else Kartograf's default store; extra `catchments`) into `catchments:pl.imgw.catchments` of the data root; `check_catchments` compares the sidecars only; the list gives each gauge's area (GRS 1980), the gauges upstream (≥ 99 % within, smaller) and the release; the export is GeoJSON (`obserwator-catchments-export/1`) or a GeoPackage (needs `output`); `keep=` a server's instance filter and clip|
 
@@ -370,6 +372,7 @@ CLI command = `obserwator <group> <name>`; REST route = `/api/v1/<group>/<name>`
 |`series read`|`read_series`|—|`GET /api/v1/series/read`|
 |`series summary`|`summarize_series`|—|`GET /api/v1/series/summary`|
 |`series export`|`export_series`|`check_command`|`GET /api/v1/series/export`|
+|`series hec`|`export_hec`|`check_command`|`GET /api/v1/series/hec` (form `dss`: an `application/zip` attachment)|
 |`stations export`|`export_stations`|`check_command`|`GET /api/v1/stations/export`|
 |`analyses build`|`build_analyses`|`check_analyses`|`POST /api/v1/analyses/build`|
 |`analyses list`|`list_analyses`|—|`GET /api/v1/analyses/list`|
@@ -402,7 +405,7 @@ Python, CLI, REST and MCP share the names of the write targets (DEV-19.1, ADR-00
 |---|---|---|
 |`-o`, `--output-dir`|`output_dir`|plain files in a directory: no metadata, named as in the store (`datasets download`: the provider's server path), `mkdir -p`|
 |`-r`, `--root`|`root`|a root of the versioned store, of the command's kind; neither option given = the default root of that kind: the raw root of a download (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root`, `<data_dir>/obserwator-raw`), the data root of a build (`OBSERWATOR_ROOT`, `[obserwator] root`, `<data_dir>/obserwator`)|
-|`--output` (no short form)|`output`|exactly one file of an export (`stations export`, `store export`, `series export`, `analyses export`, `commands guide`)|
+|`--output` (no short form)|`output`|exactly one file of an export (`stations export`, `store export`, `series export`, `series hec --form dss`, `analyses export`, `commands guide`)|
 |`--force`|`force`|plain: replace existing targets (never deletes other files); store: fetch again, a new version or `unchanged`|
 
 - `output_dir` and `root` exclude each other: `validation_error`, `details.reason="exclusive_options"`. Commands whose input or result is the store (`series build`, `store catalog`, `analyses build`, `catchments build`) have no `output_dir` (rule "store only" in their description); `--plan`, `--pace-until`, `--start` or `--end` with `output_dir` is `validation_error` (`store_only_option`); a dataset without a store form given `root`: `not_in_store`.
@@ -671,7 +674,7 @@ src/obserwator/
 ├── store/        # Versioned store in a raw and a data root (ADR-017): writer, sync, captures, series, catalog, files, staging, pmaxtp, reader, export, content, plain, analyses, analysis_registry
 ├── output.py     # Writing plain files (--output-dir): resolve_target, plan_plain, Staging, OutputReport
 ├── datasets.py   # Registry of providers and 63 datasets (pl.imgw.*, cz.chmu.*, pl.gdanskiewody.*, pl.pig.*; eight series built from their inputs, ADR-031, ADR-034, ADR-035, ADR-041), archive file generator
-├── commands.py   # Catalog of 40 commands shared by Python, CLI, REST, MCP and integrations
+├── commands.py   # Catalog of 41 commands shared by Python, CLI, REST, MCP and integrations
 ├── agent_guide.py # Guide for agents (AGENTS.md, llms.txt): agent_guide, commands guide
 ├── fetch.py      # Current data, PMAXTP, archive downloads
 ├── captures.py   # Captures of current data: the spool in state_dir, [obserwator.capture], current poll, the night's harvest (ADR-030)

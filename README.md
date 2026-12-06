@@ -44,6 +44,7 @@ The lines install the CLI of the release 3.2.0, add the library to a project pin
 | `mcp` | the MCP server `obserwator mcp` (includes `cli`; SDK `mcp>=2.3,<3`) |
 | `gui` | the web GUI (`obserwator gui serve` with `cli`; includes `store`) |
 | `catchments` | CAMELS-PL's catchments of IMGW-PIB's gauges built from Kartograf's store (`catchments build`: Kartograf 0.9, shapely 2.2 with GEOS 3.14, pyproj, pyogrio) |
+| `hec` | HEC-DSS files of `series hec --form dss` (HEC's `hecdss`; x86-64 Linux and Windows only, elsewhere it installs nothing), from 3.6.0 on, e.g. `obserwator[cli,store,hec]` |
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 

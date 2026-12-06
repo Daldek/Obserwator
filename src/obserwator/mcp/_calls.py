@@ -25,8 +25,8 @@ the only text content (the CLI ``--json`` stdout line without its line end); a s
 ``commands guide`` without ``output``) is its text, at most 256 KiB, with an envelope
 whose result is the ``obserwator-stream/1`` document ``{schema, format, bytes,
 lines}``; a binary format (Parquet) has no text: it needs ``output``, which only stdio
-offers. An error is ``isError`` with the
-``obserwator-error/1`` document of the CLI error line (`obserwator.error_report`)
+offers, as the form ``dss`` of ``series hec`` (a ZIP) does. An error is ``isError``
+with the ``obserwator-error/1`` document of the CLI error line (`obserwator.error_report`)
 as ``structuredContent`` and as its only text content: in English (AGI-9.2),
 with the tool's command as ``command``,
 ``internal_error`` for a program error (its traceback goes to stderr).
@@ -61,6 +61,7 @@ from obserwator.exceptions import (
 from obserwator.mcp._tools import CatalogTool
 from obserwator.messages import message
 from obserwator.store.export import _needs_output
+from obserwator.store.hec import _needs_output as _form_needs_output
 from obserwator.store.types import CommandResult, Notice, Progress
 
 __all__ = ["STREAM_LIMIT", "Report", "call_tool"]
@@ -460,17 +461,19 @@ async def _asgi(
     return status, answer, b"".join(chunks), stop.is_set()
 
 
-def _binary_stream(tool: CatalogTool, options: Mapping[str, object]) -> None:
+def _binary_file(tool: CatalogTool, options: Mapping[str, object]) -> None:
     """
-    Refuse a binary format of a stream over HTTP (Parquet).
+    Refuse a binary file over HTTP: a stream's Parquet, the ZIP of a HEC-DSS file.
 
     Its one file needs ``output``, a local option that HTTP has not, so the
     call is the ``validation_error`` of the call without ``output`` in stdio.
     """
-    choices = next((o.choices for o in tool.command.options if o.name == "format"), ())
-    value = options.get("format")
-    if isinstance(value, str) and value.strip() in choices:
+    choices = {option.name: option.choices for option in tool.command.options}
+    value, form = options.get("format"), options.get("form")
+    if isinstance(value, str) and value.strip() in choices.get("format", ()):
         _needs_output(value, None)
+    if isinstance(form, str) and form.strip() in choices.get("form", ()):
+        _form_needs_output(form, None)
 
 
 async def _route(
@@ -483,8 +486,7 @@ async def _route(
         options["limit"] = tool.limit[0]
     method, path = cast(tuple[str, str], tool.route)
     stream = tool.command.result == "stream"
-    if stream:
-        _binary_stream(tool, options)
+    _binary_file(tool, options)
     if method == "GET":
         query, body = _query(options), b""
     else:

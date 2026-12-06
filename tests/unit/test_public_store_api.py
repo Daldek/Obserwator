@@ -108,6 +108,8 @@ SPEC_FUNCTIONS = (
     # ADR-034: Gdańskie Wody's station list and month files.
     "parse_gdanskiewody_stations",
     "parse_gdanskiewody_month",
+    # ADR-045: a station's H and Q in the forms of HEC-RAS and HEC-HMS.
+    "export_hec",
 )
 SPEC_TYPES = (
     "PathArg",
@@ -175,6 +177,8 @@ SPEC_TYPES = (
     "HarvestReport",
     "PolledAnswer",
     "ImportReport",
+    "HecExport",
+    "HecColumn",
 )
 # Type aliases and constants.
 SPEC_VALUES = (

@@ -640,6 +640,19 @@ wheels = [
 ]
 
 [[package]]
+name = "hecdss"
+version = "0.1.33"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "tzdata" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6f/9e/73ac0d0953caa89ebb13b064234710d67cd84d54f65675dcd9d61ff92b18/hecdss-0.1.33.tar.gz", hash = "sha256:304c266cb9dcc46129d74685b44e0cfc2fd72b995710d49ca47a050b09b465bb", size = 1159001, upload-time = "2026-08-28T20:55:00.34Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/59/a5/c7e9b703332824b5b0f5f3f90287a4aa75f1b838b423eeeb4103ddf2e473/hecdss-0.1.33-py3-none-any.whl", hash = "sha256:acbf8b5c94e84db6db57a29bf0a4dee449a5819a03ad4b801bee6534b2ae86b5", size = 1153815, upload-time = "2026-08-28T20:54:58.776Z" },
+]
+
+[[package]]
 name = "httpcore"
 version = "1.0.9"
 source = { registry = "https://pypi.org/simple" }
@@ -1177,6 +1190,7 @@ cli = [
 ]
 full = [
     { name = "fastapi" },
+    { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
     { name = "kartograf" },
     { name = "mcp" },
     { name = "pandas" },
@@ -1193,6 +1207,9 @@ gui = [
     { name = "pyarrow" },
     { name = "starlette" },
     { name = "uvicorn", extra = ["standard"] },
+]
+hec = [
+    { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 mcp = [
     { name = "mcp" },
@@ -1223,6 +1240,8 @@ dev = [
 requires-dist = [
     { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.100" },
     { name = "fastapi", marker = "extra == 'full'", specifier = ">=0.100" },
+    { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'full') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'full')", specifier = ">=0.1.33" },
+    { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'hec') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'hec')", specifier = ">=0.1.33" },
     { name = "httpx", specifier = ">=0.25" },
     { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?tag=v0.10.1" },
     { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?tag=v0.10.1" },
@@ -1255,7 +1274,7 @@ requires-dist = [
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'full'", specifier = ">=0.24" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'gui'", specifier = ">=0.24" },
 ]
-provides-extras = ["api", "catchments", "cli", "full", "gui", "mcp", "pandas", "store"]
+provides-extras = ["api", "catchments", "cli", "full", "gui", "hec", "mcp", "pandas", "store"]
 
 [package.metadata.requires-dev]
 dev = [

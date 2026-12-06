@@ -86,6 +86,7 @@ EFFECTS = {
     "series read": ("none", False, {}),
     "series summary": ("none", False, {}),
     "series export": ("none", False, {"output": "add", "force": "replace"}),
+    "series hec": ("none", False, {"output": "add", "force": "replace"}),
     # Hydrolog's program runs locally: no request.
     "analyses build": ("add", False, {}),
     "analyses list": ("none", False, {}),
@@ -109,11 +110,15 @@ LOCAL_WRITES = {
     ("pmaxtp sync", "force"),
     ("store export", "force"),
     ("series export", "force"),
+    ("series hec", "force"),
     ("stations export", "force"),
     ("analyses export", "force"),
     ("catchments export", "force"),
     ("commands guide", "force"),
 }
+# Options a writing case adds to its contract case: only the HEC-DSS form of series hec
+# writes output, its table is the result (ADR-045).
+WRITING_OPTIONS = {"series hec": {"form": "dss"}}
 
 
 @pytest.fixture(scope="module")
@@ -328,7 +333,7 @@ def test_a_writing_option_writes_its_file(
     roots = case_roots(case, tmp_path / "roots", served_roots, fixture_roots)
     target = tmp_path / "out" / f"{option}.txt"
     target.parent.mkdir()
-    options = {**case.options, option: target}
+    options = {**case.options, **WRITING_OPTIONS.get(command, {}), option: target}
     if existing and any(o.name == "force" for o in SPECS[command].options):
         options["force"] = True  # an existing output is replaced only with force
     if existing:  # "replace": an existing file is overwritten
@@ -337,4 +342,4 @@ def test_a_writing_option_writes_its_file(
     assert run(command, options, roots) == "ok"
 
     assert target.is_file()
-    assert target.read_text(encoding="utf-8") != "stara treść\n"
+    assert target.read_bytes() != "stara treść\n".encode()
