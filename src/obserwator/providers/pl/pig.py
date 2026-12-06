@@ -48,7 +48,8 @@ from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Literal, cast
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 import httpx
@@ -60,6 +61,7 @@ from obserwator._parsing.pig import (
     DST_CLAUSE,
     LOGGER_DST_CLAUSE,
     PROVIDER,
+    WARSAW,
     AutoHours,
     Page,
     PigPoint,
@@ -97,15 +99,19 @@ from obserwator.fetch import (
     _IDENTIFY,
     ARCGIS_PAGE,
     DOWNLOAD_TIMEOUT,
+    ArcgisAnswer,
     DownloadResult,
     PacedRequest,
+    _clock,
     arcgis_pages,
     arcgis_query,
 )
 from obserwator.messages import Message, message
 from obserwator.models import NormalizedRecord, StationListEntry
 from obserwator.providers.base import (
+    Answer,
     CheckScope,
+    CurrentValue,
     Kind,
     ProviderAdapter,
     SeriesContext,
@@ -124,6 +130,7 @@ from obserwator.store.catalog import (
 )
 from obserwator.store.types import Notice
 from obserwator.store.writer import _canonical
+from obserwator.variables import source_codes
 
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
@@ -195,6 +202,67 @@ _PROPERTIES = (
     "hydrogeology",
 )
 """The properties of a point of the catalog, in order."""
+_CURRENT_DAYS = 7
+"""
+How far back ``current read`` looks for an automatic point's newest hour (ADR-043).
+
+Rows of a day keep arriving in table 2 for weeks; on 2026-12-06 773 points had a row
+within these 7 days, 723 of them within 36 hours.
+"""
+_CURRENT_FIELDS = "PSH_MONITORING_ID,TIME,OBJECTID,VALUE"
+"""The fields of a row that ``current read`` asks of table 2."""
+_CURRENT_CODES = source_codes(PROVIDER, OPERATIONAL)
+"""Table 2's fields of the registry's variables (``VALUE``: ``depth_to_water``)."""
+
+
+def _integer(value: object) -> bool:
+    """Whether a field of an ArcGIS row is an integer (no boolean)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _number(value: object) -> bool:
+    """Whether a field of an ArcGIS row is a number (no boolean)."""
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _current_error(answer: ArcgisAnswer) -> ObserwatorDataError:
+    """An answer of ``current read`` whose rows are not table 2's."""
+    return ObserwatorDataError(
+        message(
+            "current.unreadable_answer",
+            url=answer.address,
+            reason=message("current.no_rows"),
+        )
+    )
+
+
+def _current_rows(
+    answer: ArcgisAnswer, payload: Mapping[str, Any]
+) -> list[Mapping[str, Any]]:
+    """The attributes of every row of an answer of table 2."""
+    features = payload.get("features")
+    if not isinstance(features, list):
+        raise _current_error(answer)
+    rows: list[Mapping[str, Any]] = []
+    for feature in features:
+        attributes = feature.get("attributes") if isinstance(feature, dict) else None
+        if not isinstance(attributes, dict):
+            raise _current_error(answer)
+        rows.append(attributes)
+    return rows
+
+
+def _stored_time(epoch_ms: int) -> datetime:
+    """
+    The stored time of a returned ``TIME``: its Warsaw wall time read as UTC (W9).
+
+    `stored_hour` with the seconds kept, so that it compares with the stored times the
+    service's statistics give unconverted.
+    """
+    wall = datetime.fromtimestamp(epoch_ms / 1000, tz=WARSAW)
+    return datetime(
+        wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second, tzinfo=UTC
+    )
 
 
 def _query_url(descriptor: DatasetDescriptor) -> str:
@@ -427,10 +495,176 @@ class PigAdapter(ProviderAdapter):
     sidecar_station = False
     source_class: Literal["state", "other"] = "state"
     source_notice: Message | None = message("datasets.source_notice_pig")
+    current_sources: Mapping[Kind, str] = MappingProxyType({"groundwater": OPERATIONAL})
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """``public``: CC BY 4.0 by dane.gov.pl's dataset 170 (W10, ADR-041 L3)."""
         return "public"
+
+    # --- current read (ADR-043) ---------------------------------------------------
+
+    def current_urls(self, kind: Kind, /, *, station: str | None) -> list[str]:
+        """The query address of ``mwp_auto``'s table 2, the automatic hourly depths."""
+        return [_auto_url(_AUTO_ROWS)]
+
+    def current_values(
+        self,
+        kind: Kind,
+        /,
+        *,
+        station: str | None,
+        variables: frozenset[str],
+        timeout: float,
+    ) -> list[CurrentValue]:
+        """
+        The newest hour of each automatic point of ``mwp_auto``'s table 2: its depth.
+
+        Paced POSTs of table 2 (W11), each kept as a capture of
+        ``pl.pig.groundwater_operational``: the newest stored time and the last
+        ``OBJECTID`` of each point over the last `_CURRENT_DAYS` days (statistics
+        grouped by ``PSH_MONITORING_ID``; the service compares and aggregates the
+        stored times, which are UTC, W9), then the rows of those ``OBJECTID``, 1,000 a
+        page. A point's value is ``VALUE`` of its row of the newest stored time, its
+        time that stored time floored to the hour; a point whose last loaded row is an
+        older hour is asked once more by its newest time. A row without a value gives
+        none.
+        """
+        wanted = {code for code, name in _CURRENT_CODES.items() if name in variables}
+        if not wanted:
+            return []
+        url = _auto_url(_AUTO_ROWS)
+        since = _clock().now().astimezone(UTC) - timedelta(days=_CURRENT_DAYS)
+        where = (
+            f"TIME >= TIMESTAMP '{since:%Y-%m-%d %H:%M:%S}' AND PSH_MONITORING_ID > 0"
+        )
+        if station is not None:
+            where += f" AND PSH_MONITORING_ID = {int(station)}"
+        statistics = [
+            {
+                "statisticType": "max",
+                "onStatisticField": field_,
+                "outStatisticFieldName": name,
+            }
+            for field_, name in (("TIME", "LAST"), ("OBJECTID", "NEWEST"))
+        ]
+        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+            answer, payload = self._current_query(
+                client,
+                url,
+                {
+                    "where": where,
+                    "groupByFieldsForStatistics": "PSH_MONITORING_ID",
+                    "outStatistics": json.dumps(statistics, separators=(",", ":")),
+                    "f": "json",
+                },
+            )
+            newest: dict[int, tuple[datetime, int]] = {}
+            for attributes in _current_rows(answer, payload):
+                point, last, objectid = (
+                    attributes.get(name)
+                    for name in ("PSH_MONITORING_ID", "LAST", "NEWEST")
+                )
+                if not (_integer(point) and _integer(last) and _integer(objectid)):
+                    raise _current_error(answer)
+                stored = datetime.fromtimestamp(cast(int, last) / 1000, tz=UTC)
+                newest[cast(int, point)] = (stored, cast(int, objectid))
+            values: dict[int, float | None] = {}
+            late: list[int] = []
+            if newest:
+                ids = ",".join(str(objectid) for _, objectid in newest.values())
+                rows = self._current_pages(client, url, f"OBJECTID IN ({ids})")
+                for point, (stored, objectid) in newest.items():
+                    row = rows.get(objectid)
+                    if row is not None and row[:2] == (point, stored):
+                        values[point] = row[2]
+                    else:
+                        late.append(point)
+            if late:
+                clause = " OR ".join(
+                    f"(PSH_MONITORING_ID = {point} AND TIME = TIMESTAMP "
+                    f"'{newest[point][0]:%Y-%m-%d %H:%M:%S}')"
+                    for point in late
+                )
+                for _, (point, stored, value) in sorted(
+                    self._current_pages(client, url, clause).items()
+                ):
+                    if point in newest and newest[point][0] == stored:
+                        values[point] = value
+        return [
+            CurrentValue(
+                str(point),
+                "depth_to_water",
+                value,
+                newest[point][0].replace(minute=0, second=0),
+            )
+            for point, value in values.items()
+            if value is not None
+        ]
+
+    def _current_query(
+        self, client: httpx.Client, url: str, form: Mapping[str, str]
+    ) -> tuple[ArcgisAnswer, dict[str, Any]]:
+        """One paced query of table 2, its answer kept as a capture (P14)."""
+        from obserwator.captures import keep
+
+        answer, payload = arcgis_query(client, url, form, source=self.server_name)
+        keep(
+            Answer(
+                answer.address,
+                answer.received_at,
+                answer.status,
+                answer.content,
+                OPERATIONAL,
+            )
+        )
+        return answer, payload
+
+    def _current_pages(
+        self, client: httpx.Client, url: str, where: str
+    ) -> dict[int, tuple[int, datetime, float | None]]:
+        """
+        The rows of table 2 a clause selects, page by page, by their ``OBJECTID``.
+
+        Each the point, the stored time (`_stored_time`) and the value.
+        """
+        found: dict[int, tuple[int, datetime, float | None]] = {}
+        offset = 0
+        while True:
+            answer, payload = self._current_query(
+                client,
+                url,
+                {
+                    "where": where,
+                    "outFields": _CURRENT_FIELDS,
+                    "orderByFields": "OBJECTID",
+                    "resultOffset": str(offset),
+                    "resultRecordCount": str(ARCGIS_PAGE),
+                    "returnGeometry": "false",
+                    "f": "json",
+                },
+            )
+            rows = _current_rows(answer, payload)
+            for attributes in rows:
+                point, epoch, objectid, value = (
+                    attributes.get(name) for name in _CURRENT_FIELDS.split(",")
+                )
+                if not (
+                    _integer(point)
+                    and _integer(epoch)
+                    and _integer(objectid)
+                    and (value is None or _number(value))
+                ):
+                    raise _current_error(answer)
+                found[cast(int, objectid)] = (
+                    cast(int, point),
+                    _stored_time(cast(int, epoch)),
+                    None if value is None else float(cast(float, value)),
+                )
+            offset += len(rows)
+            if not rows or (
+                len(rows) < ARCGIS_PAGE and not payload.get("exceededTransferLimit")
+            ):
+                return found
 
     # --- archives --------------------------------------------------------------------
 

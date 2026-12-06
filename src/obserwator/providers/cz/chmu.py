@@ -13,6 +13,7 @@ ADR-032).
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
@@ -66,18 +67,21 @@ from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.fetch import (
     _GZIP,
     _IDENTIFY,
+    _NOT_PUBLISHED,
     PacedRequest,
     PacedSession,
+    _clock,
     _get,
     _get_async,
     _keep,
     _source_error,
 )
-from obserwator.messages import message
+from obserwator.messages import message, reason
 from obserwator.models import NormalizedRecord, StationListEntry
 from obserwator.providers.base import (
     Answer,
     CheckScope,
+    CurrentValue,
     Kind,
     ProviderAdapter,
     SeriesContext,
@@ -101,6 +105,7 @@ from obserwator.store.catalog import (
 )
 from obserwator.store.types import Notice, NoticeHook
 from obserwator.store.writer import _canonical, _validate_slot
+from obserwator.variables import source_codes
 
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
@@ -152,6 +157,14 @@ _HOURLY = "cz.chmu.hydro_hourly"
 # and of ``now`` (one station's current UTC day, the live tail), ADR-030.
 _RECENT = "cz.chmu.hydro_recent"
 _CURRENT = "cz.chmu.hydro_current"
+# The ``now`` climate files of a station's UTC day, every 10 minutes (``current
+# read``, ADR-043): ``10m-<WIGOS>-<YYYYMMDD>.json``, 75 to 200 kB each, so read for one
+# station only; their 10-minute sum of precipitation (SRA10M).
+_METEO_CURRENT = "cz.chmu.meteo_current"
+_CURRENT_SOURCES: Mapping[Kind, str] = MappingProxyType(
+    {"hydro": _CURRENT, "meteo": _METEO_CURRENT}
+)
+_CURRENT_PERIODS: Mapping[str, str] = MappingProxyType({"P": "PT10M"})
 
 
 def _file_parts(
@@ -871,6 +884,133 @@ def _build_chmu(build: CatalogBuild) -> CatalogReport:
     )
 
 
+def _now_file(client: httpx.Client, url: str, *, source: str) -> bytes | None:
+    """
+    One ``now`` file, kept as a capture of its dataset (P14); None when not published.
+
+    An answer 404 or 410 is no file of the station (a station without ``now`` data,
+    a day not begun); any other HTTP error or a failed request is
+    ``source_unavailable``.
+    """
+    try:
+        response = client.get(url)
+    except httpx.HTTPError as exc:
+        raise _source_error(exc, url, source=source) from exc
+    _keep(response)
+    if response.status_code in _NOT_PUBLISHED:
+        return None
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise _source_error(exc, url, source=source) from exc
+    return response.content
+
+
+def _unreadable(url: str, problem: str) -> ObserwatorDataError:
+    """An answer of current data that is not what its source publishes."""
+    return ObserwatorDataError(
+        message("current.unreadable_answer", url=url, reason=problem)
+    )
+
+
+def _finite(value: object) -> float | None:
+    """A JSON number of a ``now`` file as a float; None for null or another value."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _instant(text: object) -> datetime | None:
+    """A ``dt`` of a ``now`` file (``…Z``) as UTC; None for another value."""
+    if not isinstance(text, str):
+        return None
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return moment.astimezone(UTC) if moment.tzinfo is not None else None
+
+
+def _hydro_now_values(
+    content: bytes, code: str, *, variables: frozenset[str], url: str
+) -> list[CurrentValue]:
+    """
+    The newest value of each series of a station's hydrological ``now`` file.
+
+    The series of the registry's codes of ``cz.chmu.hydro_current`` (``H``, ``Q``,
+    ``TH``) of the station's object; a point without a number or a time is no value,
+    the forecasts (``H_F``, ``Q_F``) are no current data.
+    """
+    try:
+        body = json.loads(content)
+    except (ValueError, RecursionError) as exc:
+        raise _unreadable(url, reason(exc)) from exc
+    objects = body.get("objList") if isinstance(body, dict) else None
+    if not isinstance(objects, list):
+        raise _unreadable(url, message("current.no_objects"))
+    codes = source_codes("CHMU", _CURRENT)
+    newest: dict[str, tuple[datetime, float]] = {}
+    for item in objects:
+        if not isinstance(item, dict) or item.get("objID") != code:
+            continue
+        series = item.get("tsList")
+        for entry in series if isinstance(series, list) else ():
+            name = entry.get("tsConID") if isinstance(entry, dict) else None
+            variable = codes.get(name) if isinstance(name, str) else None
+            points = entry.get("tsData") if isinstance(entry, dict) else None
+            if variable not in variables or not isinstance(points, list):
+                continue
+            for point in points:
+                if not isinstance(point, dict):
+                    continue
+                moment, number = _instant(point.get("dt")), _finite(point.get("value"))
+                if moment is None or number is None:
+                    continue
+                if variable not in newest or moment >= newest[variable][0]:
+                    newest[variable] = (moment, number)
+    return [
+        CurrentValue(code, variable, number, moment)
+        for variable, (moment, number) in newest.items()
+    ]
+
+
+def _meteo_now_values(
+    content: bytes, code: str, *, variables: frozenset[str], url: str
+) -> list[CurrentValue]:
+    """
+    The newest value of each element of a station's 10-minute climate ``now`` file.
+
+    The table ``STATION,ELEMENT,DT,VAL,FLAG,QUALITY`` of the envelope of ČHMÚ's
+    metadata files: the rows of the station and of an element of the registry's
+    codes of ``cz.chmu.meteo_current`` (``T``, ``F``, ``D``, ``H``, ``P``, ``SRA10M``,
+    the last a sum of ten minutes); a row without a value is none.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the file is no such table (`read_metadata`).
+    """
+    table = read_metadata(content, filename=url)
+    table.require("STATION", "ELEMENT", "DT", "VAL")
+    codes = source_codes("CHMU", _METEO_CURRENT)
+    newest: dict[str, tuple[datetime, float]] = {}
+    for index in range(len(table.rows)):
+        element = table.text(index, "ELEMENT")
+        variable = codes.get(element) if element is not None else None
+        if variable not in variables or table.text(index, "STATION") != code:
+            continue
+        moment, number = table.timestamp(index, "DT"), table.number(index, "VAL")
+        if moment is None or number is None or not math.isfinite(float(number)):
+            continue
+        if variable not in newest or moment >= newest[variable][0]:
+            newest[variable] = (moment, float(number))
+    return [
+        CurrentValue(code, variable, number, moment, _CURRENT_PERIODS.get(variable))
+        for variable, (moment, number) in newest.items()
+    ]
+
+
 class ChmuAdapter(ProviderAdapter):
     """The adapter of ČHMÚ (ADR-029); `ADAPTER` is its one instance."""
 
@@ -881,6 +1021,8 @@ class ChmuAdapter(ProviderAdapter):
     identifies = True
     harvested = frozenset({_RECENT})
     live_source = _CURRENT
+    current_sources: Mapping[Kind, str] = _CURRENT_SOURCES
+    current_by_station: frozenset[Kind] = frozenset({"meteo"})
     station_sources = (
         "cz.chmu.hydro_stations",
         "cz.chmu.meteo_stations",
@@ -969,6 +1111,89 @@ class ChmuAdapter(ProviderAdapter):
                 descriptor.key,
             ),
         )
+
+    # --- current read (ADR-043) ---------------------------------------------------
+
+    def _now_url(self, kind: Kind, code: str, day: date) -> str:
+        """The ``now`` file of a station: hydrological, or climate of a UTC day."""
+        descriptor = get_dataset(_CURRENT_SOURCES[kind])
+        directory = f"{self.provider.base_url}{descriptor.server_dir}"
+        if kind == "meteo":
+            return f"{directory}/10m-{code}-{day:%Y%m%d}.json"
+        return f"{directory}/{code}.json"
+
+    def current_urls(self, kind: Kind, /, *, station: str | None) -> list[str]:
+        """
+        The station's ``now`` file, or the ``now`` metadata that lists the stations.
+
+        Every station of the metadata's list then has its own ``now`` file.
+        """
+        if station is None:
+            return [_station_files(self.station_sources[2])[0].url]
+        return [self._now_url(kind, station, _clock().now().astimezone(UTC).date())]
+
+    def current_values(
+        self,
+        kind: Kind,
+        /,
+        *,
+        station: str | None,
+        variables: frozenset[str],
+        timeout: float,
+    ) -> list[CurrentValue]:
+        """
+        The newest values of the ``now`` files, one station's file per request.
+
+        Hydrological: ``hydrology/now/data/<WIGOS>.json`` (the station's current UTC
+        day, rewritten every 20 minutes) of the station, or of every station of the
+        ``now`` metadata (``hydrology/now/metadata/meta1.json``, 548 stations on
+        2026-11-23) in its order, one at a time as the live tail asks one; a captured
+        answer of ``cz.chmu.hydro_current`` each. Meteorological, one station only
+        (`current_by_station`): ``meteorology/climate/now/data/10m-<WIGOS>-
+        <YYYYMMDD>.json`` of the current UTC day, or of the day before when that is
+        not published yet; a captured answer of ``cz.chmu.meteo_current`` each. A
+        station without its file (404) gives no value.
+        """
+        with httpx.Client(timeout=timeout, headers={**_GZIP, **_IDENTIFY}) as client:
+            if kind == "meteo":
+                assert station is not None, "the climate now files are read per station"
+                today = _clock().now().astimezone(UTC).date()
+                for day in (today, today - timedelta(days=1)):
+                    url = self._now_url(kind, station, day)
+                    content = _now_file(client, url, source=self.server_name)
+                    if content is not None:
+                        found = _meteo_now_values(
+                            content, station, variables=variables, url=url
+                        )
+                        if found:
+                            return found
+                return []
+            if station is not None:
+                codes = [station]
+            else:
+                listing = _station_files(self.station_sources[2])[0].url
+                try:
+                    answer = client.get(listing)
+                    answer.raise_for_status()
+                except httpx.HTTPError as exc:
+                    raise _source_error(exc, listing, source=self.server_name) from exc
+                codes = list(
+                    dict.fromkeys(
+                        entry.station_code
+                        for entry in self.parse_station_list(
+                            answer.content, kind="hydro", filename=listing
+                        )
+                    )
+                )
+            found = []
+            for code in codes:
+                url = self._now_url(kind, code, date.min)
+                content = _now_file(client, url, source=self.server_name)
+                if content is not None:
+                    found += _hydro_now_values(
+                        content, code, variables=variables, url=url
+                    )
+            return found
 
     # --- archives --------------------------------------------------------------
 

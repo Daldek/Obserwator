@@ -168,7 +168,12 @@ def scope_of(spec: DataCommand) -> Scope | None:
     group = spec.name.split(" ", 1)[0]
     if group == "pmaxtp" and not instance.pmaxtp:
         raise _not_found(message("instance.pmaxtp_off"), "pmaxtp_off")
-    if group == "current" and not instance.serves(_GROUP_PROVIDERS[group]):
+    # IMGW-PIB's own current views; ``current read`` is guarded by its provider option.
+    if (
+        group == "current"
+        and spec.function != "read_current"
+        and not instance.serves(_GROUP_PROVIDERS[group])
+    ):
         raise _not_found(_not_served(_GROUP_PROVIDERS[group]), "not_served")
     return Scope(instance, spec)
 

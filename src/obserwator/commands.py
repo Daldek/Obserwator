@@ -1,5 +1,5 @@
 """
-Catalog of the 40 data commands and the single dispatcher of public functions.
+Catalog of the 42 data commands and the single dispatcher of public functions.
 
 ``data_commands`` describes every operation of Obserwator (spec §13.3). Each
 command calls exactly one public function whose parameters carry the option
@@ -33,6 +33,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal, NoReturn, cast
 
+from obserwator import current as _current
 from obserwator import fetch as _fetch
 from obserwator import stations as _stations
 from obserwator import store as _store
@@ -126,6 +127,7 @@ from obserwator.store.types import (
     page_cursor,
 )
 from obserwator.urls import build_api_url, build_pmaxtp_url
+from obserwator.variables import get_variable, variables
 
 if TYPE_CHECKING:
     from obserwator.captures import PollReport
@@ -218,6 +220,7 @@ _DONE = ("new", "relabeled", "unchanged")
 _EXIT_CODES = {"ok": 0, "partial": 10, "failed": 11, "cancelled": 130}
 _GROUPS = {
     "datasets": message("commands.group_datasets"),
+    "variables": message("commands.group_variables"),
     "stations": message("commands.group_stations"),
     "current": message("commands.group_current"),
     "pmaxtp": message("commands.group_pmaxtp"),
@@ -263,7 +266,9 @@ _MODULES = {
     "datasets": "obserwator.datasets",
     "providers": "obserwator.datasets",
     "archive_files": "obserwator.datasets",
+    "list_variables": "obserwator.variables",
     "download_archives": "obserwator.fetch",
+    "read_current": "obserwator.current",
     "fetch_hydro_current": "obserwator.fetch",
     "fetch_meteo_current": "obserwator.fetch",
     "fetch_synop": "obserwator.fetch",
@@ -521,6 +526,20 @@ _VARIABLES = _option(
     message("commands.variables_help"),
     items="str",
 )
+# ``current read`` (ADR-043): the providers with current data, and the variables any of
+# them gives, in the registry's order; the pair of provider and kind narrows both (its
+# rule, `obserwator.current.check_request`).
+_CURRENT_READ_PROVIDER = replace(
+    _PROVIDER,
+    required=True,
+    choices=tuple(_current.CURRENT_KINDS),
+    help=message("commands.current_read_provider_help"),
+)
+_CURRENT_VARIABLES = tuple(
+    variable.id
+    for variable in variables()
+    if any(variable.id in served for served in _current.CURRENT_VARIABLES.values())
+)
 _YEAR_TYPE = _option(
     "year_type",
     "choice",
@@ -738,6 +757,15 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
         result_type="ProviderDescriptor",
     ),
+    # The registry of variables (ADR-043): offline, the same document in every process.
+    _command(
+        "variables list",
+        message("commands.variables_list_description"),
+        (),
+        function="list_variables",
+        method="GET",
+        result_type="VariablesDocument",
+    ),
     _command(
         "stations find",
         message("commands.stations_find_description"),
@@ -824,6 +852,38 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
         requires=_NEEDS_OUTPUT,
         rules=(_OUTPUT_RULE,),
+    ),
+    # The current values of any provider (ADR-043), beside IMGW-PIB's own views below.
+    _command(
+        "current read",
+        message("commands.current_read_description"),
+        (
+            _CURRENT_READ_PROVIDER,
+            replace(
+                _FAMILY,
+                required=True,
+                help=message("commands.current_read_kind_help"),
+            ),
+            replace(
+                _STATION_OPTION, help=message("commands.current_read_station_help")
+            ),
+            _option(
+                "variables",
+                "list",
+                message("commands.current_read_variables_help"),
+                choices=_CURRENT_VARIABLES,
+                items="choice",
+            ),
+        ),
+        function="read_current",
+        check="check_command",
+        method="GET",
+        result_type="CurrentReading",
+        rules=(
+            message("commands.current_read_rule_kind"),
+            message("commands.current_read_rule_station"),
+        ),
+        network=True,
     ),
     _command(
         "current hydro",
@@ -1599,6 +1659,39 @@ _BY_NAME = {command.name: command for command in _COMMANDS}
 _RESULT_TYPES = {command.name: result_type for command, result_type in _CATALOG}
 
 
+def _narrowed_current(
+    command: DataCommand, owner: ProviderDescriptor
+) -> DataCommand | None:
+    """
+    ``current read`` as offered for one provider (ADR-043); None without current data.
+
+    The ``provider`` is fixed to it, ``kind`` keeps its kinds and ``variables`` the
+    variables it gives of any of them.
+    """
+    kinds = _current.CURRENT_KINDS.get(owner.id)
+    if kinds is None:
+        return None
+    served = {
+        variable
+        for kind in kinds
+        for variable in _current.CURRENT_VARIABLES[owner.id, kind]
+    }
+    choices: dict[str, tuple[str, ...]] = {
+        "provider": (owner.id,),
+        "kind": kinds,
+        "variables": tuple(item for item in _CURRENT_VARIABLES if item in served),
+    }
+    return replace(
+        command,
+        options=tuple(
+            replace(option, choices=choices[option.name])
+            if option.name in choices
+            else option
+            for option in command.options
+        ),
+    )
+
+
 def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | None:
     """
     ``command`` as offered for one provider; None when it has no data of it.
@@ -1608,8 +1701,11 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
     default), so every call valid in the narrowed catalog concerns the
     provider alone. ``store import`` is offered for a provider fed by files, with
     its provider file (ADR-033), and for one with an interim capture, with its
-    staging (ADR-035).
+    staging (ADR-035); ``current read``, of a group of IMGW-PIB's data, for every
+    provider with current data (ADR-043).
     """
+    if command.function == "read_current":
+        return _narrowed_current(command, owner)
     if _GROUP_PROVIDERS.get(command.name.split(" ", 1)[0], owner.id) != owner.id:
         return None
     if command.function == "import_files":
@@ -1648,7 +1744,7 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
 
 def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
     """
-    Return the catalog of all 40 data commands or its view for one provider.
+    Return the catalog of all 42 data commands or its view for one provider.
 
     Parameters
     ----------
@@ -1658,17 +1754,18 @@ def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
         and ``datasets`` options keep only its datasets, the ``provider``
         option becomes required with that provider as its only choice, and
         commands without any data of the provider are left out (for
-        ``CHMU``: ``current …``, ``pmaxtp …``, ``catchments …`` and ``store
-        import``; for a provider fed by files: ``current …``, ``pmaxtp …``,
-        ``catchments …``, ``datasets files|download`` and ``store check|sync``,
-        ADR-033). `validate_command`
+        ``CHMU``: ``current …`` but ``current read``, ``pmaxtp …``,
+        ``catchments …`` and ``store import``; for a provider fed by files:
+        ``current …``, ``pmaxtp …``, ``catchments …``, ``datasets
+        files|download`` and ``store check|sync``, ADR-033); ``current read`` keeps
+        the provider's kinds and variables (ADR-043). `validate_command`
         and the other functions always use the whole catalog.
 
     Returns
     -------
     tuple of DataCommand
-        Commands in catalog order (groups ``datasets``, ``stations``,
-        ``current``, ``pmaxtp``, ``store``, ``series``, ``analyses``,
+        Commands in catalog order (groups ``datasets``, ``variables``,
+        ``stations``, ``current``, ``pmaxtp``, ``store``, ``series``, ``analyses``,
         ``catchments``, ``commands``) with their options, the public function they call,
         the check twin, the result shape, the REST method, the validation
         rules and the effects of a run (``writes``, ``network``,
@@ -2116,6 +2213,16 @@ def _rules_coordinates(options: Options) -> None:
     _fetch._validate_poland_coords(options["latitude"], options["longitude"])
 
 
+def _rules_current_read(options: Options) -> None:
+    # The provider's kinds, grammar and variables (ADR-043), as the function checks them.
+    _current.check_request(
+        provider=options["provider"],
+        kind=options["kind"],
+        station=options.get("station"),
+        variables=options.get("variables"),
+    )
+
+
 def _rules_series_select(options: Options) -> None:
     descriptor = get_dataset(options["dataset"])
     if "variables" in options:
@@ -2199,6 +2306,7 @@ _RULES: dict[str, Rule] = {
     "datasets files": _rules_archives,
     "datasets download": _rules_download,
     "stations find": _rules_stations,
+    "current read": _rules_current_read,
     "stations export": _rules_result_file,
     "pmaxtp fetch": _rules_coordinates,
     "pmaxtp url": _rules_coordinates,
@@ -3537,6 +3645,12 @@ def _poll_lines(options: Options, result: object) -> Attribution:
     return _of_datasets(kept, processed=False)
 
 
+def _current_lines(options: Options, result: object) -> Attribution:
+    """The lines a reading of current values carries itself (ADR-043, ADR-012)."""
+    reading = cast(_current.CurrentReading, result)
+    return Attribution(reading.attribution, reading.terms_notice)
+
+
 def _catalog_lines(options: Options, result: object) -> Attribution:
     """
     The lines of the built (or the equal current) catalog, derived from what it holds.
@@ -3748,6 +3862,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "datasets download": _download_lines,
     "stations find": _stations_lines,
     "stations export": _stations_export_lines,
+    "current read": _current_lines,
     "current hydro": _origin_lines("imgw"),
     "current meteo": _origin_lines("imgw"),
     "current synop": _origin_lines("imgw"),
@@ -3936,6 +4051,25 @@ def _check_datasets_providers(options: Options, hooks: Hooks) -> StorePlan:
     return _reading(
         "datasets providers",
         message("commands.providers_registry", count=len(providers())),
+    )
+
+
+def _check_variables_list(options: Options, hooks: Hooks) -> StorePlan:
+    return _reading(
+        "variables list",
+        message("commands.variables_registry", count=len(variables())),
+    )
+
+
+def _check_current_read(options: Options, hooks: Hooks) -> StorePlan:
+    # The addresses the read asks first; a read of every station names their list.
+    return _live(
+        "current read",
+        _current.current_urls(
+            provider=options["provider"],
+            kind=options["kind"],
+            station=options.get("station"),
+        ),
     )
 
 
@@ -4486,8 +4620,10 @@ _CHECKS: dict[str, Checker] = {
     "datasets files": _check_datasets_files,
     "datasets download": _check_download,
     "datasets providers": _check_datasets_providers,
+    "variables list": _check_variables_list,
     "stations find": _check_stations,
     "stations export": _check_stations_export,
+    "current read": _check_current_read,
     "current hydro": _check_current("hydro"),
     "current meteo": _check_current("meteo"),
     "current synop": _check_current("synop"),
@@ -4791,6 +4927,8 @@ def _meaning(option: CommandOption, value: str, lang: Lang) -> str:
         return get_provider(value).name
     if option.name == "command":
         return _summary(localize(_BY_NAME[value].description, lang))
+    if option.name == "variables":
+        return localize(get_variable(value).definition, lang)
     if option.name in ("analysis", "analyses"):
         return localize(message(get_definition(value).title), lang)
     return localize(_MEANINGS[option.name, value], lang)

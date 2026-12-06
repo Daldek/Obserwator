@@ -1874,6 +1874,35 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         archive_scope="country_day",
         tier="operational",
     ),
+    # ČHMÚ's ``now`` climate data of a station's current UTC day, every 10 minutes
+    # (``10m-<WIGOS>-<YYYYMMDD>.json``), captured when `current read` asks for them
+    # (ADR-043): one station's file per request.
+    DatasetDescriptor(
+        key="cz.chmu.meteo_current",
+        slug="chmu_meteo_current",
+        kind="meteo",
+        title=message("datasets.title_chmu_meteo_current"),
+        server_dir="meteorology/climate/now/data",
+        parser=None,
+        variables={
+            "Tair": "degC",
+            "wind_speed": "m/s",
+            "wind_direction": "deg",
+            "humidity": "%",
+            "pressure_station": "hPa",
+            "P": "mm",
+        },
+        time_unit="ten_minutes",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_CHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider="CHMU",
+        archive_scope="country_day",
+        tier="operational",
+    ),
     # ČHMÚ's validated hourly HH and QH, one file per station and year (from 1905
     # in the listing of 2026-11-16), published once a year like the daily DQ.
     DatasetDescriptor(
