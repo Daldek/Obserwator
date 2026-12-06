@@ -17,8 +17,14 @@ import jsonschema
 from referencing import Registry, Resource
 
 SCHEMAS_DIR = Path(__file__).resolve().parents[2] / "schemas" / "nogat"
-SchemaName = Literal["result-1", "error-1", "commands-1", "record-1"]
-SCHEMA_NAMES: tuple[SchemaName, ...] = ("result-1", "error-1", "commands-1", "record-1")
+SchemaName = Literal["result-1", "error-1", "commands-1", "record-1", "server-1"]
+SCHEMA_NAMES: tuple[SchemaName, ...] = (
+    "result-1",
+    "error-1",
+    "commands-1",
+    "record-1",
+    "server-1",
+)
 
 
 def load_schema(name: SchemaName) -> dict[str, Any]:

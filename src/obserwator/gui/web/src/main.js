@@ -20,7 +20,10 @@
 // (#6): the list and the map of „Stacje” hold only the chosen station and the gauges
 // upstream of it (catchment.js `upstreamStations`), following the station chosen, under
 // `UPSTREAM_FILTERS`; the list's filters are kept as they were when it was turned on and
-// come back when it is off. On a phone the sheets stop above the strip. A first visit
+// come back when it is off. The list's filters are one state of the page, not of a view:
+// „Pomiary bieżące” keeps the list in the left panel, and its points follow the list's
+// „Rodzaj stacji” (#16), which there offers only the kinds of its points (current.js
+// `currentKinds`). On a phone the sheets stop above the strip. A first visit
 // opens the welcome window with every line and, in a public deployment, „Regulamin
 // serwisu” (ui/welcome.js); a public deployment also links „Regulamin” at the bottom of
 // the left panel (`TermsLink`).
@@ -38,7 +41,7 @@
 import { api } from "./api.js";
 import { BORDER_SOURCES, Sources, TermsLink, catalogSources, compose, merge, setTexts, useTexts } from "./attribution.js";
 import { CatchmentView, hasCatchments, upstreamStations, useCatchment } from "./catchment.js";
-import { clock, useCurrent } from "./current.js";
+import { clock, currentKinds, useCurrent, viewFilters } from "./current.js";
 import { lang, loadTexts, onLangChange, storedLang } from "./i18n.js";
 import { fadesOthers, scopeOf } from "./instance.js";
 import { html, render, t, useEffect, useMemo, useRef, useState } from "./lib.js";
@@ -161,6 +164,11 @@ function App({ lang: language }) {
   // only where a station of another source is held (hydromet P12, P13)
   const kinds = useMemo(() => shownKinds(all), [all]);
   const classes = useMemo(() => shownClasses(all), [all]);
+  // „Pomiary bieżące” offers the kinds of its points, and its points follow the list's kind
+  // (#16): one choice for both views, as every filter of the list is; a kind the view does
+  // not offer reads as „Wszystkie” there and is kept for „Stacje”
+  const viewKinds = useMemo(() => (view === "current" ? currentKinds(current.doc) : kinds), [view, current.doc, kinds]);
+  const shownFilters = useMemo(() => viewFilters(filters, viewKinds), [filters, viewKinds]);
   const station = selected ? byCode.get(selected) || null : null;
   // The selected gauge's catchment: „Stacje” draws it while „Pokaż zlewnię” is on (map.js),
   // „tylko ta stacja i wodowskazy powyżej” chooses the stations by it in every view
@@ -171,8 +179,8 @@ function App({ lang: language }) {
   // its catchment answers
   const only = useMemo(() => (upstreamOnly && selected ? upstreamStations(selected, catchment.doc) : null), [upstreamOnly, selected, catchment.doc]);
   const drawn = useMemo(
-    () => (scope ? all.filter((station) => onMap(station, filters, scope, only)) : []),
-    [all, scope, filters.class, filters.kind, filters.datasets, filters.active, filters.others, only],
+    () => (scope ? all.filter((station) => onMap(station, shownFilters, scope, only)) : []),
+    [all, scope, shownFilters.class, shownFilters.kind, shownFilters.datasets, shownFilters.active, shownFilters.others, only],
   );
   // The one provider the class switch and the dataset chips leave, for „Pobierz listę stacji”
   const listProvider = useMemo(
@@ -261,9 +269,9 @@ function App({ lang: language }) {
           : stations && scope
             ? html`<${StationList}
                 stations=${all}
-                kinds=${kinds}
+                kinds=${viewKinds}
                 classes=${classes}
-                filters=${filters}
+                filters=${shownFilters}
                 scope=${scope}
                 onFilters=${setFilters}
                 selected=${selected}
@@ -294,6 +302,7 @@ function App({ lang: language }) {
       fly=${fly}
       view=${view}
       current=${current}
+      kind=${shownFilters.kind}
       pick=${pick}
       pickFly=${pmaxtpServed ? pickFly : null}
       onBorders=${setBorders}
@@ -325,7 +334,7 @@ function App({ lang: language }) {
           ? html`<${CatchmentView.Provider} value=${catchmentView}>
               <${StationPanel} key=${selected} code=${selected} session=${session} open=${open} focus=${start.station === selected ? start.section : null} onToggle=${toggle} onLines=${setPanelLines} onSelect=${(code) => select(code, { fly: true })} />
             </${CatchmentView.Provider}>`
-          : html`<${NoStation} session=${session} stations=${all} provider=${listProvider} kind=${filters.kind} onLines=${setPanelLines} />`,
+          : html`<${NoStation} session=${session} stations=${all} provider=${listProvider} kind=${shownFilters.kind} onLines=${setPanelLines} />`,
       };
   return html`
     <${TopBar}

@@ -156,8 +156,11 @@ async def test_every_rest_case_is_the_answer_of_its_mcp_tool(
             assert requests["mcp"] == requests["rest"]
 
 
+# ``method_not_allowed`` has no MCP tool to call wrongly, and only the public REST
+# server limits an address (``rate_limited``, ADR-044): MCP has no answer to compare.
 @pytest.mark.parametrize(
-    "code", [code for code in SCENARIOS if code != "method_not_allowed"]
+    "code",
+    [code for code in SCENARIOS if code not in {"method_not_allowed", "rate_limited"}],
 )
 async def test_every_error_scenario_of_rest_is_the_answer_of_the_mcp_tool(
     code,

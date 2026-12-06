@@ -63,6 +63,7 @@ from obserwator.fetch import (
     _get_async,
     _json_payload,
     _keep,
+    _records,
     _source_error,
     download_hydro_data,
     download_meteo_data,
@@ -71,10 +72,11 @@ from obserwator.fetch import (
     fetch_synop,
 )
 from obserwator.messages import message, reason
-from obserwator.models import NormalizedRecord, StationListEntry
+from obserwator.models import NormalizedRecord, StationListEntry, _safe_float
 from obserwator.providers.base import (
     Answer,
     CheckScope,
+    CurrentValue,
     Kind,
     PolledSource,
     ProviderAdapter,
@@ -108,6 +110,7 @@ from obserwator.store.catalog import (
 from obserwator.store.types import Notice, NoticeHook
 from obserwator.store.writer import _canonical
 from obserwator.urls import build_api_url
+from obserwator.variables import source_codes
 
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
@@ -120,15 +123,29 @@ __all__ = ["ADAPTER", "ImgwAdapter"]
 
 # The hourly operational series of hydro.imgw.pl's backend (ADR-030 D2), each a
 # station's answer with the hours asked (``hoursInterval``): water level H,
-# discharge Q and water temperature T, below the address of `_OPERATIONAL`.
+# discharge Q and water temperature T, below the address of `_OPERATIONAL`, by the
+# registry's codes of the dataset (ADR-043).
 _OPERATIONAL = "pl.imgw.hydro_operational"
 _SERIES: Mapping[str, str] = MappingProxyType(
-    {"H": "status/data", "Q": "discharge", "T": "water-temperature"}
+    {variable: path for path, variable in source_codes("IMGW", _OPERATIONAL).items()}
 )
+# The current-data API's answers (ADR-030; ``current read``, ADR-043): the dataset of
+# each kind's answer, the field of a record's station and the 10-minute sums.
+_CURRENT_SOURCES: Mapping[Kind, str] = MappingProxyType(
+    {"hydro": "pl.imgw.hydro_current", "meteo": "pl.imgw.meteo_current"}
+)
+_CURRENT_STATION: Mapping[str, str] = MappingProxyType(
+    {"hydro": "id_stacji", "meteo": "kod_stacji"}
+)
+_CURRENT_PERIODS: Mapping[str, str] = MappingProxyType({"P": "PT10M"})
 # The fields of the current-data API answer (``api/data/hydro``) whose value says a
 # station measures Q and T; H is asked of every station.
 _SERIES_FIELDS: Mapping[str, str] = MappingProxyType(
-    {"Q": "przeplyw", "T": "temperatura_wody"}
+    {
+        variable: field_
+        for field_, variable in source_codes("IMGW", _CURRENT_SOURCES["hydro"]).items()
+        if variable != "H"
+    }
 )
 # The monthly telemetry zips of the datastore, ``<year>/Hydro_<YYYY-MM>.zip``, and the
 # listing of a year folder (``POST`` with ``path``), whose answer holds the list of
@@ -1279,6 +1296,27 @@ def _build_imgw(build: CatalogBuild) -> CatalogReport:
 # --------------------------------------------------------------------------
 
 
+def _current_time(record: Mapping[str, Any], field_: str) -> datetime | None:
+    """
+    The time of a value of the current-data API, UTC; None without one.
+
+    The field's ``<field>_data_pomiaru`` (hydro) or ``<field>_data`` (meteo,
+    ``przeplyw_data``), ``YYYY-MM-DD HH:MM:SS`` in UTC: hydro.imgw.pl labels the same
+    measurements „UTC” (the GUI's view of the current measurements).
+    """
+    for name in (f"{field_}_data_pomiaru", f"{field_}_data"):
+        text = record.get(name)
+        if isinstance(text, str) and text.strip():
+            try:
+                moment = datetime.fromisoformat(text.strip())
+            except ValueError:
+                return None
+            if moment.tzinfo is None:
+                return moment.replace(tzinfo=UTC)
+            return moment.astimezone(UTC)
+    return None
+
+
 class ImgwAdapter(ProviderAdapter):
     """The adapter of IMGW-PIB (ADR-029); `ADAPTER` is its one instance."""
 
@@ -1295,6 +1333,7 @@ class ImgwAdapter(ProviderAdapter):
             "synop": fetch_synop,
         }
     )
+    current_sources: Mapping[Kind, str] = _CURRENT_SOURCES
     polled = _POLLED
     harvested = frozenset({_OPERATIONAL})
     live_source = _OPERATIONAL
@@ -1340,6 +1379,62 @@ class ImgwAdapter(ProviderAdapter):
         archives are, under the same regulamin (ADR-030 D5).
         """
         return "private" if self.dataset_origin(key) == "imgw_hydro" else "public"
+
+    # --- current read (ADR-043) ---------------------------------------------------
+
+    def current_urls(self, kind: Kind, /, *, station: str | None) -> list[str]:
+        """The current-data API's answer of the kind: of one station or of every one."""
+        return [build_api_url(kind, station=station)]
+
+    def current_values(
+        self,
+        kind: Kind,
+        /,
+        *,
+        station: str | None,
+        variables: frozenset[str],
+        timeout: float,
+    ) -> list[CurrentValue]:
+        """
+        The values of the current-data API's answer, as ``current hydro|meteo`` reads it.
+
+        One request of ``api/data/<kind>`` (``…/id/<station>`` for one station), kept
+        as a capture of ``pl.imgw.hydro_current`` or ``pl.imgw.meteo_current``; each
+        record's values by the registry's codes of that dataset (``stan_wody`` → H,
+        ``opad_10min`` → P, a sum of ten minutes), each with the time of its own
+        field. A value without its time and a station the API does not know (404)
+        give none.
+        """
+        url = build_api_url(kind, station=station)
+        try:
+            response = _get(url, timeout=timeout)
+        except ObserwatorError as exc:
+            if station is not None and exc.details.get("status") == 404:
+                return []
+            raise
+        records = _records(_json_payload(response), url, dict)
+        codes = source_codes(self.provider_id, _CURRENT_SOURCES[kind])
+        found: list[CurrentValue] = []
+        for record in records:
+            code = record.get(_CURRENT_STATION[kind])
+            if not isinstance(code, str) or not code:
+                continue
+            for field_, variable in codes.items():
+                number = _safe_float(record.get(field_))
+                moment = _current_time(record, field_)
+                if (
+                    variable not in variables
+                    or number is None
+                    or not math.isfinite(number)
+                    or moment is None
+                ):
+                    continue
+                found.append(
+                    CurrentValue(
+                        code, variable, number, moment, _CURRENT_PERIODS.get(variable)
+                    )
+                )
+        return found
 
     # --- the night's harvest and the live tail (ADR-030 D9) ---------------------
 

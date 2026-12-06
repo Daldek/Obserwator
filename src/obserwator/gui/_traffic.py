@@ -156,6 +156,73 @@ def _count(value: object) -> int:
     return value if type(value) is int and value >= 0 else 0
 
 
+class RateLimit:
+    """
+    The rate limit of client addresses (Nogat DEV-15.9): a sliding window per address.
+
+    The GUI's (`TrafficState`) and the public REST server's (``api_public``,
+    `obserwator.api.public`). An address lives in memory only, for the window only.
+
+    Parameters
+    ----------
+    limit : int
+        At most this many counted requests of one address in ``window`` seconds.
+    window : int
+        The sliding window [s].
+    monotonic : callable, optional
+        Monotonic time in seconds.
+    """
+
+    def __init__(
+        self,
+        *,
+        limit: int,
+        window: int,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.limit = limit
+        self.window = window
+        self.monotonic = monotonic
+        self._lock = threading.Lock()
+        self._windows: dict[str, deque[float]] = {}
+        self._swept = monotonic()
+
+    def admit(self, address: str) -> int | None:
+        """
+        Count a request of ``address`` against the limit.
+
+        Parameters
+        ----------
+        address : str
+            The client's address; kept in memory for the window only.
+
+        Returns
+        -------
+        int or None
+            None when the request is within the limit (it is then counted); else
+            the whole seconds (at least 1) until the window lets one more in.
+        """
+        now = self.monotonic()
+        with self._lock:
+            if now - self._swept >= SWEEP_INTERVAL_S:
+                self._sweep(now)
+            times = self._windows.setdefault(address, deque())
+            while times and now - times[0] >= self.window:
+                times.popleft()
+            if len(times) >= self.limit:
+                return max(1, math.ceil(times[0] + self.window - now))
+            times.append(now)
+            return None
+
+    def _sweep(self, now: float) -> None:
+        self._windows = {
+            address: times
+            for address, times in self._windows.items()
+            if times and now - times[-1] < self.window
+        }
+        self._swept = now
+
+
 class TrafficState:
     """
     The rate limit and the day's statistics of one GUI app.
@@ -195,10 +262,9 @@ class TrafficState:
         self.writes = writes
         self.clock = clock
         self.monotonic = monotonic
-        self._lock = threading.Lock()  # windows, salt, visitors, counters
+        self._rate = RateLimit(limit=limit, window=window, monotonic=monotonic)
+        self._lock = threading.Lock()  # salt, visitors, counters
         self._io = threading.Lock()  # stats.jsonl; taken before _lock
-        self._windows: dict[str, deque[float]] = {}
-        self._swept = monotonic()
         self._day = _utc_day(clock())
         self._salt = secrets.token_bytes(SALT_BYTES)
         self._visitors: set[bytes] = set()
@@ -210,7 +276,7 @@ class TrafficState:
 
     def admit(self, address: str) -> int | None:
         """
-        Count a request of ``address`` against the limit.
+        Count a request of ``address`` against the limit (`RateLimit.admit`).
 
         Parameters
         ----------
@@ -223,25 +289,7 @@ class TrafficState:
             None when the request is within the limit (it is then counted); else
             the whole seconds (at least 1) until the window lets one more in.
         """
-        now = self.monotonic()
-        with self._lock:
-            if now - self._swept >= SWEEP_INTERVAL_S:
-                self._sweep(now)
-            times = self._windows.setdefault(address, deque())
-            while times and now - times[0] >= self.window:
-                times.popleft()
-            if len(times) >= self.limit:
-                return max(1, math.ceil(times[0] + self.window - now))
-            times.append(now)
-            return None
-
-    def _sweep(self, now: float) -> None:
-        self._windows = {
-            address: times
-            for address, times in self._windows.items()
-            if times and now - times[-1] < self.window
-        }
-        self._swept = now
+        return self._rate.admit(address)
 
     # --- statistics -----------------------------------------------------------------
 
@@ -469,7 +517,7 @@ def _refusal(scope: Scope, kind: Kind, seconds: int) -> Response:
         response.headers["Cache-Control"] = "no-store"
         return response
     lang = page_lang(request)
-    title = message("gui.errors.title_rate_limited", lang=lang)
+    title = message("errors.title_rate_limited", lang=lang)
     text = message("gui.public.rate_limited", lang=lang, seconds=seconds)
     page = _PAGE.format(
         lang=lang,

@@ -1,10 +1,12 @@
 /*
- * Nogat GUI kit: the base maps (DEV-15.15). The switcher <nogat-basemaps>; the credit in the
- * map's own attribution control, MapLibre's and Leaflet's, at the strip's 12 px in the muted
- * text colour, folded behind „i” at the first drag up to 860 px; the grey of a raster entry on
- * Leaflet; and the colours of the kit's grey style in both themes, which nogat-basemaps.js
- * reads. Tokens of design/tokens.css with fallbacks, so a GUI that has not adopted the tokens
- * yet shows it too. Copy byte for byte (DEV-15.6).
+ * Nogat GUI kit: the base maps (DEV-15.15, DEV-15.19). The switcher <nogat-basemaps>; the
+ * base-map control of a MapLibre map, a 36 px button whose dialog beside it holds the switcher,
+ * a sheet from the bottom up to 860 px; the credit in the map's own attribution control,
+ * MapLibre's and Leaflet's, at the strip's 12 px in the muted text colour, folded behind „i” at
+ * the first drag up to 860 px; the grey of a raster entry on Leaflet; and the colours of the
+ * kit's grey style in both themes, which nogat-basemaps.js reads. Tokens of design/tokens.css
+ * with fallbacks, so a GUI that has not adopted the tokens yet shows it too. Copy byte for byte
+ * (DEV-15.6).
  */
 
 /* The grey style: greys a shade off the background, so the data keep the strong colours
@@ -103,6 +105,175 @@ nogat-basemaps[hidden] {
 @media (pointer: coarse) {
   .nogat-basemaps-entry {
     min-height: var(--control-touch, 44px);
+  }
+}
+
+/* The base-map control (DEV-15.19): a 36 px button with the layers icon in the map's corner and
+   its modal dialog beside it, which holds the switcher. Two classes in a selector outweigh
+   MapLibre's rules for the buttons of its controls. */
+.nogat-basemap-control[hidden] {
+  display: none;
+}
+
+.nogat-basemap-control .nogat-basemap-control-button {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface, #ffffff);
+  color: var(--text, #2b2b2b);
+  box-shadow: var(--shadow, 0 1px 3px rgba(16, 24, 40, 0.08), 0 4px 12px rgba(16, 24, 40, 0.06));
+  cursor: pointer;
+  transition: background var(--transition, 0.2s ease);
+}
+
+.nogat-basemap-control .nogat-basemap-control-button:not(:disabled):hover,
+.nogat-basemap-control .nogat-basemap-control-button[aria-expanded="true"] {
+  background: var(--surface-2, #f4f1f1);
+}
+
+.nogat-basemap-control .nogat-basemap-control-button:focus-visible,
+.nogat-basemap-control .nogat-basemap-control-close:focus-visible {
+  outline: 2px solid var(--focus, #284b63);
+  outline-offset: 2px;
+}
+
+.nogat-basemap-control-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The dialog, placed by nogat-basemaps.js beside the button; its header and body cover it, so
+   a click on the dialog itself is the backdrop. */
+.nogat-basemap-control-dialog {
+  box-sizing: border-box;
+  inset: var(--nogat-basemap-control-top, 0) auto auto var(--nogat-basemap-control-left, 0);
+  width: max-content;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface, #ffffff);
+  color: var(--text, #2b2b2b);
+  box-shadow: var(--shadow-lg, 0 12px 32px rgba(16, 24, 40, 0.16), 0 2px 6px rgba(16, 24, 40, 0.08));
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: var(--text-base, 13px);
+  line-height: var(--line-height, 1.4);
+}
+
+.nogat-basemap-control-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.nogat-basemap-control-dialog::backdrop {
+  background: transparent;
+}
+
+.nogat-basemap-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding: 10px var(--space-3, 12px) var(--space-1, 4px);
+}
+
+.nogat-basemap-control-head h2 {
+  margin: 0;
+  color: var(--text-2, #4e4e4e);
+  font-size: var(--text-xs, 11px);
+  font-weight: var(--weight-bold, 700);
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.nogat-basemap-control .nogat-basemap-control-close {
+  display: none;
+  flex: none;
+  height: var(--control-sm, 26px);
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--line-2, #d4cfcf);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface, #ffffff);
+  color: var(--text, #2b2b2b);
+  font: var(--weight-medium, 500) var(--text-sm, 12px) / 1 var(--font-sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.nogat-basemap-control .nogat-basemap-control-close:not(:disabled):hover {
+  background: var(--surface-2, #f4f1f1);
+}
+
+.nogat-basemap-control-body {
+  overflow-y: auto;
+  padding: var(--space-1, 4px) var(--space-3, 12px) var(--space-3, 12px);
+}
+
+/* A phone: the dialog is a sheet from the bottom with a grip, its title and „Zamknij”. */
+@media (max-width: 860px) {
+  .nogat-basemap-control-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: min(74vh, 640px);
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .nogat-basemap-control-dialog::backdrop {
+    background: rgba(1, 4, 9, 0.5);
+  }
+
+  .nogat-basemap-control-head {
+    position: relative;
+    padding: var(--space-6, 24px) var(--space-4, 16px) var(--space-2, 8px);
+  }
+
+  .nogat-basemap-control-head::before {
+    content: "";
+    position: absolute;
+    top: var(--space-2, 8px);
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--line-2, #d4cfcf);
+  }
+
+  .nogat-basemap-control-head h2 {
+    color: var(--text, #2b2b2b);
+    font-size: var(--text-md, 15px);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  .nogat-basemap-control .nogat-basemap-control-close {
+    display: block;
+  }
+
+  .nogat-basemap-control-body {
+    padding: 0 var(--space-4, 16px) calc(var(--space-4, 16px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (pointer: coarse) {
+  .nogat-basemap-control .nogat-basemap-control-close {
+    height: var(--control-touch, 44px);
   }
 }
 

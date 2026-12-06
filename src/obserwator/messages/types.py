@@ -19,6 +19,10 @@ MESSAGES = {
         "The requests field of the plan must map names to numbers ≥ 0",
         "Pole requests planu musi mapować nazwy na liczby ≥ 0",
     ),
+    "counts_field_plan_must_map": Text(
+        "The counts field of a plan action must map names to whole numbers",
+        "Pole counts działania planu musi mapować nazwy na liczby całkowite",
+    ),
     "unsupported_version_plan": Text(
         "Unsupported version of the plan",
         "Nieobsługiwana wersja planu",

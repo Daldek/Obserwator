@@ -5,9 +5,15 @@
 // IMGW-PIB's API gives them in UTC and hydro.imgw.pl labels the same measurements „UTC”
 // (at 08:14 UTC on 2026-11-13 the newest water level of the API was stamped 08:00), so
 // they stay in UTC; the server's own times (a snapshot's) are the reader's clock.
+//
+// The kind switch of the left panel („Rodzaj stacji”, list.js; #16) chooses the view's
+// points too: one choice for both views (main.js keeps the list's filters), offering here
+// only the kinds the current measurements hold (`currentKinds`), a groundwater choice of
+// „Stacje” reading as „Wszystkie” while this view is shown (`viewFilters`).
 
 import { api } from "./api.js";
 import { fmtTime, lang, useEffect, useState } from "./lib.js";
+import { KINDS } from "./words.js";
 
 /** How often the open view asks the server again [ms]: the server's snapshot lifetime. */
 export const REFRESH_MS = 600000;
@@ -57,6 +63,30 @@ export function measuredAt(text, { year = false } = {}) {
  */
 export function clock(iso) {
   return fmtTime(iso);
+}
+
+/**
+ * The kinds „Pomiary bieżące” offers in the switch „Rodzaj stacji”: those with a point in
+ * the answer of api/current, hydrological and meteorological while none has come.
+ *
+ * @param {object|null} doc the answer of api/current (`{hydro, meteo, …}`)
+ * @returns {string[]} in the order of words.js `KINDS`, e.g. ["hydro", "meteo"]
+ */
+export function currentKinds(doc) {
+  return KINDS.filter((kind) => (doc ? (doc[kind] || []).length > 0 : kind !== "groundwater"));
+}
+
+/**
+ * The list's filters as a view reads them: a kind the view does not offer (groundwater,
+ * chosen in „Stacje”, in „Pomiary bieżące”) reads as „Wszystkie”, the choice kept for
+ * when a view offering it is back.
+ *
+ * @param {object} filters the list's filters (list.js `NO_FILTERS`' fields)
+ * @param {string[]} kinds the kinds the view offers
+ * @returns {object} the same object when its kind is offered or „Wszystkie”
+ */
+export function viewFilters(filters, kinds) {
+  return filters.kind === "all" || kinds.includes(filters.kind) ? filters : { ...filters, kind: "all" };
 }
 
 /**

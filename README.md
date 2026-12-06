@@ -4,15 +4,16 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 
 ## When to use
 
-- Download the archives of IMGW-PIB's public data service (daily, monthly and semi-annual hydrological data and the monthly hydrological telemetry; climate, precipitation and synoptic meteorological data) and ČHMÚ's daily and validated hourly station data and groundwater readings, as plain files or as immutable versions with SHA-256, HTTP headers and licence in a sidecar; the registry has 63 datasets, 33 of IMGW-PIB, 16 of ČHMÚ, 6 of Gdańskie Wody and 8 of PIG-PIB, captures of current data and hourly series among them.
+- Download the archives of IMGW-PIB's public data service (daily, monthly and semi-annual hydrological data and the monthly hydrological telemetry; climate, precipitation and synoptic meteorological data) and ČHMÚ's daily and validated hourly station data and groundwater readings, as plain files or as immutable versions with SHA-256, HTTP headers and licence in a sidecar; the registry has 64 datasets, 33 of IMGW-PIB, 17 of ČHMÚ, 6 of Gdańskie Wody and 8 of PIG-PIB, captures of current data and hourly series among them. A dataset key is `<country>.<provider>.<dataset>` (`pl.imgw.hydro_daily`, `cz.chmu.meteo_daily`): the country of the source's provider, `xx` for a source with no single country (ISO 3166-1's user-assigned range, e.g. a later `xx.grdc.discharge_daily`), never `eu` (ADR-001, ADR-043).
 - Read current water levels, meteorological and synoptic measurements and warnings of IMGW-PIB, every answer kept as it came and sealed into the raw root day by day (captures, `obserwator current poll` hourly), and find IMGW-PIB, ČHMÚ and PIG-PIB stations by name, river or code.
+- Read the current values of any provider's stations in one form, `obserwator current read --provider IMGW|CHMU|PIG|GDANSKIEWODY --kind …` (`obserwator-current/1`: one row per station and variable with its unit, UTC time and tier), and the registry of variables behind them, `obserwator variables list` (`obserwator-variables/1`: unit, UCUM code, CF name, definition and each provider's own codes; ADR-043).
 - Keep Gdańskie Wody's hourly measurements (rain, water level in m a.s.l., flow, weather) month by month with its API key, and build its hourly series and the daily values of its own day; its terms of use are unknown, so it is off in both servers, its lines are drafts and no history is downloaded until the author names the range ([USAGE.md "Gdańskie Wody (Gdańsk)"](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#gdańskie-wody-gdańsk), ADR-034).
 - Keep PIG-PIB's groundwater monitoring of Poland (CC BY 4.0, no key): its 3,505 points with their hydrogeological description, the readings of depth to water and spring yield, with the level in m a.s.l. derived from the ground elevation, and the automatic points' hourly measurements and their loggers' water temperature and pressures harvested every night; each month of readings is versioned before the service replaces it with the next ([USAGE.md "PIG-PIB groundwater (Poland)"](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#pig-pib-groundwater-poland), ADR-035, ADR-041).
 - Get the PMAXTP maximum precipitation (quantiles, confidence bounds, errors) of a point in Poland.
 - Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
-- Store the analyses Hydrolog computes for every station (87: characteristic levels and discharges, frequencies, regimes, trends, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
+- Store the analyses Hydrolog computes for every station (101: characteristic levels and discharges, frequencies, regimes, trends of the years and half-years, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
 - Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([USAGE.md "A provider fed by files"](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#a-provider-fed-by-files), ADR-033).
-- Let an AI agent call the same 40 commands through MCP, the CLI, REST or Python, with one result envelope and stable error codes.
+- Let an AI agent call the same 42 commands through MCP, the CLI, REST or Python, with one result envelope and stable error codes.
 
 ## When not to use
 
@@ -21,7 +22,7 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 - Projects that pin store versions, browsing a store in a browser: [Archiwista](https://github.com/Daldek/Archiwista) (ADR-008).
 - Watershed delineation and design hydrographs in a web application: [Hydrograf](https://github.com/Daldek/Hydrograf).
 - Forecasts: Obserwator reads published observations only; use the forecasts of IMGW-PIB (https://meteo.imgw.pl) and ČHMÚ (https://www.chmi.cz).
-- ČHMÚ's current meteorological measurements and the current readings of its groundwater objects: Obserwator reads ČHMÚ's current hydrological files and only the station metadata of the rest; read https://opendata.chmi.cz directly.
+- ČHMÚ's current meteorological measurements of many stations at once and the current readings of its groundwater objects: Obserwator reads ČHMÚ's current hydrological files, one station's 10-minute climate file at a time (`current read`) and only the station metadata of the rest; read https://opendata.chmi.cz directly.
 - Data of other countries: use the provider of that country.
 
 ## Install
@@ -44,6 +45,7 @@ The lines install the CLI of the release 3.2.0, add the library to a project pin
 | `mcp` | the MCP server `obserwator mcp` (includes `cli`; SDK `mcp>=2.3,<3`) |
 | `gui` | the web GUI (`obserwator gui serve` with `cli`; includes `store`) |
 | `catchments` | CAMELS-PL's catchments of IMGW-PIB's gauges built from Kartograf's store (`catchments build`: Kartograf 0.9, shapely 2.2 with GEOS 3.14, pyproj, pyogrio) |
+| `hec` | HEC-DSS files of `series hec --form dss` (HEC's `hecdss`; x86-64 Linux and Windows only, elsewhere it installs nothing), from 3.6.0 on, e.g. `obserwator[cli,store,hec]` |
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 
@@ -125,7 +127,7 @@ obserwator server   # extra api; Swagger UI at http://localhost:8000/docs
 curl "http://localhost:8000/api/v1/datasets/files?dataset=hydro/dobowe&years=2023&months=1"
 ```
 
-The body is the same `obserwator-result/1` envelope; an error is `application/problem+json` with the registry code.
+The body is the same `obserwator-result/1` envelope; an error is `application/problem+json` with the registry code. The server also answers `GET /api/v1/server` (`nogat-server/1`) and OGC API – Features at `/ogcapi/` (QGIS); `OBSERWATOR_API_PUBLIC=true` makes it public and read-only (every POST and `/mcp` refused, current data and PMAXTP from the server's own cache, a limit per client address): [USAGE.md "Serving the API publicly"](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#serving-the-api-publicly).
 
 ### MCP
 
@@ -150,9 +152,11 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | Task | CLI command | Python function | Data source and licence |
 |---|---|---|---|
 | Datasets and providers of the registry (offline) | `datasets list`, `datasets providers` | `datasets`, `providers` | none |
+| The registry of variables (offline) | `variables list` | `list_variables`, `get_variable` | none |
 | URLs of a dataset's files (offline) | `datasets files` | `archive_files` | IMGW-PIB, ČHMÚ, PIG-PIB (Gdańskie Wody's files come from its stored station list: `store check`) |
 | Plain download of a dataset | `datasets download` | `download_archives` | IMGW-PIB public data terms; ČHMÚ CC BY 4.0; PIG-PIB CC BY 4.0 |
 | Find stations; export the catalogs | `stations find`, `stations export` | `find_stations`, `export_stations` | IMGW-PIB, ČHMÚ, PIG-PIB; Gdańskie Wody where named (`--provider GDANSKIEWODY`, its API key) |
+| Current values of any provider's stations | `current read` | `read_current` | IMGW-PIB, ČHMÚ (meteorological: one station at a time), PIG-PIB; Gdańskie Wody with its API key; the provider's terms |
 | Current measurements and warnings of IMGW-PIB | `current hydro`, `current meteo`, `current synop`, `current warnings`, `current hydro-states` | `fetch_hydro_current`, `fetch_meteo_current`, `fetch_synop`, `fetch_warnings`, `fetch_hydro_states` | IMGW-PIB public data terms; hydro.imgw.pl terms for `hydro-states` |
 | PMAXTP of a point; its cell in the raw root | `pmaxtp fetch`, `pmaxtp url`, `pmaxtp check`, `pmaxtp sync`, `pmaxtp read` | `fetch_pmaxtp`, `build_pmaxtp_url`, `check_pmaxtp`, `sync_pmaxtp`, `read_pmaxtp` | IMGW-PIB klimat.imgw.pl terms |
 | Versioned archives in the raw root | `store init`, `store info`, `store scan`, `store check`, `store sync`, `store export` | `init_store`, `store_info`, `iter_store`, `check_store`, `sync_store`, `export_archive` | IMGW-PIB, ČHMÚ, PIG-PIB, Gdańskie Wody (terms unknown) |
@@ -173,7 +177,7 @@ The full list with effects is `obserwator commands list --json`; Python names ar
 
 ## MCP server
 
-`obserwator mcp` serves the 37 catalog commands as tools named `obserwator_<group>_<name>` over stdio. Each client below starts it as in the Install section:
+`obserwator mcp` serves the 42 catalog commands as tools named `obserwator_<group>_<name>` over stdio. Each client below starts it as in the Install section:
 
 ```bash
 claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.2.0" obserwator mcp
@@ -245,7 +249,7 @@ Obserwator does not distribute IMGW-PIB, ČHMÚ, Gdańskie Wody or PIG-PIB data;
 | IMGW-PIB, `danepubliczne.imgw.pl` | archives of measurements and observations (ZIP/CSV), current data API | free for private (non-profit) purposes, high-value data for any purpose; business use, websites with advertising and the purposes the terms list need an agreement with IMGW-PIB; the source line and, for processed data, the processed-data line are mandatory ([terms](https://danepubliczne.imgw.pl/regulations)) |
 | IMGW-PIB, `klimat.imgw.pl/opady-maksymalne` | PMAXTP | cite IMGW-PIB and the monograph of the PMAXTP project (ed. B. Ozga-Zieliński, IMGW-PIB, Warsaw 2022, CC BY 4.0); mark processed data ([terms](https://klimat.imgw.pl/opady-maksymalne/)) |
 | IMGW-PIB, `hydro-back.imgw.pl` (backend of `hydro.imgw.pl`) | station map with coordinates, water states, station details (`pl.imgw.hydro_details`), meteorological stations' coordinates and elevation (`pl.imgw.meteo_details`) | private use only; the source and processed-data lines plus the line naming the service; water states are shown as current, and every answer is also kept as a capture, which a server serves only when its operator sets it `public` in `[obserwator.capture]` (ADR-030; `private` by default) ([terms](https://hydro.imgw.pl/#/regulamin)) |
-| ČHMÚ, `opendata.chmi.cz` | daily hydrological and meteorological archives, station metadata | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit ČHMÚ, give the licence, mark changes ([terms](https://www.chmi.cz/vylou%C4%8Den%C3%AD-odpov%C4%9Bdnosti)) |
+| ČHMÚ, `opendata.chmi.cz` | daily and hourly hydrological and daily meteorological archives, groundwater readings, current hydrological and 10-minute meteorological files, station metadata | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit ČHMÚ, give the licence, mark changes ([terms](https://www.chmi.cz/vylou%C4%8Den%C3%AD-odpov%C4%9Bdnosti)) |
 | Gdańskie Wody Sp. z o.o., `pomiary.gdanskiewody.pl` | hourly measurements of the Gdańsk agglomeration through its API, with a free key (ADR-034) | **unknown**: the regulamin is shown only after sign-in. Until it is known, products carry draft lines and the notice that the data do not come from a national service and are raw, unverified data; both servers keep the provider off and refuse any other state (`terms_unknown`) ([intake note](https://github.com/Daldek/Obserwator/blob/main/docs/providers/gdanskiewody.md)) |
 | PIG-PIB, `cbdgmapa.pgi.gov.pl` | groundwater monitoring through its open ArcGIS services, no key (ADR-035, ADR-041): the points with their hydrogeological description, the readings, chemistry and watch list of the MWP database (`mwp`) and the automatic points' hourly measurements and loggers' raw water temperature and pressures (`mwp_auto`, `public` by default in `[obserwator.capture]`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by dane.gov.pl's dataset 170: credit PIG-PIB with the times of creation and acquisition (line W, filled per product), mark processing (WP) and pass on PIG-PIB's [terms of reuse](https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html) (RW); no national hydro-meteorological service, so products also carry that notice ([intake note](https://github.com/Daldek/Obserwator/blob/main/docs/providers/pig.md)) |
 | GUGiK (PRG), ČÚZK (RÚIAN, CC BY 4.0) | the state borders bundled in `src/obserwator/_data/` for position checks (ADR-018) | the lines G and Z of Nogat DEV §20 |
@@ -264,7 +268,7 @@ Data is written only where the user says: `--output-dir` (plain files), `--root`
 | [USAGE.md](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md) | task-oriented guide to the library, the CLI, REST, the GUI and the MCP server; configuration, the versioned store, Docker, server logs |
 | [ARCHITECTURE.md](https://github.com/Daldek/Obserwator/blob/main/docs/ARCHITECTURE.md) | layers, store layout, data flow, CI/CD |
 | [CODEBASE.md](https://github.com/Daldek/Obserwator/blob/main/docs/CODEBASE.md) | public API, command catalog, option and error tables, data formats |
-| [DECISIONS.md](https://github.com/Daldek/Obserwator/blob/main/docs/DECISIONS.md) | architecture decision records ADR-001 to ADR-035 |
+| [DECISIONS.md](https://github.com/Daldek/Obserwator/blob/main/docs/DECISIONS.md) | architecture decision records ADR-001 to ADR-045 |
 | [PRD.md](https://github.com/Daldek/Obserwator/blob/main/docs/PRD.md) | product requirements and scope |
 | [CHANGELOG.md](https://github.com/Daldek/Obserwator/blob/main/docs/CHANGELOG.md) | changes per release, including the breaking changes and the migration from IMGWTools 2.1.1 |
 

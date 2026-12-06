@@ -661,6 +661,14 @@ MESSAGES = {
         "ČHMÚ — bieżące dane hydrologiczne doby, co 10 minut (H, Q, T): dane "
         "operacyjne, niezweryfikowane",
     ),
+    "title_chmu_meteo_current": Text(
+        "ČHMÚ — current 10-minute meteorological data of a station's day (air "
+        "temperature, wind, humidity, pressure, precipitation): operational data, "
+        "unverified",
+        "ČHMÚ — bieżące dane meteorologiczne doby stacji, co 10 minut (temperatura "
+        "powietrza, wiatr, wilgotność, ciśnienie, opad): dane operacyjne, "
+        "niezweryfikowane",
+    ),
     "title_chmu_hydro_hourly": Text(
         "ČHMÚ — hourly hydrological data (H, Q)",
         "ČHMÚ — dane hydrologiczne godzinowe (H, Q)",

@@ -51,6 +51,7 @@ if TYPE_CHECKING:
 __all__ = [
     "Answer",
     "CheckScope",
+    "CurrentValue",
     "Kind",
     "PolledSource",
     "ProviderAdapter",
@@ -179,6 +180,38 @@ class PolledSource:
     headers: Mapping[str, str] = MappingProxyType({})
 
 
+@dataclass(frozen=True)
+class CurrentValue:
+    """
+    One current value of a station as a provider's answer gives it (``current read``).
+
+    `obserwator.current.read_current` turns it into a row of ``obserwator-current/1``
+    with the provider, the variable's unit (`obserwator.variables`), its flag and the
+    tier of the source (ADR-043).
+
+    Attributes
+    ----------
+    station : str
+        The station's code, of the provider's grammar.
+    variable : str
+        The id of the registry's variable.
+    value : float
+        The value as published.
+    time : datetime.datetime
+        When the provider says the value holds, UTC: a measurement's time, or the
+        label of the hour or ten minutes a sum belongs to.
+    period : str or None, optional
+        Of a sum (precipitation): the ISO 8601 duration it covers (``PT10M``,
+        ``PT1H``); None for a value of its instant.
+    """
+
+    station: str
+    variable: str
+    value: float
+    time: datetime
+    period: str | None = None
+
+
 class ProviderAdapter(Protocol):
     """
     What Obserwator does with one data provider beyond its registry entry (ADR-029).
@@ -187,10 +220,11 @@ class ProviderAdapter(Protocol):
     `ProviderDescriptor.adapter` gives it. The attributes are the provider's facts the
     code acts on; the methods are its behaviour. Adapters subclass this protocol to
     inherit the defaults of the optional members: `current` (no live current data),
-    `polled` (no source of the hourly poll), `harvested` and `watermarked` (no
-    harvest), `live_source` (no live tail), `credential` (none), `capture` (the
-    capture spool), `staged` (no interim capture), `large`, `restricted`,
-    `model_output` and `joins` (none),
+    `current_sources`, `current_by_station`, `current_urls` and `current_values` (no
+    current values for ``current read``), `polled` (no source of the hourly poll),
+    `harvested` and `watermarked` (no harvest), `live_source` (no live tail),
+    `credential` (none), `capture` (the capture spool), `staged` (no interim
+    capture), `large`, `restricted`, `model_output` and `joins` (none),
     `publication_default` (``private``), `server_name`, `groups`, `identifies`,
     `optional_sources`, `dataset_origin`, `dataset_origins`, `station_origins`,
     `indexed`, `index_files`, `station_key`, `archive_station`, `download`, `folders`,
@@ -221,11 +255,21 @@ class ProviderAdapter(Protocol):
         spec 2026-10-18 §4.5) whatever the files asked.
     groups : frozenset of str
         Command groups of its data only (``current``, ``pmaxtp``, ``catchments``):
-        the catalog narrowed to another provider leaves them out.
+        the catalog narrowed to another provider leaves them out, but for ``current
+        read``, which reads the current values of every provider with
+        `current_sources` (ADR-043).
     current : Mapping of str to callable
         Its live current data by source name, the sources of the GUI's view of the
         current measurements (``states``, ``hydro``, ``meteo``, ``synop``); empty
         without any.
+    current_sources : Mapping of str to str
+        The dataset whose answers give its current values of each kind of station
+        (``current read``, ADR-043; `current_values`): a capture dataset, or Gdańskie
+        Wody's month files; empty without any.
+    current_by_station : frozenset of str
+        The kinds of `current_sources` whose values are read for one station only:
+        a read of all its stations would be too large (ČHMÚ's meteorological ``now``
+        files, one of 75 to 200 kB a station); empty by default.
     polled : tuple of PolledSource
         The sources of current data the hourly poll asks (P16, ADR-030 D9), each with
         the ceiling of its rate; empty without any.
@@ -316,6 +360,8 @@ class ProviderAdapter(Protocol):
     identifies: bool = False
     groups: frozenset[str] = frozenset()
     current: Mapping[str, Callable[[], Any]] = MappingProxyType({})
+    current_sources: Mapping[Kind, str] = MappingProxyType({})
+    current_by_station: frozenset[Kind] = frozenset()
     polled: tuple[PolledSource, ...] = ()
     harvested: frozenset[str] = frozenset()
     watermarked: frozenset[str] = frozenset()
@@ -1589,3 +1635,68 @@ class ProviderAdapter(Protocol):
             If a request gets no answer (``source_unavailable``).
         """
         return ()
+
+    def current_urls(self, kind: Kind, /, *, station: str | None) -> list[str]:
+        """
+        The addresses a read of current values asks first (the plan of ``current read``).
+
+        Parameters
+        ----------
+        kind : {"hydro", "meteo", "groundwater"}
+            A kind of `current_sources`.
+        station : str or None
+            The one station read, or None for every station.
+
+        Returns
+        -------
+        list of str
+            The addresses known before any answer (a read that lists its stations
+            first names that list); none by default.
+        """
+        return []
+
+    def current_values(
+        self,
+        kind: Kind,
+        /,
+        *,
+        station: str | None,
+        variables: frozenset[str],
+        timeout: float,
+    ) -> list[CurrentValue]:
+        """
+        The current values of the provider's stations of one kind (``current read``).
+
+        Each answer of a capture dataset goes to the capture spool as the library's
+        requests keep them (P14, ADR-030 D7). A station the answers do not hold (an
+        answer 404 for it) gives no value, and so does a variable without a value.
+
+        Parameters
+        ----------
+        kind : {"hydro", "meteo", "groundwater"}
+            A kind of `current_sources`.
+        station : str or None
+            The one station read (a code of the provider's grammar), or None for
+            every station; never None for a kind of `current_by_station`.
+        variables : frozenset of str
+            The ids of the registry's variables wanted; the adapter may skip the
+            requests of the others.
+        timeout : float
+            Timeout of each request in seconds.
+
+        Returns
+        -------
+        list of CurrentValue
+            The newest value of each station and variable, the stations in the order
+            of the provider's answers; none by default.
+
+        Raises
+        ------
+        ObserwatorConnectionError
+            If a request gets no answer or an HTTP error (``source_unavailable``).
+        ObserwatorDataError
+            If an answer cannot be read.
+        ObserwatorError
+            ``forbidden`` without the provider's key (``missing_credentials``).
+        """
+        return []

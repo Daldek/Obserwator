@@ -182,12 +182,19 @@ CASES: dict[str, list[Case]] = {
         )
     ],
     "datasets providers": [Case({"limit": 1, "cursor": page_cursor(1)})],
+    # No option, and no lang of its own (--lang is a flag of a CLI run).
+    "variables list": [Case({})],
     "stations find": [
         Case({"kind": "hydro", "query": "raba", "provider": "IMGW", "limit": 2}),
         Case({"source": "store", "query": "1491", "cursor": page_cursor(1)}, "served"),
         # Live and stored coordinates in one area (the recorded Raba Górna).
         Case({"kind": "hydro", "provider": "IMGW", "bbox": [19, 49, 21, 50]}),
         Case({"source": "store", "bbox": "19,49,21,50"}, "served"),
+    ],
+    # The recorded Raba Górna's values; the recorded meteo answer has stations only.
+    "current read": [
+        Case({"provider": "IMGW", "kind": "hydro", "station": RABA}),
+        Case({"provider": "IMGW", "kind": "meteo", "variables": "Tair,P"}),
     ],
     "current hydro": [Case({"station": RABA})],
     "current meteo": [Case({"limit": 1, "cursor": page_cursor(1)})],
@@ -245,11 +252,33 @@ CASES: dict[str, list[Case]] = {
         ),
         Case({"dataset": DAILY, "station": RABA, "format": "json"}, "served"),
     ],
+    # The tables of HEC-RAS and HEC-HMS (ADR-045); the HEC-DSS file of form=dss is
+    # compared by its content in tests/contract/test_hec_contract.py.
+    "series hec": [
+        Case(
+            {
+                "dataset": "cz.chmu.hydro_daily",
+                "station": "0-203-1-900001",
+                "variables": "H,Q",
+                "program": "ras",
+                "start": "2023-01-01",
+                "end": "2023-01-31",
+            },
+            "served",
+        ),
+        Case(
+            {"dataset": DAILY, "station": RABA, "variables": ["Q"], "program": "hms"},
+            "served",
+        ),
+    ],
     "stations export": [
         Case({"format": "csv", "kind": "hydro"}, "served"),
         Case({"series": False}, "served"),
     ],
-    "analyses build": [Case({"stations": [RABA, BEZ_Q], "workers": 2}, "fixture")],
+    "analyses build": [
+        Case({"stations": [RABA, BEZ_Q], "workers": 2}, "fixture"),
+        Case({"stations": [RABA], "analyses": ["mann_kendall.Q.max"]}, "fixture"),
+    ],
     "analyses list": [
         Case({"station": RABA}, "served"),
         Case(
@@ -296,6 +325,12 @@ CASES: dict[str, list[Case]] = {
     ],
     "commands guide": [Case({}), Case({"format": "llms", "lang": "en"})],
 }
+# Every case of every write, planned by ``--check``: (command, case) with an id per case.
+PLANNED = [
+    pytest.param(command, case, id=f"{command}-{index}")
+    for command in POST_COMMANDS
+    for index, case in enumerate(CASES[command])
+]
 
 
 @pytest.fixture
@@ -567,9 +602,10 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
                 assert current_version(roots.of_slot(slot), slot=slot).slot == slot
 
 
-@pytest.mark.parametrize("command", POST_COMMANDS)
+@pytest.mark.parametrize(("command", "case"), PLANNED)
 def test_every_write_is_planned_alike_by_check_in_python_cli_and_rest(
     command,
+    case,
     cli,
     rest,
     server,
@@ -581,7 +617,6 @@ def test_every_write_is_planned_alike_by_check_in_python_cli_and_rest(
     frozen,
     relative_reference_dir,
 ):
-    (case,) = CASES[command]
     roots = written(tmp_path)
     fresh_roots(case.store, roots, Roots(fixture_root, fixture_raw_root))
     start = len(recorded.router.calls)  # after the sync of a "sources" raw root
@@ -903,6 +938,12 @@ def _method_not_allowed(setting: Setting) -> Scenario:
     return Scenario("store info", {}, setting.roots(), ("rest",), method="DELETE")
 
 
+def _rate_limited(setting: Setting) -> Scenario:
+    # Only the public REST server limits an address (ADR-044); the test turns it on
+    # with a limit of one request and spends it, so the scenario's request is refused.
+    return Scenario("datasets list", {}, None, ("rest",))
+
+
 def _internal_error(setting: Setting) -> Scenario:
     registry = importlib.import_module("obserwator.datasets")
     setting.raising(
@@ -926,6 +967,7 @@ SCENARIOS = {
     "unsupported": _unsupported,
     "method_not_allowed": _method_not_allowed,
     "internal_error": _internal_error,
+    "rate_limited": _rate_limited,
 }
 
 
@@ -1032,6 +1074,10 @@ def test_every_error_code_is_reported_alike_by_every_interface(
     serve(server, monkeypatch, scenario.roots)
     if code == "forbidden":
         monkeypatch.setattr(server, "store_writes_enabled", False)
+    if code == "rate_limited":
+        monkeypatch.setattr(server, "api_public", True)
+        monkeypatch.setattr(server, "request_limit", 1)
+        assert rest.request(**rest_request("datasets list", {})).status_code == 200
 
     assert_reported_alike(
         code,

@@ -9,7 +9,7 @@
 import { Chart, fmt, html, t, tn, useMemo } from "../../lib.js";
 import { Figures, Notices, Section, Table, YearRange, useAnalysis } from "../common.js";
 import { IntervalCaption, LevelSwitch, bandLabel, bandPoints, boundsAt, intervalAt, levelShown, levelText, levelsOf, withInterval } from "../intervals.js";
-import { HYDRO_MONTHS, Option, Select, UNITS, digitsOf, fmtV, recordYears, useOptions, withUnit } from "./util.js";
+import { HYDRO_MONTHS, Option, RAW_UNITS, Select, UNITS, digitsOf, fmtV, recordYears, useOptions, withUnit } from "./util.js";
 
 const IDS = { H: "duration_curve.H", Q: "duration_curve.Q" };
 const ZONES = "water_level_zones.H";
@@ -145,8 +145,21 @@ function flowClassesSpec(result) {
 function MonthTable({ result }) {
   const rows = result.classes.filter((item) => item.days > 0);
   const columns = [
-    { key: "lower", label: t("hydro.duration.col.class"), format: (v, row) => `${fmt(row.lower, 0)}–${fmt(row.upper, 0)}` },
-    ...HYDRO_MONTHS.map((month, at) => ({ key: `m${at}`, label: month, format: (v, row) => (row.months[at] ? fmt(row.months[at], 0) : "") })),
+    {
+      key: "lower",
+      label: t("hydro.duration.col.class"),
+      format: (v, row) => `${fmt(row.lower, 0)}–${fmt(row.upper, 0)}`,
+      csv: [
+        ["lower [cm]", (v) => v],
+        ["upper [cm]", (v, row) => row.upper],
+      ],
+    },
+    ...HYDRO_MONTHS.map((month, at) => ({
+      key: `m${at}`,
+      label: month,
+      format: (v, row) => (row.months[at] ? fmt(row.months[at], 0) : ""),
+      csv: [[`days_month_${CALENDAR[at]}`, (v, row) => row.months[at]]],
+    })),
     { key: "days", label: t("hydro.duration.col.days"), format: (v) => fmt(v, 0) },
     { key: "share_percent", label: "%", format: (v) => fmt(v, 2) },
     { key: "days_with_higher", label: t("hydro.duration.col.with_higher"), format: (v) => fmt(v, 0) },
@@ -154,7 +167,7 @@ function MonthTable({ result }) {
   ];
   return html`<details class="hy-details">
     <summary>${tn("hydro.duration.months_summary", rows.length)}</summary>
-    <${Table} columns=${columns} rows=${rows} className="tbl hy-compact" />
+    <${Table} columns=${columns} rows=${rows} className="tbl hy-compact" csv="duration-H-classes-months" />
   </details>`;
 }
 
@@ -270,19 +283,33 @@ export function Duration({ station, analyses }) {
     html`<${Section} title=${t("hydro.duration.table_title")}>
       <${Table}
         columns=${[
-          { key: "p", label: t("hydro.duration.col.p"), format: (v) => fmt(v, v < 1 ? 1 : 0) },
-          ...(hr ? [{ key: "h", label: "H_p [cm]", format: (v) => fmtV(v, "H") }] : []),
-          ...(qr ? [{ key: "q", label: "Q_p [m³/s]", format: (v) => fmtV(v, "Q") }] : []),
+          {
+            key: "p",
+            label: t("hydro.duration.col.p"),
+            format: (v) => fmt(v, v < 1 ? 1 : 0),
+            csv: [["exceedance_percent", (v) => v], ...(medians.length ? [["confidence_level", () => level]] : [])],
+          },
+          ...(hr ? [{ key: "h", label: "H_p [cm]", format: (v) => fmtV(v, "H"), csv: [["H [cm]", (v) => v]] }] : []),
+          ...(qr ? [{ key: "q", label: "Q_p [m³/s]", format: (v) => fmtV(v, "Q"), csv: [["Q [m3/s]", (v) => v]] }] : []),
           ...medians.map(([variable]) => {
             const format = (value) => fmtV(value, variable);
+            const name = `${variable}_annual_median`;
+            const raw = RAW_UNITS[variable];
             return {
               key: `m${variable}`,
               label: t("hydro.duration.col.median", { variable, unit: UNITS[variable] }),
               format: (v) => withInterval(format(v.value), v.bounds, format),
+              csv: [
+                [`${name} [${raw}]`, (v) => v.value],
+                [`${name}_lower [${raw}]`, (v) => (v.bounds ? v.bounds[0] : null)],
+                [`${name}_upper [${raw}]`, (v) => (v.bounds ? v.bounds[1] : null)],
+              ],
             };
           }),
         ]}
         rows=${rows}
+        csv=${`duration-exceedance-${opt.month ? `month-${opt.month}` : "year"}`}
+        source=${{ station: code, analyses: [hr && IDS.H, qr && IDS.Q].filter(Boolean) }}
       />
       ${bracketed && html`<${IntervalCaption} level=${level} />`}
     </${Section}>`}

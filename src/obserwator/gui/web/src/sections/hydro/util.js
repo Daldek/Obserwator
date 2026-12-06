@@ -30,6 +30,8 @@ export const HALF_YEARS = "pl.imgw.hydro_semiannual";
 
 /** Units of the hydrological variables, as shown. */
 export const UNITS = { H: "cm", Q: "m³/s", T: "°C" };
+/** Units of the hydrological variables as a CSV column's name carries them (`Q [m3/s]`). */
+export const RAW_UNITS = { H: "cm", Q: "m3/s", T: "degC" };
 
 /** A variable with its name in the page's language: „Q · przepływ”. */
 export function variableLabel(variable) {

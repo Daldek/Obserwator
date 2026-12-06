@@ -29,11 +29,6 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && phoneQuery.matches && state.sheet !== null) closeSheet();
 });
 
-/** Whether the page is in the phone layout (860 px and below). */
-export function isPhone() {
-  return phoneQuery.matches;
-}
-
 /**
  * Open a panel: a column on a desktop, the sheet on a phone.
  *

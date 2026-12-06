@@ -1,18 +1,22 @@
 """
-The base maps of Nogat's kit on the map (ADR-040; Nogat DEV-15.15, plan 2026-11-24 step 2).
+The base maps of Nogat's kit on the map (ADR-040; Nogat DEV-15.15, DEV-15.19, plan
+2026-11-24 step 2, plan 2026-12-05 step O1).
 
 ``basemaps_url`` and ``catchments_basemaps_url`` allow every entry of the catalogue
 (``nogat-basemaps.json``) at its provider's origin. Playwright's routes answer OpenFreeMap's
 TileJSON and its tiles (empty vector tiles) and GUGiK's tiles (a grey PNG), so no request
-leaves the machine; every request of a page is logged. The legend's switcher lists the
-entries in the catalogue's order and „bez podkładu” last, in the page's language; a choice
-draws its entry under the overlays (a vector or a raster source) from its own provider,
-keeps the view and is kept in the browser (``nogat-basemap``); a provider that does not
-answer is marked „Podkład nie odpowiada” and the borders come back. ``gui_url`` allows none
-(``basemaps = []``): no switcher, and no request leaves the page's origin. The catchment of
-a gauge and the gauges upstream of it draw over each base map. The credit is the
-catalogue's, in MapLibre's attribution control in the map's corner, never in the strip;
-on a phone it folds behind „i” at the first drag. Each at 1440 and 390 px.
+leaves the machine; every request of a page is logged. The kit's base-map control, the
+button „Podkład mapy” in the map's top-right corner, opens a dialog beside it (a sheet from
+the bottom at 390 px) whose switcher lists the entries in the catalogue's order and „bez
+podkładu” last, in the page's language; Esc, a click outside and a choice close it and give
+the focus back to the button, the arrows only move. A choice draws its entry under the
+overlays (a vector or a raster source) from its own provider, keeps the view and is kept in
+the browser (``nogat-basemap``); a provider that does not answer is marked „Podkład nie
+odpowiada” and the borders come back. ``gui_url`` allows none (``basemaps = []``): no
+button, and no request leaves the page's origin. The catchment of a gauge and the gauges
+upstream of it draw over each base map. The credit is the catalogue's, in MapLibre's
+attribution control in the map's corner, never in the strip; on a phone it folds behind „i”
+at the first drag. Each at 1440 and 390 px.
 """
 
 from __future__ import annotations
@@ -70,7 +74,8 @@ LABELS = {
     ],
 }
 """The switcher's radios in the catalogue's order, in each language of the page."""
-GROUP = {"pl": "Podkłady kartograficzne", "en": "Base maps"}
+CONTROL = {"pl": "Podkład mapy", "en": "Base map"}
+"""The control's button and its dialog's title, in each language of the page."""
 NAME = {"pl": "Podkład kartograficzny", "en": "Base map"}
 FAILED = "Podkład nie odpowiada"
 BASEMAP_FAILED = "Podkład mapy się nie wczytał"
@@ -261,14 +266,26 @@ def tabs(browser) -> Iterator[Callable[..., Tab]]:
     assert found == []
 
 
+def button(tab: Tab) -> Any:
+    """The base-map control's button, top right on the map."""
+    return tab.page.locator(".maplibregl-ctrl-top-right .nogat-basemap-control-button")
+
+
+def dialog(tab: Tab) -> Any:
+    """The base-map control's dialog, which holds the switcher."""
+    return tab.page.locator(".nogat-basemap-control-dialog")
+
+
+def open_control(tab: Tab) -> None:
+    """Open the control's dialog by its button, unless it is open."""
+    if not dialog(tab).evaluate("(element) => element.open"):
+        button(tab).click()
+    expect(dialog(tab)).to_be_visible()
+
+
 def switcher(tab: Tab) -> Any:
-    """The legend's switcher, the legend opened first where it starts folded (a phone)."""
-    toggle = tab.page.locator(".map-legend .legend-toggle")
-    if toggle.get_attribute("aria-expanded") == "false":
-        toggle.click()
-    found = tab.page.locator(".legend-basemaps nogat-basemaps")
-    expect(found).to_be_visible()
-    return found
+    """The kit's switcher in the control's dialog, open or not."""
+    return dialog(tab).locator("nogat-basemaps")
 
 
 def radio(tab: Tab, entry_id: str) -> Any:
@@ -277,8 +294,11 @@ def radio(tab: Tab, entry_id: str) -> Any:
 
 
 def choose(tab: Tab, entry_id: str) -> None:
-    """Choose an entry in the switcher as a person does: a click on its radio."""
-    radio(tab, entry_id).check()
+    """Choose an entry as a person does: the button, then a click on its radio."""
+    open_control(tab)
+    radio(tab, entry_id).click()
+    expect(dialog(tab)).to_be_hidden()
+    expect(radio(tab, entry_id)).to_be_checked()
 
 
 def shown(tab: Tab, entry_id: str) -> dict[str, Any]:
@@ -318,26 +338,119 @@ def entry_row(tab: Tab, entry_id: str) -> Any:
     return switcher(tab).locator("label").filter(has=entry)
 
 
+def bounds(locator: Any) -> dict[str, float]:
+    """A locator's box on the page."""
+    found: dict[str, float] | None = locator.bounding_box()
+    assert found is not None
+    return found
+
+
 @pytest.mark.parametrize("lang", ["pl", "en"])
 @pytest.mark.parametrize("width", WIDTHS)
 def test_the_switcher_lists_the_catalogue_then_none_and_opens_on_openfreemap(
     tabs, basemaps_url, width, lang
 ):
     tab = tabs(basemaps_url, width=width, lang=lang)
-    found = switcher(tab)
-    expect(tab.page.locator(".legend-basemaps .legend-title")).to_have_text(GROUP[lang])
-    group = found.get_by_role("radiogroup", name=NAME[lang], exact=True)
+    # The button names the control and, in its title, the base map shown
+    expect(button(tab)).to_have_accessible_name(CONTROL[lang])
+    button(tab).hover()
+    expect(button(tab)).to_have_attribute(
+        "title", f"{CONTROL[lang]}: {LABELS[lang][0]}"
+    )
+    expect(dialog(tab)).to_be_hidden()
+    open_control(tab)
+    expect(dialog(tab).get_by_role("heading", level=2)).to_have_text(CONTROL[lang])
+    group = switcher(tab).get_by_role("radiogroup", name=NAME[lang], exact=True)
     expect(group.locator(".nogat-basemaps-label")).to_have_text(LABELS[lang])
     expect(group.get_by_role("radio")).to_have_count(len(IDS) + 1)
     expect(group.get_by_role("radio", name=LABELS[lang][0], exact=True)).to_be_checked()
     shown(tab, "openfreemap")
     assert tab.asked("gugik-osm", "gugik-ortho") == 0
     assert stored(tab) is None
+    # The legend holds no switcher
+    expect(tab.page.locator("nogat-map-legend nogat-basemaps")).to_have_count(0)
+    expect(tab.page.locator("nogat-map-legend")).not_to_contain_text(CONTROL[lang])
     # The credit stays the catalogue's Polish on the English page too
     credit = tab.page.locator(".maplibregl-ctrl-attrib-inner")
     expect(credit).to_contain_text(ENTRIES["openfreemap"]["credit"]["text"])
     # Nothing of the map sticks out sideways
     assert tab.page.evaluate("() => document.documentElement.scrollWidth") <= width
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_the_control_opens_its_dialog_and_esc_a_click_outside_or_a_choice_close_it(
+    tabs, basemaps_url, width
+):
+    tab = tabs(basemaps_url, width=width)
+    shown(tab, "openfreemap")
+    # The button in the map's top-right corner, 36 px
+    own, area = bounds(button(tab)), bounds(tab.page.locator(".map"))
+    assert (own["width"], own["height"]) == (36, 36)
+    assert (
+        area["x"] + area["width"] - 20
+        <= own["x"] + own["width"]
+        <= area["x"] + area["width"]
+    )
+    assert area["y"] <= own["y"] <= area["y"] + 20
+    # Opened, the entry shown is focused
+    button(tab).click()
+    expect(dialog(tab)).to_be_visible()
+    expect(button(tab)).to_have_attribute("aria-expanded", "true")
+    expect(radio(tab, "openfreemap")).to_be_focused()
+    sheet = bounds(dialog(tab))
+    if width > 860:
+        # Beside the button, toward the map's middle: left of it, from its top down
+        assert sheet["x"] + sheet["width"] <= own["x"]
+        assert abs(sheet["y"] - own["y"]) <= 1
+    else:
+        # A sheet from the bottom of the screen, the whole width
+        assert (sheet["x"], sheet["width"]) == (0, width)
+        assert sheet["y"] + sheet["height"] == 844
+        expect(dialog(tab).get_by_role("button", name="Zamknij")).to_be_visible()
+    # Esc closes it and the focus goes back to the button
+    tab.page.keyboard.press("Escape")
+    expect(dialog(tab)).to_be_hidden()
+    expect(button(tab)).to_be_focused()
+    expect(button(tab)).to_have_attribute("aria-expanded", "false")
+    # A click outside closes it, reaching nothing under it
+    view = tab.page.evaluate(_VIEW)
+    open_control(tab)
+    tab.page.mouse.click(area["x"] + 20, area["y"] + 20)
+    expect(dialog(tab)).to_be_hidden()
+    expect(button(tab)).to_be_focused()
+    assert tab.page.evaluate(_VIEW) == view
+    # The arrows move between the entries, each drawn, and keep it open; Enter closes it
+    open_control(tab)
+    tab.page.keyboard.press("ArrowDown")
+    expect(radio(tab, "gugik-osm")).to_be_checked()
+    shown(tab, "gugik-osm")
+    expect(dialog(tab)).to_be_visible()
+    tab.page.keyboard.press("Enter")
+    expect(dialog(tab)).to_be_hidden()
+    expect(button(tab)).to_be_focused()
+    expect(button(tab)).to_have_attribute(
+        "title", f"{CONTROL['pl']}: {LABELS['pl'][1]}"
+    )
+    assert stored(tab) == "gugik-osm"
+
+
+def test_on_a_phone_esc_closes_the_control_and_leaves_the_open_sheet(
+    tabs, basemaps_url
+):
+    tab = tabs(basemaps_url, width=390)
+    shown(tab, "openfreemap")
+    sheet = tab.page.locator("#panel-left")
+    bar = tab.page.locator(".map-bar")
+    bar.get_by_role("button", name="Stacje", exact=True).click()
+    expect(sheet).to_be_visible()
+    # Esc is the dialog's: it closes alone, the sheet under it stays
+    open_control(tab)
+    tab.page.keyboard.press("Escape")
+    expect(dialog(tab)).to_be_hidden()
+    expect(button(tab)).to_be_focused()
+    expect(sheet).to_be_visible()
+    tab.page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
 
 
 @pytest.mark.parametrize("width", WIDTHS)
@@ -354,12 +467,12 @@ def test_a_choice_draws_its_entry_from_its_provider_keeps_the_view_and_is_kept(
         assert tab.asked(*KINDS[entry_id]) > asked
         assert stored(tab) == entry_id
         assert tab.page.evaluate(_VIEW) == view
-    expect(tab.page.locator(".map-legend")).not_to_contain_text(BORDERS)
+    expect(tab.page.locator("nogat-map-legend")).not_to_contain_text(BORDERS)
 
     # „bez podkładu”: the borders, and no provider is asked any more
     choose(tab, "none")
     borders(tab)
-    expect(tab.page.locator(".map-legend")).to_contain_text(BORDERS)
+    expect(tab.page.locator("nogat-map-legend")).to_contain_text(BORDERS)
     assert stored(tab) == "none"
     asked = tab.asked(*PROVIDED)
     tab.page.evaluate(
@@ -388,12 +501,12 @@ def test_without_base_maps_there_is_no_switcher_and_no_request_leaves_the_origin
     assert "connect-src 'self';" in policy
     tab = tabs(gui_url, width=width)
     borders(tab)
-    toggle = tab.page.locator(".map-legend .legend-toggle")
-    if toggle.get_attribute("aria-expanded") == "false":
-        toggle.click()
-    expect(tab.page.locator(".map-legend")).to_contain_text(BORDERS)
-    expect(tab.page.locator("nogat-basemaps")).to_have_count(0)
-    expect(tab.page.locator(".legend-basemaps")).to_have_count(0)
+    expect(tab.page.locator("nogat-map-legend")).to_contain_text(BORDERS)
+    # No button: the control is not drawn, and nothing of a switcher is anywhere
+    expect(tab.page.locator(".nogat-basemap-control")).to_be_hidden()
+    expect(tab.page.locator(".nogat-basemap-control-button")).to_be_hidden()
+    expect(tab.page.get_by_role("button", name="Podkład mapy")).to_have_count(0)
+    expect(tab.page.locator("nogat-map-legend nogat-basemaps")).to_have_count(0)
     tab.page.evaluate(
         "() => document.querySelector('.map').maplibre"
         ".jumpTo({ center: [19.0, 50.0], zoom: 9 })"
@@ -444,6 +557,19 @@ def test_each_credit_is_in_the_maps_corner_and_never_in_the_strip(
     control = tab.page.locator(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib")
     inner = control.locator(".maplibregl-ctrl-attrib-inner")
     strip = tab.page.locator(".view-foot")
+    if width <= 860:
+        # The legend's heading, folded at the start, lies over OpenFreeMap's credit, which
+        # spans the map's foot until the first drag, and takes the click
+        shown(tab, "openfreemap")
+        expect(control).to_have_class(re.compile(r"\bmaplibregl-compact-show\b"))
+        fold = tab.page.locator("nogat-map-legend").get_by_role(
+            "button", name="Legenda"
+        )
+        expect(fold).to_have_attribute("aria-expanded", "false")
+        fold.click()
+        expect(fold).to_have_attribute("aria-expanded", "true")
+        fold.click()
+        expect(fold).to_have_attribute("aria-expanded", "false")
     for entry_id, entry in ENTRIES.items():
         if entry_id != "openfreemap":
             choose(tab, entry_id)
@@ -468,9 +594,7 @@ def test_each_credit_is_in_the_maps_corner_and_never_in_the_strip(
         expect(inner).to_be_visible()
         return
     # On a phone: shown when the map opens, folded behind „i” at the first drag, a tap
-    # shows it again; the legend, open for the switcher, folded first, as it starts
-    tab.page.locator(".map-legend .legend-toggle").click()
-    expect(tab.page.locator(".legend-basemaps")).to_have_count(0)
+    # shows it again
     expect(control).to_have_class(re.compile(r"\bmaplibregl-compact-show\b"))
     expect(inner).to_be_visible()
     box = tab.page.locator(".map canvas").bounding_box()
@@ -499,13 +623,13 @@ def test_a_provider_that_does_not_answer_is_marked_and_the_borders_come_back(
     choose(tab, "gugik-ortho")
     expect(entry_row(tab, "gugik-ortho")).to_contain_text(FAILED, timeout=20_000)
     borders(tab)
-    expect(tab.page.locator(".map-legend")).to_contain_text(BASEMAP_FAILED)
+    expect(tab.page.locator("nogat-map-legend")).to_contain_text(BASEMAP_FAILED)
     expect(radio(tab, "gugik-ortho")).to_be_checked()
     # Nothing switches by itself; another entry draws, the mark stays
     choose(tab, "gugik-osm")
     shown(tab, "gugik-osm")
     expect(entry_row(tab, "gugik-ortho")).to_contain_text(FAILED)
-    expect(tab.page.locator(".map-legend")).not_to_contain_text(BASEMAP_FAILED)
+    expect(tab.page.locator("nogat-map-legend")).not_to_contain_text(BASEMAP_FAILED)
     # The provider back: chosen again, it draws and its mark goes
     tab.failing.clear()
     choose(tab, "gugik-ortho")

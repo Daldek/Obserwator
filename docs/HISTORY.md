@@ -396,6 +396,16 @@ A patch from the tag `v3.3.1` on `fix/3.3.2` (REL-2.4): `series read` and the pa
 
 - [x] PIG-PIB's hourly points missing from its points layers (#4) — on `fix/pig-hourly-unknown`, merged into `develop` through `integration/camels-intervals-4` (3.4.0): the build of `pl.pig.groundwater_subdaily` keeps their depth without `H_asl` and now warns `station_unknown` as the readings series does ([CHANGELOG](CHANGELOG.md) „Fixed”).
 
+### Release 3.3.0 (the author's decision of 2026-11-22; moved from PROGRESS on 2026-12-05)
+
+Moved from 3.2.0 („też przenosimy do v3.3.0”, Nogat plan `docs/plans/2026-11-20-hydromet-providers.md`); its step 5 is built (ADR-034 with the intake note [providers/gdanskiewody.md](providers/gdanskiewody.md)), while the provider's terms (the plan's question 1) and the range of its first download stay open ("Next" item 6).
+
+- [x] Gdańskie Wody (ADR-034; P3 to P13, step 5) — merged into `develop` (`5d4ecd9`): the first adapter of a provider that is no national service, the two source classes (`state`/`other` since 3.3.1) and their GUI (class switch, class headings, outlines, panel badge), the daily values of the provider's day (P5); off by default and without history by the author's decision of 2026-11-25 („Nie czekamy na Gdańskie Wody z licencją, najwyżej wycofamy tę funkcjonalność - ale nie pobieramy danych historycznych. Dopiero wskażę zakres po przygotowaniu kodu.”). Its terms and the range: "Next" item 6.
+- [x] A provider fed by files (ADR-033; ADR-025 and its errata of 2026-11-23; Nogat plan `2026-11-21-obserwator-instance.md` step 6, decision I13) — done, merged into `develop` (`b5a1c1a`): an operator's own measurement network enters as data, not as code, through one adapter; its line reaches the GUI's sources strip by Nogat's kit 1.2.0 (`screen-lines`, ECO-087).
+- [x] PIG-PIB groundwater (Nogat plan `2026-11-24-pig-groundwater.md`, its ADR): the provider `PIG`, six datasets, the catalog `pig_stations`, the readings and hourly series, the GUI's „Podziemne” with PIG-PIB's points, the import of S0's staging. — merged into `develop` (ADR-035; the timers of O6 included); the plan's A1 (Archiwista) and D1 (deployment) are "Next" item 7.
+- [x] The map's basemap kept when its first tile to answer fails — merged into `develop` (`5400cc0`): the packaged borders replace it only once the map is idle and none of its tiles loaded ([CHANGELOG](CHANGELOG.md) „Fixed”).
+- [ ] Open after ADR-033 and ADR-034: only daily datasets of a provider file; the hand-off to Hydrolog for the state services' stations with Q or H only (IMGW-PIB and ČHMÚ); the regulamin's block list unchanged. P8's note („not from a national service”) is a line of every product since ADR-034 D10.
+
 ### Decided questions
 
 - **`/mcp` on the public server (the author's decision of 2026-11-09).** Off by default: `OBSERWATOR_MCP_ENABLED=false` stays in `Settings`, `.env.example` and `docker/docker-compose.yml`, and an operator enables `/mcp` explicitly (ADR-004, open question 2).

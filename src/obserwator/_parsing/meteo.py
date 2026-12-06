@@ -15,65 +15,99 @@ from obserwator._parsing.common import (
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import message, reason
 from obserwator.models import Measurement, NormalizedRecord
+from obserwator.variables import source_codes
 
 _ATTRIBUTE_COLUMNS = {
     "k_d": (("precip_type", 15),),
     "o_d": (("precip_type", 7), ("snow_species", 12), ("snow_cover_type", 14)),
     "s_d": (("precip_type", 15), ("ground_state", 58)),
 }
+_CLIMATE = "pl.imgw.meteo_climate_daily"
+_PRECIP = "pl.imgw.meteo_precip_daily"
 _SYNOP = "pl.imgw.meteo_synop_daily"
 DATASET_ATTRIBUTES = {
-    "pl.imgw.meteo_climate_daily": tuple(k for k, _ in _ATTRIBUTE_COLUMNS["k_d"]),
-    "pl.imgw.meteo_precip_daily": tuple(k for k, _ in _ATTRIBUTE_COLUMNS["o_d"]),
+    _CLIMATE: tuple(k for k, _ in _ATTRIBUTE_COLUMNS["k_d"]),
+    _PRECIP: tuple(k for k, _ in _ATTRIBUTE_COLUMNS["o_d"]),
     _SYNOP: tuple(k for k, _ in _ATTRIBUTE_COLUMNS["s_d"]),
 }
 """Qualitative ``NormalizedRecord.attributes`` keys of each meteorological dataset."""
 
-# Daily synoptic data (s_d_format.txt, s_d_t_format.txt): the value column of each
-# variable, its status (8 no measurement, 9 no phenomenon) in the next one. The
-# first columns of s_d are those of k_d. TEMP of s_d_t, the mean daily air
-# temperature that STD of s_d gives as Tmean, is not read.
-_SYNOP_COLUMNS: dict[str, tuple[tuple[str, int], ...]] = {
-    "s_d": (
-        ("Tmax", 5),
-        ("Tmin", 7),
-        ("Tmean", 9),
-        ("Tground", 11),
-        ("P", 13),
-        ("snow_cover", 16),
-        ("snow_water_equivalent", 18),
-        ("sunshine", 20),
-        ("rain_duration", 22),
-        ("snowfall_duration", 24),
-        ("sleet_duration", 26),
-        ("hail_duration", 28),
-        ("fog_duration", 30),
-        ("mist_duration", 32),
-        ("rime_duration", 34),
-        ("glaze_duration", 36),
-        ("drifting_snow_duration", 38),
-        ("blowing_snow_duration", 40),
-        ("haze_duration", 42),
-        ("wind_10_duration", 44),
-        ("wind_15_duration", 46),
-        ("thunderstorm_duration", 48),
-        ("dew_duration", 50),
-        ("hoarfrost_duration", 52),
-        ("snow_cover_occurrence", 54),
-        ("lightning_occurrence", 56),
-        ("isotherm_lower", 59),
-        ("isotherm_upper", 61),
-        ("actinometry", 63),
+
+def _columns(
+    dataset: str, codes: tuple[tuple[str, int], ...]
+) -> tuple[tuple[str, int], ...]:
+    """The ``(variable, offset)`` of IMGW-PIB's ``(code, offset)`` in a dataset's files."""
+    variables = source_codes("IMGW", dataset)
+    return tuple((variables[code], offset) for code, offset in codes)
+
+
+# The value column of each variable of the daily climatological (k_d_format.txt) and
+# precipitation (o_d_format.txt) data, by IMGW-PIB's code; its status in the next one.
+_DAILY_COLUMNS: dict[str, tuple[tuple[str, int], ...]] = {
+    "k_d": _columns(
+        _CLIMATE,
+        (
+            ("TMAX", 5),
+            ("TMIN", 7),
+            ("STD", 9),
+            ("TMNG", 11),
+            ("SMDB", 13),
+            ("PKSN", 16),
+        ),
     ),
-    "s_d_t": (
-        ("cloud_cover", 5),
-        ("wind_speed", 7),
-        ("vapour_pressure", 11),
-        ("humidity", 13),
-        ("pressure_station", 15),
-        ("pressure_sea", 17),
-        ("P_day", 19),
-        ("P_night", 21),
+    "o_d": _columns(_PRECIP, (("SMDB", 5), ("PKSN", 8), ("HSS", 10))),
+}
+# Daily synoptic data (s_d_format.txt, s_d_t_format.txt): the value column of each
+# variable by IMGW-PIB's code, its status (8 no measurement, 9 no phenomenon) in the
+# next one. The first columns of s_d are those of k_d. TEMP of s_d_t, the mean daily
+# air temperature that STD of s_d gives as Tmean, is not read.
+_SYNOP_COLUMNS: dict[str, tuple[tuple[str, int], ...]] = {
+    "s_d": _columns(
+        _SYNOP,
+        (
+            ("TMAX", 5),
+            ("TMIN", 7),
+            ("STD", 9),
+            ("TMNG", 11),
+            ("SMDB", 13),
+            ("PKSN", 16),
+            ("RWSN", 18),
+            ("USL", 20),
+            ("DESZ", 22),
+            ("SNEG", 24),
+            ("DISN", 26),
+            ("GRAD", 28),
+            ("MGLA", 30),
+            ("ZMGL", 32),
+            ("SADZ", 34),
+            ("GOLO", 36),
+            ("ZMNI", 38),
+            ("ZMWS", 40),
+            ("ZMET", 42),
+            ("FF10", 44),
+            ("FF15", 46),
+            ("BRZA", 48),
+            ("ROSA", 50),
+            ("SZRO", 52),
+            ("DZPS", 54),
+            ("DZBL", 56),
+            ("IZD", 59),
+            ("IZG", 61),
+            ("AKTN", 63),
+        ),
+    ),
+    "s_d_t": _columns(
+        _SYNOP,
+        (
+            ("NOS", 5),
+            ("FWS", 7),
+            ("CPW", 11),
+            ("WLGS", 13),
+            ("PPPS", 15),
+            ("PPPM", 17),
+            ("WODZ", 19),
+            ("WONO", 21),
+        ),
     ),
 }
 # Columns of a row of each file.
@@ -86,8 +120,15 @@ _SYNOP_MEMBER = re.compile(
     r"|([0-9]{2})_([0-9]{4}))\.csv$"
 )
 
+# Snow depths that cannot be below 0: a negative value of IMGW-PIB's files (-1 cm
+# of snow cover at Sukowice 250180380 on 1969-08-01, status empty) is read as
+# missing, as a value Obserwator cannot take (ADR-001 erratum of 2026-12-06).
+_NON_NEGATIVE = frozenset({"snow_cover", "fresh_snow", "snow_water_equivalent"})
 
-def _measurement(raw: str, status: str, *, filename: str, number: int) -> Measurement:
+
+def _measurement(
+    name: str, raw: str, status: str, *, filename: str, number: int
+) -> Measurement:
     status = status.strip()
     if status == "8":
         return Measurement(None, "missing")
@@ -96,13 +137,16 @@ def _measurement(raw: str, status: str, *, filename: str, number: int) -> Measur
     if not raw.strip():
         return Measurement(None, "missing")
     try:
-        return Measurement(float(raw.strip().replace(",", ".")), "value")
+        value = float(raw.strip().replace(",", "."))
     except ValueError as exc:
         raise ObserwatorDataError(
             message(
                 "meteo.invalid_value_row", filename=filename, number=number, raw=raw
             )
         ) from exc
+    if value < 0 and name in _NON_NEGATIVE:
+        return Measurement(None, "missing")
+    return Measurement(value, "value")
 
 
 def _parse_daily(
@@ -148,40 +192,23 @@ def _parse_daily(
                 # of the file gets a record of each day of its months.
                 skipped = True
                 continue
-            if kind == "k_d":
-                values = {
-                    key: _measurement(
-                        row[offset], row[offset + 1], filename=filename, number=number
-                    )
-                    for key, offset in (
-                        ("Tmax", 5),
-                        ("Tmin", 7),
-                        ("Tmean", 9),
-                        ("Tground", 11),
-                        ("P", 13),
-                        ("snow_cover", 16),
-                    )
-                }
-            else:
-                values = {
-                    key: _measurement(
-                        row[offset], row[offset + 1], filename=filename, number=number
-                    )
-                    for key, offset in (("P", 5), ("snow_cover", 8), ("fresh_snow", 10))
-                }
-                # Status Z (o_d_format.txt): a collective total of the days without a
-                # measurement before it, with no indication of when it fell
-                if row[6].strip() == "Z" and values["P"].flag == "value":
-                    values["P"] = Measurement(values["P"].value, "accumulated")
+            values = {
+                key: _measurement(
+                    key, row[offset], row[offset + 1], filename=filename, number=number
+                )
+                for key, offset in _DAILY_COLUMNS[kind]
+            }
+            # Status Z (o_d_format.txt): a collective total of the days without a
+            # measurement before it, with no indication of when it fell
+            if kind == "o_d" and row[6].strip() == "Z" and values["P"].flag == "value":
+                values["P"] = Measurement(values["P"].value, "accumulated")
             attributes = {
                 key: row[column].strip() or None
                 for key, column in _ATTRIBUTE_COLUMNS[kind]
             }
             record = NormalizedRecord(
                 station,
-                "pl.imgw.meteo_climate_daily"
-                if kind == "k_d"
-                else "pl.imgw.meteo_precip_daily",
+                _CLIMATE if kind == "k_d" else _PRECIP,
                 measured,
                 measured.year + (measured.month >= 11),
                 None,
@@ -365,7 +392,11 @@ def _parse_synop(
                 None,
                 {
                     name: _measurement(
-                        row[column], row[column + 1], filename=filename, number=line
+                        name,
+                        row[column],
+                        row[column + 1],
+                        filename=filename,
+                        number=line,
                     )
                     for name, column in columns
                 },
@@ -409,8 +440,10 @@ def parse_meteo_climate_daily(
     Variables ``Tmax``, ``Tmin``, ``Tmean``, ``Tground`` [degC], ``P`` [mm]
     and ``snow_cover`` [cm] are read with their status codes: status 8 gives
     ``None`` flagged ``"missing"``, status 9 gives ``0.0`` flagged
-    ``"no_phenomenon"``, an empty value is ``"missing"``. The precipitation
-    type (``S``, ``W`` or empty) is kept in ``attributes["precip_type"]``.
+    ``"no_phenomenon"``, an empty value is ``"missing"``, and so is a
+    negative ``snow_cover``, a depth that cannot be below 0 (ADR-001 erratum
+    of 2026-12-06). The precipitation type (``S``, ``W`` or empty) is kept in
+    ``attributes["precip_type"]``.
 
     The archive period is taken from a ``k_d_<year>[_<month>].csv`` file
     name; without it, the months present in the file are used. For every
@@ -454,8 +487,10 @@ def parse_meteo_precip_daily(
     Variables ``P`` [mm], ``snow_cover`` [cm] and ``fresh_snow`` [cm] are
     read with their status codes: status 8 gives ``None`` flagged
     ``"missing"``, status 9 gives ``0.0`` flagged ``"no_phenomenon"``, an
-    empty value is ``"missing"``. Classification codes are kept as text in
-    ``attributes`` (``precip_type``, ``snow_species``, ``snow_cover_type``).
+    empty value is ``"missing"``, and so is a negative ``snow_cover`` or
+    ``fresh_snow``, a depth that cannot be below 0 (ADR-001 erratum of
+    2026-12-06). Classification codes are kept as text in ``attributes``
+    (``precip_type``, ``snow_species``, ``snow_cover_type``).
 
     The archive period is taken from an ``o_d_<year>[_<month>].csv`` file
     name; without it, the months present in the file are used. For every
@@ -538,7 +573,8 @@ def parse_meteo_synop_daily(
     precipitation sums ``P_day`` and ``P_night`` [mm]; its ``TEMP``, the mean
     temperature that ``Tmean`` gives, is not read. Status 8 gives ``None``
     flagged ``"missing"``, status 9 gives ``0.0`` flagged
-    ``"no_phenomenon"``, an empty value is ``"missing"``, as for
+    ``"no_phenomenon"``, an empty value is ``"missing"``, and so is a
+    negative ``snow_cover`` or ``snow_water_equivalent``, as for
     ``parse_meteo_climate_daily``.
 
     The period is taken from the file name: a station's file

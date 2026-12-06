@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-current-1.schema.json",
+  "title": "obserwator-current/1",
+  "description": "The current values of one provider's stations of one kind returned by `obserwator current read` (ADR-043): one row per station and variable with a value, the stations in the order of the provider's answers and each station's variables in registry order, with the attribution lines and terms notice of the data read (ADR-012). A station without a value, a value without its time and a station the provider does not hold give no row. Unknown fields are allowed: adding optional fields keeps the version.",
+  "type": "object",
+  "required": ["schema", "provider", "kind", "rows", "attribution", "terms_notice"],
+  "properties": {
+    "schema": {"const": "obserwator-current/1"},
+    "provider": {"$ref": "#/$defs/provider"},
+    "kind": {"$ref": "#/$defs/kind"},
+    "rows": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/row"}
+    },
+    "attribution": {
+      "description": "The lines of the data read (ADR-012)",
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "terms_notice": {
+      "description": "The terms notice of the data read; empty when the provider has none",
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "$defs": {
+    "provider": {
+      "description": "Identifier of the provider, e.g. IMGW, CHMU, PIG or GDANSKIEWODY",
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {"enum": ["hydro", "meteo", "groundwater"]},
+    "station_code": {
+      "description": "Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers`; a station is identified by provider and code together (ADR-003 D1, ADR-043)",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
+    },
+    "row": {
+      "type": "object",
+      "required": ["provider", "station", "variable", "value", "unit", "time", "flag", "tier"],
+      "properties": {
+        "provider": {"$ref": "#/$defs/provider"},
+        "station": {"$ref": "#/$defs/station_code"},
+        "variable": {
+          "description": "The variable's id of `obserwator variables list`",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {"type": "number"},
+        "unit": {
+          "description": "The variable's unit of `obserwator variables list`",
+          "type": "string",
+          "minLength": 1
+        },
+        "time": {
+          "description": "When the provider says the value holds, UTC",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "flag": {
+          "description": "The series' flag of the value",
+          "enum": ["value", "missing", "no_phenomenon", "accumulated"]
+        },
+        "tier": {
+          "description": "The tier of the source (ADR-030 D1)",
+          "enum": ["verified", "telemetry", "operational"]
+        },
+        "period": {
+          "description": "Of a sum, the ISO 8601 duration it covers, e.g. PT10M (absent otherwise)",
+          "type": "string",
+          "pattern": "^P(?!$)([0-9]+Y)?([0-9]+M)?([0-9]+W)?([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+(\\.[0-9]+)?S)?)?$"
+        }
+      }
+    }
+  }
+}

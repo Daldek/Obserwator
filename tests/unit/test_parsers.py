@@ -29,6 +29,7 @@ from obserwator.parsers import (
     parse_daily_csv,
     parse_meteo_climate_daily,
     parse_meteo_precip_daily,
+    parse_meteo_synop_daily,
     parse_monthly_csv,
     parse_semi_annual_csv,
     parse_stations_csv,
@@ -595,6 +596,65 @@ def test_meteo_precip_absent_day_has_no_snow_only_where_the_month_reads_it():
     # The listed days keep their own readings.
     assert days["o_d_11_2016.csv"]["2016-11-13"]["snow_cover"] == (0.0, "value")
     assert days["o_d_02_2019.csv"]["2019-02-10"]["fresh_snow"] == missing
+
+
+def _synop_row(day, **cells):
+    row = ['"250180380"', '"SUKOWICE"', "1969", "08", str(day), *[""] * 60]
+    for column, value in cells.items():
+        row[int(column[1:])] = value
+    return ",".join(row) + "\n"
+
+
+def test_meteo_negative_snow_is_missing_and_signed_values_are_kept():
+    # ADR-001 erratum of 2026-12-06: a depth below 0 is read as missing. Sukowice's row
+    # of k_d_1969.csv (snow cover -1 cm, status empty), then a day of positive snow.
+    def read(records, day):
+        found = next(r for r in records if (r.date.month, r.date.day) == (8, day))
+        return {name: (m.value, m.flag) for name, m in found.measurements.items()}
+
+    climate = list(
+        parse_meteo_climate_daily(
+            '"250180380","SUKOWICE","1969","08","01",27.3,"",14.4,"",20.3,"",12.5,"",'
+            '.0,"9","",-1,""\n'
+            '"250180380","SUKOWICE","1969","08","02",2.1,"",-3.5,"",-0.4,"",-6.0,"",'
+            '1.2,"","S",4,""\n',
+            filename="k_d_1969.csv",
+        )
+    )
+    precip = list(
+        parse_meteo_precip_daily(
+            '"250180380","SUKOWICE","1969","08","01",.0,"9","",-2,"",-1,"","","","",""\n'
+            '"250180380","SUKOWICE","1969","08","02",1.2,"","S",4,"",3,"","","","",""\n',
+            filename="o_d_1969_08.csv",
+        )
+    )
+    synop = list(
+        parse_meteo_synop_daily(
+            _synop_row(1, c7="-3.5", c16="-16", c18="-0.5")
+            + _synop_row(2, c7="-3.5", c16="16", c18="0.5"),
+            filename="s_d_08_1969.csv",
+        )
+    )
+    missing = (None, "missing")
+
+    assert read(climate, 1)["snow_cover"] == missing
+    assert read(climate, 1)["Tmax"] == (27.3, "value")
+    assert read(climate, 2)["snow_cover"] == (4.0, "value")
+    assert read(climate, 2)["Tmin"] == (-3.5, "value")
+    assert read(climate, 2)["Tground"] == (-6.0, "value")
+    assert (read(precip, 1)["snow_cover"], read(precip, 1)["fresh_snow"]) == (
+        missing,
+        missing,
+    )
+    assert (read(precip, 2)["snow_cover"], read(precip, 2)["fresh_snow"]) == (
+        (4.0, "value"),
+        (3.0, "value"),
+    )
+    assert read(synop, 1)["snow_cover"] == read(synop, 1)["snow_water_equivalent"]
+    assert read(synop, 1)["snow_cover"] == missing
+    assert read(synop, 1)["Tmin"] == (-3.5, "value")
+    assert read(synop, 2)["snow_cover"] == (16.0, "value")
+    assert read(synop, 2)["snow_water_equivalent"] == (0.5, "value")
 
 
 def test_meteo_archive_selects_only_daily_csv_and_reports_line():

@@ -119,7 +119,6 @@ MESSAGES: dict[str, Text] = {
     "errors.bad_parameter": Text(
         "Invalid value of {option}: {value}", "Niepoprawna wartość {option}: {value}"
     ),
-    "errors.title_rate_limited": Text("Too many requests", "Zbyt wiele żądań"),
     "errors.title_unauthorized": Text(
         "Authentication required", "Wymagane uwierzytelnienie"
     ),
@@ -133,6 +132,57 @@ MESSAGES: dict[str, Text] = {
     "errors.analysis_not_stored": Text(
         "The data root holds no analysis {analysis} of the station {station}.",
         "Katalog danych nie ma zapisanej analizy {analysis} stacji {station}.",
+    ),
+    # A table of the station panel as a CSV file (POST api/files/table/{code}, _tables.py)
+    "errors.table_forbidden": Text(
+        "A table is made into a file only for this site's own page.",
+        "Plik tabeli powstaje tylko dla strony tego serwisu.",
+    ),
+    "errors.table_content_type": Text(
+        "A table must be sent as application/json.",
+        "Tabela musi być wysłana jako application/json.",
+    ),
+    "errors.table_too_large": Text(
+        "The table is too large (at most {limit} KiB).",
+        "Tabela jest za duża (najwyżej {limit} KiB).",
+    ),
+    "errors.table_not_json": Text(
+        "The table is not valid JSON.", "Tabela nie jest poprawnym JSON-em."
+    ),
+    "errors.table_bad_shape": Text(
+        'A table is {{"table": id, "analyses": [ids], "datasets": [keys], "columns": '
+        '[names], "rows": [[cells]]}} without other fields.',
+        'Tabela to {{"table": id, "analyses": [identyfikatory], "datasets": [klucze], '
+        '"columns": [nazwy], "rows": [[komórki]]}} bez innych pól.',
+    ),
+    "errors.table_bad_id": Text(
+        "A table's id has 1 to 80 letters, digits, dots, underscores and hyphens and "
+        "starts with a letter or a digit; it is {value}.",
+        "Identyfikator tabeli ma od 1 do 80 liter, cyfr, kropek, podkreślników i "
+        "łączników i zaczyna się literą albo cyfrą; jest {value}.",
+    ),
+    "errors.table_no_source": Text(
+        "A table names the analyses or the datasets its numbers come from.",
+        "Tabela podaje analizy albo zbiory, z których pochodzą jej liczby.",
+    ),
+    "errors.table_bad_sources": Text(
+        "The analyses and the datasets of a table are lists of at most {maximum} ids.",
+        "Analizy i zbiory tabeli to listy najwyżej {maximum} identyfikatorów.",
+    ),
+    "errors.table_bad_columns": Text(
+        "The columns of a table are 1 to {maximum} different names of at most {length} "
+        "characters, none of them attribution or terms_notice.",
+        "Kolumny tabeli to od 1 do {maximum} różnych nazw o najwyżej {length} znakach, "
+        "żadna z nich attribution ani terms_notice.",
+    ),
+    "errors.table_bad_row_count": Text(
+        "A table has 1 to {maximum} rows.", "Tabela ma od 1 do {maximum} wierszy."
+    ),
+    "errors.table_bad_row": Text(
+        "Row {row} of the table is not a list of one cell per column, each empty (null), "
+        "true, false, a finite number or a text of at most {length} characters.",
+        "Wiersz {row} tabeli nie jest listą z jedną komórką na kolumnę, każdą pustą "
+        "(null), true, false, skończoną liczbą albo tekstem o najwyżej {length} znakach.",
     ),
     "errors.no_station": Text(
         "There is no station {station} in the catalogs.",

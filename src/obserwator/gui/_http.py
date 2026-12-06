@@ -33,11 +33,11 @@ NO_CACHE = "no-cache"
 DEFAULT_LANG: Lang = "pl"
 """The page's language when the request names none: the GUI is Polish by default (DEV-2.2)."""
 HTTP_ONLY: Mapping[str, tuple[int, str]] = {
-    "rate_limited": (429, "gui.errors.title_rate_limited"),
     "unauthorized": (401, "gui.errors.title_unauthorized"),
 }
-"""The codes of Nogat's registry that only HTTP answers use (AGI-6.3), outside
-`ERROR_CODES`: their status and the key of their title (DEV-15.9, DEV-15.13)."""
+"""The codes of Nogat's registry that only the GUI's HTTP answers use (AGI-6.3), outside
+`ERROR_CODES`: their status and the key of their title (DEV-15.13); ``rate_limited``
+(DEV-15.9), which the public REST server answers too, is one of `ERROR_CODES`."""
 
 
 class GuiError(Exception):
@@ -47,8 +47,8 @@ class GuiError(Exception):
     Parameters
     ----------
     code : str
-        A code of the error registry (`ERROR_CODES`), or one of `HTTP_ONLY`:
-        ``rate_limited`` (429, Nogat DEV-15.9), ``unauthorized`` (401, DEV-15.13).
+        A code of the error registry (`ERROR_CODES`: ``rate_limited``, 429, Nogat
+        DEV-15.9, among them), or one of `HTTP_ONLY`: ``unauthorized`` (401, DEV-15.13).
     text : str
         What happened: a catalog `Message`, rendered in the page's language.
     details : Mapping or None, optional

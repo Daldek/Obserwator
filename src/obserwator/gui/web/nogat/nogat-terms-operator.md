@@ -109,6 +109,16 @@ Regulamin danych PIG-PIB: <https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologi
 Licencja CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>
 <!-- /block -->
 
+<!-- block: cmems -->
+### Copernicus Marine Service
+
+> Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032
+
+Kto korzysta z tych danych dalej, prowadzi zapisy ich użycia, jak wymaga pkt 2.6 licencji: „maintain such records to document and trace use of Copernicus Marine Service Products”.
+
+Licencja Copernicus Marine Service: <https://marine.copernicus.eu/user-corner/service-commitments-and-licence>
+<!-- /block -->
+
 <!-- block: gugik -->
 ### GUGiK
 

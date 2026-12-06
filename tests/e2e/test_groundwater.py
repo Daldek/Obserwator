@@ -132,7 +132,7 @@ def test_podziemne_keeps_the_groundwater_objects_drawn_as_brown_diamonds(
         "st-groundwater-0-state",
         "st-groundwater-1-state",
     }
-    legend = page.locator(".map-legend")
+    legend = page.locator("nogat-map-legend")
     diamond = legend.locator("li", has_text="wód podziemnych").locator("svg.sym")
     expect(diamond).to_have_class(re.compile(r"\bgroundwater\b"))
     fill = diamond.locator(".body").evaluate("(path) => getComputedStyle(path).fill")

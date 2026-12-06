@@ -8,7 +8,7 @@
 
 import { Chart, dayNumber, fmt, html, t, tn, useEffect, useMemo, useState } from "../../lib.js";
 import { Figures, Notices, Section, Seg, Table, useAnalysis } from "../common.js";
-import { Handoff, Option, Select, UNITS, VariableSeg, Years, dailyDataset, date, digitsOf, fmtV, recordYears, useOptions, useSeries, withUnit } from "./util.js";
+import { Handoff, Option, RAW_UNITS, Select, UNITS, VariableSeg, Years, dailyDataset, date, digitsOf, fmtV, recordYears, useOptions, useSeries, withUnit } from "./util.js";
 
 /** The id of each variable, the discharge first. */
 const IDS = { Q: "low_flow_sequences.Q", H: "low_flow_sequences.H" };
@@ -25,7 +25,8 @@ const TEXTS = {
 /**
  * Hydrolog's deficits by variable (the fields of a period, a year and the whole): of Q as a
  * volume in m³, shown in million m³; of H in cm·d (the unit of the series times days), as
- * Hydrolog gives them. Digits of a key figure, the whole, the table and the chart.
+ * Hydrolog gives them. Digits of a key figure, the whole, the table and the chart; the CSV
+ * column of a period's deficit.
  */
 const DEFICITS = {
   Q: {
@@ -36,6 +37,7 @@ const DEFICITS = {
     unit: () => t("hydro.volume.unit"),
     value: (text) => t("hydro.volume.value", { value: text }),
     digits: { figure: 2, total: 1, table: 3, chart: 2 },
+    csv: "deficit_volume_m3",
   },
   H: {
     event: "deficit_volume",
@@ -45,6 +47,7 @@ const DEFICITS = {
     unit: () => "cm·d",
     value: (text) => `${text}\u00a0cm·d`,
     digits: { figure: 0, total: 0, table: 0, chart: 0 },
+    csv: "deficit_volume [cm*d]",
   },
 };
 
@@ -240,13 +243,31 @@ export function LowFlowPeriods({ station, session, analyses }) {
     setOpt({ var: v, year: undefined, value: undefined, ...(opt.choice === "value" || opt.threshold === "value" ? { choice: "sn", threshold: "sn" } : {}) });
   if (!variable) return null;
   const unit = UNITS[variable];
+  // The CSV: Hydrolog's fields of each period, the open ends as their flags
+  const raw = RAW_UNITS[variable];
   const columns = [
-    { key: "start_date", label: t("hydro.lowflow.col.from"), format: (v, row) => `${row.open_start ? "≤ " : ""}${date(v)}` },
-    { key: "end_date", label: t("hydro.lowflow.col.to"), format: (v, row) => (row.open_end ? t("hydro.lowflow.open_end", { date: date(v) }) : date(v)) },
+    {
+      key: "start_date",
+      label: t("hydro.lowflow.col.from"),
+      format: (v, row) => `${row.open_start ? "≤ " : ""}${date(v)}`,
+      csv: [
+        ["start_date", (v) => v],
+        ["open_start", (v, row) => row.open_start],
+      ],
+    },
+    {
+      key: "end_date",
+      label: t("hydro.lowflow.col.to"),
+      format: (v, row) => (row.open_end ? t("hydro.lowflow.open_end", { date: date(v) }) : date(v)),
+      csv: [
+        ["end_date", (v) => v],
+        ["open_end", (v, row) => row.open_end],
+      ],
+    },
     { key: "duration_days", label: t("hydro.lowflow.col.days"), format: (v, row) => `${row.open_start || row.open_end ? "≥ " : ""}${fmt(v, 0)}` },
-    { key: kind.event, label: t("hydro.lowflow.col.deficit", { unit: kind.unit() }), format: (v) => fmt(shown(v, kind), kind.digits.table) },
-    { key: "min_flow", label: t("hydro.lowflow.col.min", { unit }), format: (v) => fmtV(v, variable) },
-    { key: "mean_flow", label: t("hydro.lowflow.col.mean"), format: (v) => fmtV(v, variable) },
+    { key: kind.event, label: t("hydro.lowflow.col.deficit", { unit: kind.unit() }), format: (v) => fmt(shown(v, kind), kind.digits.table), csv: [[kind.csv, (v) => v]] },
+    { key: "min_flow", label: t("hydro.lowflow.col.min", { unit }), format: (v) => fmtV(v, variable), csv: [[`min_flow [${raw}]`, (v) => v]] },
+    { key: "mean_flow", label: t("hydro.lowflow.col.mean"), format: (v) => fmtV(v, variable), csv: [[`mean_flow [${raw}]`, (v) => v]] },
     { key: "missing_days", label: t("hydro.lowflow.col.missing"), format: (v) => (v ? fmt(v, 0) : "") },
   ];
   return html`<${Section} info=${t(TEXTS[variable].info)} guide=${TEXTS[variable].guide}><div class="hy-card">
@@ -303,7 +324,13 @@ export function LowFlowPeriods({ station, session, analyses }) {
               </${Option}>
               <${YearChart} station=${station} result=${result} year=${year} />
               <h4 class="hy-sub">${t("hydro.lowflow.table_title")}</h4>
-              <${Table} columns=${columns} rows=${[...result.sequences].reverse()} max=${10} className="tbl hy-compact" />`
+              <${Table}
+                columns=${columns}
+                rows=${[...result.sequences].reverse()}
+                max=${10}
+                className="tbl hy-compact"
+                csv=${`lowflow-periods-${variable}-${opt.threshold === "value" ? `value-${opt.value}` : opt.threshold}`}
+              />`
           : html`<p class="hy-note">${t("hydro.lowflow.none", { from: result.first_year, to: result.last_year })}</p>`}
         ${result.n_missing_days > 0 &&
         html`<p class="muted hy-caption">${t("hydro.lowflow.missing_note", { from: result.first_year, to: result.last_year, n: fmt(result.n_missing_days, 0) })}</p>`}

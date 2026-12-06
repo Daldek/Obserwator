@@ -22,6 +22,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
+from obserwator.api import _current
 from obserwator.captures import publication, publication_sources
 from obserwator.datasets import (
     CAPTURE_SCOPE,
@@ -74,25 +75,29 @@ def _names(value: object) -> tuple[str, ...]:
     return tuple(str(item) for item in cast("Iterable[object]", value))
 
 
-def guard(options: Mapping[str, object]) -> None:
+def guard(options: Mapping[str, object], *, command: str | None = None) -> None:
     """
     Refuse a private source (a dataset not ``verified``) that the options name.
 
     Called with the options `obserwator.commands.validate_command` normalized (the
     keys of datasets), before the command runs or plans. A sub-daily series of a
-    private source (ADR-031) is refused alike.
+    private source (ADR-031) is refused alike, and so is ``current read`` of a
+    provider and kind whose source is private (ADR-043, `obserwator.current.
+    CURRENT_SOURCES`).
 
     Parameters
     ----------
     options : Mapping of str to object
         The normalized options; a ``plan`` is the path of an ``obserwator-plan/1``
         file.
+    command : str or None, optional
+        The catalog command of the request.
 
     Raises
     ------
     ObserwatorError
-        ``not_found`` (``details.option`` ``dataset``, ``datasets`` or ``plan``,
-        ``details.reason`` ``private``).
+        ``not_found`` (``details.option`` ``dataset``, ``datasets``, ``plan`` or
+        ``provider``, ``details.reason`` ``private``).
     """
     private = {descriptor.key: descriptor for descriptor in _private()}
     if not private:
@@ -108,6 +113,11 @@ def guard(options: Mapping[str, object]) -> None:
                 raise _not_found(
                     private[item.archive.dataset], "plan", item.archive.server_path
                 )
+    if command == _current.COMMAND:
+        provider = options.get("provider")
+        for key in _current.sources(str(provider), str(options.get("kind"))):
+            if key in private:
+                raise _not_found(private[key], "provider", provider)
 
 
 def _owner(rest: Sequence[str]) -> DatasetDescriptor | None:

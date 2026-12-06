@@ -64,7 +64,7 @@ HARVESTS=(
 )
 # The other capture datasets: their closed UTC days are sealed after the
 # harvests (the polled sources of `current poll` and the GUI's live fetches).
-SEALED=pl.imgw.hydro_current,pl.imgw.meteo_current,pl.imgw.meteo_synop_current,pl.imgw.warnings_hydro_current,pl.imgw.warnings_meteo_current,pl.imgw.hydro_states_current,pl.imgw.meteo_operational,pl.imgw.meteo_states_current,cz.chmu.hydro_current
+SEALED=pl.imgw.hydro_current,pl.imgw.meteo_current,pl.imgw.meteo_synop_current,pl.imgw.warnings_hydro_current,pl.imgw.warnings_meteo_current,pl.imgw.hydro_states_current,pl.imgw.meteo_operational,pl.imgw.meteo_states_current,cz.chmu.hydro_current,cz.chmu.meteo_current
 # obserwator.captures.HARVEST_DAYS: the earliest --start is today (UTC) minus 40 days.
 HARVEST_DAYS=40
 # --- the telemetry's PIG-PIB datasets (ADR-035, W11): the service holds one month

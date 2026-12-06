@@ -1,8 +1,10 @@
-"""Messages of ``api/errors.py``, ``api/instance.py``, ``api/main.py``, ``api/routes/commands.py``, ``api/schemas.py``."""
+"""Messages of ``api/discovery.py``, ``api/errors.py``, ``api/instance.py``, ``api/main.py``, ``api/public.py``, ``api/routes/commands.py``, ``api/schemas.py``."""
 
 from obserwator.messages import Text
 
 MESSAGES = {
+    # The version line at the head of a regulamin (DEV-15.7), read by /api/v1/server.
+    "terms_version": Text("Version {version}", "Wersja {version}"),
     "server_sets_option": Text(
         "The server sets the option {name} ({variable}); remove it from the request",
         "Opcję {name} ustawia serwer ({variable}); usuń ją z żądania",
@@ -167,5 +169,49 @@ MESSAGES = {
         "{dataset} nie jest udostępniany przez ten serwer: podlega polityce danych "
         'E-OBS (udostępnia go e_obs = "on" w [obserwator.instance]); czyta go wiersz '
         "poleceń",
+    ),
+    # The public mode of the REST server (api_public, ADR-044; Nogat DEV-15.9).
+    "rate_limited": Text(
+        "Too many requests. Try again in {seconds} s.",
+        "Zbyt wiele żądań. Spróbuj ponownie za {seconds} s.",
+    ),
+    "public_read_only": Text(
+        "The public API only reads: {method} {path} is refused (OBSERWATOR_API_PUBLIC)",
+        "Publiczne API służy tylko do odczytu: {method} {path} jest odrzucone "
+        "(OBSERWATOR_API_PUBLIC)",
+    ),
+    "public_live": Text(
+        "The public API never asks a data provider for a request: {command} is "
+        "refused (OBSERWATOR_API_PUBLIC)",
+        "Publiczne API nie pyta dostawcy danych na żądanie: komenda {command} jest "
+        "odrzucona (OBSERWATOR_API_PUBLIC)",
+    ),
+    "public_hint_store": Text(
+        "Search the station catalogs of the server instead: source=store",
+        "Zamiast tego szukaj w katalogach stacji serwera: source=store",
+    ),
+    "public_by_station": Text(
+        "The public API serves current data only from a snapshot of a whole answer, "
+        "and the {kind} current data of {provider} are read station by station "
+        "(OBSERWATOR_API_PUBLIC)",
+        "Publiczne API podaje dane bieżące tylko z migawki całej odpowiedzi, a dane "
+        "bieżące {kind} dostawcy {provider} czyta się stacja po stacji "
+        "(OBSERWATOR_API_PUBLIC)",
+    ),
+    "no_snapshot": Text(
+        "{source}: the data provider has not answered yet",
+        "{source}: dostawca danych jeszcze nie odpowiedział",
+    ),
+    "upstream_records": Text(
+        "{source}: answered in {duration_ms} ms, {records} records",
+        "{source}: odpowiedź w {duration_ms} ms, rekordów: {records}",
+    ),
+    "upstream_ok": Text(
+        "{source}: answered in {duration_ms} ms",
+        "{source}: odpowiedź w {duration_ms} ms",
+    ),
+    "upstream_failed": Text(
+        "{source}: failed after {duration_ms} ms, {code}: {reason}",
+        "{source}: błąd po {duration_ms} ms, {code}: {reason}",
     ),
 }
