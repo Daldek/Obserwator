@@ -1,0 +1,220 @@
+/*
+ * Nogat GUI kit: the map's legend (DEV-15.19). One card in the map's bottom-left corner, as
+ * Nogat's mockup of Hydrograf draws it: the heading „Legenda” with its fold, then the GUI's
+ * parts, each under its subheading, with the kit's rows: a swatch and its text, a colour ramp
+ * over its ticks, a note. Tokens of design/tokens.css with fallbacks, so a GUI that has not
+ * adopted the tokens yet shows it too. Copy byte for byte (DEV-15.6).
+ */
+
+nogat-map-legend {
+  display: block;
+  box-sizing: border-box;
+  width: 196px;
+  max-height: var(--nogat-map-legend-max-height, 70vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface, #ffffff);
+  box-shadow: var(--shadow, 0 1px 3px rgba(16, 24, 40, 0.08), 0 4px 12px rgba(16, 24, 40, 0.06));
+  color: var(--text-2, #4e4e4e);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: var(--text-xs, 11px);
+  line-height: 1.35;
+  scrollbar-width: thin;
+}
+
+/* Without a part shown there is no card, nor the margins of its corner. */
+nogat-map-legend:not(:has(> section[data-part]:not([hidden]))),
+.nogat-map-legend-control:not(:has(> nogat-map-legend > section[data-part]:not([hidden]))) {
+  display: none;
+}
+
+nogat-map-legend:not([folded]) {
+  padding-bottom: 10px;
+}
+
+/* Folded: the heading alone, as wide as its words. */
+nogat-map-legend[folded] {
+  width: max-content;
+  overflow: hidden;
+}
+
+nogat-map-legend[folded] > :not(.nogat-map-legend-title) {
+  display: none;
+}
+
+/* A part that asks for room (`data-wide`) widens the card on a wide screen. */
+@media (min-width: 861px) {
+  nogat-map-legend:not([folded]):has(> section[data-part][data-wide]:not([hidden])) {
+    width: 280px;
+  }
+}
+
+/* The heading stays in view while the parts scroll under it. */
+.nogat-map-legend-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  background: var(--surface, #ffffff);
+  font: inherit;
+}
+
+nogat-map-legend:not([folded]) .nogat-map-legend-title {
+  border-bottom: 1px solid var(--line, #e5e5e5);
+}
+
+/* The heading's button: the whole width, a page's own rules for buttons set aside. */
+.nogat-map-legend-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 28px;
+  margin: 0;
+  padding: 6px var(--space-3, 12px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-2, #4e4e4e);
+  font: var(--weight-bold, 700) var(--text-xs, 11px) / 1.2 var(--font-sans, system-ui, sans-serif);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+nogat-map-legend .nogat-map-legend-fold:hover {
+  background: var(--surface-2, #f4f1f1);
+  color: var(--text, #2b2b2b);
+}
+
+.nogat-map-legend-fold:focus-visible {
+  outline: 2px solid var(--focus, #284b63);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg, 12px);
+}
+
+.nogat-map-legend-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--transition, 0.2s ease);
+}
+
+nogat-map-legend[folded] .nogat-map-legend-chevron {
+  transform: rotate(180deg);
+}
+
+/* The parts, a line between each and the next. */
+nogat-map-legend > section[data-part] {
+  margin: 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px) 0;
+}
+
+nogat-map-legend > section[data-part]:not([hidden]) ~ section[data-part] {
+  margin-top: var(--space-2, 8px);
+  border-top: 1px solid var(--line, #e5e5e5);
+}
+
+nogat-map-legend > section[data-part] ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nogat-map-legend-label {
+  margin: 0 0 6px;
+  color: var(--text, #2b2b2b);
+  font-size: var(--text-xs, 11px);
+  font-weight: var(--weight-bold, 700);
+  letter-spacing: normal;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+/* The rows: a swatch, or a GUI's own symbol, then its text. */
+.nogat-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-height: 16px;
+  margin: 4px 0 0;
+}
+
+/* A swatch in the colours of its variables: --nogat-legend-fill, --nogat-legend-stroke,
+   --nogat-legend-stroke-width, --nogat-legend-stroke-style and, of a point, --nogat-legend-size. */
+.nogat-legend-swatch {
+  box-sizing: border-box;
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 10px;
+  border: var(--nogat-legend-stroke-width, 1px) var(--nogat-legend-stroke-style, solid)
+    var(--nogat-legend-stroke, transparent);
+  border-radius: 2px;
+  background: var(--nogat-legend-fill, var(--text-3, #6b6565));
+}
+
+.nogat-legend-swatch[data-shape="line"] {
+  height: 0;
+  border-width: var(--nogat-legend-stroke-width, 3px) 0 0;
+  border-top-color: var(--nogat-legend-stroke, var(--text-3, #6b6565));
+  border-radius: 0;
+  background: none;
+}
+
+.nogat-legend-swatch[data-shape="point"] {
+  width: var(--nogat-legend-size, 10px);
+  height: var(--nogat-legend-size, 10px);
+  margin-inline: max(0px, calc((16px - var(--nogat-legend-size, 10px)) / 2));
+  border-radius: 50%;
+}
+
+/* A colour ramp, --nogat-legend-ramp a gradient, over its ticks: the element's children. */
+.nogat-legend-ramp {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-1, 4px);
+  margin: 4px 0 0;
+  color: var(--text-3, #6b6565);
+  font-variant-numeric: tabular-nums;
+}
+
+.nogat-legend-ramp::before {
+  content: "";
+  box-sizing: border-box;
+  flex: 0 0 100%;
+  height: 10px;
+  margin-bottom: 3px;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: var(--radius-xs, 4px);
+  background: var(
+    --nogat-legend-ramp,
+    linear-gradient(90deg, var(--surface-2, #f4f1f1), var(--text-3, #6b6565))
+  );
+}
+
+.nogat-legend-note {
+  margin: 6px 0 0;
+  color: var(--text-3, #6b6565);
+  line-height: 1.35;
+}
+
+/* Right under a subheading a row, a ramp or a note keeps no margin of its own. */
+.nogat-map-legend-label + .nogat-legend-row,
+.nogat-map-legend-label + .nogat-legend-ramp,
+.nogat-map-legend-label + .nogat-legend-note,
+.nogat-map-legend-label + ul > .nogat-legend-row:first-child {
+  margin-top: 0;
+}

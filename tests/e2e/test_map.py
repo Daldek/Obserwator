@@ -321,7 +321,7 @@ def test_current_measurements_replace_the_station_layer_and_stations_bring_it_ba
     wait_drawn(page, ["stations", "stations-selected"], set())
     # the legend: hydro.imgw.pl's water states in its colours, and what the precipitation
     # class rests on
-    legend = page.locator(".map-legend")
+    legend = page.locator("nogat-map-legend")
     for words, colour in STATE_COLOURS.items():
         symbol = legend.locator("li", has_text=words).locator(".sym .body").first
         assert symbol.evaluate("(path) => getComputedStyle(path).fill") == colour
@@ -434,7 +434,7 @@ def test_a_point_names_its_station_and_a_click_selects_it(open_page, catalog):
 
 def test_the_legend_explains_the_symbols_of_the_stations(open_page):
     page = open_page()
-    legend = page.locator(".map-legend")
+    legend = page.locator("nogat-map-legend")
     expect(legend.get_by_role("button", name="Legenda")).to_have_attribute(
         "aria-expanded", "true"
     )
@@ -463,6 +463,53 @@ def test_the_legend_explains_the_symbols_of_the_stations(open_page):
     }
 
 
+_LEGEND_KEPT = "() => localStorage.getItem('obserwator/map-legend')"
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("width", WIDTHS)
+def test_the_legend_is_one_card_bottom_left_that_folds_and_keeps_its_fold(
+    open_page, width, theme
+):
+    page = open_page(width=width, height=900 if width > 860 else 844, theme=theme)
+    wait_map(page)
+    legend = page.locator(".maplibregl-ctrl-bottom-left nogat-map-legend")
+    fold = legend.get_by_role("button", name="Legenda", exact=True)
+    part = legend.locator('section[data-part="stations"]')
+    # In the map's bottom-left corner, the kit's card; folded at the start on a phone
+    expect(legend).to_have_count(1)
+    expect(page.locator("nogat-map-legend")).to_have_count(1)
+    area = page.locator(".map").bounding_box()
+    assert area is not None
+    if width < 860:
+        expect(fold).to_have_attribute("aria-expanded", "false")
+        expect(part).to_be_hidden()
+        fold.click()
+    expect(fold).to_have_attribute("aria-expanded", "true")
+    expect(part).to_be_visible()
+    card = legend.bounding_box()
+    assert card is not None
+    assert card["x"] - area["x"] == 10
+    assert area["y"] + area["height"] - (card["y"] + card["height"]) == 10
+    assert card["width"] == (280 if width > 860 else 196)
+    # A person's fold is kept and wins at the next visit
+    fold.click()
+    expect(fold).to_have_attribute("aria-expanded", "false")
+    expect(part).to_be_hidden()
+    assert page.evaluate(_LEGEND_KEPT) == "folded"
+    page.reload()
+    wait_map(page)
+    expect(fold).to_have_attribute("aria-expanded", "false")
+    expect(part).to_be_hidden()
+    fold.click()
+    expect(part).to_be_visible()
+    assert page.evaluate(_LEGEND_KEPT) == "open"
+    page.reload()
+    wait_map(page)
+    expect(fold).to_have_attribute("aria-expanded", "true")
+    expect(part).to_be_visible()
+
+
 def test_without_a_basemap_the_packaged_borders_are_the_background(open_page):
     page = open_page()
     page.wait_for_function(
@@ -475,7 +522,7 @@ def test_without_a_basemap_the_packaged_borders_are_the_background(open_page):
         "() => document.querySelector('.map').maplibre.getSource('nogat-basemap')"
         " === undefined"
     )
-    expect(page.locator(".map-legend")).to_contain_text(
+    expect(page.locator("nogat-map-legend")).to_contain_text(
         "Tło: granice państwowe Polski (PRG, GUGiK) i Czech (RÚIAN, ČÚZK)"
     )
     expect(page.locator(".view-foot")).not_to_contain_text("Podkład mapy")
@@ -581,7 +628,7 @@ def test_a_basemap_whose_first_tile_fails_stays_while_its_others_load(basemap_pa
     assert answered[0] == 503
     assert 200 in answered
     assert page.evaluate(_BACKGROUND) == {"basemap": True, "borders": False}
-    expect(page.locator(".map-legend")).not_to_contain_text(
+    expect(page.locator("nogat-map-legend")).not_to_contain_text(
         "Podkład mapy się nie wczytał"
     )
 
@@ -598,7 +645,7 @@ def test_a_basemap_none_of_whose_tiles_loads_gives_way_to_the_borders(basemap_pa
 
     assert answered and set(answered) == {503}
     assert page.evaluate(_BACKGROUND) == {"basemap": False, "borders": True}
-    expect(page.locator(".map-legend")).to_contain_text(BASEMAP_FAILED)
+    expect(page.locator("nogat-map-legend")).to_contain_text(BASEMAP_FAILED)
 
 
 def test_the_pmaxtp_view_draws_only_the_point_picked(open_page, catalog):
@@ -640,14 +687,16 @@ def test_both_views_draw_in_each_theme_language_and_width(
 ):
     page = open_page(theme=theme, width=width, lang=lang)
     wait_drawn(page, ["stations"], codes(active(catalog), located=True))
-    toggle = page.locator(".legend-toggle")
+    toggle = page.locator("nogat-map-legend").get_by_role(
+        "button", name="Legenda" if lang == "pl" else "Legend", exact=True
+    )
     # on a phone the legend starts folded and opens on demand
     expect(toggle).to_have_attribute(
         "aria-expanded", "false" if width < 860 else "true"
     )
     if width < 860:
         toggle.click()
-        expect(page.locator(".map-legend li").first).to_be_visible()
+        expect(page.locator("nogat-map-legend li").first).to_be_visible()
     stations, current = VIEW[lang]
     page.get_by_role("radio", name=current).click()
     page.wait_for_function(

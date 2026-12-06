@@ -85,6 +85,27 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
   it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
   alone, as before.
+- **The base map's choice leaves the legend for a map control, and the legend is the kit's
+  card (Nogat plan `2026-12-05-map-controls.md`, step O1; kit 1.5.0, DEV-15.19, ECO-103;
+  ADR-040 erratum of 2026-12-06).** Nogat's kit 1.5.0 is copied byte for byte from Nogat
+  `develop` (`a63189b`): `nogat-basemaps.js` and `.css` with the control, the new
+  `nogat-map-legend.js` and `.css`, and `nogat-kit.json` (still without the command form). The
+  legend's group „Podkłady kartograficzne” is gone: the switcher is in the kit's base-map
+  control, a 36 px button „Podkład mapy” („Base map”) with a layers icon in the map's top-right
+  corner, its title naming the base map shown („Podkład mapy: OpenFreeMap szary”). A click
+  opens a dialog beside it, a sheet from the bottom with „Zamknij” up to 860 px, holding the
+  same radios; a choice by the pointer, Enter or Space, Esc and a click outside close it and
+  give the focus back to the button, the arrows only move between the entries. Without an
+  allowed base map (`basemaps = []`) there is no button. The legend is the kit's
+  `<nogat-map-legend>` in the bottom-left corner: one card, „Legenda” its fold button, its
+  parts the view's symbols and notes (with an instance's „Stacje: <provider>” and „Pozostałe
+  źródła”, the water states and precipitation classes of „Pomiary bieżące” with the snapshot's
+  state, the PMAXTP point), the service area, a gauge's catchment and the note on the
+  background, drawn with the kit's rows; 280 px wide on a wide screen, 196 px on a phone, where
+  it opens folded. The fold a person chooses is kept in the browser (`localStorage`
+  `obserwator/map-legend`) and wins at the next visit. New texts `stations.map.basemaps.control`
+  and `.close`; `stations.map.basemaps.group` is gone. The CSP is unchanged. The guide's
+  „Podkład mapy” and its screenshots of the map follow.
 
 ## [3.5.2] - 2026-12-05
 

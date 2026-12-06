@@ -49,10 +49,12 @@ MESSAGES: dict[str, Text] = {
     "stations.inactive": Text("inactive", "nieczynna"),
     # The map (src/map.js)
     "stations.map.label": Text("Station map", "Mapa stacji"),
-    # The base-map switcher of the legend, the kit's <nogat-basemaps> (Nogat DEV-15.15,
-    # ADR-040): the kit's Polish words of BASEMAP_TEXTS and the catalogue's labels, by id
-    # with "_" for "-"; the credit stays the catalogue's Polish on every page
-    "stations.map.basemaps.group": Text("Base maps", "Podkłady kartograficzne"),
+    # The base-map switcher, the kit's <nogat-basemaps> in its map control „Podkład mapy”
+    # (Nogat DEV-15.15, DEV-15.19, ADR-040): the kit's Polish words of BASEMAP_TEXTS and the
+    # catalogue's labels, by id with "_" for "-"; the credit stays the catalogue's Polish on
+    # every page
+    "stations.map.basemaps.control": Text("Base map", "Podkład mapy"),
+    "stations.map.basemaps.close": Text("Close", "Zamknij"),
     "stations.map.basemaps.name": Text("Base map", "Podkład kartograficzny"),
     "stations.map.basemaps.none": Text("no base map", "bez podkładu"),
     "stations.map.basemaps.failed": Text(

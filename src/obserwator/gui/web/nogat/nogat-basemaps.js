@@ -1,4 +1,5 @@
-// Nogat GUI kit: the base maps every GUI with a map shares (DEV-15.15, ECO-089).
+// Nogat GUI kit: the base maps every GUI with a map shares (DEV-15.15, DEV-15.19, ECO-089,
+// ECO-103).
 // The catalogue nogat-basemaps.json lists them. A GUI's server hands its page the entries its
 // deployment allows (`basemaps`, a copy in `basemap_mirrors` in its provider's place) and the
 // deployment's own base maps (`basemap_extra`) in the catalogue's shape, and the page:
@@ -10,6 +11,10 @@
 //   browser's localStorage under `nogat-basemap`, no server and no cookie; the element opens
 //   on it while it is offered, else on the first catalogue entry whose `default` is true,
 //   else on „bez podkładu”. With remember="none" it keeps nothing and the GUI sets `value`;
+// - shows the switcher on a MapLibre GL JS map through `maplibreBasemapControl(switcher)`: a
+//   control in the map's top-right corner, a 36 px button „Podkład mapy” with the layers icon,
+//   whose title names the base map shown and whose dialog beside it, a sheet from the bottom up
+//   to 860 px, holds the element unchanged; without an entry there is no button;
 // - draws the chosen entry with the GUI's own map library, passed in, never imported:
 //   `maplibreBasemap(entry, {map, …})`, `removeMaplibreBasemap(map)` and, after a change of
 //   theme, `repaintMaplibreBasemap(map)` on MapLibre GL JS; `leafletBasemap(L, entry, …)` on
@@ -24,13 +29,18 @@
 // and holds the grey style's colours in both themes.
 // Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
 
-/** The element's words and the entries' labels by id, in Polish; another language replaces them. */
+/**
+ * The words of the element and of its map control and the entries' labels by id, in Polish;
+ * another language replaces them.
+ */
 export const BASEMAP_TEXTS = {
   group: "Podkłady kartograficzne",
   name: "Podkład kartograficzny",
   none: "bez podkładu",
   failed: "Podkład nie odpowiada",
   credit: "Pokaż lub ukryj źródło podkładu",
+  control: "Podkład mapy",
+  close: "Zamknij",
   labels: {},
 };
 
@@ -857,6 +867,211 @@ export class NogatBasemaps extends HTMLElement {
     this.append(list);
     this._marks();
   }
+}
+
+/** Two stacked sheets: the layers icon of the base-map control. */
+const LAYERS_ICON =
+  '<svg class="nogat-basemap-control-icon" viewBox="0 0 20 20" aria-hidden="true">' +
+  '<path d="M10 3l7 4-7 4-7-4z"/><path d="M3 11l7 4 7-4"/></svg>';
+/** The gap between the control's button and its dialog, and around the dialog [px]. */
+const GAP = 8;
+
+let controls = 0;
+
+/** The base-map control of a MapLibre GL JS map, as `maplibreBasemapControl` makes it. */
+class BasemapControl {
+  constructor(switcher, options) {
+    this._switcher = switcher;
+    this._position = options.position ?? "top-right";
+    this._id = `nogat-basemap-control-${++controls}`;
+    this._map = null;
+    this._parts = null;
+    this._key = null;
+    this._observer = new MutationObserver(() => this._update());
+    this._onResize = () => this._place();
+  }
+
+  /** @returns {string} the corner MapLibre places the control in when `addControl` names none */
+  getDefaultPosition() {
+    return this._position;
+  }
+
+  /**
+   * Build the button and its dialog and move the switcher into the dialog; MapLibre calls it.
+   *
+   * @param {object} map the MapLibre map
+   * @returns {HTMLElement} the control's container
+   */
+  onAdd(map) {
+    this._map = map;
+    const container = document.createElement("div");
+    container.className = "maplibregl-ctrl nogat-basemap-control";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "nogat-basemap-control-button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", this._id);
+    button.innerHTML = LAYERS_ICON;
+    button.addEventListener("click", () => this._open());
+    // A value the GUI sets fires no event: the title is read again before it is shown.
+    button.addEventListener("pointerenter", () => this._update());
+    button.addEventListener("focus", () => this._update());
+
+    const dialog = document.createElement("dialog");
+    dialog.className = "nogat-basemap-control-dialog";
+    dialog.id = this._id;
+    dialog.setAttribute("aria-labelledby", `${this._id}-title`);
+    const head = document.createElement("header");
+    head.className = "nogat-basemap-control-head";
+    const title = document.createElement("h2");
+    title.id = `${this._id}-title`;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "nogat-basemap-control-close";
+    close.addEventListener("click", () => dialog.close());
+    head.append(title, close);
+    const body = document.createElement("div");
+    body.className = "nogat-basemap-control-body";
+    body.append(this._switcher);
+    dialog.append(head, body);
+
+    // The arrows move between the entries, each drawn as it is chosen, and keep the dialog open;
+    // a choice by the pointer, Enter or Space closes it, the entry shown too, as does a click on
+    // the backdrop. Space on the entry shown clicks nothing, so its keyup closes the dialog.
+    dialog.addEventListener("pointerdown", () => {
+      this._key = null;
+    });
+    dialog.addEventListener("keydown", (event) => {
+      this._key = event.key;
+      if (event.key === "Enter" && event.target.type === "radio") {
+        event.preventDefault();
+        dialog.close();
+      } else if (event.key === "Tab") {
+        this._trap(event);
+      }
+    });
+    dialog.addEventListener("keyup", (event) => {
+      const shown = event.target.type === "radio" && event.target.checked;
+      if (event.key === " " && shown) dialog.close();
+    });
+    dialog.addEventListener("click", (event) => {
+      const chosen = event.target.type === "radio" && !this._key?.startsWith("Arrow");
+      if (event.target === dialog || chosen) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      button.setAttribute("aria-expanded", "false");
+      window.removeEventListener("resize", this._onResize);
+      this._update();
+      button.focus();
+    });
+
+    container.append(button, dialog);
+    this._parts = { container, button, dialog, title, close };
+    this._observer.observe(this._switcher, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+    this._update();
+    return container;
+  }
+
+  /** Take the control off the map, the switcher with it; MapLibre calls it. */
+  onRemove() {
+    this._observer.disconnect();
+    window.removeEventListener("resize", this._onResize);
+    if (this._parts?.dialog.open) this._parts.dialog.close();
+    this._parts?.container.remove();
+    this._parts = null;
+    this._map = null;
+  }
+
+  /** Open the dialog beside the button, the entry shown focused. */
+  _open() {
+    if (!this._parts) return;
+    const { container, button, dialog } = this._parts;
+    if (dialog.open || container.hidden) return;
+    this._key = null;
+    dialog.showModal();
+    button.setAttribute("aria-expanded", "true");
+    this._place();
+    window.addEventListener("resize", this._onResize);
+    const radios = [...this._switcher.querySelectorAll("input")];
+    (radios.find((radio) => radio.checked) ?? radios[0])?.focus();
+  }
+
+  /**
+   * Place the open dialog beside the button, toward the map's middle: left of it in a right
+   * corner, right of it in a left one, from its top down in a top corner, from its bottom up in a
+   * bottom one, and within the window. Up to 860 px the stylesheet makes it a sheet instead.
+   */
+  _place() {
+    if (!this._parts?.dialog.open) return;
+    const { button, dialog } = this._parts;
+    const own = button.getBoundingClientRect();
+    const map = this._map?.getContainer?.() ?? document.documentElement;
+    const area = map.getBoundingClientRect();
+    const box = dialog.getBoundingClientRect();
+    const leftward = own.left + own.width / 2 > area.left + area.width / 2;
+    const upward = own.top + own.height / 2 > area.top + area.height / 2;
+    const left = leftward ? own.left - GAP - box.width : own.right + GAP;
+    const top = upward ? own.bottom - box.height : own.top;
+    const { clientWidth, clientHeight } = document.documentElement;
+    const within = (value, size, room) => Math.max(GAP, Math.min(value, room - size - GAP));
+    const x = Math.round(within(left, box.width, clientWidth));
+    const y = Math.round(within(top, box.height, clientHeight));
+    dialog.style.setProperty("--nogat-basemap-control-left", `${x}px`);
+    dialog.style.setProperty("--nogat-basemap-control-top", `${y}px`);
+  }
+
+  /** Keep Tab in the dialog: its close button where shown, and the radio of the tab order. */
+  _trap(event) {
+    const radios = [...this._switcher.querySelectorAll("input")];
+    const radio = radios.find((candidate) => candidate.checked) ?? radios[0];
+    const stops = [this._parts.close, radio].filter((stop) => stop && stop.offsetParent !== null);
+    if (!stops.length) return;
+    event.preventDefault();
+    const at = stops.indexOf(document.activeElement);
+    const step = event.shiftKey ? stops.length - 1 : 1;
+    stops[(Math.max(at, 0) + step) % stops.length].focus();
+  }
+
+  /** Draw the button only with an entry, its name, its title and the dialog's words. */
+  _update() {
+    if (!this._parts) return;
+    const { container, button, dialog, title, close } = this._parts;
+    const switcher = this._switcher;
+    const texts = switcher.texts;
+    const entries = switcher.entries;
+    container.hidden = entries.length === 0;
+    if (container.hidden && dialog.open) dialog.close();
+    const shown = switcher.value;
+    const entry = entries.find((candidate) => candidate.id === shown);
+    const label = entry ? (texts.labels?.[shown] ?? entry.label) : texts.none;
+    button.setAttribute("aria-label", texts.control);
+    button.title = `${texts.control}: ${label}`;
+    if (title.textContent !== texts.control) title.textContent = texts.control;
+    if (close.textContent !== texts.close) close.textContent = texts.close;
+  }
+}
+
+/**
+ * The base map's control of a MapLibre GL JS map (DEV-15.19): a 36 px button „Podkład mapy”
+ * with the layers icon, in the map's top-right corner unless `addControl` names another, its
+ * title naming the base map shown, „Podkład mapy: OpenFreeMap szary”. A click opens a modal
+ * dialog beside it that holds `switcher`, the GUI's <nogat-basemaps>, unchanged: its entries,
+ * marks, memory and `change`. Esc, a click outside it and a choice close it, the arrows only
+ * move between the entries, and focus returns to the button; up to 860 px the dialog is a sheet
+ * from the bottom. Without an entry the button is not drawn. MapLibre hands `onAdd` the map, so
+ * the library is not passed in.
+ *
+ * @param {NogatBasemaps} switcher the GUI's switcher, its entries set before or after
+ * @param {{position?: string}} [options] the corner when `addControl` names none, "top-right"
+ * @returns {{onAdd: Function, onRemove: Function, getDefaultPosition: Function}} the IControl
+ */
+export function maplibreBasemapControl(switcher, options = {}) {
+  return new BasemapControl(switcher, options);
 }
 
 if (!customElements.get("nogat-basemaps")) customElements.define("nogat-basemaps", NogatBasemaps);
