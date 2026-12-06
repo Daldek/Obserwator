@@ -1,11 +1,12 @@
 /*
  * The map (src/map.js): its background's greys in both themes (a base map of Nogat's kit
  * takes its own from nogat/nogat-basemaps.css), the station symbols of hydro.imgw.pl
- * (src/symbols.js), the tooltip, the legend (bottom left) with the kit's base-map switcher,
- * the zoom buttons (bottom right, Nogat design/README.md) with the base map's credit beside
- * them, the providers' strip under the map, the note shown without WebGL, and the station
- * list's dataset filter (src/list.js). map.js reads the --map-* and --imgw-* colours when
- * the map starts and again when the theme changes.
+ * (src/symbols.js), the tooltip, the GUI's own content of the kit's legend (bottom left,
+ * nogat/nogat-map-legend.css draws the card and its rows; the kit's base-map control top
+ * right), the zoom buttons (bottom right, Nogat design/README.md) with the base map's credit
+ * beside them, the providers' strip under the map, the note shown without WebGL, and the
+ * station list's dataset filter (src/list.js). map.js reads the --map-* and --imgw-* colours
+ * when the map starts and again when the theme changes.
  */
 
 :root {
@@ -86,6 +87,9 @@
 /* The base map's credit, MapLibre's attribution control as nogat-basemaps.css draws it, in
    the corner left of the zoom buttons */
 .map .maplibregl-ctrl-bottom-right { right: calc(var(--control) + 12px); }
+/* The legend's corner over the credit's: up to 860 px the credit spans the map's foot until
+   the first drag folds it, and the legend's heading stays in reach above it */
+.map .maplibregl-ctrl-bottom-left { z-index: 3; }
 
 /* The station symbols in the list, the legend, the tooltip and the panel: src/symbols.js
    draws the same on the map's canvas; the outline of a station of another source than a
@@ -121,40 +125,19 @@
 .tip-value strong { font-variant-numeric: tabular-nums; }
 .tip-value.stale strong { color: var(--text-3); text-decoration: line-through; }
 
-/* Legend, bottom left */
-.map-legend {
-  position: absolute; left: 10px; bottom: 10px; z-index: 3;
-  max-width: min(330px, calc(100% - 80px)); max-height: calc(100% - 20px); overflow-y: auto;
-  border: 1px solid var(--line); border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--surface) 94%, transparent); box-shadow: var(--shadow-sm);
-  font-size: var(--text-xs); color: var(--text-2);
-}
-.legend-toggle {
-  display: block; width: 100%; padding: 4px 10px; border: 0; background: none; text-align: left; cursor: pointer;
-  font: var(--weight-bold) var(--text-xs) var(--font-sans); color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em;
-}
-.map-legend:not(.closed) .legend-toggle { border-bottom: 1px solid var(--line); }
-.legend-body { padding: 6px 10px 8px; }
-.legend-list { display: grid; gap: 3px 12px; margin: 0; padding: 0; list-style: none; }
+/* The legend: the kit's <nogat-map-legend>, which the map's legend control holds in its
+   bottom-left corner; its home keeps it in the same place until the map starts, and for good
+   without WebGL. Its parts hold the kit's rows: two columns where the names are short, the
+   station symbols of src/symbols.js, and the swatches of the map's own colours */
+.map-legend-home { position: absolute; left: 10px; bottom: 10px; z-index: 3; }
+.legend-list { display: grid; gap: 0 12px; }
 .legend-list.two { grid-template-columns: repeat(2, max-content); }
-.legend-list li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.legend-note { margin: 6px 0 0; color: var(--text-3); line-height: 1.35; white-space: normal; }
-.legend-note.bad-text { color: var(--bad-ink); }
-.legend-title { margin: 6px 0 3px; font-weight: var(--weight-bold); color: var(--text-2); }
-.legend-title:first-child { margin-top: 0; }
 .legend-gap { display: inline-block; width: 15px; flex: none; }
 .pick-ring { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 3px solid var(--accent); box-sizing: border-box; }
-.legend-more { margin-top: 6px; }
-/* The base maps (the kit's <nogat-basemaps>, its radios in the legend's small type) */
-.legend-basemaps { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
-.legend-basemaps nogat-basemaps { font-size: var(--text-xs); }
-/* Below the groups of an instance's featured provider and the other sources: the marks of every station */
-.legend-marks { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
-/* The outline of each class of sources, one per row: the names are long */
-.legend-classes { margin-top: 3px; }
-.legend-area { width: 18px; height: 12px; flex: none; border: 2px solid var(--map-area); background: color-mix(in srgb, var(--map-area) 6%, transparent); box-sizing: border-box; }
-.legend-catchment { width: 18px; height: 12px; flex: none; border: 2px solid var(--map-catchment); background: color-mix(in srgb, var(--map-catchment) 12%, transparent); box-sizing: border-box; }
-.legend-upstream { width: 18px; height: 12px; flex: none; border: 1px solid color-mix(in srgb, var(--map-catchment) 50%, transparent); box-sizing: border-box; }
+.nogat-legend-note.bad-text { color: var(--bad-ink); }
+.legend-area { --nogat-legend-fill: color-mix(in srgb, var(--map-area) 6%, transparent); --nogat-legend-stroke: var(--map-area); --nogat-legend-stroke-width: 2px; }
+.legend-catchment { --nogat-legend-fill: color-mix(in srgb, var(--map-catchment) 12%, transparent); --nogat-legend-stroke: var(--map-catchment); --nogat-legend-stroke-width: 2px; }
+.legend-upstream { --nogat-legend-fill: transparent; --nogat-legend-stroke: color-mix(in srgb, var(--map-catchment) 50%, transparent); }
 
 /* Without WebGL */
 .map-failure {
@@ -187,8 +170,7 @@
 .counts .count { white-space: nowrap; }
 
 @media (max-width: 860px) {
-  .map-legend { left: 6px; bottom: 6px; max-width: calc(100% - 64px); }
-  .legend-list.two { grid-template-columns: max-content; }
+  .legend-list.two { grid-template-columns: minmax(0, 1fr); }
   .map-zoom { right: 6px; bottom: 6px; }
   .map .maplibregl-ctrl-bottom-right { right: 46px; }
   .map-zoom button { width: 40px; height: 40px; }

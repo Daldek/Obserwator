@@ -25,6 +25,10 @@ Verbatim copies (ERR-3, AGI-4.1) of the files below, from the
   for byte from the same commit to `src/obserwator/nogat_logging.py`, shared by
   `obserwator server` and `obserwator gui serve`; `tests/unit/test_api_main.py`
   and `tests/unit/gui/` validate the records both servers write against the schema.
+- `server-1.schema.json` (Nogat `schemas/exchange/`): `nogat-server/1`, the document of
+  `GET /api/v1/server` (ADR-044), copied byte for byte on 2026-12-06 from Nogat commit
+  `d18e117` (unchanged on Nogat's `develop` at `d4db75a`); `tests/unit/test_api_public.py`
+  validates the server's document against it.
 
 Do not edit these files; copy them again when the standard changes (DEV-15.6).
 On 2026-11-29 all six, `src/obserwator/nogat_logging.py` and the GUI's `tokens.css` and

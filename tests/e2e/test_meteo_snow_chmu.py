@@ -49,3 +49,32 @@ def test_a_chmu_station_with_snow_measurements_has_the_snow_card(
     expect(cover.locator(".ana-info")).to_contain_text(
         "ČHMÚ (wysokość pokrywy SCE, śnieg świeży SNO)"
     )
+
+
+NOTICE = """async (lang) => {
+  const i18n = await import("./src/i18n.js");
+  await i18n.loadTexts(lang);
+  const { incompleteNotice } = await import("./src/sections/meteo/snow.js");
+  const years = [
+    { year: 2016, short_months: [3, 5] },
+    { year: 2017, short_months: [] },
+    { year: 2018 },
+  ];
+  return {
+    named: incompleteNotice([2016, 2018], years),
+    older: incompleteNotice([2016, 2018], years.map(({ year }) => ({ year }))),
+  };
+}"""
+"""The notice of the winters left out, from a result with ``short_months`` and without."""
+
+
+def test_the_incomplete_winters_notice_names_the_short_months(
+    open_page: Any, stored_url: str
+) -> None:
+    page = open_page(f"?station={METEO_CHMU}&section=snow", base=stored_url)
+    polish = page.evaluate(NOTICE, "pl")
+    assert "2015/16 (za mało pomiarów: III, V); 2017/18." in polish["named"]
+    assert "najwyżej 10 dni" in polish["named"]
+    assert polish["older"].endswith(": 2015/16; 2017/18.")
+    english = page.evaluate(NOTICE, "en")
+    assert "2015/16 (too few observations: III, V); 2017/18." in english["named"]

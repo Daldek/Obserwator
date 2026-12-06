@@ -246,6 +246,15 @@ class Settings(BaseSettings):
     # for every origin. Empty (the default): no cross-origin access. Never with
     # credentials: the API authenticates with the X-API-Key header, not cookies.
     cors_origins: Annotated[list[str], NoDecode] = []
+    # The public read-only mode of the REST server for clients outside the machine
+    # (OBSERWATOR_API_PUBLIC, [obserwator] api_public; ADR-044, Nogat plan
+    # 2026-11-24-qgis-plugin.md S2): every POST is refused (403 forbidden, ?check=true and
+    # /mcp included), a command that asks a provider answers only from the server's own
+    # cache (current data from a snapshot of at most 600 s, PMAXTP from a day's cache per
+    # point), stations find with source=live and store check are refused, every client
+    # address is limited to request_limit requests in request_window seconds (429
+    # rate_limited, Nogat DEV-15.9) and the answers are Cache-Control: public.
+    api_public: bool = False
 
     # Language of the human-readable output of the CLI (OBSERWATOR_LANG): the help and the
     # progress and notice lines; "pl" or "en", checked where it is used (`human_language`),
@@ -270,9 +279,10 @@ class Settings(BaseSettings):
     # empty none), and `basemap_mirrors`, a deployment's copies of allowed entries (a
     # table of nogat.toml: an entry's id = the copy's address); shared keys of [nogat]
     # that [obserwator] overrides. Taken as given here, so that a value the GUI cannot
-    # use stops only the GUI, at its start, with an error document. The GUI limits the
-    # requests of each client address to request_limit in request_window seconds
-    # (Nogat DEV-15.9; static files are not counted).
+    # use stops only the GUI, at its start, with an error document. The GUI, and
+    # obserwator server with api_public, limit the requests of each client address to
+    # request_limit in request_window seconds (Nogat DEV-15.9; the GUI's static files
+    # are not counted).
     basemaps: Annotated[object, NoDecode] = None
     basemap_mirrors: Annotated[object, NoDecode] = None
     # Deprecated in 3.5.0, removed in the next major version: the GUI translates them at

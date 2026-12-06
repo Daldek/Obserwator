@@ -43,8 +43,9 @@
       "items": {"type": "string", "minLength": 1}
     },
     "station_code": {
+      "description": "Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers`; a station is identified by provider and code together (ADR-003 D1, ADR-043)",
       "type": "string",
-      "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5})$"
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
     },
     "dataset": {
       "type": "string",

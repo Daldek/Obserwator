@@ -133,7 +133,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-5.9 | PMAXTP of a point picked on the map or by coordinates, without a layer of the grid | Implemented |
 | FR-5.10 | Polish and English, light and dark theme, a phone layout; Nogat's identity and app menu | Implemented |
 | FR-5.11 | Offline map without a basemap (the packaged borders) | Implemented |
-| FR-5.23 | Nogat's shared base maps (DEV-15.15): the kit's switcher „Podkłady kartograficzne” in the map's legend with the entries of the kit's catalogue the deployment allows (`basemaps`: OpenFreeMap grey, GUGiK's OSM grey and orthophoto, „bez podkładu”), served from the deployment's copy where `basemap_mirrors` names one, the choice kept in the browser, the catalogue's credit in the map's corner | Implemented (3.5.0, ADR-040) |
+| FR-5.23 | Nogat's shared base maps (DEV-15.15, DEV-15.19): the kit's switcher in its base-map control „Podkład mapy” in the map's top-right corner with the entries of the kit's catalogue the deployment allows (`basemaps`: OpenFreeMap grey, GUGiK's OSM grey and orthophoto, „bez podkładu”), served from the deployment's copy where `basemap_mirrors` names one, the choice kept in the browser, the catalogue's credit in the map's corner; the legend the kit's `<nogat-map-legend>` in the bottom-left corner | Implemented (3.5.0, ADR-040; the control and the kit's legend in 3.6.0, its erratum of 2026-12-06) |
 | FR-5.12 | Nogat's rules for a public GUI (DEV-15.7 to DEV-15.12): terms (linked from the left panel, the app menu and the welcome window; the statement of DEV-15.8 in § 3 of the terms), rate limit, logs without addresses, daily totals, „Zgłoś uwagę” | Implemented |
 | FR-5.13 | Admin panel of the GUI (DEV-15.13): `admin/` with „Zgłoszenia”, „Statystyki”, „Stan” behind `OBSERWATOR_ADMIN_API_KEY` (or the file of `OBSERWATOR_ADMIN_API_KEY_FILE`), not a REST API key | Implemented (ADR-020) |
 | FR-5.20 | An operator's instance (ADR-025): providers `visible`, `hidden` or `off`, a featured provider with the others faded (`others_opacity`) until „Pokaż pozostałych dostawców”, an area (`focus` or `clip`), the start view, PMAXTP on or off, the operator's title, logo and regulamin | Implemented (3.1.0) |
@@ -222,7 +222,7 @@ The commands and their options are listed by `obserwator commands list` and `obs
 ## 10. Versioning
 
 - SemVer for API and CLI/GUI package
-- Current version: 3.5.2 (release notes: `docs/CHANGELOG.md`)
+- Current version: 3.6.0 (release notes: `docs/CHANGELOG.md`)
 - Contracts (`obserwator-store/1`, `obserwator-data/1`, `obserwator-meta/1`, `obserwator-series/1`, `obserwator-plan/1`, `obserwator-pmaxtp/1`, `obserwator-observation/1`, `obserwator-result/1`, `obserwator-commands/1`, the stored analyses' `obserwator-analyses/1` and its family) carry their own `/N` versions, independent of the package version (IMGW-13); ČHMÚ, agent support and the operational tier with the hourly series of 3.2.0 (Nogat ECO-085) add only optional fields and values within `/1`; the project manifest contract left with the projects (ADR-008)
 
 ---

@@ -171,6 +171,7 @@ def test_guide_lists_the_datasets_providers_statuses_and_error_codes(lang):
         "pl.imgw.meteo_states_current",
         "cz.chmu.hydro_recent",
         "cz.chmu.hydro_current",
+        "cz.chmu.meteo_current",
         "pl.pig.groundwater_operational",
         "pl.pig.groundwater_logger",
     ]

@@ -120,14 +120,46 @@ function Periods({ code, ids, opt, setOpt, axis }) {
     };
   }, [result, range, axis, lang()]);
   const columns = result && [
-    { key: "label", label: t("hydro.rating.col_period"), format: (v) => v },
+    {
+      key: "label",
+      label: t("hydro.rating.col_period"),
+      format: (v) => v,
+      csv: [
+        ["first_year", (v, row) => row.first_year],
+        ["last_year", (v, row) => row.last_year],
+      ],
+    },
     { key: "n_pairs", label: t("hydro.rating.col_pairs"), format: (v) => fmt(v, 0) },
-    { key: "a", label: "a", format: (v, row) => (row.reason ? t(`hydro.rating.reason.${row.reason}`) : fmtA(v)) },
+    {
+      key: "a",
+      label: "a",
+      format: (v, row) => (row.reason ? t(`hydro.rating.reason.${row.reason}`) : fmtA(v)),
+      csv: [
+        ["a", (v) => v],
+        ["reason", (v, row) => row.reason],
+      ],
+    },
     { key: "b", label: "b", format: (v) => (v === null || v === undefined ? "–" : fmt(v, 3)) },
-    { key: "h0", label: "H₀ [cm]", format: (v) => (v === null || v === undefined ? "–" : fmt(v, 1)) },
+    { key: "h0", label: "H₀ [cm]", format: (v) => (v === null || v === undefined ? "–" : fmt(v, 1)), csv: [["h0 [cm]", (v) => v]] },
     { key: "r_squared", label: "R²", format: (v) => (v === null || v === undefined ? "–" : fmt(v, 3)) },
-    { key: "discharge_at_reference_m3s", label: t("hydro.rating.col_q_at", { level: fmt(result.reference_level, 0) }), format: (v) => (v === null || v === undefined ? "–" : fmt(v, v >= 100 ? 0 : 2)) },
-    { key: "level_at_reference_discharge", label: t("hydro.rating.col_h_at", { flow: fmt(result.reference_discharge_m3s, 2) }), format: (v) => (v === null || v === undefined ? "–" : fmt(v, 0)) },
+    {
+      key: "discharge_at_reference_m3s",
+      label: t("hydro.rating.col_q_at", { level: fmt(result.reference_level, 0) }),
+      format: (v) => (v === null || v === undefined ? "–" : fmt(v, v >= 100 ? 0 : 2)),
+      csv: [
+        ["reference_level [cm]", () => result.reference_level],
+        ["discharge_at_reference_m3s", (v) => v],
+      ],
+    },
+    {
+      key: "level_at_reference_discharge",
+      label: t("hydro.rating.col_h_at", { flow: fmt(result.reference_discharge_m3s, 2) }),
+      format: (v) => (v === null || v === undefined ? "–" : fmt(v, 0)),
+      csv: [
+        ["reference_discharge_m3s", () => result.reference_discharge_m3s],
+        ["level_at_reference_discharge [cm]", (v) => v],
+      ],
+    },
   ];
   const rows = periods.map((p) => ({ ...p, label: `${p.first_year}–${p.last_year}` }));
   return html`<${Section} title=${t("hydro.rating.periods_title")} info=${t("hydro.rating.periods_info")} guide="methods-rating-periods" states=${[state]}>
@@ -140,7 +172,7 @@ function Periods({ code, ids, opt, setOpt, axis }) {
     ${result && !periods.length ? html`<p class="muted hy-caption">${t("hydro.rating.no_periods")}</p>` : null}
     ${periods.length > 0 &&
     html`${spec && html`<${Chart} spec=${spec} />`}
-      <${Table} columns=${columns} rows=${rows} className="tbl hy-compact" />
+      <${Table} columns=${columns} rows=${rows} className="tbl hy-compact" csv=${`rating-periods-${per}-years${opt.outliers ? "-outliers-removed" : ""}`} />
       <p class="muted hy-caption">${t("hydro.rating.periods_caption", { level: fmt(result.reference_level, 0), flow: fmt(result.reference_discharge_m3s, 2) })}</p>`}
     <${Notices} states=${[state]} />
   </${Section}>`;

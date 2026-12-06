@@ -202,10 +202,10 @@ def test_without_an_instance_the_page_shows_everything_as_before(open_page, gui_
     expect(page).to_have_title("Obserwator")
     camera = settled_camera(page)
     assert camera["max"] is None and camera["area"] == 0
-    legend = page.locator(".map-legend")
+    legend = page.locator("nogat-map-legend")
     expect(legend).not_to_contain_text("obszar serwisu")
     # one symbol per kind, whoever provides it: no provider in the legend
-    expect(legend.locator(".legend-title")).to_have_count(0)
+    expect(legend.get_by_role("heading", level=3)).to_have_count(0)
     for words in ("ČHMÚ", "Stacje:", "Pozostałe źródła"):
         expect(legend).not_to_contain_text(words)
     expect(legend.locator("li")).to_have_text(
@@ -248,7 +248,7 @@ def test_the_map_starts_on_the_featured_stations_within_the_clipped_area(
         < layers.index("area-line")
         < layers.index("stations")
     )
-    expect(page.locator(".map-legend")).to_contain_text("obszar serwisu")
+    expect(page.locator("nogat-map-legend")).to_contain_text("obszar serwisu")
 
 
 def test_the_map_starts_on_the_area_in_focus_unless_the_address_names_a_station(
@@ -349,7 +349,7 @@ def test_the_featured_providers_stations_lie_on_top_and_the_others_fade_until_sh
     } == {"CHMU"}
     others = page.get_by_role("checkbox", name=OTHERS)
     expect(others).not_to_be_checked()
-    legend = page.locator(".map-legend")
+    legend = page.locator("nogat-map-legend")
 
     def symbols() -> dict[str, dict[str, float]]:
         wait_source(page, chmu | imgw)
@@ -368,10 +368,10 @@ def test_the_featured_providers_stations_lie_on_top_and_the_others_fade_until_sh
         faded[code]["order"] for code in imgw
     )
     # the legend: ČHMÚ's stations, then the other sources drawn as the map draws them
-    expect(legend.locator(".legend-title")).to_have_text(
+    expect(legend.get_by_role("heading", level=3)).to_have_text(
         ["Stacje: ČHMÚ", "Pozostałe źródła"]
     )
-    groups = legend.locator(".legend-title + .legend-list")
+    groups = legend.locator(".nogat-map-legend-label + .legend-list")
     expect(groups).to_have_count(2)
     for group in (groups.nth(0), groups.nth(1)):
         expect(group.locator("svg.sym")).to_have_count(2)
@@ -399,7 +399,7 @@ def test_the_featured_providers_stations_lie_on_top_and_the_others_fade_until_sh
     assert min(strong[code]["order"] for code in chmu) > max(
         strong[code]["order"] for code in imgw
     )
-    expect(legend.locator(".legend-title")).to_have_count(0)
+    expect(legend.get_by_role("heading", level=3)).to_have_count(0)
     expect(legend).not_to_contain_text("Pozostałe źródła")
     # IMGW-PIB chosen by a chip: the stations of its series alone, at full strength
     others.uncheck()
@@ -416,7 +416,7 @@ def test_the_featured_providers_stations_lie_on_top_and_the_others_fade_until_sh
         " return found.length === n && found.every((f) => f.layer.paint['icon-opacity'] === 1); }",
         arg=len(daily),
     )
-    expect(legend.locator(".legend-title")).to_have_count(0)
+    expect(legend.get_by_role("heading", level=3)).to_have_count(0)
     # not remembered: the next visit starts with it off
     again = open_page(base=featured_url)
     expect(again.get_by_role("checkbox", name=OTHERS)).not_to_be_checked()

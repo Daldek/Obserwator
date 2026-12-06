@@ -70,6 +70,8 @@ _COLUMNS: Mapping[str, tuple[str, ...]] = {
         "computed",
         "carried",
         "resumed",
+        "results_computed",
+        "results_carried",
     ),
     "examples": ("call",),
 }
@@ -90,6 +92,9 @@ _FIELDS: Mapping[str, tuple[str, ...]] = {
 _EXPANDED: frozenset[tuple[str, str]] = frozenset(
     {("obserwator-commands/1", "commands")}
 )
+# Texts of a document shown whole, line by line and unindented, to be copied: the table
+# of a HEC form (ADR-045).
+_VERBATIM: frozenset[tuple[str, str]] = frozenset({("obserwator-hec/1", "table")})
 _AUTO_COLUMNS = 5
 _CELL_WIDTH = 100
 _LIST_ROWS = 10  # rows of a list of work items (with a status) or of texts
@@ -316,7 +321,8 @@ def _document(document: Mapping[str, Any], lang: Lang, indent: str) -> list[str]
 
     A list of mappings becomes a table below its name (the items of an
     `_EXPANDED` list: their fields, indented), a list of long texts one text
-    per line; anything else is one line ``name: value``.
+    per line, a `_VERBATIM` text its lines below its name; anything else is one
+    line ``name: value``.
     """
     schema = document.get("schema")
     names = _FIELDS.get(schema) if isinstance(schema, str) else None
@@ -329,6 +335,10 @@ def _document(document: Mapping[str, Any], lang: Lang, indent: str) -> list[str]
     lines: list[str] = []
     for name in shown:
         value = document[name]
+        if (schema, name) in _VERBATIM and isinstance(value, str):
+            lines.append(f"{indent}{name}:")
+            lines += value.splitlines()
+            continue
         if isinstance(value, list) and value:
             items = value
             if isinstance(items[0], Mapping):

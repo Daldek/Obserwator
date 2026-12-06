@@ -134,6 +134,9 @@ _G2DC_ATTRIBUTION = (
 _TERMS_EOBS = (
     "Regulamin danych E-OBS: https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
 )
+# The words of Nogat DEV-20.8 that end the F part of a HEC-DSS record of `series hec`
+# holding a value that is not verified (ADR-045), in the upper case of a pathname.
+_HEC_UNVERIFIED = "DANE OPERACYJNE NIEZWERYFIKOWANE"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -209,4 +212,5 @@ MESSAGES = {
     "eobs_attribution": Text(_EOBS_ATTRIBUTION, _EOBS_ATTRIBUTION),
     "g2dc_attribution": Text(_G2DC_ATTRIBUTION, _G2DC_ATTRIBUTION),
     "eobs_terms": Text(_TERMS_EOBS, _TERMS_EOBS),
+    "hec_unverified": Text(_HEC_UNVERIFIED, _HEC_UNVERIFIED),
 }

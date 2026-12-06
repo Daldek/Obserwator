@@ -44,10 +44,10 @@ MESSAGES = {
     # Braces of a key pattern are doubled: the text is a format string.
     "captures": Text(
         "Captures (`pl.*_{{current,operational,logger}}`, "
-        "`cz.chmu.hydro_{{current,recent}}`, unverified, one version a UTC day): "
+        "`cz.chmu.{{hydro_current,hydro_recent,meteo_current}}`, unverified, one version a UTC day): "
         "`store sync` alone (`start`/`end`: closed UTC days).",
         "Zapisy (`pl.*_{{current,operational,logger}}`, "
-        "`cz.chmu.hydro_{{current,recent}}`, niezweryfikowane, wersja na dobę UTC): "
+        "`cz.chmu.{{hydro_current,hydro_recent,meteo_current}}`, niezweryfikowane, wersja na dobę UTC): "
         "`store sync` osobno (`start`/`end`: zakończone doby UTC).",
     ),
     "outside_store": Text(

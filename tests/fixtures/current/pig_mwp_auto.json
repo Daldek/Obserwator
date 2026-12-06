@@ -1,0 +1,152 @@
+{
+  "description": "Answers of PIG-PIB's mwp_auto table 2 (https://cbdgmapa.pgi.gov.pl/arcgis/rest/services/hydrogeologia/mwp_auto/MapServer/2/query) to the three queries of current read, synthetic in the shape of the answers of 2026-12-06: the newest stored time (LAST, unconverted) and the last OBJECTID (NEWEST) of each point, the rows of those OBJECTIDs (TIME converted as if the stored time were Warsaw's, an hour earlier in winter) and the row of the late point 400 at its newest stored time. Point 400's last loaded row is an older hour; point 500's newest row has no value.",
+  "statistics": {
+    "displayFieldName": "",
+    "fieldAliases": {
+      "PSH_MONITORING_ID": "PSH_MONITORING_ID",
+      "LAST": "LAST",
+      "NEWEST": "NEWEST"
+    },
+    "fields": [
+      {
+        "name": "PSH_MONITORING_ID",
+        "type": "esriFieldTypeInteger",
+        "alias": "PSH_MONITORING_ID"
+      },
+      {
+        "name": "LAST",
+        "type": "esriFieldTypeDate",
+        "alias": "LAST",
+        "length": 8
+      },
+      {
+        "name": "NEWEST",
+        "type": "esriFieldTypeInteger",
+        "alias": "NEWEST"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "PSH_MONITORING_ID": 349,
+          "LAST": 1796504402000,
+          "NEWEST": 61152334
+        }
+      },
+      {
+        "attributes": {
+          "PSH_MONITORING_ID": 400,
+          "LAST": 1796544004000,
+          "NEWEST": 61160002
+        }
+      },
+      {
+        "attributes": {
+          "PSH_MONITORING_ID": 500,
+          "LAST": 1796547600000,
+          "NEWEST": 61160100
+        }
+      }
+    ]
+  },
+  "rows": {
+    "displayFieldName": "",
+    "fieldAliases": {
+      "PSH_MONITORING_ID": "PSH_MONITORING_ID",
+      "TIME": "TIME",
+      "OBJECTID": "OBJECTID",
+      "VALUE": "VALUE"
+    },
+    "fields": [
+      {
+        "name": "PSH_MONITORING_ID",
+        "type": "esriFieldTypeInteger",
+        "alias": "PSH_MONITORING_ID"
+      },
+      {
+        "name": "TIME",
+        "type": "esriFieldTypeDate",
+        "alias": "TIME",
+        "length": 8
+      },
+      {
+        "name": "OBJECTID",
+        "type": "esriFieldTypeOID",
+        "alias": "OBJECTID"
+      },
+      {
+        "name": "VALUE",
+        "type": "esriFieldTypeDouble",
+        "alias": "VALUE"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "PSH_MONITORING_ID": 349,
+          "TIME": 1796500802000,
+          "OBJECTID": 61152334,
+          "VALUE": 3.666
+        }
+      },
+      {
+        "attributes": {
+          "PSH_MONITORING_ID": 400,
+          "TIME": 1796533201000,
+          "OBJECTID": 61160002,
+          "VALUE": 12.47
+        }
+      },
+      {
+        "attributes": {
+          "PSH_MONITORING_ID": 500,
+          "TIME": 1796544000000,
+          "OBJECTID": 61160100,
+          "VALUE": null
+        }
+      }
+    ]
+  },
+  "late": {
+    "displayFieldName": "",
+    "fieldAliases": {
+      "PSH_MONITORING_ID": "PSH_MONITORING_ID",
+      "TIME": "TIME",
+      "OBJECTID": "OBJECTID",
+      "VALUE": "VALUE"
+    },
+    "fields": [
+      {
+        "name": "PSH_MONITORING_ID",
+        "type": "esriFieldTypeInteger",
+        "alias": "PSH_MONITORING_ID"
+      },
+      {
+        "name": "TIME",
+        "type": "esriFieldTypeDate",
+        "alias": "TIME",
+        "length": 8
+      },
+      {
+        "name": "OBJECTID",
+        "type": "esriFieldTypeOID",
+        "alias": "OBJECTID"
+      },
+      {
+        "name": "VALUE",
+        "type": "esriFieldTypeDouble",
+        "alias": "VALUE"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "PSH_MONITORING_ID": 400,
+          "TIME": 1796540404000,
+          "OBJECTID": 61159990,
+          "VALUE": 12.5
+        }
+      }
+    ]
+  }
+}

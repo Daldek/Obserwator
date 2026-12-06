@@ -60,7 +60,7 @@ def test_the_map_draws_the_catchment_those_upstream_faint_and_none_downstream(
     assert layers["catchment-upstream"]["width"] < layers["catchment-line"]["width"]
     assert layers["catchment-upstream"]["opacity"] < 1
     assert layers["catchment-fill"]["type"] == "fill"
-    legend = page.locator('[data-part="catchment-legend"] li')
+    legend = page.locator('nogat-map-legend [data-part="catchment"] li')
     expect(legend).to_have_text(
         ["Zlewnia wybranej stacji", "Zlewnie wodowskazów powyżej"]
     )
@@ -129,7 +129,7 @@ def test_a_station_without_a_catchment_says_so_and_nothing_is_drawn(
         "CAMELS-PL 2.1.0 nie ma zlewni tej stacji.", timeout=WAIT
     )
     assert drawn(page, *OWN, *UPSTREAM) == []
-    expect(page.locator('[data-part="catchment-legend"]')).to_have_count(0)
+    expect(page.locator('nogat-map-legend [data-part="catchment"]')).to_have_count(0)
     # A meteorological station has no such section at all
     meteo = open_page("?station=123750000", base=catchments_url)
     meteo.locator(".acc-item").first.wait_for(timeout=WAIT)

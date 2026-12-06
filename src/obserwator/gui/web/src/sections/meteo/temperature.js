@@ -151,6 +151,14 @@ function withDate(value, day) {
   return value === null || value === undefined ? "–" : `${fmt(value, 1)} (${date(day)})`;
 }
 
+/** The CSV columns of an extreme (`max` or `min`): its temperature and its date. */
+function extremeCsv(which) {
+  return [
+    [`${which}_c`, (v) => v],
+    [`${which}_date`, (v, r) => r[`${which}_date`]],
+  ];
+}
+
 function Means({ station, means, range }) {
   const data = means.result;
   const dtr = range.result;
@@ -174,15 +182,15 @@ function Means({ station, means, range }) {
     ...(period.tmax_c !== null && period.tmax_c !== undefined ? [{ key: "tmax_c", label: "Tmax", format: (v) => num(v, 1) }] : []),
     ...(period.tmin_c !== null && period.tmin_c !== undefined ? [{ key: "tmin_c", label: "Tmin", format: (v) => num(v, 1) }] : []),
     ...(dtr ? [{ key: "dtr_c", label: t("meteo.temperature.col.range"), format: (v) => num(v, 1) }] : []),
-    ...(hasMax ? [{ key: "max_c", label: t("meteo.temperature.col.abs_max"), format: (v, r) => withYear(v, r.max_date) }] : []),
-    ...(hasMin ? [{ key: "min_c", label: t("meteo.temperature.col.abs_min"), format: (v, r) => withYear(v, r.min_date) }] : []),
+    ...(hasMax ? [{ key: "max_c", label: t("meteo.temperature.col.abs_max"), format: (v, r) => withYear(v, r.max_date), csv: extremeCsv("max") }] : []),
+    ...(hasMin ? [{ key: "min_c", label: t("meteo.temperature.col.abs_min"), format: (v, r) => withYear(v, r.min_date), csv: extremeCsv("min") }] : []),
   ];
   const yearColumns = [
     { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
     { key: "tmean_c", label: tmean, format: (v) => num(v, 2) },
     { key: "anomaly_c", label: t("meteo.temperature.col.anomaly"), format: (v) => signed(v, 2) },
-    ...(hasMax ? [{ key: "max_c", label: t("meteo.temperature.col.max_date"), format: (v, r) => withDate(v, r.max_date) }] : []),
-    ...(hasMin ? [{ key: "min_c", label: t("meteo.temperature.col.min_date"), format: (v, r) => withDate(v, r.min_date) }] : []),
+    ...(hasMax ? [{ key: "max_c", label: t("meteo.temperature.col.max_date"), format: (v, r) => withDate(v, r.max_date), csv: extremeCsv("max") }] : []),
+    ...(hasMin ? [{ key: "min_c", label: t("meteo.temperature.col.min_date"), format: (v, r) => withDate(v, r.min_date), csv: extremeCsv("min") }] : []),
   ];
   const figures = [
     {
@@ -221,9 +229,9 @@ function Means({ station, means, range }) {
     </${Option}>
     <${Chart} spec=${spec} />
     <h4 class="me-sub">${t("meteo.temperature.months_table")}</h4>
-    <${Table} columns=${monthColumns} rows=${monthRows} />
+    <${Table} columns=${monthColumns} rows=${monthRows} csv="air-temperature-means-months" />
     <h4 class="me-sub">${t("meteo.temperature.years_table")}</h4>
-    <${Table} columns=${yearColumns} rows=${newestFirst(data.years)} max=${10} />
+    <${Table} columns=${yearColumns} rows=${newestFirst(data.years)} max=${10} csv="air-temperature-means-years" />
     <details class="me-details">
       <summary>${t("meteo.temperature.anomalies_all")}</summary>
       <${AnomalyTable} years=${newestFirst(data.years)} />
@@ -314,6 +322,7 @@ function CharacteristicDays({ days, degree }) {
       <${Table}
         columns=${[{ key: "month", label: t("meteo.common.month"), format: (v) => ROMAN[v - 1] }, ...countKeys.map((k) => ({ key: k, label: t(`meteo.temperature.day.${k}`), format: (v) => num(v, 1) }))]}
         rows=${counts.period.months || []}
+        csv="air-temperature-days-months"
       />`}
   </${Section}>`;
 }
@@ -412,20 +421,23 @@ function Harmonics({ station, state, onRange }) {
     <${Table}
       columns=${[
         { key: "year", label: t("meteo.common.year"), format: (v) => String(v) },
-        { key: "mean", label: "A₀", format: (v) => num(v, 2) },
-        { key: "c1", label: "C₁", format: (v) => num(v.amplitude, 2) },
-        { key: "c1", label: t("meteo.harmonics.col.max", { k: 1 }), format: (v) => peakLabel(v.phase_day) },
+        { key: "mean", label: "A₀", format: (v) => num(v, 2), csv: [["mean [degC]", (v) => v]] },
+        { key: "c1", label: "C₁", format: (v) => num(v.amplitude, 2), csv: [["amplitude_1 [degC]", (v) => v.amplitude]] },
+        { key: "c1", label: t("meteo.harmonics.col.max", { k: 1 }), format: (v) => peakLabel(v.phase_day), csv: [["phase_day_1", (v) => v.phase_day]] },
         ...(two
           ? [
-              { key: "c2", label: "C₂", format: (v) => num(v.amplitude, 2) },
-              { key: "c2", label: t("meteo.harmonics.col.max", { k: 2 }), format: (v) => peakLabel(v.phase_day) },
+              { key: "c2", label: "C₂", format: (v) => num(v.amplitude, 2), csv: [["amplitude_2 [degC]", (v) => v.amplitude]] },
+              { key: "c2", label: t("meteo.harmonics.col.max", { k: 2 }), format: (v) => peakLabel(v.phase_day), csv: [["phase_day_2", (v) => v.phase_day]] },
             ]
           : []),
-        { key: "c1", label: t("meteo.harmonics.col.share", { k: 1 }), format: (v) => percent(v.explained_variance) },
-        ...(two ? [{ key: "c2", label: t("meteo.harmonics.col.share", { k: 2 }), format: (v) => percent(v.explained_variance, 2) }] : []),
+        { key: "c1", label: t("meteo.harmonics.col.share", { k: 1 }), format: (v) => percent(v.explained_variance), csv: [["explained_variance_1", (v) => v.explained_variance]] },
+        ...(two
+          ? [{ key: "c2", label: t("meteo.harmonics.col.share", { k: 2 }), format: (v) => percent(v.explained_variance, 2), csv: [["explained_variance_2", (v) => v.explained_variance]] }]
+          : []),
       ]}
       rows=${rows}
       max=${10}
+      csv="air-temperature-harmonics-years"
     />
   </${Section}>`;
 }

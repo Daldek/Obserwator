@@ -1,5 +1,5 @@
 """
-Catalog of the 40 data commands and the single dispatcher of public functions.
+Catalog of the 43 data commands and the single dispatcher of public functions.
 
 ``data_commands`` describes every operation of Obserwator (spec §13.3). Each
 command calls exactly one public function whose parameters carry the option
@@ -33,6 +33,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal, NoReturn, cast
 
+from obserwator import current as _current
 from obserwator import fetch as _fetch
 from obserwator import stations as _stations
 from obserwator import store as _store
@@ -89,6 +90,7 @@ from obserwator.output import ATTRIBUTION_FILE, DATA_MARKER, STORE_MARKER
 from obserwator.store import analyses as _analyses
 from obserwator.store import catchments as _catchments
 from obserwator.store import export as _export
+from obserwator.store import hec as _hec
 from obserwator.store import reader as _reader
 from obserwator.store import series as _series
 from obserwator.store import sync as _sync
@@ -126,6 +128,7 @@ from obserwator.store.types import (
     page_cursor,
 )
 from obserwator.urls import build_api_url, build_pmaxtp_url
+from obserwator.variables import variables
 
 if TYPE_CHECKING:
     from obserwator.captures import PollReport
@@ -194,6 +197,8 @@ _ARCHIVE_DATASETS = tuple(
     and not _fed_by_files(d)
 )
 _SERIES_DATASETS = tuple(d.key for d in datasets() if builds_series(d))
+# The series ``series hec`` exports: those with a HEC type (ADR-045).
+_HEC_DATASETS = _hec._hec_datasets()
 # What ``store check`` and ``store sync`` download or seal: the measurement archives
 # (also those no series reads, ADR-032), the station sources of the catalogs (station
 # lists and metadata, ADR-015) and the captures of current data, sealed from the
@@ -218,6 +223,7 @@ _DONE = ("new", "relabeled", "unchanged")
 _EXIT_CODES = {"ok": 0, "partial": 10, "failed": 11, "cancelled": 130}
 _GROUPS = {
     "datasets": message("commands.group_datasets"),
+    "variables": message("commands.group_variables"),
     "stations": message("commands.group_stations"),
     "current": message("commands.group_current"),
     "pmaxtp": message("commands.group_pmaxtp"),
@@ -247,6 +253,7 @@ _STORE_FUNCTIONS = (
     "read_series",
     "summarize_series",
     "export_series",
+    "export_hec",
     "export_stations",
     "build_analyses",
     "check_analyses",
@@ -263,7 +270,9 @@ _MODULES = {
     "datasets": "obserwator.datasets",
     "providers": "obserwator.datasets",
     "archive_files": "obserwator.datasets",
+    "list_variables": "obserwator.variables",
     "download_archives": "obserwator.fetch",
+    "read_current": "obserwator.current",
     "fetch_hydro_current": "obserwator.fetch",
     "fetch_meteo_current": "obserwator.fetch",
     "fetch_synop": "obserwator.fetch",
@@ -521,6 +530,14 @@ _VARIABLES = _option(
     message("commands.variables_help"),
     items="str",
 )
+# ``current read`` (ADR-043): the providers with current data; the pair of provider and
+# kind narrows the kinds and the variables (its rule, `obserwator.current.check_request`).
+_CURRENT_READ_PROVIDER = replace(
+    _PROVIDER,
+    required=True,
+    choices=tuple(_current.CURRENT_KINDS),
+    help=message("commands.current_read_provider_help"),
+)
 _YEAR_TYPE = _option(
     "year_type",
     "choice",
@@ -738,6 +755,15 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
         result_type="ProviderDescriptor",
     ),
+    # The registry of variables (ADR-043): offline, the same document in every process.
+    _command(
+        "variables list",
+        message("commands.variables_list_description"),
+        (),
+        function="list_variables",
+        method="GET",
+        result_type="VariablesDocument",
+    ),
     _command(
         "stations find",
         message("commands.stations_find_description"),
@@ -824,6 +850,32 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
         requires=_NEEDS_OUTPUT,
         rules=(_OUTPUT_RULE,),
+    ),
+    # The current values of any provider (ADR-043), beside IMGW-PIB's own views below.
+    _command(
+        "current read",
+        message("commands.current_read_description"),
+        (
+            _CURRENT_READ_PROVIDER,
+            replace(
+                _FAMILY,
+                required=True,
+                help=message("commands.current_read_kind_help"),
+            ),
+            replace(
+                _STATION_OPTION, help=message("commands.current_read_station_help")
+            ),
+            replace(_VARIABLES, help=message("commands.current_read_variables_help")),
+        ),
+        function="read_current",
+        check="check_command",
+        method="GET",
+        result_type="CurrentReading",
+        rules=(
+            message("commands.current_read_rule_kind"),
+            message("commands.current_read_rule_station"),
+        ),
+        network=True,
     ),
     _command(
         "current hydro",
@@ -1376,11 +1428,84 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         ),
     ),
     _command(
+        "series hec",
+        message("commands.series_hec_description"),
+        (
+            _SERIES_VERSION,
+            _SERIES_ROOT,
+            replace(
+                _SERIES_DATASET,
+                choices=_HEC_DATASETS,
+                help=message("commands.series_hec_dataset_help"),
+            ),
+            replace(_STATION_OPTION, required=True),
+            replace(
+                _VARIABLES,
+                help=message("commands.series_hec_variables_help"),
+                required=True,
+            ),
+            _START,
+            _END,
+            _option(
+                "program",
+                "choice",
+                message("commands.series_hec_program_help"),
+                required=True,
+                choices=_hec.PROGRAMS,
+            ),
+            _option(
+                "form",
+                "choice",
+                message("commands.series_hec_form_help"),
+                choices=_hec.FORMS,
+                default="table",
+            ),
+            _option(
+                "stage",
+                "choice",
+                message("commands.series_hec_stage_help"),
+                choices=_hec.STAGES,
+            ),
+            _option(
+                "tz",
+                "choice",
+                message("commands.series_hec_tz_help"),
+                choices=_hec.ZONES,
+                default="UTC",
+            ),
+            replace(_OUTPUT, help=message("commands.series_hec_output_help")),
+            _EXPORT_FORCE,
+        ),
+        function="export_hec",
+        result_type="HecExport",
+        root="data",
+        check="check_command",
+        method="GET",
+        one_of=_VERSION_OR_DATASET,
+        requires=_NEEDS_OUTPUT,
+        rules=(
+            *_SERIES_RULES,
+            _START_RULE,
+            message("commands.series_hec_rule_ras"),
+            message("commands.series_hec_rule_hms"),
+            message("commands.series_hec_rule_tz"),
+            message("commands.series_hec_rule_dss"),
+            _OUTPUT_RULE,
+        ),
+    ),
+    _command(
         "analyses build",
         message("commands.analyses_build_description"),
         (
             _ROOT,
             replace(_STATIONS, help=message("commands.analyses_stations_help")),
+            _option(
+                "analyses",
+                "list",
+                message("commands.analyses_build_analyses_help"),
+                items="choice",
+                choices=_ANALYSIS_IDS,
+            ),
             _option(
                 "workers",
                 "int",
@@ -1599,6 +1724,29 @@ _BY_NAME = {command.name: command for command in _COMMANDS}
 _RESULT_TYPES = {command.name: result_type for command, result_type in _CATALOG}
 
 
+def _narrowed_current(
+    command: DataCommand, owner: ProviderDescriptor
+) -> DataCommand | None:
+    """
+    ``current read`` as offered for one provider (ADR-043); None without current data.
+
+    The ``provider`` is fixed to it and ``kind`` keeps its kinds.
+    """
+    kinds = _current.CURRENT_KINDS.get(owner.id)
+    if kinds is None:
+        return None
+    choices: dict[str, tuple[str, ...]] = {"provider": (owner.id,), "kind": kinds}
+    return replace(
+        command,
+        options=tuple(
+            replace(option, choices=choices[option.name])
+            if option.name in choices
+            else option
+            for option in command.options
+        ),
+    )
+
+
 def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | None:
     """
     ``command`` as offered for one provider; None when it has no data of it.
@@ -1608,8 +1756,11 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
     default), so every call valid in the narrowed catalog concerns the
     provider alone. ``store import`` is offered for a provider fed by files, with
     its provider file (ADR-033), and for one with an interim capture, with its
-    staging (ADR-035).
+    staging (ADR-035); ``current read``, of a group of IMGW-PIB's data, for every
+    provider with current data (ADR-043).
     """
+    if command.function == "read_current":
+        return _narrowed_current(command, owner)
     if _GROUP_PROVIDERS.get(command.name.split(" ", 1)[0], owner.id) != owner.id:
         return None
     if command.function == "import_files":
@@ -1648,7 +1799,7 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
 
 def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
     """
-    Return the catalog of all 40 data commands or its view for one provider.
+    Return the catalog of all 42 data commands or its view for one provider.
 
     Parameters
     ----------
@@ -1658,17 +1809,18 @@ def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
         and ``datasets`` options keep only its datasets, the ``provider``
         option becomes required with that provider as its only choice, and
         commands without any data of the provider are left out (for
-        ``CHMU``: ``current …``, ``pmaxtp …``, ``catchments …`` and ``store
-        import``; for a provider fed by files: ``current …``, ``pmaxtp …``,
-        ``catchments …``, ``datasets files|download`` and ``store check|sync``,
-        ADR-033). `validate_command`
-        and the other functions always use the whole catalog.
+        ``CHMU``: ``current …`` but ``current read``, ``pmaxtp …``,
+        ``catchments …`` and ``store import``; for a provider fed by files:
+        ``current …``, ``pmaxtp …``, ``catchments …``, ``datasets
+        files|download`` and ``store check|sync``, ADR-033); ``current read`` keeps
+        the provider's kinds (ADR-043). `validate_command` and the other functions
+        always use the whole catalog.
 
     Returns
     -------
     tuple of DataCommand
-        Commands in catalog order (groups ``datasets``, ``stations``,
-        ``current``, ``pmaxtp``, ``store``, ``series``, ``analyses``,
+        Commands in catalog order (groups ``datasets``, ``variables``,
+        ``stations``, ``current``, ``pmaxtp``, ``store``, ``series``, ``analyses``,
         ``catchments``, ``commands``) with their options, the public function they call,
         the check twin, the result shape, the REST method, the validation
         rules and the effects of a run (``writes``, ``network``,
@@ -2116,6 +2268,16 @@ def _rules_coordinates(options: Options) -> None:
     _fetch._validate_poland_coords(options["latitude"], options["longitude"])
 
 
+def _rules_current_read(options: Options) -> None:
+    # The provider's kinds, grammar and variables (ADR-043), as the function checks them.
+    _current.check_request(
+        provider=options["provider"],
+        kind=options["kind"],
+        station=options.get("station"),
+        variables=options.get("variables"),
+    )
+
+
 def _rules_series_select(options: Options) -> None:
     descriptor = get_dataset(options["dataset"])
     if "variables" in options:
@@ -2195,10 +2357,28 @@ def _rules_catchments_export(options: Options) -> None:
     _export._needs_output(options.get("format"), options.get("output"))
 
 
+def _rules_series_hec(options: Options) -> None:
+    # The options no series decides and the dataset's HEC type, refused before any
+    # read as `export_hec` refuses them (ADR-045); a HEC-DSS file needs output.
+    tz = options.get("tz", "UTC")
+    _hec._refuse_options(
+        program=options["program"],
+        form=options.get("form", "table"),
+        variables=options["variables"],
+        stage=options.get("stage"),
+        tz=tz,
+        output=options.get("output"),
+    )
+    if "dataset" in options:
+        _hec._refuse_dataset(get_dataset(options["dataset"]), tz=tz)
+    _rules_series(options)
+
+
 _RULES: dict[str, Rule] = {
     "datasets files": _rules_archives,
     "datasets download": _rules_download,
     "stations find": _rules_stations,
+    "current read": _rules_current_read,
     "stations export": _rules_result_file,
     "pmaxtp fetch": _rules_coordinates,
     "pmaxtp url": _rules_coordinates,
@@ -2212,6 +2392,7 @@ _RULES: dict[str, Rule] = {
     "series read": _rules_series,
     "series summary": _rules_series,
     "series export": _rules_series,
+    "series hec": _rules_series_hec,
     "analyses export": _rules_result_file,
     "catchments export": _rules_catchments_export,
     "commands guide": _rules_result_file,
@@ -3537,6 +3718,12 @@ def _poll_lines(options: Options, result: object) -> Attribution:
     return _of_datasets(kept, processed=False)
 
 
+def _current_lines(options: Options, result: object) -> Attribution:
+    """The lines a reading of current values carries itself (ADR-043, ADR-012)."""
+    reading = cast(_current.CurrentReading, result)
+    return Attribution(reading.attribution, reading.terms_notice)
+
+
 def _catalog_lines(options: Options, result: object) -> Attribution:
     """
     The lines of the built (or the equal current) catalog, derived from what it holds.
@@ -3748,6 +3935,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "datasets download": _download_lines,
     "stations find": _stations_lines,
     "stations export": _stations_export_lines,
+    "current read": _current_lines,
     "current hydro": _origin_lines("imgw"),
     "current meteo": _origin_lines("imgw"),
     "current synop": _origin_lines("imgw"),
@@ -3766,6 +3954,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "series read": _series_lines,
     "series summary": _series_lines,
     "series export": _series_lines,
+    "series hec": _series_lines,
     "analyses build": _analyses_build_lines,
     "analyses list": _analyses_lines,
     "analyses read": _analyses_lines,
@@ -3843,7 +4032,8 @@ def run_command(
     """
     normalized = validate_command(command, options=options)
     spec = _BY_NAME[command]
-    limit, start = _page(normalized)
+    called = dict(normalized)
+    _page(called)  # the function takes no paging: the envelope pages its items
     notices = _Notices(on_notice)
     hooks = {
         "on_progress": on_progress,
@@ -3851,28 +4041,66 @@ def run_command(
         "cancel": cancel,
         "keep": keep,
     }
-    page = None
     try:
-        result = _call(spec.function, normalized, hooks)
+        result = _call(spec.function, called, hooks)
         if spec.function in _DOCUMENTS:
             result = _DOCUMENTS[spec.function](result)
         if spec.result == "list":
-            items = tuple(result)
-            end = len(items) if limit is None else min(start + limit, len(items))
-            truncated = end < len(items)
-            page = Page(len(items), page_cursor(end) if truncated else None, truncated)
-            result = items[start:end]
+            result = tuple(result)
     except ObserwatorCancelledError:
         return CommandResult(spec.name, False, "cancelled", None, notices.collected())
+    return _envelope(spec.name, normalized, result, notices.collected())
+
+
+def _envelope(
+    command: str,
+    options: Mapping[str, object],
+    result: object,
+    notices: tuple[Notice, ...] = (),
+) -> CommandResult[object]:
+    """
+    The envelope of a function's result, as `run_command` makes it.
+
+    A list command's items are paged by the ``limit`` and ``cursor`` of ``options``
+    (all of them without ``limit``) and the envelope's ``page`` counts them; the lines
+    are those of the result (of the page) and its options (ADR-012). A public REST
+    server makes the envelope of an answer of its own cache so (`obserwator.api.public`).
+
+    Parameters
+    ----------
+    command : str
+        Catalog command name.
+    options : Mapping[str, object]
+        The command's normalized options (`validate_command`).
+    result : object
+        The function's result: every item of a list command.
+    notices : tuple of Notice, optional
+        The distinct notices of the run.
+
+    Returns
+    -------
+    CommandResult
+        Envelope with ``check=False`` and the status of the result.
+    """
+    spec = _BY_NAME[command]
+    given = dict(options)
+    limit, start = _page(given)
+    page = None
+    if spec.result == "list":
+        items = tuple(cast("Iterable[object]", result))
+        end = len(items) if limit is None else min(start + limit, len(items))
+        truncated = end < len(items)
+        page = Page(len(items), page_cursor(end) if truncated else None, truncated)
+        result = items[start:end]
     lines = Attribution()
     if result is not None and spec.name in _ATTRIBUTIONS:
-        lines = _ATTRIBUTIONS[spec.name](normalized, result)
+        lines = _ATTRIBUTIONS[spec.name](given, result)
     return CommandResult(
         spec.name,
         False,
         _status(result),
         result,
-        notices.collected(),
+        notices,
         page,
         lines.attribution,
         lines.terms_notice,
@@ -3936,6 +4164,25 @@ def _check_datasets_providers(options: Options, hooks: Hooks) -> StorePlan:
     return _reading(
         "datasets providers",
         message("commands.providers_registry", count=len(providers())),
+    )
+
+
+def _check_variables_list(options: Options, hooks: Hooks) -> StorePlan:
+    return _reading(
+        "variables list",
+        message("commands.variables_registry", count=len(variables())),
+    )
+
+
+def _check_current_read(options: Options, hooks: Hooks) -> StorePlan:
+    # The addresses the read asks first; a read of every station names their list.
+    return _live(
+        "current read",
+        _current.current_urls(
+            provider=options["provider"],
+            kind=options["kind"],
+            station=options.get("station"),
+        ),
     )
 
 
@@ -4307,8 +4554,14 @@ def _check_series(command: str) -> Checker:
                 _reader._absent(options.get("stations", codes), held, descriptor.key)
             _reader._variables(options.get("variables"), descriptor)
             _half_year(descriptor, options.get("year_type"))
+            if command == "series hec":
+                # A series of a version needs a HEC type too (ADR-045).
+                _hec._refuse_dataset(descriptor, tz=options.get("tz", "UTC"))
         except ObserwatorError as exc:
-            missing = exc.code == "not_found" and command != "series export"
+            missing = exc.code == "not_found" and command not in (
+                "series export",
+                "series hec",
+            )
             actions = [
                 PlanAction(
                     command, "missing" if missing else "check_failed", reason(exc)
@@ -4327,6 +4580,7 @@ def _check_series(command: str) -> Checker:
                     options,
                 )
                 if command == "series export"
+                or (command == "series hec" and options.get("form") == "dss")
                 else [
                     PlanAction(
                         command, "current", message("commands.read_series", path=path)
@@ -4486,8 +4740,10 @@ _CHECKS: dict[str, Checker] = {
     "datasets files": _check_datasets_files,
     "datasets download": _check_download,
     "datasets providers": _check_datasets_providers,
+    "variables list": _check_variables_list,
     "stations find": _check_stations,
     "stations export": _check_stations_export,
+    "current read": _check_current_read,
     "current hydro": _check_current("hydro"),
     "current meteo": _check_current("meteo"),
     "current synop": _check_current("synop"),
@@ -4512,6 +4768,7 @@ _CHECKS: dict[str, Checker] = {
     "series read": _check_series("series read"),
     "series summary": _check_series("series summary"),
     "series export": _check_series("series export"),
+    "series hec": _check_series("series hec"),
     "analyses build": _twin("check_analyses"),
     "analyses list": _check_analyses("analyses list"),
     "analyses read": _check_analyses("analyses read"),
@@ -4780,6 +5037,14 @@ _MEANINGS = {
     ("year_type", "calendar"): message("commands.meaning_year_type_calendar"),
     ("lang", "en"): message("commands.meaning_lang_en"),
     ("lang", "pl"): message("commands.meaning_lang_pl"),
+    ("program", "ras"): message("commands.meaning_program_ras"),
+    ("program", "hms"): message("commands.meaning_program_hms"),
+    ("form", "table"): message("commands.meaning_form_table"),
+    ("form", "dss"): message("commands.meaning_form_dss"),
+    ("stage", "elevation"): message("commands.meaning_stage_elevation"),
+    ("stage", "gauge"): message("commands.meaning_stage_gauge"),
+    ("tz", "UTC"): message("commands.meaning_tz_utc"),
+    ("tz", "UTC+01:00"): message("commands.meaning_tz_utc_plus_one"),
 }
 
 
@@ -4853,7 +5118,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
     locked by another writer; a write can fail in the file system; a server
     refuses a write it does not allow and a path outside its allowed
     directories. A build of the analyses runs Hydrolog's program, which can
-    fail or be stopped.
+    fail or be stopped. A HEC form finds no value in a range or a gap that
+    HEC-RAS's table cannot hold (ADR-045).
     """
     codes: set[str] = {"validation_error", "internal_error"}
     names = {option.name for option in spec.options}
@@ -4868,6 +5134,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
         codes |= {"io_error", "forbidden", "cancelled"}
     if spec.function == "build_analyses":
         codes.add("source_unavailable")
+    if spec.function == "export_hec":
+        codes |= {"no_data", "unsupported"}
     if any(option.type == "path" for option in spec.options):
         codes.add("forbidden")
     return [code for code in ERROR_CODES if code in codes]

@@ -21,6 +21,7 @@ MESSAGES = {
     "title_forbidden": Text("Not allowed", "Operacja niedozwolona"),
     "title_unsupported": Text("Not supported", "Nieobsługiwane"),
     "title_method_not_allowed": Text("Method not allowed", "Niedozwolona metoda"),
+    "title_rate_limited": Text("Too many requests", "Zbyt wiele żądań"),
     "title_internal_error": Text("Internal error", "Błąd wewnętrzny"),
     # File-system errors (``describe_os_error``).
     "file_system": Text("File system error: {reason}", "Błąd systemu plików: {reason}"),

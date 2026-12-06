@@ -97,9 +97,16 @@ SeriesState = Literal["current", "outdated", "missing"]
 # rule) writes the series again once. A sidecar without ``extra.method`` is of
 # method 1, and a dataset of method 1 writes none, so its sidecars keep their bytes.
 _METHODS: Final[Mapping[str, int]] = {
+    # 2 (3.6.0): a negative snow cover is missing (ADR-001 erratum of 2026-12-06).
+    "pl.imgw.meteo_climate_daily": 2,
     # 2 (3.5.2): a day absent from a precipitation file has no snow cover, or no
     # fresh snow, in a month whose rows read it (ADR-001 erratum of 2026-12-05).
-    "pl.imgw.meteo_precip_daily": 2,
+    # 3 (3.6.0): a negative snow cover or fresh snow is missing (ADR-001 erratum
+    # of 2026-12-06).
+    "pl.imgw.meteo_precip_daily": 3,
+    # 2 (3.6.0): a negative snow cover or snow water equivalent is missing (ADR-001
+    # erratum of 2026-12-06).
+    "pl.imgw.meteo_synop_daily": 2,
 }
 
 _FLAGS = ("value", "missing", "no_phenomenon", "accumulated")

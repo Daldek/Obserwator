@@ -48,6 +48,7 @@ from obserwator import (
 )
 from obserwator._hydrolog import program_words
 from obserwator.attribution import Attribution, attribution
+from obserwator.store import analysis_registry as registry
 from obserwator.store.export import _export_half_years
 from tests.contract.support import (
     BEZ_Q,
@@ -163,6 +164,30 @@ def records(version: Path) -> dict[str, Any]:
         code: load(version / entry["file"])
         for code, entry in document["stations"].items()
     }
+
+
+def held(version: Path) -> int:
+    """The analyses of a version: the stored results and those left out (``not_called``)."""
+    return sum(
+        len(record["results"]) + len(record.get("not_called", {}))
+        for record in records(version).values()
+    )
+
+
+def use_definitions(monkeypatch, definitions) -> None:
+    """The registry of the analyses is ``definitions`` (an analysis after those it reads)."""
+    found = registry._with_levels(list(definitions))
+    monkeypatch.setattr(registry, "_DEFINITIONS", found)
+    monkeypatch.setattr(registry, "_BY_ID", {item.id: item for item in found})
+
+
+# What the plan of a build counts of each provider, as its `ProviderAnalyses` does.
+COUNTS = ("computed", "carried", "resumed", "results_computed", "results_carried")
+
+
+def counted(item: Any) -> dict[str, int]:
+    """The counts of a provider's build (`ProviderAnalyses`) as its plan names them."""
+    return {name: getattr(item, name) for name in COUNTS}
 
 
 def answer_key(stored: dict[str, Any]) -> str:
@@ -341,7 +366,7 @@ def test_build_stores_each_line_of_hydrolog_verbatim_with_its_record_and_sidecar
             "analyses",
             VERSION,
         )
-        assert meta.request == {"stations": None}
+        assert meta.request == {"stations": None, "analyses": None}
         assert version.name == f"{meta.extra['version']['label']}_{meta.sha256[:8]}"
         assert (item.status, item.stations, item.computed, item.carried) == (
             "new",
@@ -432,6 +457,9 @@ def test_a_rebuild_carries_every_station_until_hydrologs_version_changes(
     assert [(item.status, item.computed, item.carried) for item in again.providers] == [
         ("unchanged", 0, item.stations) for item in again.providers
     ]
+    assert [
+        (item.results_computed, item.results_carried) for item in again.providers
+    ] == [(0, held(item.version.parent)) for item in again.providers]
     assert [(file.path, file.status) for file in again.files] == [
         (item.version, "unchanged") for item in again.providers
     ]
@@ -446,6 +474,9 @@ def test_a_rebuild_carries_every_station_until_hydrologs_version_changes(
     assert [
         (item.status, item.computed, item.carried) for item in upgraded.providers
     ] == [("new", item.stations, 0) for item in upgraded.providers]
+    assert [
+        (item.results_computed, item.results_carried) for item in upgraded.providers
+    ] == [(held(item.version.parent), 0) for item in upgraded.providers]
 
 
 def test_a_new_series_version_recomputes_its_changed_stations_and_links_the_others(
@@ -523,7 +554,7 @@ def test_stations_computes_only_the_chosen_stations_and_keeps_the_stored_ones(
     assert called(batches()) == {BEZ_Q}
     assert list(load(imgw.version)["stations"]) == [RABA, BEZ_Q]
     sidecar = read_meta(imgw.version.parent / "analyses.json.meta.json")
-    assert sidecar.request == {"stations": [BEZ_Q]}
+    assert sidecar.request == {"stations": [BEZ_Q], "analyses": None}
 
 
 def test_two_workers_store_the_same_results_as_one(

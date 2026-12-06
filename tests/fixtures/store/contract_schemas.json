@@ -1272,6 +1272,7 @@
             "no_data",
             "unsupported",
             "method_not_allowed",
+            "rate_limited",
             "internal_error"
           ]
         },

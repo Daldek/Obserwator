@@ -34,6 +34,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from datetime import UTC, date, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path, PurePosixPath
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
 import httpx
@@ -81,7 +82,13 @@ from obserwator.fetch import (
 )
 from obserwator.messages import Message, message
 from obserwator.models import NormalizedRecord, StationListEntry
-from obserwator.providers.base import CheckScope, Kind, ProviderAdapter, SeriesContext
+from obserwator.providers.base import (
+    CheckScope,
+    CurrentValue,
+    Kind,
+    ProviderAdapter,
+    SeriesContext,
+)
 from obserwator.store.catalog import (
     _Candidate,
     _catalog_lines,
@@ -94,6 +101,7 @@ from obserwator.store.catalog import (
     _series_codes,
 )
 from obserwator.store.writer import _canonical
+from obserwator.variables import source_codes
 
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
@@ -116,6 +124,10 @@ values may still come in the first hours of the next day (ADR-034 D6).
 """
 _DAY_END = timedelta(days=1, hours=6)
 """The end of a provider's day after the start of its date: 06:00 UTC the next day."""
+_DAY_START = timedelta(hours=6)
+"""The start of a provider's day after the start of its date: 06:00 UTC (ADR-034 D5)."""
+_CURRENT_PERIODS: Mapping[str, str] = MappingProxyType({"P": "PT1H"})
+"""The sums among the hourly values ``current read`` gives (ADR-043): rain, by hour."""
 _PROPERTIES = (
     "station_code",
     "kind",
@@ -249,6 +261,34 @@ def _ask(client: httpx.Client, url: str, *, source: str) -> Any:
     return _payload(response, url)
 
 
+def _newest_hour(
+    client: httpx.Client, url: str, today: date, now: datetime, *, source: str
+) -> tuple[datetime, float] | None:
+    """
+    The newest hour with a value of a station's quantity, and that value.
+
+    Of the provider's day in progress, else of the day before; None when neither
+    holds one, or the station does not measure the quantity (``no_data``) or is
+    unknown (``not_found``).
+    """
+    for day in (today, today - timedelta(days=1)):
+        address = f"{url}/{day.isoformat()}"
+        try:
+            payload = _ask(client, address, source=source)
+        except ObserwatorError as exc:
+            if exc.code in ("no_data", "not_found"):
+                return None
+            raise
+        hours = [
+            (label, value)
+            for label, value in day_points(payload, day, filename=address)
+            if value is not None and label <= now
+        ]
+        if hours:
+            return max(hours)
+    return None
+
+
 # --- the month files -------------------------------------------------------------------
 
 
@@ -326,6 +366,9 @@ class GdanskieWodyAdapter(ProviderAdapter):
     source_notice: Message | None = message("datasets.source_notice_gdanskiewody")
     # The author, 2026-11-25: off until he names the range to download (ADR-034 D1).
     served_by_default = False
+    current_sources: Mapping[Kind, str] = MappingProxyType(
+        {"hydro": MEASUREMENTS, "meteo": MEASUREMENTS}
+    )
 
     # --- archives --------------------------------------------------------------------
 
@@ -461,6 +504,78 @@ class GdanskieWodyAdapter(ProviderAdapter):
         """A month's hours run to 05:00 UTC of the next month's first day."""
         assert archive.period_start is not None and archive.period_end is not None
         return archive.period_start, archive.period_end + timedelta(days=1)
+
+    # --- current read (ADR-043) ---------------------------------------------------
+
+    def current_urls(self, kind: Kind, /, *, station: str | None) -> list[str]:
+        """The station list, which names each station's quantities (the key in a header)."""
+        return [self._list_url()]
+
+    def current_values(
+        self,
+        kind: Kind,
+        /,
+        *,
+        station: str | None,
+        variables: frozenset[str],
+        timeout: float,
+    ) -> list[CurrentValue]:
+        """
+        The newest hour of each station's quantities of a kind, asked now with the key.
+
+        The station list (``rest/stations``), then of each station (or the one named)
+        each quantity of the kind (`quantity`, ADR-034 D3) whose variable is wanted:
+        ``rest/measurements/<no>/<symbol>/<day>`` of the provider's day in progress
+        (06:00 UTC of its date to 05:00 of the next), or of the day before while that
+        holds no value yet. Its newest label with a value is the hour's start (D4),
+        the hour in progress a running partial value as the provider answers it; rain
+        is a sum of the hour (``PT1H``). Requests are one at a time at the provider's
+        interval (P10), so a read of every station of a kind asks about a hundred
+        (one a second); a quantity the station does not measure (``-12``, ``-13``) or
+        a station it does not know (``-11``) gives no value.
+        """
+        codes = source_codes(PROVIDER, MEASUREMENTS)
+        address = _source_address(get_dataset(MEASUREMENTS))
+        source = self.server_name
+        found: list[CurrentValue] = []
+        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+            listing = self._list_url()
+            stations = read_stations(
+                _canonical(_ask(client, listing, source=source)), filename=listing
+            )
+            now = _fetch._clock().now().astimezone(UTC)
+            today = (now - _DAY_START).date()
+            for item in stations:
+                if station is not None and item.code != station:
+                    continue
+                for symbol in item.quantities:
+                    found_quantity = quantity(symbol)
+                    variable = codes.get(symbol)
+                    if (
+                        found_quantity is None
+                        or found_quantity.kind != kind
+                        or variable is None
+                        or variable not in variables
+                    ):
+                        continue
+                    newest = _newest_hour(
+                        client,
+                        f"{address}/{station_number(item.code)}/{symbol}",
+                        today,
+                        now,
+                        source=source,
+                    )
+                    if newest is not None:
+                        found.append(
+                            CurrentValue(
+                                item.code,
+                                variable,
+                                newest[1],
+                                newest[0],
+                                _CURRENT_PERIODS.get(variable),
+                            )
+                        )
+        return found
 
     def download(
         self,

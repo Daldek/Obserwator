@@ -1,4 +1,4 @@
-# Obserwator — guide for agents (version 3.5.2)
+# Obserwator — guide for agents (version 3.6.0)
 
 > Generated from the command catalog: `obserwator commands guide --format agents`. Do not edit by hand.
 
@@ -48,7 +48,7 @@ A command returns the envelope `obserwator-result/1` `{schema, tool, version, co
 |`failed`|11|no item succeeded (in a plan: `check_failed`); the envelope is complete|
 |`cancelled`|130|cancelled (Ctrl+C, a cancelled request); a partial `result` or `null`|
 
-An error has a code from a closed registry, the same in every interface; `details.option` names the wrong option. Codes (CLI exit code/HTTP status; `—`: never): `validation_error` (2/400), `not_found` (3/404), `conflict` (4/409), `source_unavailable` (5/502), `missing_dependency` (6/503), `data_error` (7/500), `store_unavailable` (8/503), `io_error` (9/500), `cancelled` (130/—), `forbidden` (12/403), `no_data` (14/404), `unsupported` (15/422), `method_not_allowed` (—/405), `internal_error` (1/500).
+An error has a code from a closed registry, the same in every interface; `details.option` names the wrong option. Codes (CLI exit code/HTTP status; `—`: never): `validation_error` (2/400), `not_found` (3/404), `conflict` (4/409), `source_unavailable` (5/502), `missing_dependency` (6/503), `data_error` (7/500), `store_unavailable` (8/503), `io_error` (9/500), `cancelled` (130/—), `forbidden` (12/403), `no_data` (14/404), `unsupported` (15/422), `method_not_allowed` (—/405), `rate_limited` (—/429), `internal_error` (1/500).
 
 ## Datasets
 
@@ -90,7 +90,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`): `store sync` alone.
 
-Captures (`pl.*_{current,operational,logger}`, `cz.chmu.hydro_{current,recent}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
+Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_recent,meteo_current}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 
 Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 
@@ -106,6 +106,7 @@ Marks: `[output, …]` — the options that write a file when given; `[is a chec
 - `datasets list` — List the datasets of the registry.
 - `datasets files` — List the source files of a dataset for given years or stations.
 - `datasets providers` — List the data providers.
+- `variables list` — List the registry of variables (obserwator-variables/1).
 - `stations export` — Export the stations of the current catalogs as GeoJSON or CSV. [output, force]
 - `pmaxtp url` — Build the PMAXTP API URL of a point.
 - `pmaxtp check` — Check the PMAXTP cell in the raw root without downloading data. [is a check]
@@ -117,6 +118,7 @@ Marks: `[output, …]` — the options that write a file when given; `[is a chec
 - `series read` — Read the values and flags of one station's series from the data root.
 - `series summary` — Show the coverage of stations and variables of a series.
 - `series export` — Export one station's series as CSV, JSON or Parquet. [output, force]
+- `series hec` — Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. [output, force]
 - `analyses list` — List the stored analyses of a station.
 - `analyses read` — Read one stored analysis of a station.
 - `analyses export` — Export the stored analyses of a station as JSON or CSV. [output, force]
@@ -129,6 +131,7 @@ Marks: `[output, …]` — the options that write a file when given; `[is a chec
 **Network — connects to a source, writes nothing**
 
 - `stations find` — Find stations by name, river, code prefix or area.
+- `current read` — Read the current values of a provider's stations (obserwator-current/1).
 - `current hydro` — Fetch current hydrological data from the IMGW API.
 - `current meteo` — Fetch current meteorological data from the IMGW API.
 - `current synop` — Fetch current synoptic data from the IMGW API.

@@ -107,6 +107,14 @@ MESSAGES = {
         "analyses must be a list of analysis ids",
         "analyses musi być listą identyfikatorów analiz",
     ),
+    "no_analyses": Text(
+        "analyses must name at least one analysis",
+        "analyses musi wskazywać co najmniej jedną analizę",
+    ),
+    "unknown_analyses": Text(
+        "Unknown analyses: {analyses}",
+        "Nieznane analizy: {analyses}",
+    ),
     # --- building ------------------------------------------------------------------------
     "no_series": Text(
         "The data root holds no series to analyse",
@@ -133,12 +141,12 @@ MESSAGES = {
         "Kolizja katalogu wersji analiz: {path}",
     ),
     "plan_current": Text(
-        "The analyses of {provider} are current ({stations} stations)",
-        "Analizy {provider} są aktualne ({stations} stacji)",
+        "The analyses of {provider} are current ({stations} stations, {results} analyses)",
+        "Analizy {provider} są aktualne ({stations} stacji, {results} analiz)",
     ),
     "plan_build": Text(
-        "A new analyses version of {provider}: {computed} stations computed by Hydrolog {version}, {carried} carried forward, {resumed} taken from an interrupted build",
-        "Nowa wersja analiz {provider}: {computed} stacji do obliczenia Hydrologiem {version}, {carried} do przeniesienia, {resumed} do przejęcia z przerwanej budowy",
+        "A new analyses version of {provider}: {computed} stations computed by Hydrolog {version}, {carried} carried forward, {resumed} taken from an interrupted build; {results_computed} analyses computed, {results_carried} carried forward",
+        "Nowa wersja analiz {provider}: {computed} stacji do obliczenia Hydrologiem {version}, {carried} do przeniesienia, {resumed} do przejęcia z przerwanej budowy; {results_computed} analiz do obliczenia, {results_carried} do przeniesienia",
     ),
     # --- reading -----------------------------------------------------------------------
     "no_version": Text(
@@ -299,6 +307,14 @@ MESSAGES = {
     "title_homogeneity": Text(
         "Homogeneity of the annual maxima", "Jednorodność maksimów rocznych"
     ),
+    "title_homogeneity_winter": Text(
+        "Homogeneity of the winter half-year maxima (XI–IV)",
+        "Jednorodność maksimów półrocza zimowego (XI–IV)",
+    ),
+    "title_homogeneity_summer": Text(
+        "Homogeneity of the summer half-year maxima (V–X)",
+        "Jednorodność maksimów półrocza letniego (V–X)",
+    ),
     "title_low_flow_sequences": Text(
         "Low-flow periods below SNQ", "Niżówki poniżej SNQ"
     ),
@@ -395,6 +411,48 @@ MESSAGES = {
     "title_trend_t_min": Text(
         "Trend of the annual minimum water temperature",
         "Trend rocznej minimalnej temperatury wody",
+    ),
+    "title_trend_q_winter_max": Text(
+        "Trend of WQ of the winter half-year (XI–IV)",
+        "Trend WQ półrocza zimowego (XI–IV)",
+    ),
+    "title_trend_q_winter_mean": Text(
+        "Trend of SQ of the winter half-year (XI–IV)",
+        "Trend SQ półrocza zimowego (XI–IV)",
+    ),
+    "title_trend_q_winter_min": Text(
+        "Trend of NQ of the winter half-year (XI–IV)",
+        "Trend NQ półrocza zimowego (XI–IV)",
+    ),
+    "title_trend_q_summer_max": Text(
+        "Trend of WQ of the summer half-year (V–X)", "Trend WQ półrocza letniego (V–X)"
+    ),
+    "title_trend_q_summer_mean": Text(
+        "Trend of SQ of the summer half-year (V–X)", "Trend SQ półrocza letniego (V–X)"
+    ),
+    "title_trend_q_summer_min": Text(
+        "Trend of NQ of the summer half-year (V–X)", "Trend NQ półrocza letniego (V–X)"
+    ),
+    "title_trend_h_winter_max": Text(
+        "Trend of WW of the winter half-year (XI–IV)",
+        "Trend WW półrocza zimowego (XI–IV)",
+    ),
+    "title_trend_h_winter_mean": Text(
+        "Trend of SW of the winter half-year (XI–IV)",
+        "Trend SW półrocza zimowego (XI–IV)",
+    ),
+    "title_trend_h_winter_min": Text(
+        "Trend of NW of the winter half-year (XI–IV)",
+        "Trend NW półrocza zimowego (XI–IV)",
+    ),
+    "title_trend_h_summer_max": Text(
+        "Trend of WW of the summer half-year (V–X)", "Trend WW półrocza letniego (V–X)"
+    ),
+    "title_trend_h_summer_mean": Text(
+        "Trend of SW of the summer half-year (V–X)", "Trend SW półrocza letniego (V–X)"
+    ),
+    "title_trend_h_summer_min": Text(
+        "Trend of NW of the summer half-year (V–X)", "Trend NW półrocza letniego (V–X)"
     ),
     "title_precipitation_sums": Text(
         "Precipitation sums, normal and anomaly", "Sumy opadów, normalna i anomalia"

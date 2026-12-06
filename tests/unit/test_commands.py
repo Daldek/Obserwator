@@ -1,4 +1,4 @@
-"""Command catalog (spec §13.3, §13.6): 37 commands, validation, envelope, paging, checks."""
+"""Command catalog (spec §13.3, §13.6): 42 commands, validation, envelope, paging, checks."""
 
 import functools
 import importlib
@@ -64,8 +64,10 @@ SPEC_COMMANDS = [
     "datasets files",
     "datasets download",
     "datasets providers",
+    "variables list",
     "stations find",
     "stations export",
+    "current read",
     "current hydro",
     "current meteo",
     "current synop",
@@ -90,6 +92,7 @@ SPEC_COMMANDS = [
     "series read",
     "series summary",
     "series export",
+    "series hec",
     "analyses build",
     "analyses list",
     "analyses read",
@@ -104,7 +107,9 @@ SPEC_COMMANDS = [
 GROUPS = list(dict.fromkeys(name.split()[0] for name in SPEC_COMMANDS))
 PUBLIC_MODULES = (
     "obserwator.datasets",
+    "obserwator.variables",
     "obserwator.fetch",
+    "obserwator.current",
     "obserwator.stations",
     "obserwator.urls",
     "obserwator.store",
@@ -142,6 +147,17 @@ VALID: dict[str, list[dict[str, object]]] = {
             "output": "/tmp/stacje.csv",
             "force": True,
         },
+    ],
+    "variables list": [{}],
+    "current read": [
+        {"provider": "IMGW", "kind": "hydro", "station": RABA},
+        {
+            "provider": "CHMU",
+            "kind": "meteo",
+            "station": "0-20000-0-11406",
+            "variables": ["Tair", "P"],
+        },
+        {"provider": "PIG", "kind": "groundwater"},
     ],
     "current hydro": [{"station": RABA}],
     "current meteo": [{}],
@@ -257,7 +273,33 @@ VALID: dict[str, list[dict[str, object]]] = {
             "output": "/tmp/raba.parquet",
         },
     ],
-    "analyses build": [{"root": ROOT, "stations": [RABA], "workers": 2}],
+    "series hec": [
+        {
+            "root": ROOT,
+            "dataset": DAILY,
+            "station": RABA,
+            "variables": ["H", "Q"],
+            "program": "ras",
+            "stage": "gauge",
+        },
+        {
+            "version": "series/versions/imgw_hydro_subdaily/2024-09/v",
+            "root": ROOT,
+            "station": RABA,
+            "variables": ["Q"],
+            "program": "hms",
+            "form": "dss",
+            "tz": "UTC+01:00",
+            "start": "2024-09-01",
+            "end": "2024-09-30",
+            "output": "/tmp/raba_hec.zip",
+            "force": True,
+        },
+    ],
+    "analyses build": [
+        {"root": ROOT, "stations": [RABA], "workers": 2},
+        {"root": ROOT, "analyses": ["characteristic.Q", "mann_kendall.Q.max"]},
+    ],
     "analyses list": [
         {"root": ROOT, "station": RABA},
         {"version": "analyses/versions/pl.imgw/v", "root": ROOT, "station": RABA},
@@ -317,6 +359,12 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT, "kind": "air"}, "kind"),
         ({"root": ROOT, "provider": "DWD"}, "provider"),
         ({"root": ROOT, "force": True}, "output"),
+    ],
+    "variables list": [({"provider": "IMGW"}, "provider")],
+    "current read": [
+        ({"provider": "CAMELS", "kind": "hydro"}, "provider"),
+        ({"provider": "IMGW"}, "kind"),
+        ({"provider": "IMGW", "kind": "air"}, "kind"),
     ],
     "current hydro": [({"station": "12345"}, "station")],
     "current meteo": [({"station": "abc"}, "station")],
@@ -387,7 +435,36 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ),
         ({"root": ROOT, "dataset": DAILY, "station": RABA, "force": True}, "output"),
     ],
-    "analyses build": [({"root": ROOT, "workers": 0}, "workers")],
+    "series hec": [
+        (
+            {"root": ROOT, "dataset": DAILY, "station": RABA, "program": "ras"},
+            "variables",
+        ),
+        (
+            {
+                "root": ROOT,
+                "dataset": SEMIANNUAL,
+                "station": RABA,
+                "variables": ["Q"],
+                "program": "ras",
+            },
+            "dataset",
+        ),
+        (
+            {
+                "root": ROOT,
+                "dataset": DAILY,
+                "station": RABA,
+                "variables": ["Q"],
+                "program": "mike",
+            },
+            "program",
+        ),
+    ],
+    "analyses build": [
+        ({"root": ROOT, "workers": 0}, "workers"),
+        ({"root": ROOT, "analyses": ["characteristic.X"]}, "analyses"),
+    ],
     "analyses read": [
         ({"root": ROOT, "station": RABA, "analysis": "median.Q"}, "analysis"),
         ({"root": ROOT, "analysis": "characteristic.Q"}, "station"),
@@ -1066,8 +1143,10 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "output_dir": tmp_path / "out",
         },
         "datasets providers": {},
+        "variables list": {},
         "stations find": {"source": "store", "root": root},
         "stations export": {"root": root, "output": tmp_path / "stations.geojson"},
+        "current read": {"provider": "PIG", "kind": "groundwater"},
         "current hydro": {},
         "current meteo": {"station": RABA},
         "current synop": {"station": "12375"},
@@ -1106,7 +1185,20 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "station": RABA,
             "output": tmp_path / "series.csv",
         },
-        "analyses build": {"root": root, "workers": 2},
+        "series hec": {
+            "root": root,
+            "dataset": DAILY,
+            "station": RABA,
+            "variables": ["H", "Q"],
+            "program": "ras",
+            "form": "dss",
+            "output": tmp_path / "hec.zip",
+        },
+        "analyses build": {
+            "root": root,
+            "analyses": ["characteristic.Q"],
+            "workers": 2,
+        },
         "analyses list": {"root": root, "station": RABA},
         "analyses read": {
             "root": root,

@@ -10,11 +10,12 @@
 
 import { BadgeLine, Chart, dayNumber, fmt, html, lang, t, tn, unit, useMemo } from "../../lib.js";
 import { periodName } from "../../words.js";
-import { Figures, Notices, Section, Seg, Table, useAnalysis } from "../common.js";
+import { Figures, Notices, Section, Seg, Table, TableCsv, useAnalysis } from "../common.js";
 import {
   HALF_YEARS,
   Handoff,
   Option,
+  RAW_UNITS,
   VariableSeg,
   Years,
   analysisIds,
@@ -57,10 +58,20 @@ function Matrix({ main, alt, computed, period, variable }) {
     <strong>${fmtV(values[key], variable)}</strong>
     ${other && html`<small class="hy-alt" title=${altTitle}>${fmtV(other[key], variable)}</small>`}
   </td>`;
+  // The CSV: a row per value, by Hydrolog's key and name, with the half-years' value beside it
+  const raw = `[${RAW_UNITS[variable]}]`;
+  const rows = ROWS.flatMap(([, ...keys]) => keys).map((key) => ({ key, name: main.labels[key], value: values[key], alt: other ? other[key] : null }));
+  const columns = [
+    { key: "key", csv: [["characteristic", (v) => v]] },
+    { key: "name" },
+    { key: "value", csv: [[`${variable} ${raw}`, (v) => v]] },
+    ...(other ? [{ key: "alt", csv: [[`${variable}_half_years ${raw}`, (v) => v]] }] : []),
+  ];
   return html`<${BadgeLine} /><div class="table-wrap"><table class="tbl hy-matrix">
     <thead><tr><th scope="col"></th>${["col_max", "col_mean", "col_min"].map((col) => html`<th scope="col">${t(`hydro.characteristic.${col}`)}</th>`)}</tr></thead>
     <tbody>${ROWS.map(([row, ...keys]) => html`<tr><th scope="row">${t(`hydro.characteristic.${row}`)}</th>${keys.map(cell)}</tr>`)}</tbody>
-  </table></div>`;
+  </table>
+  <div class="table-actions"><${TableCsv} id=${`characteristic-${variable}-${period}-second-degree`} columns=${columns} rows=${rows} /></div></div>`;
 }
 
 /** The years of `first`–`last` that a result of a daily series has no value in. */
@@ -131,18 +142,31 @@ function FirstDegree({ rows, labels, computed, variable, period, unitText }) {
       ? t("hydro.characteristic.from_daily_part", { n: fmt(part.days_with_data, 0), days: fmt(part.days, 0) })
       : t("hydro.characteristic.from_daily");
   };
+  // The CSV: the values with their variable and unit, the source as `half_years` (IMGW-PIB's
+  // or, for a ČHMÚ station, computed by Obserwator) or `daily` with the days it had.
+  const raw = { H: "cm", Q: "m3/s", T: "degC" }[variable];
+  const value = (key) => [[`${variable}_${key} [${raw}]`, (v) => v]];
   const columns = [
     { key: "year", label: t("hydro.common.year"), format: (v) => String(v) },
-    { key: "min", label: names[0], format: (v) => fmtV(v, variable) },
+    { key: "min", label: names[0], format: (v) => fmtV(v, variable), csv: value("min") },
     { key: "min_date", label: t("hydro.common.date"), format: (v) => date(v) },
-    { key: "mean", label: names[1], format: (v) => fmtV(v, variable) },
-    { key: "max", label: names[2], format: (v) => fmtV(v, variable) },
+    { key: "mean", label: names[1], format: (v) => fmtV(v, variable), csv: value("mean") },
+    { key: "max", label: names[2], format: (v) => fmtV(v, variable), csv: value("max") },
     { key: "max_date", label: t("hydro.common.date"), format: (v) => date(v) },
-    { key: "source", label: t("hydro.characteristic.col_source"), format: (v, row) => source(row) },
+    {
+      key: "source",
+      label: t("hydro.characteristic.col_source"),
+      format: (v, row) => source(row),
+      csv: [
+        ["source", (v, row) => (row.from === "half" ? "half_years" : "daily")],
+        ["days_with_data", (v, row) => (row.from === "half" ? null : row.part.days_with_data)],
+        ["days", (v, row) => (row.from === "half" ? null : row.part.days)],
+      ],
+    },
   ];
   const shown = [...rows].reverse().map((row) => ({ ...row[period], year: row.year, from: row.from, part: row[period] }));
   return html`<${Chart} spec=${spec} />
-    <${Table} columns=${columns} rows=${shown} max=${12} />`;
+    <${Table} columns=${columns} rows=${shown} max=${12} csv=${`characteristic-${variable}-${period}`} />`;
 }
 
 /** The value of a level: ČHMÚ's from the station's catalog entry, a characteristic one from Hydrolog. */
@@ -165,18 +189,23 @@ function levelShort(key, characteristic) {
   return SHORT[key] || (characteristic ? characteristic.labels[key] : key);
 }
 
-function Events({ result, variable, unitText }) {
+function Events({ result, variable, unitText, level }) {
   const above = result.direction !== "below";
   const rows = [...result.events].sort((a, b) => (above ? b.peak - a.peak : a.peak - b.peak));
   const columns = [
     { key: "start_date", label: t("hydro.levels.col_start"), format: date },
     { key: "end_date", label: t("hydro.levels.col_end"), format: date },
     { key: "duration_days", label: t("hydro.levels.days"), format: (v) => fmt(v, 0) },
-    { key: "peak", label: t(above ? "hydro.levels.col_peak" : "hydro.levels.col_low"), format: (v) => withUnit(v, variable, unitText) },
+    {
+      key: "peak",
+      label: t(above ? "hydro.levels.col_peak" : "hydro.levels.col_low"),
+      format: (v) => withUnit(v, variable, unitText),
+      csv: [[`${variable}_peak [${RAW_UNITS[variable]}]`, (v) => v]],
+    },
     { key: "peak_date", label: t("hydro.levels.col_peak_date"), format: date },
   ];
   return html`<p class="muted hy-caption">${tn(above ? "hydro.levels.events_above" : "hydro.levels.events_below", result.n_events)}</p>
-    <${Table} columns=${columns} rows=${rows} className="tbl hy-compact" max=${8} />`;
+    <${Table} columns=${columns} rows=${rows} className="tbl hy-compact" max=${8} csv=${`characteristic-events-${variable}-${level}`} />`;
 }
 
 function Levels({ station, code, session, ids, years, choice, setChoice }) {
@@ -247,7 +276,7 @@ function Levels({ station, code, session, ids, years, choice, setChoice }) {
         ]}
       />
       <${Chart} spec=${yearly} />
-      <${Events} result=${result} variable=${variable} unitText=${unitText} />`}
+      <${Events} result=${result} variable=${variable} unitText=${unitText} level=${level} />`}
     <${Notices} states=${[events]} />
   </${Section}>`;
 }

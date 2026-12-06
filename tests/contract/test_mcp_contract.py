@@ -53,7 +53,7 @@ from tests.contract.support import (
 from tests.contract.test_interface_contract import (
     CASES,
     IN_PROCESS,
-    POST_COMMANDS,
+    PLANNED,
     ROUTES,
     SCENARIOS,
     WRITTEN,
@@ -195,9 +195,10 @@ def test_every_rest_command_answers_alike_in_mcp_python_and_cli(
         assert stamps_of(served) == before
 
 
-@pytest.mark.parametrize("command", POST_COMMANDS)
+@pytest.mark.parametrize(("command", "case"), PLANNED)
 def test_without_writes_a_write_is_its_plan_of_check_in_python_and_cli(
     command,
+    case,
     cli,
     tmp_path,
     fixture_root,
@@ -205,7 +206,6 @@ def test_without_writes_a_write_is_its_plan_of_check_in_python_and_cli(
     recorded,  # noqa: F811
     frozen,
 ):
-    (case,) = CASES[command]
     roots = written(tmp_path)
     fresh_roots(case.store, roots, Roots(fixture_root, fixture_raw_root))
     start = len(recorded.router.calls)  # after the sync of a "sources" raw root

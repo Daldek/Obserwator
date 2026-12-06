@@ -523,6 +523,65 @@ MESSAGES = {
         "bieżących; store: stacja katalogu z geometry null) jest pomijana w "
         "wyszukiwaniu po obszarze",
     ),
+    "current_read_description": Text(
+        "Read the current values of a provider's stations (obserwator-current/1). One "
+        "row per station and variable with a value: its value, unit, time, flag and "
+        "tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's "
+        "automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
+        "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1). Jeden wiersz "
+        "na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom "
+        "danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne "
+        "punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego "
+        "kluczem).",
+    ),
+    "current_read_provider_help": Text(
+        "Provider of the current values, an ID of datasets providers: IMGW, CHMU, "
+        "GDANSKIEWODY or PIG",
+        "Dostawca wartości bieżących, identyfikator z datasets providers: IMGW, CHMU, "
+        "GDANSKIEWODY albo PIG",
+    ),
+    "current_read_kind_help": Text(
+        "Kind of station: hydro, meteo or groundwater, one the provider has",
+        "Rodzaj stacji: hydro, meteo albo groundwater, jeden z rodzajów dostawcy",
+    ),
+    "current_read_station_help": Text(
+        "One station's code, of the provider's station_code_pattern (datasets "
+        "providers); none = all its stations",
+        "Kod jednej stacji, według station_code_pattern dostawcy (datasets providers); "
+        "brak = wszystkie jego stacje",
+    ),
+    "current_read_variables_help": Text(
+        "Comma-separated variables of the registry (variables list), e.g. H,Q "
+        "(default: all the provider gives of the kind)",
+        "Zmienne rejestru rozdzielone przecinkami (variables list), np. H,Q "
+        "(domyślnie wszystkie, które dostawca podaje dla rodzaju)",
+    ),
+    "current_read_rule_kind": Text(
+        "kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; "
+        "GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider "
+        "and kind",
+        "kind jeden z rodzajów dostawcy: IMGW hydro, meteo; CHMU hydro, meteo; "
+        "GDANSKIEWODY hydro, meteo; PIG groundwater; variables wyłącznie tego dostawcy "
+        "i rodzaju",
+    ),
+    "current_read_rule_station": Text(
+        "station of the provider's grammar; CHMU meteo needs one station (its now "
+        "files are read station by station)",
+        "station według gramatyki dostawcy; CHMU meteo wymaga jednej stacji (jego "
+        "pliki now czyta się stacja po stacji)",
+    ),
+    "variables_list_description": Text(
+        "List the registry of variables (obserwator-variables/1). Each gives its unit "
+        "as the files write it, its UCUM code, its CF standard name where one fits, "
+        "the kinds of station, a definition and each provider's own codes.",
+        "Wypisz rejestr zmiennych (obserwator-variables/1). Każda podaje jednostkę, "
+        "jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje "
+        "stacji, definicję i własne kody każdego dostawcy.",
+    ),
+    "variables_registry": Text(
+        "Variable registry (offline): {count}",
+        "Rejestr zmiennych (offline): {count}",
+    ),
     "current_hydro_description": Text(
         "Fetch current hydrological data from the IMGW API.",
         "Pobierz bieżące dane hydrologiczne z API IMGW.",
@@ -822,14 +881,48 @@ MESSAGES = {
         "format=parquet needs output; REST answers every format as an attachment",
         "format=parquet wymaga output; REST zwraca każdy format jako załącznik",
     ),
+    "series_hec_description": Text(
+        "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. "
+        "A tab-separated table to paste, with its start, interval and units, or a "
+        "HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an "
+        "hourly one at its hour; the stage is an elevation where the station catalog "
+        "has a gauge zero.",
+        "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo "
+        "HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem "
+        "i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca "
+        "swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog "
+        "stacji ma zero wodowskazu.",
+    ),
+    "series_hec_rule_ras": Text(
+        "program=ras refuses a gap inside a column, naming its first missing time; "
+        "only the stage of H,Q may end before the flow",
+        "program=ras odrzuca lukę w kolumnie, podając jej pierwszy brakujący czas; "
+        "tylko stan wody przy H,Q może skończyć się przed przepływem",
+    ),
+    "series_hec_rule_hms": Text(
+        "program=hms with form=table takes one variable, a missing value an empty line",
+        "program=hms z form=table przyjmuje jedną zmienną, brakującą wartość jako "
+        "pusty wiersz",
+    ),
+    "series_hec_rule_tz": Text(
+        "tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day",
+        "tz=UTC+01:00 tylko dla szeregu godzinowego: dobowy zachowuje dobę źródła",
+    ),
+    "series_hec_rule_dss": Text(
+        "form=dss needs output and the extra hec (x86-64 Linux and Windows); REST "
+        "answers it as an attachment",
+        "form=dss wymaga output i dodatku hec (x86-64 Linux i Windows); REST zwraca "
+        "go jako załącznik",
+    ),
     "analyses_build_description": Text(
-        "Compute and store the analyses of every station with Hydrolog. Stations "
-        "whose series, thresholds, Hydrolog version and registry are unchanged are "
-        "carried forward without a call, and a build resumes an interrupted one "
-        "from the stations it computed.",
-        "Oblicz i zapisz analizy każdej stacji Hydrologiem. Stacje o niezmienionych "
-        "szeregach, progach, wersji Hydrologa i rejestrze przechodzą do nowej wersji "
-        "bez obliczeń, a budowa wznawia przerwaną od stacji, które ta obliczyła.",
+        "Compute and store the analyses of every station with Hydrolog. An analysis "
+        "whose series, thresholds, Hydrolog version, definition and the results it "
+        "reads are unchanged is carried forward without a call, and a build resumes "
+        "an interrupted one from the analyses it computed.",
+        "Oblicz i zapisz analizy każdej stacji Hydrologiem. Analiza o niezmienionych "
+        "szeregach, progach, wersji Hydrologa, definicji i wynikach, z których "
+        "korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną "
+        "od analiz, które ta obliczyła.",
     ),
     "analyses_list_description": Text(
         "List the stored analyses of a station. Each names its command, options, "
@@ -1076,6 +1169,45 @@ MESSAGES = {
         "Export format: csv, json or parquet (parquet needs output)",
         "Format eksportu: csv, json albo parquet (parquet wymaga output)",
     ),
+    "series_hec_dataset_help": Text(
+        "Daily or hourly series with a HEC type: pl.imgw.hydro_daily, "
+        "cz.chmu.hydro_daily, pl.imgw.hydro_subdaily or cz.chmu.hydro_subdaily (key, "
+        "slug or legacy alias)",
+        "Szereg dobowy albo godzinowy z typem HEC: pl.imgw.hydro_daily, "
+        "cz.chmu.hydro_daily, pl.imgw.hydro_subdaily albo cz.chmu.hydro_subdaily "
+        "(klucz, slug albo alias legacy)",
+    ),
+    "series_hec_variables_help": Text(
+        "Q (flow), H (stage) or H,Q (stage and flow, the stage first)",
+        "Q (przepływ), H (stan wody) albo H,Q (stan i przepływ, stan pierwszy)",
+    ),
+    "series_hec_program_help": Text(
+        "Program: ras (HEC-RAS) or hms (HEC-HMS)",
+        "Program: ras (HEC-RAS) albo hms (HEC-HMS)",
+    ),
+    "series_hec_form_help": Text(
+        "Form: table (to paste into the program's editor) or dss (a HEC-DSS file in a "
+        "ZIP; needs output and the extra hec)",
+        "Postać: table (do wklejenia w edytorze programu) albo dss (plik HEC-DSS w "
+        "archiwum ZIP; wymaga output i dodatku hec)",
+    ),
+    "series_hec_stage_help": Text(
+        "Stage: elevation (m in the datum of the gauge zero, H plus the zero; the "
+        "default where the station catalog has a zero) or gauge (m above the zero; the "
+        "default elsewhere)",
+        "Stan wody: elevation (m w układzie zera wodowskazu, H plus zero; domyślnie, "
+        "gdy katalog stacji ma zero) albo gauge (m nad zerem; domyślnie w pozostałych "
+        "przypadkach)",
+    ),
+    "series_hec_tz_help": Text(
+        "Zone of the stamps: UTC or UTC+01:00 (without summer time; an hourly series "
+        "only)",
+        "Strefa czasu: UTC albo UTC+01:00 (bez czasu letniego; tylko szereg godzinowy)",
+    ),
+    "series_hec_output_help": Text(
+        "The ZIP of form=dss to write (its directory is created when missing)",
+        "Plik ZIP formy dss do zapisania (katalog jest tworzony, gdy go brak)",
+    ),
     "analyses_version_help": Text(
         "Analyses version: version directory, analyses.json or sidecar; absolute or "
         "relative to root (default: the current version of the station's provider)",
@@ -1093,6 +1225,14 @@ MESSAGES = {
         "forward as they are",
         "Oblicz tylko te stacje (kody rozdzielone przecinkami); pozostałe przechodzą "
         "bez zmian",
+    ),
+    "analyses_build_analyses_help": Text(
+        "Compute only these analyses (comma-separated ids) and those they depend on, "
+        "where their inputs changed; the other results are carried forward as they "
+        "are, even when stale, until a build without this option",
+        "Oblicz tylko te analizy (identyfikatory rozdzielone przecinkami) i te, od "
+        "których zależą, gdzie zmieniły się ich dane wejściowe; pozostałe wyniki "
+        "przechodzą bez zmian, nawet nieaktualne, do budowy bez tej opcji",
     ),
     "workers_help": Text(
         "Hydrolog processes run at a time",
@@ -1188,13 +1328,17 @@ MESSAGES = {
         "Registry of providers and datasets: list, files and download",
         "Rejestr dostawców i zbiorów: lista, pliki i pobieranie",
     ),
+    "group_variables": Text(
+        "Registry of variables: units, definitions and the providers' codes",
+        "Rejestr zmiennych: jednostki, definicje i kody dostawców",
+    ),
     "group_stations": Text(
         "Stations: search and export",
         "Stacje: wyszukiwanie i eksport",
     ),
     "group_current": Text(
-        "Current data from the IMGW API",
-        "Dane bieżące z API IMGW",
+        "Current data: the current values of every provider and IMGW-PIB's own views",
+        "Dane bieżące: bieżące wartości każdego dostawcy i widoki IMGW-PIB",
     ),
     "group_pmaxtp": Text(
         "PMAXTP maximum precipitation",
@@ -1539,4 +1683,31 @@ MESSAGES = {
     ),
     "meaning_lang_en": Text("English", "angielski"),
     "meaning_lang_pl": Text("Polish", "polski"),
+    "meaning_program_ras": Text(
+        "The program HEC-RAS (6.6, 7.0)", "Program HEC-RAS (6.6, 7.0)"
+    ),
+    "meaning_program_hms": Text("The program HEC-HMS (4.14)", "Program HEC-HMS (4.14)"),
+    "meaning_form_table": Text(
+        "Tab-separated values to paste into the program's editor",
+        "Wartości rozdzielone tabulatorami do wklejenia w edytorze programu",
+    ),
+    "meaning_form_dss": Text(
+        "A HEC-DSS 7 file in a ZIP with ATTRIBUTION.txt",
+        "Plik HEC-DSS 7 w archiwum ZIP z ATTRIBUTION.txt",
+    ),
+    "meaning_stage_elevation": Text(
+        "Metres in the datum of the gauge zero: H plus the zero",
+        "Metry w układzie zera wodowskazu: H plus zero",
+    ),
+    "meaning_stage_gauge": Text(
+        "Metres above the gauge zero, no elevation",
+        "Metry nad zerem wodowskazu, nie rzędna",
+    ),
+    "meaning_tz_utc": Text(
+        "UTC, as every time of Obserwator", "UTC, jak każdy czas Obserwatora"
+    ),
+    "meaning_tz_utc_plus_one": Text(
+        "UTC+01:00 without summer time (an hourly series only)",
+        "UTC+01:00 bez czasu letniego (tylko szereg godzinowy)",
+    ),
 }

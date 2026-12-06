@@ -3,26 +3,39 @@ The names of the files Obserwator names for a user (Nogat DEV-19.21, ECO-083).
 
 A GUI's download and a REST attachment are named
 ``obserwator_<content>_<qualifiers>.<extension>``: the content in English (``stations``,
-``series``, ``analyses``, ``pmaxtp``, ``catchment``; ``catchments`` for all of them),
+``series``, ``analyses``, ``pmaxtp``, ``catchment``; ``catchments`` for all of them;
+``table`` for a table of the GUI's station panel; ``hec`` for a series in a form of
+HEC-RAS or HEC-HMS),
 the qualifiers each after ``_`` with identifiers as they are (a dataset key, a station
 code, an analysis id, a method) and a provider by its national acronym in lower case
 (``imgw``, ``chmu``). Both servers, ``obserwator server`` and ``obserwator gui serve``,
 take their names from here, so one file has one name wherever it is downloaded. A unit
 of the raw root keeps its name in the store (DEV-19.5), the guides theirs
-(``AGENTS.md``, ``llms.txt``).
+(``AGENTS.md``, ``llms.txt``). `ascii_text` reduces a name to ASCII where a program
+takes no other (HEC-HMS: „No directory or file name should use diacritic marks”).
 """
+
+import unicodedata
 
 from obserwator.datasets import get_dataset, get_provider
 
 __all__ = [
     "analyses_file_name",
+    "ascii_text",
     "catchment_file_name",
+    "hec_file_name",
     "pmaxtp_file_name",
     "series_file_name",
     "stations_file_name",
+    "table_file_name",
 ]
 
 _TOOL = "obserwator"
+# Letters that Unicode does not decompose into a base letter and a mark, by code point:
+# l and L with a stroke, d and D with a stroke, o and O with a stroke, sharp s.
+_UNDECOMPOSED = str.maketrans(
+    {0x142: "l", 0x141: "L", 0x111: "d", 0x110: "D", 0xF8: "o", 0xD8: "O", 0xDF: "ss"}
+)
 
 
 def _name(content: str, *qualifiers: str, extension: str) -> str:
@@ -142,3 +155,59 @@ def pmaxtp_file_name(
     return _name(
         "pmaxtp", method, f"{latitude:.4f}", f"{longitude:.4f}", extension=extension
     )
+
+
+def table_file_name(station: str, table: str, extension: str) -> str:
+    """
+    A table of the GUI's station panel: ``obserwator_table_<station>_<table>.<extension>``.
+
+    Parameters
+    ----------
+    station : str
+        The station's code.
+    table : str
+        The table's id, as the page names it (``snow-winters``,
+        ``characteristic-Q-winter``): letters, digits, dots, underscores and hyphens.
+    extension : str
+        ``csv``.
+
+    Returns
+    -------
+    str
+        For example ``obserwator_table_350150500_snow-winters.csv``.
+    """
+    return _name("table", station, table, extension=extension)
+
+
+def hec_file_name(dataset: str, station: str, program: str, extension: str) -> str:
+    """
+    A series in a form of HEC: ``obserwator_hec_<dataset key>_<station>_<program>.<ext>``.
+
+    Parameters
+    ----------
+    dataset : str
+        The dataset's key, slug or alias; the name holds its key.
+    station : str
+        The station's code.
+    program : str
+        ``ras`` (HEC-RAS) or ``hms`` (HEC-HMS).
+    extension : str
+        ``zip`` (the ZIP of ``series hec --form dss``) or ``dss`` (the DSS file in it).
+
+    Returns
+    -------
+    str
+        For example ``obserwator_hec_pl.imgw.hydro_daily_149190310_ras.zip``.
+    """
+    return _name("hec", get_dataset(dataset).key, station, program, extension=extension)
+
+
+def ascii_text(text: str) -> str:
+    """
+    ``text`` in ASCII: letters without their diacritic marks, other characters dropped.
+
+    ``Kłodzko`` becomes ``Klodzko``, ``Žďár nad Sázavou`` ``Zdar nad Sazavou``; the case
+    and every ASCII character stay.
+    """
+    decomposed = unicodedata.normalize("NFKD", text.translate(_UNDECOMPOSED))
+    return "".join(char for char in decomposed if char.isascii())

@@ -12,12 +12,14 @@ of `check_command`) with the store root written as ``"."``, or an attachment for
 ``store export``, ``stations export``, ``series export``, ``analyses export``,
 ``catchments export`` and ``commands guide``: the text stream, or for a binary format
 (Parquet, GeoPackage) the file the export wrote to a private directory outside the
-store, removed after the answer is read. An attachment of a series, the stations, the
-analyses or the catchments is named as the GUI names it (Nogat DEV-19.21,
-`obserwator._file_names`): ``obserwator_series_<dataset key>_<station>``,
-``obserwator_stations[_<provider>][_<kind>]``, ``obserwator_analyses_<station>``,
-``obserwator_catchment_<station>`` (all of them: ``obserwator_catchments``); a stored
-unit keeps its name, the guides theirs.
+store, removed after the answer is read; ``series hec`` answers its envelope, but its
+form ``dss`` the ZIP it wrote there (ADR-045). An attachment of a series, the
+stations, the analyses, the catchments or a HEC form is named as the GUI names it
+(Nogat DEV-19.21, `obserwator._file_names`): ``obserwator_series_<dataset
+key>_<station>``, ``obserwator_stations[_<provider>][_<kind>]``,
+``obserwator_analyses_<station>``, ``obserwator_catchment_<station>`` (all of them:
+``obserwator_catchments``), ``obserwator_hec_<dataset key>_<station>_<program>``; a
+stored unit keeps its name, the guides theirs.
 
 Server rules: the root of a command comes only from the setting of its kind
 (ADR-017 D7): ``OBSERWATOR_ROOT`` for the data root (series, catalogs, analyses,
@@ -49,6 +51,15 @@ with a ``lang`` option are in the language of ``?lang=``, else of
 ``Content-Language`` and adds ``Vary`` when the header decided. The OpenAPI
 document is English (AGI-9.2); ``operationId`` is ``x-obserwator.operation_id`` of the
 catalog.
+
+Every GET answer carries a strong ETag and the ``Cache-Control`` of its resource class
+(`obserwator.api.caching`, ADR-044): ``catalog`` and ``versioned`` a day,
+``current_series`` an hour, ``current_data`` the remaining life of the server's cache
+(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. With
+``OBSERWATOR_API_PUBLIC`` (`obserwator.api.public`) ``stations find`` without
+``source=store`` and ``store check`` are ``forbidden`` before the root is looked up, and
+``current *``, ``current read`` and ``pmaxtp fetch`` answer from the server's own cache
+(`LiveCache`), narrowed to the request's options and paged as `run_command` pages.
 """
 
 import hmac
@@ -56,10 +67,11 @@ import inspect
 import json
 import shutil
 import tempfile
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal, NoReturn, TypedDict, cast
 
@@ -82,13 +94,23 @@ import obserwator
 from obserwator._file_names import (
     analyses_file_name,
     catchment_file_name,
+    hec_file_name,
     series_file_name,
     stations_file_name,
 )
 from obserwator._jsonable import jsonable
 from obserwator.api import publication
+from obserwator.api.caching import (
+    NO_STORE,
+    Caching,
+    cached,
+    catalog_state,
+    pointers,
+    series_pointers,
+)
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
-from obserwator.api.instance import Scope, scope_of
+from obserwator.api.instance import Scope, scope_of, served_instance
+from obserwator.api.public import Fresh, LiveCache, refuse
 from obserwator.commands import (
     _input_schemas,
     _root_kind,
@@ -98,7 +120,7 @@ from obserwator.commands import (
     validate_command,
 )
 from obserwator.config import configured_token, settings
-from obserwator.datasets import ArchiveFile, License, ProviderDescriptor
+from obserwator.datasets import ArchiveFile, License, ProviderDescriptor, providers
 from obserwator.exceptions import (
     ErrorCode,
     ObserwatorDataError,
@@ -110,6 +132,8 @@ from obserwator.messages import Lang, message
 from obserwator.models import PMaXTPResult
 from obserwator.store import store_info
 from obserwator.store.export import _BINARY_FORMATS
+from obserwator.store.hec import BINARY_FORMS as _BINARY_FORMS_OF_HEC
+from obserwator.store.reader import CATCHMENTS_SLOT
 from obserwator.store.types import (
     CommandOption,
     CommandResult,
@@ -155,9 +179,12 @@ _MEDIA_TYPES = {
     "geojson": "application/geo+json",
     "parquet": "application/vnd.apache.parquet",
     "gpkg": "application/geopackage+sqlite3",
+    "zip": "application/zip",
     "agents": "text/markdown; charset=utf-8",
     "llms": "text/markdown; charset=utf-8",
 }
+# The file of a binary form of series hec: a HEC-DSS file in a ZIP (ADR-045).
+_FORM_FORMATS = dict.fromkeys(_BINARY_FORMS_OF_HEC, "zip")
 # File names of the guide streams of commands guide (spec 2026-10-19 §3.4).
 _GUIDE_FILES = {"agents": "AGENTS.md", "llms": "llms.txt"}
 # An example of each stream's attachment name (Nogat DEV-19.21; see `_attachment`).
@@ -633,22 +660,32 @@ def _paged(options: dict[str, object]) -> None:
 
 
 def _stream_format(route: _Route, options: Mapping[str, object]) -> str:
-    """Format of a stream: the given option or its catalog default."""
+    """Format of a download: the given option or its catalog default; a form's ZIP."""
+    form = options.get("form")
+    if isinstance(form, str) and form.strip() in _FORM_FORMATS:
+        return _FORM_FORMATS[form.strip()]
     default = next(o.default for o in route.spec.options if o.name == "format")
     return cast(str, options.get("format", default))
 
 
 def _attachment(route: _Route, options: Mapping[str, object]) -> str:
     """
-    File name of an exported stream or of a guide (Nogat DEV-19.21).
+    File name of an exported stream, of a HEC form's ZIP or of a guide (DEV-19.21).
 
-    A series, the stations and a station's analyses are named as the GUI names them
-    (`obserwator._file_names`); a unit of the raw root keeps its name in the store
-    (DEV-19.5), the guides theirs.
+    A series, the stations, a station's analyses and a HEC form are named as the GUI
+    names them (`obserwator._file_names`); a unit of the raw root keeps its name in the
+    store (DEV-19.5), the guides theirs.
     """
     format_ = _stream_format(route, options)
     if format_ in _GUIDE_FILES:
         return _GUIDE_FILES[format_]
+    if route.spec.name == "series hec":
+        return hec_file_name(
+            _series_dataset(options),
+            cast(str, options["station"]),
+            cast(str, options["program"]),
+            format_,
+        )
     if route.spec.name == "series export":
         return series_file_name(
             _series_dataset(options), cast(str, options["station"]), format_
@@ -685,12 +722,22 @@ def _series_dataset(options: Mapping[str, object]) -> str:
 
 
 def _binary(route: _Route, options: Mapping[str, object]) -> bool:
-    """Whether a stream is one binary file (Parquet): REST writes it, then sends it."""
-    value = options.get("format")
-    if route.spec.result != "stream" or not isinstance(value, str):
-        return False
-    choices = next(o.choices for o in route.spec.options if o.name == "format")
-    return value.strip() in _BINARY_FORMATS and value.strip() in choices
+    """
+    Whether the answer is one binary file: REST writes it, then sends it.
+
+    A stream's Parquet or GeoPackage (``format``), or the ZIP of a HEC-DSS file
+    (``form`` of ``series hec``, whose other form answers its envelope).
+    """
+    for name, binary in (("format", _BINARY_FORMATS), ("form", _FORM_FORMATS)):
+        value = options.get(name)
+        choices = next((o.choices for o in route.spec.options if o.name == name), ())
+        if (
+            isinstance(value, str)
+            and value.strip() in binary
+            and value.strip() in choices
+        ):
+            return True
+    return False
 
 
 @contextmanager
@@ -745,10 +792,17 @@ def _ascii_json(value: object) -> str:
 
 
 def _respond(
-    route: _Route, options: dict[str, object], *, check: bool, lang: Lang
+    route: _Route,
+    options: dict[str, object],
+    *,
+    check: bool,
+    lang: Lang,
+    request: Request,
 ) -> Response:
     # An instance refuses a route it does not serve before anything else (ADR-025).
     scope = scope_of(route.spec)
+    # The public mode asks no provider on a request (ADR-044).
+    refuse(route.spec.name, options)
     root = _server_root(route, options)
     if root is not None:
         options["root"] = root
@@ -760,6 +814,7 @@ def _respond(
     if "user_locations" in options:
         options["user_locations"] = _user_locations(options["user_locations"])
     data: bytes | None = None
+    fresh: Fresh | None = None
     with ExitStack() as stack:
         document = options.pop(_PLAN, None)
         if document is not None:
@@ -775,7 +830,7 @@ def _respond(
             # After the catalog's normalization, before any request or write.
             scope.guard(normalized)
         # A private capture is no answer of the server's (ADR-030 D5).
-        publication.guard(normalized)
+        publication.guard(normalized, command=route.spec.name)
         if check:
             envelope: CommandResult[Any] = check_command(
                 route.spec.name, options=normalized
@@ -783,10 +838,16 @@ def _respond(
         else:
             if route.spec.result == "list":
                 _paged(normalized)
+            run: Callable[..., CommandResult[object]] = run_command
+            if settings.api_public and LiveCache.serves(route.spec.name):
+                # From the server's own cache, never one provider request per request.
+                live: LiveCache = request.app.state.live
+                whole, fresh = live.answer(route.spec.name, normalized)
+                run = partial(LiveCache.narrowed, whole)
             envelope = (
-                run_command(route.spec.name, options=normalized)
+                run(route.spec.name, options=normalized)
                 if scope is None
-                else scope.run(normalized)
+                else scope.run(normalized, run=run)
             )
             if binary and envelope.status != "cancelled":
                 data = cast(Path, normalized["output"]).read_bytes()
@@ -794,7 +855,7 @@ def _respond(
         raise ObserwatorError(message("api.operation_was_interrupted_without_report"))
     # The ``lang`` option of a command wins; else the language of the caller.
     language = cast(Lang, normalized.get(_LANG, lang))
-    if route.spec.result == "stream" and not check:
+    if (route.spec.result == "stream" or binary) and not check:
         response: Response = _download(
             route, envelope, normalized, root, language, data
         )
@@ -803,7 +864,121 @@ def _respond(
             hide_server_paths(envelope.to_json(root=root, server=True, lang=language))
         )
     response.headers["Content-Language"] = language
-    return response
+    if route.method == "POST":
+        # A plan or a write is never kept.
+        response.headers["Cache-Control"] = NO_STORE
+        return response
+    return cached(
+        request,
+        response,
+        _caching(route, normalized, root, fresh),
+        attribution=envelope.attribution,
+        terms_notice=envelope.terms_notice,
+        # A file's ETag is of its inputs: a HEC-DSS file holds its time of writing.
+        digest_body=not binary,
+    )
+
+
+# The resource classes of the answers of the GET routes (ADR-044, the plan's S3).
+_CATALOG_CLASS = frozenset(
+    {
+        "datasets list",
+        "datasets files",
+        "datasets providers",
+        "stations find",
+        "stations export",
+        "pmaxtp url",
+        "commands list",
+        "commands schema",
+        "commands guide",
+        "variables list",
+    }
+)
+"""Answers made from the registry, the catalog or the current station catalogs."""
+_VERSIONED = frozenset(
+    {
+        "series read",
+        "series summary",
+        "series export",
+        "series hec",
+        "analyses list",
+        "analyses read",
+        "analyses export",
+        "catchments list",
+        "catchments export",
+        "pmaxtp read",
+        "store export",
+    }
+)
+"""Answers of a stored version: ``versioned`` with ``version``, else of the current one."""
+
+
+def _analyses_slots() -> tuple[str, ...]:
+    """The slot of the stored analyses of every provider that has them (ADR-016)."""
+    return tuple(
+        f"analyses:{owner.key_prefix}.analyses"
+        for owner in providers()
+        if owner.adapter.joins is None
+    )
+
+
+def _current_inputs(
+    name: str, options: Mapping[str, object], root: Path | None
+) -> tuple[object, ...]:
+    """The current versions an answer without ``version`` reads: part of its ETag."""
+    if root is None:
+        return ()
+    group = name.split(" ", 1)[0]
+    dataset = options.get("dataset")
+    if group == "series" and isinstance(dataset, str):
+        return series_pointers(root, dataset)
+    if group == "analyses":
+        return pointers(root, _analyses_slots())
+    if group == "catchments":
+        return pointers(root, (CATCHMENTS_SLOT,))
+    return ()
+
+
+def _caching(
+    route: _Route,
+    options: Mapping[str, object],
+    root: Path | None,
+    fresh: Fresh | None,
+) -> Caching:
+    """
+    The resource class of a GET answer and what its ETag is made from (ADR-044).
+
+    An answer of the server's cache is ``current_data`` with the snapshot's serials
+    and remaining life; one asked of a provider for this request (the server not
+    public) too, with ``max-age=0``. A stored version read by ``version`` is
+    ``versioned``, the current one ``current_series`` with the versions it reads;
+    the registry's, the catalog's and the station catalogs' answers are ``catalog``
+    with the versions of the catalogs (and of the series ``stations export`` names);
+    any other is ``current_series``. Each carries the instance's key.
+    """
+    name = route.spec.name
+    instance = served_instance()
+    key = None if instance is None else instance.key
+    if fresh is not None:
+        return Caching("current_data", (key, fresh.serials), fresh.max_age)
+    store_search = name == "stations find" and options.get("source") == "store"
+    if route.spec.network and not store_search:
+        return Caching("current_data", (key,), 0)
+    if name in _VERSIONED:
+        if options.get("version") is not None:
+            return Caching("versioned", (key,))
+        return Caching("current_series", (key, _current_inputs(name, options, root)))
+    if name in _CATALOG_CLASS:
+        state: tuple[object, ...] = ()
+        if root is not None and name in ("stations find", "stations export"):
+            state = catalog_state(
+                root,
+                cast("str | None", options.get("provider")),
+                series=name == "stations export" and bool(options.get("series", True)),
+                kind=cast("str | None", options.get("kind")),
+            )
+        return Caching("catalog", (key, state))
+    return Caching("current_series", (key,))
 
 
 class _Endpoint:
@@ -850,7 +1025,7 @@ class _Endpoint:
         negotiated = _LANG not in options
         if negotiated and any(option.name == _LANG for option in route.params):
             options[_LANG] = header
-        response = _respond(route, options, check=check, lang=header)
+        response = _respond(route, options, check=check, lang=header, request=request)
         if negotiated:
             response.headers.add_vary_header("Accept-Language")
         return response
@@ -923,7 +1098,23 @@ def _description(route: _Route) -> str:
             "",
             "Writing needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the "
             "header X-API-Key; ?check=true returns the obserwator-plan/1 plan without "
-            "writing and without a token.",
+            "writing and without a token. A public server (OBSERWATOR_API_PUBLIC) "
+            "refuses every POST, ?check=true included (403 forbidden).",
+        ]
+    elif route.spec.name in ("stations find", "store check"):
+        lines += [
+            "",
+            "A public server (OBSERWATOR_API_PUBLIC) asks no provider for a request: it "
+            "refuses this command (403 forbidden)"
+            + (" unless source=store." if route.spec.name == "stations find" else "."),
+        ]
+    elif route.spec.network:
+        lines += [
+            "",
+            "A public server (OBSERWATOR_API_PUBLIC) answers it from its own cache: "
+            "current data from a snapshot of the whole answer at most 600 s old, "
+            "PMAXTP from a day's cache of the point at four decimals "
+            "(Cache-Control max-age: the cache's remaining life).",
         ]
     return "\n".join(lines)
 
@@ -1059,6 +1250,27 @@ def _add_route(route: _Route) -> None:
                     "schema": {"type": "string"},
                     "example": "attachment; "
                     f'filename="{_ATTACHMENT_EXAMPLES[route.spec.name]}"',
+                }
+            },
+        }
+    elif any(option.name == "form" for option in route.spec.options):
+        # series hec: its envelope, or with form=dss the ZIP it wrote (ADR-045).
+        responses[200] = {
+            "description": "The envelope; with form=dss instead the ZIP of one "
+            "HEC-DSS file and ATTRIBUTION.txt, an attachment with the headers "
+            "X-Obserwator-Status, X-Obserwator-Notices, X-Obserwator-Attribution and "
+            "X-Obserwator-Terms-Notice (JSON arrays, non-ASCII escaped)",
+            "content": {
+                _MEDIA_TYPES["zip"]: {"schema": {"type": "string", "format": "binary"}}
+            },
+            "headers": {
+                "Content-Disposition": {
+                    "description": "form=dss: attachment; the file name follows "
+                    "Nogat DEV-19.21: obserwator_hec_<dataset key>_<station>_"
+                    "<program>.zip",
+                    "schema": {"type": "string"},
+                    "example": "attachment; filename="
+                    '"obserwator_hec_pl.imgw.hydro_daily_149190310_ras.zip"',
                 }
             },
         }

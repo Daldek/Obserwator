@@ -88,9 +88,16 @@ catchments = [
     "shapely>=2.2",
 ]
 
+# HEC-DSS files of series hec --form dss (ADR-045): HEC's hecdss (MIT) wraps its native
+# library through ctypes; its wheel carries that library for x86-64 Linux and Windows
+# only, so the extra installs nothing elsewhere and the form is refused there.
+hec = [
+    "hecdss>=0.1.33 ; (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')",
+]
+
 # Full installation with all features
 full = [
-    "obserwator[api,catchments,cli,gui,mcp,pandas,store]",
+    "obserwator[api,catchments,cli,gui,hec,mcp,pandas,store]",
 ]
 
 [project.scripts]
@@ -161,8 +168,8 @@ plugins = ["pydantic.mypy"]
 exclude = ['^\.claude/']
 
 [[tool.mypy.overrides]]
-# pyarrow, jsonschema (contract tests), shapely and pyogrio (extra catchments) ship no
-# type information.
+# pyarrow, jsonschema (contract tests), shapely and pyogrio (extra catchments) and hecdss
+# (extra hec) ship no type information.
 module = [
     "pyarrow",
     "pyarrow.*",
@@ -172,6 +179,8 @@ module = [
     "shapely.*",
     "pyogrio",
     "pyogrio.*",
+    "hecdss",
+    "hecdss.*",
 ]
 ignore_missing_imports = true
 

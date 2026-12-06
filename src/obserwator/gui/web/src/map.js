@@ -1,9 +1,10 @@
 // The map (plan D9, D12): MapLibre GL JS 6 from vendor/ (its module worker is a same-origin
 // file, so the CSP keeps `worker-src 'self'`), set up as Archiwista's map views are
 // (Archiwista src/archiwista/web/src/maplibre.js). Its base map is one of Nogat's kit
-// (nogat/nogat-basemaps.js, Nogat DEV-15.15, ADR-040): the entries the deployment allows
-// (`basemaps` of api/session, in the catalogue's order), offered in the legend by the
-// kit's switcher <nogat-basemaps>, which keeps the choice in the browser
+// (nogat/nogat-basemaps.js, Nogat DEV-15.15, DEV-15.19, ADR-040): the entries the deployment
+// allows (`basemaps` of api/session, in the catalogue's order), offered by the kit's switcher
+// <nogat-basemaps> in the kit's base-map control, the button „Podkład mapy” in the map's
+// top-right corner (none without an entry), which keeps the choice in the browser
 // (localStorage `nogat-basemap`) and opens on it, else on the catalogue's default
 // (OpenFreeMap); the chosen one drawn by the kit's `maplibreBasemap` under the overlays,
 // place names in the packaged glyphs and in the page's language where the tiles have
@@ -24,7 +25,8 @@
 //   only where a catalog holds a station of another source (`classes`);
 // - „Pomiary bieżące”: only IMGW-PIB's current measurements (api/current through
 //   current.js), hydrological stations filled by their water state and meteorological ones
-//   by their precipitation, as hydro.imgw.pl fills them;
+//   by their precipitation, as hydro.imgw.pl fills them; only those of the kind chosen in
+//   the switch „Rodzaj stacji” of the left panel (`kind`, #16);
 // - „PMAXTP”: no station and no layer of the PMAXTP grid, only the point picked by a click.
 // The selected station is its symbol at 32 px, as on hydro.imgw.pl. No text labels: a
 // tooltip names the station and its latest values with their times; a click selects it.
@@ -35,6 +37,13 @@
 // no pointer: a click inside selects nothing. With „tylko ta stacja i wodowskazy powyżej”
 // on, `stations` holds only the chosen station and the gauges upstream of it (main.js).
 // Colours come from css/map.css (tokens), read again when the theme changes.
+//
+// The legend is the kit's <nogat-map-legend> (nogat/nogat-map-legend.js, Nogat DEV-15.19),
+// one card in the map's bottom-left corner placed by `maplibreLegendControl`: the heading
+// „Legenda” folds it, the fold kept in the browser (localStorage `obserwator/map-legend`),
+// folded at the start up to 860 px unless a fold is kept; the parts are the view's symbols
+// and notes, the instance's area, a gauge's catchment and the note on the background, each a
+// <section data-part> of the kit's rows, rendered here and moved with the element.
 //
 // The base map's credit, the catalogue's (Polish on every page), is in MapLibre's own
 // attribution control, bottom right beside the zoom buttons, as the kit styles it: up to
@@ -56,9 +65,11 @@
 
 import {
   maplibreBasemap,
+  maplibreBasemapControl,
   removeMaplibreBasemap,
   repaintMaplibreBasemap,
 } from "../nogat/nogat-basemaps.js";
+import { maplibreLegendControl } from "../nogat/nogat-map-legend.js";
 import { get } from "./api.js";
 import { REFRESH_MS, clock, measuredAt } from "./current.js";
 import { has } from "./i18n.js";
@@ -78,7 +89,7 @@ import {
   kindShape,
   meteoClass,
 } from "./symbols.js";
-import { PHONE, isPhone } from "./ui/sheet.js";
+import { PHONE } from "./ui/sheet.js";
 import { useDark } from "./ui/theme.js";
 import { SOURCE_CLASSES, groundwaterKindName, kindName, providerName, sourceClass } from "./words.js";
 
@@ -148,21 +159,9 @@ function palette() {
 // --- the background: a base map of Nogat's kit or the packaged borders ------------------------
 
 /**
- * The base map the map opens on for these entries, as the kit's switcher shows it: the
- * choice kept in the browser while it is offered, else the catalogue's default, else
- * „bez podkładu” (`"none"`). Asked of a switcher not on the page, so the legend, folded or
- * open, changes nothing.
- *
- * @param {object[]} entries `basemaps` of api/session
- * @returns {string} the id of the entry, or "none"
+ * The words of the switcher and of its map control in the page's language (the kit's own in
+ * Polish) and the labels of the entries the catalog names.
  */
-function openingBasemap(entries) {
-  const switcher = document.createElement("nogat-basemaps");
-  switcher.entries = entries;
-  return switcher.value;
-}
-
-/** The switcher's words in the page's language (the kit's own in Polish) and the labels of the entries the catalog names. */
 function basemapTexts(entries) {
   const labels = {};
   for (const { id } of entries) {
@@ -170,11 +169,12 @@ function basemapTexts(entries) {
     if (has(key)) labels[id] = t(key);
   }
   return {
-    group: t("stations.map.basemaps.group"),
     name: t("stations.map.basemaps.name"),
     none: t("stations.map.basemaps.none"),
     failed: t("stations.map.basemaps.failed"),
     credit: t("stations.map.basemaps.credit"),
+    control: t("stations.map.basemaps.control"),
+    close: t("stations.map.basemaps.close"),
     labels,
   };
 }
@@ -311,14 +311,15 @@ function stationFeatures(stations, featured, fade) {
 const HYDRO_RANK = { alarm: 9, warning: 8, high: 7, below: 6, medium: 5, low: 4, unknown: 3, "no-water-state-data": 2 };
 const METEO_RANK = { "high-precip": 1.6, precip: 1.4, "no-precip": 1.2, "no-precip-data": 1 };
 
-function currentFeatures(doc) {
+/** The points of „Pomiary bieżące” of the kind chosen ("all": both). */
+function currentFeatures(doc, kind) {
   if (!doc) return EMPTY;
   const features = [];
-  for (const row of doc.meteo) {
+  for (const row of kind === "hydro" ? [] : doc.meteo) {
     const entry = meteoClass(row.p10);
     features.push(point(row.lon, row.lat, { code: row.code, icon: `now-meteo-${entry.key}`, rank: METEO_RANK[entry.key] }));
   }
-  for (const row of doc.hydro) {
+  for (const row of kind === "meteo" ? [] : doc.hydro) {
     const state = hydroState(row.state);
     features.push(point(row.lon, row.lat, { code: row.code, icon: `now-hydro-${state.key}-${state.outdated ? 1 : 0}`, rank: HYDRO_RANK[state.key] - (state.outdated ? 0.5 : 0) }));
   }
@@ -416,7 +417,7 @@ function repaintLayers(map, colors) {
  * @param {{stations: object[], byCode: Map<string, object>, kinds: string[], classes: string[],
  *   selected: string|null, catchment: object|null, fly: {code: string, n: number}|null,
  *   view: "stations"|"current"|"pmaxtp",
- *   current: {doc: object|null, error: Error|null, loading: boolean},
+ *   current: {doc: object|null, error: Error|null, loading: boolean}, kind: string,
  *   pick: {lat: number, lon: number}|null, pickFly: {n: number}|null,
  *   onBorders: (drawn: boolean) => void,
  *   session: object|null, scope: object|null, fade: boolean,
@@ -427,7 +428,8 @@ function repaintLayers(map, colors) {
  *   (words.js `shownClasses`: the legend explains the outlines where a station of another
  *   source is held), the selected one, its catchment (api/catchments/{code}, null for none),
  *   a request to fly to a station, the view, the current
- *   measurements (current.js), the point picked for PMAXTP and a request to fly to it,
+ *   measurements (current.js) and the kind of those drawn ("all", "hydro" or "meteo": the
+ *   list's filter), the point picked for PMAXTP and a request to fly to it,
  *   whether the packaged borders are the background, api/session (null until it
  *   answers: its `basemaps`, the entries the switcher offers), what the deployment shows
  *   (instance.js `scopeOf`, null until
@@ -436,7 +438,7 @@ function repaintLayers(map, colors) {
  *   (null: none, or the address names a place), the selection's and the pick's handlers
  * @returns {object} the map with its legend and its zoom buttons
  */
-export function StationMap({ stations, byCode, kinds, classes, selected, catchment, fly, view, current, pick, pickFly, onBorders, session, scope, fade, startBox, onSelect, onPick }) {
+export function StationMap({ stations, byCode, kinds, classes, selected, catchment, fly, view, current, kind = "all", pick, pickFly, onBorders, session, scope, fade, startBox, onSelect, onPick }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const handlers = useRef({});
@@ -459,6 +461,12 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
   // Whether the borders are still wanted when their files arrive
   const wantBorders = useRef(false);
   const [tip, setTip] = useState(null);
+  // The kit's switcher, made once: the base-map control holds it once the map starts, and
+  // it tells the base map the map opens on before; the legend's element, rendered by
+  // `Legend` and moved into the legend control as the map starts
+  const switcher = useRef(null);
+  switcher.current ||= document.createElement("nogat-basemaps");
+  const legend = useRef(null);
   const dark = useDark();
   const rows = current.doc;
   const entries = session ? session.basemaps || [] : undefined;
@@ -494,6 +502,10 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
         });
         map.touchZoomRotate.disableRotation();
         map.keyboard.disableRotation();
+        // The map's corners (Nogat DEV-15.19): the base-map control top right, the legend
+        // bottom left
+        map.addControl(maplibreBasemapControl(switcher.current), "top-right");
+        map.addControl(maplibreLegendControl(legend.current), "bottom-left");
         Object.defineProperty(element, "maplibre", { value: map, configurable: true });
         // The person's own move (a drag, the wheel, a key, a pinch, the zoom buttons) settles
         // the map, as a fly does (below); a resize of the page does not
@@ -556,17 +568,36 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
     };
   }, []);
 
-  // The base map the map opens on, once the session names the entries
+  // The switcher's entries and words; the base map the map opens on, once the session
+  // names the entries: the choice kept in the browser while it is offered, else the
+  // catalogue's default, else „bez podkładu”
   useEffect(() => {
-    if (entryIds !== undefined) setChosen(openingBasemap(entries));
+    if (entryIds === undefined) return;
+    switcher.current.texts = basemapTexts(entries);
+    switcher.current.entries = entries;
+  }, [entryIds, lang()]);
+  useEffect(() => {
+    if (entryIds !== undefined) setChosen(switcher.current.value);
   }, [entryIds]);
+  useEffect(() => {
+    if (chosen !== null) switcher.current.value = chosen;
+  }, [entryIds, chosen]);
+  useEffect(() => {
+    for (const id of failed) switcher.current.fail(id);
+  }, [entryIds, failed]);
 
   // A person's choice in the switcher (the kit keeps it in the browser)
-  const choose = (id) => {
-    setFailed((ids) => ids.filter((other) => other !== id));
-    setChosen(id);
-    setAttempt((n) => n + 1);
-  };
+  useEffect(() => {
+    const element = switcher.current;
+    const changed = (event) => {
+      const id = event.detail.id;
+      setFailed((ids) => ids.filter((other) => other !== id));
+      setChosen(id);
+      setAttempt((n) => n + 1);
+    };
+    element.addEventListener("change", changed);
+    return () => element.removeEventListener("change", changed);
+  }, []);
 
   // The background: the chosen base map under the overlays (the kit's `maplibreBasemap`,
   // drawn again in the page's language), else the borders; a base map whose TileJSON or
@@ -665,12 +696,12 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
     map.setPaintProperty("stations", "icon-opacity", stationOpacity(others));
   }, [ready, others]);
 
-  // The points of „Pomiary bieżące”
+  // The points of „Pomiary bieżące” of the kind chosen
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    map.getSource("current").setData(currentFeatures(rows));
-  }, [ready, rows]);
+    map.getSource("current").setData(currentFeatures(rows, kind));
+  }, [ready, rows, kind]);
 
   // The point of „PMAXTP”
   useEffect(() => {
@@ -758,6 +789,7 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
         : null}
       ${tipBody ? html`<${Tip} x=${tip.x} y=${tip.y} stage=${box.current}>${tipBody}</${Tip}>` : null}
       <${Legend}
+        home=${legend}
         view=${view}
         background=${background}
         current=${current}
@@ -767,7 +799,6 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
         kinds=${kinds}
         classes=${classes}
         catchment=${view === "stations" ? catchment : null}
-        basemaps=${{ entries: entries || [], chosen, failed, choose }}
       />
       ${ready ? html`<${ZoomButtons} map=${mapRef.current} />` : null}
     </div>
@@ -845,63 +876,80 @@ function MeteoTip({ row, station }) {
   `;
 }
 
+/** The fold of the legend the browser keeps (the kit's `storage-key`). */
+const LEGEND_KEY = "obserwator/map-legend";
+
+/**
+ * A part of the legend (the kit's <section data-part>): `label` its subheading, none
+ * without; `wide` asks for the kit's wider card above 860 px.
+ */
+function part(id, children, { label = null, wide = false } = {}) {
+  return html`<section key=${id} data-part=${id} data-label=${label ?? undefined} data-wide=${wide ? "" : undefined}>${children}</section>`;
+}
+
 /**
  * A station's symbol of size `size` for each kind named, each with its name; `source` the
  * class of the sources whose outline they draw (null: a service's solid outline).
  */
 function KindItems({ kinds, source = null, opacity = null, size = 14 }) {
   return kinds.map(
-    (kind) => html`<li key=${kind}><${SymbolIcon} shape=${kind} color=${KIND_COLORS[kind]} source=${source} opacity=${opacity} size=${size} className="st-sym" />${kindName(kind)}</li>`,
+    (kind) => html`<li class="nogat-legend-row" key=${kind}><${SymbolIcon} shape=${kind} color=${KIND_COLORS[kind]} source=${source} opacity=${opacity} size=${size} className="st-sym" />${kindName(kind)}</li>`,
   );
 }
 
 /** The outline of each class of sources (hydromet P13, state services S4): a state service's solid, another source's dashed. */
 function ClassItems() {
   return html`<ul class="legend-list legend-classes">
-    <li><${StationSymbol} kind="hydro" data=${true} source="state" />${t("stations.legend.source_state")}</li>
-    <li><${StationSymbol} kind="hydro" data=${true} source="other" />${t("stations.legend.source_other")}</li>
+    <li class="nogat-legend-row"><${StationSymbol} kind="hydro" data=${true} source="state" />${t("stations.legend.source_state")}</li>
+    <li class="nogat-legend-row"><${StationSymbol} kind="hydro" data=${true} source="other" />${t("stations.legend.source_other")}</li>
   </ul>`;
 }
 
 /**
- * The symbols of „Stacje”: one per kind of station named (groundwater only where a catalog
- * holds a groundwater object, with the note that its diamond is the GUI's own), whoever
- * provides it, and where a catalog holds a station of another source the outline of each
- * class of sources (hydromet P13), every symbol drawn with the outline of the one class
+ * The parts of „Stacje”: one symbol per kind of station named (groundwater only where a
+ * catalog holds a groundwater object, with the note that its diamond is the GUI's own),
+ * whoever provides it, and where a catalog holds a station of another source the outline of
+ * each class of sources (hydromet P13), every symbol drawn with the outline of the one class
  * held, else a state service's. While the other providers' stations are faded beside the
- * featured one (`fade`), the featured provider's stations are one group and, while another
- * provider is shown, „Pozostałe źródła” another, drawn as the map draws them (smaller, at
- * the instance's `others_opacity`, dashed where every one of them is another source); no
- * word of a view the instance does not serve.
+ * featured one (`fade`), the featured provider's stations are one part, „Stacje:
+ * <provider>”, and, while another provider is shown, „Pozostałe źródła” another, drawn as
+ * the map draws them (smaller, at the instance's `others_opacity`, dashed where every one of
+ * them is another source), then the marks of every station; no word of a view the instance
+ * does not serve.
  *
  * @param {{scope: object|null, fade: boolean, kinds: string[], classes: string[]}} props
  *   what the deployment shows (null until the session answers), whether the other
  *   providers' stations are faded, the kinds named (words.js `shownKinds`) and the classes
  *   of the stations' sources (words.js `shownClasses`)
+ * @returns {object[]} the parts
  */
-function StationsLegend({ scope, fade, kinds, classes = [] }) {
+function stationsParts({ scope, fade, kinds, classes = [] }) {
   const featured = fade && scope ? scope.featured : null;
   const rest = featured ? scope.providers.filter((id) => id !== featured && !scope.hidden.includes(id)) : [];
   const only = classes.length === 1 ? classes[0] : null;
-  const marks = html`<li><${StationSymbol} kind="hydro" data=${false} source=${only} />${t("stations.catalog_only")}</li>
-    <li><${StationSymbol} kind="hydro" data=${true} active=${false} source=${only} />${t("stations.legend.inactive")}</li>
-    <li><${StationSymbol} kind="hydro" data=${true} source=${only} size=${24} />${t("stations.legend.selected")}</li>`;
+  const marks = html`<li class="nogat-legend-row"><${StationSymbol} kind="hydro" data=${false} source=${only} />${t("stations.catalog_only")}</li>
+    <li class="nogat-legend-row"><${StationSymbol} kind="hydro" data=${true} active=${false} source=${only} />${t("stations.legend.inactive")}</li>
+    <li class="nogat-legend-row"><${StationSymbol} kind="hydro" data=${true} source=${only} size=${24} />${t("stations.legend.selected")}</li>`;
   const outlines = classes.includes("other") ? html`<${ClassItems} />` : null;
-  const note = html`<p class="legend-note">${t(!scope || scope.views.includes("current") ? "stations.legend.stations_note" : "stations.legend.symbols_note")}</p>
-    ${kinds.includes("groundwater") ? html`<p class="legend-note">${t("stations.legend.groundwater_note")}</p>` : null}`;
+  const note = html`<p class="nogat-legend-note">${t(!scope || scope.views.includes("current") ? "stations.legend.stations_note" : "stations.legend.symbols_note")}</p>
+    ${kinds.includes("groundwater") ? html`<p class="nogat-legend-note">${t("stations.legend.groundwater_note")}</p>` : null}`;
   if (!featured) {
-    return html`<ul class="legend-list two"><${KindItems} kinds=${kinds} source=${only} />${marks}</ul>${outlines}${note}`;
+    return [part("stations", html`<ul class="legend-list two"><${KindItems} kinds=${kinds} source=${only} />${marks}</ul>${outlines}${note}`, { wide: true })];
   }
   const restSource = rest.length && rest.every((id) => sourceClass(id) === "other") ? "other" : null;
-  return html`<p class="legend-title">${t("stations.legend.featured", { provider: providerName(featured) })}</p>
-    <ul class="legend-list two"><${KindItems} kinds=${kinds} source=${sourceClass(featured)} /></ul>
-    ${rest.length
-      ? html`<p class="legend-title">${t("stations.legend.others")}</p>
-          <ul class="legend-list two"><${KindItems} kinds=${kinds} source=${restSource} opacity=${othersOpacity(scope)} size=${Number((14 * FADED_SIZE).toFixed(1))} /></ul>`
-      : null}
-    <ul class="legend-list two legend-marks">${marks}</ul>
-    ${outlines}
-    ${note}`;
+  return [
+    part("featured", html`<ul class="legend-list two"><${KindItems} kinds=${kinds} source=${sourceClass(featured)} /></ul>`, {
+      label: t("stations.legend.featured", { provider: providerName(featured) }),
+      wide: true,
+    }),
+    rest.length
+      ? part("others", html`<ul class="legend-list two"><${KindItems} kinds=${kinds} source=${restSource} opacity=${othersOpacity(scope)} size=${Number((14 * FADED_SIZE).toFixed(1))} /></ul>`, {
+          label: t("stations.legend.others"),
+          wide: true,
+        })
+      : null,
+    part("marks", html`<ul class="legend-list two">${marks}</ul>${outlines}${note}`, { wide: true }),
+  ];
 }
 
 /** The words of a snapshot of api/current ("states", "hydro", "meteo"), its name when unknown. */
@@ -909,35 +957,33 @@ function sourceName(name) {
   return has(`stations.source.${name}`) ? t(`stations.source.${name}`) : name;
 }
 
-function CurrentLegend({ current }) {
+/** The parts of „Pomiary bieżące”: the water states, then the precipitation classes with the snapshot's state. */
+function currentParts({ current }) {
   const doc = current.doc;
   const snapshots = doc ? Object.entries(doc.snapshots) : [];
   const times = snapshots.map(([, snap]) => snap.fetched_at).filter(Boolean).sort();
-  return html`
-    <p class="legend-title">${t("stations.legend.hydro_title")}</p>
-    <ul class="legend-list">
+  const hydro = html`<ul class="legend-list">
       ${HYDRO_STATES.map(
-        (state) => html`<li key=${state.key}>
+        (state) => html`<li class="nogat-legend-row" key=${state.key}>
           <${SymbolIcon} shape="hydro" color=${state.color} size=${13} />
           ${state.ageing ? html`<${SymbolIcon} shape="hydro" color=${state.color} hollow=${true} size=${13} />` : html`<i class="legend-gap"></i>`}
           ${t(state.text)}
         </li>`,
       )}
     </ul>
-    <p class="legend-note">${t("stations.legend.hydro_note")}</p>
-    <p class="legend-title">${t("stations.legend.meteo_title")}</p>
-    <ul class="legend-list">
+    <p class="nogat-legend-note">${t("stations.legend.hydro_note")}</p>`;
+  const meteo = html`<ul class="legend-list">
       ${METEO_CLASSES.map(
-        (entry) => html`<li key=${entry.key}>
+        (entry) => html`<li class="nogat-legend-row" key=${entry.key}>
           <${SymbolIcon} shape="meteo" color=${entry.color} size=${13} />${t(entry.text)}${entry.key === "high-precip" ? ` (≥ ${fmt(HEAVY_10_MIN, 1)} mm)` : ""}
         </li>`,
       )}
     </ul>
-    <p class="legend-note">${t("stations.legend.meteo_note")}</p>
+    <p class="nogat-legend-note">${t("stations.legend.meteo_note")}</p>
     <div class="legend-status" aria-live="polite">
-      ${current.loading && !doc ? html`<p class="legend-note">${t("stations.legend.loading")}</p>` : null}
+      ${current.loading && !doc ? html`<p class="nogat-legend-note">${t("stations.legend.loading")}</p>` : null}
       ${doc && times.length
-        ? html`<p class="legend-note">
+        ? html`<p class="nogat-legend-note">
             ${t("stations.legend.snapshot", {
               time: clock(times[times.length - 1]),
               hydro: tn("stations.legend.hydro_count", doc.hydro.length),
@@ -948,79 +994,56 @@ function CurrentLegend({ current }) {
         : null}
       ${snapshots
         .filter(([, snap]) => snap.error)
-        .map(([name, snap]) => html`<p class="legend-note bad-text" key=${name}>${sourceName(name)}: ${snap.error}</p>`)}
+        .map(([name, snap]) => html`<p class="nogat-legend-note bad-text" key=${name}>${sourceName(name)}: ${snap.error}</p>`)}
       ${current.error
-        ? html`<p class="legend-note bad-text">${current.error.message}${doc ? ` ${t("stations.legend.last_snapshot")}` : ""}</p>`
+        ? html`<p class="nogat-legend-note bad-text">${current.error.message}${doc ? ` ${t("stations.legend.last_snapshot")}` : ""}</p>`
         : null}
     </div>`;
+  return [
+    part("hydro", hydro, { label: t("stations.legend.hydro_title"), wide: true }),
+    part("meteo", meteo, { label: t("stations.legend.meteo_title"), wide: true }),
+  ];
 }
 
-function PmaxtpLegend() {
-  return html`<ul class="legend-list"><li><i class="pick-ring"></i>${t("stations.legend.pick")}</li></ul>
-    <p class="legend-note">${t("stations.legend.pmaxtp_note", { bounds: boundsLabel() })}</p>`;
-}
-
-/**
- * The kit's switcher <nogat-basemaps> (Nogat DEV-15.15): the entries, the one shown and
- * those that do not answer, in the page's words; a person's choice goes to `onChoose`.
- * The element draws its own radios and keeps the choice in the browser; it draws them
- * again only for new entries or words, so a radio chosen by its keys keeps the focus.
- */
-function BasemapSwitcher({ entries, value, failed, onChoose }) {
-  const ref = useRef(null);
-  const chosen = useRef(onChoose);
-  chosen.current = onChoose;
-  useEffect(() => {
-    const element = ref.current;
-    const changed = (event) => chosen.current(event.detail.id);
-    element.addEventListener("change", changed);
-    return () => element.removeEventListener("change", changed);
-  }, []);
-  const ids = entries.map((entry) => entry.id).join(",");
-  useEffect(() => {
-    const element = ref.current;
-    element.texts = basemapTexts(entries);
-    element.entries = entries;
-  }, [ids, lang()]);
-  useEffect(() => {
-    ref.current.value = value;
-  }, [ids, value]);
-  useEffect(() => {
-    for (const id of failed) ref.current.fail(id);
-  }, [ids, failed]);
-  return html`<nogat-basemaps ref=${ref}></nogat-basemaps>`;
+/** The part of „PMAXTP”: the point picked. */
+function pmaxtpParts() {
+  return [
+    part(
+      "pmaxtp",
+      html`<ul class="legend-list"><li class="nogat-legend-row"><i class="pick-ring"></i>${t("stations.legend.pick")}</li></ul>
+        <p class="nogat-legend-note">${t("stations.legend.pmaxtp_note", { bounds: boundsLabel() })}</p>`,
+    ),
+  ];
 }
 
 /**
- * The map's legend: the view's symbols, the instance's area, while „Stacje” draws a
- * catchment its outline and those upstream (when there are any), and the background:
- * the base maps the deployment allows in the kit's switcher, „Podkłady kartograficzne”,
- * and a note while the borders are the background.
+ * The map's legend, the kit's <nogat-map-legend> (Nogat DEV-15.19): the view's parts, the
+ * instance's area, while „Stacje” draws a catchment its outline and those upstream (when
+ * there are any), and a note while the borders are the background. The element is rendered
+ * here, in a home of its own, and the map's legend control (`maplibreLegendControl`) moves
+ * it into the map's bottom-left corner as the map starts; without a map it stays at home,
+ * in the same corner. The kit folds it and keeps the fold under `LEGEND_KEY`.
+ *
+ * @param {object} props `home` the ref the element is given, the rest as StationMap's
  */
-function Legend({ view, background, current, scope, fade, area, kinds, classes, catchment, basemaps }) {
-  // On a phone the legend starts folded: the map is small
-  const [open, setOpen] = useState(() => !isPhone());
-  return html`<div class=${`map-legend${open ? "" : " closed"}`}>
-    <button type="button" class="legend-toggle" aria-expanded=${String(open)} onClick=${() => setOpen(!open)}>${t("stations.legend.title")}</button>
-    ${open
-      ? html`<div class="legend-body">
-          ${view === "current" ? html`<${CurrentLegend} current=${current} />` : view === "pmaxtp" ? html`<${PmaxtpLegend} />` : html`<${StationsLegend} scope=${scope} fade=${fade} kinds=${kinds} classes=${classes} />`}
-          ${area ? html`<ul class="legend-list legend-more"><li><i class="legend-area"></i>${t("stations.legend.area")}</li></ul>` : null}
-          ${catchment
-            ? html`<ul class="legend-list legend-more" data-part="catchment-legend">
-                <li><i class="legend-catchment"></i>${t("stations.legend.catchment")}</li>
-                ${catchment.upstream.length ? html`<li><i class="legend-upstream"></i>${t("stations.legend.upstream")}</li>` : null}
-              </ul>`
-            : null}
-          ${basemaps.entries.length > 0 && basemaps.chosen !== null
-            ? html`<div class="legend-basemaps" data-part="basemaps">
-                <p class="legend-title">${t("stations.map.basemaps.group")}</p>
-                <${BasemapSwitcher} entries=${basemaps.entries} value=${basemaps.chosen} failed=${basemaps.failed} onChoose=${basemaps.choose} />
-              </div>`
-            : null}
-          ${background === "borders" ? html`<p class="legend-note">${t("stations.legend.borders")}</p>` : null}
-          ${background === "failed" ? html`<p class="legend-note">${t("stations.legend.basemap_failed")}</p>` : null}
-        </div>`
-      : null}
+function Legend({ home, view, background, current, scope, fade, area, kinds, classes, catchment }) {
+  const parts = view === "current" ? currentParts({ current }) : view === "pmaxtp" ? pmaxtpParts() : stationsParts({ scope, fade, kinds, classes });
+  return html`<div class="map-legend-home">
+    <nogat-map-legend ref=${home} storage-key=${LEGEND_KEY} texts=${{ title: t("stations.legend.title") }}>
+      ${parts}
+      ${area ? part("area", html`<ul><li class="nogat-legend-row"><span class="nogat-legend-swatch legend-area"></span>${t("stations.legend.area")}</li></ul>`) : null}
+      ${catchment
+        ? part(
+            "catchment",
+            html`<ul>
+              <li class="nogat-legend-row"><span class="nogat-legend-swatch legend-catchment"></span>${t("stations.legend.catchment")}</li>
+              ${catchment.upstream.length ? html`<li class="nogat-legend-row"><span class="nogat-legend-swatch legend-upstream"></span>${t("stations.legend.upstream")}</li>` : null}
+            </ul>`,
+          )
+        : null}
+      ${background === "borders" || background === "failed"
+        ? part("background", html`<p class="nogat-legend-note">${t(background === "borders" ? "stations.legend.borders" : "stations.legend.basemap_failed")}</p>`)
+        : null}
+    </nogat-map-legend>
   </div>`;
 }

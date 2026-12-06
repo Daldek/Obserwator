@@ -255,7 +255,7 @@ def test_the_stations_of_a_provider_fed_by_files_are_on_the_list_and_the_map(
     expect(page.locator(".ds-group .ds-provider")).to_have_text(["Sieć Testowa · PL"])
     expect(page.locator(".ds-class-title")).to_have_count(0)
     expect(page.get_by_role("radiogroup", name="Rodzaj źródła")).to_have_count(0)
-    expect(page.locator(".map-legend .legend-classes li")).to_have_text(
+    expect(page.locator("nogat-map-legend .legend-classes li")).to_have_text(
         [_pl(key) for key in OUTLINES]
     )
     # the map draws on a canvas, a while after the list: once it draws the stations, its
@@ -497,7 +497,7 @@ def test_a_station_of_another_source_is_outlined_dashed_and_a_service_solid(
         symbol = page.locator(f'.st-item[data-code="{code}"] svg.sym')
         assert symbol.evaluate(_OUTLINE) == outline, code
     # and the legend explains both, under the marks of every station
-    legend = page.locator(".map-legend")
+    legend = page.locator("nogat-map-legend")
     entries = legend.locator(".legend-classes li")
     expect(entries).to_have_text([_pl(key) for key in OUTLINES])
     assert entries.nth(0).locator("svg.sym").evaluate(_OUTLINE) == SOLID

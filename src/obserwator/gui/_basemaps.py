@@ -41,7 +41,7 @@ from obserwator.gui import WEB_DIR
 from obserwator.messages import message
 
 CATALOGUE = WEB_DIR / "nogat" / "nogat-basemaps.json"
-"""The kit's catalogue of base maps (Nogat kit 1.4.2)."""
+"""The kit's catalogue of base maps (Nogat kit 1.5.0)."""
 OPENFREEMAP = "openfreemap"
 """The entry whose copy another address of the deprecated ``gui_basemap_url`` is."""
 OPENFREEMAP_URL = "https://tiles.openfreemap.org/planet"

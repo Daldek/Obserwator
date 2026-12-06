@@ -13,7 +13,7 @@ and the web GUI do. The title, the detail and the hint of a catalog message are 
 language of ``Accept-Language`` (`accept_language`, English by default, AGI-6.4);
 any other detail stays as the raiser wrote it. Texts and details never contain absolute
 server paths (rule T21): `hide_server_paths` writes them relative to the server
-directory that contains them.
+directory that contains them. No cache keeps an error (``Cache-Control: no-store``).
 """
 
 import tempfile
@@ -74,9 +74,11 @@ PROBLEM_SCHEMA: dict[str, object] = {
 
 PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     "4XX": {
-        "description": "Request error: validation (400), no permission to write "
-        "(403), no object or route (404), method not allowed (405), conflict (409), "
-        "not supported (422)",
+        "description": "Request error: validation (400), not allowed: a write, or in "
+        "the public mode any POST, a live search or a store check (403), no object or "
+        "route (404), method not allowed (405), conflict (409), not supported (422), "
+        "too many requests of the client's address in the public mode (429, "
+        "Retry-After); never kept by a cache (no-store)",
         "content": {PROBLEM_MEDIA_TYPE: {"schema": PROBLEM_SCHEMA}},
     },
     "5XX": {
@@ -240,7 +242,8 @@ def problem_response(
         `accept_language` of the request chooses) and ``type``
         ``urn:obserwator:error:<code>``; texts without absolute server paths.
         ``Content-Language`` names the language of the title and detail and ``Vary``
-        includes ``Accept-Language``.
+        includes ``Accept-Language``; ``Cache-Control: no-store``, so no cache keeps an
+        error, a refusal or a ``429`` (ADR-044).
     """
     spec = ERROR_CODES[code]
     if spec.http_status is None:
@@ -267,6 +270,7 @@ def problem_response(
     )
     response.headers["Content-Language"] = language
     response.headers.add_vary_header("Accept-Language")
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 
