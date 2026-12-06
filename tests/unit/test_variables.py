@@ -143,7 +143,8 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
     }
     # No CF standard name fits a water temperature, and UCUM has no okta.
     assert "standard_name" not in rows["T"]
-    assert rows["T"]["kinds"] == ["hydro", "groundwater"]
+    # ADR-047: Copernicus Marine's sea water temperature is the same T.
+    assert rows["T"]["kinds"] == ["hydro", "groundwater", "sea"]
     assert rows["cloud_cover"]["ucum"] is None
     for variable in variables():
         assert ("standard_name" in rows[variable.id]) == (
