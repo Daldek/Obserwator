@@ -216,6 +216,18 @@ class CmemsAdapter(ProviderAdapter):
     current_by_station: frozenset[Kind] = frozenset({"sea"})
     dated = frozenset({HISTORY})
     kept_once = frozenset({HISTORY})
+    # Licence 2.6: a server counts what it served of the data, per dataset and day.
+    use_records = True
+    # The GUI's cards for the sea are step O3's: until then it draws no platform.
+    drawn = False
+
+    def publication_default(self, key: str, /) -> Literal["public", "private"]:
+        """
+        ``public``: the licence lets anyone use and redistribute the data (2.2).
+
+        An operator's ``[obserwator.capture]`` may still keep a source ``private``.
+        """
+        return "public"
 
     # --- archives --------------------------------------------------------------------
 
