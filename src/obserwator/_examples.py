@@ -777,6 +777,23 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             },
         ),
         Example(
+            "obserwator analyses build --root /data/obserwator "
+            "--analyses flood_frequency.Q --json",
+            {
+                "status": "new",
+                "providers": [
+                    {
+                        "provider": "IMGW",
+                        "status": "new",
+                        "computed": 2,
+                        "carried": 1,
+                        "results_computed": 2,
+                        "results_carried": 203,
+                    }
+                ],
+            },
+        ),
+        Example(
             "obserwator analyses build --root /data/obserwator --check --json",
             {
                 "schema": "obserwator-plan/1",

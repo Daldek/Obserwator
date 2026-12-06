@@ -1541,6 +1541,13 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _ROOT,
             replace(_STATIONS, help=message("commands.analyses_stations_help")),
             _option(
+                "analyses",
+                "list",
+                message("commands.analyses_build_analyses_help"),
+                items="choice",
+                choices=_ANALYSIS_IDS,
+            ),
+            _option(
                 "workers",
                 "int",
                 message("commands.workers_help"),

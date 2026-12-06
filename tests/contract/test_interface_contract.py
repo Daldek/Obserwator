@@ -302,7 +302,10 @@ CASES: dict[str, list[Case]] = {
         Case({"format": "csv", "kind": "hydro"}, "served"),
         Case({"series": False}, "served"),
     ],
-    "analyses build": [Case({"stations": [RABA, BEZ_Q], "workers": 2}, "fixture")],
+    "analyses build": [
+        Case({"stations": [RABA, BEZ_Q], "workers": 2}, "fixture"),
+        Case({"stations": [RABA], "analyses": ["mann_kendall.Q.max"]}, "fixture"),
+    ],
     "analyses list": [
         Case({"station": RABA}, "served"),
         Case(

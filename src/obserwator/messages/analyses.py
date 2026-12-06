@@ -107,6 +107,14 @@ MESSAGES = {
         "analyses must be a list of analysis ids",
         "analyses musi być listą identyfikatorów analiz",
     ),
+    "no_analyses": Text(
+        "analyses must name at least one analysis",
+        "analyses musi wskazywać co najmniej jedną analizę",
+    ),
+    "unknown_analyses": Text(
+        "Unknown analyses: {analyses}",
+        "Nieznane analizy: {analyses}",
+    ),
     # --- building ------------------------------------------------------------------------
     "no_series": Text(
         "The data root holds no series to analyse",
@@ -133,12 +141,12 @@ MESSAGES = {
         "Kolizja katalogu wersji analiz: {path}",
     ),
     "plan_current": Text(
-        "The analyses of {provider} are current ({stations} stations)",
-        "Analizy {provider} są aktualne ({stations} stacji)",
+        "The analyses of {provider} are current ({stations} stations, {results} analyses)",
+        "Analizy {provider} są aktualne ({stations} stacji, {results} analiz)",
     ),
     "plan_build": Text(
-        "A new analyses version of {provider}: {computed} stations computed by Hydrolog {version}, {carried} carried forward, {resumed} taken from an interrupted build",
-        "Nowa wersja analiz {provider}: {computed} stacji do obliczenia Hydrologiem {version}, {carried} do przeniesienia, {resumed} do przejęcia z przerwanej budowy",
+        "A new analyses version of {provider}: {computed} stations computed by Hydrolog {version}, {carried} carried forward, {resumed} taken from an interrupted build; {results_computed} analyses computed, {results_carried} carried forward",
+        "Nowa wersja analiz {provider}: {computed} stacji do obliczenia Hydrologiem {version}, {carried} do przeniesienia, {resumed} do przejęcia z przerwanej budowy; {results_computed} analiz do obliczenia, {results_carried} do przeniesienia",
     ),
     # --- reading -----------------------------------------------------------------------
     "no_version": Text(

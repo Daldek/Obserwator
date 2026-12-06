@@ -14,18 +14,22 @@ line verbatim, one slot per provider::
         stations/<code>.json       obserwator-station-analyses/1
         stations/<code>/<id>.json  Hydrolog's answer line, byte for byte
 
-A station whose inputs (the SHA-256 of its station Parquet in each dataset, the
-catalog thresholds used, Hydrolog's version and the digest of the registry)
-equal its record in the current version is carried forward by hard links,
-without a Hydrolog call; Hydrolog's version is compared as a string, so every
-development build Hydrolog numbers anew (``0.9.0.dev3`` → ``0.9.0.dev4``)
-computes every station again. Each stored result keeps the ``formula_versions``
-of Hydrolog's envelope (Nogat CMP-2.8). A build that ends before it publishes
-keeps the stations it computed in its staging directory, and the next build
-takes from there, by hard links, those whose inputs are unchanged (`_take`,
-Nogat ECO-073). `list_analyses`, `read_analysis` and `export_analyses` read a
-version; `compute_analysis` computes one analysis with a person's options on
-the fly and keeps nothing.
+Each result of a station has a fingerprint (ADR-046): the SHA-256 of what decides
+it, which is the digest of its definition and of those it depends on
+(`definition_digest`), the variant chosen and the SHA-256 of the station's Parquet
+in each dataset that variant reads, the catalog values its picks read, Hydrolog's
+version and the fingerprints of the results it reads. A result whose fingerprint
+equals the one stored in the current version is carried forward by a hard link,
+without a Hydrolog call; a station whose results are all carried keeps its record
+too. Hydrolog's version is compared as a string, so every development build
+Hydrolog numbers anew (``0.9.0.dev3`` → ``0.9.0.dev4``) computes every result
+again. Each stored result keeps the ``formula_versions`` of Hydrolog's envelope
+(Nogat CMP-2.8). A build that ends before it publishes keeps the results it
+computed in its staging directory, and the next build takes from there, by hard
+links, those whose fingerprint is unchanged (`_take`, Nogat ECO-073).
+`list_analyses`, `read_analysis` and `export_analyses` read a version;
+`compute_analysis` computes one analysis with a person's options on the fly and
+keeps nothing.
 """
 
 from __future__ import annotations
@@ -80,7 +84,9 @@ from obserwator.store.analysis_registry import (
     AnalysisPick,
     AnalysisVariant,
     Kind,
+    _chain,
     analysis_definitions,
+    definition_digest,
     definitions_digest,
     get_definition,
 )
@@ -152,6 +158,9 @@ _CHUNK_STATIONS = 16
 _DEFAULT_TIMEOUT = 30.0
 # What an input of a station's record names of the series it read (`_Station.sources`).
 _SOURCE_KEYS = ("dataset", "series_version", "series_sha256", "station_sha256")
+# The fields of a result entry that hold its own provenance where it differs from its
+# record's (ADR-046): a result carried into a record written later.
+_PROVENANCE = ("computed_at", "hydrolog", "inputs")
 _CSV_HEADER = (
     "station",
     "analysis",
@@ -323,7 +332,7 @@ class ProviderAnalyses:
     provider : str
         ``ProviderDescriptor.id``.
     status : {"new", "unchanged", "cancelled", "failed"}
-        ``unchanged`` when every station was carried forward and the
+        ``unchanged`` when every station was carried forward whole and the
         stations are those of the current version: nothing was written.
     version : Path or None
         ``analyses.json`` of the new or unchanged version.
@@ -331,19 +340,30 @@ class ProviderAnalyses:
         Stations in the version: ``computed + carried + resumed`` of a new or
         unchanged one.
     computed : int
-        Stations computed by Hydrolog in this build.
+        Stations with an analysis computed by Hydrolog in this build.
     carried : int
-        Stations carried forward from the previous version.
+        Stations without an analysis to compute: carried forward from the
+        previous version, their record written anew only where it loses an
+        analysis the station no longer has.
     results_ok : int
-        Analyses of the computed and resumed stations with Hydrolog's envelope.
+        Analyses Hydrolog answered with its envelope, in this build or in the
+        interrupted one it resumed.
     results_failed : int
-        Analyses of the computed and resumed stations with Hydrolog's error
-        document.
+        Analyses Hydrolog answered with its error document, in this build or in
+        the interrupted one it resumed.
     problems : tuple of str, optional
         Why the build failed.
     resumed : int, optional
-        Stations taken from the staging directory of an interrupted build:
-        computed there and not again (Nogat ECO-073).
+        Stations whose analyses to compute were all taken from the staging
+        directory of an interrupted build: computed there and not again (Nogat
+        ECO-073).
+    results_computed : int, optional
+        Analyses of the version computed for it: by Hydrolog in this build or
+        in the interrupted one it resumed, or left out because a number they
+        take from another result is missing (ADR-016 D8) (ADR-046).
+    results_carried : int, optional
+        Analyses carried forward from the previous version, each with its
+        stored fingerprint (ADR-046).
     """
 
     provider: str
@@ -356,6 +376,8 @@ class ProviderAnalyses:
     results_failed: int
     problems: tuple[str, ...] = ()
     resumed: int = 0
+    results_computed: int = 0
+    results_carried: int = 0
 
 
 @dataclass(frozen=True)
@@ -478,12 +500,14 @@ class _Planned:
 
     Each file is a Hydrolog option, the datasets its series file is made of
     (one, or the joined daily record of the station, ADR-022) and its
-    ``derived`` kind (`AnalysisInput.derived`: None for the series itself).
+    ``derived`` kind (`AnalysisInput.derived`: None for the series itself);
+    ``index`` is the variant's place in the definition.
     """
 
     definition: AnalysisDefinition
     variant: AnalysisVariant
     files: tuple[tuple[str, tuple[str, ...], str | None], ...]
+    index: int = 0
 
     @property
     def derived(self) -> str | None:
@@ -513,19 +537,38 @@ class _Station:
             )
         )
 
-    def exports(self) -> tuple[_Export, ...]:
+    def exports(
+        self, computed: Iterable[_Planned] | None = None
+    ) -> tuple[_Export, ...]:
         """
         The series files of the planned analyses, once each: the series exports first.
 
         A dataset's ``export_sha256`` is that of its first file here, so of its
-        ``series export`` whenever an analysis reads one.
+        ``series export`` whenever an analysis reads one. Given ``computed``,
+        only the files of these analyses and the first file of each dataset
+        they read: the dataset's ``export_sha256`` is then the one the whole
+        station gives, whichever of its analyses are computed.
         """
         found = dict.fromkeys(
             (keys, derived)
             for planned in self.planned
             for _, keys, derived in planned.files
         )
-        return tuple(sorted(found, key=lambda item: item[1] is not None))
+        every = tuple(sorted(found, key=lambda item: item[1] is not None))
+        if computed is None:
+            return every
+        needed = {
+            (keys, derived) for item in computed for _, keys, derived in item.files
+        }
+        datasets = {key for keys, _ in needed for key in keys}
+        seen: set[str] = set()
+        chosen = []
+        for keys, derived in every:
+            first = any(key in datasets and key not in seen for key in keys)
+            seen.update(keys)
+            if first or (keys, derived) in needed:
+                chosen.append((keys, derived))
+        return tuple(chosen)
 
     def thresholds(self) -> object:
         """The catalog thresholds an analysis takes, or None."""
@@ -548,34 +591,65 @@ class _Station:
             for key in self.datasets()
         ]
 
-    def fingerprint(self, version: str, digest: str) -> tuple[object, ...]:
-        """What decides whether the stored record of the station is still current."""
-        return _fingerprint(
-            ((item["dataset"], item["station_sha256"]) for item in self.sources()),
-            self.thresholds(),
-            version,
-            digest,
+
+def _fingerprints(
+    station: _Station, version: str, digests: Mapping[str, str]
+) -> dict[str, str]:
+    """
+    The fingerprint of each analysis planned at a station, by id (ADR-046).
+
+    The SHA-256 of the canonical document of what decides its result: the
+    digest of its definition with those it depends on (`definition_digest`),
+    the variant chosen and its files, the SHA-256 of the station's Parquet of
+    each dataset these read, the catalog values its picks read, Hydrolog's
+    version and the fingerprints of the analyses whose results its picks read,
+    so that an analysis computed again computes its dependents again.
+    """
+    found: dict[str, str] = {}
+    for planned in station.planned:  # in registry order: its dependencies first
+        definition = planned.definition
+        datasets = sorted({key for _, keys, _ in planned.files for key in keys})
+        document = {
+            "definition": digests[definition.id],
+            "variant": planned.index,
+            "files": [
+                [option, list(keys), derived] for option, keys, derived in planned.files
+            ],
+            "inputs": [
+                [key, station.series[key].index.stations[station.code].sha256]
+                for key in datasets
+            ],
+            "thresholds": {
+                pick.pointer: _pointer(station.properties, pick.pointer)
+                for pick in definition.picks
+                if pick.analysis is None
+            },
+            "hydrolog": version,
+            "depends_on": {name: found[name] for name in definition.depends_on},
+        }
+        found[definition.id] = hashlib.sha256(_canonical(document)).hexdigest()
+    return found
+
+
+def _stored_fingerprints(record: Mapping[str, Any]) -> dict[str, str]:
+    """
+    The fingerprints a stored record holds, by analysis (ADR-046).
+
+    Those of its results and of the analyses it left out (``not_called``);
+    none in a record stored before Obserwator 3.6.0, nor of a result such a
+    record gave a later one.
+    """
+    found = {
+        str(entry["analysis"]): entry["fingerprint"]
+        for entry in record["results"]
+        if isinstance(entry.get("fingerprint"), str)
+    }
+    left = record.get("not_called")
+    if isinstance(left, Mapping):
+        found.update(
+            (str(name), value) for name, value in left.items() if isinstance(value, str)
         )
-
-
-def _fingerprint(
-    inputs: Iterable[tuple[str, str]], thresholds: object, version: str, digest: str
-) -> tuple[object, ...]:
-    return (
-        tuple(sorted(inputs)),
-        json.dumps(thresholds, sort_keys=True),
-        version,
-        digest,
-    )
-
-
-def _record_fingerprint(record: Mapping[str, Any]) -> tuple[object, ...]:
-    return _fingerprint(
-        ((item["dataset"], item["station_sha256"]) for item in record["inputs"]),
-        record.get("thresholds"),
-        record["hydrolog"]["version"],
-        record["definitions"],
-    )
+    return found
 
 
 def _pointer(document: object, pointer: str) -> object:
@@ -646,7 +720,7 @@ def _plan(
             for pick in definition.picks
         ):
             continue
-        for variant in definition.variants:
+        for index, variant in enumerate(definition.variants):
             files: list[tuple[str, tuple[str, ...], str | None]] = []
             for item in variant.inputs:
                 needed = set(item.variables) - set(item.partial)
@@ -671,7 +745,9 @@ def _plan(
                     break
                 files.append((item.option, keys, item.derived))
             else:
-                planned[definition.id] = _Planned(definition, variant, tuple(files))
+                planned[definition.id] = _Planned(
+                    definition, variant, tuple(files), index
+                )
                 break
     return tuple(planned.values())
 
@@ -770,24 +846,45 @@ class _Outcome:
 
 @dataclass(frozen=True)
 class _Computed:
-    """The answers of one station: its series files and the analyses in registry order."""
+    """
+    The answers of one station: its series files and the analyses in registry order.
+
+    ``planned`` are the analyses computed; ``outcomes`` the answers of those
+    called, without those whose picks found no number.
+    """
 
     station: _Station
+    planned: tuple[_Planned, ...]
     exports: Mapping[str, str]
     outcomes: tuple[_Outcome, ...]
     version: str
     computed_at: datetime
 
 
+@dataclass(frozen=True)
+class _Job:
+    """
+    The analyses of a station to compute, in registry order (ADR-046).
+
+    ``known`` holds Hydrolog's stored documents of the analyses they depend on
+    that are not computed again, by id: their picks read these.
+    """
+
+    station: _Station
+    planned: tuple[_Planned, ...]
+    known: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+
+
 def _picked(
     definition: AnalysisDefinition,
-    answers: Mapping[str, _Outcome],
+    answers: Mapping[str, Mapping[str, Any]],
     properties: Mapping[str, Any],
 ) -> dict[str, Any] | None:
     """
     The options a definition takes from earlier answers or the catalog; None without them.
 
-    A value is copied from Hydrolog's ``result`` (or the catalog entry), never
+    ``answers`` are Hydrolog's documents of the station's analyses by id. A
+    value is copied from Hydrolog's ``result`` (or the catalog entry), never
     computed; ``offset`` moves a year (``last_year`` − 9).
     """
     values: dict[str, Any] = {}
@@ -797,9 +894,9 @@ def _picked(
         if pick.analysis is None:
             return properties
         answer = answers.get(pick.analysis)
-        return (
-            answer.document.get("result") if answer is not None and answer.ok else None
-        )
+        if answer is None or answer.get("schema") != _RESULT:
+            return None
+        return answer.get("result")
 
     for pick in definition.picks:
         if pick.each is not None:
@@ -868,19 +965,20 @@ def _compute(
     hydrolog: Hydrolog,
     scratch: Path,
     name: str,
-    stations: Sequence[_Station],
+    jobs: Sequence[_Job],
     *,
     overrides: Mapping[str, Mapping[str, Any]] | None = None,
     deadline: Deadline | None = None,
     cancel: Callable[[], bool] | None = None,
 ) -> tuple[str, list[_Computed]]:
     """
-    Every planned analysis of ``stations``: one Hydrolog process per round of calls.
+    The analyses of ``jobs``: one Hydrolog process per round of calls.
 
-    The series files go to ``scratch`` (``<code>_<dataset slug>.csv``, a derived
-    file ``<code>_<dataset slug>_<derived>.csv``) and are removed after the last
-    round; an analysis whose option an earlier answer or the catalog does not
-    give is left out.
+    The series files they read go to ``scratch`` (``<code>_<dataset
+    slug>.csv``, a derived file ``<code>_<dataset slug>_<derived>.csv``;
+    `_Station.exports`) and are removed after the last round; an analysis
+    whose option an earlier answer, a stored answer of ``known`` or the catalog
+    does not give is left out.
 
     Returns
     -------
@@ -888,9 +986,10 @@ def _compute(
         Hydrolog's version (of its last process) and the answers per station.
     """
     exports: dict[str, dict[str, str]] = {}
-    for station in stations:
+    for job in jobs:
+        station = job.station
         hashes: dict[str, str] = {}
-        for keys, derived in station.exports():
+        for keys, derived in station.exports(job.planned):
             if cancel is not None and cancel():
                 raise ObserwatorCancelledError(message("common.cancelled"))
             target = scratch / _export_name(station.code, keys, derived)
@@ -908,14 +1007,16 @@ def _compute(
             for key in keys:
                 hashes.setdefault(key, report.files[0].sha256)
         exports[station.code] = hashes
-    answers: dict[str, dict[str, _Outcome]] = {station.code: {} for station in stations}
+    answers = {job.station.code: dict(job.known) for job in jobs}
+    outcomes: dict[str, dict[str, _Outcome]] = {job.station.code: {} for job in jobs}
     version = hydrolog.version or ""
-    levels = sorted({p.definition.level for s in stations for p in s.planned})
+    levels = sorted({p.definition.level for job in jobs for p in job.planned})
     for level in levels:
         calls: list[Call] = []
         owners: list[tuple[_Station, _Planned, dict[str, Any]]] = []
-        for station in stations:
-            for planned in station.planned:
+        for job in jobs:
+            station = job.station
+            for planned in job.planned:
                 definition = planned.definition
                 if definition.level != level:
                     continue
@@ -940,32 +1041,35 @@ def _compute(
             scratch, f"{name}-{level}", calls, deadline=deadline, cancel=cancel
         )
         for (station, planned, options), line in zip(owners, lines, strict=True):
-            answers[station.code][planned.definition.id] = _Outcome(
+            outcome = _Outcome(
                 planned,
                 options,
                 line,
                 cast(Mapping[str, Any], json.loads(line)),
                 _datasets_of(station, planned),
             )
-    for station in stations:
-        for keys, derived in station.exports():
-            (scratch / _export_name(station.code, keys, derived)).unlink(
+            outcomes[station.code][planned.definition.id] = outcome
+            answers[station.code][planned.definition.id] = outcome.document
+    for job in jobs:
+        for keys, derived in job.station.exports(job.planned):
+            (scratch / _export_name(job.station.code, keys, derived)).unlink(
                 missing_ok=True
             )
     now = datetime.now(UTC)
     return version, [
         _Computed(
-            station,
-            exports[station.code],
+            job.station,
+            job.planned,
+            exports[job.station.code],
             tuple(
-                answers[station.code][planned.definition.id]
-                for planned in station.planned
-                if planned.definition.id in answers[station.code]
+                outcomes[job.station.code][planned.definition.id]
+                for planned in job.planned
+                if planned.definition.id in outcomes[job.station.code]
             ),
             version,
             now,
         )
-        for station in stations
+        for job in jobs
     ]
 
 
@@ -974,18 +1078,13 @@ def _dataset_lines(keys: Iterable[str]) -> Attribution:
     return attribution(*dict.fromkeys(dataset_origin(key) for key in keys))
 
 
-def _station_lines(computed: _Computed) -> Attribution:
-    lines = _dataset_lines(computed.station.datasets())
-    for outcome in computed.outcomes:
-        lines |= outcome.lines()
-    return lines
-
-
-def _sources(computed: _Computed) -> list[dict[str, str]]:
-    return [
-        {**item, "export_sha256": computed.exports[item["dataset"]]}
+def _sources(computed: _Computed) -> dict[str, dict[str, str]]:
+    """The series a computation exported, with the SHA-256 of its file, by dataset."""
+    return {
+        item["dataset"]: {**item, "export_sha256": computed.exports[item["dataset"]]}
         for item in computed.station.sources()
-    ]
+        if item["dataset"] in computed.exports
+    }
 
 
 # --------------------------------------------------------------------------
@@ -1183,6 +1282,39 @@ def _record_lines(record: Mapping[str, Any]) -> Attribution:
     return _document_lines(record, datasets)
 
 
+def _entry_inputs(
+    record: Mapping[str, Any], entry: Mapping[str, Any]
+) -> list[dict[str, str]]:
+    """
+    The series a stored result read: its own ``inputs``, else its record's.
+
+    A result keeps its own ``inputs`` where they differ from those its record
+    names (ADR-046: a result carried into a record written later); any other
+    result read the record's series of its ``datasets``.
+    """
+    own = entry.get("inputs")
+    found = (
+        own
+        if isinstance(own, list)
+        else [item for item in record["inputs"] if item["dataset"] in entry["datasets"]]
+    )
+    return [dict(item) for item in found]
+
+
+def _entry_hydrolog(
+    record: Mapping[str, Any], entry: Mapping[str, Any]
+) -> dict[str, str]:
+    """The Hydrolog that computed a stored result: its own ``hydrolog``, else its record's."""
+    own = entry.get("hydrolog")
+    return dict(own if isinstance(own, Mapping) else record["hydrolog"])
+
+
+def _entry_computed_at(record: Mapping[str, Any], entry: Mapping[str, Any]) -> str:
+    """When Hydrolog computed a stored result: its own ``computed_at``, else its record's."""
+    own = entry.get("computed_at")
+    return str(own if isinstance(own, str) else record["computed_at"])
+
+
 def _summary(
     record: Mapping[str, Any], entry: Mapping[str, Any], version: _Version
 ) -> AnalysisSummary:
@@ -1194,14 +1326,10 @@ def _summary(
         entry["analysis"],
         entry["command"],
         entry["options"],
-        tuple(
-            AnalysisSource(**item)
-            for item in record["inputs"]
-            if item["dataset"] in entry["datasets"]
-        ),
-        record["hydrolog"],
+        tuple(AnalysisSource(**item) for item in _entry_inputs(record, entry)),
+        _entry_hydrolog(record, entry),
         dict(entry.get("formula_versions") or {}),
-        datetime.fromisoformat(str(record["computed_at"])),
+        datetime.fromisoformat(_entry_computed_at(record, entry)),
         True,
         entry["status"],
         entry["error_code"],
@@ -1224,23 +1352,65 @@ def _code(station: object) -> tuple[str, ProviderDescriptor]:
 # --------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class _Work:
+    """
+    A station whose record a build writes anew (ADR-046).
+
+    ``compute`` are the analyses the build computes, in registry order: of
+    those it may compute, each whose fingerprint differs from the one its
+    current record stores or that the record lacks. ``kept`` are the results
+    of that record carried forward (their files linked) and ``left`` the
+    analyses it left out (``not_called``) that stay so, with their stored
+    fingerprints; the analyses the station no longer has are dropped.
+    """
+
+    station: _Station
+    fingerprints: Mapping[str, str]
+    compute: tuple[_Planned, ...]
+    kept: tuple[Mapping[str, Any], ...]
+    left: Mapping[str, str]
+    record: Mapping[str, Any] | None
+
+    @property
+    def carried(self) -> int:
+        """The analyses carried forward from the current record."""
+        return len(self.kept) + len(self.left)
+
+
+def _held(record: Mapping[str, Any]) -> int:
+    """The analyses of a stored record: its results and those it left out."""
+    left = record.get("not_called")
+    return len(record["results"]) + (len(left) if isinstance(left, Mapping) else 0)
+
+
 @dataclass
 class _ProviderPlan:
-    """What a build does with one provider: stations computed, carried, kept."""
+    """What a build does with one provider: stations written anew, carried, kept."""
 
     provider: ProviderDescriptor
     current: _Version | None
-    stations: list[str]
-    compute: list[_Station] = field(default_factory=list)
+    stations: list[str] = field(default_factory=list)
+    works: list[_Work] = field(default_factory=list)
     carried: dict[str, dict[str, Any]] = field(default_factory=dict)
     catalog: _Catalog | None = None
 
     @property
     def unchanged(self) -> bool:
         return (
-            not self.compute
+            not self.works
             and self.current is not None
             and set(self.stations) == set(self.current.document["stations"])
+        )
+
+    def results_computed(self) -> int:
+        """The analyses the build computes (or takes from an interrupted build)."""
+        return sum(len(work.compute) for work in self.works)
+
+    def results_carried(self) -> int:
+        """The analyses carried forward: of the stations carried whole and of the rest."""
+        return sum(_held(record) for record in self.carried.values()) + sum(
+            work.carried for work in self.works
         )
 
 
@@ -1268,6 +1438,32 @@ def _selection(stations: Iterable[str] | None) -> tuple[str, ...] | None:
     return codes
 
 
+def _named(analyses: Iterable[str] | None) -> tuple[str, ...] | None:
+    """The analysis ids a build computes alone (``analyses``), checked against the registry."""
+    if analyses is None:
+        return None
+    if isinstance(analyses, str) or not isinstance(analyses, Iterable):
+        raise ObserwatorValidationError(
+            message("analyses.analyses_not_list"),
+            details={"option": "analyses", "value": str(analyses)},
+        )
+    names = tuple(dict.fromkeys(analyses))
+    if not names:
+        raise ObserwatorValidationError(
+            message("analyses.no_analyses"),
+            details={"option": "analyses", "value": []},
+        )
+    ids = {definition.id for definition in analysis_definitions()}
+    unknown = [str(name) for name in names if name not in ids]
+    if unknown:
+        raise ObserwatorValidationError(
+            message("analyses.unknown_analyses", analyses=", ".join(unknown)),
+            details={"option": "analyses", "value": unknown},
+            hint=message("analyses.hint_analysis_definitions"),
+        )
+    return names
+
+
 def _workers(workers: object) -> int:
     if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
         raise ObserwatorValidationError(
@@ -1277,13 +1473,70 @@ def _workers(workers: object) -> int:
     return workers
 
 
+def _work(
+    station: _Station,
+    fingerprints: Mapping[str, str],
+    record: Mapping[str, Any] | None,
+    wanted: frozenset[str] | None,
+) -> _Work | None:
+    """
+    What a build writes of a station's record, or None when it writes nothing (ADR-046).
+
+    It computes those of the analyses ``wanted`` (every one when None) whose
+    fingerprint differs from the one ``record`` stores or that ``record``
+    lacks, carries the other stored analyses as they stand, even when stale,
+    and drops those the station no longer has. None when it would compute
+    and drop nothing: the record is carried whole (a station without a
+    record has none to write).
+    """
+    planned = {item.definition.id for item in station.planned}
+    stored = _stored_fingerprints(record) if record is not None else {}
+    compute = tuple(
+        item
+        for item in station.planned
+        if (wanted is None or item.definition.id in wanted)
+        and stored.get(item.definition.id) != fingerprints[item.definition.id]
+    )
+    staying = planned - {item.definition.id for item in compute}
+    results: list[Mapping[str, Any]] = [] if record is None else record["results"]
+    found = None if record is None else record.get("not_called")
+    left = dict(found) if isinstance(found, Mapping) else {}
+    held = {str(entry["analysis"]) for entry in results} | set(left)
+    if not compute and held <= planned:
+        return None
+    return _Work(
+        station,
+        fingerprints,
+        compute,
+        tuple(entry for entry in results if entry["analysis"] in staying),
+        {
+            str(name): value
+            for name, value in left.items()
+            if name in staying and isinstance(value, str)
+        },
+        record,
+    )
+
+
 def _plans(
-    root: Path, version: str, selected: tuple[str, ...] | None
+    root: Path,
+    version: str,
+    selected: tuple[str, ...] | None,
+    named: tuple[str, ...] | None,
 ) -> list[_ProviderPlan]:
-    """The plan of every provider with series to analyse or a current version."""
+    """
+    The plan of every provider with series to analyse or a current version.
+
+    With ``named``, the analyses a build may compute at a station are those
+    named that the station has and every analysis they depend on.
+    """
     definitions = analysis_definitions()
     series = _current_series(root, (key for d in definitions for key in d.datasets()))
-    digest = definitions_digest()
+    digests = {item.id: definition_digest(item.id) for item in definitions}
+    closures = {
+        name: frozenset(item.id for item in _chain(get_definition(name)))
+        for name in named or ()
+    }
     plans: list[_ProviderPlan] = []
     known: set[str] = set()
     for provider in providers():
@@ -1301,22 +1554,38 @@ def _plans(
             if selected is not None
             else []
         )
-        if not targets and not kept:
-            continue
-        plan = _ProviderPlan(
-            provider, current, sorted({*targets, *kept}), catalog=catalog
-        )
+        plan = _ProviderPlan(provider, current, catalog=catalog)
         for code in targets:
             station = planned[code]
-            if current is not None and code in stored:
-                record = _record(current, code)
-                if _record_fingerprint(record) == station.fingerprint(version, digest):
-                    plan.carried[code] = record
-                    continue
-            plan.compute.append(station)
+            record = (
+                _record(current, code)
+                if current is not None and code in stored
+                else None
+            )
+            ids = {item.definition.id for item in station.planned}
+            wanted = (
+                None
+                if named is None
+                else frozenset().union(
+                    *(closures[name] for name in named if name in ids)
+                )
+            )
+            work = _work(
+                station, _fingerprints(station, version, digests), record, wanted
+            )
+            if work is not None:
+                plan.works.append(work)
+            elif record is not None:
+                plan.carried[code] = record
+            else:
+                continue
+            plan.stations.append(code)
         for code in kept:
             plan.carried[code] = _record(cast(_Version, current), code)
-        plans.append(plan)
+            plan.stations.append(code)
+        if plan.stations:
+            plan.stations.sort()
+            plans.append(plan)
     if selected is not None:
         outside = [code for code in selected if code not in known]
         if outside:
@@ -1327,11 +1596,9 @@ def _plans(
     return plans
 
 
-def _chunks(stations: Sequence[_Station], workers: int) -> list[list[_Station]]:
-    size = max(1, min(_CHUNK_STATIONS, math.ceil(len(stations) / workers)))
-    return [
-        list(stations[start : start + size]) for start in range(0, len(stations), size)
-    ]
+def _chunks(jobs: Sequence[_Job], workers: int) -> list[list[_Job]]:
+    size = max(1, min(_CHUNK_STATIONS, math.ceil(len(jobs) / workers)))
+    return [list(jobs[start : start + size]) for start in range(0, len(jobs), size)]
 
 
 def _write(path: Path, data: bytes) -> str:
@@ -1340,48 +1607,216 @@ def _write(path: Path, data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _stage(
-    staging: Path, computed: _Computed, digest: str
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Write a computed station into ``staging``: its record and its entry of the index."""
-    station = computed.station
-    directory = staging / "stations" / station.code
-    directory.mkdir()
-    results = []
-    for outcome in computed.outcomes:
-        definition = outcome.planned.definition
-        relative = f"stations/{station.code}/{definition.id}.json"
-        results.append(
-            {
-                "analysis": definition.id,
-                "command": definition.command,
-                "options": dict(outcome.options),
-                "datasets": list(outcome.datasets),
-                "derived": outcome.planned.derived,
-                "status": "ok" if outcome.ok else "failed",
-                "error_code": outcome.error_code,
-                "formula_versions": outcome.formula_versions,
-                "file": relative,
-                "sha256": _write(staging / relative, outcome.line),
-            }
+@dataclass(frozen=True)
+class _Entry:
+    """
+    A result of a station's record with its provenance (ADR-046).
+
+    ``fields`` are those of its entry in ``results`` without its provenance:
+    when Hydrolog computed it (``computed_at``), which Hydrolog (``hydrolog``)
+    and from which series (``inputs``). A record writes these in the entry
+    only where they differ from its own (`_record_document`).
+    """
+
+    fields: Mapping[str, Any]
+    computed_at: str
+    hydrolog: Mapping[str, str]
+    inputs: tuple[Mapping[str, str], ...]
+
+
+def _stored_entry(record: Mapping[str, Any], entry: Mapping[str, Any]) -> _Entry:
+    """A stored result with its provenance: its own, else its record's."""
+    return _Entry(
+        {key: value for key, value in entry.items() if key not in _PROVENANCE},
+        _entry_computed_at(record, entry),
+        _entry_hydrolog(record, entry),
+        tuple(_entry_inputs(record, entry)),
+    )
+
+
+def _own_lines(document: Mapping[str, Any]) -> Attribution:
+    """The attribution lines of a stored document that the standard does not derive."""
+    return carried(
+        Attribution(
+            tuple(document.get("attribution") or ()),
+            tuple(document.get("terms_notice") or ()),
         )
-    _fsync_dir(directory)
-    record = {
+    )
+
+
+def _moment(text: str) -> datetime:
+    return datetime.fromisoformat(text)
+
+
+def _record_inputs(
+    station: _Station, entries: Sequence[_Entry]
+) -> list[dict[str, str]]:
+    """
+    The ``inputs`` of a record: per dataset of its results, what its newest result read.
+
+    Of equally new results the first in registry order gives it; the
+    datasets come in the station's order.
+    """
+    chosen: dict[str, tuple[datetime, Mapping[str, str]]] = {}
+    for entry in entries:
+        moment = _moment(entry.computed_at)
+        for item in entry.inputs:
+            key = str(item["dataset"])
+            if key not in chosen or moment > chosen[key][0]:
+                chosen[key] = (moment, item)
+    order = {key: number for number, key in enumerate(station.datasets())}
+    return [
+        dict(chosen[key][1])
+        for key in sorted(chosen, key=lambda key: (order.get(key, len(order)), key))
+    ]
+
+
+def _record_document(
+    station: _Station,
+    entries: Sequence[_Entry],
+    left: Mapping[str, str],
+    lines: Attribution,
+    version: str,
+    digest: str,
+    moment: datetime,
+) -> dict[str, Any]:
+    """
+    The record ``stations/<code>.json`` of a station's results (ADR-046).
+
+    Its ``computed_at`` is that of its newest result (``moment`` without
+    one), ``hydrolog`` the Hydrolog of the build and ``inputs`` those of
+    `_record_inputs`; a result whose own differ from these keeps them in its
+    entry. ``not_called`` holds the fingerprints of the analyses left out
+    (ADR-016 D8).
+    """
+    computed_at = max(
+        (entry.computed_at for entry in entries), key=_moment, default=_utc(moment)
+    )
+    hydrolog = {"version": version}
+    inputs = _record_inputs(station, entries)
+    results = []
+    for entry in entries:
+        result = dict(entry.fields)
+        if _moment(entry.computed_at) != _moment(computed_at):
+            result["computed_at"] = entry.computed_at
+        if dict(entry.hydrolog) != hydrolog:
+            result["hydrolog"] = dict(entry.hydrolog)
+        own = [dict(item) for item in entry.inputs]
+        if own != [item for item in inputs if item["dataset"] in result["datasets"]]:
+            result["inputs"] = own
+        results.append(result)
+    found = _dataset_lines(item["dataset"] for item in inputs) | lines
+    return {
         "schema": STATION_SCHEMA,
         "station": station.code,
         "provider": station.provider.id,
         "kind": station.kind,
-        "computed_at": _utc(computed.computed_at),
-        "hydrolog": {"version": computed.version},
+        "computed_at": computed_at,
+        "hydrolog": hydrolog,
         "definitions": digest,
-        "inputs": _sources(computed),
+        "inputs": inputs,
         "thresholds": station.thresholds(),
         "results": results,
-        **_station_lines(computed).fields(),
+        "not_called": dict(sorted(left.items())),
+        **found.fields(),
     }
-    file = f"stations/{station.code}.json"
+
+
+def _dependency_source(
+    found: Mapping[str, _Entry], definition: AnalysisDefinition, key: str
+) -> Mapping[str, str] | None:
+    """The series of ``key`` a result read through an analysis it depends on."""
+    for name in definition.depends_on:
+        entry = found.get(name)
+        for item in entry.inputs if entry is not None else ():
+            if item["dataset"] == key:
+                return item
+    return None
+
+
+def _finish(
+    staging: Path,
+    current: _Version | None,
+    work: _Work,
+    taken: _Taken,
+    computed: _Computed | None,
+    version: str,
+    digest: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """
+    Write the record of ``work`` into ``staging``; its record and its entry of the index.
+
+    The results taken from interrupted builds are linked already (`_take`),
+    those carried forward are linked from the ``current`` version and the
+    answers of ``computed`` written as Hydrolog gave them; the record follows
+    its result files. A computed result names the series of its own files as
+    this build exported them and those of the analyses it depends on as
+    their results name them.
+    """
+    station = work.station
+    code = station.code
+    directory = staging / "stations" / code
+    directory.mkdir(exist_ok=True)
+    found: dict[str, _Entry] = dict(taken.entries)
+    left: dict[str, str] = {**work.left, **taken.left}
+    lines = taken.lines
+    if work.kept:
+        record = cast(Mapping[str, Any], work.record)
+        for entry in work.kept:
+            _link(
+                cast(_Version, current).directory / str(entry["file"]),
+                staging / str(entry["file"]),
+            )
+            found[str(entry["analysis"])] = _stored_entry(record, entry)
+        lines |= _own_lines(record)
+    moment = datetime.now(UTC) if computed is None else computed.computed_at
+    if computed is not None:
+        stamp = _utc(computed.computed_at)
+        sources = _sources(computed)
+        answered = {item.planned.definition.id: item for item in computed.outcomes}
+        for planned in computed.planned:  # in registry order: its dependencies first
+            definition = planned.definition
+            outcome = answered.get(definition.id)
+            if outcome is None:
+                left[definition.id] = work.fingerprints[definition.id]
+                continue
+            own = {key for _, keys, _ in planned.files for key in keys}
+            inputs = tuple(
+                sources[key]
+                if key in own
+                else _dependency_source(found, definition, key) or sources[key]
+                for key in outcome.datasets
+            )
+            relative = f"stations/{code}/{definition.id}.json"
+            found[definition.id] = _Entry(
+                {
+                    "analysis": definition.id,
+                    "command": definition.command,
+                    "options": dict(outcome.options),
+                    "datasets": list(outcome.datasets),
+                    "derived": planned.derived,
+                    "status": "ok" if outcome.ok else "failed",
+                    "error_code": outcome.error_code,
+                    "formula_versions": outcome.formula_versions,
+                    "file": relative,
+                    "sha256": _write(staging / relative, outcome.line),
+                    "fingerprint": work.fingerprints[definition.id],
+                },
+                stamp,
+                {"version": computed.version},
+                inputs,
+            )
+            lines |= outcome.lines()
+    _fsync_dir(directory)
+    entries = [
+        found[item.definition.id]
+        for item in station.planned
+        if item.definition.id in found
+    ]
+    record = _record_document(station, entries, left, lines, version, digest, moment)
+    file = f"stations/{code}.json"
     sha256 = _write(staging / file, _canonical(record))
-    return record, _index_entry(station, sha256, results)
+    return record, _index_entry(station, sha256, record["results"])
 
 
 def _index_entry(
@@ -1411,6 +1846,36 @@ def _carry(
     return entry
 
 
+def _known(
+    staging: Path,
+    current: _Version | None,
+    work: _Work,
+    taken: _Taken,
+    computed: Sequence[_Planned],
+) -> dict[str, Mapping[str, Any]]:
+    """
+    Hydrolog's stored documents of the analyses ``computed`` depend on, not computed.
+
+    Of a result taken from an interrupted build, its file linked into
+    ``staging``; of one carried forward, its file in ``current``, checked
+    against its SHA-256. An analysis left out has none: what depends on it
+    is left out too.
+    """
+    names = {item.definition.id for item in computed}
+    needed = {name for item in computed for name in item.definition.depends_on}
+    kept = {str(entry["analysis"]): entry for entry in work.kept}
+    found: dict[str, Mapping[str, Any]] = {}
+    for name in sorted(needed - names):
+        if name in taken.entries:
+            content = _read_bytes(staging / str(taken.entries[name].fields["file"]))
+        elif name in kept:
+            content = _line(cast(_Version, current), kept[name])
+        else:
+            continue
+        found[name] = cast(Mapping[str, Any], json.loads(content))
+    return found
+
+
 # --------------------------------------------------------------------------
 # Resuming an interrupted build (Nogat ECO-073)
 # --------------------------------------------------------------------------
@@ -1438,32 +1903,13 @@ def _leftovers(incoming: Path, own: Path | None = None) -> list[Path]:
     return found
 
 
-def _source_set(items: Iterable[Mapping[str, Any]]) -> set[tuple[Any, ...]]:
-    """The series of a record's ``inputs`` or of `_Station.sources`, without the exports."""
-    return {tuple(item[key] for key in _SOURCE_KEYS) for item in items}
-
-
-def _leftover_record(
-    leftover: Path, station: _Station, version: str, digest: str
-) -> tuple[bytes, dict[str, Any]] | None:
+def _leftover_record(leftover: Path, station: _Station) -> dict[str, Any] | None:
     """
-    The record of ``station`` in the staging directory ``leftover``, if a build may take it.
+    The record of ``station`` in the staging directory ``leftover``, if it is whole.
 
-    The record must be whole (``obserwator-station-analyses/1`` ending with
-    the line feed of `_canonical`: a record still being written does not
-    parse or lacks it), of this station, provider and kind, and hold the
-    inputs the station has now: the Hydrolog version, registry digest and
-    catalog thresholds of the carry-forward (`_fingerprint`), and the same
-    series versions and station files (``inputs`` without the exported
-    file), so a resumed station is what this build would compute and records
-    of different series versions never mix. Each result must be an analysis
-    of the registry in its own file ``stations/<code>/<id>.json``, with its
-    SHA-256 and the status ``ok`` or ``failed``.
-
-    Returns
-    -------
-    tuple of (bytes, dict) or None
-        The bytes and the document of the record; None for any other file.
+    Whole: ``obserwator-station-analyses/1`` ending with the line feed of
+    `_canonical` (a record still being written does not parse or lacks it),
+    of this station, provider and kind, with its list of results.
     """
     code = station.code
     try:
@@ -1471,44 +1917,87 @@ def _leftover_record(
         record = json.loads(content)
     except (OSError, ValueError):
         return None
-    if not content.endswith(b"\n") or not isinstance(record, dict):
-        return None
-    try:
-        current = (
-            record.get("schema") == STATION_SCHEMA
-            and record.get("station") == code
-            and record.get("provider") == station.provider.id
-            and record.get("kind") == station.kind
-            and _record_fingerprint(record) == station.fingerprint(version, digest)
-            and _source_set(record["inputs"]) == _source_set(station.sources())
-        )
-    except (KeyError, TypeError):
-        return None
-    results = record.get("results")
-    ids = {definition.id for definition in analysis_definitions()}
     if (
-        not current
-        or not isinstance(results, list)
-        or not all(
-            isinstance(item, dict)
-            and item.get("analysis") in ids
-            and item.get("file") == f"stations/{code}/{item['analysis']}.json"
-            and isinstance(item.get("sha256"), str)
-            and item.get("status") in ("ok", "failed")
-            for item in results
-        )
+        not content.endswith(b"\n")
+        or not isinstance(record, dict)
+        or record.get("schema") != STATION_SCHEMA
+        or record.get("station") != code
+        or record.get("provider") != station.provider.id
+        or record.get("kind") != station.kind
+        or not isinstance(record.get("results"), list)
     ):
         return None
-    return content, record
+    return record
 
 
-def _intact(directory: Path, record: Mapping[str, Any]) -> bool:
-    """Whether each result file of ``record`` in ``directory`` has the SHA-256 it names."""
+@dataclass(frozen=True)
+class _Offer:
+    """The analyses to compute of a station that a leftover holds (ADR-046)."""
+
+    entries: Mapping[str, _Entry]
+    left: Mapping[str, str]
+    lines: Attribution
+
+
+def _offer(leftover: Path, work: _Work) -> _Offer | None:
+    """
+    The analyses to compute of ``work`` that the leftover's whole record holds.
+
+    A result is offered when it is one of them, stored as
+    ``stations/<code>/<id>.json`` with its SHA-256 and the status ``ok`` or
+    ``failed``, has the fingerprint of the analysis now and read the series
+    versions and station files the station has now (its ``inputs`` without
+    the exported file), so that a resumed result is what this build would
+    compute and the series of two builds never mix; an analysis the record
+    left out (``not_called``) with the fingerprint of now is offered as left
+    out. None when the leftover offers nothing.
+    """
+    record = _leftover_record(leftover, work.station)
+    if record is None:
+        return None
+    code = work.station.code
+    now = {
+        item["dataset"]: tuple(item[key] for key in _SOURCE_KEYS)
+        for item in work.station.sources()
+    }
+    wanted = {item.definition.id for item in work.compute}
+    entries: dict[str, _Entry] = {}
+    for entry in record["results"]:
+        try:
+            name = entry["analysis"]
+            if (
+                name not in wanted
+                or name in entries
+                or entry.get("fingerprint") != work.fingerprints[name]
+                or entry.get("file") != f"stations/{code}/{name}.json"
+                or not isinstance(entry.get("sha256"), str)
+                or entry.get("status") not in ("ok", "failed")
+            ):
+                continue
+            found = _stored_entry(record, entry)
+            if any(
+                tuple(item[key] for key in _SOURCE_KEYS) != now.get(item["dataset"])
+                for item in found.inputs
+            ):
+                continue
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        entries[name] = found
+    stored = record.get("not_called")
+    left = {
+        name: value
+        for name, value in (stored.items() if isinstance(stored, dict) else ())
+        if name in wanted and name not in entries and value == work.fingerprints[name]
+    }
+    if not entries and not left:
+        return None
+    return _Offer(entries, left, _own_lines(record))
+
+
+def _intact(path: Path, sha256: object) -> bool:
+    """Whether ``path`` is a file with the SHA-256 ``sha256``."""
     try:
-        return all(
-            _sha256_file(directory / item["file"]) == item["sha256"]
-            for item in record["results"]
-        )
+        return _sha256_file(path) == sha256
     except OSError:
         return False
 
@@ -1519,24 +2008,28 @@ def _linked(source: Path, target: Path, sha256: object) -> bool:
     return _sha256_file(target) == sha256
 
 
-def _take(
-    staging: Path,
-    leftovers: Sequence[Path],
-    station: _Station,
-    version: str,
-    digest: str,
-) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """
-    Link a station another build staged into ``staging``; its record and index entry.
+@dataclass
+class _Taken:
+    """What a build took of a station's analyses from interrupted builds (ADR-046)."""
 
-    The first leftover whose record of the station `_leftover_record`
-    accepts gives it: its result files, then its record, are hard-linked
-    where `_stage` writes them, each linked result checked against the
-    SHA-256 the record names, and the record's own SHA-256 goes into the
-    entry. On any failure (a file missing or removed meanwhile, an
-    ``OSError``, a mismatch, no hard link) the links made for the station
-    are removed from ``staging`` and the next leftover is tried; None when
-    none gives the station, which is then computed.
+    entries: dict[str, _Entry] = field(default_factory=dict)
+    left: dict[str, str] = field(default_factory=dict)
+    lines: Attribution = field(default_factory=Attribution)
+
+    def holds(self, name: str) -> bool:
+        return name in self.entries or name in self.left
+
+
+def _take(staging: Path, leftovers: Sequence[Path], work: _Work) -> _Taken:
+    """
+    Link the results of ``work`` that other builds staged into ``staging``.
+
+    Each analysis to compute comes from the first leftover that offers it
+    (`_offer`): its result file is hard-linked where `_finish` writes it and
+    checked against the SHA-256 its record names. On any failure (a file
+    missing or removed meanwhile, an ``OSError``, a mismatch, no hard link)
+    that link is removed from ``staging`` and the next leftover is tried; an
+    analysis no leftover gives is computed.
 
     The store has no locks, and a leftover may belong to a build that still
     runs. Its rules make reading it safe: a staging directory is unique to
@@ -1549,42 +2042,59 @@ def _take(
     anything else. Another staging directory is never changed, moved or
     removed here; a linked file outlives the removal of its leftover.
     """
-    code = station.code
-    directory = staging / "stations" / code
-    file = f"stations/{code}.json"
+    taken = _Taken()
+    directory = staging / "stations" / work.station.code
     for leftover in leftovers:
-        found = _leftover_record(leftover, station, version, digest)
-        if found is None:
+        if all(taken.holds(item.definition.id) for item in work.compute):
+            break
+        offer = _offer(leftover, work)
+        if offer is None:
             continue
-        content, record = found
-        sha256 = hashlib.sha256(content).hexdigest()
-        try:
-            directory.mkdir()
-            whole = all(
-                _linked(leftover / item["file"], staging / item["file"], item["sha256"])
-                for item in record["results"]
-            )
+        used = False
+        for name, entry in offer.entries.items():
+            if taken.holds(name):
+                continue
+            file = str(entry.fields["file"])
+            try:
+                directory.mkdir(exist_ok=True)
+                whole = _linked(leftover / file, staging / file, entry.fields["sha256"])
+            except (OSError, ObserwatorStoreConflictError):
+                whole = False
             if whole:
-                _fsync_dir(directory)
-                whole = _linked(leftover / file, staging / file, sha256)
-        except (OSError, ObserwatorStoreConflictError):
-            whole = False
-        if whole:
-            return record, _index_entry(station, sha256, record["results"])
-        shutil.rmtree(directory, ignore_errors=True)
-        (staging / file).unlink(missing_ok=True)
-    return None
+                taken.entries[name] = entry
+                used = True
+            else:
+                (staging / file).unlink(missing_ok=True)
+        for name, value in offer.left.items():
+            if not taken.holds(name):
+                taken.left[name] = value
+                used = True
+        if used:
+            taken.lines |= offer.lines
+    return taken
 
 
-def _resumable(
-    leftovers: Sequence[Path], station: _Station, version: str, digest: str
-) -> bool:
-    """Whether a build would take ``station`` from a leftover; reads, links nothing."""
+def _resumable(leftovers: Sequence[Path], work: _Work) -> bool:
+    """
+    Whether a build would take every analysis of ``work`` to compute from leftovers.
+
+    It reads the leftovers' records and hashes their result files, never links.
+    """
+    wanted = {item.definition.id for item in work.compute}
+    found: set[str] = set()
     for leftover in leftovers:
-        found = _leftover_record(leftover, station, version, digest)
-        if found is not None and _intact(leftover, found[1]):
-            return True
-    return False
+        if not wanted or found >= wanted:
+            break
+        offer = _offer(leftover, work)
+        if offer is None:
+            continue
+        for name, entry in offer.entries.items():
+            if name not in found and _intact(
+                leftover / str(entry.fields["file"]), entry.fields["sha256"]
+            ):
+                found.add(name)
+        found |= set(offer.left)
+    return bool(wanted) and found >= wanted
 
 
 def _publish(
@@ -1595,14 +2105,23 @@ def _publish(
     entries: Mapping[str, Mapping[str, Any]],
     version: str,
     selected: tuple[str, ...] | None,
+    named: tuple[str, ...] | None,
 ) -> Path:
     """Write ``analyses.json`` and its sidecar, then publish the version (sidecar last)."""
     provider = plan.provider
     lines = Attribution()
     series: dict[tuple[str, str, str], None] = {}
     for code in plan.stations:
-        lines |= _record_lines(records[code])
-        for item in records[code]["inputs"]:
+        record = records[code]
+        lines |= _record_lines(record)
+        for item in (
+            *record["inputs"],
+            *(
+                source
+                for result in record["results"]
+                for source in result.get("inputs") or ()
+            ),
+        ):
             series.setdefault(
                 (item["dataset"], item["series_version"], item["series_sha256"])
             )
@@ -1639,7 +2158,10 @@ def _publish(
         "dataset": f"{provider.key_prefix}.analyses",
         "country": provider.country,
         "provider": provider.id,
-        "request": {"stations": None if selected is None else sorted(selected)},
+        "request": {
+            "stations": None if selected is None else sorted(selected),
+            "analyses": None if named is None else sorted(named),
+        },
         "license": _license_document(_catalog_license(provider, lines)),
         "downloaded_at": _utc(built_at),
         "sha256": sha,
@@ -1679,12 +2201,19 @@ def _progress(
         hook(Progress(done, total, "station", status, text))
 
 
+def _answered(entries: Iterable[_Entry]) -> tuple[int, int]:
+    """The results with Hydrolog's envelope and those with its error document."""
+    statuses = [entry.fields["status"] for entry in entries]
+    return statuses.count("ok"), statuses.count("failed")
+
+
 def _build_provider(
     root: Path,
     plan: _ProviderPlan,
     hydrolog: Hydrolog,
     workers: int,
     selected: tuple[str, ...] | None,
+    named: tuple[str, ...] | None,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
@@ -1704,32 +2233,22 @@ def _build_provider(
 
     records: dict[str, Mapping[str, Any]] = {}
     entries: dict[str, Mapping[str, Any]] = {}
-    ok = failed = done = computed = resumed = 0
+    ok = failed = done = computed = resumed = carried = 0
     path: Path | None = None
     try:
         digest = definitions_digest()
         # Before the cleanup, which removes the leftovers older than 24 hours.
         leftovers = _leftovers(incoming, staging)
-        for station in plan.compute:
-            taken = _take(staging, leftovers, station, version, digest)
-            if taken is None:
-                continue
-            records[station.code], entries[station.code] = taken
-            ok += taken[1]["n_ok"]
-            failed += taken[1]["n_failed"]
-            resumed += 1
-            done += 1
-            _progress(
-                on_progress,
-                done,
-                total,
-                "resumed",
-                message("analyses.station_resumed", station=station.code),
-            )
+        taken = {
+            work.station.code: _take(staging, leftovers, work)
+            for work in plan.works
+            if work.compute
+        }
         _cleanup(incoming, on_notice=on_notice)
         for code, record in plan.carried.items():
             entries[code] = _carry(staging, cast(_Version, plan.current), code, record)
             records[code] = record
+            carried += 1
             done += 1
             _progress(
                 on_progress,
@@ -1738,22 +2257,60 @@ def _build_provider(
                 "carried",
                 message("analyses.station_carried", station=code),
             )
-        pending = [station for station in plan.compute if station.code not in records]
+        jobs: list[_Job] = []
+        works: dict[str, _Work] = {}
+        for work in plan.works:
+            code = work.station.code
+            got = taken.get(code, _Taken())
+            rest = tuple(
+                item for item in work.compute if not got.holds(item.definition.id)
+            )
+            if rest:
+                known = _known(staging, plan.current, work, got, rest)
+                jobs.append(_Job(work.station, rest, known))
+                works[code] = work
+                continue
+            records[code], entries[code] = _finish(
+                staging, plan.current, work, got, None, version, digest
+            )
+            answers = _answered(got.entries.values())
+            ok, failed = ok + answers[0], failed + answers[1]
+            if work.compute:  # every analysis to compute taken from a leftover
+                resumed += 1
+                status = "resumed"
+                text = message("analyses.station_resumed", station=code)
+            else:  # a record written anew without an analysis the station lost
+                carried += 1
+                status = "carried"
+                text = message("analyses.station_carried", station=code)
+            done += 1
+            _progress(on_progress, done, total, status, text)
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures: list[Future[tuple[str, list[_Computed]]]] = [
                 pool.submit(
                     _compute, hydrolog, scratch, f"part{number}", chunk, cancel=stopped
                 )
-                for number, chunk in enumerate(_chunks(pending, workers))
+                for number, chunk in enumerate(_chunks(jobs, workers))
             ]
             try:
                 for future in as_completed(futures):
-                    for answers in future.result()[1]:
-                        record, entry = _stage(staging, answers, digest)
-                        code = answers.station.code
-                        records[code], entries[code] = record, entry
-                        ok += entry["n_ok"]
-                        failed += entry["n_failed"]
+                    for answered in future.result()[1]:
+                        code = answered.station.code
+                        got = taken.get(code, _Taken())
+                        records[code], entries[code] = _finish(
+                            staging,
+                            plan.current,
+                            works[code],
+                            got,
+                            answered,
+                            version,
+                            digest,
+                        )
+                        answers = _answered(got.entries.values())
+                        ok += answers[0] + sum(item.ok for item in answered.outcomes)
+                        failed += answers[1] + sum(
+                            not item.ok for item in answered.outcomes
+                        )
                         computed += 1
                         done += 1
                         _progress(
@@ -1770,7 +2327,7 @@ def _build_provider(
                 raise
         if stopped():
             raise ObserwatorCancelledError(message("common.cancelled"))
-        path = _publish(root, staging, plan, records, entries, version, selected)
+        path = _publish(root, staging, plan, records, entries, version, selected, named)
     except ObserwatorCancelledError:
         return ProviderAnalyses(provider.id, "cancelled", None, total, 0, 0, 0, 0)
     finally:
@@ -1793,10 +2350,12 @@ def _build_provider(
         path,
         total,
         computed,
-        len(plan.carried),
+        carried,
         ok,
         failed,
         resumed=resumed,
+        results_computed=plan.results_computed(),
+        results_carried=plan.results_carried(),
     )
 
 
@@ -1818,6 +2377,7 @@ def build_analyses(
     /,
     *,
     stations: Iterable[str] | None = None,
+    analyses: Iterable[str] | None = None,
     workers: int = 1,
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
@@ -1828,36 +2388,44 @@ def build_analyses(
 
     Every station of the current series of the registry's datasets gets the
     analyses its series and catalog entry allow (`analysis_definitions`),
-    over the whole record. Its series are exported (``series export`` CSV,
-    with the attribution columns) into a fresh scratch directory outside the
-    data root, which is removed afterwards; Hydrolog's program (the setting
-    ``hydrolog_command``, else ``hydrolog`` on ``PATH``) runs the calls of up
-    to 16 stations in one process (``commands batch``), one process per
-    round (an analysis that takes a number of another's result runs in the
-    next round), up to ``workers`` processes at a time. Each answer line is
-    stored byte for byte, the station's record names the series versions,
-    the file given to Hydrolog, the options and Hydrolog's version.
-
-    Each provider has its own slot, ``analyses/versions/<key prefix>/``. A
-    station whose inputs (the SHA-256 of its station Parquet per dataset, the
-    catalog thresholds used, Hydrolog's version and the registry digest)
-    equal its record in the current version is carried forward by hard links
-    without a call; a provider whose stations are all carried forward and
-    are the stations of its current version is ``unchanged`` and gets no new
+    over the whole record. The series they read are exported (``series
+    export`` CSV, with the attribution columns) into a fresh scratch
+    directory outside the data root, which is removed afterwards; Hydrolog's
+    program (the setting ``hydrolog_command``, else ``hydrolog`` on ``PATH``)
+    runs the calls of up to 16 stations in one process (``commands batch``),
+    one process per round (an analysis that takes a number of another's
+    result runs in the next round), up to ``workers`` processes at a time.
+    Each answer line is stored byte for byte, the station's record names the
+    series versions, the file given to Hydrolog, the options and Hydrolog's
     version.
+
+    Each provider has its own slot, ``analyses/versions/<key prefix>/``.
+    Each result has a fingerprint (ADR-046): the SHA-256 of the digest of its
+    definition and of those it depends on, the variant chosen and the
+    SHA-256 of the station's Parquet in each dataset that variant reads, the
+    catalog values its picks read, Hydrolog's version and the fingerprints
+    of the results it reads. A build computes only the analyses whose
+    fingerprint differs from the one stored in the current version (or that
+    it lacks) and carries the others forward by hard links, without a call;
+    the record of a station mixes both and drops the analyses the station no
+    longer has, and a station with nothing to compute or drop keeps its
+    record too. Its series files are exported only when it computes
+    something. A record stored before Obserwator 3.6.0 has no fingerprints:
+    its station is computed in full once. A provider whose stations are all
+    carried forward whole and are the stations of its current version is
+    ``unchanged`` and gets no new version.
 
     A build that ends before it publishes a provider's version (cancelled,
     an error, Ctrl+C, a killed process) keeps the stations it computed in its
     staging directory ``.incoming/<host>_<pid>_<token>/`` of the data root.
     The next build takes from every such directory, by hard links and
-    without a call, each station to compute whose record there is whole,
-    names the series versions and station files the station has now and the
-    same catalog thresholds, Hydrolog version and registry digest, and whose
-    result files have the SHA-256 the record names; it computes the rest and
-    publishes as before, so the version is the one an uninterrupted build
-    gives. It never changes another build's staging directory (that build
-    may still run); those older than 24 hours are removed once the stations
-    are taken.
+    without a call, each result it would compute whose fingerprint is the
+    one of now, whose record there is whole, which read the series versions
+    and station files the station has now and whose file has the SHA-256 the
+    record names; it computes the rest and publishes as before, so the
+    version is the one an uninterrupted build gives. It never changes
+    another build's staging directory (that build may still run); those
+    older than 24 hours are removed once the results are taken.
 
     Parameters
     ----------
@@ -1868,12 +2436,19 @@ def build_analyses(
         Compute only these stations now; the other stations of the current
         versions are carried forward as they are (their records name their
         series versions). None computes every station that needs it.
+    analyses : iterable of str or None, optional
+        Compute only these analyses (ids of `analysis_definitions`) and those
+        they depend on, where their fingerprints changed; every other result
+        is carried forward as it is, even when stale, with its own
+        fingerprint, so that the next build without ``analyses`` computes
+        it. None computes every analysis that needs it. Combines with
+        ``stations``.
     workers : int, optional
         Hydrolog processes run at a time (at least 1).
     on_progress : ProgressHook or None, optional
         Called after each station with ``unit="station"`` and the status
-        ``computed``, ``carried`` or ``resumed`` (taken from an interrupted
-        build).
+        ``computed``, ``carried`` or ``resumed`` (its analyses to compute all
+        taken from an interrupted build).
     on_notice : NoticeHook or None, optional
         Receives the ``license_terms`` notice of every new version and a
         ``leftover_incoming`` warning for every removed old staging directory.
@@ -1885,16 +2460,18 @@ def build_analyses(
     -------
     AnalysesReport
         Per provider ``new``, ``unchanged`` or ``cancelled`` with the version,
-        the stations computed, carried forward and resumed and the analyses
-        that Hydrolog answered (in this build or in the interrupted one) with
-        its envelope or with an error document; ``failed`` when the data root
-        holds no series to analyse.
+        the stations computed, carried forward and resumed, the analyses that
+        Hydrolog answered (in this build or in the interrupted one) with its
+        envelope or with an error document, and the analyses computed and
+        carried forward; ``failed`` when the data root holds no series to
+        analyse.
 
     Raises
     ------
     ObserwatorValidationError
         If ``stations`` holds an invalid code or a station without series of
-        the analyses, or ``workers`` is not a positive integer.
+        the analyses, ``analyses`` an id that is not in the registry, or
+        ``workers`` is not a positive integer.
     ObserwatorError
         Code ``missing_dependency`` (``details.reason`` ``hydrolog_missing``)
         without Hydrolog's program; ``source_unavailable``
@@ -1909,12 +2486,13 @@ def build_analyses(
     """
     count = _workers(workers)
     selected = _selection(stations)
+    named = _named(analyses)
     refuse_root(_write_root(root), kind="data")
     path = _data_root(root)
     hydrolog = open_hydrolog()
     if cancel is not None and cancel():
         return AnalysesReport("cancelled", hydrolog.version, ())
-    plans = _plans(path, hydrolog.version or "", selected)
+    plans = _plans(path, hydrolog.version or "", selected, named)
     if not plans:
         return AnalysesReport(
             "failed", hydrolog.version, (), (message("analyses.no_series"),)
@@ -1942,11 +2520,20 @@ def build_analyses(
                     len(plan.carried),
                     0,
                     0,
+                    results_carried=plan.results_carried(),
                 )
             )
             continue
         outcome = _build_provider(
-            path, plan, hydrolog, count, selected, on_progress, on_notice, cancel
+            path,
+            plan,
+            hydrolog,
+            count,
+            selected,
+            named,
+            on_progress,
+            on_notice,
+            cancel,
         )
         outcomes.append(outcome)
         if outcome.status == "cancelled":
@@ -1967,6 +2554,7 @@ def check_analyses(
     /,
     *,
     stations: Iterable[str] | None = None,
+    analyses: Iterable[str] | None = None,
     workers: int = 1,
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
@@ -1976,14 +2564,14 @@ def check_analyses(
     Plan `build_analyses` without writing and without computing.
 
     Hydrolog's program is asked only for its version (``config show``),
-    which decides with the series and the registry which stations a build
-    computes and which it carries forward. The stations an interrupted build
-    left (`build_analyses`) are read and their result files hashed, never
-    linked, to count those a build would resume.
+    which decides with the series, the catalog and the registry which
+    analyses a build computes and which it carries forward (ADR-046). The
+    results an interrupted build left (`build_analyses`) are read and their
+    files hashed, never linked, to count the stations a build would resume.
 
     Parameters
     ----------
-    root, stations, workers, on_progress, on_notice, cancel
+    root, stations, analyses, workers, on_progress, on_notice, cancel
         As in `build_analyses`; ``workers`` is checked, ``on_progress`` and
         ``on_notice`` are not called, ``cancel`` is not polled.
 
@@ -1991,10 +2579,13 @@ def check_analyses(
     -------
     StorePlan
         ``obserwator-plan/1`` with one ``analyses build`` action per provider:
-        ``current`` (the version stays), ``newer`` (a new version: stations
-        to compute, to carry forward and to resume) or ``missing`` (no
-        version yet); a ``missing`` action without series to analyse; a
-        ``conflict`` action for a root that a build refuses.
+        ``current`` (the version stays), ``newer`` (a new version) or
+        ``missing`` (no version yet); its ``detail`` and ``counts`` give the
+        stations to compute, to carry forward and to resume (``computed``,
+        ``carried``, ``resumed``) and the analyses to compute and to carry
+        forward (``results_computed``, ``results_carried``), as the build's
+        `ProviderAnalyses` counts them. A ``missing`` action without series
+        to analyse; a ``conflict`` action for a root that a build refuses.
 
     Raises
     ------
@@ -2003,18 +2594,24 @@ def check_analyses(
     """
     _workers(workers)
     selected = _selection(stations)
+    named = _named(analyses)
     refused = root_conflict_plan(_COMMAND, _write_root(root), kind="data")
     if refused is not None:
         return refused
     path = _data_root(root)
     hydrolog = open_hydrolog()
-    version = hydrolog.version or ""
-    digest = definitions_digest()
     leftovers = _leftovers(path / ".incoming")
     actions: list[PlanAction] = []
-    for plan in _plans(path, version, selected):
+    for plan in _plans(path, hydrolog.version or "", selected, named):
         name = plan.provider.short_name
         if plan.unchanged:
+            counts = {
+                "computed": 0,
+                "carried": len(plan.stations),
+                "resumed": 0,
+                "results_computed": 0,
+                "results_carried": plan.results_carried(),
+            }
             actions.append(
                 PlanAction(
                     _COMMAND,
@@ -2022,29 +2619,39 @@ def check_analyses(
                     message(
                         "analyses.plan_current",
                         provider=name,
-                        stations=len(plan.stations),
+                        stations=counts["carried"],
+                        results=counts["results_carried"],
                     ),
+                    counts=counts,
                 )
             )
-        else:
-            resumed = sum(
-                _resumable(leftovers, station, version, digest)
-                for station in plan.compute
+            continue
+        computing = [work for work in plan.works if work.compute]
+        resumed = sum(_resumable(leftovers, work) for work in computing)
+        counts = {
+            "computed": len(computing) - resumed,
+            "carried": len(plan.stations) - len(computing),
+            "resumed": resumed,
+            "results_computed": plan.results_computed(),
+            "results_carried": plan.results_carried(),
+        }
+        actions.append(
+            PlanAction(
+                _COMMAND,
+                "missing" if plan.current is None else "newer",
+                message(
+                    "analyses.plan_build",
+                    provider=name,
+                    version=hydrolog.version,
+                    computed=counts["computed"],
+                    carried=counts["carried"],
+                    resumed=counts["resumed"],
+                    results_computed=counts["results_computed"],
+                    results_carried=counts["results_carried"],
+                ),
+                counts=counts,
             )
-            actions.append(
-                PlanAction(
-                    _COMMAND,
-                    "missing" if plan.current is None else "newer",
-                    message(
-                        "analyses.plan_build",
-                        provider=name,
-                        computed=len(plan.compute) - resumed,
-                        carried=len(plan.carried),
-                        resumed=resumed,
-                        version=hydrolog.version,
-                    ),
-                )
-            )
+        )
     if not actions:
         actions.append(PlanAction(_COMMAND, "missing", message("analyses.no_series")))
     return StorePlan(
@@ -2230,10 +2837,26 @@ def _selected(
 
 
 def _series_versions(record: Mapping[str, Any], entry: Mapping[str, Any]) -> list[str]:
+    return [item["series_version"] for item in _entry_inputs(record, entry)]
+
+
+def _record_series(record: Mapping[str, Any]) -> list[dict[str, str]]:
+    """The series of a station's record and of its results, each once."""
+    found: dict[tuple[str, str, str], None] = {}
+    for item in (
+        *record["inputs"],
+        *(
+            source
+            for result in record["results"]
+            for source in result.get("inputs") or ()
+        ),
+    ):
+        found.setdefault(
+            (item["dataset"], item["series_version"], item["series_sha256"])
+        )
     return [
-        item["series_version"]
-        for item in record["inputs"]
-        if item["dataset"] in entry["datasets"]
+        {"dataset": key, "series_version": path, "series_sha256": sha}
+        for key, path, sha in found
     ]
 
 
@@ -2290,12 +2913,14 @@ def export_analyses(
 
     ``json`` is one line, the document ``obserwator-analyses-export/1``:
     ``station``, ``provider``, ``kind``, ``analyses_version``,
-    ``series_versions`` (dataset, version directory, SHA-256),
-    ``hydrolog_version`` and ``results``, each with ``analysis``,
-    ``command``, ``options``, ``status``, ``computed_at``, ``series_versions``,
-    ``formula_versions`` (`AnalysisSummary`), ``derived`` (``half_years``
-    when the analysis read the half-year characteristics Obserwator computed
-    of the daily series, not ones the provider published; else null),
+    ``series_versions`` (dataset, version directory, SHA-256 of every series
+    its results read), ``hydrolog_version`` (of the station's record) and
+    ``results``, each with ``analysis``, ``command``, ``options``,
+    ``status``, ``computed_at``, ``hydrolog_version``, ``series_versions``,
+    ``formula_versions`` (`AnalysisSummary`: a result carried into a record
+    written later keeps its own, ADR-046), ``derived`` (``half_years`` when
+    the analysis read the half-year characteristics Obserwator computed of
+    the daily series, not ones the provider published; else null),
     Hydrolog's ``result`` and ``notices`` (or its ``error`` document),
     ``attribution`` and ``terms_notice``; then the station's ``attribution``
     and ``terms_notice``. ``csv`` (UTF-8, comma, CRLF) is long: one row per
@@ -2378,7 +3003,8 @@ def export_analyses(
                     "command": entry["command"],
                     "options": entry["options"],
                     "status": entry["status"],
-                    "computed_at": record["computed_at"],
+                    "computed_at": _entry_computed_at(record, entry),
+                    "hydrolog_version": _entry_hydrolog(record, entry)["version"],
                     "series_versions": _series_versions(record, entry),
                     "formula_versions": _formula_versions(document),
                     "derived": entry.get("derived"),
@@ -2395,13 +3021,7 @@ def export_analyses(
             "provider": provider.id,
             "kind": record["kind"],
             "analyses_version": found.directory.name,
-            "series_versions": [
-                {
-                    key: item[key]
-                    for key in ("dataset", "series_version", "series_sha256")
-                }
-                for item in record["inputs"]
-            ],
+            "series_versions": _record_series(record),
             "hydrolog_version": hydrolog_version,
             "results": results,
             "attribution": list(lines.attribution),
@@ -2427,7 +3047,7 @@ def export_analyses(
                         str(entry["analysis"]),
                         str(entry["command"]),
                         series,
-                        hydrolog_version,
+                        str(_entry_hydrolog(record, entry)["version"]),
                         formulas_of,
                         path,
                         _cell(value),
@@ -2462,18 +3082,6 @@ def export_lines(
 # --------------------------------------------------------------------------
 # On the fly
 # --------------------------------------------------------------------------
-
-
-def _chain(definition: AnalysisDefinition) -> list[AnalysisDefinition]:
-    """``definition`` and every analysis it depends on, in registry order."""
-    needed = {definition.id}
-    pending = [definition]
-    while pending:
-        for name in pending.pop().depends_on:
-            if name not in needed:
-                needed.add(name)
-                pending.append(get_definition(name))
-    return [item for item in analysis_definitions() if item.id in needed]
 
 
 def _overrides(
@@ -2630,7 +3238,7 @@ def compute_analysis(
             hydrolog,
             scratch,
             "compute",
-            [found],
+            [_Job(found, found.planned)],
             overrides=overrides,
             deadline=deadline,
             cancel=cancel,
@@ -2659,7 +3267,7 @@ def compute_analysis(
             ),
             details={"reason": "dependency_failed", "analysis": definition.id},
         )
-    sources = {item["dataset"]: item for item in _sources(computed[0])}
+    sources = _sources(computed[0])
     lines = _dataset_lines(outcome.datasets) | outcome.lines()
     summary = AnalysisSummary(
         code,

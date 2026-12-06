@@ -1,6 +1,6 @@
 # Regulamin serwisu {{service_name}}
 
-Wersja 1.1, obowiązuje od {{terms_effective}}
+Wersja 1.2, obowiązuje od {{terms_effective}}
 
 ## 1. Postanowienia ogólne
 
@@ -195,6 +195,7 @@ Uwagi, pytania i błędy zgłaszaj na adres [{{operator_email}}](mailto:{{operat
 
 ## Historia zmian
 
+- **1.2**: dane Copernicus Marine Service (obserwacje in situ Morza Bałtyckiego) wśród źródeł danych serwisu, który je udostępnia: ich oznaczenie źródła, obowiązek prowadzenia zapisów ich użycia z pkt 2.6 licencji dla tych, którzy korzystają z nich dalej, i odnośnik do licencji (§ 5).
 - **1.1**: podkład mapy wśród ustawień, które serwis zapamiętuje w pamięci przeglądarki (§ 8 ust. 7); API serwisu i korzystające z niego programy, w tym wtyczka QGIS Goniec, wśród sposobów korzystania z serwisu (§ 4 ust. 2), a API w granicach limitu żądań drogą dla programów (§ 6 ust. 2).
 - **1.0**: pierwsza wersja.
 

@@ -130,7 +130,9 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   zero where the catalog has one (`--stage gauge`: metres above it). HEC-RAS refuses a gap
   (`unsupported`, the first missing time named), only the stage may end before the flow; a
   DSS record with an operational value ends its F part with `DANE OPERACYJNE
-  NIEZWERYFIKOWANE`.
+  NIEZWERYFIKOWANE`. HEC-DSS 7 cannot hold the -901.0 that ends the stage of Stage and Flow,
+  so the stage record ends at its last value; whether HEC-RAS then switches to the flow when
+  it reads Stage and Flow from such a DSS file is untested in HEC-RAS itself (ADR-045 D7).
 - **The optional extra `hec`** (`pip install "obserwator[hec]"`, part of `full`): HEC's
   `hecdss` (MIT), which writes the HEC-DSS files; its native library exists for x86-64 Linux
   and Windows only, so elsewhere the extra installs nothing and `--form dss` is
@@ -172,9 +174,40 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   deployment copies the script again.
 - **Schemas `obserwator-variables-1` and `obserwator-current-1`** in `schemas/`, beside the two
   export schemas.
+- **`analyses build --analyses ID[,ID…]` (ADR-046).** The new option `analyses` (CLI, REST,
+  MCP, `build_analyses(…, analyses=)`, `check_analyses`) computes only the analyses named and
+  those they depend on, where their fingerprint changed; every other result is carried as it
+  stands, even when stale, and keeps its own fingerprint, so the next build without the option
+  computes what is stale. It combines with `--stations`; an id outside the registry is
+  `validation_error` (`details.option` `analyses`). The sidecar's `request` names it.
+- **Counts of analyses (ADR-046).** `ProviderAnalyses` (`obserwator-analyses-report/1`) gains
+  `results_computed` and `results_carried`, the plan action of `analyses build --check` the
+  optional `counts` (`computed`, `carried`, `resumed`, `results_computed`,
+  `results_carried`, as the build counts them; `PlanAction.counts`) and its `detail` says both
+  the stations and the analyses; the CLI's summary shows them.
+- **`definition_digest(id)`** in `obserwator.store.analysis_registry`: the digest of one
+  analysis and of those it depends on, in the canonical form of `definitions_digest`.
 
 ### Changed
 
+- **`analyses build` computes again only the analyses whose inputs changed (ADR-046; the
+  author's decision of 2026-12-06).** Each result of `stations/<code>.json` keeps a
+  `fingerprint` (its definition and those it depends on, its variant and the station files that
+  variant reads, the catalog values its picks read, Hydrolog's version and the fingerprints of
+  the results it reads) and the record the `not_called` fingerprints of the analyses left out
+  (additive within `/1`). A build computes the analyses whose fingerprint changed or that are
+  new, hard-links every other result (failed ones too) into one record, drops the analyses the
+  station no longer has and exports a station's series only when it computes something; a
+  station with nothing to compute or drop keeps its record. Adding a definition computes only
+  it, a changed definition it and the analyses reading its result, a new archive only the
+  analyses reading the station files it changed; a new Hydrolog still computes everything. A
+  carried result keeps its own `computed_at`, `hydrolog` and `inputs` where they differ from its
+  record's, and `analyses list|read|export` give them (the export's JSON gains `hydrolog_version`
+  per result). The resume of an interrupted build takes per result what that build computed
+  with the fingerprint and series of now. `computed` and `carried` of the report count the
+  stations with and without an analysis computed. **Deployment:** the first build of 3.6.0
+  computes every station once (the stored records have no fingerprints; the deployment also
+  moves to Hydrolog ≥ 0.11); `obserwator analyses build --check` first.
 - **„Śnieg” names the short months of each winter it leaves out (report #18, points 3 and 4;
   Nogat plan `2026-12-05-obserwator-feedback.md`, R5).** The notice of the left-out winters
   now says what makes a winter incomplete — a month of October–May counts with at most 10
@@ -182,6 +215,12 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
   it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
   alone, as before.
+- **Nogat's kit with regulamin 1.2 and the new tools' accents (Nogat `develop` `f4f7657`,
+  ECO-104 and ECO-105).** `nogat-terms.md`, `nogat-terms.html`, `nogat-terms-operator.md`,
+  `nogat-kit.json` and `tokens.css` are copied again byte for byte: the regulamin's block
+  `cmems` (Copernicus Marine), left out of `terms.html` because this release serves no
+  Copernicus Marine data, and the accents of Statystyk, Meteorolog, Oceanolog and Szkarpawa.
+  The kit stays 1.5.0.
 - **The base map's choice leaves the legend for a map control, and the legend is the kit's
   card (Nogat plan `2026-12-05-map-controls.md`, step O1; kit 1.5.0, DEV-15.19, ECO-103;
   ADR-040 erratum of 2026-12-06).** Nogat's kit 1.5.0 is copied byte for byte from Nogat
