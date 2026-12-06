@@ -981,6 +981,31 @@ class _Inputs:
             state={},
         )
 
+    def picked(self, month: _Month) -> tuple[list[tuple[_Slot, _Input]], list[str]]:
+        """
+        The input versions holding hours of a month, in ``inputs`` and slot order.
+
+        Also read by the profiles of a dataset of the time unit ``profile``
+        (`obserwator.store.profiles`, ADR-047). Returns the slots with their current
+        versions and the problems of the unreadable ones (the build's station sources
+        failing first).
+        """
+        picked: list[tuple[_Slot, _Input]] = []
+        problems = list(self._failed)
+        for slot in self._by_month.get(month, ()):
+            version = self._version(slot)
+            if isinstance(version, str):
+                problems.append(version)
+            elif version is not None:
+                picked.append((slot, version))
+        return picked, problems
+
+    def context(
+        self, month: _Month, on_notice: NoticeHook | None
+    ) -> SeriesContext | str:
+        """The context of a month's files (`SeriesContext`), or why it cannot be made."""
+        return self._month_context(month, on_notice)
+
     def read(
         self,
         month: _Month,
@@ -998,15 +1023,9 @@ class _Inputs:
         that has a record.
         """
         result = _MonthInputs([_Tier(month.hours) for _ in self.ranks])
-        result.problems.extend(self._failed)
-        picked: list[tuple[_Slot, _Input]] = []
-        for slot in self._by_month.get(month, ()):
-            version = self._version(slot)
-            if isinstance(version, str):
-                result.problems.append(version)
-            elif version is not None:
-                picked.append((slot, version))
-                result.read.append(version)
+        picked, problems = self.picked(month)
+        result.problems.extend(problems)
+        result.read.extend(item for _, item in picked)
         if result.problems:
             return result
         context = self._month_context(month, on_notice)

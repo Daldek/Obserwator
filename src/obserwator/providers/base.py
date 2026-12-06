@@ -1455,6 +1455,43 @@ class ProviderAdapter(Protocol):
         """
         raise ValueError(f"{archive.dataset}: {self.provider_id} gives no hours")
 
+    def profile_points(
+        self,
+        archive: ArchiveFile,
+        data: bytes,
+        /,
+        *,
+        context: SeriesContext | None = None,
+    ) -> Iterator[
+        tuple[str, str, list[tuple[datetime, float, float | None, int | None]]]
+    ]:
+        """
+        The hourly profiles of a stored input file of a profile dataset (ADR-047).
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            A file of an input dataset of a dataset of the time unit ``profile``.
+        data : bytes
+            Its content (empty for a file of `large`, read at ``context.file``).
+        context : SeriesContext or None, optional
+            The build's month (``context.month``); None outside a build.
+
+        Returns
+        -------
+        Iterator of (str, str, list)
+            Per station and variable, the rows ``(hour, depth, value, qc)``: the
+            start of the hour (UTC), the depth [m, positive down], the value (None
+            for a record whose flag does not count) and the provider's QC flag (None
+            without one).
+
+        Raises
+        ------
+        ValueError
+            For a dataset the adapter reads no profiles of (the default: every one).
+        """
+        raise ValueError(f"{archive.dataset}: {self.provider_id} gives no profiles")
+
     def series_read(self, context: SeriesContext, label: str, /) -> None:
         """
         Tell what a build's parsers left out or resolved, once its files are read.

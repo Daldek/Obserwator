@@ -704,6 +704,40 @@ class CmemsAdapter(ProviderAdapter):
                 [(moment.isoformat(), value) for moment, value in hours.points],
             )
 
+    def profile_points(
+        self,
+        archive: ArchiveFile,
+        data: bytes,
+        /,
+        *,
+        context: SeriesContext | None = None,
+    ) -> Iterator[
+        tuple[str, str, list[tuple[datetime, float, float | None, int | None]]]
+    ]:
+        """
+        The hourly profiles of a month's or a record's parameters at two or more levels.
+
+        Of the month being built (``context.month``), the time nearest each full hour
+        with a value at any level, each level's record of it: depth, value (None for a
+        flag other than 1 or 2) and the QC flag as published
+        (`obserwator._parsing.cmems.read_month`).
+
+        Raises
+        ------
+        ObserwatorDataError
+            If the file cannot be read.
+        """
+        if archive.station_code is None:
+            return
+        found = read_month(
+            data,
+            filename=archive.server_path,
+            path=context.file if context is not None else None,
+            month=context.month if context is not None else None,
+        )
+        for profile in found.profiles:
+            yield archive.station_code, profile.variable, list(profile.rows)
+
 
 def _list_updated(content: bytes) -> datetime | None:
     """The list's own update (``# Date of update : …``), None without one."""
