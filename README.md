@@ -51,6 +51,8 @@ The lines install the CLI of the release 3.2.0, add the library to a project pin
 
 Kartograf is installed from its tag, not from PyPI (a project of that name there is another one): with `catchments` (or `full`) add `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.10.1"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
 
+Hydrolog is a program Obserwator calls, not an extra: from 3.6.0 on, `analyses build` and the GUI's choices computed on request require Hydrolog >= 0.12.0 ([v0.12.0](https://github.com/Daldek/Hydrolog/releases/tag/v0.12.0); `OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`). Reading the stored analyses needs no Hydrolog.
+
 Writing to the versioned store needs a file system with hard links, as Kartograf's store (its ADR-036): ext4, APFS, NTFS and SMB shares that support them work; on FAT/exFAT, some NAS and FUSE file systems, and on an SMB share mounted on macOS, `store init` and every write end with `conflict` (`details.reason="not_atomic"`). Reading the store and writing plain files (`--output-dir`, `--output`) need no hard links.
 
 Development setup: `git clone https://github.com/Daldek/Obserwator.git && cd Obserwator && uv sync --locked`.
@@ -268,7 +270,7 @@ Data is written only where the user says: `--output-dir` (plain files), `--root`
 | [USAGE.md](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md) | task-oriented guide to the library, the CLI, REST, the GUI and the MCP server; configuration, the versioned store, Docker, server logs |
 | [ARCHITECTURE.md](https://github.com/Daldek/Obserwator/blob/main/docs/ARCHITECTURE.md) | layers, store layout, data flow, CI/CD |
 | [CODEBASE.md](https://github.com/Daldek/Obserwator/blob/main/docs/CODEBASE.md) | public API, command catalog, option and error tables, data formats |
-| [DECISIONS.md](https://github.com/Daldek/Obserwator/blob/main/docs/DECISIONS.md) | architecture decision records ADR-001 to ADR-045 |
+| [DECISIONS.md](https://github.com/Daldek/Obserwator/blob/main/docs/DECISIONS.md) | architecture decision records ADR-001 to ADR-046 |
 | [PRD.md](https://github.com/Daldek/Obserwator/blob/main/docs/PRD.md) | product requirements and scope |
 | [CHANGELOG.md](https://github.com/Daldek/Obserwator/blob/main/docs/CHANGELOG.md) | changes per release, including the breaking changes and the migration from IMGWTools 2.1.1 |
 

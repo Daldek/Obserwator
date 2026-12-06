@@ -4,9 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.6.0] - 2026-12-06
 
-Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05; Nogat plan `2026-12-05-obserwator-providers-api.md`, step O1, approved by the author on 2026-12-05, ADR-043).
+Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop` (`26b220b`, the merge of `integration/3.6.0-feedback`; Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05; Nogat plan `2026-12-05-obserwator-providers-api.md`, step O1, approved by the author on 2026-12-05, ADR-043; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”). **Requires Hydrolog >= 0.12.0** (was 0.10.0; „Changed”).
 
 ### Added
 
@@ -173,6 +173,11 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
 
 ### Changed
 
+- **The stored analyses need Hydrolog 0.12.0 or later** (was 0.10.0): the parts of the
+  half-years' homogeneity and the snow's short months are Hydrolog 0.12.0's, and 0.12.0 is the
+  Hydrolog without the deprecated aliases of its English identifiers (Nogat ECO-101; Obserwator
+  calls none of them). The gate of 3.6.0 ran with Hydrolog 0.12.0; the deployment points
+  `OBSERWATOR_HYDROLOG_COMMAND` at it. Nothing checks the version, as before.
 - **`analyses build` computes again only the analyses whose inputs changed (ADR-046; the
   author's decision of 2026-12-06).** Each result of `stations/<code>.json` keeps a
   `fingerprint` (its definition and those it depends on, its variant and the station files that
@@ -190,7 +195,7 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   with the fingerprint and series of now. `computed` and `carried` of the report count the
   stations with and without an analysis computed. **Deployment:** the first build of 3.6.0
   computes every station once (the stored records have no fingerprints; the deployment also
-  moves to Hydrolog ≥ 0.11); `obserwator analyses build --check` first.
+  moves to Hydrolog ≥ 0.12.0); `obserwator analyses build --check` first.
 - **„Śnieg” names the short months of each winter it leaves out (report #18, points 3 and 4;
   Nogat plan `2026-12-05-obserwator-feedback.md`, R5).** The notice of the left-out winters
   now says what makes a winter incomplete — a month of October–May counts with at most 10

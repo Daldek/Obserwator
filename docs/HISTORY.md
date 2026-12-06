@@ -406,6 +406,19 @@ Moved from 3.2.0 („też przenosimy do v3.3.0”, Nogat plan `docs/plans/2026-1
 - [x] The map's basemap kept when its first tile to answer fails — merged into `develop` (`5400cc0`): the packaged borders replace it only once the map is idle and none of its tiles loaded ([CHANGELOG](CHANGELOG.md) „Fixed”).
 - [ ] Open after ADR-033 and ADR-034: only daily datasets of a provider file; the hand-off to Hydrolog for the state services' stations with Q or H only (IMGW-PIB and ČHMÚ); the regulamin's block list unchanged. P8's note („not from a national service”) is a line of every product since ADR-034 D10.
 
+### Release 3.4.0 (approved by the author on 2026-11-29; moved from PROGRESS on 2026-12-06)
+
+Released on 2026-11-29 from `chore/release-3.4.0` off `develop` (`c08f865`), outside Nogat's release set, by the author's approval of the same day („Wydać Obserwator v3.4.0 i wdrożyć”): #4, the intervals beside Hydrolog's point estimates (ADR-038; the stored analyses need Hydrolog 0.10.0 or later), CAMELS-PL's data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037) ([CHANGELOG 3.4.0](CHANGELOG.md)). Deployed on 2026-11-29 as `app-340`, with the one `analyses build` of the intervals plan's step D1 and CAMELS-PL's catchments; CAMELS-PL's data on production wait for the author ("Next" item 8).
+
+### Fixes after 3.4.0 (approved by the author on 2026-11-30; merged into `develop` through `integration/fixes-2026-11-30` and released in 3.4.1; [CHANGELOG 3.4.1](CHANGELOG.md); moved from PROGRESS on 2026-12-06)
+
+- [x] PIG-PIB's hourly rows without a point id (#9) — `fix/pig-point-zero` (`a3e7901`): rows whose `PSH_MONITORING_ID` is empty or below 1 stay in the capture and out of the series, `hour_revised` and `station_unknown`, and each month's build tells them by `point_without_id` (ADR-035 erratum).
+- [x] The 68 % of the quantiles' intervals names its upper bound — `fix/interval-labels` (`966c85c`): „68 % (górna granica 84 %)” on the switch of „Ekstrema” and „Opady”, „górna granica jednostronna 84 %” at „PU” and in the tables' captions, the L-moments caveat in the (i) (ADR-038 erratum); the e2e helper `drawn()` waits for the map, closing the race of `test_a_station_without_a_catchment_says_so_and_nothing_is_drawn`.
+- [x] LP on the catchments (#8) — `fix/camels-attribution` (`f1c083c`): S, P, L, LP with RD in every catchments product, a version of 3.4.0 read with LP; no unfilled CAMELS-PL L in „Źródła i warunki” and no provider listed without its release (ADR-036 and ADR-037 errata).
+- [x] Nested catchments share their map boundaries (#7) — `fix/catchments-shared-boundaries` (`afcaa2c`): the pieces of each group cleaned into one coverage whose shared edges are simplified once per level, the build's method 2, shapely 2.2 with GEOS 3.14 (ADR-037 erratum); the deployment's one `catchments build` ran on 2026-11-30 (`2026-10-07_8943cec7`).
+
+Released on 2026-11-30 from `chore/release-3.4.1` off `develop` (`f893785`, the merge of `integration/fixes-2026-11-30`), outside Nogat's release set, by the author's approval of the same day („Przejdź do scalenia i wydania przygotowanych poprawek.”): #9, the labels of the 68 % intervals, #8 and #7 ("Fixes after 3.4.0"; [CHANGELOG 3.4.1](CHANGELOG.md)). Deployed on 2026-11-30 by the author's approval („Zrób wdrożenie v3.4.1”) as `app-341`, whose shapely 2.2.0 with GEOS 3.14.1 `app-340` already had, then one `obserwator catchments build` after the switch published `2026-10-07_8943cec7` (method 2, 257 s at a peak of 1.45 GB; rollback in `~/data/deploy-2026-11-30/ROLLBACK.md`).
+
 ### Decided questions
 
 - **`/mcp` on the public server (the author's decision of 2026-11-09).** Off by default: `OBSERWATOR_MCP_ENABLED=false` stays in `Settings`, `.env.example` and `docker/docker-compose.yml`, and an operator enables `/mcp` explicitly (ADR-004, open question 2).
