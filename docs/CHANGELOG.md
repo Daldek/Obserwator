@@ -199,11 +199,12 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   it: „2015/16 (za mało pomiarów: III, V)”. A result of an older Hydrolog lists the winters
   alone, as before.
 - **Nogat's kit with regulamin 1.2 and the new tools' accents (Nogat `develop` `f4f7657`,
-  ECO-104 and ECO-105).** `nogat-terms.md`, `nogat-terms.html`, `nogat-terms-operator.md`,
-  `nogat-kit.json` and `tokens.css` are copied again byte for byte: the regulamin's block
-  `cmems` (Copernicus Marine), left out of `terms.html` because this release serves no
-  Copernicus Marine data, and the accents of Statystyk, Meteorolog, Oceanolog and Szkarpawa.
-  The kit stays 1.5.0.
+  ECO-104 and ECO-105).** `nogat-terms.md`, `nogat-terms.html`, `nogat-terms-operator.md` and
+  `tokens.css` are copied again byte for byte (`tokens.css` with its two comment lines, pinned
+  to `f4f7657` in `nogat.json`), and `nogat-kit.json` is 1.5.0's without the command form, as
+  before: the regulamin 1.2's block `cmems` (Copernicus Marine), left out of `terms.html`
+  because this release serves no Copernicus Marine data, and the accents of Statystyk,
+  Meteorolog, Oceanolog and Szkarpawa. The kit stays 1.5.0.
 - **The base map's choice leaves the legend for a map control, and the legend is the kit's
   card (Nogat plan `2026-12-05-map-controls.md`, step O1; kit 1.5.0, DEV-15.19, ECO-103;
   ADR-040 erratum of 2026-12-06).** Nogat's kit 1.5.0 is copied byte for byte from Nogat
