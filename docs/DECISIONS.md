@@ -49,6 +49,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-041](#adr-041-pig-pibs-logger-table) | PIG-PIB's logger table | 2026-11-30 | Accepted |
 | [ADR-042](#adr-042-english-identifiers) | English identifiers | 2026-12-02 | Accepted |
 | [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) | The registry of variables, current read, the opaque station code and the key convention | 2026-12-06 | Accepted |
+| [ADR-044](#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document) | The public read-only server: OGC API, caching and the server document | 2026-12-06 | Accepted |
 | [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) | A station's H and Q in the forms of HEC-RAS and HEC-HMS | 2026-12-06 | Accepted; D2 and D7 await the author's confirmation |
 
 ---
@@ -1838,6 +1839,8 @@ Additive under ECO-085; every new value is one Archiwista's A1 accepts (the plan
 
 **2026-12-06 — L8, D6: the GUI step (the plan's „The GUI step”, approved with the plan on 2026-11-30; Obserwator 3.6.0).** The production instance holds `pl.pig.groundwater_logger_subdaily` from 2026-10-27 (about 780 points), so the GUI serves it: `gui/_root.py`'s `GUI_LATER` is gone and `series_datasets()` keeps only its rules of publication and of the E-OBS data policy, so the session's datasets (`_session_datasets`), the root's snapshot and „Dane” have the series, and the plan's test 15 is inverted (the session lists it, hourly, `operational`, unverified as a whole). „Dane” offers it in its switch („Temperatura”) at a PIG-PIB point that has it, with `T` [°C] hourly, labelled „dane operacyjne, niezweryfikowane” (DEV-20.8) like the automatic hours, its note under the series and PIG-PIB's W, WP and RW on the strip and in its dialog (DEV-20.5); a point without it shows nothing new. The card „Informacje o stacji” mentions the logger under „Hydrogeologia” where the point has the series: the GUI catalog's `words.dataset.<key>.card` (`datasetCard`), a short text under DEV-15.14 naming the section, the dataset and the tier, and the air in the bore where the logger is not under water, so the page names no dataset key (P1). Rejected: a row „Rejestrator” in the hydrogeology table, whose rows are PIG-PIB's description as published (ADR-035 W6), while the logger's temperature is a series Obserwator builds. The analyses of groundwater temperature stay a later plan.
 
+---
+
 ## ADR-042: English identifiers
 
 **Date:** 2026-12-02  
@@ -1863,6 +1866,8 @@ Until 3.5.0 the GUI's address mixed Polish and English: 10 of the 24 card ids of
 ### Consequences
 
 No public name of the CLI, the library, REST or MCP changes, so the patch breaks no caller (the plan's „Why patches hold”, point 4). Every address 3.5.0 served opens what it opened, and the address bar then shows the English form. Stored feedback contexts, access logs and statistics keep the old ids as recorded (the plan's R8). The `308` answers carry the app's default `Cache-Control: no-cache`, so a browser asks again rather than keeping the redirect for good. Tests: the alias tables and the guide's links (contract), the `308`s at the root and under a mount prefix (unit), and in Chromium every former card id with a station of its kind, the guide's former examples, an unknown id, every former anchor of the guide and `instrukcja/#…` through the redirect (`tests/e2e/test_former_addresses.py`).
+
+---
 
 ## ADR-043: The registry of variables, current read, the opaque station code and the key convention
 
@@ -1902,6 +1907,34 @@ Additive within `/1` under ECO-085: two new documents and their schemas (`obserw
 
 - **For the author:** ČHMÚ's meteorological current data are served per station only; a bulk source, or a paced read of every station, is a later decision.
 - **Gdańskie Wody's terms** (ADR-034): until they are known its rows stay behind its key, off in the servers and `private` by default.
+
+---
+
+## ADR-044: The public read-only server: OGC API, caching and the server document
+
+**Date:** 2026-12-06  
+**Status:** Accepted (Nogat plan `docs/plans/2026-11-24-qgis-plugin.md`, step O1 parts S1–S4, approved by the author on 2026-11-24, amended by plan `2026-12-05-obserwator-providers-api.md` G0; branch `feature/public-api`; S5 is ADR-045)  
+**Standard:** Nogat DEV-15.9, DEV-15.10, DEV-20.5, DEV-20.8, AGI-4.1, AGI-6.3, ECO-085; builds on ADR-002, ADR-025 D3, ADR-030 D5, ADR-043 (`current read`)
+
+### Context
+
+Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outside the machine: until now it asked a provider on every request of a network command, set no `ETag` or `Cache-Control`, limited no address and had no discovery document or OGC API.
+
+### Decisions
+
+| ID | Decision | Rejected |
+|---|---|---|
+| D1 | **`api_public`**, read on every request: every POST (`?check=true` included) and `/mcp` are 403 `public_read_only` before any body is read; `stations find` without `source=store` and `store check` 403 `public_live`; each address limited by `request_limit`/`request_window` with the GUI's `RateLimit` (429 `rate_limited`, now in `ERROR_CODES`, `Retry-After`). | A second limit setting; MCP over HTTP in the public mode (its tools would call providers per request). |
+| D2 | **Network commands from the server's own cache**, the GUI's code (`gui/_live.py`'s `Snapshots`, `PointCache`): `current *` and `current read` from a snapshot of the whole answer (≤ 600 s, an expired one served while it refreshes), narrowed locally to `station`, `station_name`, `kind`, `variables` as the provider narrows; `pmaxtp fetch` from a day's cache per point at four decimals (its answer names that point); a `current read` pair read per station only (`CURRENT_BY_STATION`) is refused. | A cache keyed by the request's options (unbounded keys: a pass-through). |
+| D3 | **Caching by class** (`api/caching.py`): `server` no-cache, `catalog` and `versioned` a day, `current_series` an hour, `current_data` the cache's remaining life (0 when live); errors `no-store`; `public` only with `api_public`. A strong ETag digests the class, package version, path and query, language, the lines' digest, the class's inputs (catalog and series pointers, instance key, regulamin version, serials) and an in-memory JSON body; a file (Parquet, GeoPackage, HEC-DSS) and a stream by their inputs only. `If-None-Match` compares weakly. | ETags of the bytes of files (a DSS file holds its write time); `immutable`. |
+| D4 | **OGC API – Features** at `/ogcapi/` (Part 1 Core, GeoJSON, OpenAPI 3.0, CRS84): `stations-<provider>` and `latest-<provider>-<kind>` (from `current read`'s snapshot, one code path, at the catalog's points); flat properties of one schema per collection; `limit` 1,000/10,000, `offset`, `next`, `numberMatched`, `bbox`; absolute links from the scheme and `Host`, never `X-Forwarded-Host`. | `timeStamp` (a new body on every request); relative links (QGIS takes an `href` as it is). |
+| D5 | **`GET /api/v1/server`** answers `nogat-server/1` (copied into `schemas/nogat/`), capabilities each only when served; `hec-table`/`hec-dss` detected at run time. | A second document of its own. |
+
+### Consequences
+
+`ERROR_CODES` gains `rate_limited` (REST only, 429), so `AGENTS.md` and `llms.txt` are regenerated; the GUI's `HTTP_ONLY` keeps `unauthorized` only. Every REST answer now varies by `Accept-Encoding` and `Accept-Language`. In the public mode an answer of current data may be up to 600 s old and a PMAXTP point is rounded to four decimals.
+
+---
 
 ## ADR-045: A station's H and Q in the forms of HEC-RAS and HEC-HMS
 

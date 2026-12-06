@@ -275,7 +275,12 @@ class Scope:
         if rule is not None:
             rule(self, options)
 
-    def run(self, options: Mapping[str, object]) -> CommandResult[object]:
+    def run(
+        self,
+        options: Mapping[str, object],
+        *,
+        run: Callable[..., CommandResult[object]] = run_command,
+    ) -> CommandResult[object]:
         """
         Run the command and keep of its answer what the instance serves.
 
@@ -284,6 +289,9 @@ class Scope:
         options : Mapping of str to object
             The guarded options (`guard`); a list's ``limit`` and ``cursor`` page the
             items served.
+        run : callable, optional
+            Runs the command as `run_command` does (its signature): `run_command`, or a
+            public server's answer from its own cache (`obserwator.api.public`).
 
         Returns
         -------
@@ -303,7 +311,7 @@ class Scope:
         given = dict(options)
         limit = cast("int | None", given.pop("limit", None))
         cursor = cast("str | None", given.pop("cursor", None))
-        envelope = run_command(name, options=given, keep=self.instance.keeps)
+        envelope = run(name, options=given, keep=self.instance.keeps)
         if envelope.result is None:
             return envelope
         if self.spec.result == "list":

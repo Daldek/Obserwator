@@ -4025,7 +4025,8 @@ def run_command(
     """
     normalized = validate_command(command, options=options)
     spec = _BY_NAME[command]
-    limit, start = _page(normalized)
+    called = dict(normalized)
+    _page(called)  # the function takes no paging: the envelope pages its items
     notices = _Notices(on_notice)
     hooks = {
         "on_progress": on_progress,
@@ -4033,28 +4034,66 @@ def run_command(
         "cancel": cancel,
         "keep": keep,
     }
-    page = None
     try:
-        result = _call(spec.function, normalized, hooks)
+        result = _call(spec.function, called, hooks)
         if spec.function in _DOCUMENTS:
             result = _DOCUMENTS[spec.function](result)
         if spec.result == "list":
-            items = tuple(result)
-            end = len(items) if limit is None else min(start + limit, len(items))
-            truncated = end < len(items)
-            page = Page(len(items), page_cursor(end) if truncated else None, truncated)
-            result = items[start:end]
+            result = tuple(result)
     except ObserwatorCancelledError:
         return CommandResult(spec.name, False, "cancelled", None, notices.collected())
+    return _envelope(spec.name, normalized, result, notices.collected())
+
+
+def _envelope(
+    command: str,
+    options: Mapping[str, object],
+    result: object,
+    notices: tuple[Notice, ...] = (),
+) -> CommandResult[object]:
+    """
+    The envelope of a function's result, as `run_command` makes it.
+
+    A list command's items are paged by the ``limit`` and ``cursor`` of ``options``
+    (all of them without ``limit``) and the envelope's ``page`` counts them; the lines
+    are those of the result (of the page) and its options (ADR-012). A public REST
+    server makes the envelope of an answer of its own cache so (`obserwator.api.public`).
+
+    Parameters
+    ----------
+    command : str
+        Catalog command name.
+    options : Mapping[str, object]
+        The command's normalized options (`validate_command`).
+    result : object
+        The function's result: every item of a list command.
+    notices : tuple of Notice, optional
+        The distinct notices of the run.
+
+    Returns
+    -------
+    CommandResult
+        Envelope with ``check=False`` and the status of the result.
+    """
+    spec = _BY_NAME[command]
+    given = dict(options)
+    limit, start = _page(given)
+    page = None
+    if spec.result == "list":
+        items = tuple(cast("Iterable[object]", result))
+        end = len(items) if limit is None else min(start + limit, len(items))
+        truncated = end < len(items)
+        page = Page(len(items), page_cursor(end) if truncated else None, truncated)
+        result = items[start:end]
     lines = Attribution()
     if result is not None and spec.name in _ATTRIBUTIONS:
-        lines = _ATTRIBUTIONS[spec.name](normalized, result)
+        lines = _ATTRIBUTIONS[spec.name](given, result)
     return CommandResult(
         spec.name,
         False,
         _status(result),
         result,
-        notices.collected(),
+        notices,
         page,
         lines.attribution,
         lines.terms_notice,

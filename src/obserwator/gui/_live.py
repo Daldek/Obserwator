@@ -9,14 +9,15 @@ writes no root. A spool that cannot be written is one warning record, and the an
 is served all the same.
 
 - Snapshots of IMGW-PIB's current data (`fetch_hydro_states`, `fetch_hydro_current`,
-  `fetch_meteo_current`, `fetch_synop`): each fetched on demand at most once per 10
-  minutes, one request per source at a time (single flight), with the library's
-  timeout, the sources of one request at the same time. An expired snapshot is served
-  while its refresh runs in the background; only a source that never answered makes a
-  request wait. A failed refresh keeps the last snapshot, shown with its time, and the
-  next try waits a minute.
-- PMAXTP of a point (`fetch_pmaxtp`): per method and point at the four decimals of
-  IMGW-PIB's address, 24 hours, at most 1,000 points, one live request at a time.
+  `fetch_meteo_current`, `fetch_synop`; `CurrentData` over `Snapshots`): each fetched
+  on demand at most once per 10 minutes, one request per source at a time (single
+  flight), with the library's timeout, the sources of one request at the same time.
+  An expired snapshot is served while its refresh runs in the background; only a
+  source that never answered makes a request wait. A failed refresh keeps the last
+  snapshot, shown with its time, and the next try waits a minute.
+- PMAXTP of a point (`fetch_pmaxtp`; `Pmaxtp` over `PointCache`): per method and point
+  at the four decimals of IMGW-PIB's address, 24 hours, at most 1,000 points, one live
+  request at a time.
 - The live tail of a station's chart in „teraz” (O6, `LiveTail`): the hours after its
   newest stored hour, asked of its provider's adapter (`ProviderAdapter.live_tail`:
   hydro-back with ``hoursInterval`` the hours since then and one, at most 1,000;
@@ -28,6 +29,10 @@ Every request to a provider is one app record ``upstream_fetch`` (`log_fetch`,
 `log_tail`): its source, duration, outcome and error code, never a client's address.
 
 The page itself never calls a provider: it asks this server.
+
+`Snapshots` and `PointCache` are also the caches of ``obserwator server`` in its public
+mode (``api_public``, ADR-044): its network commands are answered from them, never by
+one request to a provider per request of a client (`obserwator.api.public`).
 """
 
 from __future__ import annotations
@@ -40,11 +45,11 @@ import time
 import unicodedata
 from array import array
 from collections import OrderedDict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence, Sized
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import obserwator
 from obserwator.datasets import get_provider, providers
@@ -144,15 +149,18 @@ def log_fetch(
             duration_ms=duration_ms,
             records=records,
         )
-    _record(log, text, error)
+    upstream_record(log, text, error)
 
 
-def _record(log: ServerLog | None, text: Message, error: BaseException | None) -> None:
+def upstream_record(
+    log: ServerLog | None, text: Message, error: BaseException | None
+) -> None:
     """
     One app record ``upstream_fetch``, its level by the request's outcome.
 
     ``info`` for an answer, ``warning`` for an `ObserwatorError`, ``error`` with the
-    trace for any other exception (a defect of this program).
+    trace for any other exception (a defect of this program). The GUI's records
+    (`log_fetch`, `log_tail`) and those of a public REST server (`obserwator.api.public`).
     """
     level = logging.INFO
     info = None
@@ -167,15 +175,35 @@ def _record(log: ServerLog | None, text: Message, error: BaseException | None) -
         _LOG.log(level, "%s", text, exc_info=info, extra={"event": FETCH_EVENT})
 
 
-@dataclass(frozen=True)
-class Snapshot:
+class FetchRecord(Protocol):
     """
-    The last answer of one IMGW-PIB source of current data, in memory only.
+    One app record of a request to a provider: `log_fetch`, or a server's own.
+
+    Called with the server's logs, the source's name, the request's duration, and the
+    records of an answer (None without a count) or the error of a failure.
+    """
+
+    def __call__(
+        self,
+        log: ServerLog | None,
+        source: str,
+        seconds: float,
+        *,
+        records: int | None = None,
+        error: BaseException | None = None,
+    ) -> None: ...
+
+
+@dataclass(frozen=True)
+class Snapshot[T]:
+    """
+    The last answer of one source of current data, in memory only.
 
     Attributes
     ----------
-    items : Mapping of str to dict, or None
-        The records by station code; None before the first answer.
+    items : T or None
+        What the source answered (`CurrentData`: the records by station code; a public
+        REST server: the envelope of a command); None before the first answer.
     fetched_at : str or None
         When they were fetched (UTC, ISO 8601 with ``Z``).
     error : ObserwatorError or None
@@ -183,20 +211,24 @@ class Snapshot:
     serial : int
         Unique in the process for each answer or failure of a source (0 before the
         first): an answer made from the same serials is the same (its ETag).
+    fresh_until : float or None
+        Until when, on the clock of its `Snapshots`, the answer is served without being
+        asked again (its time of asking and `CURRENT_TTL_S`); None before the first.
     """
 
-    items: Mapping[str, dict[str, Any]] | None = None
+    items: T | None = None
     fetched_at: str | None = None
     error: ObserwatorError | None = None
     serial: int = 0
+    fresh_until: float | None = None
 
 
 @dataclass
-class _Source:
+class _Source[T]:
     """One source: its function, its last snapshot, when it answered and was asked."""
 
-    fetch: Callable[[], Any]
-    snapshot: Snapshot = field(default_factory=Snapshot)
+    fetch: Callable[[], T]
+    snapshot: Snapshot[T] = field(default_factory=Snapshot)
     ok_at: float = -1e18
     tried_at: float = -1e18
     running: threading.Event | None = None
@@ -208,6 +240,11 @@ def _in_thread(run: Callable[[], None]) -> None:
     threading.Thread(target=run, name="obserwator-current", daemon=True).start()
 
 
+def _size(answer: object) -> int | None:
+    """The records of an answer for its log record: its length, None without one."""
+    return len(answer) if isinstance(answer, Sized) else None
+
+
 CURRENT_PROVIDER = next(item.id for item in providers() if item.adapter.current)
 """The provider of the current measurements view: the only live data the GUI serves."""
 SOURCES: Mapping[str, Callable[[], Any]] = get_provider(
@@ -216,47 +253,73 @@ SOURCES: Mapping[str, Callable[[], Any]] = get_provider(
 """The sources of current data by the name the API gives them (its adapter's, ADR-029)."""
 
 
-class CurrentData:
+class Snapshots[T]:
     """
-    The snapshots of IMGW-PIB's current data.
+    The answers of sources of current data, each asked at most once per `CURRENT_TTL_S`.
+
+    A source is a function without arguments under a name: the GUI's are given when it
+    starts (`CurrentData`), a public REST server adds one per command and the options of
+    its whole answer as it is first asked (`add`, `obserwator.api.public`). Its answer
+    is kept in memory only, one request per source at a time (single flight).
 
     Parameters
     ----------
     sources : Mapping of str to callable, optional
-        A function per source returning its records (each with ``station_code`` and
-        ``model_dump``); the library's fetchers by default, recorded answers in tests.
+        The sources known from the start, by name.
     clock : callable, optional
         Monotonic time in seconds.
     log : ServerLog or None, optional
-        Where each request to IMGW-PIB is logged (`log_fetch`).
+        Where each request is logged (``record``).
     start : callable, optional
         Runs a refresh in the background: a daemon thread by default.
+    record : callable, optional
+        Logs one request (`FetchRecord`): `log_fetch` by default, IMGW-PIB's words.
+    count : callable, optional
+        The records of an answer for its log record: its length by default.
     """
 
     def __init__(
         self,
-        sources: Mapping[str, Callable[[], Any]] | None = None,
+        sources: Mapping[str, Callable[[], T]] | None = None,
         *,
         clock: Callable[[], float] = time.monotonic,
         log: ServerLog | None = None,
         start: Callable[[Callable[[], None]], None] = _in_thread,
+        record: FetchRecord = log_fetch,
+        count: Callable[[T], int | None] = _size,
     ) -> None:
         self._sources = {
-            name: _Source(fetch) for name, fetch in (sources or SOURCES).items()
+            name: _Source(fetch) for name, fetch in (sources or {}).items()
         }
         self._clock = clock
         self._log = log
         self._start = start
+        self._record = record
+        self._count = count
         self._lock = threading.Lock()
 
-    def get(self, name: str) -> Snapshot:
+    def add(self, name: str, fetch: Callable[[], T]) -> None:
+        """
+        A source asked by its name from now on; a name already known keeps its function.
+
+        Parameters
+        ----------
+        name : str
+            The source's name: one name, one answer (its options are fixed).
+        fetch : callable
+            Asks the source and returns its whole answer.
+        """
+        with self._lock:
+            self._sources.setdefault(name, _Source(fetch))
+
+    def get(self, name: str) -> Snapshot[T]:
         """
         One source, as `get_many` gives it.
 
         Parameters
         ----------
         name : str
-            ``states``, ``hydro``, ``meteo`` or ``synop``.
+            A source's name: ``states``, ``hydro``, ``meteo`` or ``synop`` of the GUI.
 
         Returns
         -------
@@ -265,7 +328,7 @@ class CurrentData:
         """
         return self.get_many((name,))[name]
 
-    def get_many(self, names: Iterable[str]) -> dict[str, Snapshot]:
+    def get_many(self, names: Iterable[str]) -> dict[str, Snapshot[T]]:
         """
         Sources, each fetched at most once per `CURRENT_TTL_S`, all at the same time.
 
@@ -276,7 +339,7 @@ class CurrentData:
         Parameters
         ----------
         names : iterable of str
-            Of ``states``, ``hydro``, ``meteo`` and ``synop``.
+            Names of known sources (given at start or by `add`).
 
         Returns
         -------
@@ -306,40 +369,111 @@ class CurrentData:
         with self._lock:
             return {name: self._sources[name].snapshot for name in names}
 
+    def remaining(self, snapshot: Snapshot[T]) -> float:
+        """
+        How long a snapshot is still served without being asked again [s].
+
+        Parameters
+        ----------
+        snapshot : Snapshot
+            A snapshot of this object's sources.
+
+        Returns
+        -------
+        float
+            From 0 (expired, or never answered) to `CURRENT_TTL_S`.
+        """
+        if snapshot.fresh_until is None:
+            return 0.0
+        return min(CURRENT_TTL_S, max(0.0, snapshot.fresh_until - self._clock()))
+
     @staticmethod
-    def _due(source: _Source, now: float) -> bool:
+    def _due(source: _Source[T], now: float) -> bool:
         fresh = source.snapshot.items is not None and now - source.ok_at < CURRENT_TTL_S
         return not fresh and now - source.tried_at >= CURRENT_RETRY_S
 
     def _refresh(
-        self, name: str, source: _Source, done: threading.Event, asked_at: float
+        self, name: str, source: _Source[T], done: threading.Event, asked_at: float
     ) -> None:
         """Fetch one source and keep its answer, or its error beside the last one."""
         began = time.perf_counter()
         try:
-            records = source.fetch()
-            items = {
-                str(record.station_code): record.model_dump(mode="json")
-                for record in records
-            }
+            answer = source.fetch()
         except Exception as exc:
-            # IMGW-PIB failed (an ObserwatorError, kept beside the last answer) or this
-            # program did (logged with its trace): the last answer stays.
-            log_fetch(self._log, name, time.perf_counter() - began, error=exc)
+            # The provider failed (an ObserwatorError, kept beside the last answer) or
+            # this program did (logged with its trace): the last answer stays.
+            self._record(self._log, name, time.perf_counter() - began, error=exc)
             if isinstance(exc, ObserwatorError):
                 with self._lock:
                     source.snapshot = replace(
                         source.snapshot, error=exc, serial=next(_SERIALS)
                     )
         else:
-            log_fetch(self._log, name, time.perf_counter() - began, records=len(items))
+            self._record(
+                self._log,
+                name,
+                time.perf_counter() - began,
+                records=self._count(answer),
+            )
             with self._lock:
-                source.snapshot = Snapshot(items, utc_now(), serial=next(_SERIALS))
+                source.snapshot = Snapshot(
+                    answer,
+                    utc_now(),
+                    serial=next(_SERIALS),
+                    fresh_until=asked_at + CURRENT_TTL_S,
+                )
                 source.ok_at = asked_at
         finally:
             with self._lock:
                 source.running = None
             done.set()
+
+
+Records = Mapping[str, dict[str, Any]]
+"""The records of a source of IMGW-PIB's current data by station code, as JSON."""
+
+
+def _by_code(fetch: Callable[[], Iterable[Any]]) -> Records:
+    """The records of a source by station code (each with ``station_code``, ``model_dump``)."""
+    return {
+        str(record.station_code): record.model_dump(mode="json") for record in fetch()
+    }
+
+
+class CurrentData(Snapshots[Records]):
+    """
+    The snapshots of IMGW-PIB's current data (`Snapshots`): records by station code.
+
+    Parameters
+    ----------
+    sources : Mapping of str to callable, optional
+        A function per source returning its records (each with ``station_code`` and
+        ``model_dump``); the library's fetchers by default, recorded answers in tests.
+    clock : callable, optional
+        Monotonic time in seconds.
+    log : ServerLog or None, optional
+        Where each request to IMGW-PIB is logged (`log_fetch`).
+    start : callable, optional
+        Runs a refresh in the background: a daemon thread by default.
+    """
+
+    def __init__(
+        self,
+        sources: Mapping[str, Callable[[], Any]] | None = None,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        log: ServerLog | None = None,
+        start: Callable[[Callable[[], None]], None] = _in_thread,
+    ) -> None:
+        super().__init__(
+            {
+                name: partial(_by_code, fetch)
+                for name, fetch in (sources or SOURCES).items()
+            },
+            clock=clock,
+            log=log,
+            start=start,
+        )
 
 
 _STROKES = str.maketrans({0x141: "L"})
@@ -379,7 +513,7 @@ def synop_record(
     code: str,
     feature: StationFeature,
     indices: Mapping[str, str],
-    synop: Snapshot,
+    synop: Snapshot[Records],
 ) -> dict[str, Any] | None:
     """The synoptic report of a catalog station, when its pairing holds by name."""
     index = indices.get(code)
@@ -391,7 +525,9 @@ def synop_record(
     return record if first and name.startswith(first[0]) else None
 
 
-def hydro_points(states: Snapshot, hydro: Snapshot) -> list[dict[str, Any]]:
+def hydro_points(
+    states: Snapshot[Records], hydro: Snapshot[Records]
+) -> list[dict[str, Any]]:
     """Every hydrological station of either snapshot: its water state and latest values."""
     by_state = states.items or {}
     by_values = hydro.items or {}
@@ -431,7 +567,7 @@ def hydro_points(states: Snapshot, hydro: Snapshot) -> list[dict[str, Any]]:
     return rows
 
 
-def meteo_points(meteo: Snapshot) -> list[dict[str, Any]]:
+def meteo_points(meteo: Snapshot[Records]) -> list[dict[str, Any]]:
     """Every automatic meteorological station of the snapshot with its latest values."""
     return [
         {
@@ -450,9 +586,126 @@ def meteo_points(meteo: Snapshot) -> list[dict[str, Any]]:
     ]
 
 
+@dataclass(frozen=True)
+class Kept[T]:
+    """
+    An answer a `PointCache` keeps.
+
+    Attributes
+    ----------
+    value : T
+        The answer.
+    fetched_at : str
+        When it was fetched (UTC, ISO 8601 with ``Z``).
+    serial : int
+        Unique in the process for each answer (its ETag).
+    fresh_until : float
+        Until when, on the clock of its cache, it is served.
+    """
+
+    value: T
+    fetched_at: str
+    serial: int
+    fresh_until: float
+
+
+class PointCache[T]:
+    """
+    Answers per key kept in memory for `PMAXTP_TTL_S` (a day): PMAXTP of points.
+
+    At most `PMAXTP_ENTRIES` answers stay, the least recently served going first, and
+    one live request runs at a time for the whole cache. The GUI keeps its documents of
+    PMAXTP here (`Pmaxtp`), a public REST server the envelopes of ``pmaxtp fetch``
+    (`obserwator.api.public`).
+
+    Parameters
+    ----------
+    clock : callable, optional
+        Monotonic time in seconds.
+    log : ServerLog or None, optional
+        Where each request is logged (``record``), without its key.
+    record : callable, optional
+        Logs one request (`FetchRecord`): `log_fetch` by default, IMGW-PIB's words.
+    source : str, optional
+        The source's name in the log records.
+    """
+
+    def __init__(
+        self,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        log: ServerLog | None = None,
+        record: FetchRecord = log_fetch,
+        source: str = "pmaxtp",
+    ) -> None:
+        self._clock = clock
+        self._log = log
+        self._record = record
+        self._source = source
+        self._points: OrderedDict[Hashable, Kept[T]] = OrderedDict()
+        self._cache = threading.Lock()
+        self._live = threading.Lock()
+
+    def _hit(self, key: Hashable) -> Kept[T] | None:
+        with self._cache:
+            hit = self._points.get(key)
+            if hit is not None and self._clock() < hit.fresh_until:
+                self._points.move_to_end(key)
+                return hit
+        return None
+
+    def get(self, key: Hashable, fetch: Callable[[], T]) -> Kept[T]:
+        """
+        The answer of a key: from memory, else asked by ``fetch`` and kept.
+
+        Parameters
+        ----------
+        key : hashable
+            What the answer is of (PMAXTP: the method and the point at four decimals).
+        fetch : callable
+            Asks the source; called only when the key has no answer served.
+
+        Returns
+        -------
+        Kept
+            The answer with its time, serial and life.
+
+        Raises
+        ------
+        ObserwatorError
+            When the source refuses or does not answer (nothing is kept).
+        """
+        found = self._hit(key)
+        if found is not None:
+            return found
+        with self._live:
+            found = self._hit(key)
+            if found is not None:
+                return found
+            began = time.perf_counter()
+            try:
+                value = fetch()
+            except ObserwatorError as exc:
+                seconds = time.perf_counter() - began
+                self._record(self._log, self._source, seconds, error=exc)
+                raise
+            self._record(self._log, self._source, time.perf_counter() - began)
+            kept = Kept(value, utc_now(), next(_SERIALS), self._clock() + PMAXTP_TTL_S)
+        with self._cache:
+            self._points[key] = kept
+            self._points.move_to_end(key)
+            while len(self._points) > PMAXTP_ENTRIES:
+                self._points.popitem(last=False)
+        return kept
+
+    def remaining(self, kept: Kept[T]) -> float:
+        """How long an answer is still served [s]: from 0 to `PMAXTP_TTL_S`."""
+        return min(PMAXTP_TTL_S, max(0.0, kept.fresh_until - self._clock()))
+
+
 class Pmaxtp:
     """
-    PMAXTP of points, kept in memory for a day.
+    PMAXTP of points, kept in memory for a day (`PointCache`).
 
     Parameters
     ----------
@@ -473,21 +726,7 @@ class Pmaxtp:
         log: ServerLog | None = None,
     ) -> None:
         self._fetch = fetch or obserwator.fetch_pmaxtp
-        self._clock = clock
-        self._log = log
-        self._points: OrderedDict[
-            tuple[str, str, str], tuple[float, dict[str, Any]]
-        ] = OrderedDict()
-        self._cache = threading.Lock()
-        self._live = threading.Lock()
-
-    def _hit(self, key: tuple[str, str, str]) -> dict[str, Any] | None:
-        with self._cache:
-            hit = self._points.get(key)
-            if hit and self._clock() - hit[0] < PMAXTP_TTL_S:
-                self._points.move_to_end(key)
-                return hit[1]
-        return None
+        self._points: PointCache[dict[str, Any]] = PointCache(clock=clock, log=log)
 
     def get(
         self, method: PmaxtpMethod, latitude: float, longitude: float
@@ -516,49 +755,38 @@ class Pmaxtp:
             When IMGW-PIB refuses the point or does not answer.
         """
         key = (method, f"{latitude:.4f}", f"{longitude:.4f}")
-        found = self._hit(key)
-        if found is not None:
-            return found
-        with self._live:
-            found = self._hit(key)
-            if found is not None:
-                return found
-            began = time.perf_counter()
-            try:
-                result = self._fetch(latitude, longitude, method=method)
-            except ObserwatorError as exc:
-                log_fetch(self._log, "pmaxtp", time.perf_counter() - began, error=exc)
-                raise
-            log_fetch(self._log, "pmaxtp", time.perf_counter() - began)
-            data = result.data.model_dump(mode="json")
-            first: dict[str, Any] = next(iter(data["ks"].values()), {})
-            document = {
-                "method": method,
-                "latitude": latitude,
-                "longitude": longitude,
-                "durations": sorted(data["ks"], key=float),
-                "probabilities": sorted(first, key=float),
-                "data": {name: data[name] for name in ("ks", "sg", "rb")},
-                "unit": "mm",
-                "fetched_at": utc_now(),
-                "source_url": obserwator.build_pmaxtp_url(
-                    latitude, longitude, method=method
-                ),
-                "command": obserwator.format_command(
-                    "pmaxtp fetch",
-                    options={
-                        "latitude": latitude,
-                        "longitude": longitude,
-                        "method": method,
-                    },
-                ),
-            }
-        with self._cache:
-            self._points[key] = (self._clock(), document)
-            self._points.move_to_end(key)
-            while len(self._points) > PMAXTP_ENTRIES:
-                self._points.popitem(last=False)
-        return document
+        return self._points.get(
+            key, partial(self._document, method, latitude, longitude)
+        ).value
+
+    def _document(
+        self, method: PmaxtpMethod, latitude: float, longitude: float
+    ) -> dict[str, Any]:
+        """Ask IMGW-PIB for PMAXTP of a point and make the GUI's document of it."""
+        result = self._fetch(latitude, longitude, method=method)
+        data = result.data.model_dump(mode="json")
+        first: dict[str, Any] = next(iter(data["ks"].values()), {})
+        return {
+            "method": method,
+            "latitude": latitude,
+            "longitude": longitude,
+            "durations": sorted(data["ks"], key=float),
+            "probabilities": sorted(first, key=float),
+            "data": {name: data[name] for name in ("ks", "sg", "rb")},
+            "unit": "mm",
+            "fetched_at": utc_now(),
+            "source_url": obserwator.build_pmaxtp_url(
+                latitude, longitude, method=method
+            ),
+            "command": obserwator.format_command(
+                "pmaxtp fetch",
+                options={
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "method": method,
+                },
+            ),
+        }
 
 
 # --- the live tail of a station's chart in „teraz” (O6) -----------------------------------
@@ -605,7 +833,7 @@ def log_tail(
     error: BaseException | None = None,
 ) -> None:
     """
-    One app record ``upstream_fetch`` of a live tail's request (`_record`).
+    One app record ``upstream_fetch`` of a live tail's request (`upstream_record`).
 
     Its provider, duration, the hours it gave or its error code; never a client's
     address or the station asked.
@@ -637,7 +865,7 @@ def log_tail(
         text = message(
             "gui.server.tail_hours", provider=name, duration_ms=duration_ms, hours=hours
         )
-    _record(log, text, error)
+    upstream_record(log, text, error)
 
 
 @dataclass(frozen=True)

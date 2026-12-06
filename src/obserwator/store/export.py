@@ -71,6 +71,7 @@ from obserwator.store.types import (
     ProgressHook,
     StationFeature,
     StationSeriesIndex,
+    StoreEntry,
 )
 from obserwator.store.writer import _canonical_text, _fsync_dir
 
@@ -1605,20 +1606,19 @@ def _coverage(
     }
 
 
-def _holdings(
-    base: Path, catalogs: Sequence[_Catalog], kind: str | None
-) -> tuple[list[dict[str, str]], dict[str, dict[str, dict[str, object]]]]:
+def _current_series(
+    base: Path, providers_: Iterable[str], kind: str | None
+) -> list[tuple[DatasetDescriptor, StoreEntry]]:
     """
-    The current series of the catalogs' providers and, per station, those holding it.
+    The current series of the providers' datasets of ``kind``, in registry order.
 
-    Only ``series.json`` indexes are read (no pyarrow): the series of the
-    providers' datasets of ``kind``, in registry order; a dataset without a
-    series is skipped, and so is a sub-daily series (ADR-031), which has no
-    one current version but one per month.
+    Only the pointers are read: a dataset without a series is skipped, and so is a
+    sub-daily series (ADR-031), which has no one current version but one per month.
+    The station collections of ``obserwator server`` read the same pointers for their
+    ETags (`obserwator.api.ogcapi`).
     """
-    chosen = {catalog.owner.id for catalog in catalogs}
-    versions: list[dict[str, str]] = []
-    held: dict[str, dict[str, dict[str, object]]] = {}
+    chosen = set(providers_)
+    found: list[tuple[DatasetDescriptor, StoreEntry]] = []
     for descriptor in _series_datasets().values():
         if (
             descriptor.provider not in chosen
@@ -1627,8 +1627,25 @@ def _holdings(
         ):
             continue
         entry = current_version(base, slot=f"series:{descriptor.key}")
-        if entry is None or entry.version is None:
-            continue
+        if entry is not None and entry.version is not None:
+            found.append((descriptor, entry))
+    return found
+
+
+def _holdings(
+    base: Path, catalogs: Sequence[_Catalog], kind: str | None
+) -> tuple[list[dict[str, str]], dict[str, dict[str, dict[str, object]]]]:
+    """
+    The current series of the catalogs' providers and, per station, those holding it.
+
+    Only ``series.json`` indexes are read (no pyarrow): the series of the
+    providers' datasets of ``kind`` (`_current_series`).
+    """
+    versions: list[dict[str, str]] = []
+    held: dict[str, dict[str, dict[str, object]]] = {}
+    chosen = (catalog.owner.id for catalog in catalogs)
+    for descriptor, entry in _current_series(base, chosen, kind):
+        assert entry.version is not None
         index = read_series_index(entry.version)
         versions.append(
             {

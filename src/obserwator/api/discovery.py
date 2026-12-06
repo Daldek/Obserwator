@@ -1,0 +1,232 @@
+"""
+``GET /api/v1/server``: what ``obserwator server`` serves, ``nogat-server/1`` (ADR-044).
+
+Nogat plan ``2026-11-24-qgis-plugin.md`` S4, plan ``2026-11-24-latarnik.md`` S4;
+``schemas/nogat/server-1.schema.json``.
+
+One service, Obserwator's: its ``version`` (the package's, as ``/health`` reports it),
+``api`` ``{"1": "/api/v1"}``, ``ogcapi`` ``/ogcapi/`` and ``capabilities``, each only when
+served:
+
+- ``stations``: a station collection of the OGC API (a served provider's current
+  catalog in the data root, `obserwator.api.ogcapi.station_providers`);
+- ``current``: current data of a served provider (IMGW-PIB's ``current *``, or a pair
+  ``current read`` reads whole, ADR-043);
+- ``series``: a current series of a served dataset, none of whose sources is private
+  (`obserwator.api.publication`), in the data root;
+- ``hec-table``: with ``series``, while the catalog has ``series hec`` (ADR-045); and
+  ``hec-dss`` while the extra ``hec`` is installed too (``hecdss`` found), both read at
+  run time;
+- ``analyses``: stored analyses of a served provider in the data root (ADR-016).
+
+``gui`` is ``[nogat.gui] obserwator`` of ``nogat.toml`` (DEV-15.4); ``instance`` the
+title and featured provider of a declared ``[obserwator.instance]``; ``terms`` the
+regulamin the deployment's GUI serves at ``terms.html`` (DEV-15.7, ADR-042: the kit's
+with a usable ``[nogat.operator]``, else the instance's own) with its version from its
+first lines (``Wersja X.Y``), absent where there is none; ``attribution`` and
+``terms_notice`` the lines of the served providers: those of their current station
+catalogs, IMGW-PIB's current data and PMAXTP where served.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+from pathlib import Path
+from typing import Any
+from urllib.parse import urljoin
+
+from obserwator import _environment as environment
+from obserwator import _version
+from obserwator.api import _current
+from obserwator.api.caching import pointers, series_pointers
+from obserwator.api.ogcapi import data_root, station_providers
+from obserwator.api.publication import guard as publication_guard
+from obserwator.attribution import Attribution, attribution
+from obserwator.commands import _GROUP_PROVIDERS, data_commands
+from obserwator.datasets import builds_series, datasets, providers
+from obserwator.exceptions import ObserwatorError
+from obserwator.instance import Instance
+from obserwator.messages import message
+from obserwator.store.export import _catalogs
+
+__all__ = ["SCHEMA", "server_document"]
+
+SCHEMA = "nogat-server/1"
+TOOL = "obserwator"
+API = {"1": "/api/v1"}
+OGCAPI = "/ogcapi/"
+TERMS_PAGE = "terms.html"
+HEC_COMMAND = "series hec"
+HEC_DSS_MODULE = "hecdss"
+"""The module of the extra ``hec`` (HEC's ``hecdss``), which writes HEC-DSS files."""
+_VERSION_LINE = re.compile(
+    re.escape(str(message("api.terms_version", lang="pl", version="0.0"))).replace(
+        re.escape("0.0"), r"(?P<version>[0-9]+\.[0-9]+)"
+    )
+)
+"""The version line at the head of a regulamin, whose text is Polish (DEV-15.7)."""
+
+
+def _serves(instance: Instance | None, provider: str) -> bool:
+    return instance is None or instance.serves(provider)
+
+
+def _served_dataset(instance: Instance | None, key: str) -> bool:
+    """A dataset of a served provider the server serves: neither restricted nor private."""
+    if instance is not None and not instance.serves_dataset(key):
+        return False
+    try:
+        publication_guard({"dataset": key})
+    except ObserwatorError:
+        return False
+    return True
+
+
+def _series(root: Path, instance: Instance | None) -> bool:
+    """Whether the data root holds a current series the server serves."""
+    for descriptor in datasets():
+        if not builds_series(descriptor) or not _serves(instance, descriptor.provider):
+            continue
+        if not _served_dataset(instance, descriptor.key):
+            continue
+        if any(sha is not None for _, sha in series_pointers(root, descriptor.key)):
+            return True
+    return False
+
+
+def _analyses(root: Path, instance: Instance | None) -> bool:
+    """Whether the data root holds stored analyses of a served provider (ADR-016)."""
+    slots = (
+        f"analyses:{owner.key_prefix}.analyses"
+        for owner in providers()
+        if owner.adapter.joins is None and _serves(instance, owner.id)
+    )
+    return any(sha is not None for _, sha in pointers(root, slots))
+
+
+def _current_served(instance: Instance | None) -> bool:
+    """Whether a served provider's current data are served (``current *``, ``current read``)."""
+    group = _GROUP_PROVIDERS.get("current")
+    if group is not None and _serves(instance, group):
+        return True
+    return any(_serves(instance, provider) for provider, _ in _current.whole_pairs())
+
+
+def capabilities(root: Path | None, instance: Instance | None) -> list[str]:
+    """
+    What the server serves, in Obserwator's words of ``nogat-server/1``, in their order.
+
+    Parameters
+    ----------
+    root : Path or None
+        The server's usable data root (`obserwator.api.ogcapi.data_root`).
+    instance : Instance or None
+        The instance the server applies.
+    """
+    commands = {spec.name for spec in data_commands()}
+    series = root is not None and _series(root, instance)
+    found = {
+        "stations": bool(station_providers(root, instance)),
+        "current": _current_served(instance),
+        "series": series,
+        "hec-table": series and HEC_COMMAND in commands,
+        "hec-dss": series
+        and HEC_COMMAND in commands
+        and importlib.util.find_spec(HEC_DSS_MODULE) is not None,
+        "analyses": root is not None and _analyses(root, instance),
+    }
+    return [word for word, served in found.items() if served]
+
+
+def terms(instance: Instance | None) -> dict[str, str] | None:
+    """
+    The regulamin the deployment's GUI serves and its version; None without one.
+
+    The GUI at ``[nogat.gui] obserwator`` serves ``terms.html``: the instance's own
+    regulamin (``[obserwator.instance] terms``), else the kit's while
+    ``[nogat.operator]`` is usable (ADR-025 I15, DEV-15.7). Its version is the first
+    ``Wersja X.Y`` of its text.
+    """
+    address = environment.gui_addresses().get(TOOL)
+    if not address:
+        return None
+    if instance is not None and instance.terms is not None:
+        text = instance.terms.text
+    elif environment.operator().usable:
+        from obserwator.gui import WEB_DIR
+        from obserwator.gui._terms import TEMPLATE
+
+        text = (WEB_DIR / TEMPLATE).read_text(encoding="utf-8")
+    else:
+        return None
+    found = _VERSION_LINE.search(text)
+    if found is None:
+        return None
+    return {"url": urljoin(address, TERMS_PAGE), "version": found["version"]}
+
+
+def _lines(root: Path | None, instance: Instance | None) -> Attribution:
+    """The lines of the served providers' catalogs, current data and PMAXTP."""
+    lines = Attribution()
+    if root is not None:
+        keep = None if instance is None else instance.keeps
+        for owner in station_providers(root, instance):
+            for catalog in _catalogs(root, owner.id, None, keep):
+                lines |= catalog.lines
+    group = _GROUP_PROVIDERS.get("current")
+    if group is not None and _serves(instance, group):
+        lines |= attribution("imgw", "imgw_hydro")
+    if instance is None or instance.pmaxtp:
+        lines |= attribution("pmaxtp")
+    return lines
+
+
+def server_document(
+    instance: Instance | None,
+) -> tuple[dict[str, Any], Attribution, tuple[object, ...]]:
+    """
+    The document ``nogat-server/1`` of this server.
+
+    Parameters
+    ----------
+    instance : Instance or None
+        The instance the server applies (`obserwator.api.instance.served_instance`).
+
+    Returns
+    -------
+    tuple of (dict, Attribution, tuple)
+        The document, its lines and what its ETag is made from beside its bytes: the
+        instance's key and the regulamin's version.
+    """
+    root = data_root()
+    service: dict[str, Any] = {
+        "tool": TOOL,
+        "version": _version.__version__,
+        "api": dict(API),
+        "capabilities": capabilities(root, instance),
+        "ogcapi": OGCAPI,
+    }
+    gui = environment.gui_addresses().get(TOOL)
+    if gui:
+        service["gui"] = gui
+    if instance is not None and instance.declared:
+        described = {
+            name: value
+            for name, value in (
+                ("title", instance.title),
+                ("featured_provider", instance.featured),
+            )
+            if value
+        }
+        if described:
+            service["instance"] = described
+    regulamin = terms(instance)
+    if regulamin is not None:
+        service["terms"] = regulamin
+    lines = _lines(root, instance)
+    service.update(lines.fields())
+    document = {"schema": SCHEMA, "services": [service]}
+    key = None if instance is None else instance.key
+    version = None if regulamin is None else regulamin["version"]
+    return document, lines, (key, version)

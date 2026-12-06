@@ -119,7 +119,6 @@ MESSAGES: dict[str, Text] = {
     "errors.bad_parameter": Text(
         "Invalid value of {option}: {value}", "Niepoprawna wartość {option}: {value}"
     ),
-    "errors.title_rate_limited": Text("Too many requests", "Zbyt wiele żądań"),
     "errors.title_unauthorized": Text(
         "Authentication required", "Wymagane uwierzytelnienie"
     ),
