@@ -144,6 +144,7 @@ from obserwator.gui._root import (
     StationsFormat,
     record_years,
     series_datasets,
+    served_providers,
     shown_providers,
 )
 from obserwator.gui._state import GuiState
@@ -160,6 +161,12 @@ from obserwator.store.catchments import FORMATS as CATCHMENT_FORMATS
 from obserwator.store.reader import CATCHMENTS_PROVIDER
 from obserwator.store.series import _version_lines
 from obserwator.store.types import StationFeature
+from obserwator.use_records import (
+    USE_RECORDS_FILE,
+    Use,
+    UseRecords,
+    station_analyses_key,
+)
 
 LOG = logging.getLogger(__name__)
 WEB = Path(__file__).resolve().parent / "web"
@@ -183,8 +190,12 @@ PROVIDER_ORIGINS: Mapping[str, tuple[Origin, ...]] = {
     provider.id: provider.adapter.origins for provider in providers()
 }
 """The origins of each provider's data (``obserwator.attribution``), a provider fed by
-files among them (ADR-033), dropped when an instance turns it ``off`` (ADR-025);
-PMAXTP's follows ``pmaxtp``, the borders' stay."""
+files among them (ADR-033), dropped when the deployment does not serve it (ADR-025,
+`served_providers`); PMAXTP's follows ``pmaxtp``, the borders' stay."""
+STRIP_ORIGINS: tuple[Origin, ...] = ("cmems",)
+"""The origins whose lines the kit's strip shows though it does not know them itself
+(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), declared
+in the session's ``screen_lines`` while the deployment serves it."""
 LOGO_CSP = "sandbox; default-src 'none'"
 """The operator's logo's own policy (I14): an SVG opened by itself runs nothing."""
 SEXT = {
@@ -236,25 +247,24 @@ def _instance(request: Request) -> Instance | None:
 
 def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
     """
-    The origins of the data a deployment serves: every one without an instance.
+    The origins of the data a deployment serves.
 
     Those of the packaged providers and borders, then those of the providers fed by
-    files (`obserwator.attribution.origins`, ADR-033), in the order of their lines; on
-    an instance those of the providers the GUI shows (`shown_providers`).
+    files (`obserwator.attribution.origins`, ADR-033), in the order of their lines,
+    without those of a provider the deployment does not serve (`served_providers`:
+    served, drawn by the GUI or not, so Copernicus Marine's CM while it is served,
+    ADR-047) and, on an instance with ``pmaxtp = "off"``, without PMAXTP's.
     """
-    every = origins()
-    if instance is None:
-        return every
-    shown = shown_providers(instance)
+    served = served_providers(instance)
     dropped: set[str] = {
         origin
         for provider, kept in PROVIDER_ORIGINS.items()
-        if provider not in shown
+        if provider not in served
         for origin in kept
     }
-    if not instance.pmaxtp:
+    if instance is not None and not instance.pmaxtp:
         dropped.add("pmaxtp")
-    return tuple(origin for origin in every if origin not in dropped)
+    return tuple(origin for origin in origins() if origin not in dropped)
 
 
 def _needs_current(handler: Handler) -> Handler:
@@ -420,6 +430,24 @@ async def _live_thread[T](function: Callable[[], T]) -> T:
 def _etag(request: Request, *parts: object) -> str:
     """A strong ETag of an answer of this server's run: what it was made from (D7)."""
     return etag_of(_gui(request).boot, *parts)
+
+
+def _used(
+    request: Request, response: Response, use: Use, *keys: str | None
+) -> Response:
+    """
+    ``response``, counted in the records of use when it serves data (``200``).
+
+    Each key, a dataset's or a provider's analyses' (`obserwator.use_records`), is one
+    use of a provider that keeps records of use (Copernicus Marine's licence 2.6,
+    ADR-047); a ``304`` or another key is not counted.
+    """
+    if response.status_code == 200:
+        records = _gui(request).use_records
+        for key in keys:
+            if key is not None:
+                records.count(key, use)
+    return response
 
 
 def _snapshot(request: Request) -> Snapshot:
@@ -644,7 +672,10 @@ def _session_datasets(
             )
             short = texts.get(f"words.dataset.{slug}.short", key)
         else:
-            title = localize(file.dataset_title(descriptor.kind), lang)
+            # A provider file's stations are of the land (`FileFedAdapter.kinds`)
+            kind = descriptor.kind
+            assert kind != "sea"
+            title = localize(file.dataset_title(kind), lang)
             short = message("provider_files.short_daily", lang=lang)
         inputs = {get_dataset(item).tier for item in descriptor.inputs or ()}
         found[key] = {
@@ -679,7 +710,8 @@ async def session(request: Request) -> Response:
     their order, the ``fillable`` formulas among them whose filled lines take their
     place (ADR-035, ADR-036) and the ``screen_lines`` the kit's strip
     shows beside its own (each provider fed by files: its line, Nogat kit 1.2.0,
-    ADR-033; the catchments' L in short and LP). No line or formula with the table's
+    ADR-033; the catchments' L in short and LP; CM while Copernicus Marine is served,
+    `STRIP_ORIGINS`). No line or formula with the table's
     placeholders of a release (``<version>``, ``<year>``, ``<doi>``) is served: a
     provider whose L no release of the root fills is not in ``providers``, nor are its
     origins, but where the root holds catchments their filled L stands for that L, in
@@ -690,7 +722,10 @@ async def session(request: Request) -> Response:
     without any or on an instance that does not serve that provider. On an instance
     (ADR-025) only what it serves: its providers (the featured one first), their
     datasets, the origins of their lines (the featured provider's lines first in
-    ``order``) and ``instance`` (`_instance_document`); null without one.
+    ``order``) and ``instance`` (`_instance_document`); null without one. A provider
+    served whose stations the GUI does not draw (`ProviderAdapter.drawn`: Copernicus
+    Marine until step O3, ADR-047) is in neither ``providers`` nor ``datasets``, but
+    its origins and lines are (`served_origins`).
     """
     params.only(request.query_params, ())
     state = _gui(request)
@@ -836,6 +871,12 @@ async def session(request: Request) -> Response:
                     if (file := provider.adapter.provider_file) is not None
                 ),
                 *([] if held is None else screen_lines(held)),
+                *(
+                    {"text": line}
+                    for origin in STRIP_ORIGINS
+                    if origin in listed
+                    for line in attribution(origin).attribution
+                ),
             ],
         },
         # The base maps the deployment allows, in the kit's catalogue's order and shape
@@ -1064,9 +1105,10 @@ async def series(request: Request) -> Response:
         **_slice(document, variables, start, end),
         **(attribution(*dataset_origins(dataset)) | lines).fields(),
     }
-    return json_response(
+    response = json_response(
         request, body, etag=_etag(request, base, variables, start, end)
     )
+    return _used(request, response, "series", dataset)
 
 
 # --- analyses ---------------------------------------------------------------------------
@@ -1111,7 +1153,8 @@ async def analysis(request: Request) -> Response:
     result, etag = await state.analyses.get(snapshot, code, name, overrides)
     if result["source"] == "computed":
         state.traffic.count("analyses_run")
-    return json_response(request, result, etag=_etag(request, etag))
+    response = json_response(request, result, etag=_etag(request, etag))
+    return _used(request, response, "analyses", station_analyses_key(code))
 
 
 @_route
@@ -1124,13 +1167,14 @@ async def analysis_file(request: Request) -> Response:
     overrides = state.analyses.overrides(name, params.single(request.query_params))
     result, etag = await state.analyses.get(snapshot, code, name, overrides)
     state.traffic.count("downloads")
-    return attachment(
+    response = attachment(
         request,
         dumps(result, indent=2),
         filename=analyses_file_name(code, name, "json"),
         media_type="application/json",
         etag=_etag(request, etag),
     )
+    return _used(request, response, "analyses", station_analyses_key(code))
 
 
 @_route
@@ -1178,13 +1222,14 @@ async def analyses_file(request: Request) -> Response:
         ).encode("utf-8")
     )
     state.traffic.count("downloads")
-    return attachment(
+    response = attachment(
         request,
         body,
         filename=analyses_file_name(code, name, fmt),
         media_type="text/csv" if fmt == "csv" else "application/json",
         etag=etag,
     )
+    return _used(request, response, "analyses", station_analyses_key(code))
 
 
 @_route
@@ -1255,12 +1300,15 @@ async def table_file(request: Request) -> Response:
         lines |= attribution(*dataset_origins(dataset)) | served
     body = tables.table_csv(table.columns, table.rows, lines).encode("utf-8")
     state.traffic.count("downloads")
-    return attachment(
+    response = attachment(
         request,
         body,
         filename=table_file_name(code, table.table, "csv"),
         media_type=SEXT["csv"],
     )
+    if table.analyses:
+        _used(request, response, "analyses", station_analyses_key(code))
+    return _used(request, response, "series", *table.datasets)
 
 
 # --- catchments (ADR-037) ---------------------------------------------------------------
@@ -1633,7 +1681,8 @@ async def subdaily(request: Request) -> Response:
         lang,
         None if tail is None else tail.serial,
     )
-    return json_response(request, body, etag=etag)
+    response = json_response(request, body, etag=etag)
+    return _used(request, response, "series", dataset if stored["dates"] else None)
 
 
 def _pmaxtp_query(query: Mapping[str, str]) -> tuple[PmaxtpMethod, float, float]:
@@ -1917,7 +1966,8 @@ async def series_file(request: Request) -> Response:
 
     body = await _thread(export)
     state.traffic.count("downloads")
-    return attachment(request, body, filename=name, media_type=SEXT[fmt], etag=etag)
+    response = attachment(request, body, filename=name, media_type=SEXT[fmt], etag=etag)
+    return _used(request, response, "series", dataset)
 
 
 def _stations_query(
@@ -2210,7 +2260,10 @@ async def handoff(request: Request) -> Response:
     }
     if result is not None:
         document["result"] = result
-    return json_response(request, clean(document))
+    response = json_response(request, clean(document))
+    if result is None:
+        return _used(request, response, "series", provenance["series"]["dataset"])
+    return _used(request, response, "analyses", station_analyses_key(code))
 
 
 def _page_address(request: Request, code: str) -> str:
@@ -2519,7 +2572,10 @@ def build_app(
 
     When the GUI's own directory and the data root overlap
     (`GuiConfig.writes_own_files`), the app writes none of its files (D7): no
-    statistics, „Zgłoś uwagę” off; one warning says so. A deprecated base-map setting
+    statistics, „Zgłoś uwagę” off, the records of use in memory only; one warning says
+    so. Otherwise the records of use (Copernicus Marine's licence 2.6, ADR-047) go to
+    ``use-records.jsonl`` in its directory (`obserwator.use_records`), every five
+    minutes and at shutdown. A deprecated base-map setting
     the settings translated (``gui_basemap_url``, ``gui_basemap_attribution``; ADR-040)
     is one warning each, naming ``basemaps`` and ``basemap_mirrors``.
 
@@ -2579,14 +2635,19 @@ def build_app(
             ),
             feedback=Feedback(config.gui_dir / "feedback.jsonl", writes=writes),
             terms=terms_page(config, WEB),
+            use_records=UseRecords(
+                config.gui_dir / USE_RECORDS_FILE if writes else None
+            ),
         )
 
     @contextlib.asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
         await state.traffic.start()
+        await state.use_records.start()
         try:
             yield
         finally:
+            await state.use_records.stop()
             await state.traffic.stop()
 
     for suffix in (".js", ".mjs"):

@@ -89,11 +89,12 @@ MESSAGES: dict[str, Text] = {
     ),
     "server.gui_dir_in_root": Text(
         "The GUI keeps its own files in {gui_dir}, which overlaps the data root "
-        "{root}: it writes none of them (no statistics, no reports). "
-        "Serve a root outside {gui_dir} or set another data_dir.",
+        "{root}: it writes none of them (no statistics, no reports, records of use "
+        "in memory only). Serve a root outside {gui_dir} or set another data_dir.",
         "GUI trzyma własne pliki w {gui_dir}, który pokrywa się z katalogiem danych "
-        "{root}: nie zapisuje żadnego z nich (bez statystyk i zgłoszeń). "
-        "Wskaż katalog danych poza {gui_dir} albo ustaw inny data_dir.",
+        "{root}: nie zapisuje żadnego z nich (bez statystyk i zgłoszeń, zapisy użycia "
+        "danych tylko w pamięci). Wskaż katalog danych poza {gui_dir} albo ustaw inny "
+        "data_dir.",
     ),
     "server.upstream_records": Text(
         "IMGW-PIB {source}: answered in {duration_ms} ms, {records} records",

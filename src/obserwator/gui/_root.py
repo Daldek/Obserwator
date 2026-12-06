@@ -81,8 +81,12 @@ StationsFormat = Literal["geojson", "csv"]
 CATALOG_SLOTS: Mapping[str, str] = {
     provider.id: f"catalog:{provider.key_prefix}.{catalog_name(provider.id)}"
     for provider in providers()
+    if provider.adapter.drawn
 }
-"""The catalog of each provider, as `current_version` names it (CAMELS-PL's attributes)."""
+"""The catalog of each provider the GUI draws (`ProviderAdapter.drawn`), as
+`current_version` names it (CAMELS-PL's attributes): no station of a provider it does
+not draw (Copernicus Marine's sea platforms until step O3, ADR-047) reaches the station
+layer, the stations file or a station's route."""
 ANALYSES_SLOTS: Mapping[str, str] = {
     provider.id: f"analyses:{provider.key_prefix}.analyses"
     for provider in providers()
@@ -113,12 +117,15 @@ def series_datasets(e_obs: bool = False) -> tuple[str, ...]:
     left out of the public surfaces; asked on every read of the root, so a change of
     ``[obserwator.capture]`` shows within a minute. A series under the E-OBS data
     policy (`ProviderAdapter.restricted`: CAMELS-PL's E-OBS series and simulations,
-    ADR-036) only with ``e_obs`` (`Instance.e_obs`, off by default).
+    ADR-036) only with ``e_obs`` (`Instance.e_obs`, off by default). A series of a
+    provider the GUI does not draw (`ProviderAdapter.drawn`: Copernicus Marine's until
+    step O3, ADR-047) is never served.
     """
     return tuple(
         descriptor.key
         for descriptor in datasets()
         if builds_series(descriptor)
+        and get_provider(descriptor.provider).adapter.drawn
         and (e_obs or descriptor.key not in _restricted(descriptor.provider))
         and (
             (descriptor.tier == "verified" and descriptor.inputs is None)
@@ -132,20 +139,43 @@ def _restricted(provider: str) -> frozenset[str]:
     return get_provider(provider).adapter.restricted
 
 
-def shown_providers(instance: Instance | None) -> tuple[str, ...]:
+def served_providers(instance: Instance | None) -> tuple[str, ...]:
     """
-    The providers whose data the GUI shows, by id.
+    The providers whose data the deployment serves, by id, drawn by the GUI or not.
 
-    Every one of the registry without an instance, else those it serves
-    (`Instance.served`, the featured one first); a provider whose catalog joins another's
-    stations (`ProviderAdapter.joins`: CAMELS-PL's gauges are IMGW-PIB's, ADR-036) only
-    beside that provider, since its data have no station of their own.
+    Without an instance every one of the registry served by default
+    (`ProviderAdapter.served_by_default`: what a deployment serves while no provider
+    is off by default, `obserwator.instance.default_instance`), else those it serves
+    (`Instance.served`, the featured one first); a provider whose catalog joins
+    another's stations (`ProviderAdapter.joins`: CAMELS-PL's gauges are IMGW-PIB's,
+    ADR-036) only beside that provider, since its data have no station of their own.
+    The regulamin and the attribution of the session name these (`shown_providers`
+    are those the GUI draws).
     """
-    every = tuple(p.id for p in providers()) if instance is None else instance.served
+    every = (
+        tuple(p.id for p in providers() if p.adapter.served_by_default)
+        if instance is None
+        else instance.served
+    )
     return tuple(
         provider
         for provider in every
         if (host := get_provider(provider).adapter.joins) is None or host in every
+    )
+
+
+def shown_providers(instance: Instance | None) -> tuple[str, ...]:
+    """
+    The providers whose data the GUI shows, by id: those served that it draws.
+
+    `served_providers` without a provider the GUI does not draw
+    (`ProviderAdapter.drawn`: Copernicus Marine's sea platforms until step O3,
+    ADR-047), which the session's providers and datasets leave out.
+    """
+    return tuple(
+        provider
+        for provider in served_providers(instance)
+        if get_provider(provider).adapter.drawn
     )
 
 
@@ -1147,7 +1177,8 @@ class DataRoot:
             return self._served[1]
 
     def _keeps(self, feature: StationFeature) -> bool:
-        """Whether the stations file holds a station: its provider's own, served."""
-        if get_provider(feature.provider).adapter.joins is not None:
+        """Whether the stations file holds a station: its provider's own, drawn, served."""
+        adapter = get_provider(feature.provider).adapter
+        if adapter.joins is not None or not adapter.drawn:
             return False
         return self._scope is None or self._scope.keeps(feature)

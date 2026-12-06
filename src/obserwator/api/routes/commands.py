@@ -60,6 +60,12 @@ Every GET answer carries a strong ETag and the ``Cache-Control`` of its resource
 ``source=store`` and ``store check`` are ``forbidden`` before the root is looked up, and
 ``current *``, ``current read`` and ``pmaxtp fetch`` answer from the server's own cache
 (`LiveCache`), narrowed to the request's options and paged as `run_command` pages.
+
+A successful answer (an envelope ``ok`` or ``partial``, not a plan) of a provider whose
+adapter keeps records of use (Copernicus Marine's licence 2.6, ADR-047) is counted in
+the server's `obserwator.use_records.UseRecords` (``app.state.use_records``, made by
+the lifespan of `obserwator.api.main`), per UTC day and dataset, without anything of
+the client.
 """
 
 import hmac
@@ -144,6 +150,7 @@ from obserwator.store.types import (
     RootKind,
     StorePlan,
 )
+from obserwator.use_records import UseRecords
 
 __all__ = ["PlanDocument", "PlanItemDocument", "catalog_routes", "router"]
 
@@ -853,6 +860,12 @@ def _respond(
                 data = cast(Path, normalized["output"]).read_bytes()
     if envelope.status == "cancelled":
         raise ObserwatorError(message("api.operation_was_interrupted_without_report"))
+    if not check and envelope.status in ("ok", "partial"):
+        # Licence 2.6 of Copernicus Marine: what the server served (ADR-047); MCP over
+        # HTTP calls this route, so its tool call counts here once.
+        records: UseRecords | None = getattr(request.app.state, "use_records", None)
+        if records is not None:
+            records.record(route.spec.name, normalized)
     # The ``lang`` option of a command wins; else the language of the caller.
     language = cast(Lang, normalized.get(_LANG, lang))
     if (route.spec.result == "stream" or binary) and not check:
