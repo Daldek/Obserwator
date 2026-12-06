@@ -20,6 +20,7 @@ from obserwator._parsing.chmu import (
     parse_chmu_meteo_daily,
     parse_chmu_stations,
 )
+from obserwator._parsing.cmems import parse_cmems_platforms
 from obserwator._parsing.common import IMGW_ENCODING
 from obserwator._parsing.files import parse_series_export
 from obserwator._parsing.gdanskiewody import (
@@ -55,6 +56,7 @@ __all__ = [
     "parse_chmu_stations",
     "parse_gdanskiewody_month",
     "parse_gdanskiewody_stations",
+    "parse_cmems_platforms",
     "parse_series_export",
     "normalize_archive",
 ]

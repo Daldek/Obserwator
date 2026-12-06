@@ -1009,12 +1009,14 @@ def _folder_request(
         Sorted unique station codes (none: every station of the folder index)
         and None for every dataset key.
     """
-    if years is None:
+    # Files without a year (Copernicus Marine's records, ADR-047) take no years.
+    yearless = all(descriptor.first_year is None for descriptor in descriptors)
+    if years is None and not yearless:
         raise ObserwatorValidationError(
             message("sync.imgw_datasets_need_option"),
             details={"option": "years", "value": None},
         )
-    selected = parse_years(years, option="years")
+    selected = parse_years(years, option="years") if years is not None else []
     if months is not None:
         parse_months(months, option="months")
     codes = (
@@ -1023,7 +1025,8 @@ def _folder_request(
         else ()
     )
     for descriptor in descriptors:
-        _minimum_year(selected, descriptor)
+        if descriptor.first_year is not None:
+            _minimum_year(selected, descriptor)
     return codes, dict.fromkeys(descriptor.key for descriptor in descriptors)
 
 
@@ -1621,7 +1624,6 @@ def check_store(
             )
             actions = []
         elif scope == "folders":
-            assert years is not None
             items, actions, cancelled = _check_folders(
                 client,
                 path,
@@ -1691,7 +1693,7 @@ def _check_folders(
     client: httpx.Client,
     root: Path,
     descriptors: list[DatasetDescriptor],
-    years: YearsArg,
+    years: YearsArg | None,
     months: MonthsArg | None,
     codes: tuple[str, ...],
     *,
@@ -1713,7 +1715,7 @@ def _check_folders(
     folders read is an ``unverifiable`` action unless a monthly file of the
     whole country was found.
     """
-    selected = parse_years(years, option="years")
+    selected = parse_years(years, option="years") if years is not None else []
     chosen = set(parse_months(months, option="months")) if months is not None else None
     listings: dict[str, set[str] | Exception | None] = {}
     archives: list[ArchiveFile] = []
@@ -1723,7 +1725,7 @@ def _check_folders(
         numbers = {adapter.station_key(code) for code in codes}
         found: set[str] = set()
         monthly = False
-        for directory in adapter.folders(descriptor, selected):
+        for directory in adapter.folders(descriptor, selected, months=months):
             if cancel is not None and cancel():
                 return (
                     [_item(item, "unverifiable", error=CANCELLED) for item in archives],
@@ -1731,7 +1733,7 @@ def _check_folders(
                     True,
                 )
             try:
-                names = _listing(client, f"{adapter.provider.base_url}{directory}/")
+                names = adapter.folder_names(descriptor, directory, client=client)
             except httpx.HTTPError as exc:
                 actions.append(
                     PlanAction(
@@ -1839,8 +1841,12 @@ def _check_one(
     except ObserwatorDataError as exc:
         return _item(archive, "check_failed", error=reason(exc))
     directory = PurePosixPath(archive.server_path).parent.as_posix()
-    provider = get_provider(get_dataset(archive.dataset).provider)
+    descriptor = get_dataset(archive.dataset)
+    provider = get_provider(descriptor.provider)
     source = provider.adapter.server_name
+    if local is not None and archive.dataset in provider.adapter.kept_once:
+        # A file kept once stays current whatever the server says (ADR-047).
+        return _item(archive, "current", local=local)
     if directory not in listings:
         try:
             listings[directory] = _listing(client, f"{provider.base_url}{directory}/")
@@ -3256,6 +3262,8 @@ def _sync_one(
                 response=response,
                 on_notice=on_notice,
                 cancel=cancel,
+                # What the adapter read of the bytes (a CMEMS record's period, ADR-047).
+                provenance=response.extra,
             )
     except (ObserwatorError, OSError) as exc:
         if isinstance(exc, ObserwatorCancelledError) or (

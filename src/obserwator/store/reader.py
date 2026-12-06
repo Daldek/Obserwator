@@ -171,8 +171,9 @@ _SAME_CONTENT = re.compile(r"^[^/]+_[0-9a-f]{8}$")
 _LABEL_SOURCES = ("last_modified", "downloaded", "inputs")
 _PERIODS = ("winter", "summer", "annual")
 _SCALARS = (str, int, float, bool, type(None))
-# CAMELS-PL's ``camels``: the release and an object of each attribute file (ADR-036).
-_NESTED = {"thresholds": 2, "hydrogeology": 1, "camels": 2}
+# CAMELS-PL's ``camels``: the release and an object of each attribute file (ADR-036);
+# Copernicus Marine's ``platform``: its description and an object of its levels (ADR-047).
+_NESTED = {"thresholds": 2, "hydrogeology": 1, "camels": 2, "platform": 2}
 """The station properties that are objects, with the depth of their objects."""
 # The calendar month of a version of a sub-daily series: the directory of its versions
 # and the selector of its slot, ``series:<key>:<YYYY-MM>`` (ADR-031).

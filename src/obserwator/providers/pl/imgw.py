@@ -1720,7 +1720,13 @@ class ImgwAdapter(ProviderAdapter):
         }
 
     def folders(
-        self, descriptor: DatasetDescriptor, years: Iterable[int], /
+        self,
+        descriptor: DatasetDescriptor,
+        years: Iterable[int],
+        /,
+        *,
+        months: MonthsArg | None = None,
+        today: date | None = None,
     ) -> list[str]:
         """The folder of each selected year: a five-year folder until 2000, then a year."""
         assert descriptor.server_dir is not None and descriptor.first_year is not None

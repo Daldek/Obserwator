@@ -1743,8 +1743,10 @@ def write_archive(
         now.
     provenance : Mapping of str to object or None, optional
         Fields added to the sidecar's ``extra``: where bytes kept elsewhere before
-        come from (S0's run, ``{"staging": {"run": …}}``); None for none. A field
-        the writer writes itself is refused (`ValueError`).
+        come from (S0's run, ``{"staging": {"run": …}}``), or what the provider's
+        adapter read of the bytes (`obserwator.fetch.DownloadResult.extra`: a CMEMS
+        record's period, ADR-047); None for none. A field the writer writes itself is
+        refused (`ValueError`).
 
     Returns
     -------

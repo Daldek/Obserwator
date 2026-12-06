@@ -95,9 +95,17 @@ hec = [
     "hecdss>=0.1.33 ; (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')",
 ]
 
+# Copernicus Marine's Baltic in situ observations (provider CMEMS, ADR-047): its files are
+# NetCDF4-classic, read with netCDF4 (MIT), whose wheels carry the netCDF-C and HDF5
+# libraries; the store keeps the files and builds their series and profiles.
+cmems = [
+    "obserwator[store]",
+    "netCDF4>=1.7.5",
+]
+
 # Full installation with all features
 full = [
-    "obserwator[api,catchments,cli,gui,hec,mcp,pandas,store]",
+    "obserwator[api,catchments,cli,cmems,gui,hec,mcp,pandas,store]",
 ]
 
 [project.scripts]

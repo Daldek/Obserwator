@@ -491,8 +491,9 @@ def _station_origins(
     )
     if not location:
         return lines
+    border = border_origin(provider)
     return lines | attribution(
-        border_origin(provider),
+        *(() if border is None else (border,)),
         *adapter.station_origins(properties, location=True, details=False),
     )
 

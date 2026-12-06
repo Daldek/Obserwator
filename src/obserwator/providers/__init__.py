@@ -38,6 +38,7 @@ from obserwator.providers.pl.camels import ADAPTER as _CAMELS
 from obserwator.providers.pl.gdanskiewody import ADAPTER as _GDANSKIEWODY
 from obserwator.providers.pl.imgw import ADAPTER as _IMGW
 from obserwator.providers.pl.pig import ADAPTER as _PIG
+from obserwator.providers.xx.cmems import ADAPTER as _CMEMS
 
 __all__ = [
     "Answer",
@@ -57,6 +58,7 @@ _ADAPTERS: Mapping[str, ProviderAdapter] = MappingProxyType(
             _GDANSKIEWODY,
             _PIG,
             _CAMELS,
+            _CMEMS,
             *_file_adapters(provider_files().files),
         )
     }

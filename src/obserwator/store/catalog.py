@@ -337,13 +337,14 @@ def _uncertainty_m(lat: float, lon_decimals: int, lat_decimals: int) -> float:
 
 
 def _evaluate(
-    lon_raw: object, lat_raw: object, *, border: str = POLAND
+    lon_raw: object, lat_raw: object, *, border: str | None = POLAND
 ) -> tuple[tuple[float, float], float] | MissingReason:
     """Point and uncertainty of a published location, or why it is rejected.
 
     ``border`` names the packaged border of the provider's country (Poland by
     default); a point outside it farther than the border's error plus the point's
-    uncertainty is ``outside_country``.
+    uncertainty is ``outside_country``. None checks no border (a sea platform,
+    ADR-047): a point outside WGS84's range is ``none``.
     """
     lon, lat = _number(lon_raw), _number(lat_raw)
     if lon is None or lat is None:
@@ -351,6 +352,10 @@ def _evaluate(
     if lon[0] == 0 and lat[0] == 0:
         return "zero"
     uncertainty = _uncertainty_m(lat[0], lon[1], lat[1])
+    if border is None:
+        if not (-180 <= lon[0] <= 180 and -90 <= lat[0] <= 90):
+            return "none"
+        return (lon[0], lat[0]), uncertainty
     outline, error_m = _border(border)
     if not (
         outline.contains(lon[0], lat[0])
@@ -373,7 +378,7 @@ def _locate(
     code: str,
     candidates: Sequence[_Candidate],
     *,
-    border: str,
+    border: str | None,
     rejections: list[str],
 ) -> tuple[int, tuple[float, float], float] | MissingReason:
     """
@@ -895,9 +900,11 @@ def _catalog_lines(
         if found is not None and known_release(found) is not None:
             filled = {"release": found}
     own = provider.adapter.dataset_origins(_CATALOG_DATASETS[provider.id])
+    border = border_origin(provider.id)
     lines = attribution(
         *(own or (provider_origin(provider.id),)),
-        border_origin(provider.id),
+        # No border line where no border checked the locations (CMEMS, ADR-047).
+        *(() if border is None else (border,)),
         period=filled.get("period"),
         date=filled.get("date"),
         release=filled.get("release"),

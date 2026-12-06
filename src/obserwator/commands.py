@@ -3824,7 +3824,9 @@ def _stations_lines(options: Options, result: object) -> Attribution:
             lines |= _found_w(owner, options["root"] if store else None)
     if not store:
         return lines
-    lines |= attribution(*(border_origin(owner) for owner in owners))
+    # A provider whose locations no border checks (CMEMS, ADR-047) adds no border line.
+    borders = (border_origin(owner) for owner in owners)
+    lines |= attribution(*(origin for origin in borders if origin is not None))
     for owner in owners:
         adapter = get_provider(owner).adapter
         # Only a provider with data of another origin can have located a station so.
@@ -5001,6 +5003,7 @@ _MEANINGS = {
     ("kind", "hydro"): message("commands.meaning_kind_hydro"),
     ("kind", "meteo"): message("commands.meaning_kind_meteo"),
     ("kind", "groundwater"): message("commands.meaning_kind_groundwater"),
+    ("kind", "sea"): message("commands.meaning_kind_sea"),
     ("kind", "raw"): message("commands.meaning_kind_raw"),
     ("kind", "data"): message("commands.meaning_kind_data"),
     ("kind", "archive"): message("commands.meaning_kind_archive"),

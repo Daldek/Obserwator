@@ -257,7 +257,10 @@ def _held_months(
         assert archive.period_start is not None
         day = archive.period_start
         return tuple(_months(day - timedelta(days=_REACH), day - timedelta(days=1)))
-    start, end = get_provider(source.provider).adapter.held_period(archive)
+    adapter = get_provider(source.provider).adapter
+    # A dataset whose sidecars name the days a version holds (a CMEMS record, ADR-047).
+    dated = meta if source.key in adapter.dated else None
+    start, end = adapter.held_period(archive, dated)
     return tuple(_months(start, end))
 
 
@@ -913,8 +916,13 @@ class _Inputs:
         self._by_month: dict[_Month, list[_Slot]] = {}
         for slot in _slots(raw, descriptor):
             held = slot
-            if slot.source.archive_scope == CAPTURE_SCOPE:
-                # The sidecar of a capture may name the days of its rows' hours.
+            adapter = get_provider(slot.source.provider).adapter
+            if (
+                slot.source.archive_scope == CAPTURE_SCOPE
+                or slot.source.key in adapter.dated
+            ):
+                # The sidecar of a capture, or of a dated file, may name the days of
+                # its hours.
                 version = self._version(slot)
                 if isinstance(version, _Input):
                     months = _held_months(

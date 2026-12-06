@@ -121,6 +121,9 @@ class DownloadResult:
     instead of ``data`` (then empty): a file of a dataset too large for memory
     (`obserwator.providers.base.ProviderAdapter.large`, CAMELS-PL's release,
     ADR-036), streamed into the raw root's ``.incoming``; None for bytes in ``data``.
+    ``extra`` holds what the provider's adapter read of the bytes for the version's
+    sidecar (``extra``): Copernicus Marine's record of a platform, the first and last
+    day it holds (``{"cmems": {"period": […]}}``, ADR-047); None for nothing.
     """
 
     data: bytes
@@ -130,6 +133,7 @@ class DownloadResult:
     content_length: int | None
     archive: ArchiveFile | None = None
     file: Path | None = None
+    extra: Mapping[str, object] | None = None
 
 
 def _content_length(response: httpx.Response) -> int | None:

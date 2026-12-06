@@ -137,6 +137,18 @@ _TERMS_EOBS = (
 # The words of Nogat DEV-20.8 that end the F part of a HEC-DSS record of `series hec`
 # holding a value that is not verified (ADR-045), in the upper case of a pathname.
 _HEC_UNVERIFIED = "DANE OPERACYJNE NIEZWERYFIKOWANE"
+# Copernicus Marine (ADR-047): CM, the credit of licence 2.4(a) that every product with
+# its data carries, verbatim or processed (Nogat DEV-20.14, ECO-104; one line, no
+# processed text), in the licence's English; the service's name and its short form.
+_CMEMS_ATTRIBUTION = (
+    "Generated using E.U. Copernicus Marine Service Information; "
+    "https://doi.org/10.48670/moi-00032"
+)
+_CMEMS_NAME = (
+    "Copernicus Marine Service, Baltic Sea in situ near-real-time observations "
+    "(INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)"
+)
+_CMEMS_SHORT = "Copernicus Marine"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -212,5 +224,10 @@ MESSAGES = {
     "eobs_attribution": Text(_EOBS_ATTRIBUTION, _EOBS_ATTRIBUTION),
     "g2dc_attribution": Text(_G2DC_ATTRIBUTION, _G2DC_ATTRIBUTION),
     "eobs_terms": Text(_TERMS_EOBS, _TERMS_EOBS),
+    # Copernicus Marine's names and CM, the credit of licence 2.4(a) (Nogat DEV-20.14,
+    # ADR-047): no processed text, no terms line, no short form.
+    "cmems_name": Text(_CMEMS_NAME, _CMEMS_NAME),
+    "cmems_short_name": Text(_CMEMS_SHORT, _CMEMS_SHORT),
+    "cmems_attribution": Text(_CMEMS_ATTRIBUTION, _CMEMS_ATTRIBUTION),
     "hec_unverified": Text(_HEC_UNVERIFIED, _HEC_UNVERIFIED),
 }

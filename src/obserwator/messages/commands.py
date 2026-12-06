@@ -1578,6 +1578,12 @@ MESSAGES = {
         "Wody podziemne: poziomy w otworach, wydajności źródeł, temperatury wody "
         "(ČHMÚ)",
     ),
+    "meaning_kind_sea": Text(
+        "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus "
+        "Marine): sea level, temperature, salinity, currents, waves",
+        "Morze: mareografy, stacje kotwiczone, boje i profilomierze ADCP Bałtyku "
+        "(Copernicus Marine): poziom morza, temperatura, zasolenie, prądy, falowanie",
+    ),
     "meaning_kind_archive": Text(
         "Stored version of a source archive", "Zapisana wersja archiwum źródłowego"
     ),
