@@ -64,6 +64,7 @@ from obserwator.datasets import (
     YearsArg,
     _archive_from_path,
     archive_files,
+    builds_profiles,
     builds_series,
     datasets,
     get_dataset,
@@ -199,7 +200,7 @@ _ARCHIVE_DATASETS = tuple(
 )
 _SERIES_DATASETS = tuple(d.key for d in datasets() if builds_series(d))
 # The datasets of profiles (ADR-047): built by ``series build``, read by ``profiles read``.
-_PROFILE_DATASETS = tuple(d.key for d in datasets() if d.time_unit == "profile")
+_PROFILE_DATASETS = tuple(d.key for d in datasets() if builds_profiles(d))
 # The series ``series hec`` exports: those with a HEC type (ADR-045).
 _HEC_DATASETS = _hec._hec_datasets()
 # What ``store check`` and ``store sync`` download or seal: the measurement archives

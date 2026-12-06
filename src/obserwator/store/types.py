@@ -1050,17 +1050,19 @@ class StoreEntry:
 
     Attributes
     ----------
-    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "observation", "problem"}
+    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "profiles", "observation", "problem"}
         Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and
         ``observation`` entries, a data root ``series``, ``catalog``,
-        ``analyses`` and ``catchments`` entries; both have ``problem`` entries.
+        ``analyses``, ``catchments`` and ``profiles`` entries; both have
+        ``problem`` entries.
     slot : str or None
         Slot (spec §13.7), e.g.
         ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,
         ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,
         ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,
-        ``analyses:pl.imgw.analyses`` or ``catchments:pl.imgw.catchments``
-        (ADR-037); for an observation, the
+        ``analyses:pl.imgw.analyses``, ``catchments:pl.imgw.catchments``
+        (ADR-037) or ``profiles:xx.cmems.mooring_profiles:2026-11`` (ADR-047); for an
+        observation, the
         archive slot it belongs to; for a problem, the slot of the version
         or observation it concerns, or None when it concerns neither (e.g.
         an unknown directory, a symbolic link or a stale staging directory).
@@ -1095,6 +1097,7 @@ class StoreEntry:
         "pmaxtp",
         "analyses",
         "catchments",
+        "profiles",
         "observation",
         "problem",
     ]

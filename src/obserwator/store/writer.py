@@ -94,7 +94,7 @@ _STATE_FILES = frozenset({"api_keys.json"})
 _LAYOUT_TREES: Mapping[RootKind, frozenset[str]] = MappingProxyType(
     {
         "raw": frozenset({"archives", "pmaxtp"}),
-        "data": frozenset({"series", "stations", "analyses", "catchments"}),
+        "data": frozenset({"series", "stations", "analyses", "catchments", "profiles"}),
     }
 )
 # Message of a root of the other kind, by the kind a function needs (ADR-017 D3).

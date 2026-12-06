@@ -2920,6 +2920,30 @@ def monthly_series(descriptor: DatasetDescriptor, /) -> bool:
     return builds_series(descriptor) and descriptor.time_unit == "hour"
 
 
+def builds_profiles(descriptor: DatasetDescriptor, /) -> bool:
+    """
+    Whether ``series build`` builds a dataset's profiles (ADR-047).
+
+    Parameters
+    ----------
+    descriptor : DatasetDescriptor
+        A registry entry.
+
+    Returns
+    -------
+    bool
+        True for a stored dataset of the time unit ``profile`` built from its
+        ``inputs`` (Copernicus Marine's moorings and ADCPs): one version per calendar
+        month in ``profiles/versions/<slug>/<YYYY-MM>/``, slot
+        ``profiles:<key>:<YYYY-MM>``; False for every other dataset.
+    """
+    return (
+        descriptor.in_store
+        and descriptor.time_unit == "profile"
+        and descriptor.inputs is not None
+    )
+
+
 def keeps_archives(descriptor: DatasetDescriptor, /) -> bool:
     """
     Whether ``store sync`` keeps a dataset's source files as archive versions.

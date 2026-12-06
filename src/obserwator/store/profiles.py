@@ -44,6 +44,7 @@ from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.datasets import (
     DatasetDescriptor,
+    builds_profiles,
     datasets,
     get_dataset,
     get_provider,
@@ -52,9 +53,16 @@ from obserwator.exceptions import (
     ObserwatorDataError,
     ObserwatorError,
     ObserwatorStoreConflictError,
+    ObserwatorStoreError,
     ObserwatorValidationError,
 )
 from obserwator.messages import message, reason
+from obserwator.store.reader import (
+    PROFILES_DIR,
+    PROFILES_FILE,
+    PROFILES_SCHEMA,
+    _open,
+)
 from obserwator.store.series import (
     _candidate_labels,
     _copy_hashed,
@@ -93,45 +101,17 @@ from obserwator.store.writer import (
 
 __all__ = [
     "PROFILE_SCHEMA",
-    "PROFILES_SCHEMA",
     "ProfileReading",
     "ProfileRow",
     "build_profiles",
-    "builds_profiles",
     "check_profiles",
     "read_profile",
 ]
 
 PROFILE_SCHEMA = "obserwator-profile/1"
 """The document of one station's profiles (`ProfileReading`, ``profiles read``)."""
-PROFILES_SCHEMA = "obserwator-profiles/1"
-"""The index of a month's version of a profile dataset (``profiles.json``)."""
-_INDEX = "profiles.json"
-_FLAGS = ("value", "missing")
 _TIME = "%Y-%m-%dT%H:%M:%SZ"
 _Rows = list[tuple[datetime, float, float | None, int | None]]
-
-
-def builds_profiles(descriptor: DatasetDescriptor, /) -> bool:
-    """
-    Whether ``series build`` builds a dataset's profiles (time unit ``profile``).
-
-    Parameters
-    ----------
-    descriptor : DatasetDescriptor
-        A registry entry.
-
-    Returns
-    -------
-    bool
-        True for a stored dataset of the time unit ``profile`` built from its
-        ``inputs`` (ADR-047); False for every other.
-    """
-    return (
-        descriptor.in_store
-        and descriptor.time_unit == "profile"
-        and descriptor.inputs is not None
-    )
 
 
 @dataclass(frozen=True)
@@ -305,13 +285,13 @@ def _versions(
     path: Path, descriptor: DatasetDescriptor, month: str
 ) -> list[_ProfileVersion]:
     """The readable versions of a month; an unreadable one is never reused."""
-    base = path / "profiles" / "versions" / descriptor.slug / month
+    base = path / PROFILES_DIR / descriptor.slug / month
     if base.is_symlink() or not base.is_dir():
         return []
     found: list[_ProfileVersion] = []
     for directory in sorted(base.iterdir()):
-        sidecar = directory / f"{_INDEX}.meta.json"
-        index = directory / _INDEX
+        sidecar = directory / f"{PROFILES_FILE}.meta.json"
+        index = directory / PROFILES_FILE
         if directory.is_symlink() or not sidecar.is_file() or not index.is_file():
             continue
         try:
@@ -430,7 +410,7 @@ def _write(
         }
         content = _canonical(index)
         sha = hashlib.sha256(content).hexdigest()
-        _write_json(staging / _INDEX, index)
+        _write_json(staging / PROFILES_FILE, index)
         modified = [
             moment
             for item in read.contributors
@@ -479,22 +459,25 @@ def _write(
                 },
             }
 
-        slot = f"profiles/versions/{descriptor.slug}/{month.text}"
+        slot = f"{PROFILES_DIR}/{descriptor.slug}/{month.text}"
         parent = _validate_slot(path, slot)
         parent.mkdir(parents=True, exist_ok=True)
         attempts = sum(1 for _ in parent.iterdir()) + 2
         for candidate in _candidate_labels(label, manifest, attempts=attempts):
             target = _validate_slot(path, f"{slot}/{candidate}_{sha[:8]}")
-            meta_path = staging / f"{_INDEX}.meta.json"
+            meta_path = staging / f"{PROFILES_FILE}.meta.json"
             meta_path.unlink(missing_ok=True)
             _write_json(meta_path, sidecar(candidate))
             _fsync_dir(staging)
             try:
-                _publish_dir(staging, target, f"{_INDEX}.meta.json")
+                _publish_dir(staging, target, f"{PROFILES_FILE}.meta.json")
             except FileExistsError:
                 continue
             return _report(
-                "new", version=target / _INDEX, stations=len(stations), sources=sources
+                "new",
+                version=target / PROFILES_FILE,
+                stations=len(stations),
+                sources=sources,
             ), frozenset(stations)
         raise ObserwatorStoreConflictError(
             message("profiles.version_collision", parent=parent)
@@ -768,8 +751,6 @@ def read_profile(
     ObserwatorStoreError
         ``no_data`` when no month in the bounds holds the station's profiles.
     """
-    from obserwator.store.reader import _open
-
     descriptor = _profile_descriptor(dataset)
     wanted = _variables(descriptor, variables)
     first_day, last_day = _day(start, "start"), _day(end, "end")
@@ -780,7 +761,7 @@ def read_profile(
         )
     path = _open(root, kind="data")
     first, last = _month_bounds(first_day, last_day)
-    base = path / "profiles" / "versions" / descriptor.slug
+    base = path / PROFILES_DIR / descriptor.slug
     months = (
         sorted(
             child.name
@@ -835,8 +816,6 @@ def read_profile(
         )
         read_months.append(month)
     if not rows:
-        from obserwator.exceptions import ObserwatorStoreError
-
         raise ObserwatorStoreError(
             message("profiles.no_profile", station=station, dataset=descriptor.key),
             code="no_data",
