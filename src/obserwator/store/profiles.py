@@ -34,7 +34,7 @@ import shutil
 import socket
 import tempfile
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
@@ -104,6 +104,7 @@ __all__ = [
     "ProfileReading",
     "ProfileRow",
     "build_profiles",
+    "profile_months",
     "check_profiles",
     "read_profile",
 ]
@@ -751,41 +752,17 @@ def read_profile(
     ObserwatorStoreError
         ``no_data`` when no month in the bounds holds the station's profiles.
     """
-    descriptor = _profile_descriptor(dataset)
-    wanted = _variables(descriptor, variables)
-    first_day, last_day = _day(start, "start"), _day(end, "end")
-    if first_day is not None and last_day is not None and last_day < first_day:
-        raise ObserwatorValidationError(
-            message("profiles.end_before_start"),
-            details={"option": "end", "value": str(end)},
-        )
-    path = _open(root, kind="data")
-    first, last = _month_bounds(first_day, last_day)
-    base = path / PROFILES_DIR / descriptor.slug
-    months = (
-        sorted(
-            child.name
-            for child in base.iterdir()
-            if child.is_dir()
-            and not child.is_symlink()
-            and (first is None or child.name >= first)
-            and (last is None or child.name <= last)
-        )
-        if base.is_dir()
-        else []
+    descriptor, wanted, first_day, last_day = _read_options(
+        dataset, variables, start, end
     )
+    path = _open(root, kind="data")
     _, pq = _pyarrow()
     rows: list[ProfileRow] = []
     lines = Attribution()
     read_months: list[str] = []
-    for month in months:
-        current = _current(_versions(path, descriptor, month))
-        if current is None:
-            continue
-        document = json.loads(current.path.read_bytes())
-        entry = document["stations"].get(station)
-        if entry is None:
-            continue
+    for month, current, document, entry in _station_months(
+        path, descriptor, station, first_day, last_day
+    ):
         file = current.path.parent / PurePosixPath(entry["file"])
         if hashlib.sha256(file.read_bytes()).hexdigest() != entry["sha256"]:
             raise ObserwatorDataError(
@@ -833,6 +810,89 @@ def read_profile(
         rows=tuple(sorted(rows, key=lambda row: (row.time, row.variable, row.depth))),
         attribution=lines.attribution,
         terms_notice=lines.terms_notice,
+    )
+
+
+def _read_options(
+    dataset: str,
+    variables: str | Sequence[str] | None,
+    start: date | str | None,
+    end: date | str | None,
+) -> tuple[DatasetDescriptor, frozenset[str], date | None, date | None]:
+    """The checked options of a read: dataset, variables and the bounding days."""
+    descriptor = _profile_descriptor(dataset)
+    wanted = _variables(descriptor, variables)
+    first_day, last_day = _day(start, "start"), _day(end, "end")
+    if first_day is not None and last_day is not None and last_day < first_day:
+        raise ObserwatorValidationError(
+            message("profiles.end_before_start"),
+            details={"option": "end", "value": str(end)},
+        )
+    return descriptor, wanted, first_day, last_day
+
+
+def _station_months(
+    path: Path,
+    descriptor: DatasetDescriptor,
+    station: str,
+    first_day: date | None,
+    last_day: date | None,
+) -> Iterator[tuple[str, _ProfileVersion, Mapping[str, Any], Mapping[str, Any]]]:
+    """Each month in the bounds whose current version holds the station's profiles."""
+    first, last = _month_bounds(first_day, last_day)
+    base = path / PROFILES_DIR / descriptor.slug
+    if not base.is_dir():
+        return
+    for month in sorted(
+        child.name
+        for child in base.iterdir()
+        if child.is_dir()
+        and not child.is_symlink()
+        and (first is None or child.name >= first)
+        and (last is None or child.name <= last)
+    ):
+        current = _current(_versions(path, descriptor, month))
+        if current is None:
+            continue
+        document = json.loads(current.path.read_bytes())
+        entry = document["stations"].get(station)
+        if entry is not None:
+            yield month, current, document, entry
+
+
+def profile_months(
+    root: str | os.PathLike[str],
+    *,
+    dataset: str,
+    station: str,
+    variables: str | Sequence[str] | None = None,
+    start: date | str | None = None,
+    end: date | str | None = None,
+) -> tuple[str, ...]:
+    """
+    The months ``profiles read`` would read, offline (its check).
+
+    Parameters
+    ----------
+    root, dataset, station, variables, start, end
+        As `read_profile`.
+
+    Returns
+    -------
+    tuple of str
+        The months (``YYYY-MM``) in the bounds whose current version holds the
+        station's profiles, by their indexes alone; empty without any.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        As `read_profile`.
+    """
+    descriptor, _, first_day, last_day = _read_options(dataset, variables, start, end)
+    path = _open(root, kind="data")
+    return tuple(
+        month
+        for month, *_ in _station_months(path, descriptor, station, first_day, last_day)
     )
 
 

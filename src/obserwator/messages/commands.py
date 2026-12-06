@@ -1626,8 +1626,8 @@ MESSAGES = {
         "dają tylko flagi QC 1 i 2, każda flaga zostaje obok niej",
     ),
     "profiles_read_check": Text(
-        "The profiles of {station} in {dataset} are read from the data root",
-        "Profile {station} w {dataset} zostaną odczytane z magazynu danych",
+        "The profiles of {station} in {dataset} are read from the data root: {months}",
+        "Profile {station} w {dataset} zostaną odczytane z magazynu danych: {months}",
     ),
     "meaning_kind_archive": Text(
         "Stored version of a source archive", "Zapisana wersja archiwum źródłowego"

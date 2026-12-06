@@ -4230,15 +4230,35 @@ def _check_current_read(options: Options, hooks: Hooks) -> StorePlan:
 
 
 def _check_profiles_read(options: Options, hooks: Hooks) -> StorePlan:
-    # Offline: the months the data root holds, as the read would take them.
-    return _reading(
-        "profiles read",
+    # Offline: the months whose current version holds the station, by their indexes.
+    from obserwator.store.profiles import profile_months
+
+    root = cast(Path, options["root"])
+    station = cast(str, options["station"])
+    dataset = cast(str, options["dataset"])
+    try:
+        months = profile_months(
+            root,
+            dataset=dataset,
+            station=station,
+            variables=cast("str | Sequence[str] | None", options.get("variables")),
+            start=cast("date | None", options.get("start")),
+            end=cast("date | None", options.get("end")),
+        )
+    except ObserwatorError as exc:
+        return _plan(root, [PlanAction("profiles read", "check_failed", reason(exc))])
+    detail = (
         message(
             "commands.profiles_read_check",
-            dataset=options["dataset"],
-            station=options["station"],
-        ),
+            dataset=dataset,
+            station=station,
+            months=", ".join(months),
+        )
+        if months
+        else message("profiles.no_profile", station=station, dataset=dataset)
     )
+    status: Literal["current", "missing"] = "current" if months else "missing"
+    return _plan(root, [PlanAction("profiles read", status, detail)])
 
 
 def _check_datasets_files(options: Options, hooks: Hooks) -> StorePlan:

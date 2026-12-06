@@ -22,6 +22,7 @@ from obserwator import (
     ObserwatorStoreError,
     ObserwatorValidationError,
     ProfileRow,
+    check_command,
     current_version,
     iter_store,
     read_profile,
@@ -404,4 +405,22 @@ def test_the_command_answers_obserwator_profile_1_with_line_cm(data):
     }
     assert {"value": None, "flag": "missing", "qc": 3} in [
         {key: row[key] for key in ("value", "flag", "qc")} for row in result["rows"]
+    ]
+
+
+@pytest.mark.parametrize(
+    ("station", "status", "said"),
+    [("CMEMS-DrogdenCU", "current", "2026-11"), ("CMEMS-6600367", "missing", "no")],
+)
+def test_the_check_of_a_read_names_the_months_the_data_root_holds(
+    data, station, status, said
+):
+    plan = check_command(
+        "profiles read",
+        options={"root": str(data), "dataset": MOORINGS, "station": station},
+    ).result
+
+    assert plan is not None and plan.root == data
+    assert [(action.status, said in str(action.detail)) for action in plan.actions] == [
+        (status, True)
     ]
