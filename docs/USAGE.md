@@ -727,6 +727,7 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator series read` | `read_series` | — | `GET /api/v1/series/read` |
 | `obserwator series summary` | `summarize_series` | — | `GET /api/v1/series/summary` |
 | `obserwator series export` | `export_series` | `check_command` | `GET /api/v1/series/export` |
+| `obserwator series hec` | `export_hec` | `check_command` | `GET /api/v1/series/hec` |
 | `obserwator stations export` | `export_stations` | `check_command` | `GET /api/v1/stations/export` |
 | `obserwator analyses build` | `build_analyses` | `check_analyses` | `POST /api/v1/analyses/build` |
 | `obserwator analyses list` | `list_analyses` | — | `GET /api/v1/analyses/list` |
@@ -807,6 +808,63 @@ curl -OJ 'http://127.0.0.1:8000/api/v1/series/export?dataset=pl.imgw.hydro_daily
   `obserwator_schema`, `dataset`, `provider`, `station`, `series_version`, `year_type`,
   `time_unit`, `units`, `variable_notes`, `license`, `attribution`, `terms_notice` (JSON text).
   Without `output` (Python, CLI, MCP) it is a `validation_error` (`details.reason="output_required"`).
+
+### HEC-RAS and HEC-HMS forms (ADR-045)
+
+`series hec` gives one station's water level (H) and discharge (Q) in a form HEC-RAS (6.6, 7.0)
+or HEC-HMS (4.14) takes: a table to paste into the program's editor (`--form table`, the
+default) or one HEC-DSS 7 file in a ZIP with `ATTRIBUTION.txt` (`--form dss`, needs `--output`
+and the extra `obserwator[hec]`, x86-64 Linux and Windows only). The series is one of the four
+with a HEC type (`hec_type` of `datasets list`): `pl.imgw.hydro_daily` and `cz.chmu.hydro_daily`
+(PER-AVER, a day's value stamped at the end of the day: HEC-RAS `2400` of that day, HEC-HMS
+`00:00` of the next) and `pl.imgw.hydro_subdaily` and `cz.chmu.hydro_subdaily` (INST-VAL, stamped
+at the hour). `--variables` (`Q`, `H` or `H,Q`) and `--program` (`ras`, `hms`) are required.
+
+```python
+from datetime import date
+
+from obserwator import export_hec
+
+hec = export_hec(root="/data/obserwator", dataset="pl.imgw.hydro_daily", station="149190310",
+                 variables=["H", "Q"], program="ras", start=date(2024, 9, 1), end=date(2024, 9, 30))
+print(hec.start_date, hec.start_time, hec.interval, hec.count)   # 01Sep2024 2400 1DAY 30
+print(hec.table)                                                  # 283.127\t3.25 CRLF 283.137\t3.5 …
+export_hec(root="/data/obserwator", dataset="pl.imgw.hydro_subdaily", station="149190310",
+           variables=["Q"], program="hms", form="dss", tz="UTC+01:00", output="raba_hec.zip")
+```
+
+```bash
+obserwator series hec -d pl.imgw.hydro_daily -s 149190310 --variables H,Q --program ras --start 2024-09-01 --end 2024-09-30
+obserwator series hec -d cz.chmu.hydro_daily -s 0-203-1-900001 --variables Q --program hms --form dss --output q.zip --json
+curl -OJ 'http://127.0.0.1:8000/api/v1/series/hec?dataset=pl.imgw.hydro_daily&station=149190310&variables=H,Q&program=ras&form=dss'   # obserwator_hec_pl.imgw.hydro_daily_149190310_ras.zip
+```
+
+- **The table** (`obserwator-hec/1`, `table`): one cell per variable, the stage first, tab-separated,
+  in SI (stage m, flow m3/s) with a decimal point, no header, rows joined by CRLF. The CLI without
+  `--json` prints it whole after the fields HEC's editor needs: `start_date` and `start_time` in
+  the program's form (HEC-RAS's „Fixed Start Time” `01Sep2024` `2400`, HEC-HMS's time window
+  `02Sep2024` `00:00`), `interval` (`1DAY`, `1HOUR`), `count`, the units of `columns`, `hec_type`,
+  `tiers` and `stage`. HEC-RAS takes Flow (`Q`), Stage (`H`) or Stage and Flow (`H,Q`): every
+  column holds a value in each row; only the stage may end before the flow (blank cells after its
+  last value), any other missing value refuses the table (`unsupported`, `details.reason` `gap`,
+  `details.time` the first missing stamp; narrow `--start`/`--end`). HEC-HMS takes one column,
+  Discharge or Stage; a missing value is an empty line.
+- **Stage** (`--stage`): `elevation`, H plus the gauge zero of the station catalog in metres of its
+  datum (the default where the catalog has a zero; the answer names it in `gauge_zero_m`,
+  `gauge_zero_datum` and the day its station page was fetched, `gauge_zero_date`: a period before
+  a change of the zero is shifted by it), or `gauge`, metres above the zero (the default
+  elsewhere, ČHMÚ's stations among them).
+- **Time zone** (`--tz`): `UTC` (default) or `UTC+01:00` without summer time, for an hourly series
+  only; a daily series keeps its source's day.
+- **HEC-DSS** (`--form dss`): `obserwator_hec_<dataset>_<station>_<program>.dss` and
+  `ATTRIBUTION.txt` in the ZIP; one record per variable,
+  `/<RIVER>/<CODE> <NAME>/STAGE|FLOW/<block>/1Day|1Hour/OBSERWATOR <version>/` (upper case ASCII;
+  the F part ends with `DANE OPERACYJNE NIEZWERYFIKOWANE` when a value of the record is not
+  verified), units `M` or `M3/S`, the HEC type and the zone (`UTC` or `Etc/GMT-1`); the pathnames
+  are in `columns[].pathname`. HEC-RAS's stage holds no value after its end (DSS 7 keeps
+  HEC-RAS's -901.0 as its missing value). REST answers the ZIP as an attachment; MCP over HTTP
+  refuses the form (`validation_error`, `output_required`), MCP over stdio writes it with
+  `output`. Without `hecdss` the form is `missing_dependency` (`details.extra` `hec`).
 
 ## REST API
 

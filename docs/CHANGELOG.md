@@ -64,6 +64,27 @@ Changes since 3.5.2 for 3.6.0 (Nogat plan `2026-12-05-obserwator-feedback.md`, s
   none of them. A server without Hydrolog's program says so and asks nothing. The new tables
   have their CSV as every other: `trends-<V>-winter|summer`, `extremes-homogeneity-winter|summer`
   with `…-parts`, and `snow-periods`.
+- **A station's H and Q in the forms of HEC-RAS and HEC-HMS (`series hec`, ADR-045; Nogat plan
+  `2026-11-24-qgis-plugin.md`, S5).** The catalog command `series hec` (CLI, REST
+  `GET /api/v1/series/hec`, MCP `obserwator_series_hec`, Python `export_hec` with the result
+  `HecExport`, `obserwator-hec/1`) gives Q, H or H and Q of one station as a table to paste
+  into HEC-RAS's (6.6, 7.0) or HEC-HMS's (4.14) editor — tab-separated, SI, decimal point, no
+  header, CRLF, with the start in the program's form, the interval, count, units, HEC type,
+  tiers and stage form beside it — or as one HEC-DSS 7 file in a ZIP with `ATTRIBUTION.txt`
+  (`--form dss --output`; REST answers it as an `application/zip` attachment, MCP over HTTP
+  refuses it). Its series are `pl.imgw.hydro_daily` and `cz.chmu.hydro_daily` (PER-AVER,
+  stamped at the end of the day) and `pl.imgw.hydro_subdaily` and `cz.chmu.hydro_subdaily`
+  (INST-VAL; `--tz UTC+01:00` on request); the stage is an elevation over the station's gauge
+  zero where the catalog has one (`--stage gauge`: metres above it). HEC-RAS refuses a gap
+  (`unsupported`, the first missing time named), only the stage may end before the flow; a
+  DSS record with an operational value ends its F part with `DANE OPERACYJNE
+  NIEZWERYFIKOWANE`.
+- **The optional extra `hec`** (`pip install "obserwator[hec]"`, part of `full`): HEC's
+  `hecdss` (MIT), which writes the HEC-DSS files; its native library exists for x86-64 Linux
+  and Windows only, so elsewhere the extra installs nothing and `--form dss` is
+  `missing_dependency`.
+- **`hec_type` in the dataset registry** (`DatasetDescriptor.hec_type`, in `datasets list`
+  only where set): `PER-AVER` or `INST-VAL` on the four series above.
 
 ### Changed
 

@@ -901,6 +901,10 @@ def export_hec(
         tz=tz,
         output=output,
     )
+    if dataset is not None:
+        # A named dataset is refused before its series is looked for; a version's
+        # dataset below, once its index is read.
+        _refuse_dataset(get_dataset(dataset), tz=tz)
     monthly, paths = _series_paths(
         version, root=root, dataset=dataset, start=start, end=end
     )

@@ -245,6 +245,25 @@ CASES: dict[str, list[Case]] = {
         ),
         Case({"dataset": DAILY, "station": RABA, "format": "json"}, "served"),
     ],
+    # The tables of HEC-RAS and HEC-HMS (ADR-045); the HEC-DSS file of form=dss is
+    # compared by its content in tests/contract/test_hec_contract.py.
+    "series hec": [
+        Case(
+            {
+                "dataset": "cz.chmu.hydro_daily",
+                "station": "0-203-1-900001",
+                "variables": "H,Q",
+                "program": "ras",
+                "start": "2023-01-01",
+                "end": "2023-01-31",
+            },
+            "served",
+        ),
+        Case(
+            {"dataset": DAILY, "station": RABA, "variables": ["Q"], "program": "hms"},
+            "served",
+        ),
+    ],
     "stations export": [
         Case({"format": "csv", "kind": "hydro"}, "served"),
         Case({"series": False}, "served"),

@@ -823,13 +823,13 @@ MESSAGES = {
         "format=parquet wymaga output; REST zwraca każdy format jako załącznik",
     ),
     "series_hec_description": Text(
-        "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes: "
-        "a tab-separated table to paste, with its start, interval and units, or a "
+        "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. "
+        "A tab-separated table to paste, with its start, interval and units, or a "
         "HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an "
         "hourly one at its hour; the stage is an elevation where the station catalog "
         "has a gauge zero.",
         "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo "
-        "HEC-HMS: tabelę rozdzieloną tabulatorami do wklejenia, z początkiem, krokiem "
+        "HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem "
         "i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca "
         "swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog "
         "stacji ma zero wodowskazu.",
@@ -1611,12 +1611,6 @@ MESSAGES = {
     ),
     "meaning_lang_en": Text("English", "angielski"),
     "meaning_lang_pl": Text("Polish", "polski"),
-    "meaning_variables_h": Text(
-        "Water level, as HEC's stage [m]", "Stan wody, jako stage w HEC [m]"
-    ),
-    "meaning_variables_q": Text(
-        "Discharge, as HEC's flow [m3/s]", "Przepływ, jako flow w HEC [m3/s]"
-    ),
     "meaning_program_ras": Text(
         "The program HEC-RAS (6.6, 7.0)", "Program HEC-RAS (6.6, 7.0)"
     ),
