@@ -12,12 +12,14 @@ of `check_command`) with the store root written as ``"."``, or an attachment for
 ``store export``, ``stations export``, ``series export``, ``analyses export``,
 ``catchments export`` and ``commands guide``: the text stream, or for a binary format
 (Parquet, GeoPackage) the file the export wrote to a private directory outside the
-store, removed after the answer is read. An attachment of a series, the stations, the
-analyses or the catchments is named as the GUI names it (Nogat DEV-19.21,
-`obserwator._file_names`): ``obserwator_series_<dataset key>_<station>``,
-``obserwator_stations[_<provider>][_<kind>]``, ``obserwator_analyses_<station>``,
-``obserwator_catchment_<station>`` (all of them: ``obserwator_catchments``); a stored
-unit keeps its name, the guides theirs.
+store, removed after the answer is read; ``series hec`` answers its envelope, but its
+form ``dss`` the ZIP it wrote there (ADR-045). An attachment of a series, the
+stations, the analyses, the catchments or a HEC form is named as the GUI names it
+(Nogat DEV-19.21, `obserwator._file_names`): ``obserwator_series_<dataset
+key>_<station>``, ``obserwator_stations[_<provider>][_<kind>]``,
+``obserwator_analyses_<station>``, ``obserwator_catchment_<station>`` (all of them:
+``obserwator_catchments``), ``obserwator_hec_<dataset key>_<station>_<program>``; a
+stored unit keeps its name, the guides theirs.
 
 Server rules: the root of a command comes only from the setting of its kind
 (ADR-017 D7): ``OBSERWATOR_ROOT`` for the data root (series, catalogs, analyses,
@@ -82,6 +84,7 @@ import obserwator
 from obserwator._file_names import (
     analyses_file_name,
     catchment_file_name,
+    hec_file_name,
     series_file_name,
     stations_file_name,
 )
@@ -110,6 +113,7 @@ from obserwator.messages import Lang, message
 from obserwator.models import PMaXTPResult
 from obserwator.store import store_info
 from obserwator.store.export import _BINARY_FORMATS
+from obserwator.store.hec import BINARY_FORMS as _BINARY_FORMS_OF_HEC
 from obserwator.store.types import (
     CommandOption,
     CommandResult,
@@ -155,9 +159,12 @@ _MEDIA_TYPES = {
     "geojson": "application/geo+json",
     "parquet": "application/vnd.apache.parquet",
     "gpkg": "application/geopackage+sqlite3",
+    "zip": "application/zip",
     "agents": "text/markdown; charset=utf-8",
     "llms": "text/markdown; charset=utf-8",
 }
+# The file of a binary form of series hec: a HEC-DSS file in a ZIP (ADR-045).
+_FORM_FORMATS = dict.fromkeys(_BINARY_FORMS_OF_HEC, "zip")
 # File names of the guide streams of commands guide (spec 2026-10-19 §3.4).
 _GUIDE_FILES = {"agents": "AGENTS.md", "llms": "llms.txt"}
 # An example of each stream's attachment name (Nogat DEV-19.21; see `_attachment`).
@@ -633,22 +640,32 @@ def _paged(options: dict[str, object]) -> None:
 
 
 def _stream_format(route: _Route, options: Mapping[str, object]) -> str:
-    """Format of a stream: the given option or its catalog default."""
+    """Format of a download: the given option or its catalog default; a form's ZIP."""
+    form = options.get("form")
+    if isinstance(form, str) and form.strip() in _FORM_FORMATS:
+        return _FORM_FORMATS[form.strip()]
     default = next(o.default for o in route.spec.options if o.name == "format")
     return cast(str, options.get("format", default))
 
 
 def _attachment(route: _Route, options: Mapping[str, object]) -> str:
     """
-    File name of an exported stream or of a guide (Nogat DEV-19.21).
+    File name of an exported stream, of a HEC form's ZIP or of a guide (DEV-19.21).
 
-    A series, the stations and a station's analyses are named as the GUI names them
-    (`obserwator._file_names`); a unit of the raw root keeps its name in the store
-    (DEV-19.5), the guides theirs.
+    A series, the stations, a station's analyses and a HEC form are named as the GUI
+    names them (`obserwator._file_names`); a unit of the raw root keeps its name in the
+    store (DEV-19.5), the guides theirs.
     """
     format_ = _stream_format(route, options)
     if format_ in _GUIDE_FILES:
         return _GUIDE_FILES[format_]
+    if route.spec.name == "series hec":
+        return hec_file_name(
+            _series_dataset(options),
+            cast(str, options["station"]),
+            cast(str, options["program"]),
+            format_,
+        )
     if route.spec.name == "series export":
         return series_file_name(
             _series_dataset(options), cast(str, options["station"]), format_
@@ -685,12 +702,22 @@ def _series_dataset(options: Mapping[str, object]) -> str:
 
 
 def _binary(route: _Route, options: Mapping[str, object]) -> bool:
-    """Whether a stream is one binary file (Parquet): REST writes it, then sends it."""
-    value = options.get("format")
-    if route.spec.result != "stream" or not isinstance(value, str):
-        return False
-    choices = next(o.choices for o in route.spec.options if o.name == "format")
-    return value.strip() in _BINARY_FORMATS and value.strip() in choices
+    """
+    Whether the answer is one binary file: REST writes it, then sends it.
+
+    A stream's Parquet or GeoPackage (``format``), or the ZIP of a HEC-DSS file
+    (``form`` of ``series hec``, whose other form answers its envelope).
+    """
+    for name, binary in (("format", _BINARY_FORMATS), ("form", _FORM_FORMATS)):
+        value = options.get(name)
+        choices = next((o.choices for o in route.spec.options if o.name == name), ())
+        if (
+            isinstance(value, str)
+            and value.strip() in binary
+            and value.strip() in choices
+        ):
+            return True
+    return False
 
 
 @contextmanager
@@ -794,7 +821,7 @@ def _respond(
         raise ObserwatorError(message("api.operation_was_interrupted_without_report"))
     # The ``lang`` option of a command wins; else the language of the caller.
     language = cast(Lang, normalized.get(_LANG, lang))
-    if route.spec.result == "stream" and not check:
+    if (route.spec.result == "stream" or binary) and not check:
         response: Response = _download(
             route, envelope, normalized, root, language, data
         )
@@ -1059,6 +1086,27 @@ def _add_route(route: _Route) -> None:
                     "schema": {"type": "string"},
                     "example": "attachment; "
                     f'filename="{_ATTACHMENT_EXAMPLES[route.spec.name]}"',
+                }
+            },
+        }
+    elif any(option.name == "form" for option in route.spec.options):
+        # series hec: its envelope, or with form=dss the ZIP it wrote (ADR-045).
+        responses[200] = {
+            "description": "The envelope; with form=dss instead the ZIP of one "
+            "HEC-DSS file and ATTRIBUTION.txt, an attachment with the headers "
+            "X-Obserwator-Status, X-Obserwator-Notices, X-Obserwator-Attribution and "
+            "X-Obserwator-Terms-Notice (JSON arrays, non-ASCII escaped)",
+            "content": {
+                _MEDIA_TYPES["zip"]: {"schema": {"type": "string", "format": "binary"}}
+            },
+            "headers": {
+                "Content-Disposition": {
+                    "description": "form=dss: attachment; the file name follows "
+                    "Nogat DEV-19.21: obserwator_hec_<dataset key>_<station>_"
+                    "<program>.zip",
+                    "schema": {"type": "string"},
+                    "example": "attachment; filename="
+                    '"obserwator_hec_pl.imgw.hydro_daily_149190310_ras.zip"',
                 }
             },
         }

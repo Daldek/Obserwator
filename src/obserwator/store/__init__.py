@@ -1,4 +1,4 @@
-"""Public versioned Obserwator store API: writer, reader, sync, series, catalog, PMAXTP, analyses, catchments.
+"""Public versioned Obserwator store API: writer, reader, sync, series, catalog, PMAXTP, analyses, catchments, HEC forms.
 
 Importing this package never imports ``pyarrow``; Parquet paths load it lazily
 and raise ``ObserwatorStoreDependencyError`` when the ``[store]`` extra is missing.
@@ -36,6 +36,7 @@ from obserwator.store.catchments import (
 )
 from obserwator.store.export import export_archive, export_series, export_stations
 from obserwator.store.files import check_import, import_files
+from obserwator.store.hec import HecColumn, HecExport, export_hec
 from obserwator.store.pmaxtp import check_pmaxtp, read_pmaxtp, sync_pmaxtp
 from obserwator.store.reader import (
     current_version,
@@ -100,6 +101,8 @@ __all__ = [
     "CatchmentSummary",
     "CatchmentsReport",
     "HarvestReport",
+    "HecColumn",
+    "HecExport",
     "ImportReport",
     "Meta",
     "Notice",
@@ -144,6 +147,7 @@ __all__ = [
     "export_analyses",
     "export_archive",
     "export_catchments",
+    "export_hec",
     "export_series",
     "export_stations",
     "import_files",

@@ -28,6 +28,8 @@ Features:
     - Versioned local store of IMGW archives, Parquet series and station catalog
     - Exports of a station series (CSV, JSON, Parquet) and of the station catalogs
       (GeoJSON, CSV), with the providers' attribution
+    - A station's H and Q in the forms of HEC-RAS and HEC-HMS: a table to paste or a
+      HEC-DSS file (``export_hec``)
     - ČHMÚ daily hydrological and meteorological data, stations and catalog
     - Data command catalog shared by Python, CLI, REST and MCP
     - Guide for AI agents (``AGENTS.md``, ``llms.txt``) generated from the catalog
@@ -38,6 +40,7 @@ Installation:
     pip install obserwator[api]      # With REST API server
     pip install obserwator[store]    # With Parquet versioned store (pyarrow)
     pip install obserwator[pandas]   # With DataFrame export
+    pip install obserwator[hec]      # With HEC-DSS files (x86-64 Linux, Windows)
     pip install obserwator[full]     # All features
 
 Importing ``obserwator`` never imports ``pyarrow``; only Parquet paths of the
@@ -186,6 +189,8 @@ from obserwator.store import (
     CatchmentsReport,
     CatchmentSummary,
     HarvestReport,
+    HecColumn,
+    HecExport,
     ImportReport,
     Meta,
     Notice,
@@ -229,6 +234,7 @@ from obserwator.store import (
     export_analyses,
     export_archive,
     export_catchments,
+    export_hec,
     export_series,
     export_stations,
     import_files,
@@ -461,6 +467,10 @@ __all__ = [
     "export_series",
     "export_stations",
     "export_archive",
+    # A station's series in the forms of HEC-RAS and HEC-HMS (ADR-045)
+    "HecExport",
+    "HecColumn",
+    "export_hec",
     "check_pmaxtp",
     "sync_pmaxtp",
     "read_pmaxtp",

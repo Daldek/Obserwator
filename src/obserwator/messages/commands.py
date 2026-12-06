@@ -822,6 +822,39 @@ MESSAGES = {
         "format=parquet needs output; REST answers every format as an attachment",
         "format=parquet wymaga output; REST zwraca każdy format jako załącznik",
     ),
+    "series_hec_description": Text(
+        "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes: "
+        "a tab-separated table to paste, with its start, interval and units, or a "
+        "HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an "
+        "hourly one at its hour; the stage is an elevation where the station catalog "
+        "has a gauge zero.",
+        "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo "
+        "HEC-HMS: tabelę rozdzieloną tabulatorami do wklejenia, z początkiem, krokiem "
+        "i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca "
+        "swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog "
+        "stacji ma zero wodowskazu.",
+    ),
+    "series_hec_rule_ras": Text(
+        "program=ras refuses a gap inside a column, naming its first missing time; "
+        "only the stage of H,Q may end before the flow",
+        "program=ras odrzuca lukę w kolumnie, podając jej pierwszy brakujący czas; "
+        "tylko stan wody przy H,Q może skończyć się przed przepływem",
+    ),
+    "series_hec_rule_hms": Text(
+        "program=hms with form=table takes one variable, a missing value an empty line",
+        "program=hms z form=table przyjmuje jedną zmienną, brakującą wartość jako "
+        "pusty wiersz",
+    ),
+    "series_hec_rule_tz": Text(
+        "tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day",
+        "tz=UTC+01:00 tylko dla szeregu godzinowego: dobowy zachowuje dobę źródła",
+    ),
+    "series_hec_rule_dss": Text(
+        "form=dss needs output and the extra hec (x86-64 Linux and Windows); REST "
+        "answers it as an attachment",
+        "form=dss wymaga output i dodatku hec (x86-64 Linux i Windows); REST zwraca "
+        "go jako załącznik",
+    ),
     "analyses_build_description": Text(
         "Compute and store the analyses of every station with Hydrolog. Stations "
         "whose series, thresholds, Hydrolog version and registry are unchanged are "
@@ -1075,6 +1108,45 @@ MESSAGES = {
     "series_export_format_help": Text(
         "Export format: csv, json or parquet (parquet needs output)",
         "Format eksportu: csv, json albo parquet (parquet wymaga output)",
+    ),
+    "series_hec_dataset_help": Text(
+        "Daily or hourly series with a HEC type: pl.imgw.hydro_daily, "
+        "cz.chmu.hydro_daily, pl.imgw.hydro_subdaily or cz.chmu.hydro_subdaily (key, "
+        "slug or legacy alias)",
+        "Szereg dobowy albo godzinowy z typem HEC: pl.imgw.hydro_daily, "
+        "cz.chmu.hydro_daily, pl.imgw.hydro_subdaily albo cz.chmu.hydro_subdaily "
+        "(klucz, slug albo alias legacy)",
+    ),
+    "series_hec_variables_help": Text(
+        "Q (flow), H (stage) or H,Q (stage and flow, the stage first)",
+        "Q (przepływ), H (stan wody) albo H,Q (stan i przepływ, stan pierwszy)",
+    ),
+    "series_hec_program_help": Text(
+        "Program: ras (HEC-RAS) or hms (HEC-HMS)",
+        "Program: ras (HEC-RAS) albo hms (HEC-HMS)",
+    ),
+    "series_hec_form_help": Text(
+        "Form: table (to paste into the program's editor) or dss (a HEC-DSS file in a "
+        "ZIP; needs output and the extra hec)",
+        "Postać: table (do wklejenia w edytorze programu) albo dss (plik HEC-DSS w "
+        "archiwum ZIP; wymaga output i dodatku hec)",
+    ),
+    "series_hec_stage_help": Text(
+        "Stage: elevation (m in the datum of the gauge zero, H plus the zero; the "
+        "default where the station catalog has a zero) or gauge (m above the zero; the "
+        "default elsewhere)",
+        "Stan wody: elevation (m w układzie zera wodowskazu, H plus zero; domyślnie, "
+        "gdy katalog stacji ma zero) albo gauge (m nad zerem; domyślnie w pozostałych "
+        "przypadkach)",
+    ),
+    "series_hec_tz_help": Text(
+        "Zone of the stamps: UTC or UTC+01:00 (without summer time; an hourly series "
+        "only)",
+        "Strefa czasu: UTC albo UTC+01:00 (bez czasu letniego; tylko szereg godzinowy)",
+    ),
+    "series_hec_output_help": Text(
+        "The ZIP of form=dss to write (its directory is created when missing)",
+        "Plik ZIP formy dss do zapisania (katalog jest tworzony, gdy go brak)",
     ),
     "analyses_version_help": Text(
         "Analyses version: version directory, analyses.json or sidecar; absolute or "
@@ -1539,4 +1611,37 @@ MESSAGES = {
     ),
     "meaning_lang_en": Text("English", "angielski"),
     "meaning_lang_pl": Text("Polish", "polski"),
+    "meaning_variables_h": Text(
+        "Water level, as HEC's stage [m]", "Stan wody, jako stage w HEC [m]"
+    ),
+    "meaning_variables_q": Text(
+        "Discharge, as HEC's flow [m3/s]", "Przepływ, jako flow w HEC [m3/s]"
+    ),
+    "meaning_program_ras": Text(
+        "The program HEC-RAS (6.6, 7.0)", "Program HEC-RAS (6.6, 7.0)"
+    ),
+    "meaning_program_hms": Text("The program HEC-HMS (4.14)", "Program HEC-HMS (4.14)"),
+    "meaning_form_table": Text(
+        "Tab-separated values to paste into the program's editor",
+        "Wartości rozdzielone tabulatorami do wklejenia w edytorze programu",
+    ),
+    "meaning_form_dss": Text(
+        "A HEC-DSS 7 file in a ZIP with ATTRIBUTION.txt",
+        "Plik HEC-DSS 7 w archiwum ZIP z ATTRIBUTION.txt",
+    ),
+    "meaning_stage_elevation": Text(
+        "Metres in the datum of the gauge zero: H plus the zero",
+        "Metry w układzie zera wodowskazu: H plus zero",
+    ),
+    "meaning_stage_gauge": Text(
+        "Metres above the gauge zero, no elevation",
+        "Metry nad zerem wodowskazu, nie rzędna",
+    ),
+    "meaning_tz_utc": Text(
+        "UTC, as every time of Obserwator", "UTC, jak każdy czas Obserwatora"
+    ),
+    "meaning_tz_utc_plus_one": Text(
+        "UTC+01:00 without summer time (an hourly series only)",
+        "UTC+01:00 bez czasu letniego (tylko szereg godzinowy)",
+    ),
 }

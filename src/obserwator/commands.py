@@ -1,5 +1,5 @@
 """
-Catalog of the 40 data commands and the single dispatcher of public functions.
+Catalog of the 41 data commands and the single dispatcher of public functions.
 
 ``data_commands`` describes every operation of Obserwator (spec §13.3). Each
 command calls exactly one public function whose parameters carry the option
@@ -89,6 +89,7 @@ from obserwator.output import ATTRIBUTION_FILE, DATA_MARKER, STORE_MARKER
 from obserwator.store import analyses as _analyses
 from obserwator.store import catchments as _catchments
 from obserwator.store import export as _export
+from obserwator.store import hec as _hec
 from obserwator.store import reader as _reader
 from obserwator.store import series as _series
 from obserwator.store import sync as _sync
@@ -194,6 +195,8 @@ _ARCHIVE_DATASETS = tuple(
     and not _fed_by_files(d)
 )
 _SERIES_DATASETS = tuple(d.key for d in datasets() if builds_series(d))
+# The series ``series hec`` exports: those with a HEC type (ADR-045).
+_HEC_DATASETS = _hec._hec_datasets()
 # What ``store check`` and ``store sync`` download or seal: the measurement archives
 # (also those no series reads, ADR-032), the station sources of the catalogs (station
 # lists and metadata, ADR-015) and the captures of current data, sealed from the
@@ -247,6 +250,7 @@ _STORE_FUNCTIONS = (
     "read_series",
     "summarize_series",
     "export_series",
+    "export_hec",
     "export_stations",
     "build_analyses",
     "check_analyses",
@@ -1376,6 +1380,75 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         ),
     ),
     _command(
+        "series hec",
+        message("commands.series_hec_description"),
+        (
+            _SERIES_VERSION,
+            _SERIES_ROOT,
+            replace(
+                _SERIES_DATASET,
+                choices=_HEC_DATASETS,
+                help=message("commands.series_hec_dataset_help"),
+            ),
+            replace(_STATION_OPTION, required=True),
+            _option(
+                "variables",
+                "list",
+                message("commands.series_hec_variables_help"),
+                required=True,
+                choices=_hec.VARIABLES,
+                items="choice",
+            ),
+            _START,
+            _END,
+            _option(
+                "program",
+                "choice",
+                message("commands.series_hec_program_help"),
+                required=True,
+                choices=_hec.PROGRAMS,
+            ),
+            _option(
+                "form",
+                "choice",
+                message("commands.series_hec_form_help"),
+                choices=_hec.FORMS,
+                default="table",
+            ),
+            _option(
+                "stage",
+                "choice",
+                message("commands.series_hec_stage_help"),
+                choices=_hec.STAGES,
+            ),
+            _option(
+                "tz",
+                "choice",
+                message("commands.series_hec_tz_help"),
+                choices=_hec.ZONES,
+                default="UTC",
+            ),
+            replace(_OUTPUT, help=message("commands.series_hec_output_help")),
+            _EXPORT_FORCE,
+        ),
+        function="export_hec",
+        result_type="HecExport",
+        root="data",
+        check="check_command",
+        method="GET",
+        one_of=_VERSION_OR_DATASET,
+        requires=_NEEDS_OUTPUT,
+        rules=(
+            *_SERIES_RULES,
+            _START_RULE,
+            message("commands.series_hec_rule_ras"),
+            message("commands.series_hec_rule_hms"),
+            message("commands.series_hec_rule_tz"),
+            message("commands.series_hec_rule_dss"),
+            _OUTPUT_RULE,
+        ),
+    ),
+    _command(
         "analyses build",
         message("commands.analyses_build_description"),
         (
@@ -2195,6 +2268,23 @@ def _rules_catchments_export(options: Options) -> None:
     _export._needs_output(options.get("format"), options.get("output"))
 
 
+def _rules_series_hec(options: Options) -> None:
+    # The options no series decides and the dataset's HEC type, refused before any
+    # read as `export_hec` refuses them (ADR-045); a HEC-DSS file needs output.
+    tz = options.get("tz", "UTC")
+    _hec._refuse_options(
+        program=options["program"],
+        form=options.get("form", "table"),
+        variables=options["variables"],
+        stage=options.get("stage"),
+        tz=tz,
+        output=options.get("output"),
+    )
+    if "dataset" in options:
+        _hec._refuse_dataset(get_dataset(options["dataset"]), tz=tz)
+    _rules_series(options)
+
+
 _RULES: dict[str, Rule] = {
     "datasets files": _rules_archives,
     "datasets download": _rules_download,
@@ -2212,6 +2302,7 @@ _RULES: dict[str, Rule] = {
     "series read": _rules_series,
     "series summary": _rules_series,
     "series export": _rules_series,
+    "series hec": _rules_series_hec,
     "analyses export": _rules_result_file,
     "catchments export": _rules_catchments_export,
     "commands guide": _rules_result_file,
@@ -3766,6 +3857,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "series read": _series_lines,
     "series summary": _series_lines,
     "series export": _series_lines,
+    "series hec": _series_lines,
     "analyses build": _analyses_build_lines,
     "analyses list": _analyses_lines,
     "analyses read": _analyses_lines,
@@ -4307,8 +4399,14 @@ def _check_series(command: str) -> Checker:
                 _reader._absent(options.get("stations", codes), held, descriptor.key)
             _reader._variables(options.get("variables"), descriptor)
             _half_year(descriptor, options.get("year_type"))
+            if command == "series hec":
+                # A series of a version needs a HEC type too (ADR-045).
+                _hec._refuse_dataset(descriptor, tz=options.get("tz", "UTC"))
         except ObserwatorError as exc:
-            missing = exc.code == "not_found" and command != "series export"
+            missing = exc.code == "not_found" and command not in (
+                "series export",
+                "series hec",
+            )
             actions = [
                 PlanAction(
                     command, "missing" if missing else "check_failed", reason(exc)
@@ -4327,6 +4425,7 @@ def _check_series(command: str) -> Checker:
                     options,
                 )
                 if command == "series export"
+                or (command == "series hec" and options.get("form") == "dss")
                 else [
                     PlanAction(
                         command, "current", message("commands.read_series", path=path)
@@ -4512,6 +4611,7 @@ _CHECKS: dict[str, Checker] = {
     "series read": _check_series("series read"),
     "series summary": _check_series("series summary"),
     "series export": _check_series("series export"),
+    "series hec": _check_series("series hec"),
     "analyses build": _twin("check_analyses"),
     "analyses list": _check_analyses("analyses list"),
     "analyses read": _check_analyses("analyses read"),
@@ -4780,6 +4880,16 @@ _MEANINGS = {
     ("year_type", "calendar"): message("commands.meaning_year_type_calendar"),
     ("lang", "en"): message("commands.meaning_lang_en"),
     ("lang", "pl"): message("commands.meaning_lang_pl"),
+    ("variables", "H"): message("commands.meaning_variables_h"),
+    ("variables", "Q"): message("commands.meaning_variables_q"),
+    ("program", "ras"): message("commands.meaning_program_ras"),
+    ("program", "hms"): message("commands.meaning_program_hms"),
+    ("form", "table"): message("commands.meaning_form_table"),
+    ("form", "dss"): message("commands.meaning_form_dss"),
+    ("stage", "elevation"): message("commands.meaning_stage_elevation"),
+    ("stage", "gauge"): message("commands.meaning_stage_gauge"),
+    ("tz", "UTC"): message("commands.meaning_tz_utc"),
+    ("tz", "UTC+01:00"): message("commands.meaning_tz_utc_plus_one"),
 }
 
 
@@ -4853,7 +4963,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
     locked by another writer; a write can fail in the file system; a server
     refuses a write it does not allow and a path outside its allowed
     directories. A build of the analyses runs Hydrolog's program, which can
-    fail or be stopped.
+    fail or be stopped. A HEC form finds no value in a range or a gap that
+    HEC-RAS's table cannot hold (ADR-045).
     """
     codes: set[str] = {"validation_error", "internal_error"}
     names = {option.name for option in spec.options}
@@ -4868,6 +4979,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
         codes |= {"io_error", "forbidden", "cancelled"}
     if spec.function == "build_analyses":
         codes.add("source_unavailable")
+    if spec.function == "export_hec":
+        codes |= {"no_data", "unsupported"}
     if any(option.type == "path" for option in spec.options):
         codes.add("forbidden")
     return [code for code in ERROR_CODES if code in codes]
