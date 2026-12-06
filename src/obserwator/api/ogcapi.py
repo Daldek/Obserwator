@@ -1060,10 +1060,8 @@ def openapi(base: str) -> dict[str, Any]:
                     "with heights, left out); a feature without a location matches",
                     "schema": {
                         "type": "array",
-                        "oneOf": [
-                            {"minItems": 4, "maxItems": 4},
-                            {"minItems": 6, "maxItems": 6},
-                        ],
+                        "minItems": 4,
+                        "maxItems": 6,
                         "items": {"type": "number"},
                     },
                     "style": "form",
