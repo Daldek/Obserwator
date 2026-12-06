@@ -37,14 +37,16 @@ ANALYSES = "xx.cmems.analyses"
 IMGW_DAILY = "pl.imgw.hydro_daily"
 IMGW_HYDRO = "149190310"
 SERIES_VERSION = "series/versions/cmems_tide_gauge_hourly/2026-11/2026-12-06_edad16ba"
-SERIES_COMMANDS = (
-    "series read",
-    "series export",
-    "series summary",
-    "series select",
-    "series hec",
-    "profiles read",
+# An answer that shows a series is a ``series`` use, one that is a file ``files``.
+USES = (
+    ("series read", "series"),
+    ("series summary", "series"),
+    ("series select", "series"),
+    ("profiles read", "series"),
+    ("series export", "files"),
+    ("series hec", "files"),
 )
+SERIES_COMMANDS = tuple(command for command, _ in USES)
 
 
 @pytest.fixture(autouse=True)
@@ -90,7 +92,7 @@ def raw(tmp_path):
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("command", SERIES_COMMANDS)
+@pytest.mark.parametrize(("command", "use"), USES)
 @pytest.mark.parametrize(
     "options",
     [
@@ -102,8 +104,10 @@ def raw(tmp_path):
     ],
     ids=["key", "slug", "version", "absolute_version", "file_of_a_version"],
 )
-def test_a_series_answer_of_a_cmems_dataset_is_a_series_use_of_it(command, options):
-    assert served_use(command, options) == ("series", TIDE_GAUGE)
+def test_an_answer_of_a_cmems_series_is_a_series_or_a_file_use_of_it(
+    command, use, options
+):
+    assert served_use(command, options) == (use, TIDE_GAUGE)
 
 
 def test_a_profiles_version_names_its_dataset():

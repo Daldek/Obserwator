@@ -1308,7 +1308,7 @@ async def table_file(request: Request) -> Response:
     )
     if table.analyses:
         _used(request, response, "analyses", station_analyses_key(code))
-    return _used(request, response, "series", *table.datasets)
+    return _used(request, response, "files", *table.datasets)
 
 
 # --- catchments (ADR-037) ---------------------------------------------------------------
@@ -1967,7 +1967,7 @@ async def series_file(request: Request) -> Response:
     body = await _thread(export)
     state.traffic.count("downloads")
     response = attachment(request, body, filename=name, media_type=SEXT[fmt], etag=etag)
-    return _used(request, response, "series", dataset)
+    return _used(request, response, "files", dataset)
 
 
 def _stations_query(

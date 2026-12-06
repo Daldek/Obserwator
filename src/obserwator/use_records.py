@@ -7,11 +7,12 @@ Point 2.6 of the Copernicus Marine licence asks whoever passes its products on t
 `obserwator.providers.base.ProviderAdapter.use_records` (Copernicus Marine) has what
 an Obserwator server serves of it counted, per UTC day and dataset, in three numbers:
 
-- ``series``: an answer of ``series read``, ``series export``, ``series summary``,
-  ``series select``, ``series hec`` or ``profiles read`` of such a dataset, and of
-  the GUI's routes that serve a station's series (its series, its file, its table, the
-  hours of its chart, the hand-off to Hydrolog);
-- ``files``: an answer of ``store export`` of a version of such a dataset;
+- ``series``: an answer of ``series read``, ``series summary``, ``series select`` or
+  ``profiles read`` of such a dataset, and of the GUI's routes that show a station's
+  series (its series, the hours of its chart, the hand-off to Hydrolog);
+- ``files``: every file a server writes from such data: an answer of ``series
+  export``, ``series hec`` or ``store export`` of such a dataset, and the GUI's
+  downloads of a station's series file and of its table (CSV);
 - ``analyses``: an answer of ``analyses read`` or ``analyses export`` of a station of
   such a provider, and of the GUI's routes of one analysis or of a station's file of
   analyses, counted under ``<key_prefix>.analyses`` (the slot of its stored analyses).
@@ -80,18 +81,11 @@ USE_RECORDS_FILE = "use-records.jsonl"
 FLUSH_INTERVAL_S = 300.0
 """How often the counts are added to the file [s], as the GUI's statistics."""
 SERIES_COMMANDS = frozenset(
-    {
-        "series read",
-        "series export",
-        "series summary",
-        "series select",
-        "series hec",
-        "profiles read",
-    }
+    {"series read", "series summary", "series select", "profiles read"}
 )
 """The catalog commands whose answer is a ``series`` use of their dataset."""
-FILE_COMMANDS = frozenset({"store export"})
-"""The catalog commands whose answer is a ``files`` use of their version's dataset."""
+FILE_COMMANDS = frozenset({"series export", "series hec", "store export"})
+"""The catalog commands whose answer is a file (``files``) of their dataset's data."""
 ANALYSES_COMMANDS = frozenset({"analyses read", "analyses export"})
 """The catalog commands whose answer is an ``analyses`` use of their station's provider."""
 
@@ -148,7 +142,12 @@ def served_use(command: str, options: Mapping[str, object]) -> tuple[Use, str] |
     if command in SERIES_COMMANDS:
         use, key = "series", _stored_dataset(options)
     elif command in FILE_COMMANDS:
-        use, key = "files", _archive_dataset(options)
+        use = "files"
+        key = (
+            _archive_dataset(options)
+            if command == "store export"
+            else _stored_dataset(options)
+        )
     elif command in ANALYSES_COMMANDS:
         station = options.get("station")
         use = "analyses"
