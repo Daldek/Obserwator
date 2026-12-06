@@ -10,7 +10,7 @@
 
 import { has } from "../i18n.js";
 import { fmt, fmtDate, fmtDateTime, html, t, unit } from "../lib.js";
-import { datasetTitle, groundwaterKindName, kindName, periodName, providerFullName, providerName, variableInfo } from "../words.js";
+import { datasetCard, datasetTitle, groundwaterKindName, kindName, periodName, providerFullName, providerName, variableInfo } from "../words.js";
 import { Section, Table } from "./common.js";
 
 /** ČHMÚ's thresholds of a hydrological station, in their order. */
@@ -198,9 +198,10 @@ function observedYears(first, last) {
  * the point and its aquifer, its depths below the ground, the years observed, its numbers,
  * the administrative units, the chemical analyses and whether it measures automatically
  * (as the night's capture of the automatic points lists it; no row without one). Only the
- * rows the point has.
+ * rows the point has; under them what the card says of the point's datasets that it
+ * mentions (`datasetCard`: its logger's water temperature in „Dane”).
  */
-function Hydrogeology({ hydro }) {
+function Hydrogeology({ hydro, mentions }) {
   const rows = [];
   const row = (label, value) => rows.push(html`<${Row} label=${label} value=${value} />`);
   for (const { key, depth } of HYDROGEOLOGY) {
@@ -220,6 +221,7 @@ function Hydrogeology({ hydro }) {
         ${rows}
       </tbody>
     </table>
+    ${mentions.map((text) => html`<p class="note" data-part="dataset-card">${text}</p>`)}
   </${Section}>`;
 }
 
@@ -253,11 +255,12 @@ function Coverage({ station }) {
 
 function Info({ station }) {
   const { thresholds, hydrogeology } = station.properties;
+  const mentions = station.datasets.map((entry) => datasetCard(entry.dataset)).filter(Boolean);
   return html`
     <${Catalog} station=${station} />
     ${station.properties.kind === "hydro" ? html`<${Levels} properties=${station.properties} />` : null}
     ${thresholds && typeof thresholds === "object" ? html`<${Thresholds} thresholds=${thresholds} />` : null}
-    ${hydrogeology && typeof hydrogeology === "object" ? html`<${Hydrogeology} hydro=${hydrogeology} />` : null}
+    ${hydrogeology && typeof hydrogeology === "object" ? html`<${Hydrogeology} hydro=${hydrogeology} mentions=${mentions} />` : null}
     <${Coverage} station=${station} />
   `;
 }

@@ -484,8 +484,17 @@ def test_the_logger_temperature_exports_hourly_t_with_w_wp_and_rw(
     } == LINES.fields()
 
 
-def test_the_guis_session_leaves_the_logger_temperature_out():
+def test_the_guis_session_serves_the_logger_temperature_hourly_and_unverified():
+    # Test 15, inverted by the GUI step (ADR-041's erratum of 2026-12-06): „Dane”
+    # offers T at a point that has it, labelled operational data, unverified.
     served = _session_datasets(providers(), "pl")
 
     assert "pl.pig.groundwater_subdaily" in served
-    assert SERIES not in served
+    assert {
+        name: served[SERIES][name] for name in ("step", "tier", "unverified", "short")
+    } == {
+        "step": "hour",
+        "tier": "operational",
+        "unverified": True,
+        "short": "Temperatura",
+    }

@@ -75,18 +75,21 @@ def test_the_session_fills_pig_pibs_w_as_its_catalog_and_names_no_analyses_of_it
 def test_pig_pibs_hours_are_unverified_as_a_whole_unlike_the_tiers_of_chmus(client):
     datasets = client.get("/api/session").json()["datasets"]
 
-    # PIG-PIB's hours are its automatic measurements alone; ČHMÚ's hourly series joins
-    # verified hours to captured ones, each hour naming its tier
+    # PIG-PIB's hours and its loggers' water temperature are its automatic measurements
+    # alone; ČHMÚ's hourly series joins verified hours to captured ones, each hour
+    # naming its tier
     assert {
         key: (datasets[key]["tier"], datasets[key]["unverified"])
         for key in (
             "pl.pig.groundwater_readings",
             "pl.pig.groundwater_subdaily",
+            "pl.pig.groundwater_logger_subdaily",
             "cz.chmu.hydro_subdaily",
         )
     } == {
         "pl.pig.groundwater_readings": ("verified", False),
         "pl.pig.groundwater_subdaily": ("operational", True),
+        "pl.pig.groundwater_logger_subdaily": ("operational", True),
         "cz.chmu.hydro_subdaily": ("operational", False),
     }
 

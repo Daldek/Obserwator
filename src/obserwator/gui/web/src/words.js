@@ -215,6 +215,16 @@ export function datasetNote(key) {
 }
 
 /**
+ * What the card „Informacje o stacji” says of a station that has a dataset: where its
+ * series is and what it measures (PIG-PIB's loggers' water temperature); null for a
+ * dataset the card does not mention.
+ */
+export function datasetCard(key) {
+  const name = `words.dataset.${slug(key)}.card`;
+  return has(name) ? t(name) : null;
+}
+
+/**
  * Whether a dataset's series are operational data, unverified, as a whole (hydromet P11,
  * Nogat DEV-20.8): the session's `unverified`, a tier other than "verified" and, of an
  * hourly series, every input of that one tier (PIG-PIB's automatic hours). An hourly

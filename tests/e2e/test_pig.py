@@ -4,9 +4,11 @@ PIG-PIB's points in the browser (ADR-035, test 19 of the plan): ``groundwater_pl
 „Podziemne” draws PIG-PIB's bore 6495 and spring 1247 as the brown diamond with the
 solid outline of a state service, as ČHMÚ's objects; the panel of a point shows PIG-PIB's
 notice, its hydrogeology and opens the bore's level H_asl or the spring's yield; the
-hourly series of the automatic bore is labelled „dane operacyjne, niezweryfikowane”; the
-strip gives PIG-PIB's short form WK, the dialog its W filled for what the view shows, WP
-and RW; and the readings file of „Pobierz” carries them too.
+hourly series of the automatic bore is labelled „dane operacyjne, niezweryfikowane”, and
+so is its logger's water temperature T, which „Dane” offers and the card mentions only at
+a point that has it (ADR-041's erratum of 2026-12-06); the strip gives PIG-PIB's short
+form WK, the dialog its W filled for what the view shows, WP and RW; and the readings
+file of „Pobierz” carries them too.
 """
 
 from __future__ import annotations
@@ -31,6 +33,14 @@ BORE = "6495"
 """PIG-PIB's automatic bore „Olszyc Szlachecki”: October's readings and hours."""
 SPRING = "1247"
 """PIG-PIB's spring „Falsztyn”: October's yields."""
+AUTOMATIC = "757"
+"""PIG-PIB's automatic bore without a logger's temperature: readings and hours."""
+LOGGER_NOTE = str(
+    message("gui.words.dataset.pl_pig_groundwater_logger_subdaily.note", "pl")
+)
+LOGGER_CARD = str(
+    message("gui.words.dataset.pl_pig_groundwater_logger_subdaily.card", "pl")
+)
 WAIT = 20_000
 """How long a section may take to load [ms]."""
 LINES = attribution("pig")
@@ -187,8 +197,60 @@ def test_the_hours_of_the_automatic_bore_are_labelled_operational_unverified(
     )
     # one tier: no word on how the tiers of several are chosen
     expect(data).not_to_contain_text(str(message("gui.station.data.tiers_def", "pl")))
+    # the header's record marks the hours and the logger's temperature, not the readings
     record = page.locator(".station-head .station-record")
-    expect(record.locator("[data-part=unverified]")).to_have_count(1)
+    expect(record.locator("span[title]")).to_have_count(3)
+    expect(record.locator("[data-part=unverified]")).to_have_count(2)
+
+
+def test_the_loggers_water_temperature_is_t_in_dane_and_on_the_points_card(
+    open_page: Any, groundwater_pl_url: str
+) -> None:
+    page = open_page(f"?station={BORE}&section=data", base=groundwater_pl_url)
+    data = card(page, "data")
+
+    data.get_by_role("radio", name="Temperatura").click()
+
+    title = data.locator(".ds-title")
+    expect(title).to_have_text(
+        "Godzinowa temperatura wody (PIG-PIB) dane operacyjne, niezweryfikowane"
+    )
+    pressed = data.locator('.chips button[aria-pressed="true"]')
+    expect(pressed).to_have_count(1)
+    assert pressed.inner_text().split() == ["T", "°C"]
+    expect(data.locator(".data-chart svg")).to_have_count(1)
+    expect(data.locator(".data-chart")).to_contain_text(
+        "T — temperatura wody (zapisane odpowiedzi: dane operacyjne, niezweryfikowane)"
+    )
+    expect(data.locator("[data-part=dataset-note]")).to_have_text(LOGGER_NOTE)
+    strip = page.locator(".view-foot nogat-sources")
+    expect(strip.locator(".nogat-sources-strip")).to_contain_text(WK)
+    strip.get_by_role("button", name="Źródła i warunki").click()
+    dialog = strip.locator("dialog")
+    expect(
+        dialog.locator("li", has_text="Państwowy Instytut Geologiczny")
+    ).to_have_text([W])
+    for line in (WP, RW):
+        expect(dialog).to_contain_text(line)
+    page.keyboard.press("Escape")
+
+    info = card(page, "info")
+    expect(info.locator("[data-part=dataset-card]")).to_have_text(LOGGER_CARD)
+
+
+def test_a_point_without_a_logger_shows_no_water_temperature(
+    open_page: Any, groundwater_pl_url: str
+) -> None:
+    page = open_page(f"?station={AUTOMATIC}&section=data", base=groundwater_pl_url)
+    data = card(page, "data")
+    data.locator(".data-chart svg").wait_for(timeout=WAIT)
+
+    switch = data.get_by_role("radiogroup", name="Zbiór danych")
+    expect(switch.get_by_role("radio")).to_have_text(["Odczyty", "Godzinowe"])
+    info = card(page, "info")
+    info.locator("[data-part=hydrogeology]").wait_for(timeout=WAIT)
+    expect(info.locator("[data-part=dataset-card]")).to_have_count(0)
+    expect(page.locator("#panel-right")).not_to_contain_text(LOGGER_CARD)
 
 
 def test_the_strip_gives_wk_and_the_dialog_w_wp_and_rw_of_what_is_shown(
