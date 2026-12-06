@@ -4,9 +4,9 @@
 
 ## What Obserwator is
 
-Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP server for public hydrological and meteorological data. Archives go into a versioned raw root (immutable SHA-256 versions) or plain files; series, station catalogs and analyses built from it go into a data root, read offline.
+Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP server for public hydrological and meteorological data. Archives go into a versioned raw root (immutable SHA-256 versions) or plain files; series, catalogs and analyses built from them go into a data root, read offline.
 
-Use it for archive and current data of the providers' stations, local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install: `pip install obserwator[cli]` (`[mcp]`: MCP server, `[store]`: Parquet series).
+For archive and current data of the providers' stations, local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install: `pip install obserwator[cli]` (`[mcp]`: MCP server, `[store]`: Parquet series).
 
 |Provider|Keys|Station code|License|
 |---|---|---|---|
@@ -15,7 +15,7 @@ Use it for archive and current data of the providers' stations, local copies and
 |`GDANSKIEWODY` (Gdańskie Wody), Poland|`pl.gdanskiewody.*`|`^GDANSKIEWODY-[1-9][0-9]{0,2}$`|[gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup); API key from `OBSERWATOR_GDANSKIE_WODY_API_KEY`, off by default (servers, `stations find`), draft attribution lines|
 |`PIG` (PIG-PIB), Poland|`pl.pig.*`|`^[1-9][0-9]{0,5}$`|CC-BY-4.0|
 |`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
-|`CMEMS` (Copernicus Marine), the Baltic Sea, no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default (servers, `stations find`)|
+|`CMEMS` (Copernicus Marine), no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default (servers, `stations find`)|
 
 ## Rules: check → run → read
 
@@ -30,17 +30,17 @@ Use it for archive and current data of the providers' stations, local copies and
 |Interface|Call|Result|Error|
 |---|---|---|---|
 |Python|`run_command("<group> <command>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = the error document|
-|CLI|`obserwator <group> <command> --option value --json` (flag: `--` + the option name, `-` for `_`)|`--json`: one-line JSON envelope on stdout (without it a summary for a person)|last stderr line: error document `obserwator-error/1`; exit code|
+|CLI|`obserwator <group> <command> --option value --json` (flag: `--` + the option name, `-` for `_`)|`--json`: one-line JSON envelope on stdout (else a summary for a person)|last stderr line: error document `obserwator-error/1`; exit code|
 |REST|`/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body)|200 + envelope, also for `partial` and `failed`|`application/problem+json` (with `hint`)|
 |MCP|tool `obserwator_<group>_<command>`|`structuredContent` = envelope|`isError: true` + error document `obserwator-error/1`|
 
-- **REST:** the server sets the roots (`OBSERWATOR_ROOT`, `OBSERWATOR_RAW_ROOT`); no local options; writing (POST without `?check=true`) must be enabled on the server and needs `X-API-Key`.
-- **MCP:** `obserwator mcp` (stdio): writing commands only plan (`check` fixed to `true`) until `--allow-writes`. `/mcp` of the REST server (`OBSERWATOR_MCP_ENABLED=true`) only reads and plans.
-- **Language:** machine output is English; Polish on request: `--lang pl` (`commands list|schema|guide`, else the CLI summary without `--json`), `lang: "pl"` (MCP), `Accept-Language: pl` (REST).
+- **REST:** the server sets the roots (`OBSERWATOR_ROOT`, `OBSERWATOR_RAW_ROOT`); no local options; writing (POST without `?check=true`) needs the server's consent and `X-API-Key`.
+- **MCP:** `obserwator mcp` (stdio): writes only plan (`check` = `true`) until `--allow-writes`. `/mcp` of the REST server (`OBSERWATOR_MCP_ENABLED=true`) only reads and plans.
+- **Language:** English machine output; Polish: `--lang pl` (`commands list|schema|guide`, else the CLI summary without `--json`), `lang: "pl"` (MCP), `Accept-Language: pl` (REST).
 
 ## Envelope, statuses and errors
 
-A command returns the envelope `obserwator-result/1` `{schema, tool, version, command, check, status, result, attribution, terms_notice, notices}`: `result` is a document with its own `schema` (`obserwator-<kind>/1`), a list of them or null; `attribution` and `terms_notice` come with provider data; `notices` are `{level, code, message}`. A list command's `result` is the list, with the envelope's `page` `{total, next_cursor, truncated}`: while `truncated`, pass `next_cursor` as `cursor`. A stream without `output` gives only data lines: CLI stdout or a REST attachment (headers `X-Obserwator-Status`, `X-Obserwator-Notices`).
+A command returns the envelope `obserwator-result/1` `{schema, tool, version, command, check, status, result, attribution, terms_notice, notices}`: `result` is a document with its own `schema`, a list of them or null; `attribution` and `terms_notice` come with provider data; `notices` are `{level, code, message}`. A list command's `result` is the list, with `page` `{total, next_cursor, truncated}`: while `truncated`, pass `next_cursor` as `cursor`. A stream without `output` gives only data lines: CLI stdout or a REST attachment (headers `X-Obserwator-Status`, `X-Obserwator-Notices`).
 
 |Status|CLI exit code|Meaning|
 |---|---|---|
@@ -49,11 +49,11 @@ A command returns the envelope `obserwator-result/1` `{schema, tool, version, co
 |`failed`|11|no item succeeded (in a plan: `check_failed`); the envelope is complete|
 |`cancelled`|130|cancelled (Ctrl+C, a cancelled request); a partial `result` or `null`|
 
-An error has a code from a closed registry, the same in every interface; `details.option` names the wrong option. Codes (CLI exit code/HTTP status; `—`: never): `validation_error` (2/400), `not_found` (3/404), `conflict` (4/409), `source_unavailable` (5/502), `missing_dependency` (6/503), `data_error` (7/500), `store_unavailable` (8/503), `io_error` (9/500), `cancelled` (130/—), `forbidden` (12/403), `no_data` (14/404), `unsupported` (15/422), `method_not_allowed` (—/405), `rate_limited` (—/429), `internal_error` (1/500).
+An error has a code of a closed registry, one in every interface; `details.option` names the wrong option. Codes (CLI exit/HTTP status; `—`: never): `validation_error` (2/400), `not_found` (3/404), `conflict` (4/409), `source_unavailable` (5/502), `missing_dependency` (6/503), `data_error` (7/500), `store_unavailable` (8/503), `io_error` (9/500), `cancelled` (130/—), `forbidden` (12/403), `no_data` (14/404), `unsupported` (15/422), `method_not_allowed` (—/405), `rate_limited` (—/429), `internal_error` (1/500).
 
 ## Datasets
 
-A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) and a legacy alias (`hydro/dobowe`) are input only. Datasets of the store:
+A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets:
 
 |Key|Variables|
 |---|---|
@@ -96,17 +96,17 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`xx.cmems.mooring_profiles`|`T, salinity, current_speed`, … (6)|
 |`xx.cmems.adcp_profiles`|`current_speed, current_direction, current_east`, … (4)|
 
-Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `xx.cmems.platforms`): `store sync` alone.
+Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`): `store sync` alone.
 
 Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_recent,meteo_current}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 
 Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 
-- `stations`: WIGOS (required for `cz.chmu.*`), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>` of the stored `pl.gdanskiewody.station_list` or `CMEMS-<platform>` (`xx.cmems.*`), the last three optional in `store check|sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `xx.cmems.{monthly,latest}`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}` or `xx.cmems.history` (each platform's record, kept once); not before the `first_year` of `datasets list`. `months` only for `pl.*` and `xx.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default the newest supported), without other selectors. Profiles (`xx.cmems.*_profiles`): `series build`, then `profiles read`.
+- `stations`: WIGOS (required for `cz.chmu.*`), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>` or `CMEMS-<platform>`, the last three optional in `store check|sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `xx.cmems.{monthly,latest}`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`; not before the `first_year` of `datasets list`. `months` only for `pl.*` and `xx.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default: the newest), without other selectors.
 
 ## Commands
 
-Marks: `[output, …]` — the options that write a file when given; `[is a check]` — the command plans itself; `[local]` — no REST route.
+Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `[local]` no REST route.
 
 **Read — no network, no writes**
 
@@ -126,7 +126,7 @@ Marks: `[output, …]` — the options that write a file when given; `[is a chec
 - `series summary` — Show the coverage of stations and variables of a series.
 - `series export` — Export one station's series as CSV, JSON or Parquet. [output, force]
 - `series hec` — Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. [output, force]
-- `profiles read` — Read one platform's profiles (obserwator-profile/1): hourly values at each depth with their QC flags, from the data root
+- `profiles read` — Read one platform's profiles (obserwator-profile/1)
 - `analyses list` — List the stored analyses of a station.
 - `analyses read` — Read one stored analysis of a station.
 - `analyses export` — Export the stored analyses of a station as JSON or CSV. [output, force]
@@ -189,12 +189,12 @@ Marks: `[output, …]` — the options that write a file when given; `[is a chec
 
 1. Do not build or crawl the providers' URLs — use `datasets files|download`, `store sync`.
 2. Do not run writes (`store sync`, `series build`, `datasets download`) without a plan and the user's consent.
-3. Do not guess a station or a dataset: with several `stations find` hits, ask; check with `series summary` that a dataset has the station.
+3. Do not guess a station or a dataset: with several `stations find` hits, ask; `series summary` shows whether a dataset has it.
 4. Do not edit, move or delete files of a store — it only grows.
 5. Do not download "just in case": narrow `years`, `months` and `stations`.
 6. Read long lists in pages (`limit`, `cursor`); use `series read` or `series export --output`, not CSV in the context.
 7. Do not poll `current …` in a loop (a live API); keep the result.
-8. Show the `attribution` and `terms_notice` lines verbatim with the data and in what you make of it (the `license_terms` notice too).
-9. Point `version` only below `*/versions/` of a root, without `..`; over REST and MCP over HTTP relative to the root.
+8. Show the `attribution` and `terms_notice` lines (and `license_terms`) verbatim with the data and what you make of it.
+9. Point `version` only below `*/versions/` of a root, without `..`; over REST and MCP/HTTP relative to the root.
 
 Developing this repository? Read CLAUDE.md.

@@ -12,8 +12,8 @@ MESSAGES = {
         "Czechy",
     ),
     "country_none": Text(
-        "the Baltic Sea, no single country",
-        "Morze Bałtyckie, bez jednego kraju",
+        "no single country",
+        "bez jednego kraju",
     ),
     "effect_read": Text(
         "Read — no network, no writes",
@@ -41,9 +41,9 @@ MESSAGES = {
     ),
     "station_sources": Text(
         "Station sources (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `xx.cmems.platforms`): `store sync` alone.",
+        "`pl.imgw.*_details`, `*.platforms`): `store sync` alone.",
         "Źródła stacji (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `xx.cmems.platforms`): `store sync` osobno.",
+        "`pl.imgw.*_details`, `*.platforms`): `store sync` osobno.",
     ),
     # Braces of a key pattern are doubled: the text is a format string.
     "captures": Text(

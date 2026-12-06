@@ -1596,10 +1596,8 @@ MESSAGES = {
         "Zbiór, którego serię lub profile zbudować: klucz, slug albo alias",
     ),
     "profiles_read_description": Text(
-        "Read one platform's profiles (obserwator-profile/1): hourly values at each "
-        "depth with their QC flags, from the data root",
-        "Odczyt profili jednej platformy (obserwator-profile/1): wartości godzinowe na "
-        "każdej głębokości z flagami QC, z magazynu danych",
+        "Read one platform's profiles (obserwator-profile/1)",
+        "Odczyt profili platformy (obserwator-profile/1)",
     ),
     "profiles_dataset_help": Text(
         "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
