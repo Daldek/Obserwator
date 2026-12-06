@@ -299,6 +299,12 @@ class PlanAction:
         (``path`` is that root) and ``"full_series"`` a subset of a series
         (``series build`` with ``stations`` or ``years``) refused beside the
         full series of its dataset (``path`` is that version, ADR-026).
+    counts : Mapping of str to int or None, optional
+        What the action does, counted by name: ``analyses build`` gives the
+        stations to compute, to carry forward and to resume (``computed``,
+        ``carried``, ``resumed``) and the analyses to compute and to carry
+        forward (``results_computed``, ``results_carried``), as
+        `ProviderAnalyses` counts them (ADR-046); None for other actions.
     """
 
     command: str
@@ -317,9 +323,10 @@ class PlanAction:
         ]
         | None
     ) = None
+    counts: Mapping[str, int] | None = None
 
     def _document(self) -> dict[str, Any]:
-        """The fields of the ``obserwator-plan/1`` action; the plain ones only when it has them."""
+        """The fields of the ``obserwator-plan/1`` action; the optional ones when it has them."""
         document: dict[str, Any] = {
             "command": self.command,
             "status": self.status,
@@ -327,12 +334,23 @@ class PlanAction:
         }
         if self.action is not None:
             document.update(action=self.action, path=self.path, reason=self.reason)
+        if self.counts is not None:
+            document["counts"] = dict(self.counts)
         return document
 
 
 def _restore_action(row: Mapping[str, Any]) -> PlanAction:
-    """Rebuild a `PlanAction` from its ``obserwator-plan/1`` document, plain fields included."""
+    """Rebuild a `PlanAction` from its ``obserwator-plan/1`` document, optional fields included."""
     path = row.get("path")
+    counts = row.get("counts")
+    if counts is not None and (
+        not isinstance(counts, dict)
+        or not all(
+            isinstance(count, int) and not isinstance(count, bool)
+            for count in counts.values()
+        )
+    ):
+        raise ValueError(message("types.counts_field_plan_must_map"))
     return PlanAction(
         row["command"],
         row["status"],
@@ -340,6 +358,7 @@ def _restore_action(row: Mapping[str, Any]) -> PlanAction:
         action=row.get("action"),
         path=None if path is None else Path(path),
         reason=row.get("reason"),
+        counts=None if counts is None else {str(k): v for k, v in counts.items()},
     )
 
 

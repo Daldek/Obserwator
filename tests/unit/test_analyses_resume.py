@@ -2,9 +2,9 @@
 
 A build that ends before it publishes keeps the stations it computed in its staging
 directory ``.incoming/<host>_<pid>_<token>/`` of the data root; the next build takes
-them by hard links, without a Hydrolog call, where the record is whole and the
-station's inputs are unchanged, and computes the rest. Hydrolog's program is the
-recorded fake of ``tests/fixtures/hydrolog``.
+their results by hard links, without a Hydrolog call, where the record is whole and
+the result's fingerprint and series are those of now (ADR-046), and computes the
+rest. Hydrolog's program is the recorded fake of ``tests/fixtures/hydrolog``.
 """
 
 import errno
@@ -14,16 +14,31 @@ import subprocess
 import sys
 import tempfile
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from obserwator import build_analyses, build_series, check_analyses, get_provider
+from obserwator import (
+    analysis_definitions,
+    build_analyses,
+    build_series,
+    check_analyses,
+    get_provider,
+)
 from obserwator.messages import message
 from obserwator.store import analyses
 from tests.contract.support import PRECIP, load, snapshot, stamps, use_fake_hydrolog
-from tests.unit.test_analyses import FROZEN_AT, VERSION, called, copy, records
+from tests.unit.test_analyses import (
+    FROZEN_AT,
+    VERSION,
+    called,
+    copy,
+    counted,
+    records,
+    use_definitions,
+)
 
 # The installed command in a process of its own, one station per Hydrolog process
 # (`_CHUNK_STATIONS`), so that it stages the stations one by one.
@@ -122,10 +137,19 @@ def interrupt(root: Path) -> Path:
 
 
 def linked(version: Path, leftover: Path, code: str) -> bool:
-    """Whether every file of a station in ``version`` is the leftover's own file."""
-    record = load(leftover / "stations" / f"{code}.json")
-    names = [f"stations/{code}.json", *(item["file"] for item in record["results"])]
-    return all(os.path.samefile(version / name, leftover / name) for name in names)
+    """
+    Whether the results of a station in ``version`` are the leftover's own files.
+
+    The station's record is written anew (ADR-046): it names the registry of the
+    build that publishes it.
+    """
+    left = [
+        item["file"] for item in load(leftover / f"stations/{code}.json")["results"]
+    ]
+    found = [item["file"] for item in records(version)[code]["results"]]
+    return found == left and all(
+        os.path.samefile(version / name, leftover / name) for name in found
+    )
 
 
 def test_a_resumed_build_computes_only_the_rest_and_stores_the_uninterrupted_version(
@@ -174,13 +198,16 @@ def test_a_resumed_build_computes_only_the_rest_and_stores_the_uninterrupted_ver
     assert list((root / ".incoming").iterdir()) == [leftover]
 
 
-@pytest.mark.parametrize("change", ["series version", "registry", "Hydrolog version"])
+@pytest.mark.parametrize(
+    "change", ["series version", "a definition", "Hydrolog version"]
+)
 def test_a_station_whose_inputs_changed_since_the_interruption_is_computed_again(
     change, tmp_path, fixture_root, fixture_raw_root, monkeypatch, batches
 ):
     root = copy(fixture_root, tmp_path / "store")
     leftover = interrupt(root)
     taken = staged(leftover)
+    affected = None
     if change == "series version":
         # The late 1995 archive of the fixture joins the precipitation series: a new
         # version for every station reading it, whether its station file changed or not.
@@ -197,9 +224,32 @@ def test_a_station_whose_inputs_changed_since_the_interruption_is_computed_again
             }
         }
         assert stale and stale < taken
-    elif change == "registry":
-        monkeypatch.setattr(analyses, "definitions_digest", lambda: "0" * 64)
-        stale = taken
+    elif change == "a definition":
+        # characteristic.Q gets one more option: where a station has it, it and the
+        # analyses reading its result are computed again and the rest is taken.
+        changed = "characteristic.Q"
+        affected = {changed} | {
+            item.id for item in analysis_definitions() if changed in item.depends_on
+        }
+        use_definitions(
+            monkeypatch,
+            [
+                replace(item, options={**item.options, "decimals": 3})
+                if item.id == changed
+                else item
+                for item in analysis_definitions()
+            ],
+        )
+        stale = {
+            code
+            for code in taken
+            if changed
+            in {
+                item["analysis"]
+                for item in load(leftover / "stations" / f"{code}.json")["results"]
+            }
+        }
+        assert stale and stale < taken
     else:
         monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "1.0.1")
         stale = taken
@@ -214,6 +264,14 @@ def test_a_station_whose_inputs_changed_since_the_interruption_is_computed_again
     )
     assert called(batches()) & taken == stale
     assert all(linked(imgw.version.parent, leftover, code) for code in taken - stale)
+    if affected is not None:  # of a station computed again, the rest is still taken
+        version = imgw.version.parent
+        for code in stale:
+            for entry in records(version)[code]["results"]:
+                same = os.path.samefile(
+                    version / entry["file"], leftover / entry["file"]
+                )
+                assert same is (entry["analysis"] not in affected), entry["analysis"]
 
 
 @pytest.mark.parametrize(
@@ -255,16 +313,15 @@ def test_a_damaged_staged_station_is_computed_again_and_its_leftover_kept_as_it_
     planned = check_analyses(root)
 
     assert stamps(root) == before  # read and hashed, never linked
+    imgw = build_analyses(root).providers[0]
+    assert (imgw.resumed, imgw.computed) == (len(taken) - 1, 1)
+    assert planned.actions[0].counts == counted(imgw)
     assert planned.actions[0].detail == message(
         "analyses.plan_build",
         provider=get_provider("IMGW").short_name,
-        computed=1,
-        carried=0,
-        resumed=len(taken) - 1,
         version=VERSION,
+        **counted(imgw),
     )
-    imgw = build_analyses(root).providers[0]
-    assert (imgw.resumed, imgw.computed) == (len(taken) - 1, 1)
     assert called(batches()) & taken == {code}
     assert snapshot(leftover) == kept
 

@@ -915,13 +915,14 @@ MESSAGES = {
         "go jako załącznik",
     ),
     "analyses_build_description": Text(
-        "Compute and store the analyses of every station with Hydrolog. Stations "
-        "whose series, thresholds, Hydrolog version and registry are unchanged are "
-        "carried forward without a call, and a build resumes an interrupted one "
-        "from the stations it computed.",
-        "Oblicz i zapisz analizy każdej stacji Hydrologiem. Stacje o niezmienionych "
-        "szeregach, progach, wersji Hydrologa i rejestrze przechodzą do nowej wersji "
-        "bez obliczeń, a budowa wznawia przerwaną od stacji, które ta obliczyła.",
+        "Compute and store the analyses of every station with Hydrolog. An analysis "
+        "whose series, thresholds, Hydrolog version, definition and the results it "
+        "reads are unchanged is carried forward without a call, and a build resumes "
+        "an interrupted one from the analyses it computed.",
+        "Oblicz i zapisz analizy każdej stacji Hydrologiem. Analiza o niezmienionych "
+        "szeregach, progach, wersji Hydrologa, definicji i wynikach, z których "
+        "korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną "
+        "od analiz, które ta obliczyła.",
     ),
     "analyses_list_description": Text(
         "List the stored analyses of a station. Each names its command, options, "
@@ -1224,6 +1225,14 @@ MESSAGES = {
         "forward as they are",
         "Oblicz tylko te stacje (kody rozdzielone przecinkami); pozostałe przechodzą "
         "bez zmian",
+    ),
+    "analyses_build_analyses_help": Text(
+        "Compute only these analyses (comma-separated ids) and those they depend on, "
+        "where their inputs changed; the other results are carried forward as they "
+        "are, even when stale, until a build without this option",
+        "Oblicz tylko te analizy (identyfikatory rozdzielone przecinkami) i te, od "
+        "których zależą, gdzie zmieniły się ich dane wejściowe; pozostałe wyniki "
+        "przechodzą bez zmian, nawet nieaktualne, do budowy bez tej opcji",
     ),
     "workers_help": Text(
         "Hydrolog processes run at a time",

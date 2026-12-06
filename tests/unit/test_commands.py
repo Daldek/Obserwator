@@ -296,7 +296,10 @@ VALID: dict[str, list[dict[str, object]]] = {
             "force": True,
         },
     ],
-    "analyses build": [{"root": ROOT, "stations": [RABA], "workers": 2}],
+    "analyses build": [
+        {"root": ROOT, "stations": [RABA], "workers": 2},
+        {"root": ROOT, "analyses": ["characteristic.Q", "mann_kendall.Q.max"]},
+    ],
     "analyses list": [
         {"root": ROOT, "station": RABA},
         {"version": "analyses/versions/pl.imgw/v", "root": ROOT, "station": RABA},
@@ -458,7 +461,10 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
             "program",
         ),
     ],
-    "analyses build": [({"root": ROOT, "workers": 0}, "workers")],
+    "analyses build": [
+        ({"root": ROOT, "workers": 0}, "workers"),
+        ({"root": ROOT, "analyses": ["characteristic.X"]}, "analyses"),
+    ],
     "analyses read": [
         ({"root": ROOT, "station": RABA, "analysis": "median.Q"}, "analysis"),
         ({"root": ROOT, "analysis": "characteristic.Q"}, "station"),
@@ -1188,7 +1194,11 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "form": "dss",
             "output": tmp_path / "hec.zip",
         },
-        "analyses build": {"root": root, "workers": 2},
+        "analyses build": {
+            "root": root,
+            "analyses": ["characteristic.Q"],
+            "workers": 2,
+        },
         "analyses list": {"root": root, "station": RABA},
         "analyses read": {
             "root": root,
