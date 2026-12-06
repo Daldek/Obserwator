@@ -38,6 +38,7 @@ from obserwator.datasets import _WIGOS_CODE, KINDS, Kind
 from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.messages import message, reason
 from obserwator.models import Measurement, NormalizedRecord, StationListEntry
+from obserwator.variables import source_codes
 
 HYDRO_DATASET = "cz.chmu.hydro_daily"
 METEO_DATASET = "cz.chmu.meteo_daily"
@@ -49,7 +50,11 @@ HYDRO_FILE = re.compile(rf"^H_({_WIGOS_CODE})_DQ_([0-9]{{4}})\.json$")
 """Name of a daily hydro file: group 1 the station code, group 2 the year (§2.3)."""
 HOURLY_FILE = re.compile(rf"^H_({_WIGOS_CODE})_HQ_([0-9]{{4}})\.json$")
 """Name of a validated hourly hydro file: the station code, then the year (ADR-030)."""
-METEO_FILE = re.compile(rf"^dly-({_WIGOS_CODE})-(SRA|T|TMA|TMI|SCE|SNO)\.csv$")
+ELEMENT_VARIABLES: Mapping[str, str] = source_codes(PROVIDER, METEO_DATASET)
+"""Variable of the series built from each daily ČHMÚ element file."""
+METEO_FILE = re.compile(
+    rf"^dly-({_WIGOS_CODE})-({'|'.join(map(re.escape, ELEMENT_VARIABLES))})\.csv$"
+)
 """Name of a daily meteo file: group 1 the station code, group 2 the element (§2.3)."""
 GROUNDWATER_FILE = re.compile(rf"^H_({_WIGOS_CODE})_([DW])_([0-9]{{4}})\.json$")
 """
@@ -63,31 +68,32 @@ GROUNDWATER_RECENT_FILE = re.compile(
 GROUNDWATER_CHARACTERISTIC_FILE = re.compile(rf"^GCHAR_({_WIGOS_CODE})\.json$")
 """Name of the characteristics of a groundwater object: group 1 its code."""
 
-ELEMENT_VARIABLES: Mapping[str, str] = {
-    "SRA": "P",
-    "T": "Tmean",
-    "TMA": "Tmax",
-    "TMI": "Tmin",
-    "SCE": "snow_cover",
-    "SNO": "fresh_snow",
-}
-"""Variable of the series built from each daily ČHMÚ element file."""
-
 # Variables whose 0.0 without FLAG means the phenomenon did not occur (no
 # precipitation, no snow cover, no new snow), as IMGW-PIB's status 9.
 _ZERO_IS_NO_PHENOMENON = frozenset({"P", "snow_cover", "fresh_snow"})
 
-# tsConID → (variable, unit required by ČHMÚ); PD (suspended solids) is checked
-# structurally and skipped.
-_HYDRO_SERIES = {"HD": ("H", "CM"), "QD": ("Q", "M3_S"), "TD": ("T", "0C")}
+# tsConID → (variable of the registry, unit required by ČHMÚ); PD (suspended
+# solids) is checked structurally and skipped.
+_HYDRO_UNITS = {"HD": "CM", "QD": "M3_S", "TD": "0C"}
+_HYDRO_SERIES = {
+    con: (source_codes(PROVIDER, HYDRO_DATASET)[con], unit)
+    for con, unit in _HYDRO_UNITS.items()
+}
 _HYDRO_CODES = ("HD", "QD", "TD", "PD")
 _HYDRO_VARIABLES = ("H", "Q", "T")
-# tsConID → (variable, unit required by ČHMÚ) of the groundwater files by their letter:
-# ``D`` the daily series, ``W`` the weekly ones (``historical/metadata/meta2.json``).
-# The level is in metres above sea level (``MNM``), so it is H_asl, never H (P7).
+# tsConID → (variable of the registry, unit required by ČHMÚ) of the groundwater files
+# by their letter: ``D`` the daily series, ``W`` the weekly ones
+# (``historical/metadata/meta2.json``). The level is in metres above sea level
+# (``MNM``), so it is H_asl, never H (P7).
+_GROUNDWATER_UNITS: Mapping[str, tuple[str, Mapping[str, str]]] = {
+    "D": (GROUNDWATER_DAILY_DATASET, {"HD": "MNM", "YD": "L_S", "TD": "0C"}),
+    "W": (GROUNDWATER_WEEKLY_DATASET, {"HT": "MNM", "YT": "L_S", "TT": "0C"}),
+}
 _GROUNDWATER_SERIES: Mapping[str, Mapping[str, tuple[str, str]]] = {
-    "D": {"HD": ("H_asl", "MNM"), "YD": ("spring_yield", "L_S"), "TD": ("T", "0C")},
-    "W": {"HT": ("H_asl", "MNM"), "YT": ("spring_yield", "L_S"), "TT": ("T", "0C")},
+    letter: {
+        con: (source_codes(PROVIDER, dataset)[con], unit) for con, unit in units.items()
+    }
+    for letter, (dataset, units) in _GROUNDWATER_UNITS.items()
 }
 _GROUNDWATER_VARIABLES = ("H_asl", "spring_yield", "T")
 # The closing brackets of a series ČHMÚ left out of a groundwater file (one without

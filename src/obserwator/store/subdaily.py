@@ -142,6 +142,7 @@ from obserwator.store.writer import (
     _write_json,
     prepare_store,
 )
+from obserwator.variables import source_codes
 
 _REACH: Final = 43
 """Days before a capture day whose hours its answers may hold (the plan's D9)."""
@@ -159,8 +160,8 @@ _HYDRO_BACK: Final[Mapping[str, str]] = MappingProxyType(
     {path: variable for variable, path in _HYDRO_BACK_SERIES.items()}
 )
 # The telemetry's parameters: water level, discharge and water temperature.
-_TELEMETRY_PARAMS: Final[Mapping[str, str]] = MappingProxyType(
-    {"B00020S": "H", "B00050S": "Q", "B00100S": "T"}
+_TELEMETRY_PARAMS: Final[Mapping[str, str]] = source_codes(
+    "IMGW", "pl.imgw.hydro_telemetry"
 )
 # A row of a telemetry member at minute 00: code, parameter, month, day, hour, value.
 _TELEMETRY_ROW: Final = re.compile(
@@ -168,11 +169,9 @@ _TELEMETRY_ROW: Final = re.compile(
 )
 _TELEMETRY_NONE: Final = 999.0
 # The series of ČHMÚ's ``recent`` day files and of its validated hourly files.
-_RECENT_SERIES: Final[Mapping[str, str]] = MappingProxyType(
-    {"H": "H", "Q": "Q", "TH": "T"}
-)
+_RECENT_SERIES: Final[Mapping[str, str]] = source_codes("CHMU", "cz.chmu.hydro_recent")
 _RECENT_FILE: Final = re.compile(r"[0-9]{8}_(.+)\.json")
-_HOURLY_SERIES: Final[Mapping[str, str]] = MappingProxyType({"HH": "H", "QH": "Q"})
+_HOURLY_SERIES: Final[Mapping[str, str]] = source_codes("CHMU", "cz.chmu.hydro_hourly")
 _Points = tuple[str, str, list[tuple[object, object]]]
 """A station, a variable and its ``(time, value)`` points, as one answer gives them."""
 _TIME: Final = "%Y-%m-%dT%H:%M:%SZ"

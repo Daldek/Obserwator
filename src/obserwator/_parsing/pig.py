@@ -58,6 +58,7 @@ from zoneinfo import ZoneInfo
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import message
 from obserwator.models import Measurement, NormalizedRecord, StationListEntry
+from obserwator.variables import source_codes
 
 __all__ = [
     "DST_CLAUSE",
@@ -111,7 +112,23 @@ _AUTO_LAYER = "mwp_auto/2"
 _LOGGER_LAYER = "mwp_auto/1"
 SENTINEL = 999999999
 """A value the logger table holds where it has none (ADR-041 L7, ``value_sentinel``)."""
-_TEMPERATURE = ("Temperature", "°C")
+
+
+def _fields(dataset: str) -> Mapping[str, str]:
+    """The field (or quantity) of each variable of a dataset, by the registry."""
+    return {
+        variable: code for code, variable in source_codes(PROVIDER, dataset).items()
+    }
+
+
+_READING_FIELDS = _fields("pl.pig.groundwater_readings")
+_DEPTH_FIELD = _READING_FIELDS["depth_to_water"]
+"""The readings' depth to water (``GLEBOKOSC_ZWIERCIADLA``)."""
+_YIELD_FIELD = _READING_FIELDS["spring_yield"]
+"""The readings' yield of a spring (``WYDAJNOSC``)."""
+_AUTO_FIELD = _fields("pl.pig.groundwater_operational")["depth_to_water"]
+"""The automatic measurements' depth to water (``VALUE``)."""
+_TEMPERATURE = (_fields("pl.pig.groundwater_logger")["T"], "°C")
 """The logger table's quantity and unit of the series' ``T`` (ADR-041 L1, L7)."""
 _PRESSURES = frozenset({("Air Pressure", "bar"), ("Pressure1", "bar")})
 """The logger table's pressures: kept in the captures, no series (ADR-041 L1)."""
@@ -583,8 +600,8 @@ def read_readings(data: bytes, /, *, filename: str) -> tuple[Reading, ...]:
             reading = Reading(
                 str(point),
                 day,
-                _number(attributes.get("GLEBOKOSC_ZWIERCIADLA"), filename, where),
-                _number(attributes.get("WYDAJNOSC"), filename, where),
+                _number(attributes.get(_DEPTH_FIELD), filename, where),
+                _number(attributes.get(_YIELD_FIELD), filename, where),
             )
             known = found.get((reading.point, day))
             if known is not None and known != reading:
@@ -903,7 +920,7 @@ def auto_hours(
                 or not isinstance(objectid, int)
             ):
                 raise _fail(filename, where, message("parsing.pig_no_id"))
-            value = _number(attributes.get("VALUE"), filename, where)
+            value = _number(attributes.get(_AUTO_FIELD), filename, where)
             hour = stored_hour(epoch)
             if hour > limit:
                 future += 1

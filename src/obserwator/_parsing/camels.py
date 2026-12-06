@@ -41,6 +41,7 @@ from obserwator._camels import (
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import Message, message
 from obserwator.models import Measurement, NormalizedRecord
+from obserwator.variables import source_codes
 
 __all__ = [
     "FORCING_EOBS",
@@ -63,51 +64,60 @@ FORCING_G2DC = "pl.camels.forcing_g2dc_daily"
 SIMULATIONS = "pl.camels.simulations_daily"
 """The LSTM and HBV simulations and the PET of Hargreaves and of Penman–Monteith."""
 
+
+def _columns(dataset: str, variables: tuple[str, ...]) -> Mapping[str, str]:
+    """The column of each variable of a dataset, in this order, by the registry."""
+    columns = {
+        variable: code for code, variable in source_codes("CAMELS", dataset).items()
+    }
+    return {variable: columns[variable] for variable in variables}
+
+
 SERIES: Mapping[str, tuple[SeriesKind, Mapping[str, str]]] = {
     FORCING_EOBS: (
         "eobs",
-        {
-            "P": "precipitation_mean",
-            "P_min": "precipitation_min",
-            "P_max": "precipitation_max",
-            "P_sd": "precipitation_stdev",
-            "Tmean": "temperature_mean",
-            "Tmax": "maximum_temperature_mean",
-            "Tmin": "minimum_temperature_mean",
-            "wind_speed": "wind_speed_mean",
-            "humidity": "relative_humidity_mean",
-            "irradiance": "radiation_global_mean",
-            "pressure_sea": "sea_level_air_pressure_mean",
-        },
+        _columns(
+            FORCING_EOBS,
+            (
+                "P",
+                "P_min",
+                "P_max",
+                "P_sd",
+                "Tmean",
+                "Tmax",
+                "Tmin",
+                "wind_speed",
+                "humidity",
+                "irradiance",
+                "pressure_sea",
+            ),
+        ),
     ),
     FORCING_G2DC: (
         "g2dc",
-        {
-            "P": "precipitation_mean",
-            "P_min": "precipitation_min",
-            "P_max": "precipitation_max",
-            "P_sd": "precipitation_stdev",
-            "Tmax": "maximum_temperature_mean",
-            "Tmin": "minimum_temperature_mean",
-            "wind_speed": "wind_speed_mean",
-            "humidity": "relative_humidity_mean",
-        },
+        _columns(
+            FORCING_G2DC,
+            ("P", "P_min", "P_max", "P_sd", "Tmax", "Tmin", "wind_speed", "humidity"),
+        ),
     ),
     # ``simulation_period`` labels the same calendar windows in every file (the data
     # description, 6.3: validation 2000-11-01 to 2005-10-31, training to 2015-12-31,
     # testing from 2016-01-01): the variable notes name them, no column repeats them.
     SIMULATIONS: (
         "simulations",
-        {
-            "q_lstm": "discharge_spec_sim_lstm",
-            "Q_lstm": "discharge_vol_sim_lstm",
-            "q_lstm_sd": "discharge_spec_sim_lstm_ensemble_std",
-            "q_hbv": "discharge_spec_sim_hbv",
-            "Q_hbv": "discharge_vol_sim_hbv",
-            "q_hbv_sd": "discharge_spec_sim_hbv_ensemble_std",
-            "PET_hargreaves": "pet_hargreaves",
-            "PET_penman": "pet_penman",
-        },
+        _columns(
+            SIMULATIONS,
+            (
+                "q_lstm",
+                "Q_lstm",
+                "q_lstm_sd",
+                "q_hbv",
+                "Q_hbv",
+                "q_hbv_sd",
+                "PET_hargreaves",
+                "PET_penman",
+            ),
+        ),
     ),
 }
 """Of each series dataset: the folder it reads and the column of each of its variables."""
