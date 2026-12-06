@@ -21,6 +21,19 @@ _SESSION_STATE = tempfile.mkdtemp(prefix="obserwator-tests-state-")
 os.environ[_STATE_ENV] = _SESSION_STATE
 atexit.register(shutil.rmtree, _SESSION_STATE, ignore_errors=True)
 
+# Nor does the user's ``nogat.toml`` reach the session: its settings (the roots, the
+# publication of the captures in ``[obserwator.capture]``) would decide what tests see,
+# so a suite passing on one machine fails on another. ``NOGAT_CONFIG`` names an empty
+# file in place of the user configuration directory's, on every platform, before the
+# settings are first imported; the programs that tests start inherit it. A test that
+# needs a setting gives its own file.
+_CONFIG_ENV = "NOGAT_CONFIG"
+_SESSION_CONFIG = tempfile.mkdtemp(prefix="obserwator-tests-config-")
+os.environ[_CONFIG_ENV] = os.path.join(_SESSION_CONFIG, "nogat.toml")
+with open(os.environ[_CONFIG_ENV], "w", encoding="utf-8"):
+    pass
+atexit.register(shutil.rmtree, _SESSION_CONFIG, ignore_errors=True)
+
 
 @pytest.fixture(autouse=True)
 def isolated_reference_dir(tmp_path_factory, monkeypatch):

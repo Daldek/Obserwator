@@ -18,6 +18,7 @@ import anyio
 import pytest
 
 from obserwator import run_command
+from obserwator.datasets import get_dataset
 from tests.contract.support import (
     ANYWHERE,
     canonical,
@@ -115,8 +116,17 @@ def mcp_call(arguments: dict[str, Any], *, mode: str) -> Any:
     ids=["ras_daily", "hms_hourly"],
 )
 def test_a_table_is_one_envelope_in_python_cli_rest_and_mcp(
-    options, roots, cli, rest, server, monkeypatch
+    options, roots, cli, rest, server, monkeypatch, tmp_path
 ):
+    # The REST server answers for the hourly series only while its inputs, captures
+    # private by default (ADR-031), are public in [obserwator.capture].
+    config = tmp_path / "nogat.toml"
+    config.write_text(
+        "[obserwator.capture]\n"
+        + "".join(f'"{key}" = "public"\n' for key in get_dataset(HOURLY).inputs or ()),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
     serve(server, monkeypatch, roots)
     python, printed, answered = (
         answer(interface, "series hec", options, roots.data, cli=cli, rest=rest)
