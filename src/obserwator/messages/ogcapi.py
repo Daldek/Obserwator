@@ -27,13 +27,13 @@ MESSAGES = {
         "operational data, unverified: the latest readings of the {provider} stations "
         "(kind: {kind}) from the server's snapshot of its current data, at most 10 "
         "minutes old; a point per station of the catalog with a reading, the value, "
-        "unit and time (UTC) of each variable, the tier and fetched_at, the time of "
-        "the snapshot.",
+        "unit and time (UTC) of each variable and, of a sum, its period (ISO 8601), the "
+        "tier and fetched_at, the time of the snapshot.",
         "dane operacyjne, niezweryfikowane: ostatnie odczyty stacji {provider} "
         "(rodzaj: {kind}) z migawki danych bieżących serwera, najwyżej "
         "dziesięciominutowej; punkt każdej stacji katalogu z odczytem, wartość, "
-        "jednostka i czas (UTC) każdej zmiennej, poziom weryfikacji (tier) i "
-        "fetched_at, czas migawki.",
+        "jednostka i czas (UTC) każdej zmiennej, a sumy także jej okres (ISO 8601), "
+        "poziom weryfikacji (tier) i fetched_at, czas migawki.",
     ),
     "kind_hydro": Text("hydrological", "hydrologiczne"),
     "kind_meteo": Text("meteorological", "meteorologiczne"),

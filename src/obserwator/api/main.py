@@ -51,7 +51,7 @@ from obserwator._http_headers import security_headers
 from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
 from obserwator.api import discovery, ogcapi
-from obserwator.api.caching import Caching, DistinctVary, cached
+from obserwator.api.caching import Caching, DistinctVary, EncodedTag, cached
 from obserwator.api.errors import EXCEPTION_HANDLERS, accept_language
 from obserwator.api.instance import check_start, served_instance
 from obserwator.api.public import LiveCache, PublicMode
@@ -292,6 +292,8 @@ app = FastAPI(
 
 # Middleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+# A compressed answer is a representation of its own: its ETag ends with -gzip.
+app.add_middleware(EncodedTag)
 app.add_middleware(CORSMiddleware, **cors_options(settings.cors_origins))
 # Each field of Vary once: the routes, GZip and CORS each append theirs (ADR-044).
 app.add_middleware(DistinctVary)

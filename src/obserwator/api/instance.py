@@ -34,7 +34,9 @@ without an instance:
   derives them (``datasets list`` and ``store scan`` leave out the restricted datasets
   while ``e_obs`` is off); ``store info`` names the providers served, ``stations
   export``, ``catchments list`` and ``catchments export`` keep the stations
-  `Instance.keeps` and ``pmaxtp read`` refuses a cell outside a clipped area.
+  `Instance.keeps`, ``current read`` the rows of the stations served (with ``clip``
+  those of the data root's catalogs inside the area, its lines kept) and ``pmaxtp
+  read`` refuses a cell outside a clipped area.
 
 The CLI and the MCP server never apply an instance.
 """
@@ -50,6 +52,7 @@ from typing import Any, NoReturn, cast
 from obserwator.attribution import Attribution
 from obserwator.commands import _ATTRIBUTIONS, _GROUP_PROVIDERS, run_command
 from obserwator.config import check_credentials, check_root_layout, settings
+from obserwator.current import CurrentReading
 from obserwator.datasets import (
     DatasetDescriptor,
     check_provider_files,
@@ -765,6 +768,19 @@ def _stations_export(
     )
 
 
+def _current_rows(
+    scope: Scope, envelope: CommandResult[object], options: Mapping[str, object]
+) -> CommandResult[object]:
+    """``current read``: the rows of the stations served, the reading's lines kept."""
+    reading = cast(CurrentReading, envelope.result)
+    rows = tuple(
+        row
+        for row in reading.rows
+        if scope.keeps_station(row.station, provider=row.provider)
+    )
+    return replace(envelope, result=replace(reading, rows=rows))
+
+
 _ANSWERS: dict[
     str,
     Callable[
@@ -774,5 +790,6 @@ _ANSWERS: dict[
     "store info": _store_info,
     "pmaxtp read": _pmaxtp_read,
     "stations export": _stations_export,
+    "current read": _current_rows,
 }
 """How an answer that is no list is reduced to what the instance serves."""

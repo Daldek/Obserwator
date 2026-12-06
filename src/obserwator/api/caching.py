@@ -31,12 +31,14 @@ The ETag digests the class, the package version, the request's path and query, t
 answer's language, a digest of its lines (``attribution``, ``terms_notice``), what its
 class names (`Caching.inputs`: the catalog and series versions, the instance's key, the
 regulamin's version, the snapshot's serials) and, for an answer made in memory, its
-bytes: a release or a change of the lines is a new ETag. A request whose
-``If-None-Match`` holds it (weak comparison, RFC 9110 §13.1.2, so an ETag an edge
-weakened still matches) gets ``304`` without a body. Errors, refusals and ``429`` are
-``no-store`` without an ETag (`obserwator.api.errors.problem_response`). `DistinctVary`
-names each field of an answer's ``Vary`` once, though GZip adds ``Accept-Encoding`` to
-an answer that names it already.
+bytes: a release or a change of the lines is a new ETag. An answer GZip compresses is
+another representation, so its ETag ends with ``-gzip`` inside the quotes (`EncodedTag`,
+RFC 9110 §8.8.3). A request whose ``If-None-Match`` holds either form (weak comparison,
+RFC 9110 §13.1.2, so an ETag an edge weakened still matches) gets ``304`` without a body.
+Errors, refusals and ``429`` are ``no-store`` without an ETag
+(`obserwator.api.errors.problem_response`). `DistinctVary` names each field of an
+answer's ``Vary`` once, though GZip adds ``Accept-Encoding`` to an answer that names it
+already.
 """
 
 from __future__ import annotations
@@ -68,11 +70,13 @@ from obserwator.store.export import _current_series
 from obserwator.store.reader import series_months
 
 __all__ = [
+    "GZIP_TAG",
     "MAX_AGE",
     "NO_STORE",
     "VARY",
     "Caching",
     "DistinctVary",
+    "EncodedTag",
     "ResourceClass",
     "cached",
     "catalog_state",
@@ -95,6 +99,8 @@ NO_STORE = "no-store"
 """``Cache-Control`` of an error, a refusal and a ``429``: never kept."""
 VARY = ("Accept-Encoding", "Accept-Language")
 """What an answer varies by: its compression and its language."""
+GZIP_TAG = "-gzip"
+"""The end of a compressed answer's ETag inside its quotes (RFC 9110 §8.8.3)."""
 
 
 @dataclass(frozen=True)
@@ -180,9 +186,11 @@ def entity_tag(
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
 
 
-def matches(header: str | None, tag: str) -> bool:
+def matches(header: str | None, tag: str) -> str | None:
     """
-    Whether ``If-None-Match`` holds an ETag: ``*``, or the tag strong or weak.
+    The form of an ETag ``If-None-Match`` holds: ``*``, the tag or its compressed form.
+
+    Each strong or weak (``W/``), the compressed form ending with `GZIP_TAG`.
 
     Parameters
     ----------
@@ -190,16 +198,24 @@ def matches(header: str | None, tag: str) -> bool:
         The request's ``If-None-Match``.
     tag : str
         The answer's ETag, unquoted.
+
+    Returns
+    -------
+    str or None
+        The form held, unquoted (the tag for ``*``); None when none is.
     """
     if not header:
-        return False
+        return None
+    forms = (tag, f"{tag}{GZIP_TAG}")
     for item in header.split(","):
         given = item.strip()
         if given == "*":
-            return True
-        if given.removeprefix("W/") == f'"{tag}"':
-            return True
-    return False
+            return tag
+        held = given.removeprefix("W/")
+        found = next((form for form in forms if held == f'"{form}"'), None)
+        if found is not None:
+            return found
+    return None
 
 
 def _vary(response: Response) -> None:
@@ -239,7 +255,8 @@ def cached(
     -------
     Response
         ``response`` with the headers, or a ``304`` with the same headers and no body
-        when ``If-None-Match`` holds its ETag (a stream is then never read).
+        when ``If-None-Match`` holds its ETag in either form, the form held its ETag (a
+        stream is then never read).
     """
     body = None
     if digest_body and not isinstance(response, StreamingResponse):
@@ -253,8 +270,9 @@ def cached(
         body=body,
     )
     headers = {"ETag": f'"{tag}"', "Cache-Control": caching.cache_control()}
-    if matches(request.headers.get("if-none-match"), tag):
-        kept = Response(status_code=304, headers=headers)
+    held = matches(request.headers.get("if-none-match"), tag)
+    if held is not None:
+        kept = Response(status_code=304, headers={**headers, "ETag": f'"{held}"'})
         if lang:
             kept.headers["Content-Language"] = lang
         _vary(kept)
@@ -300,6 +318,45 @@ class DistinctVary:
             await send(message)
 
         await self.app(scope, receive, distinct)
+
+
+class EncodedTag:
+    """
+    ASGI middleware: the ETag of an answer GZip compressed ends with `GZIP_TAG`.
+
+    A strong validator names one representation (RFC 9110 §8.8.3), and the compressed
+    bytes are another than the plain ones; `cached` takes either form in
+    ``If-None-Match``. Placed just outside GZip, which sets ``Content-Encoding``.
+
+    Parameters
+    ----------
+    app : ASGIApp
+        The wrapped app.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Serve one request; a compressed answer's ETag marked as its own."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def tagged(message: Message) -> None:
+            if message["type"] == "http.response.start" and "headers" in message:
+                headers = MutableHeaders(scope=message)
+                tag = headers.get("etag")
+                if (
+                    tag is not None
+                    and tag.endswith('"')
+                    and not tag.endswith(f'{GZIP_TAG}"')
+                    and headers.get("content-encoding") == "gzip"
+                ):
+                    headers["ETag"] = f'{tag[:-1]}{GZIP_TAG}"'
+            await send(message)
+
+        await self.app(scope, receive, tagged)
 
 
 def pointers(root: Path, slots: Iterable[str]) -> tuple[tuple[str, str | None], ...]:

@@ -28,8 +28,10 @@ Collections, each only as the instance serves it (ADR-025 D3):
   server's snapshot of the whole reading, at most 600 s old, in either mode
   (`obserwator.api.public.LiveCache`, one code path for every provider): a feature per
   station of the catalog with a reading, at its point, with ``name``, per variable its
-  value, ``<variable>_unit`` and ``<variable>_time`` (UTC), ``tier`` and
-  ``fetched_at``, the time of the server's snapshot.
+  value, ``<variable>_unit``, ``<variable>_time`` (UTC) and, of a sum,
+  ``<variable>_period`` (its ISO 8601 duration, null for a station without it), one
+  ``tier`` (every row of ``current read`` is ``operational``) and ``fetched_at``, the
+  time of the server's snapshot.
 
 Each collection's ``description`` carries its provider's lines (a ``latest-*`` one's
 first the words „dane operacyjne, niezweryfikowane”, DEV-20.8) and its ``rel="license"``
@@ -327,6 +329,8 @@ def _latest(
         for each in reading.rows:
             rows.setdefault(each.station, []).append(each)
         variables = _current.variables(owner.id, kind)
+        # A sum names its period; one schema per collection: every feature has its field.
+        summed = {each.variable for each in reading.rows if each.period is not None}
         features = []
         for code, found in rows.items():
             station = located.get(code)
@@ -344,6 +348,10 @@ def _latest(
                 properties[variable] = None if row is None else row.value
                 properties[f"{variable}_unit"] = None if row is None else row.unit
                 properties[f"{variable}_time"] = None if row is None else _iso(row.time)
+                if variable in summed:
+                    properties[f"{variable}_period"] = (
+                        None if row is None else row.period
+                    )
             properties["tier"] = ";".join(dict.fromkeys(each.tier for each in found))
             properties["fetched_at"] = fresh.fetched_at
             features.append(

@@ -36,6 +36,7 @@ from obserwator.store.series import build_series
 from tests.contract.nogat import validate
 from tests.contract.support import FakeImgw
 from tests.unit.test_hec import DAILY, MISSING_T, RABA, SEPTEMBER, hec_roots
+from tests.unit.test_station_sources import meteo_answer
 
 HYDRO = "149190310"
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -477,6 +478,31 @@ def test_series_hec_is_versioned_by_its_version_and_a_dss_etag_follows_its_input
     )
 
 
+def test_a_compressed_answer_has_an_etag_of_its_own_and_either_is_revalidated(client):
+    path = "/ogcapi/collections/stations-chmu/items"
+    packed = client.get(path, headers={"Accept-Encoding": "gzip"})
+    plain = client.get(path, headers={"Accept-Encoding": "identity"})
+    small = client.get("/ogcapi/conformance", headers={"Accept-Encoding": "gzip"})
+
+    assert packed.headers["content-encoding"] == "gzip"
+    assert "content-encoding" not in plain.headers
+    # One resource, two representations: the compressed one's tag ends with -gzip.
+    assert packed.headers["etag"] == f'{plain.headers["etag"][:-1]}-gzip"'
+    # GZip leaves an answer under its minimum size as it is, and its tag with it.
+    assert "content-encoding" not in small.headers
+    assert not small.headers["etag"].endswith('-gzip"')
+    for held in (packed.headers["etag"], plain.headers["etag"]):
+        for form in (held, f"W/{held}"):
+            for encoding in ("gzip", "identity"):
+                kept = client.get(
+                    path, headers={"If-None-Match": form, "Accept-Encoding": encoding}
+                )
+                assert kept.status_code == 304, (form, encoding)
+                assert kept.headers["etag"] == held
+    other = client.get(path, headers={"If-None-Match": '"0123-gzip"'})
+    assert other.status_code == 200
+
+
 def test_vary_names_each_field_once_though_gzip_adds_its_own(client):
     for path in ("/api/v1/datasets/list", "/ogcapi/collections/stations-chmu/items"):
         response = client.get(path, headers={"Accept-Encoding": "gzip"})
@@ -770,3 +796,52 @@ def test_latest_collections_keep_only_what_the_instance_serves(
     assert clipped["numberMatched"] == 1
     assert not any("chmu" in found for found in ids(listed))
     problem(off, 404, "not_found")
+
+
+def test_current_read_of_a_clipping_instance_keeps_the_rows_of_the_stations_served(
+    client, live, upstream, tmp_path, monkeypatch
+):
+    serve_chmu_now(upstream)
+    path = "/api/v1/current/read?provider=CHMU&kind=hydro"
+    whole = client.get(path)
+    configure(
+        tmp_path,
+        '[obserwator.instance]\narea = "area.geojson"\narea_mode = "clip"\n',
+        area=CLIPPED,
+    )
+    clipped = client.get(path)
+    monkeypatch.setattr(settings, "api_public", True)
+    cached = client.get(path)
+
+    assert {row[0] for row in rows(whole)} == {SPINDLER, ZAPADLA}
+    # Zapadlá Ves lies outside the area: asked live or from the snapshot, no row of it.
+    assert rows(clipped) == rows(cached) == rows(whole)[:2]
+    for answer in (clipped, cached):
+        assert answer.json()["attribution"] == whole.json()["attribution"]
+        assert (
+            answer.json()["result"]["attribution"]
+            == (whole.json()["result"]["attribution"])
+        )
+
+
+def test_a_latest_feature_names_the_period_of_a_sum(client, live, upstream):
+    answer = meteo_answer()
+    answer[0]["kod_stacji"] = "123750000"  # Warszawa of the fixture catalog
+    upstream.get("https://danepubliczne.imgw.pl/api/data/meteo").respond(
+        200, json=answer
+    )
+
+    found = client.get("/ogcapi/collections/latest-imgw-meteo/items").json()
+
+    (feature,) = found["features"]
+    properties = feature["properties"]
+    assert feature["id"] == "123750000"
+    # IMGW-PIB's precipitation is a sum of ten minutes; the other values are instants.
+    assert (properties["P"], properties["P_unit"], properties["P_period"]) == (
+        0.27,
+        "mm",
+        "PT10M",
+    )
+    assert properties["P_time"] == "2026-11-13T12:10:00Z"
+    assert [name for name in properties if name.endswith("_period")] == ["P_period"]
+    assert properties["tier"] == "operational"
