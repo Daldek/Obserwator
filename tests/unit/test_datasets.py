@@ -210,6 +210,18 @@ _CAMELS_KEYS = [
     "pl.camels.forcing_g2dc_daily",
     "pl.camels.simulations_daily",
 ]
+# Copernicus Marine's platform list, its three collections and the series and profiles
+# built from them (ADR-047).
+_CMEMS_KEYS = [
+    "xx.cmems.platforms",
+    "xx.cmems.latest",
+    "xx.cmems.monthly",
+    "xx.cmems.history",
+    "xx.cmems.tide_gauge_hourly",
+    "xx.cmems.mooring_hourly",
+    "xx.cmems.mooring_profiles",
+    "xx.cmems.adcp_profiles",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -290,6 +302,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _GDANSKIEWODY_KEYS
         + _PIG_KEYS
         + _CAMELS_KEYS
+        + _CMEMS_KEYS
     )
 
 
@@ -363,7 +376,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # ADR-031: an hourly series of the tiers has the lowest tier of its inputs.
     # ADR-034: Gdańskie Wody's measurements and series are operational, its station
     # list verified. ADR-035: PIG-PIB's automatic measurements and their hourly series
-    # are operational, its points, readings and chemistry verified.
+    # are operational, its points, readings and chemistry verified. ADR-047 D2:
+    # Copernicus Marine's collections, series and profiles are operational, its
+    # platform list verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -396,6 +411,13 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "pl.pig.groundwater_subdaily": ("operational", "hour", "country"),
         "pl.pig.groundwater_logger": ("operational", "hour", "country_day"),
         "pl.pig.groundwater_logger_subdaily": ("operational", "hour", "country"),
+        "xx.cmems.latest": ("operational", "hour", "station_month"),
+        "xx.cmems.monthly": ("operational", "hour", "station_month"),
+        "xx.cmems.history": ("operational", "hour", "station"),
+        "xx.cmems.tide_gauge_hourly": ("operational", "hour", "station_month"),
+        "xx.cmems.mooring_hourly": ("operational", "hour", "station_month"),
+        "xx.cmems.mooring_profiles": ("operational", "profile", "station_month"),
+        "xx.cmems.adcp_profiles": ("operational", "profile", "station_month"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

@@ -31,7 +31,7 @@
       "type": "string",
       "minLength": 1
     },
-    "kind": {"enum": ["hydro", "meteo", "groundwater"]},
+    "kind": {"enum": ["hydro", "meteo", "groundwater", "sea"]},
     "station_code": {
       "description": "Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers`; a station is identified by provider and code together (ADR-003 D1, ADR-043)",
       "type": "string",

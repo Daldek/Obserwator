@@ -67,6 +67,8 @@ _DASH = "—"
 _COUNTRIES: Mapping[str, str] = {
     "PL": "agent_guide.country_poland",
     "CZ": "agent_guide.country_czechia",
+    # A source of no single country (ADR-043's ``xx``: Copernicus Marine, ADR-047).
+    "XX": "agent_guide.country_none",
 }
 # Titles of the command classes by effect of a run.
 _EFFECTS: Mapping[str, str] = {

@@ -26,6 +26,7 @@ from obserwator.datasets import (
     YearsArg,
     _archive_from_path,
     _station_file,
+    builds_profiles,
     builds_series,
     datasets,
     get_dataset,
@@ -113,6 +114,12 @@ CATCHMENTS_SLOT: Final = f"catchments:{CATCHMENTS_KEY}"
 CATCHMENTS_DIR: Final = "catchments/versions/imgw_catchments"
 CATCHMENTS_PROVIDER: Final = "IMGW"
 CATCHMENTS_SUBDIRS: Final = ("stations", "map")
+PROFILES_SCHEMA: Final = "obserwator-profiles/1"
+PROFILES_FILE: Final = "profiles.json"
+# The profiles of a platform (ADR-047): a slot per profile dataset and calendar month,
+# ``profiles:<key>:<YYYY-MM>``, its versions in <PROFILES_DIR>/<slug>/<YYYY-MM>/, each
+# with its index and a Parquet file per station (stations/).
+PROFILES_DIR: Final = "profiles/versions"
 CONTRACTS: Mapping[str, str] = {
     "store": STORE_SCHEMA,
     "data": DATA_SCHEMA,
@@ -123,6 +130,7 @@ CONTRACTS: Mapping[str, str] = {
     "observation": OBSERVATION_SCHEMA,
     "analyses": ANALYSES_SCHEMA,
     "catchments": CATCHMENTS_SCHEMA,
+    "profiles": PROFILES_SCHEMA,
 }
 
 EntryKind = Literal[
@@ -132,6 +140,7 @@ EntryKind = Literal[
     "pmaxtp",
     "analyses",
     "catchments",
+    "profiles",
     "observation",
     "problem",
 ]
@@ -142,6 +151,7 @@ _KINDS: tuple[EntryKind, ...] = (
     "pmaxtp",
     "analyses",
     "catchments",
+    "profiles",
     "observation",
     "problem",
 )
@@ -153,6 +163,7 @@ _SLOT_ROOTS: Mapping[str, RootKind] = {
     "catalog": "data",
     "analyses": "data",
     "catchments": "data",
+    "profiles": "data",
 }
 _STALE_SECONDS = 24 * 60 * 60
 _SIDECAR = ".meta.json"
@@ -171,8 +182,9 @@ _SAME_CONTENT = re.compile(r"^[^/]+_[0-9a-f]{8}$")
 _LABEL_SOURCES = ("last_modified", "downloaded", "inputs")
 _PERIODS = ("winter", "summer", "annual")
 _SCALARS = (str, int, float, bool, type(None))
-# CAMELS-PL's ``camels``: the release and an object of each attribute file (ADR-036).
-_NESTED = {"thresholds": 2, "hydrogeology": 1, "camels": 2}
+# CAMELS-PL's ``camels``: the release and an object of each attribute file (ADR-036);
+# Copernicus Marine's ``platform``: its description and an object of its levels (ADR-047).
+_NESTED = {"thresholds": 2, "hydrogeology": 1, "camels": 2, "platform": 2}
 """The station properties that are objects, with the depth of their objects."""
 # The calendar month of a version of a sub-daily series: the directory of its versions
 # and the selector of its slot, ``series:<key>:<YYYY-MM>`` (ADR-031).
@@ -864,6 +876,29 @@ def _entry(
                         catchments_schema=catchments_schema,
                     ),
                 )
+        if kind == "profiles":
+            if (
+                meta.dataset != slot.split(":")[1]
+                or meta.extra.get("derived") != "profiles"
+            ):
+                raise _Invalid(
+                    "invalid_meta",
+                    message("reader.sidecar_not_profiles_of_slot", slot=slot),
+                )
+            profiles_schema = meta.extra.get("profiles_schema")
+            if not isinstance(profiles_schema, str):
+                raise _Invalid(
+                    "invalid_meta",
+                    message("reader.field_extra_profiles_schema_must"),
+                )
+            if profiles_schema != PROFILES_SCHEMA:
+                raise _Invalid(
+                    "unknown_schema",
+                    message(
+                        "reader.unsupported_profiles_schema",
+                        profiles_schema=profiles_schema,
+                    ),
+                )
     except _Invalid as exc:
         if strict and exc.code == "unreadable" and isinstance(exc.__cause__, OSError):
             raise io_error(exc.__cause__) from exc.__cause__
@@ -1121,6 +1156,7 @@ _SLOT_GRAMMAR = message(
     values=", ".join(_CATALOG_DATASETS.values()),
     analyses=", ".join(f"{owner.key_prefix}.analyses" for owner in providers()),
     catchments=CATCHMENTS_SLOT,
+    profiles=", ".join(item.key for item in datasets() if builds_profiles(item)),
 )
 _PMAXTP_KEY = "pl.imgw.pmaxtp"
 
@@ -1401,6 +1437,35 @@ def _scan_series(
             )
 
 
+def _scan_profiles(root: Path, versions: Path, known: _Known) -> Iterator[StoreEntry]:
+    """
+    Profile versions and problems below ``profiles/versions/`` (ADR-047).
+
+    The directory of a profile dataset (`builds_profiles`, by its slug) keeps the
+    versions of each calendar month in ``<YYYY-MM>/``, slot
+    ``profiles:<key>:<YYYY-MM>``; any other element is unknown.
+    """
+    found = {item.slug: item for item in datasets() if builds_profiles(item)}
+    for slug in _directories(root, versions):
+        if isinstance(slug, StoreEntry) or slug.name not in found:
+            yield slug if isinstance(slug, StoreEntry) else _unknown(root, slug)
+            continue
+        for month in _directories(root, slug):
+            if isinstance(month, StoreEntry) or not _MONTH.fullmatch(month.name):
+                yield month if isinstance(month, StoreEntry) else _unknown(root, month)
+                continue
+            for version in _directories(root, month):
+                yield _derived_entry(
+                    root,
+                    version,
+                    "profiles",
+                    f"profiles:{found[slug.name].key}:{month.name}",
+                    PROFILES_FILE,
+                    known,
+                    subdirs=("stations",),
+                )
+
+
 def _scan_kind(root: Path, top: Path, known: _Known) -> Iterator[StoreEntry]:
     for versions in _versions_dir(root, top):
         if isinstance(versions, StoreEntry):
@@ -1420,6 +1485,8 @@ def _scan_kind(root: Path, top: Path, known: _Known) -> Iterator[StoreEntry]:
             yield from _scan_analyses(root, versions, known)
         elif top.name == "catchments":
             yield from _scan_catchments(root, versions, known)
+        elif top.name == "profiles":
+            yield from _scan_profiles(root, versions, known)
         else:
             for method in _directories(root, versions):
                 if isinstance(method, StoreEntry) or method.name not in ("POT", "AMP"):
@@ -1591,13 +1658,13 @@ def iter_store(
     The root is scanned by its marker (ADR-017 D2): a raw root
     (``obserwator-store.json``) yields archive, observation, PMAXTP and
     problem entries, a data root (``obserwator-data.json``) series, catalog,
-    analyses, catchments (ADR-037) and problem entries. A tree of the other kind
-    in a root (e.g. ``series/`` in a store not yet split) is an ``unknown_entry``
-    problem, as any unknown directory, and ``kind`` of the other root kind yields
-    nothing. Unknown directories, missing sidecars, corrupted JSON, unknown
-    schemas (of the sidecar or, for series, analyses and catchments, of
-    ``extra.series_schema``, ``extra.analyses_schema`` and
-    ``extra.catchments_schema``), size mismatches
+    analyses, catchments (ADR-037), profiles (ADR-047) and problem entries. A tree
+    of the other kind in a root (e.g. ``series/`` in a store not yet split) is an
+    ``unknown_entry`` problem, as any unknown directory, and ``kind`` of the other
+    root kind yields nothing. Unknown directories, missing sidecars, corrupted JSON,
+    unknown schemas (of the sidecar or, for series, analyses, catchments and
+    profiles, of ``extra.series_schema``, ``extra.analyses_schema``,
+    ``extra.catchments_schema`` and ``extra.profiles_schema``), size mismatches
     and ``.incoming`` stagings older than 24 hours are reported as separate
     ``StoreEntry(kind="problem")`` entries; younger stagings are private and
     are not versions. Files are not hashed during the scan (only their size
@@ -1608,8 +1675,9 @@ def iter_store(
     dataset in ``StoreEntry.provider`` (None for a problem without a slot).
     The versions of a sub-daily series (ADR-031) lie in a directory per
     calendar month, ``series/versions/<slug>/<YYYY-MM>/``, and have its slot
-    ``series:<key>:<YYYY-MM>``; any other element beside the months is an
-    ``unknown_entry`` problem.
+    ``series:<key>:<YYYY-MM>``; those of a profile dataset likewise in
+    ``profiles/versions/<slug>/<YYYY-MM>/``, slot ``profiles:<key>:<YYYY-MM>``
+    (ADR-047); any other element beside the months is an ``unknown_entry`` problem.
 
     Every scan reads the sidecar of every version. A consumer that keeps what
     it has read passes the versions it knows in ``skip_versions`` (an
@@ -1619,7 +1687,7 @@ def iter_store(
     ----------
     root : str, os.PathLike or StoreHandle
         Root directory of either kind or an open handle.
-    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "observation", "problem"} or None, optional
+    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "profiles", "observation", "problem"} or None, optional
         Return only entries of this kind; ``None`` returns all entries.
     provider : str or None, optional
         Return only the entries of this provider (``ProviderDescriptor.id`` or
@@ -1633,8 +1701,9 @@ def iter_store(
         series),
         ``stations/versions/<provider catalog>/<label>_<sha8>``,
         ``pmaxtp/versions/<method>/<cell>/<label>_<sha8>``,
-        ``analyses/versions/<key prefix>/<label>_<sha8>`` or
-        ``catchments/versions/imgw_catchments/<label>_<sha8>``), mapped to the
+        ``analyses/versions/<key prefix>/<label>_<sha8>``,
+        ``catchments/versions/imgw_catchments/<label>_<sha8>`` or
+        ``profiles/versions/<slug>/<YYYY-MM>/<label>_<sha8>``), mapped to the
         names of its data files: the main file of the version, e.g.
         ``("codz_2024.zip",)``. Such a version comes back as an entry with
         ``skipped=True`` and ``meta=None`` (``kind``, ``slot``, ``version`` and
@@ -1733,6 +1802,19 @@ def _slot_location(
             SERIES_FILE,
             {"subdirs": ("stations",)},
         )
+    profiles = {item.key: item for item in datasets() if builds_profiles(item)}
+    if kind == "profiles" and key in profiles:
+        # A profile dataset has a slot per calendar month only (ADR-047).
+        if not has_selector or not _MONTH.fullmatch(selector):
+            raise _invalid_slot(
+                slot, message("reader.profiles_slot_needs_month", key=key)
+            )
+        return (
+            "profiles",
+            _validate_slot(root, f"{PROFILES_DIR}/{profiles[key].slug}/{selector}"),
+            PROFILES_FILE,
+            {"subdirs": ("stations",)},
+        )
     if has_selector:
         cell = re.fullmatch(r"(POT|AMP)/([0-9]+_[0-9]+)", selector)
         if kind != "pmaxtp" or key != _PMAXTP_KEY or cell is None:
@@ -1786,12 +1868,12 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
     completes it.
 
     Archive versions are ordered by ``Last-Modified``, then ``downloaded_at``,
-    then path; derived versions (series, catalog, PMAXTP, analyses, catchments)
-    by ``downloaded_at``, then path. Staging directories are never returned, and
-    the observation register ``observations/`` of an archive slot is not a
-    version. The kind of the slot decides the kind of root (ADR-017 D2):
-    archive and PMAXTP slots lie in a raw root, series, catalog, analyses and
-    catchments slots in a data root.
+    then path; derived versions (series, catalog, PMAXTP, analyses, catchments,
+    profiles) by ``downloaded_at``, then path. Staging directories are never
+    returned, and the observation register ``observations/`` of an archive slot is
+    not a version. The kind of the slot decides the kind of root (ADR-017 D2):
+    archive and PMAXTP slots lie in a raw root, series, catalog, analyses,
+    catchments and profiles slots in a data root.
 
     Parameters
     ----------
@@ -1807,12 +1889,14 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         (``catalog:pl.imgw.stations``, ``catalog:cz.chmu.stations``),
         ``pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>``,
         ``analyses:<provider key prefix>.analyses``
-        (``analyses:pl.imgw.analyses``, ``analyses:cz.chmu.analyses``) or
+        (``analyses:pl.imgw.analyses``, ``analyses:cz.chmu.analyses``),
         ``catchments:pl.imgw.catchments`` (CAMELS-PL's catchments of IMGW-PIB's
-        gauges, ADR-037). Station
+        gauges, ADR-037) or, of a profile dataset, ``profiles:<key>:<YYYY-MM>``
+        (one slot per calendar month, ADR-047; e.g.
+        ``profiles:xx.cmems.mooring_profiles:2026-11``). Station
         selectors of series slots (``series:<key>:<station_code>``) are
-        rejected, so is the bare ``series:<key>`` of a sub-daily series (the
-        message names its month form).
+        rejected, so is the bare ``series:<key>`` of a sub-daily series or
+        ``profiles:<key>`` (the message names its month form).
 
     Returns
     -------

@@ -21,8 +21,8 @@ MESSAGES = {
         "jednostce czasu",
     ),
     "water_temperature": Text(
-        "Water temperature of a river, a lake or groundwater",
-        "Temperatura wody rzeki, jeziora albo wody podziemnej",
+        "Water temperature of a river, a lake, groundwater or the sea",
+        "Temperatura wody rzeki, jeziora, wody podziemnej albo morza",
     ),
     "water_level_min": Text(
         "Lowest water level of the period (a month, a half-year or a year)",
@@ -259,6 +259,58 @@ MESSAGES = {
     "pet_penman": Text(
         "Potential evapotranspiration computed by the Penman–Monteith equation",
         "Ewapotranspiracja potencjalna obliczona równaniem Penmana–Monteitha",
+    ),
+    # Copernicus Marine's sea (ADR-047).
+    "sea_level": Text(
+        "Sea level: the height of the sea surface in metres above the platform's own "
+        "datum, which differs by country and platform (the catalog names it)",
+        "Poziom morza: wysokość powierzchni morza w metrach nad własnym poziomem "
+        "odniesienia platformy, różnym w zależności od kraju i platformy (podaje go "
+        "katalog)",
+    ),
+    "salinity": Text(
+        "Practical salinity of sea water (PSS-78), dimensionless, written PSU",
+        "Zasolenie praktyczne wody morskiej (PSS-78), bezwymiarowe, zapisywane PSU",
+    ),
+    "current_speed": Text(
+        "Speed of the horizontal current of sea water",
+        "Prędkość poziomego prądu wody morskiej",
+    ),
+    "current_direction": Text(
+        "Direction of the current: where the water flows to, in degrees clockwise "
+        "from north",
+        "Kierunek prądu: dokąd płynie woda, w stopniach od północy zgodnie z ruchem "
+        "wskazówek zegara",
+    ),
+    "current_east": Text(
+        "Eastward component of the current's velocity (negative westward)",
+        "Składowa wschodnia prędkości prądu (ujemna ku zachodowi)",
+    ),
+    "current_north": Text(
+        "Northward component of the current's velocity (negative southward)",
+        "Składowa północna prędkości prądu (ujemna ku południu)",
+    ),
+    "wave_height": Text(
+        "Significant wave height Hm0, from the wave spectrum",
+        "Wysokość fali znacznej Hm0, z widma falowania",
+    ),
+    "wave_height_max": Text(
+        "Highest single wave of the record (zero crossings)",
+        "Najwyższa pojedyncza fala zapisu (przejścia przez zero)",
+    ),
+    "wave_period_peak": Text(
+        "Peak period of the waves: the period of the spectrum's maximum",
+        "Okres szczytowy fal: okres maksimum widma",
+    ),
+    "wave_period_mean": Text(
+        "Mean period of the waves Tm02, from the spectrum's moments",
+        "Średni okres fal Tm02, z momentów widma",
+    ),
+    "wave_direction": Text(
+        "Mean direction of the waves: where they come from, in degrees clockwise from "
+        "north",
+        "Średni kierunek fal: skąd nadchodzą, w stopniach od północy zgodnie z ruchem "
+        "wskazówek zegara",
     ),
     # Errors
     "unknown_variable": Text(

@@ -217,6 +217,22 @@ MESSAGES = {
         "an unsupported catchments schema {catchments_schema}",
         "nieobsługiwany schemat zlewni {catchments_schema}",
     ),
+    "sidecar_not_profiles_of_slot": Text(
+        "the sidecar is not that of a profiles version of the slot {slot}",
+        "sidecar nie należy do wersji profili slotu {slot}",
+    ),
+    "field_extra_profiles_schema_must": Text(
+        "the field extra.profiles_schema must be a text",
+        "pole extra.profiles_schema musi być tekstem",
+    ),
+    "unsupported_profiles_schema": Text(
+        "an unsupported profiles schema {profiles_schema}",
+        "nieobsługiwany schemat profili {profiles_schema}",
+    ),
+    "profiles_slot_needs_month": Text(
+        "the profiles of {key} have a slot per month: profiles:{key}:<YYYY-MM>",
+        "profile {key} mają slot na miesiąc: profiles:{key}:<RRRR-MM>",
+    ),
     "version": Text(
         "Version {relative}: {exc}",
         "Wersja {relative}: {exc}",
@@ -292,11 +308,13 @@ MESSAGES = {
         "archive:<key>:<path>, series:<key>, series:<key>:<YYYY-MM> of a sub-daily "
         "series ({monthly}), catalog:<catalog key> ({values}), "
         "pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>, analyses:<provider key "
-        "prefix>.analyses ({analyses}) or {catchments}",
+        "prefix>.analyses ({analyses}), {catchments} or profiles:<key>:<YYYY-MM> "
+        "({profiles})",
         "archive:<klucz>:<ścieżka>, series:<klucz>, series:<klucz>:<RRRR-MM> szeregu "
         "godzinowego ({monthly}), catalog:<klucz katalogu> ({values}), "
         "pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>, analyses:<prefiks klucza "
-        "dostawcy>.analyses ({analyses}) albo {catchments}",
+        "dostawcy>.analyses ({analyses}), {catchments} albo "
+        "profiles:<klucz>:<RRRR-MM> ({profiles})",
     ),
     "symbolic_link_store": Text(
         "A symbolic link in the store: {relative}",

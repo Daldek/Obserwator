@@ -25,6 +25,9 @@ g2dc_pl       what CAMELS-PL derived from G2DC-PL+ (CC0 1.0): D
 pig           PIG-PIB's groundwater monitoring of cbdgmapa.pgi.gov.pl (CC BY 4.0 by
               dane.gov.pl's dataset 170, ADR-035): W with the period and the date of
               each product, WP, and its terms line RW
+cmems         Copernicus Marine's Baltic in situ observations (ADR-047): CM, the
+              credit of its licence 2.4(a), for every product, verbatim or processed
+              (Nogat DEV-20.14, ECO-104); no processed text, no terms line
 gugik         the state border of Poland from PRG of GUGiK (ADR-018)
 cuzk          the state border of Czechia from RÚIAN of ČÚZK (CC BY 4.0, ADR-018)
 gdanskiewody  Gdańskie Wody's measurements of pomiary.gdanskiewody.pl (ADR-034):
@@ -138,6 +141,7 @@ ORIGINS: tuple[Origin, ...] = (
     "e_obs",
     "g2dc_pl",
     "pig",
+    "cmems",
     "gugik",
     "cuzk",
     "gdanskiewody",
@@ -160,6 +164,8 @@ _RK = str(message("legal.imgw_terms_pmaxtp"))
 _W = str(message("legal.pig_attribution", period="<period>", date="<date>"))
 _WP = str(message("legal.pig_processed_attribution"))
 _RW = str(message("legal.pig_terms"))
+# Copernicus Marine (ADR-047): CM, one line for every product (Nogat DEV-20.14).
+_CM = str(message("legal.cmems_attribution"))
 # Gdańskie Wody (ADR-034): drafts of its line, its processed line and its terms line,
 # and P8's notice of a provider of the class "other" in its words (always Polish).
 _GW = str(message("legal.gdanskiewody_attribution"))
@@ -240,6 +246,8 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     # W with its placeholders: `attribution` fills them per product (ADR-035). P8's
     # notice of the class "other" follows the lines, verbatim or processed.
     "pig": ((_W, _WN), (_WP,), (_RW,)),
+    # CM credits every product, a verbatim copy and processed data alike (2.4(a)).
+    "cmems": ((_CM,), (), ()),
     # P8's notice is carried with the data, verbatim or processed, after the lines.
     "gdanskiewody": ((_GW, _GWN), (_GWP,), (_RG,)),
 }
@@ -355,10 +363,11 @@ def _attribution_order() -> tuple[str, ...]:
     """
     The attribution lines in the order of DEV-20.4.
 
-    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, G, Z.
+    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, G, Z.
 
-    PIG-PIB's P8 notice follows WP (a filled W takes the place of the table's W, a
-    filled L that of the table's L, `_key`). Gdańskie Wody's drafts follow (Nogat's
+    PIG-PIB's P8 notice follows WP and CM follows it (Nogat DEV-20.14: order 9, before
+    the geodata), a filled W takes the place of the table's W, a filled L that of the
+    table's L (`_key`). Gdańskie Wody's drafts follow (Nogat's
     table of provider lines holds no row of it yet), then the lines of the providers fed
     by files, in the order they were declared (`declare_origin`): of each its text, its
     processed line, then P8's notice of its class, each line once.
@@ -386,6 +395,7 @@ def _attribution_order() -> tuple[str, ...]:
                 _W,
                 _WP,
                 _WN,
+                _CM,
                 borders["gugik"],
                 borders["cuzk"],
                 *after,
@@ -1010,7 +1020,7 @@ def provider_origin(provider: str, /) -> Origin:
     return _adapter(provider).origin
 
 
-def border_origin(provider: str, /) -> Origin:
+def border_origin(provider: str, /) -> Origin | None:
     """
     Origin of the state border a provider's station locations are checked against.
 
@@ -1024,8 +1034,10 @@ def border_origin(provider: str, /) -> Origin:
 
     Returns
     -------
-    {"gugik", "cuzk"}
-        ``"gugik"`` (Poland, PRG) for IMGW-PIB, ``"cuzk"`` (Czechia, RÚIAN) for ČHMÚ.
+    {"gugik", "cuzk"} or None
+        ``"gugik"`` (Poland, PRG) for IMGW-PIB, ``"cuzk"`` (Czechia, RÚIAN) for ČHMÚ;
+        None for a provider whose locations no border checks (Copernicus Marine's sea
+        platforms, ADR-047), whose products carry no border's line.
 
     Raises
     ------
@@ -1033,7 +1045,8 @@ def border_origin(provider: str, /) -> Origin:
         If the provider is unknown (a program error: identifiers come from the
         registry).
     """
-    return _BORDER_ORIGINS[_adapter(provider).border]
+    border = _adapter(provider).border
+    return None if border is None else _BORDER_ORIGINS[border]
 
 
 def _adapter(provider: str) -> ProviderAdapter:

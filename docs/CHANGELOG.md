@@ -6,6 +6,21 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+Changes since 3.6.0 for 3.7.0: Copernicus Marine's Baltic in situ platforms (Nogat plan `2026-12-06-computation-tools.md`, step O2, approved by Fable for the author on 2026-12-06; ADR-047), merged from `feature/cmems` under the author's delegation to Fable of 2026-12-06 (decision 5 of `fable-pending-2026-12-06.md`), and the CI's test isolation of 3.6.0.
+
+### Added
+
+- **Copernicus Marine's Baltic in situ platforms, provider `CMEMS` (ADR-047).** The product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032` (DOI 10.48670/moi-00032) from CloudFerro's public S3: the platform list `xx.cmems.platforms`, the collections `xx.cmems.monthly`, `xx.cmems.history` (each platform's record, kept once) and `xx.cmems.latest`, named by S3's listing (check scope `folders`) and checked by HEAD. Every fixed platform (433 on 2026-12-06) is a station `CMEMS-<platform_code>` of the new kind `sea` in `store catalog --provider CMEMS`, with its datum, types and levels in `platform`; no state border is checked. The NetCDF reader needs the extra `cmems` (netCDF4).
+- **Hourly series and profiles of the sea.** A value counts with the QC flag 1 or 2 only and goes to the nearest full hour within half an hour. A parameter at one level is an `obserwator-series/1` series (`xx.cmems.tide_gauge_hourly`, `xx.cmems.mooring_hourly`); one at two or more levels a profile (`xx.cmems.mooring_profiles`, `xx.cmems.adcp_profiles`, time unit `profile`): `series build` writes one version a month under the data root's new tree `profiles/` (`obserwator-profiles/1`), and the new command **`profiles read`** (`read_profile`, `ProfileReading`, `ProfileRow`; `GET /api/v1/profiles/read`, MCP `obserwator_profiles_read`; 44 commands) returns one station's rows as `obserwator-profile/1` (`schemas/obserwator-profile-1.schema.json`), each with its depth, value, flag and QC flag. `iter_store` yields their versions as entries of the kind `profiles` (slot `profiles:<key>:<YYYY-MM>`), and `current_version` resolves that slot.
+- **`current read --provider CMEMS --kind sea --station CMEMS-<code>`**: a platform's newest single-level values of today's (else yesterday's) `latest/` directory; nothing is captured.
+- **Line CM** (Nogat DEV-20.14): „Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032” with every product of the data, after W and before G; the regulamin's block `cmems` and CM in the GUI's strip only where the deployment serves the provider.
+- **Records of use (licence 2.6):** the REST API and the GUI count per UTC day and CMEMS dataset the series, files and analyses they served, without any address, in `<data_dir>/obserwator/use-records.jsonl`.
+- The kind `sea` in the enums of `obserwator-current/1`, `obserwator-stations-export/1` and `obserwator-variables/1`; eleven variables of the sea and the CMEMS codes of `T`.
+
+### Changed
+
+- CMEMS is off in both servers until an instance names it (`served_by_default` False), and the GUI draws none of its platforms until step O3 (`ProviderAdapter.drawn`). Without `[obserwator.instance]` the regulamin and the session's lines name only the providers served by default.
+
 ### Fixed
 
 - **The test suite no longer reads the machine's `nogat.toml` and skips HEC-DSS where

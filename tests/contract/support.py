@@ -30,8 +30,10 @@ import respx
 from obserwator import (
     archive_files,
     build_analyses,
+    build_series,
     command_schema,
     current_version,
+    init_store,
     run_command,
 )
 from obserwator.attribution import Attribution, attribution
@@ -42,6 +44,8 @@ from obserwator.instance import Instance, load_instance
 from obserwator.messages import Lang
 from obserwator.store.types import cursor_index, page_cursor
 from obserwator.testing import fixture_files
+from tests.unit.test_parsing_cmems import DROGDEN_CU, fixture
+from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
 if TYPE_CHECKING:
     from mcp.types import CallToolResult
@@ -336,6 +340,33 @@ def current_analyses(root: Path) -> Path:
     """``analyses.json`` of the one IMGW-PIB analyses version of ``root``."""
     (version,) = (root / "analyses" / "versions" / "pl.imgw").iterdir()
     return version / "analyses.json"
+
+
+# --------------------------------------------------------------------------
+# Copernicus Marine (ADR-047): the profiles of a mooring, off by default
+# --------------------------------------------------------------------------
+
+MOORINGS = "xx.cmems.mooring_profiles"
+# GEOMETOC's mooring of tests/fixtures/cmems: temperature, salinity and currents at
+# two or more depths on 2026-11-02 (tests/unit/test_profiles.py describes them).
+DROGDEN = "CMEMS-DrogdenCU"
+
+
+def build_profiles(data: Path, raw: Path) -> None:
+    """
+    Roots of a mooring's profiles: November 2026's file of DrogdenCU in a new raw root,
+    as a store sync writes it, and its profiles built in the data root.
+    """
+    init_store(raw)
+    store(raw, archive_of(MONTHLY, f"MO/202611/{DROGDEN_CU}"), fixture(DROGDEN_CU))
+    report = build_series(
+        data,
+        raw_root=raw,
+        dataset=MOORINGS,
+        start=date(2026, 11, 1),
+        end=date(2026, 11, 30),
+    )
+    assert report.status == "new"
 
 
 # --------------------------------------------------------------------------

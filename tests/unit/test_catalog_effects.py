@@ -34,6 +34,7 @@ from tests.contract.support import (
     NEW,
     V3,
     FakeImgw,
+    build_profiles,
     build_served_analyses,
     snapshot,
     stamps,
@@ -90,6 +91,8 @@ EFFECTS = {
     "series summary": ("none", False, {}),
     "series export": ("none", False, {"output": "add", "force": "replace"}),
     "series hec": ("none", False, {"output": "add", "force": "replace"}),
+    # ADR-047: a read of the data root, like series read.
+    "profiles read": ("none", False, {}),
     # Hydrolog's program runs locally: no request.
     "analyses build": ("add", False, {}),
     "analyses list": ("none", False, {}),
@@ -193,6 +196,8 @@ def case_roots(
         with respx.mock(assert_all_called=False) as router:
             FakeImgw(router).publish_catalog_sources()
             sync_store(roots.raw, datasets=IMGW_SOURCES)
+    if case.store == "profiles":
+        build_profiles(roots.data, roots.raw)
     if case.store in ("served", "fixture"):
         copied = (
             served

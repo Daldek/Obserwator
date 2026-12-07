@@ -257,7 +257,10 @@ def _held_months(
         assert archive.period_start is not None
         day = archive.period_start
         return tuple(_months(day - timedelta(days=_REACH), day - timedelta(days=1)))
-    start, end = get_provider(source.provider).adapter.held_period(archive)
+    adapter = get_provider(source.provider).adapter
+    # A dataset whose sidecars name the days a version holds (a CMEMS record, ADR-047).
+    dated = meta if source.key in adapter.dated else None
+    start, end = adapter.held_period(archive, dated)
     return tuple(_months(start, end))
 
 
@@ -913,8 +916,13 @@ class _Inputs:
         self._by_month: dict[_Month, list[_Slot]] = {}
         for slot in _slots(raw, descriptor):
             held = slot
-            if slot.source.archive_scope == CAPTURE_SCOPE:
-                # The sidecar of a capture may name the days of its rows' hours.
+            adapter = get_provider(slot.source.provider).adapter
+            if (
+                slot.source.archive_scope == CAPTURE_SCOPE
+                or slot.source.key in adapter.dated
+            ):
+                # The sidecar of a capture, or of a dated file, may name the days of
+                # its hours.
                 version = self._version(slot)
                 if isinstance(version, _Input):
                     months = _held_months(
@@ -973,6 +981,31 @@ class _Inputs:
             state={},
         )
 
+    def picked(self, month: _Month) -> tuple[list[tuple[_Slot, _Input]], list[str]]:
+        """
+        The input versions holding hours of a month, in ``inputs`` and slot order.
+
+        Also read by the profiles of a dataset of the time unit ``profile``
+        (`obserwator.store.profiles`, ADR-047). Returns the slots with their current
+        versions and the problems of the unreadable ones (the build's station sources
+        failing first).
+        """
+        picked: list[tuple[_Slot, _Input]] = []
+        problems = list(self._failed)
+        for slot in self._by_month.get(month, ()):
+            version = self._version(slot)
+            if isinstance(version, str):
+                problems.append(version)
+            elif version is not None:
+                picked.append((slot, version))
+        return picked, problems
+
+    def context(
+        self, month: _Month, on_notice: NoticeHook | None
+    ) -> SeriesContext | str:
+        """The context of a month's files (`SeriesContext`), or why it cannot be made."""
+        return self._month_context(month, on_notice)
+
     def read(
         self,
         month: _Month,
@@ -990,15 +1023,9 @@ class _Inputs:
         that has a record.
         """
         result = _MonthInputs([_Tier(month.hours) for _ in self.ranks])
-        result.problems.extend(self._failed)
-        picked: list[tuple[_Slot, _Input]] = []
-        for slot in self._by_month.get(month, ()):
-            version = self._version(slot)
-            if isinstance(version, str):
-                result.problems.append(version)
-            elif version is not None:
-                picked.append((slot, version))
-                result.read.append(version)
+        picked, problems = self.picked(month)
+        result.problems.extend(problems)
+        result.read.extend(item for _, item in picked)
         if result.problems:
             return result
         context = self._month_context(month, on_notice)

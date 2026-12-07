@@ -127,8 +127,8 @@ def chmu():
 # --------------------------------------------------------------------------
 
 
-def test_catalog_has_43_commands_and_datasets_providers_lists_every_provider():
-    assert len(data_commands()) == 43
+def test_catalog_has_44_commands_and_datasets_providers_lists_every_provider():
+    assert len(data_commands()) == 44
 
     listed = run_command("datasets providers", options={})
     planned = check_command("datasets providers", options={})
@@ -140,8 +140,9 @@ def test_catalog_has_43_commands_and_datasets_providers_lists_every_provider():
         "GDANSKIEWODY",
         "PIG",
         "CAMELS",
+        "CMEMS",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 5)
+    assert (listed.result, listed.page.total) == (providers(), 6)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -174,11 +175,18 @@ def _values(option):
 def test_command_schema_publishes_provider_stations_and_their_rules():
     for name in ("datasets list", "stations find", "store scan"):
         provider = _options(name)["provider"]
-        assert _values(provider) == ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS"]
+        assert _values(provider) == [
+            "IMGW",
+            "CHMU",
+            "GDANSKIEWODY",
+            "PIG",
+            "CAMELS",
+            "CMEMS",
+        ]
         assert "default" not in provider
     catalog = _options("store catalog")["provider"]
     assert (_values(catalog), catalog["default"]) == (
-        ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS"],
+        ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS", "CMEMS"],
         "IMGW",
     )
     for name in ("datasets files", "datasets download", "store check", "store sync"):
@@ -237,8 +245,11 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
                 )
     assert data_commands(provider="cz.chmu") == view
     imgw = data_commands(provider="IMGW")
+    # Every command but store import and the profiles of Copernicus Marine (ADR-047)
     assert [command.name for command in imgw] == [
-        c.name for c in data_commands() if c.name != "store import"
+        c.name
+        for c in data_commands()
+        if c.name not in ("store import", "profiles read")
     ]
     assert all(
         key.startswith("pl.imgw.")
