@@ -4,6 +4,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Fixed
+
+- **The test suite no longer reads the machine's `nogat.toml` and skips HEC-DSS where
+  `hecdss` is missing (tests only; CI of 3.6.0 red on every system).** `tests/conftest.py`
+  points `NOGAT_CONFIG` at an empty file for the whole session (and the programs the tests
+  start), so a user's settings, such as captures made public in `[obserwator.capture]`,
+  decide nothing. The contract case `hms_hourly` of `series hec` gives its own
+  `nogat.toml` with the inputs of `pl.imgw.hydro_subdaily` (`pl.imgw.hydro_telemetry`,
+  `pl.imgw.hydro_operational`) public, which the REST server needs to answer for the
+  series (private by default, ADR-031). The tests writing a DSS file (three of
+  `tests/unit/test_hec.py`, the cases `series hec output` of
+  `test_a_writing_option_writes_its_file`) are skipped without `hecdss`, as the others
+  were: the extra `hec` does not install it on macOS.
+
 ## [3.6.0] - 2026-12-06
 
 Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop` (`26b220b`, the merge of `integration/3.6.0-feedback`; Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05; Nogat plan `2026-12-05-obserwator-providers-api.md`, step O1, approved by the author on 2026-12-05, ADR-043; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”). **Requires Hydrolog >= 0.12.0** (was 0.10.0; „Changed”).
