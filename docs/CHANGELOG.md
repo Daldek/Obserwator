@@ -4,9 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.7.0] - 2026-12-07
 
-Changes since 3.6.0 for 3.7.0: Copernicus Marine's Baltic in situ platforms (Nogat plan `2026-12-06-computation-tools.md`, step O2, approved by Fable for the author on 2026-12-06; ADR-047), merged from `feature/cmems` under the author's delegation to Fable of 2026-12-06 (decision 5 of `fable-pending-2026-12-06.md`), and the CI's test isolation of 3.6.0.
+Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop` (`e02bbd3`, the merge of `feature/cmems`; Nogat plan `2026-12-06-computation-tools.md`, step O2, approved by Fable for the author on 2026-12-06, ADR-047; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”, decision 5 of `fable-pending-2026-12-06.md`): Copernicus Marine's Baltic in situ platforms and the CI's test isolation of 3.6.0. **A data root holding `profiles/` needs a consumer that knows the tree:** Archiwista 0.6.0 or later (ECO-085), on the deployment before the first profiles version is written. Hydrolog >= 0.12.0, as in 3.6.0.
 
 ### Added
 
