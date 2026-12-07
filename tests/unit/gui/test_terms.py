@@ -132,7 +132,7 @@ def test_the_regulamin_keeps_the_blocks_of_the_base_maps_allowed(
 @pytest.mark.parametrize(
     ("instance", "kept"),
     [
-        # Served, though the GUI draws none of its platforms yet: the block stays
+        # Served, visible or hidden: the block stays
         ({"providers": {"CMEMS": "visible"}}, True),
         ({"providers": {"CMEMS": "hidden"}}, True),
         ({"providers": {"CMEMS": "off"}}, False),

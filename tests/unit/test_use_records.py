@@ -8,8 +8,9 @@ counts (`UseRecords`) run on an injected clock and are read back from
 `fastapi.testclient.TestClient` on a data root whose CMEMS series was built from the
 fixture files, and on the session's IMGW-PIB fixture root; its records are read from
 ``<data_dir>/obserwator`` after shutdown. The GUI's `_used` is called with a request of
-an app built by `build_app`, its lifespan running: no GUI route serves a CMEMS series
-before step O3 (`ProviderAdapter.drawn`).
+an app built by `build_app`, its lifespan running; its routes are asked on a data root of
+CMEMS's catalog and series (`tests.unit.gui.sea.add_sea`) served with CMEMS on, its
+records read from its directory after shutdown.
 """
 
 import json
@@ -27,9 +28,12 @@ from obserwator.api.main import app
 from obserwator.config import settings
 from obserwator.gui._app import _used, build_app
 from obserwator.gui._config import GuiConfig
-from obserwator.instance import default_instance
+from obserwator.instance import default_instance, parse_instance
 from obserwator.store import build_series, init_store
 from obserwator.use_records import USE_RECORDS_FILE, UseRecords, served_use
+from tests.unit.gui.sea import DROGDEN as SEA_GAUGE
+from tests.unit.gui.sea import METER as SEA_METER
+from tests.unit.gui.sea import add_sea
 from tests.unit.test_parsing_cmems import DROGDEN, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
@@ -472,3 +476,84 @@ def test_the_gui_counts_an_answer_that_serves_data_not_a_304(tmp_path):
         ANALYSES: {"series": 0, "files": 0, "analyses": 1},
         TIDE_GAUGE: {"series": 2, "files": 0, "analyses": 0},
     }
+
+
+@pytest.fixture
+def sea_gui(tmp_path):
+    """The GUI's app on a data root of CMEMS's catalog and series, CMEMS served."""
+    data = tmp_path / "sea-data"
+    add_sea(data, tmp_path / "sea")
+    config = GuiConfig(
+        root=data,
+        gui_dir=tmp_path / "gui",
+        request_limit=100_000,
+        request_window=60,
+        gui={},
+        operator=None,
+        instance=parse_instance({"providers": {"CMEMS": "visible"}}, base=tmp_path),
+    )
+    return build_app(config)
+
+
+def gui_records(tmp_path):
+    path = tmp_path / "gui" / USE_RECORDS_FILE
+    return [json.loads(text) for text in lines(path)] if path.exists() else []
+
+
+def test_the_guis_series_view_is_a_series_use_and_its_files_are_files_uses(
+    tmp_path, sea_gui
+):
+    series = f"/api/series/{TIDE_GAUGE}/{SEA_GAUGE}"
+    file = f"/api/files/series/{TIDE_GAUGE}/{SEA_GAUGE}"
+    table = {
+        "table": f"data-{TIDE_GAUGE}-sea_level",
+        "datasets": [TIDE_GAUGE],
+        "columns": ["time", "sea_level [m]"],
+        "rows": [["2026-11-01T00:00:00Z", 0.27]],
+    }
+    day = utc_today()
+
+    with TestClient(sea_gui) as client:
+        viewed = client.get(series, params={"start": "2026-11-01"})
+        again = client.get(
+            series,
+            params={"start": "2026-11-01"},
+            headers={"If-None-Match": viewed.headers["etag"]},
+        )
+        exported = client.get(file, params={"format": "json"})
+        unchanged = client.get(
+            file,
+            params={"format": "json"},
+            headers={"If-None-Match": exported.headers["etag"]},
+        )
+        tabled = client.post(
+            f"/api/files/table/{SEA_GAUGE}",
+            json=table,
+            headers={
+                "Sec-Fetch-Site": "same-origin",
+                "Content-Type": "application/json",
+            },
+        )
+
+    assert [
+        answer.status_code for answer in (viewed, again, exported, unchanged, tabled)
+    ] == [200, 304, 200, 304, 200]
+    [line] = gui_records(tmp_path)
+    assert line["date"] in (day, utc_today())
+    # The two 304s count nothing
+    assert line["datasets"] == {TIDE_GAUGE: {"series": 1, "files": 2, "analyses": 0}}
+
+
+def test_the_guis_station_documents_and_stations_file_are_no_use(tmp_path, sea_gui):
+    with TestClient(sea_gui) as client:
+        answers = [
+            client.get("/api/stations"),
+            client.get(f"/api/stations/{SEA_GAUGE}"),
+            client.get(f"/api/downloads/{SEA_GAUGE}"),
+            client.get("/api/files/stations", params={"provider": "CMEMS"}),
+            # A series the station has not: not_found, no use
+            client.get(f"/api/series/{TIDE_GAUGE}/{SEA_METER}"),
+        ]
+
+    assert [answer.status_code for answer in answers] == [200, 200, 200, 200, 404]
+    assert gui_records(tmp_path) == []
