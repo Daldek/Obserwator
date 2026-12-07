@@ -11,6 +11,10 @@ MESSAGES = {
         "Czechia",
         "Czechy",
     ),
+    "country_none": Text(
+        "no single country",
+        "bez jednego kraju",
+    ),
     "effect_read": Text(
         "Read — no network, no writes",
         "Odczyt — bez sieci i zapisu",
@@ -37,9 +41,9 @@ MESSAGES = {
     ),
     "station_sources": Text(
         "Station sources (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`): `store sync` alone.",
+        "`pl.imgw.*_details`, `*.platforms`): `store sync` alone.",
         "Źródła stacji (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`): `store sync` osobno.",
+        "`pl.imgw.*_details`, `*.platforms`): `store sync` osobno.",
     ),
     # Braces of a key pattern are doubled: the text is a format string.
     "captures": Text(

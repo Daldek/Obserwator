@@ -1587,6 +1587,57 @@ MESSAGES = {
         "Wody podziemne: poziomy w otworach, wydajności źródeł, temperatury wody "
         "(ČHMÚ)",
     ),
+    "meaning_kind_sea": Text(
+        "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus "
+        "Marine): sea level, temperature, salinity, currents, waves",
+        "Morze: mareografy, stacje kotwiczone, boje i profilomierze ADCP Bałtyku "
+        "(Copernicus Marine): poziom morza, temperatura, zasolenie, prądy, falowanie",
+    ),
+    # The profiles of a platform (ADR-047).
+    "group_profiles": Text(
+        "Profiles: a platform's hourly values at two or more depths (Copernicus "
+        "Marine)",
+        "Profile: godzinowe wartości platformy na dwóch lub więcej głębokościach "
+        "(Copernicus Marine)",
+    ),
+    "series_build_dataset_help": Text(
+        "Dataset whose series or profiles to build: key, slug or alias",
+        "Zbiór, którego serię lub profile zbudować: klucz, slug albo alias",
+    ),
+    "profiles_read_description": Text(
+        "Read one platform's profiles (obserwator-profile/1)",
+        "Odczyt profili platformy (obserwator-profile/1)",
+    ),
+    "profiles_dataset_help": Text(
+        "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+        "Zbiór profili (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+    ),
+    "profiles_read_station_help": Text(
+        "Station code of the platform, e.g. CMEMS-DrogdenCU",
+        "Kod stacji platformy, np. CMEMS-DrogdenCU",
+    ),
+    "profiles_read_variables_help": Text(
+        "Variables to read (comma-separated ids of the dataset); every one by default",
+        "Zmienne do odczytu (identyfikatory zbioru po przecinku); domyślnie wszystkie",
+    ),
+    "profiles_read_start_help": Text(
+        "First UTC day (YYYY-MM-DD); no bound by default",
+        "Pierwszy dzień UTC (RRRR-MM-DD); domyślnie bez ograniczenia",
+    ),
+    "profiles_read_end_help": Text(
+        "Last UTC day (YYYY-MM-DD); no bound by default",
+        "Ostatni dzień UTC (RRRR-MM-DD); domyślnie bez ograniczenia",
+    ),
+    "profiles_read_rule": Text(
+        "The profiles are built by series build of the profile dataset, one version "
+        "per month; only QC flags 1 and 2 give a value, every flag stays beside it",
+        "Profile buduje series build zbioru profili, jedna wersja na miesiąc; wartość "
+        "dają tylko flagi QC 1 i 2, każda flaga zostaje obok niej",
+    ),
+    "profiles_read_check": Text(
+        "The profiles of {station} in {dataset} are read from the data root: {months}",
+        "Profile {station} w {dataset} zostaną odczytane z magazynu danych: {months}",
+    ),
     "meaning_kind_archive": Text(
         "Stored version of a source archive", "Zapisana wersja archiwum źródłowego"
     ),

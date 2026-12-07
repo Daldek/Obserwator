@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from obserwator._version import __version__
 from obserwator.gui._config import GuiConfig
 from obserwator.gui._http import Prebuilt
+from obserwator.use_records import UseRecords
 
 if TYPE_CHECKING:
     from obserwator.gui._analyses import Analyses
@@ -61,6 +62,9 @@ class GuiState:
         The same moment in monotonic seconds, from which the uptime counts.
     layer : Prebuilt
         The answer of ``api/stations``, built and gzipped once per station layer.
+    use_records : UseRecords
+        The records of use of the data it serves (Copernicus Marine's licence 2.6,
+        ADR-047); in memory only by default (`build_app` gives its file).
     """
 
     config: GuiConfig
@@ -78,6 +82,7 @@ class GuiState:
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     started: float = field(default_factory=time.monotonic)
     layer: Prebuilt = field(default_factory=Prebuilt)
+    use_records: UseRecords = field(default_factory=lambda: UseRecords(None))
 
     def directories(self) -> tuple[Path, ...]:
         """The server's directories hidden in answers (D6): root, own, temporary, working."""

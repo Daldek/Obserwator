@@ -128,14 +128,15 @@ half-year; a dataset of one of them with a parser is a series dataset. An hour i
 unit of the sub-daily series built from the datasets of their ``inputs`` (ADR-031),
 one version per calendar month (`monthly_series`).
 """
-Kind = Literal["hydro", "meteo", "groundwater"]
+Kind = Literal["hydro", "meteo", "groundwater", "sea"]
 """A station family, the ``kind`` of a dataset, a station list and a catalog station."""
-KINDS: tuple[Kind, ...] = ("hydro", "meteo", "groundwater")
+KINDS: tuple[Kind, ...] = ("hydro", "meteo", "groundwater", "sea")
 """
-The station families in their order: hydrological, meteorological and groundwater.
+The station families in their order: hydrological, meteorological, groundwater, sea.
 
-ČHMÚ's bores and springs are ``groundwater`` (ADR-032); searches, lists and catalogs
-give the families in this order.
+ČHMÚ's bores and springs are ``groundwater`` (ADR-032), Copernicus Marine's fixed
+platforms (tide gauges, moorings, ADCPs, river-flow stations) ``sea`` (ADR-047);
+searches, lists and catalogs give the families in this order.
 """
 
 
@@ -370,12 +371,15 @@ class DatasetDescriptor:
     time_unit : str
         Time resolution of a record: ``"day"``, ``"week"`` (a weekly reading at its
         own date, ADR-032), ``"month"``, ``"half_year"``, ``"term"`` (the
-        observation times), ``"hour"`` or ``"ten_minutes"``; or the auxiliary
-        source type: ``"station_list"``, ``"cell"`` (PMAXTP), ``"snapshot"`` (an
-        answer of current data that gives every station's latest values at their
-        own times, ADR-030), ``"statistics"`` (a station's published statistics
-        by period of the year, ADR-032) or ``"release"`` (the ZIP of a published
-        data set's release, CAMELS-PL's, from which series are built, ADR-036).
+        observation times), ``"hour"`` or ``"ten_minutes"``; ``"profile"``, hourly
+        values at the depths of a profile, built from ``inputs`` into
+        ``obserwator-profile/1`` documents, one version per month (Copernicus
+        Marine's moorings and ADCPs, ADR-047); or the auxiliary source type:
+        ``"station_list"``, ``"cell"`` (PMAXTP), ``"snapshot"`` (an answer of current
+        data that gives every station's latest values at their own times, ADR-030),
+        ``"statistics"`` (a station's published statistics by period of the year,
+        ADR-032) or ``"release"`` (the ZIP of a published data set's release,
+        CAMELS-PL's, from which series are built, ADR-036).
     year_type : {"hydrological", "calendar", "none"}
         Year numbering of the archives.
     first_year : int or None
@@ -467,6 +471,7 @@ class DatasetDescriptor:
         "term",
         "hour",
         "ten_minutes",
+        "profile",
         "station_list",
         "cell",
         "snapshot",
@@ -843,6 +848,131 @@ def _gdanskiewody_series(
         variable_notes=notes,
         tier="operational",
         inputs=(_GDANSKIEWODY_MEASUREMENTS,),
+    )
+
+
+# Copernicus Marine (ADR-047): the Baltic Sea's in situ observations of the product
+# INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032 (DOI 10.48670/moi-00032), public on
+# CloudFerro's S3 without a login. Server paths are the product's own (those of its
+# index files), below ``native/`` of the bucket; the fixed platforms (tide gauges,
+# moorings, ADCPs, river-flow stations) are stations of the kind ``sea``. Near-real-time
+# data with the In Situ TAC's automatic QC: tier ``operational``. CM is the credit of
+# licence 2.4(a) for every product (Nogat DEV-20.14, ECO-104).
+_CMEMS = "CMEMS"
+CMEMS_PRODUCT = "INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032"
+"""The Copernicus Marine product of the Baltic Sea's in situ observations (ADR-047)."""
+CMEMS_DATASET = "cmems_obs-ins_bal_phybgcwav_mynrt_na_irr_202311"
+"""The product's dataset (its files' directory, ``<product>/<dataset>/``)."""
+CMEMS_BUCKET = "https://s3.waw3-1.cloudferro.com/mdl-native-08"
+"""The S3 bucket of the product's files: its listing answers ``ListObjectsV2``."""
+_CMEMS_DIR = f"{CMEMS_PRODUCT}/{CMEMS_DATASET}"
+_CMEMS_PLATFORMS = "xx.cmems.platforms"
+_CMEMS_LATEST = "xx.cmems.latest"
+_CMEMS_MONTHLY = "xx.cmems.monthly"
+_CMEMS_HISTORY = "xx.cmems.history"
+# The monthly collection begins in January 2020; ``history/`` holds each platform's
+# record before it, from 1860 (Swedish lightships) on.
+_CMEMS_FIRST_YEAR = 2020
+_CMEMS_CODE = r"CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}"
+_CMEMS_LICENSE = License(
+    "Copernicus-Marine-Service",
+    message("legal.cmems_attribution"),
+    "https://marine.copernicus.eu/user-corner/service-commitments-and-licence",
+)
+_CMEMS_SEA_LEVEL = {"sea_level": "m"}
+_CMEMS_WAVES = {
+    "wave_height": "m",
+    "wave_height_max": "m",
+    "wave_period_peak": "s",
+    "wave_period_mean": "s",
+    "wave_direction": "deg",
+}
+_CMEMS_LEVELLED = {
+    "T": "degC",
+    "salinity": "PSU",
+    "current_speed": "m/s",
+    "current_direction": "deg",
+    "current_east": "m/s",
+    "current_north": "m/s",
+}
+_CMEMS_CURRENTS = {
+    name: unit for name, unit in _CMEMS_LEVELLED.items() if name.startswith("current")
+}
+
+
+def _cmems_collection(
+    name: Literal["latest", "monthly", "history"], title: Message
+) -> DatasetDescriptor:
+    """
+    One collection of the product's files: the fixed platforms' days, months or records.
+
+    Raw files only (``parser`` None): the series and profiles of the platforms' types
+    are built from the months and the records (``inputs``); ``current read`` reads the
+    days (ADR-047).
+    """
+    return DatasetDescriptor(
+        key=f"xx.cmems.{name}",
+        slug=f"cmems_{name}",
+        kind="sea",
+        title=title,
+        server_dir=f"{_CMEMS_DIR}/{name}",
+        parser=None,
+        variables={**_CMEMS_SEA_LEVEL, **_CMEMS_LEVELLED, **_CMEMS_WAVES},
+        time_unit="hour",
+        year_type="calendar" if name != "history" else "none",
+        first_year=_CMEMS_FIRST_YEAR if name != "history" else None,
+        update_signal="http",
+        license=_CMEMS_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_CMEMS,
+        archive_scope="station" if name == "history" else "station_month",
+        tier="operational",
+    )
+
+
+def _cmems_built(
+    name: str,
+    time_unit: Literal["hour", "profile"],
+    variables: Mapping[str, str],
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A series (``hour``) or the profiles (``profile``) of one type of fixed platform.
+
+    Built from the monthly files from 2020 and from each platform's record before it
+    (``history/``), the months first (ADR-047): one version per calendar month.
+    """
+    notes = {
+        variable: message(
+            "datasets.note_cmems_sea_level"
+            if variable == "sea_level"
+            else "datasets.note_cmems_profile"
+            if time_unit == "profile"
+            else "datasets.note_cmems_hourly"
+        )
+        for variable in variables
+    }
+    return DatasetDescriptor(
+        key=f"xx.cmems.{name}",
+        slug=f"cmems_{name}",
+        kind="sea",
+        title=title,
+        server_dir=None,
+        parser=None,
+        variables=dict(variables),
+        time_unit=time_unit,
+        year_type="calendar",
+        first_year=1860,
+        update_signal="none",
+        license=_CMEMS_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_CMEMS,
+        archive_scope="station_month",
+        variable_notes=notes,
+        tier="operational",
+        inputs=(_CMEMS_MONTHLY, _CMEMS_HISTORY),
     )
 
 
@@ -2227,6 +2357,53 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         _CAMELS_SIMULATIONS,
         _CAMELS_EOBS_LICENSE,
     ),
+    # Copernicus Marine (ADR-047): the platform list (the catalog's source), the three
+    # collections of the fixed platforms' files, and per type of platform its hourly
+    # series (single-level values) and its profiles (values at two or more levels).
+    DatasetDescriptor(
+        key=_CMEMS_PLATFORMS,
+        slug="cmems_platforms",
+        kind="sea",
+        title=message("datasets.title_cmems_platforms"),
+        server_dir=_CMEMS_DIR,
+        parser="parse_cmems_platforms",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_CMEMS_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_CMEMS,
+    ),
+    _cmems_collection("latest", message("datasets.title_cmems_latest")),
+    _cmems_collection("monthly", message("datasets.title_cmems_monthly")),
+    _cmems_collection("history", message("datasets.title_cmems_history")),
+    _cmems_built(
+        "tide_gauge_hourly",
+        "hour",
+        {**_CMEMS_SEA_LEVEL, "T": "degC"},
+        message("datasets.title_cmems_tide_gauge_hourly"),
+    ),
+    _cmems_built(
+        "mooring_hourly",
+        "hour",
+        {**_CMEMS_SEA_LEVEL, **_CMEMS_LEVELLED, **_CMEMS_WAVES},
+        message("datasets.title_cmems_mooring_hourly"),
+    ),
+    _cmems_built(
+        "mooring_profiles",
+        "profile",
+        _CMEMS_LEVELLED,
+        message("datasets.title_cmems_mooring_profiles"),
+    ),
+    _cmems_built(
+        "adcp_profiles",
+        "profile",
+        _CMEMS_CURRENTS,
+        message("datasets.title_cmems_adcp_profiles"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -2488,6 +2665,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         station_code_pattern=r"^[0-9]{9}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _CAMELS),
     ),
+    # Copernicus Marine (ADR-047): the Baltic Sea's in situ observations, public S3
+    # without a key, the Copernicus Marine Service licence; a source with no single
+    # country, hence ``xx`` (P4 of the Nogat plan 2026-12-05).
+    ProviderDescriptor(
+        id=_CMEMS,
+        short_name=message("legal.cmems_short_name"),
+        name=message("legal.cmems_name"),
+        country="XX",
+        key_prefix="xx.cmems",
+        base_url=f"{CMEMS_BUCKET}/native/",
+        license=_CMEMS_LICENSE,
+        processed_attribution=message("legal.cmems_attribution"),
+        notice=message("datasets.provider_notice_cmems"),
+        station_code_pattern=rf"^{_CMEMS_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _CMEMS),
+    ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
 # Lookup by id and by key prefix.
@@ -2725,6 +2918,30 @@ def monthly_series(descriptor: DatasetDescriptor, /) -> bool:
         in ``series/versions/<slug>/<YYYY-MM>/``; False for every other dataset.
     """
     return builds_series(descriptor) and descriptor.time_unit == "hour"
+
+
+def builds_profiles(descriptor: DatasetDescriptor, /) -> bool:
+    """
+    Whether ``series build`` builds a dataset's profiles (ADR-047).
+
+    Parameters
+    ----------
+    descriptor : DatasetDescriptor
+        A registry entry.
+
+    Returns
+    -------
+    bool
+        True for a stored dataset of the time unit ``profile`` built from its
+        ``inputs`` (Copernicus Marine's moorings and ADCPs): one version per calendar
+        month in ``profiles/versions/<slug>/<YYYY-MM>/``, slot
+        ``profiles:<key>:<YYYY-MM>``; False for every other dataset.
+    """
+    return (
+        descriptor.in_store
+        and descriptor.time_unit == "profile"
+        and descriptor.inputs is not None
+    )
 
 
 def keeps_archives(descriptor: DatasetDescriptor, /) -> bool:
@@ -3231,6 +3448,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "cz.chmu.groundwater_stations": ("meta1.json",),
         "cz.chmu.groundwater_now": ("meta1.json",),
         _GDANSKIEWODY_STATIONS: ("stations",),
+        # The platform list of Copernicus Marine's product (ADR-047).
+        _CMEMS_PLATFORMS: ("index_platform.txt",),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

@@ -529,7 +529,8 @@
                     "enum": [
                       "hydro",
                       "meteo",
-                      "groundwater"
+                      "groundwater",
+                      "sea"
                     ]
                   },
                   "meteo_kind": {

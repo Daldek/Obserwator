@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -133,6 +133,28 @@ def test_providers_follow_the_registry_table():
     )
     assert pig.credential is None
     assert pig.station_code_pattern == "^[1-9][0-9]{0,5}$"
+    # ADR-047: Copernicus Marine, a sea product of no country, last; not served by
+    # default, its platforms the stations ``CMEMS-<platform_code>``.
+    assert (cmems.id, cmems.short_name, cmems.country, cmems.key_prefix) == (
+        "CMEMS",
+        "Copernicus Marine",
+        "XX",
+        "xx.cmems",
+    )
+    assert cmems.base_url == "https://s3.waw3-1.cloudferro.com/mdl-native-08/native/"
+    assert cmems.credential is None and not cmems.adapter.served_by_default
+    assert cmems.license.id == "Copernicus-Marine-Service"
+    assert cmems.station_code_pattern == "^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$"
+    assert cmems.datasets == (
+        "xx.cmems.platforms",
+        "xx.cmems.latest",
+        "xx.cmems.monthly",
+        "xx.cmems.history",
+        "xx.cmems.tide_gauge_hourly",
+        "xx.cmems.mooring_hourly",
+        "xx.cmems.mooring_profiles",
+        "xx.cmems.adcp_profiles",
+    )
 
 
 def test_license_notice_is_the_attribution_then_the_notice_in_the_language_asked():
@@ -162,6 +184,7 @@ def test_license_notice_is_the_attribution_then_the_notice_in_the_language_asked
 def test_provider_lookup_by_id_or_key_prefix():
     assert get_provider("cz.chmu") is get_provider("CHMU")
     assert get_provider("pl.imgw") is get_provider("IMGW")
+    assert get_provider("xx.cmems") is get_provider("CMEMS")
     for unknown in ("ČHMÚ", "chmu", "sk.shmu", None):
         with pytest.raises(ObserwatorValidationError) as error:
             get_provider(unknown)
@@ -172,6 +195,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CMEMS",
         ]
 
 
@@ -254,6 +278,8 @@ def test_registry_invariants_across_providers():
         "GDANSKIEWODY": {"rest"},
         "PIG": {"mwp", "mwp_auto"},
         "CAMELS": {"api"},
+        # ADR-047: the product's directory on CloudFerro's S3.
+        "CMEMS": {"INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -556,6 +582,15 @@ def test_station_lists_of_each_provider():
         station_source_files(provider="SHMU")
 
 
+def _named_by_listing(item: DatasetDescriptor) -> bool:
+    """Whether `archive_files` refuses a dataset as named by a server's listing."""
+    try:
+        archive_files(item.key)
+    except ObserwatorValidationError as error:
+        return error.details.get("reason") == "listing"
+    return False
+
+
 def _every_file() -> list[ArchiveFile]:
     files: list[ArchiveFile] = []
     for item in datasets():
@@ -570,6 +605,10 @@ def _every_file() -> list[ArchiveFile]:
         elif item.archive_scope == "station_element_month":
             # Named by the station list a raw root holds (ADR-034), never by
             # archive_files: test_provider_gdanskiewody maps them back.
+            continue
+        elif _named_by_listing(item):
+            # Copernicus Marine's collections are named by S3's listing of their
+            # directories (ADR-047): test_provider_cmems maps their paths back.
             continue
         elif item.time_unit == "snapshot" and item.archive_scope == "country":
             # One file holding the whole table.
@@ -618,7 +657,9 @@ def test_reverse_mapping_recreates_every_file():
     assert {file.dataset for file in files} == {
         item.key
         for item in datasets()
-        if item.server_dir is not None and item.archive_scope != "station_element_month"
+        if item.server_dir is not None
+        and item.archive_scope != "station_element_month"
+        and not _named_by_listing(item)
     }
     for file in files:
         assert _archive_from_path(file.dataset, file.server_path) == file

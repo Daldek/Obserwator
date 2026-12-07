@@ -25,7 +25,7 @@ from pathlib import Path
 from obserwator.datasets import providers
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.gui._config import GuiConfig
-from obserwator.gui._root import shown_providers
+from obserwator.gui._root import served_providers
 from obserwator.instance import SECTION
 from obserwator.messages import message
 
@@ -39,19 +39,20 @@ BLOCKS: tuple[str, ...] = (
     "camels-pl",
     "e-obs",
     "pig",
+    "cmems",
     "gugik",
     "cuzk",
 )
 """The blocks of Obserwator's data sources, the packaged borders of PRG (GUGiK) and
 RÚIAN (ČÚZK) among them (ADR-018), CAMELS-PL and E-OBS, whose data CAMELS-PL's
-attributes and series derive from (ADR-036); the blocks the base maps name join them
-(``osm``, ADR-040)."""
+attributes and series derive from (ADR-036), and Copernicus Marine (ADR-047); the
+blocks the base maps name join them (``osm``, ADR-040)."""
 PROVIDER_BLOCKS: Mapping[str, tuple[str, ...]] = {
     provider.id: tuple(origin.replace("_", "-") for origin in provider.adapter.origins)
     for provider in providers()
 }
 """The blocks of each provider's data (the origins of its adapter, ADR-029), dropped
-when an instance turns it ``off``."""
+when the deployment does not serve it (`served_providers`)."""
 KNOWN_BLOCKS: frozenset[str] = frozenset(
     {
         "imgw",
@@ -61,6 +62,7 @@ KNOWN_BLOCKS: frozenset[str] = frozenset(
         "camels-pl",
         "e-obs",
         "pig",
+        "cmems",
         "gugik",
         "cuzk",
         "copernicus",
@@ -198,26 +200,27 @@ def served_blocks(config: GuiConfig) -> tuple[str, ...]:
 
     `BLOCKS`, with those of the base maps the deployment allows (Nogat DEV-15.15,
     ADR-040: ``osm`` with ``openfreemap`` or ``gugik-osm``, ``gugik`` with ``gugik-osm``
-    or ``gugik-ortho``, which `BLOCKS` holds for the borders already); on an instance
-    without the blocks of a provider that is ``off`` (`PROVIDER_BLOCKS`) and, with
-    ``pmaxtp = "off"``, without ``pmaxtp``: the regulamin names only the sources the
-    GUI shows (`shown_providers`: a provider whose catalog joins another's stations,
-    CAMELS-PL's of IMGW-PIB's gauges, ADR-036, only beside that provider). E-OBS's
-    block stays with CAMELS-PL, whose attributes derive from E-OBS even while ``e_obs``
-    is off.
+    or ``gugik-ortho``, which `BLOCKS` holds for the borders already), without the
+    blocks of a provider the deployment does not serve (`PROVIDER_BLOCKS`,
+    `served_providers`): on an instance one that is ``off``, without one a provider
+    off by default (`ProviderAdapter.served_by_default`: Copernicus Marine, ADR-047),
+    and, with ``pmaxtp = "off"``, without ``pmaxtp``. Serving, not drawing, decides: a
+    provider served whose stations the GUI does not draw yet (`ProviderAdapter.drawn`)
+    keeps its block. A provider whose catalog joins another's stations (CAMELS-PL's of
+    IMGW-PIB's gauges, ADR-036) is served only beside that provider. E-OBS's block
+    stays with CAMELS-PL, whose attributes derive from E-OBS even while ``e_obs`` is
+    off.
     """
     blocks = tuple(dict.fromkeys((*BLOCKS, *config.basemaps.blocks)))
     instance = config.instance
-    if instance is None:
-        return blocks
-    shown = shown_providers(instance)
+    served = served_providers(instance)
     dropped = {
         block
         for provider, names in PROVIDER_BLOCKS.items()
-        if provider not in shown
+        if provider not in served
         for block in names
     }
-    if not instance.pmaxtp:
+    if instance is not None and not instance.pmaxtp:
         dropped.add("pmaxtp")
     return tuple(block for block in blocks if block not in dropped)
 

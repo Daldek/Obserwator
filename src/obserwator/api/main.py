@@ -29,6 +29,9 @@ the static documents of `QUIET` logged only from status 400), the application lo
 the lifecycle records ``start`` and ``stop`` of the lifespan, in
 ``<state_dir>/obserwator/logs/<kind>-YYYY-MM-DD.jsonl``, deleted after 14 days;
 standard error gets only the lifecycle records and the errors reduced to their type.
+The lifespan also keeps the server's records of use (``app.state.use_records``,
+`obserwator.use_records`: Copernicus Marine's licence 2.6, ADR-047), added to
+``<data_dir>/obserwator/use-records.jsonl`` every five minutes and at shutdown.
 uvicorn runs with ``access_log=False`` and ``log_config=None`` (`run_server`; on its
 command line ``--no-access-log --log-level warning``).
 """
@@ -60,6 +63,7 @@ from obserwator.api.schemas import HealthCheck
 from obserwator.commands import command_schema
 from obserwator.config import check_config, settings
 from obserwator.nogat_logging import AccessLog, ServerLog
+from obserwator.use_records import UseRecords
 
 _LOG = logging.getLogger(__name__)
 
@@ -169,7 +173,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     once (`obserwator.api.instance.check_start`): a problem stops the start.
 
     The lifecycle record ``start`` sums up the settings (`SERVER_LOG`); ``stop`` follows
-    the end of serving, also when the start fails.
+    the end of serving, also when the start fails. The records of use
+    (`UseRecords.for_server`) are written while the app serves and once more at its end.
     """
     SERVER_LOG.start(
         {
@@ -191,11 +196,18 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
         check_config()  # an unusable settings file stops the server instead of being ignored
         check_start()  # the instance, the roots' layouts, the write token (ADR-025)
-        # A route of another application never runs its lifespan by itself.
-        async with (
-            nullcontext() if _MCP is None else _MCP.router.lifespan_context(_MCP)
-        ):
-            yield
+        records = UseRecords.for_server()
+        app.state.use_records = records
+        await records.start()
+        try:
+            # A route of another application never runs its lifespan by itself.
+            async with (
+                nullcontext() if _MCP is None else _MCP.router.lifespan_context(_MCP)
+            ):
+                yield
+        finally:
+            await records.stop()
+            del app.state.use_records
     finally:
         SERVER_LOG.stop()
 

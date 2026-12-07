@@ -38,6 +38,7 @@ from obserwator.store.export import export_archive, export_series, export_statio
 from obserwator.store.files import check_import, import_files
 from obserwator.store.hec import HecColumn, HecExport, export_hec
 from obserwator.store.pmaxtp import check_pmaxtp, read_pmaxtp, sync_pmaxtp
+from obserwator.store.profiles import ProfileReading, ProfileRow, read_profile
 from obserwator.store.reader import (
     current_version,
     iter_store,
@@ -164,6 +165,9 @@ __all__ = [
     "read_series",
     "read_series_index",
     "read_station_list",
+    "read_profile",
+    "ProfileReading",
+    "ProfileRow",
     "select_series",
     "series_months",
     "store_info",

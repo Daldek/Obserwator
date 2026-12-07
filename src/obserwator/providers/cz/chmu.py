@@ -1030,7 +1030,8 @@ class ChmuAdapter(ProviderAdapter):
         "cz.chmu.meteo_now",
     )
     optional_sources = (_GROUNDWATER_STATIONS, _GROUNDWATER_NOW)
-    kinds = KINDS
+    # Its families; the sea's (ADR-047) is no ČHMÚ station's.
+    kinds: tuple[Kind, ...] = ("hydro", "meteo", "groundwater")
     archive_suffixes = (".json", ".csv")
     sidecar_station = True
 

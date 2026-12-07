@@ -18,15 +18,20 @@ capture spool, ADR-030 D7).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol
+from urllib.parse import unquote, urlsplit
 
 # A station family is the registry's (``groundwater`` since ADR-032).
 from obserwator.datasets import Kind
+
+# A link of an HTML index of a folder (`ProviderAdapter.folder_names`' default).
+_HREF = re.compile(r"""href\s*=\s*["']([^"'#?]+)""", re.IGNORECASE)
 
 if TYPE_CHECKING:
     import httpx
@@ -224,11 +229,11 @@ class ProviderAdapter(Protocol):
     current values for ``current read``), `polled` (no source of the hourly poll),
     `harvested` and `watermarked` (no harvest), `live_source` (no live tail),
     `credential` (none), `capture` (the capture spool), `staged` (no interim
-    capture), `large`, `restricted`, `model_output` and `joins` (none),
-    `publication_default` (``private``), `server_name`, `groups`, `identifies`,
+    capture), `large`, `restricted`, `model_output`, `dated`, `kept_once` and `joins`
+    (none), `publication_default` (``private``), `server_name`, `groups`, `identifies`,
     `optional_sources`, `dataset_origin`, `dataset_origins`, `station_origins`,
     `indexed`, `index_files`, `station_key`, `archive_station`, `download`, `folders`,
-    `listed_station`, `listing`, `month_files`, `settled`, `held_period`,
+    `folder_names`, `listed_station`, `listing`, `month_files`, `settled`, `held_period`,
     `station_file`, `optional_action`, `location_files`, `harvest_requests`,
     `live_tail`, `series_reads`, `hourly_points`, `series_read`, `published`,
     `publication_gaps`, `replaced`, `series_sources`, `capture_extra`, `run_file`,
@@ -244,9 +249,10 @@ class ProviderAdapter(Protocol):
     origins : tuple of Origin
         Every origin of its data that an instance turning the provider ``off`` drops
         (ADR-025); PMAXTP's follows the instance's ``pmaxtp`` switch instead.
-    border : str
+    border : str or None
         The packaged border (`obserwator._borders`) its station locations are checked
-        against (ADR-018).
+        against (ADR-018); None for a provider of no country's stations, whose
+        locations no state border checks (Copernicus Marine's sea platforms, ADR-047).
     server_name : str
         Its server's name in the texts of a failed request: the short name by default
         (IMGW-PIB's is ``IMGW``, as the texts of 3.0.0 named it).
@@ -347,6 +353,25 @@ class ProviderAdapter(Protocol):
     model_output : frozenset of str
         Datasets whose values are a model's output, never observations (CAMELS-PL's
         simulations): every view and product says so; empty by default.
+    dated : frozenset of str
+        Datasets whose stored versions name in their sidecars the days they hold
+        (``extra``), which a sub-daily series reads in place of `held_period`'s
+        default (Copernicus Marine's records, ``extra.cmems.period``, ADR-047);
+        empty by default.
+    kept_once : frozenset of str
+        Datasets whose files are kept once: a stored version stays current whatever
+        the server's signal, so a check plans no download of it (Copernicus Marine's
+        records, rewritten every month, ADR-047; ``store sync --force`` asks again);
+        empty by default.
+    use_records : bool
+        Whether a server keeps the instance's records of use of the provider's data:
+        a count per dataset and UTC day of the series, files and analyses it served,
+        without any address (the Copernicus Marine licence's point 2.6, Nogat
+        DEV-20.14, ADR-047); False by default.
+    drawn : bool
+        Whether the GUI draws the provider's stations and lists it in its session;
+        False for a provider whose cards the GUI does not have yet (Copernicus
+        Marine's sea platforms until step O3, ADR-047). True by default.
     joins : str or None
         The provider whose stations this provider's catalog describes, by their codes
         (CAMELS-PL's gauges are IMGW-PIB's stations, ADR-036): its catalog adds to
@@ -356,7 +381,7 @@ class ProviderAdapter(Protocol):
     provider_id: str
     origin: Origin
     origins: tuple[Origin, ...]
-    border: str
+    border: str | None
     identifies: bool = False
     groups: frozenset[str] = frozenset()
     current: Mapping[str, Callable[[], Any]] = MappingProxyType({})
@@ -379,6 +404,10 @@ class ProviderAdapter(Protocol):
     large: frozenset[str] = frozenset()
     restricted: frozenset[str] = frozenset()
     model_output: frozenset[str] = frozenset()
+    dated: frozenset[str] = frozenset()
+    kept_once: frozenset[str] = frozenset()
+    use_records: bool = False
+    drawn: bool = True
     joins: str | None = None
 
     @property
@@ -784,7 +813,13 @@ class ProviderAdapter(Protocol):
         return ()
 
     def folders(
-        self, descriptor: DatasetDescriptor, years: Iterable[int], /
+        self,
+        descriptor: DatasetDescriptor,
+        years: Iterable[int],
+        /,
+        *,
+        months: MonthsArg | None = None,
+        today: date | None = None,
     ) -> list[str]:
         """
         Server directories of the selected years of a dataset in folders, by year.
@@ -794,7 +829,12 @@ class ProviderAdapter(Protocol):
         descriptor : DatasetDescriptor
             A dataset whose `check_scope` is ``folders``.
         years : iterable of int
-            The selected years.
+            The selected years (none for a dataset whose files have no year).
+        months : MonthsArg or None, optional
+            The selected months of each year, for a provider whose folders are
+            months or days (Copernicus Marine, ADR-047); None for every one.
+        today : datetime.date or None, optional
+            Today (UTC), the last day a folder may be of; None for the clock's.
 
         Returns
         -------
@@ -809,6 +849,42 @@ class ProviderAdapter(Protocol):
         raise ValueError(
             f"{descriptor.key}: no dataset of {self.provider_id} in folders"
         )
+
+    def folder_names(
+        self, descriptor: DatasetDescriptor, directory: str, /, *, client: httpx.Client
+    ) -> set[str] | None:
+        """
+        The file names the index of one folder of `folders` publishes.
+
+        Parameters
+        ----------
+        descriptor : DatasetDescriptor
+            A dataset whose `check_scope` is ``folders``.
+        directory : str
+            One of its folders, relative to the provider's base address.
+        client : httpx.Client
+            The client of the check.
+
+        Returns
+        -------
+        set of str or None
+            The names; None when the folder is not published. By default the links of
+            the folder's HTML index (IMGW-PIB's synop folders); Copernicus Marine's
+            are S3's listing (ADR-047).
+
+        Raises
+        ------
+        httpx.HTTPError
+            If the index cannot be read.
+        """
+        response = client.get(f"{self.provider.base_url}{directory}/")
+        if response.status_code in (404, 410):
+            return None
+        response.raise_for_status()
+        return {
+            PurePosixPath(unquote(urlsplit(href).path)).name
+            for href in _HREF.findall(response.text)
+        }
 
     def listed_station(self, descriptor: DatasetDescriptor, name: str, /) -> str | None:
         """
@@ -928,7 +1004,9 @@ class ProviderAdapter(Protocol):
         """
         raise ValueError(f"{archive.dataset}: {self.provider_id} has no month files")
 
-    def held_period(self, archive: ArchiveFile, /) -> tuple[date, date]:
+    def held_period(
+        self, archive: ArchiveFile, /, meta: Mapping[str, Any] | None = None
+    ) -> tuple[date, date]:
         """
         The first and last UTC day whose hours a file of the provider may hold.
 
@@ -938,12 +1016,15 @@ class ProviderAdapter(Protocol):
         ----------
         archive : ArchiveFile
             A dated file of one of the provider's datasets.
+        meta : Mapping or None, optional
+            The sidecar of its current version, for a dataset of `dated`; None for
+            every other.
 
         Returns
         -------
         tuple of datetime.date
             Its period by default (Gdańskie Wody's provider days end at 05:00 UTC of
-            the next day).
+            the next day; a Copernicus Marine record the days of its sidecar, ADR-047).
         """
         assert archive.period_start is not None and archive.period_end is not None
         return archive.period_start, archive.period_end
@@ -1373,6 +1454,43 @@ class ProviderAdapter(Protocol):
             store reads IMGW-PIB's and ČHMÚ's inputs itself).
         """
         raise ValueError(f"{archive.dataset}: {self.provider_id} gives no hours")
+
+    def profile_points(
+        self,
+        archive: ArchiveFile,
+        data: bytes,
+        /,
+        *,
+        context: SeriesContext | None = None,
+    ) -> Iterator[
+        tuple[str, str, list[tuple[datetime, float, float | None, int | None]]]
+    ]:
+        """
+        The hourly profiles of a stored input file of a profile dataset (ADR-047).
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            A file of an input dataset of a dataset of the time unit ``profile``.
+        data : bytes
+            Its content (empty for a file of `large`, read at ``context.file``).
+        context : SeriesContext or None, optional
+            The build's month (``context.month``); None outside a build.
+
+        Returns
+        -------
+        Iterator of (str, str, list)
+            Per station and variable, the rows ``(hour, depth, value, qc)``: the
+            start of the hour (UTC), the depth [m, positive down], the value (None
+            for a record whose flag does not count) and the provider's QC flag (None
+            without one).
+
+        Raises
+        ------
+        ValueError
+            For a dataset the adapter reads no profiles of (the default: every one).
+        """
+        raise ValueError(f"{archive.dataset}: {self.provider_id} gives no profiles")
 
     def series_read(self, context: SeriesContext, label: str, /) -> None:
         """

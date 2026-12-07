@@ -9,8 +9,9 @@ against which it is resolved), and its result excerpt names only fields of the
 command's result.
 
 A sample is a valid call of a catalog command: the options of every command in
-``tests.unit.test_commands`` and of the ČHMÚ calls in ``tests.unit.test_commands_chmu``,
-each also with ``--check`` where the command has it. Its line is the one
+``tests.unit.test_commands``, of the ČHMÚ calls in ``tests.unit.test_commands_chmu`` and
+of Copernicus Marine's ``profiles read`` here, each also with ``--check`` where the
+command has it. Its line is the one
 ``format_command`` writes. ``parse_command`` reads that line into the same command
 and run and into options that validate to the same call, and ``format_command`` of
 that call writes the same line again, so a tool that exchanges ``obserwator`` lines
@@ -41,11 +42,36 @@ from tests.unit.test_commands import SAMPLES
 from tests.unit.test_commands_chmu import VALID as CHMU_SAMPLES
 
 CHECKED = {spec.name for spec in data_commands() if spec.check is not None}
+# Copernicus Marine's command (ADR-047): the profiles of a mooring and of an ADCP.
+CMEMS_SAMPLES: list[tuple[str, dict[str, object]]] = [
+    (
+        "profiles read",
+        {
+            "root": "/data/obserwator",
+            "dataset": "xx.cmems.mooring_profiles",
+            "station": "CMEMS-DrogdenCU",
+            "variables": ["T", "salinity"],
+            "start": "2026-11-02",
+            "end": "2026-11-30",
+        },
+    ),
+    (
+        "profiles read",
+        {
+            "root": "/data/obserwator",
+            "dataset": "xx.cmems.adcp_profiles",
+            "station": "CMEMS-6600024",
+            "variables": "current_speed",
+        },
+    ),
+]
 EXAMPLES = [
     pytest.param(
         command, options, run, id=f"{command}#{index}{' --check' if run else ''}"
     )
-    for index, (command, options) in enumerate([*SAMPLES, *CHMU_SAMPLES])
+    for index, (command, options) in enumerate(
+        [*SAMPLES, *CHMU_SAMPLES, *CMEMS_SAMPLES]
+    )
     for run in (({}, {"check": True}) if command in CHECKED else ({},))
 ]
 CATALOG = [schema["x-obserwator"] for schema in input_schemas()]

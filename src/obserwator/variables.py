@@ -119,6 +119,7 @@ _HYDRO: tuple[Kind, ...] = ("hydro",)
 _METEO: tuple[Kind, ...] = ("meteo",)
 _GROUNDWATER: tuple[Kind, ...] = ("groundwater",)
 _WATER: tuple[Kind, ...] = ("hydro", "groundwater")
+_SEA: tuple[Kind, ...] = ("sea",)
 # The datasets whose files or answers name a variable by a provider's own code.
 _IMGW_HYDRO_DAILY = "pl.imgw.hydro_daily"
 _IMGW_HYDRO_MONTHLY = "pl.imgw.hydro_monthly"
@@ -145,6 +146,9 @@ _GDANSKIEWODY = "pl.gdanskiewody.measurements"
 _EOBS = "pl.camels.forcing_eobs_daily"
 _G2DC = "pl.camels.forcing_g2dc_daily"
 _SIMULATIONS = "pl.camels.simulations_daily"
+# Copernicus Marine's three collections of the fixed platforms' files (ADR-047): every
+# one names its parameters by the In Situ TAC's codes.
+_CMEMS = ("xx.cmems.latest", "xx.cmems.monthly", "xx.cmems.history")
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -286,7 +290,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "T",
         "degC",
         "Cel",
-        _WATER,
+        ("hydro", "groundwater", "sea"),
         message("variables.water_temperature"),
         providers={
             "IMGW": (
@@ -302,6 +306,7 @@ _REGISTRY: tuple[Variable, ...] = (
             ),
             "GDANSKIEWODY": (("watertemp", _GDANSKIEWODY),),
             "PIG": (("Temperature", _PIG_LOGGER),),
+            "CMEMS": (("TEMP", _CMEMS),),
         },
     ),
     *_statistics(
@@ -796,6 +801,111 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.pet_penman"),
         providers={"CAMELS": (("pet_penman", _SIMULATIONS),)},
+    ),
+    # Copernicus Marine's sea (ADR-047): the In Situ TAC's parameters of the fixed
+    # platforms Obserwator reads, their units as the files give them (practical
+    # salinity's „0.001” written PSU, its common name; it has no UCUM unit).
+    _variable(
+        "sea_level",
+        "m",
+        "m",
+        _SEA,
+        message("variables.sea_level"),
+        standard_name=_LEVEL,
+        providers={"CMEMS": (("SLEV", _CMEMS),)},
+    ),
+    _variable(
+        "salinity",
+        "PSU",
+        None,
+        _SEA,
+        message("variables.salinity"),
+        standard_name="sea_water_practical_salinity",
+        providers={"CMEMS": (("PSAL", _CMEMS),)},
+    ),
+    _variable(
+        "current_speed",
+        "m/s",
+        "m/s",
+        _SEA,
+        message("variables.current_speed"),
+        standard_name="sea_water_speed",
+        providers={"CMEMS": (("HCSP", _CMEMS),)},
+    ),
+    _variable(
+        "current_direction",
+        "deg",
+        "deg",
+        _SEA,
+        message("variables.current_direction"),
+        standard_name="direction_of_sea_water_velocity",
+        providers={"CMEMS": (("HCDT", _CMEMS),)},
+    ),
+    _variable(
+        "current_east",
+        "m/s",
+        "m/s",
+        _SEA,
+        message("variables.current_east"),
+        standard_name="eastward_sea_water_velocity",
+        providers={"CMEMS": (("EWCT", _CMEMS),)},
+    ),
+    _variable(
+        "current_north",
+        "m/s",
+        "m/s",
+        _SEA,
+        message("variables.current_north"),
+        standard_name="northward_sea_water_velocity",
+        providers={"CMEMS": (("NSCT", _CMEMS),)},
+    ),
+    _variable(
+        "wave_height",
+        "m",
+        "m",
+        _SEA,
+        message("variables.wave_height"),
+        standard_name="sea_surface_wave_significant_height",
+        providers={"CMEMS": (("VHM0", _CMEMS),)},
+    ),
+    _variable(
+        "wave_height_max",
+        "m",
+        "m",
+        _SEA,
+        message("variables.wave_height_max"),
+        standard_name="sea_surface_wave_maximum_height",
+        providers={"CMEMS": (("VZMX", _CMEMS),)},
+    ),
+    _variable(
+        "wave_period_peak",
+        "s",
+        "s",
+        _SEA,
+        message("variables.wave_period_peak"),
+        standard_name="sea_surface_wave_period_at_variance_spectral_density_maximum",
+        providers={"CMEMS": (("VTPK", _CMEMS),)},
+    ),
+    _variable(
+        "wave_period_mean",
+        "s",
+        "s",
+        _SEA,
+        message("variables.wave_period_mean"),
+        standard_name=(
+            "sea_surface_wave_mean_period_from_variance_spectral_density_second_"
+            "frequency_moment"
+        ),
+        providers={"CMEMS": (("VTM02", _CMEMS),)},
+    ),
+    _variable(
+        "wave_direction",
+        "deg",
+        "deg",
+        _SEA,
+        message("variables.wave_direction"),
+        standard_name="sea_surface_wave_from_direction",
+        providers={"CMEMS": (("VMDR", _CMEMS),)},
     ),
 )
 _BY_ID: Mapping[str, Variable] = MappingProxyType({v.id: v for v in _REGISTRY})

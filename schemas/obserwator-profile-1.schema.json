@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-profile-1.schema.json",
+  "title": "obserwator-profile/1",
+  "description": "One station's profiles of a profile dataset returned by `obserwator profiles read` (ADR-047): its hourly records at two or more depths, each the record nearest a full hour, by time, variable and depth, with the attribution lines and terms notice of the data read (ADR-012). Only the QC flags 1 and 2 give a value; every record keeps the provider's flag. A document of its own, never a layout of obserwator-series/1. Unknown fields are allowed: adding optional fields keeps the version.",
+  "type": "object",
+  "required": ["schema", "dataset", "station", "variables", "months", "rows", "attribution", "terms_notice"],
+  "properties": {
+    "schema": {"const": "obserwator-profile/1"},
+    "dataset": {
+      "description": "The key of the profile dataset, e.g. xx.cmems.mooring_profiles",
+      "type": "string",
+      "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+    },
+    "station": {
+      "description": "Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers` (ADR-043)",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
+    },
+    "variables": {
+      "description": "The variables read, each with its unit of `obserwator variables list`",
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "months": {
+      "description": "The months read (their current versions), ascending",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"}
+    },
+    "rows": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/row"}
+    },
+    "attribution": {
+      "description": "The lines of the data read (ADR-012; Copernicus Marine's CM)",
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "terms_notice": {
+      "description": "The terms notice of the data read; empty when the provider has none",
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": ["time", "depth", "variable", "value", "flag", "qc"],
+      "properties": {
+        "time": {
+          "description": "The start of the hour whose nearest record it is, UTC",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "depth": {
+          "description": "The depth in metres, positive down; above the sea surface negative",
+          "type": "number"
+        },
+        "variable": {
+          "description": "The variable's id of `obserwator variables list`",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "description": "The value; null for a record whose QC flag is neither 1 nor 2",
+          "type": ["number", "null"]
+        },
+        "flag": {"enum": ["value", "missing"]},
+        "qc": {
+          "description": "The provider's QC flag as published (OceanSITES 0 to 9); null without one",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 9
+        }
+      }
+    }
+  }
+}

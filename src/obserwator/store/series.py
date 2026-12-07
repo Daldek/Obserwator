@@ -32,6 +32,7 @@ from obserwator.datasets import (
     _archive_from_path,
     _license_document,
     _station_files,
+    builds_profiles,
     builds_series,
     datasets,
     get_dataset,
@@ -167,9 +168,14 @@ def _raw(raw_root: PathArg | StoreHandle) -> Path:
     return _open(raw_root, kind="raw")
 
 
-def _series_descriptor(dataset: str) -> DatasetDescriptor:
+def _series_descriptor(dataset: str, *, profiles: bool = False) -> DatasetDescriptor:
+    """A series dataset; with ``profiles`` also one of profiles (``series build``)."""
     descriptor = get_dataset(dataset)
-    allowed = [item.key for item in datasets() if builds_series(item)]
+    allowed = [
+        item.key
+        for item in datasets()
+        if builds_series(item) or (profiles and builds_profiles(item))
+    ]
     if descriptor.key not in allowed:
         raise ObserwatorValidationError(
             message(
@@ -546,9 +552,9 @@ def _build_options(
     """
     Refuse the options a dataset's kind of build does not take (ADR-031).
 
-    A sub-daily series (`monthly_series`) is built per calendar month, chosen with
-    ``start`` and ``end``; every other series as a whole or as a subset of
-    ``stations`` and ``years`` (ADR-026).
+    A sub-daily series (`monthly_series`) and a profile dataset (`builds_profiles`,
+    ADR-047) are built per calendar month, chosen with ``start`` and ``end``; every
+    other series as a whole or as a subset of ``stations`` and ``years`` (ADR-026).
 
     Raises
     ------
@@ -558,10 +564,14 @@ def _build_options(
         bound that is no date (``details.option`` the bound) or ``start`` later
         than ``end`` (``end``).
     """
-    if not monthly_series(descriptor):
+    if not (monthly_series(descriptor) or builds_profiles(descriptor)):
         for option, value in (("start", start), ("end", end)):
             if value is not None:
-                allowed = [item.key for item in datasets() if monthly_series(item)]
+                allowed = [
+                    item.key
+                    for item in datasets()
+                    if monthly_series(item) or builds_profiles(item)
+                ]
                 raise ObserwatorValidationError(
                     message(
                         "series.option_needs_monthly",
@@ -941,8 +951,24 @@ def check_series(
         ``stations`` or ``years`` is invalid, or an option does not apply to the
         dataset (``details.reason`` ``monthly`` or ``not_monthly``).
     """
-    descriptor = _series_descriptor(dataset)
+    descriptor = _series_descriptor(dataset, profiles=True)
     _build_options(descriptor, stations=stations, years=years, start=start, end=end)
+    if builds_profiles(descriptor):
+        refused = root_conflict_plan("series build", root, kind="data")
+        if refused is not None:
+            return refused
+        # The profiles of a platform (ADR-047): one version per month, as an hour's.
+        from obserwator.store.profiles import check_profiles
+
+        return check_profiles(
+            lenient_store(root, kind="data").root,
+            _raw(raw_root),
+            descriptor,
+            start=start,
+            end=end,
+            on_progress=on_progress,
+            on_notice=on_notice,
+        )
     if monthly_series(descriptor):
         refused = root_conflict_plan("series build", root, kind="data")
         if refused is not None:
@@ -1972,8 +1998,22 @@ def build_series(
     refuse_root(root, kind="data")
     path = lenient_store(root, kind="data").root
     raw = _raw(raw_root)
-    descriptor = _series_descriptor(dataset)
+    descriptor = _series_descriptor(dataset, profiles=True)
     _build_options(descriptor, stations=stations, years=years, start=start, end=end)
+    if builds_profiles(descriptor):
+        # The profiles of a platform (ADR-047): one version per month, as an hour's.
+        from obserwator.store.profiles import build_profiles
+
+        return build_profiles(
+            path,
+            raw,
+            descriptor,
+            start=start,
+            end=end,
+            on_progress=on_progress,
+            on_notice=on_notice,
+            cancel=cancel,
+        )
     if monthly_series(descriptor):
         # Lazy import: the module of the sub-daily series imports this one.
         from obserwator.store.subdaily import build_months

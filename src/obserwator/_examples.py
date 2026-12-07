@@ -661,6 +661,35 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             ),
         ),
     ),
+    "profiles read": (
+        Example(
+            "obserwator profiles read --root /data/obserwator --dataset "
+            "xx.cmems.mooring_profiles --station CMEMS-DrogdenCU --variables salinity "
+            "--start 2026-11-01 --end 2026-11-01 --json",
+            {
+                "schema": "obserwator-profile/1",
+                "dataset": "xx.cmems.mooring_profiles",
+                "station": "CMEMS-DrogdenCU",
+                "variables": {"salinity": "PSU"},
+                "months": ["2026-11"],
+                "rows": [
+                    {
+                        "time": "2026-11-01T00:00:00Z",
+                        "depth": 1.0,
+                        "variable": "salinity",
+                        "value": 9.4,
+                        "flag": "value",
+                        "qc": 1,
+                    }
+                ],
+                "attribution": [
+                    "Generated using E.U. Copernicus Marine Service Information; "
+                    "https://doi.org/10.48670/moi-00032"
+                ],
+                "terms_notice": [],
+            },
+        ),
+    ),
     "series summary": (
         Example(
             "obserwator series summary --root /data/obserwator --dataset pl.imgw.hydro_daily "

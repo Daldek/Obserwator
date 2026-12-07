@@ -502,7 +502,10 @@ def test_gdanskie_wody_without_its_key_is_forbidden_before_any_request(
         # CAMELS-PL has no current data.
         (
             {"provider": "CAMELS", "kind": "hydro"},
-            {"option": "provider", "allowed": ["IMGW", "CHMU", "GDANSKIEWODY", "PIG"]},
+            {
+                "option": "provider",
+                "allowed": ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CMEMS"],
+            },
         ),
         (
             {"provider": "PIG", "kind": "hydro"},

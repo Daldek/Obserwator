@@ -114,6 +114,8 @@ SPEC_FUNCTIONS = (
     "get_variable",
     "list_variables",
     "read_current",
+    # ADR-047: Copernicus Marine's depth profiles of a mooring or an ADCP.
+    "read_profile",
 )
 SPEC_TYPES = (
     "PathArg",
@@ -134,6 +136,9 @@ SPEC_TYPES = (
     "VariablesDocument",
     "CurrentReading",
     "CurrentRow",
+    # ADR-047: the reading of a profile dataset and its rows.
+    "ProfileReading",
+    "ProfileRow",
     "DownloadResult",
     "DownloadItem",
     "DownloadReport",

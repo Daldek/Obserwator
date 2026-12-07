@@ -1105,4 +1105,89 @@ MESSAGES = {
         "Penmana–Monteitha z krajowego zbioru opartego na SWAT (CAMELS-PL), w mm na "
         "dobę, 1953–2019, tylko do porównań",
     ),
+    # Copernicus Marine (ADR-047).
+    "provider_notice_cmems": Text(
+        "The Copernicus Marine Service licence permits use, changes and redistribution "
+        "for any purpose with the credit of its point 2.4; who takes the data further "
+        "keeps records of their use (its point 2.6).",
+        "Licencja Copernicus Marine Service dopuszcza użycie, zmiany i dalsze "
+        "udostępnianie w dowolnym celu z podaniem źródła według jej pkt 2.4; kto "
+        "korzysta z danych dalej, prowadzi zapisy ich użycia (jej pkt 2.6).",
+    ),
+    "title_cmems_platforms": Text(
+        "Copernicus Marine — the platform list of the Baltic in situ product "
+        "(index_platform.txt): the source of the catalog of its fixed platforms",
+        "Copernicus Marine — lista platform produktu in situ Bałtyku "
+        "(index_platform.txt): źródło katalogu platform stałych",
+    ),
+    "title_cmems_latest": Text(
+        "Copernicus Marine — a fixed platform's files of a day, the last 30 days "
+        "(latest/): operational data, unverified",
+        "Copernicus Marine — pliki platformy stałej z jednego dnia, ostatnie 30 dni "
+        "(latest/): dane operacyjne, niezweryfikowane",
+    ),
+    "title_cmems_monthly": Text(
+        "Copernicus Marine — a fixed platform's files of a month, from 2020 "
+        "(monthly/): operational data, unverified",
+        "Copernicus Marine — pliki platformy stałej z jednego miesiąca, od 2020 "
+        "(monthly/): dane operacyjne, niezweryfikowane",
+    ),
+    "title_cmems_history": Text(
+        "Copernicus Marine — a fixed platform's whole record in one file (history/), "
+        "kept once for its record before 2020: operational data, unverified",
+        "Copernicus Marine — cały zapis platformy stałej w jednym pliku (history/), "
+        "zapisany raz dla jej zapisu sprzed 2020: dane operacyjne, niezweryfikowane",
+    ),
+    "title_cmems_tide_gauge_hourly": Text(
+        "Copernicus Marine — hourly sea level and water temperature of the tide "
+        "gauges: operational data, unverified",
+        "Copernicus Marine — godzinowy poziom morza i temperatura wody mareografów: "
+        "dane operacyjne, niezweryfikowane",
+    ),
+    "title_cmems_mooring_hourly": Text(
+        "Copernicus Marine — hourly single-level values of the moorings and buoys "
+        "(sea level, temperature, salinity, currents, waves): operational data, "
+        "unverified",
+        "Copernicus Marine — godzinowe wartości jednego poziomu stacji kotwiczonych i "
+        "boi (poziom morza, temperatura, zasolenie, prądy, falowanie): dane "
+        "operacyjne, niezweryfikowane",
+    ),
+    "title_cmems_mooring_profiles": Text(
+        "Copernicus Marine — hourly profiles of the moorings and buoys (temperature, "
+        "salinity, currents at two or more depths): operational data, unverified",
+        "Copernicus Marine — godzinowe profile stacji kotwiczonych i boi "
+        "(temperatura, zasolenie, prądy na dwóch lub więcej głębokościach): dane "
+        "operacyjne, niezweryfikowane",
+    ),
+    "title_cmems_adcp_profiles": Text(
+        "Copernicus Marine — hourly current profiles of the ADCPs: operational data, "
+        "unverified",
+        "Copernicus Marine — godzinowe profile prądów profilomierzy ADCP: dane "
+        "operacyjne, niezweryfikowane",
+    ),
+    "note_cmems_sea_level": Text(
+        "Sea level in metres above the platform's own datum (its catalog's "
+        "sea_level_datum, from the files' SLEV), never comparable across datums: the "
+        "record nearest each full hour (within 30 minutes), a value only with the QC "
+        "flag 1 or 2",
+        "Poziom morza w metrach nad własnym poziomem odniesienia platformy "
+        "(sea_level_datum jej katalogu, z SLEV plików), nieporównywalny między "
+        "poziomami odniesienia: zapis najbliższy pełnej godziny (do 30 minut), "
+        "wartość tylko z flagą QC 1 lub 2",
+    ),
+    "note_cmems_hourly": Text(
+        "The platform's one level of the parameter in the month (its catalog's "
+        "levels): the record nearest each full hour (within 30 minutes), a value only "
+        "with the QC flag 1 or 2",
+        "Jedyny poziom parametru platformy w miesiącu (levels jej katalogu): zapis "
+        "najbliższy pełnej godziny (do 30 minut), wartość tylko z flagą QC 1 lub 2",
+    ),
+    "note_cmems_profile": Text(
+        "Each depth with a record of the parameter, at the time nearest each full hour "
+        "(within 30 minutes); the QC flag as published beside each value, a value only "
+        "with the flag 1 or 2",
+        "Każda głębokość z zapisem parametru, w chwili najbliższej pełnej godziny (do "
+        "30 minut); flaga QC jak opublikowana obok każdej wartości, wartość tylko z "
+        "flagą 1 lub 2",
+    ),
 }

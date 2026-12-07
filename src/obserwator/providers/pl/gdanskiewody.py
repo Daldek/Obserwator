@@ -500,7 +500,9 @@ class GdanskieWodyAdapter(ProviderAdapter):
         end = archive.period_end
         return datetime(end.year, end.month, end.day, tzinfo=UTC) + _DAY_END + _SETTLED
 
-    def held_period(self, archive: ArchiveFile, /) -> tuple[date, date]:
+    def held_period(
+        self, archive: ArchiveFile, /, meta: Mapping[str, Any] | None = None
+    ) -> tuple[date, date]:
         """A month's hours run to 05:00 UTC of the next month's first day."""
         assert archive.period_start is not None and archive.period_end is not None
         return archive.period_start, archive.period_end + timedelta(days=1)

@@ -159,6 +159,12 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-"
             "geologicznych/zasady-korzystania-z-isp.html"
         ),
+        # Copernicus Marine's credit of its licence's 2.4(a): one line for every
+        # product, no processed text, no terms line (Nogat DEV-20.14, ECO-104).
+        "CM": (
+            "Generated using E.U. Copernicus Marine Service Information; "
+            "https://doi.org/10.48670/moi-00032"
+        ),
     }
     # P8's notice follows PIG-PIB's lines (ADR-034 D10; a state service, but no
     # hydro-meteorological one: Nogat plan 2026-11-27, S5).
@@ -171,6 +177,7 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
     assert every.attribution == (
         *(table[mark] for mark in marks),
         notice,
+        table["CM"],
         table["G"],
         table["Z"],
     )
@@ -220,7 +227,7 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
 
 
 def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs():
-    s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, g, z = attribution(
+    s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, cm, g, z = attribution(
         *STANDARD
     ).attribution
     rd, rh, rk, re_, rw = attribution(*STANDARD).terms_notice
@@ -238,6 +245,8 @@ def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs(
         (Attribution((e,), (re_,)), Attribution((e,), (re_,))),
         (Attribution((d,)), Attribution((d,))),
         (Attribution((w, wn), (rw,)), Attribution((w, wp, wn), (rw,))),
+        # CM credits a verbatim copy and processed data alike (ADR-047).
+        (Attribution((cm,)), Attribution((cm,))),
         # The packaged borders exist only processed: G and Z say so themselves
         (Attribution((g,)), Attribution((g,))),
         (Attribution((z,)), Attribution((z,))),
@@ -250,6 +259,7 @@ def test_lines_merge_once_in_the_order_of_the_standard_and_round_trip():
     reversed_merge = (
         attribution("cuzk")
         | attribution("gugik")
+        | attribution("cmems")
         | attribution("pig")
         | attribution("g2dc_pl")
         | attribution("e_obs")

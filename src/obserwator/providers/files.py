@@ -155,7 +155,8 @@ class FileFedAdapter(ProviderAdapter):
     """
 
     identifies = False
-    kinds = KINDS
+    # A provider file's families (ADR-033): the land's, never the sea's (ADR-047).
+    kinds: tuple[Kind, ...] = ("hydro", "meteo", "groundwater")
     archive_suffixes = (".csv", ".parquet")
     sidecar_station = True
     source_class: Literal["state", "other"] = "other"

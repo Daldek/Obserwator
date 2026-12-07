@@ -64,6 +64,7 @@ from obserwator.datasets import (
     YearsArg,
     _archive_from_path,
     archive_files,
+    builds_profiles,
     builds_series,
     datasets,
     get_dataset,
@@ -132,6 +133,7 @@ from obserwator.variables import variables
 
 if TYPE_CHECKING:
     from obserwator.captures import PollReport
+    from obserwator.store.profiles import ProfileReading
 
 __all__ = [
     "check_command",
@@ -197,6 +199,8 @@ _ARCHIVE_DATASETS = tuple(
     and not _fed_by_files(d)
 )
 _SERIES_DATASETS = tuple(d.key for d in datasets() if builds_series(d))
+# The datasets of profiles (ADR-047): built by ``series build``, read by ``profiles read``.
+_PROFILE_DATASETS = tuple(d.key for d in datasets() if builds_profiles(d))
 # The series ``series hec`` exports: those with a HEC type (ADR-045).
 _HEC_DATASETS = _hec._hec_datasets()
 # What ``store check`` and ``store sync`` download or seal: the measurement archives
@@ -229,6 +233,7 @@ _GROUPS = {
     "pmaxtp": message("commands.group_pmaxtp"),
     "store": message("commands.group_store"),
     "series": message("commands.group_series"),
+    "profiles": message("commands.group_profiles"),
     "analyses": message("commands.group_analyses"),
     "catchments": message("commands.group_catchments"),
     "commands": message("commands.group_commands"),
@@ -251,6 +256,7 @@ _STORE_FUNCTIONS = (
     "check_series",
     "select_series",
     "read_series",
+    "read_profile",
     "summarize_series",
     "export_series",
     "export_hec",
@@ -1304,7 +1310,12 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         (
             _ROOT,
             _RAW_ROOT,
-            replace(_SERIES_DATASET, required=True),
+            replace(
+                _SERIES_DATASET,
+                required=True,
+                choices=(*_SERIES_DATASETS, *_PROFILE_DATASETS),
+                help=message("commands.series_build_dataset_help"),
+            ),
             replace(_STATIONS, help=message("commands.series_build_stations_help")),
             replace(_YEARS, help=message("commands.series_build_years_help")),
             replace(_START, help=message("commands.series_build_start_help")),
@@ -1492,6 +1503,36 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             message("commands.series_hec_rule_dss"),
             _OUTPUT_RULE,
         ),
+    ),
+    # The profiles of a platform (ADR-047): its hourly values at two or more depths.
+    _command(
+        "profiles read",
+        message("commands.profiles_read_description"),
+        (
+            _ROOT,
+            _option(
+                "dataset",
+                "choice",
+                message("commands.profiles_dataset_help"),
+                choices=_PROFILE_DATASETS,
+                aliases=("-d",),
+                required=True,
+            ),
+            replace(
+                _STATION_OPTION,
+                required=True,
+                help=message("commands.profiles_read_station_help"),
+            ),
+            replace(_VARIABLES, help=message("commands.profiles_read_variables_help")),
+            replace(_START, help=message("commands.profiles_read_start_help")),
+            replace(_END, help=message("commands.profiles_read_end_help")),
+        ),
+        function="read_profile",
+        result_type="ProfileReading",
+        root="data",
+        check="check_command",
+        method="GET",
+        rules=(message("commands.profiles_read_rule"),),
     ),
     _command(
         "analyses build",
@@ -3724,6 +3765,12 @@ def _current_lines(options: Options, result: object) -> Attribution:
     return Attribution(reading.attribution, reading.terms_notice)
 
 
+def _profile_lines(options: Options, result: object) -> Attribution:
+    """The lines a reading of profiles carries itself (ADR-047, ADR-012)."""
+    reading = cast("ProfileReading", result)
+    return Attribution(reading.attribution, reading.terms_notice)
+
+
 def _catalog_lines(options: Options, result: object) -> Attribution:
     """
     The lines of the built (or the equal current) catalog, derived from what it holds.
@@ -3831,7 +3878,9 @@ def _stations_lines(options: Options, result: object) -> Attribution:
             lines |= _found_w(owner, options["root"] if store else None)
     if not store:
         return lines
-    lines |= attribution(*(border_origin(owner) for owner in owners))
+    # A provider whose locations no border checks (CMEMS, ADR-047) adds no border line.
+    borders = (border_origin(owner) for owner in owners)
+    lines |= attribution(*(origin for origin in borders if origin is not None))
     for owner in owners:
         adapter = get_provider(owner).adapter
         # Only a provider with data of another origin can have located a station so.
@@ -3952,6 +4001,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "series build": _series_lines,
     "series select": _series_lines,
     "series read": _series_lines,
+    "profiles read": _profile_lines,
     "series summary": _series_lines,
     "series export": _series_lines,
     "series hec": _series_lines,
@@ -4184,6 +4234,38 @@ def _check_current_read(options: Options, hooks: Hooks) -> StorePlan:
             station=options.get("station"),
         ),
     )
+
+
+def _check_profiles_read(options: Options, hooks: Hooks) -> StorePlan:
+    # Offline: the months whose current version holds the station, by their indexes.
+    from obserwator.store.profiles import profile_months
+
+    root = cast(Path, options["root"])
+    station = cast(str, options["station"])
+    dataset = cast(str, options["dataset"])
+    try:
+        months = profile_months(
+            root,
+            dataset=dataset,
+            station=station,
+            variables=cast("str | Sequence[str] | None", options.get("variables")),
+            start=cast("date | None", options.get("start")),
+            end=cast("date | None", options.get("end")),
+        )
+    except ObserwatorError as exc:
+        return _plan(root, [PlanAction("profiles read", "check_failed", reason(exc))])
+    detail = (
+        message(
+            "commands.profiles_read_check",
+            dataset=dataset,
+            station=station,
+            months=", ".join(months),
+        )
+        if months
+        else message("profiles.no_profile", station=station, dataset=dataset)
+    )
+    status: Literal["current", "missing"] = "current" if months else "missing"
+    return _plan(root, [PlanAction("profiles read", status, detail)])
 
 
 def _check_datasets_files(options: Options, hooks: Hooks) -> StorePlan:
@@ -4766,6 +4848,7 @@ _CHECKS: dict[str, Checker] = {
     "series build": _twin("check_series"),
     "series select": _check_select,
     "series read": _check_series("series read"),
+    "profiles read": _check_profiles_read,
     "series summary": _check_series("series summary"),
     "series export": _check_series("series export"),
     "series hec": _check_series("series hec"),
@@ -5008,6 +5091,7 @@ _MEANINGS = {
     ("kind", "hydro"): message("commands.meaning_kind_hydro"),
     ("kind", "meteo"): message("commands.meaning_kind_meteo"),
     ("kind", "groundwater"): message("commands.meaning_kind_groundwater"),
+    ("kind", "sea"): message("commands.meaning_kind_sea"),
     ("kind", "raw"): message("commands.meaning_kind_raw"),
     ("kind", "data"): message("commands.meaning_kind_data"),
     ("kind", "archive"): message("commands.meaning_kind_archive"),

@@ -4,6 +4,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.7.0] - 2026-12-07
+
+Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop` (`e02bbd3`, the merge of `feature/cmems`; Nogat plan `2026-12-06-computation-tools.md`, step O2, approved by Fable for the author on 2026-12-06, ADR-047; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”, decision 5 of `fable-pending-2026-12-06.md`): Copernicus Marine's Baltic in situ platforms and the CI's test isolation of 3.6.0. **A data root holding `profiles/` needs a consumer that knows the tree:** Archiwista 0.6.0 or later (ECO-085), on the deployment before the first profiles version is written. Hydrolog >= 0.12.0, as in 3.6.0.
+
+### Added
+
+- **Copernicus Marine's Baltic in situ platforms, provider `CMEMS` (ADR-047).** The product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032` (DOI 10.48670/moi-00032) from CloudFerro's public S3: the platform list `xx.cmems.platforms`, the collections `xx.cmems.monthly`, `xx.cmems.history` (each platform's record, kept once) and `xx.cmems.latest`, named by S3's listing (check scope `folders`) and checked by HEAD. Every fixed platform (433 on 2026-12-06) is a station `CMEMS-<platform_code>` of the new kind `sea` in `store catalog --provider CMEMS`, with its datum, types and levels in `platform`; no state border is checked. The NetCDF reader needs the extra `cmems` (netCDF4).
+- **Hourly series and profiles of the sea.** A value counts with the QC flag 1 or 2 only and goes to the nearest full hour within half an hour. A parameter at one level is an `obserwator-series/1` series (`xx.cmems.tide_gauge_hourly`, `xx.cmems.mooring_hourly`); one at two or more levels a profile (`xx.cmems.mooring_profiles`, `xx.cmems.adcp_profiles`, time unit `profile`): `series build` writes one version a month under the data root's new tree `profiles/` (`obserwator-profiles/1`), and the new command **`profiles read`** (`read_profile`, `ProfileReading`, `ProfileRow`; `GET /api/v1/profiles/read`, MCP `obserwator_profiles_read`; 44 commands) returns one station's rows as `obserwator-profile/1` (`schemas/obserwator-profile-1.schema.json`), each with its depth, value, flag and QC flag. `iter_store` yields their versions as entries of the kind `profiles` (slot `profiles:<key>:<YYYY-MM>`), and `current_version` resolves that slot.
+- **`current read --provider CMEMS --kind sea --station CMEMS-<code>`**: a platform's newest single-level values of today's (else yesterday's) `latest/` directory; nothing is captured.
+- **Line CM** (Nogat DEV-20.14): „Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032” with every product of the data, after W and before G; the regulamin's block `cmems` and CM in the GUI's strip only where the deployment serves the provider.
+- **Records of use (licence 2.6):** the REST API and the GUI count per UTC day and CMEMS dataset the series, files and analyses they served, without any address, in `<data_dir>/obserwator/use-records.jsonl`.
+- The kind `sea` in the enums of `obserwator-current/1`, `obserwator-stations-export/1` and `obserwator-variables/1`; eleven variables of the sea and the CMEMS codes of `T`.
+
+### Changed
+
+- CMEMS is off in both servers until an instance names it (`served_by_default` False), and the GUI draws none of its platforms until step O3 (`ProviderAdapter.drawn`). Without `[obserwator.instance]` the regulamin and the session's lines name only the providers served by default.
+
+### Fixed
+
+- **The test suite no longer reads the machine's `nogat.toml` and skips HEC-DSS where
+  `hecdss` is missing (tests only; CI of 3.6.0 red on every system).** `tests/conftest.py`
+  points `NOGAT_CONFIG` at an empty file for the whole session (and the programs the tests
+  start), so a user's settings, such as captures made public in `[obserwator.capture]`,
+  decide nothing. The contract case `hms_hourly` of `series hec` gives its own
+  `nogat.toml` with the inputs of `pl.imgw.hydro_subdaily` (`pl.imgw.hydro_telemetry`,
+  `pl.imgw.hydro_operational`) public, which the REST server needs to answer for the
+  series (private by default, ADR-031). The tests writing a DSS file (three of
+  `tests/unit/test_hec.py`, the cases `series hec output` of
+  `test_a_writing_option_writes_its_file`) are skipped without `hecdss`, as the others
+  were: the extra `hec` does not install it on macOS.
+
 ## [3.6.0] - 2026-12-06
 
 Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop` (`26b220b`, the merge of `integration/3.6.0-feedback`; Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05; Nogat plan `2026-12-05-obserwator-providers-api.md`, step O1, approved by the author on 2026-12-05, ADR-043; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”). **Requires Hydrolog >= 0.12.0** (was 0.10.0; „Changed”).

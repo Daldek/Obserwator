@@ -93,6 +93,7 @@ SPEC_COMMANDS = [
     "series summary",
     "series export",
     "series hec",
+    "profiles read",
     "analyses build",
     "analyses list",
     "analyses read",
@@ -1193,6 +1194,11 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "program": "ras",
             "form": "dss",
             "output": tmp_path / "hec.zip",
+        },
+        "profiles read": {
+            "root": root,
+            "dataset": "xx.cmems.mooring_profiles",
+            "station": "CMEMS-DrogdenCU",
         },
         "analyses build": {
             "root": root,
