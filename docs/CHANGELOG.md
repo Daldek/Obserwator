@@ -4,6 +4,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Fixed
+
+- **The records of use's tests of POSIX permissions skip on Windows (tests only; CI of
+  3.7.0's Windows jobs red).** `test_the_file_is_readable_by_its_owner_only` (mode `0600`)
+  and `test_a_failed_write_keeps_the_counts_for_the_next_one` (a folder made read-only
+  with `chmod`, which Windows ignores for new files) of `tests/unit/test_use_records.py`
+  run where permission bits exist, as the suite's other permission tests do.
+
 ## [3.7.0] - 2026-12-07
 
 Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop` (`e02bbd3`, the merge of `feature/cmems`; Nogat plan `2026-12-06-computation-tools.md`, step O2, approved by Fable for the author on 2026-12-06, ADR-047; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”, decision 5 of `fable-pending-2026-12-06.md`): Copernicus Marine's Baltic in situ platforms and the CI's test isolation of 3.6.0. **A data root holding `profiles/` needs a consumer that knows the tree:** Archiwista 0.6.0 or later (ECO-085), on the deployment before the first profiles version is written. Hydrolog >= 0.12.0, as in 3.6.0.

@@ -14,6 +14,7 @@ before step O3 (`ProviderAdapter.drawn`).
 
 import json
 import logging
+import os
 from datetime import UTC, date, datetime
 
 import pytest
@@ -242,6 +243,7 @@ def test_nothing_is_written_without_counts_or_without_a_file(tmp_path):
     assert not path.parent.exists()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="no permission bits on Windows")
 def test_the_file_is_readable_by_its_owner_only(tmp_path):
     path = tmp_path / "obserwator" / USE_RECORDS_FILE
     records = UseRecords(path, clock=at(datetime(2026, 12, 6, tzinfo=UTC)))
@@ -289,6 +291,10 @@ def test_a_later_flush_and_another_writer_add_to_the_same_days_line(tmp_path):
     ]
 
 
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="no permission bits on Windows: a read-only folder takes files",
+)
 def test_a_failed_write_keeps_the_counts_for_the_next_one(tmp_path, caplog):
     directory = tmp_path / "obserwator"
     directory.mkdir()
