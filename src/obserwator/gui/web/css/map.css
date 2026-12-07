@@ -36,8 +36,10 @@
   --imgw-no-precip: #289613;  /* --no-precip-status-color: no precipitation; also „Stacje”'s meteorological station */
   --imgw-outline: #777777;    /* its icons' stroke="#777" */
   /* Our own: ČHMÚ's groundwater objects (bores and springs, ADR-032), a kind hydro.imgw.pl
-     has not, are a brown diamond (src/symbols.js) */
+     has not, are a brown diamond; the sea platforms (ADR-047) a sea-coloured square, apart
+     from the hydrological blue (src/symbols.js) */
   --station-groundwater: #a0612a;
+  --station-sea: #0b8794;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -51,6 +53,7 @@
        dark red symbols apart from the dark basemap */
     --imgw-outline: #a8b1bd;
     --station-groundwater: #c07a3a;
+    --station-sea: #35b3bf;
   }
 }
 
@@ -62,6 +65,7 @@
   --map-catchment: #58a6ff;
   --imgw-outline: #a8b1bd;
   --station-groundwater: #c07a3a;
+  --station-sea: #35b3bf;
 }
 
 .map-wrap { position: absolute; inset: 0; overflow: hidden; background: var(--map-bg); display: flex; flex-direction: column; }

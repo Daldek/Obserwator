@@ -1,5 +1,6 @@
 // The right panel „Stacja” (GUI plan D11): the station's header (name, river, code, provider,
-// kind and, of a groundwater object, whether a bore or a spring, active or not; of a
+// kind and, of a groundwater object, whether a bore or a spring, of a sea platform what it
+// is, a tide gauge or a mooring, ADR-047, active or not; of a
 // provider of the class "other", hydromet P11, the chip „Inne źródło” first among its tags;
 // under them P8's notice in the provider's own words, the session's `source_notice`, of a
 // provider of the class "other" and of PIG-PIB, a state service but no hydro-meteorological
@@ -7,8 +8,10 @@
 // labelled), then its sections as an accordion in the author's order: „Informacje o
 // stacji”, „Zlewnia” (ADR-037: of a hydrological station of the provider whose gauges the
 // data root's CAMELS-PL catchments cover), „Atrybuty zlewni CAMELS-PL” (only of an IMGW-PIB
-// gauge CAMELS-PL describes, ADR-036), „Pomiary bieżące” (not of a groundwater object: no
-// current data are served for one, ADR-032), „Dane pomiarowo-obserwacyjne”, the
+// gauge CAMELS-PL describes, ADR-036), „Pomiary bieżące” (not of a groundwater object nor
+// of a sea platform: no current data are served for one, ADR-032, ADR-047), „Dane
+// pomiarowo-obserwacyjne” (a sea platform's hourly series; its profiles are named in
+// „Informacje o stacji” and never drawn), the
 // hydrological (HYDRO_SECTIONS) or meteorological (METEO_SECTIONS) analyses that apply to
 // the station, then „Pobierz”; every chart and table of a station of another source carries
 // the chip „Inne źródło” too (`ChartBadge` of charts/chart.js). A registry entry is `{id,
@@ -52,6 +55,7 @@ import {
   datasetTitle,
   groundwaterKindName,
   kindName,
+  platformTypesName,
   providerFullName,
   providerKinds,
   providerName,
@@ -73,10 +77,10 @@ function analysisSections(kind) {
 /**
  * The sections before the analyses: „Zlewnia” only of a hydrological station,
  * „Atrybuty zlewni CAMELS-PL” only of a gauge CAMELS-PL describes, „Pomiary bieżące” only of
- * a station with current data, none of a groundwater object.
+ * a station with current data, none of a groundwater object or a sea platform.
  */
 function leadSections(kind) {
-  return kind === "groundwater" ? [INFO, DATA] : kind === "hydro" ? [INFO, CATCHMENT, CAMELS, CURRENT, DATA] : [INFO, CAMELS, CURRENT, DATA];
+  return kind === "groundwater" || kind === "sea" ? [INFO, DATA] : kind === "hydro" ? [INFO, CATCHMENT, CAMELS, CURRENT, DATA] : [INFO, CAMELS, CURRENT, DATA];
 }
 
 /**
@@ -107,7 +111,7 @@ export function stationSections(station, ids, session) {
 /**
  * The title of a section of a station of this kind.
  *
- * @param {string|undefined} kind "hydro", "meteo" or "groundwater"
+ * @param {string|undefined} kind "hydro", "meteo", "groundwater" or "sea"
  * @param {string} id the section's id
  * @returns {string|null} its title in the page's language, or null for no such section
  */
@@ -159,11 +163,13 @@ function datasetYears(entry) {
 }
 
 /**
- * The station's record (ADR-022): its years over every series, and the dataset of each
- * part, labelled where its series are unverified.
+ * The station's record (ADR-022): its years over every series and, of a sea platform, its
+ * profiles (ADR-047), and the dataset of each part, labelled where its data are unverified.
  */
 function Record({ station }) {
-  const parts = station.datasets.map((entry) => ({ key: entry.dataset, years: datasetYears(entry) })).filter((part) => part.years);
+  const parts = [...station.datasets, ...(station.profiles || [])]
+    .map((entry) => ({ key: entry.dataset, years: datasetYears(entry) }))
+    .filter((part) => part.years);
   if (!station.first || !parts.length) return null;
   parts.sort((a, b) => a.years.first - b.years.first);
   return html`<p class="station-record small">
@@ -196,12 +202,13 @@ function StationHead({ station }) {
       <span class="chip" title=${providerFullName(station.provider)}>${providerName(station.provider)}</span>
       <span class=${`chip kind-${p.kind}`}>${kindName(p.kind)}</span>
       ${p.groundwater_kind ? html`<span class="chip">${groundwaterKindName(p.groundwater_kind)}</span>` : null}
+      ${p.platform && p.platform.types ? html`<span class="chip" data-part="platform-types">${platformTypesName(p.platform.types)}</span>` : null}
       <span class=${`badge ${p.active ? "ok" : "warn"}`}>${p.active ? t("station.active") : t("station.inactive")}</span>
       ${station.lon === null ? html`<span class="badge warn">${t("station.no_location")}</span>` : null}
     </div>
     ${notice ? html`<p class="note-box" data-part="source-note">${notice}</p>` : null}
     <${Record} station=${station} />
-    ${station.datasets.length ? null : html`<p class="note-box">${t("station.no_series")}</p>`}
+    ${station.datasets.length ? null : html`<p class="note-box">${t((station.profiles || []).length ? "station.profiles_only" : "station.no_series")}</p>`}
   </div>`;
 }
 
@@ -388,8 +395,9 @@ function StationsFiles({ provider, kind, onDoc }) {
  * order of the list's chips (words.js `classGroups`), and where the providers are of both
  * classes of sources, by class with its providers under it (hydromet P12), each by the
  * kinds its providers publish (words.js `providerKinds`: PIG-PIB's groundwater objects
- * alone). The stored analyses are those of the providers whose stations an analysis
- * applies to (the session's `root.analyses`: never PIG-PIB's).
+ * alone). The series the data root holds are listed with a sea platform's profiles
+ * (`root.profiles`, ADR-047). The stored analyses are those of the providers whose
+ * stations an analysis applies to (the session's `root.analyses`: never PIG-PIB's).
  *
  * @param {{session: object|null, stations: object[], provider?: string|null, kind?: string,
  *   onLines: (lines: object|null) => void}} props api/session, the stations of
@@ -407,7 +415,7 @@ export function NoStation({ session, stations, provider = null, kind = "all", on
   const held = (root && root.series) || {};
   const catalogs = (root && root.catalogs) || {};
   const analyses = (root && root.analyses) || {};
-  const series = Object.entries(held);
+  const series = [...Object.entries(held), ...Object.entries((root && root.profiles) || {})];
   const scope = scopeOf(session);
   // A provider whose catalog joins another's stations (CAMELS-PL's of IMGW-PIB's gauges,
   // the session's `joins`) has no station of its own to count
@@ -421,10 +429,11 @@ export function NoStation({ session, stations, provider = null, kind = "all", on
   };
   // A dataset the root may hold but does not, of a served provider and of a kind offered
   // for its stations: a groundwater dataset only where its catalog has a groundwater object;
-  // never an hourly series (ADR-031), built from the captures and not served while private
+  // never an hourly series (ADR-031), built from the captures and not served while private,
+  // nor profiles (ADR-047), built from a sea platform's files
   const offered = Object.fromEntries(providers.map((id) => [id, offeredOf([id])]));
   const missing = Object.entries(seriesDatasets())
-    .filter(([key, dataset]) => !held[key] && dataset.step !== "hour" && (offered[dataset.provider] || []).includes(dataset.kind))
+    .filter(([key, dataset]) => !held[key] && dataset.step !== "hour" && dataset.step !== "profile" && (offered[dataset.provider] || []).includes(dataset.kind))
     .map(([key]) => key);
   const groups = classGroups(providers, scope.featured);
   const byClass = groups.length > 1;

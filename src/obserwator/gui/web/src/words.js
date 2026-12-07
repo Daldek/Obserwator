@@ -1,5 +1,6 @@
 // Words of the store's keys in the page's language, shared by the views: providers, the
-// classes of their sources, countries, station kinds (and what a groundwater object is),
+// classes of their sources, countries, station kinds (and what a groundwater object or a
+// sea platform is),
 // datasets, variables, flags and IMGW-PIB's half-years. Every word is an entry of the
 // catalog (`gui.words.*`); providers' short names stay as they publish them. Call these at
 // render time: the texts change with the language. The providers and their series datasets
@@ -103,6 +104,9 @@ export function countryName(code) {
   return code ? word(`words.country.${String(code).toLowerCase()}`, code) : "–";
 }
 
+/** The country of a provider of no single country (ADR-043: Copernicus Marine, ADR-047), named nowhere. */
+export const NO_COUNTRY = "XX";
+
 /** Providers' short names are sorted as Polish, whatever the page's language. */
 const nameOrder = new Intl.Collator("pl", { sensitivity: "base", numeric: true });
 
@@ -135,12 +139,12 @@ export function classGroups(providers, featured = null) {
 }
 
 /** The station kinds in their order (`obserwator.datasets.KINDS`). */
-export const KINDS = Object.freeze(["hydro", "meteo", "groundwater"]);
+export const KINDS = Object.freeze(["hydro", "meteo", "groundwater", "sea"]);
 
 /**
  * The families of a provider's stations (the session's `kinds`, its adapter's), in their
- * order: PIG-PIB's points are groundwater objects alone; every kind until the session
- * names the provider.
+ * order: PIG-PIB's points are groundwater objects alone, Copernicus Marine's platforms sea
+ * platforms alone; every kind until the session names the provider.
  *
  * @param {string} id
  * @returns {string[]} kinds, in their order
@@ -153,16 +157,17 @@ export function providerKinds(id) {
 /**
  * The kinds the views offer and name (the switch „Rodzaj stacji”, the legend, the stations
  * of each catalog): hydrological and meteorological always, groundwater only where the
- * stations hold a groundwater object, so a deployment without one looks as before.
+ * stations hold a groundwater object and sea only where they hold a sea platform (ADR-047),
+ * so a deployment without one looks as before.
  *
  * @param {object[]} stations stations of api/stations
  * @returns {string[]} kinds, in their order
  */
 export function shownKinds(stations) {
-  return KINDS.filter((kind) => kind !== "groundwater" || stations.some((station) => station.kind === kind));
+  return KINDS.filter((kind) => kind === "hydro" || kind === "meteo" || stations.some((station) => station.kind === kind));
 }
 
-/** A station kind: "hydrological", "meteorological" or "groundwater" in the page's language. */
+/** A station kind: "hydrological", "meteorological", "groundwater" or "sea" in the page's language. */
 export function kindName(kind) {
   return word(`words.kind.${kind}`, kind || "–");
 }
@@ -170,6 +175,22 @@ export function kindName(kind) {
 /** What a groundwater object is ("borehole", "spring"); null for a station that is none. */
 export function groundwaterKindName(kind) {
   return kind ? word(`words.groundwater_kind.${kind}`, kind) : null;
+}
+
+/**
+ * What a sea platform is (ADR-047): the In Situ TAC's types of the catalog's `platform`,
+ * joined by spaces ("TG", "MO AD"), each in words ("tide gauge", "mooring or buoy",
+ * "ADCP current profiler", "river-flow station"); null for a station that is none.
+ *
+ * @param {string|null|undefined} types
+ * @returns {string|null}
+ */
+export function platformTypesName(types) {
+  const names = String(types || "")
+    .split(" ")
+    .filter(Boolean)
+    .map((type) => word(`words.platform_type.${type.toLowerCase()}`, type));
+  return names.length ? names.join(", ") : null;
 }
 
 /**
@@ -283,6 +304,19 @@ const DIGITS = {
   spring_yield: 2,
   Q_lstm: 3,
   Q_hbv: 3,
+  // Copernicus Marine's sea platforms (ADR-047): sea level to the millimetre, salinity to
+  // 0.01 PSU, currents to the centimetre a second, waves to the centimetre and 0.1 s
+  sea_level: 3,
+  salinity: 2,
+  current_speed: 2,
+  current_direction: 0,
+  current_east: 2,
+  current_north: 2,
+  wave_height: 2,
+  wave_height_max: 2,
+  wave_period_peak: 1,
+  wave_period_mean: 1,
+  wave_direction: 0,
 };
 
 /**

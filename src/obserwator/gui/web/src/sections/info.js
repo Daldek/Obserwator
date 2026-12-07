@@ -10,7 +10,7 @@
 
 import { has } from "../i18n.js";
 import { fmt, fmtDate, fmtDateTime, html, t, unit } from "../lib.js";
-import { datasetCard, datasetTitle, groundwaterKindName, kindName, periodName, providerFullName, providerName, variableInfo } from "../words.js";
+import { datasetCard, datasetTitle, groundwaterKindName, kindName, periodName, platformTypesName, providerFullName, providerName, variableInfo } from "../words.js";
 import { Section, Table } from "./common.js";
 
 /** ČHMÚ's thresholds of a hydrological station, in their order. */
@@ -80,6 +80,19 @@ function variableCell(name, cov) {
   return html`${base} [${unit(cov.unit)}]<span class="cell-sub">${period ? periodName(period) : variableInfo(base).label}</span>`;
 }
 
+/** A sea platform's rows (ADR-047): what it is and who runs it, as the catalog's `platform` gives them. */
+function PlatformRows({ platform }) {
+  return html`
+    <${Row} label=${t("station.info.platform_type")} value=${platformTypesName(platform.types)} />
+    ${platform.institution
+      ? html`<${Row} label=${t("station.info.institution")} value=${platform.institution} sub=${platform.institution_edmo_code ? t("station.info.edmo", { code: platform.institution_edmo_code }) : null} />`
+      : null}
+    ${platform.wmo_platform_code ? html`<${Row} label=${t("station.info.wmo_code")} value=${html`<code>${platform.wmo_platform_code}</code>`} />` : null}
+    ${platform.last_observation ? html`<${Row} label=${t("station.info.last_observation")} value=${fmtDateTime(platform.last_observation)} />` : null}
+    ${platform.sea_level_datum ? html`<${Row} label=${t("station.info.sea_level_datum")} value=${platform.sea_level_datum} />` : null}
+  `;
+}
+
 function Catalog({ station }) {
   const p = station.properties;
   const hydro = p.hydrogeology || {};
@@ -101,6 +114,7 @@ function Catalog({ station }) {
         ${p.groundwater_kind ? html`<${Row} label=${t("station.info.groundwater_kind")} value=${groundwaterKindName(p.groundwater_kind)} />` : null}
         ${hydro.psh_number ? html`<${Row} label=${t("station.info.psh_number")} value=${html`<code>${hydro.psh_number}</code>`} />` : null}
         ${hydro.point_type ? html`<${Row} label=${t("station.info.point_type")} value=${hydro.point_type} />` : null}
+        ${p.platform && typeof p.platform === "object" ? html`<${PlatformRows} platform=${p.platform} />` : null}
         <${Row} label=${t("station.info.active")} value=${p.active ? t("station.info.yes") : t("station.info.no")} />
         <${Row}
           label=${t("station.info.location")}
@@ -253,6 +267,36 @@ function Coverage({ station }) {
   </${Section}>`;
 }
 
+/** A depth as given: whole metres without decimals. */
+function depthText(depth) {
+  return fmt(depth, Number.isInteger(depth) ? 0 : 1);
+}
+
+/**
+ * A sea platform's profiles (ADR-047): each dataset's variables with their depths, the
+ * first and last hour with a record and the values, listed and never drawn.
+ */
+function Profiles({ station }) {
+  const profiles = station.profiles || [];
+  if (!profiles.length) return null;
+  return html`<${Section} title=${t("station.info.profiles")} info=${t("station.info.profiles_info")}>
+    ${profiles.map(
+      (entry) => html`<div class="coverage" key=${entry.dataset} data-part="profiles">
+        <h4>${datasetTitle(entry.dataset)}<span class="muted"> · ${t("station.version", { version: entry.version })}</span></h4>
+        <${Table}
+          columns=${[
+            { key: "name", label: t("station.variable"), format: (name, row) => variableCell(name, row) },
+            { key: "depths", label: t("station.info.depths"), format: (depths) => depths.map(depthText).join(" · ") },
+            { key: "first", label: t("station.info.span"), format: (first, row) => html`${fmtDateTime(first)} –<br />${fmtDateTime(row.last)}` },
+            { key: "values", label: t("station.info.values"), digits: 0 },
+          ]}
+          rows=${Object.entries(entry.variables).map(([name, cov]) => ({ ...cov, name }))}
+        />
+      </div>`,
+    )}
+  </${Section}>`;
+}
+
 function Info({ station }) {
   const { thresholds, hydrogeology } = station.properties;
   const mentions = station.datasets.map((entry) => datasetCard(entry.dataset)).filter(Boolean);
@@ -262,6 +306,7 @@ function Info({ station }) {
     ${thresholds && typeof thresholds === "object" ? html`<${Thresholds} thresholds=${thresholds} />` : null}
     ${hydrogeology && typeof hydrogeology === "object" ? html`<${Hydrogeology} hydro=${hydrogeology} mentions=${mentions} />` : null}
     <${Coverage} station=${station} />
+    <${Profiles} station=${station} />
   `;
 }
 

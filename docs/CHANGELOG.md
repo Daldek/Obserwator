@@ -4,6 +4,68 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.8.0] - 2026-12-07
+
+Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop` (`6ee7dd9`, the merge of `feature/sea-map`; ADR-047 erratum of 2026-12-07, requested by the author on 2026-12-07: „czy mozna juz na produkcje wrzucic chociaz lokalizacje?”): Copernicus Marine's platforms on the GUI's map with a minimal panel, ahead of step O3's cards and analyses of the sea, and the records of use's permission tests skipped on Windows. CMEMS stays off by default: the platforms appear where an instance names it (`[obserwator.instance.providers] CMEMS = "visible"`) and the data root holds its catalog. Hydrolog >= 0.12.0 and, for a data root holding `profiles/`, Archiwista 0.6.0, as in 3.7.0.
+
+### Added
+
+- **Copernicus Marine's platforms on the GUI's map (ADR-047 erratum of 2026-12-07;
+  requested by the author on 2026-12-07 („czy mozna juz na produkcje wrzucic chociaz
+  lokalizacje?”)).** Where the deployment serves CMEMS (`[obserwator.instance.providers]
+  CMEMS = "visible"`; still off by default), the GUI draws its 433 fixed platforms (kind
+  `sea`) as an upright rounded square, the frame of Nogat's marks, in a sea colour of its
+  own (`--station-sea`, #0b8794 light, #35b3bf dark; icons `st-sea-<0|1>-<state|other>`),
+  outlined solid as a state service, with a hollow centre only for a platform with neither
+  series nor profiles. The switch „Rodzaj stacji” offers „Morskie” („Sea”) and the legend a
+  row „morska” with its note (`stations.legend.sea_note`), both only where a catalog holds a
+  sea platform; the dataset chips of a provider of no single country (`XX`) are headed by
+  its name alone. The tooltip, the list and the panel name the platform's types: TG
+  „mareograf”, MO „boja lub stacja kotwiczona”, AD „profilomierz prądów ADCP”, RF „stacja
+  przepływu rzeki”. The provider, its datasets, its hourly series (`xx.cmems.tide_gauge_hourly`,
+  `xx.cmems.mooring_hourly`, through the generic routes, files and table CSV) and its
+  platforms in the stations file come with it.
+- **A sea platform's panel:** „Informacje o stacji” (the catalog's rows „Rodzaj platformy”,
+  „Instytucja”, „Kod WMO”, „Ostatnia obserwacja”, „Poziom odniesienia poziomu morza”, the
+  series' coverage and the table „Profile w katalogu danych” of each variable's depths,
+  period and values), „Dane pomiarowo-obserwacyjne” (the hourly chart and table) and
+  „Pobierz” (the series files); no „Pomiary bieżące” and no analyses. Profiles are listed,
+  never drawn or downloaded by the GUI (`api/series` of a profile dataset is `not_found`).
+- **The GUI's API of the profiles:** `api/session` gives `root.profiles` (per profile
+  dataset its version, `sha256`, `downloaded_at` and number of stations) and lists the
+  profile datasets beside the series datasets (step `profile`, unverified); a station of
+  `api/stations` gives `platform_types` (the catalog's `platform.types`) and `profiles` (its
+  profile datasets) where it has them, and `first`/`last` span its series and profiles;
+  `api/stations/{code}` gives `profiles` (each dataset with its version and, per variable,
+  its unit, depths, first and last hour and number of values; `[]` for another kind) and
+  spans `first`/`last` the same way.
+- **`api/series` with `start` reads only the months from it**, so an hourly series is read
+  from the month of `start` on instead of whole.
+
+### Changed
+
+- **„Dane” first reads an hourly series' last 2 years** and the earlier years only when the
+  person asks for them („Wczytano godziny od {year} r.; wybierz wcześniejsze lata, aby
+  wczytać też je.”). On the production root the whole read of CMEMS-Ystad's record
+  (`history/` months 1886–1980) took 46 s, 825,480 rows, 31.8 MB of JSON (2.9 MB gzipped)
+  and 370 MB of peak RSS, and 181 of 436 history records start before 2000.
+- The unit `deg` (a direction) is shown as „°”.
+
+### Removed
+
+- **`ProviderAdapter.drawn`** (3.7.0; no other provider used it) and the GUI's
+  `gui/_root.shown_providers`: the GUI draws every provider it serves
+  (`gui/_root.served_providers`). Records of use are unchanged: the GUI's series view counts
+  `series`, its series file and table CSV `files`; the stations file counts nothing.
+
+### Fixed
+
+- **The records of use's tests of POSIX permissions skip on Windows (tests only; CI of
+  3.7.0's Windows jobs red).** `test_the_file_is_readable_by_its_owner_only` (mode `0600`)
+  and `test_a_failed_write_keeps_the_counts_for_the_next_one` (a folder made read-only
+  with `chmod`, which Windows ignores for new files) of `tests/unit/test_use_records.py`
+  run where permission bits exist, as the suite's other permission tests do.
+
 ## [3.7.0] - 2026-12-07
 
 Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop` (`e02bbd3`, the merge of `feature/cmems`; Nogat plan `2026-12-06-computation-tools.md`, step O2, approved by Fable for the author on 2026-12-06, ADR-047; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”, decision 5 of `fable-pending-2026-12-06.md`): Copernicus Marine's Baltic in situ platforms and the CI's test isolation of 3.6.0. **A data root holding `profiles/` needs a consumer that knows the tree:** Archiwista 0.6.0 or later (ECO-085), on the deployment before the first profiles version is written. Hydrolog >= 0.12.0, as in 3.6.0.

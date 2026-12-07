@@ -28,6 +28,62 @@ MESSAGES: dict[str, Text] = {
     "words.kind.groundwater": Text("groundwater", "wód podziemnych"),
     "words.groundwater_kind.bore": Text("borehole", "otwór obserwacyjny"),
     "words.groundwater_kind.spring": Text("spring", "źródło"),
+    # Copernicus Marine's sea platforms (ADR-047): their family, what a platform is (the
+    # In Situ TAC's types of the catalog's ``platform``) and their datasets
+    "words.kind.sea": Text("sea", "morska"),
+    "words.platform_type.tg": Text("tide gauge", "mareograf"),
+    "words.platform_type.mo": Text("mooring or buoy", "boja lub stacja kotwiczona"),
+    "words.platform_type.ad": Text("ADCP current profiler", "profilomierz prądów ADCP"),
+    "words.platform_type.rf": Text("river-flow station", "stacja przepływu rzeki"),
+    "words.dataset.xx_cmems_tide_gauge_hourly.title": Text(
+        "Hourly sea level and water temperature of the tide gauges (Copernicus Marine)",
+        "Godzinowy poziom morza i temperatura wody mareografów (Copernicus Marine)",
+    ),
+    "words.dataset.xx_cmems_tide_gauge_hourly.short": Text("Tide gauges", "Mareografy"),
+    "words.dataset.xx_cmems_tide_gauge_hourly.note": Text(
+        "Sea level in metres above the platform's own datum (its catalog's sea-level "
+        "datum), never comparable across datums. Each value is the record nearest "
+        "the full hour (within 30 minutes), only with the QC flag 1 or 2 (good or "
+        "probably good): Copernicus Marine's near-real-time data under automatic "
+        "checks.",
+        "Poziom morza w metrach nad własnym poziomem odniesienia platformy (podanym "
+        "w jej katalogu), nieporównywalny między poziomami odniesienia. Każda "
+        "wartość to zapis najbliższy pełnej godziny (do 30 minut), tylko z flagą QC "
+        "1 albo 2 (dobra albo prawdopodobnie dobra): dane Copernicus Marine w czasie "
+        "zbliżonym do rzeczywistego, po kontroli automatycznej.",
+    ),
+    "words.dataset.xx_cmems_mooring_hourly.title": Text(
+        "Hourly values of the moorings and buoys at one level (Copernicus Marine)",
+        "Godzinowe wartości stacji kotwiczonych i boi z jednego poziomu "
+        "(Copernicus Marine)",
+    ),
+    "words.dataset.xx_cmems_mooring_hourly.short": Text(
+        "Moorings", "Stacje kotwiczone"
+    ),
+    "words.dataset.xx_cmems_mooring_hourly.note": Text(
+        "A parameter the platform measured at one level in the month (sea level, "
+        "temperature, salinity, currents, waves). Each value is the record nearest "
+        "the full hour (within 30 minutes), only with the QC flag 1 or 2. Measured at "
+        "two or more depths, a parameter is a profile, listed in “Station "
+        "information”.",
+        "Parametr mierzony przez platformę w miesiącu na jednym poziomie (poziom "
+        "morza, temperatura, zasolenie, prądy, falowanie). Każda wartość to zapis "
+        "najbliższy pełnej godziny (do 30 minut), tylko z flagą QC 1 albo 2. "
+        "Mierzony na dwóch lub więcej głębokościach parametr jest profilem, "
+        "wymienionym w „Informacjach o stacji”.",
+    ),
+    "words.dataset.xx_cmems_mooring_profiles.title": Text(
+        "Hourly profiles of the moorings and buoys (Copernicus Marine)",
+        "Godzinowe profile stacji kotwiczonych i boi (Copernicus Marine)",
+    ),
+    "words.dataset.xx_cmems_mooring_profiles.short": Text(
+        "Mooring profiles", "Profile stacji kotwiczonych"
+    ),
+    "words.dataset.xx_cmems_adcp_profiles.title": Text(
+        "Hourly current profiles of the ADCPs (Copernicus Marine)",
+        "Godzinowe profile prądów profilomierzy ADCP (Copernicus Marine)",
+    ),
+    "words.dataset.xx_cmems_adcp_profiles.short": Text("ADCP profiles", "Profile ADCP"),
     "words.dataset.pl_imgw_hydro_daily.title": Text(
         "Daily hydrological data (IMGW-PIB)", "Dane hydrologiczne dobowe (IMGW-PIB)"
     ),
@@ -317,6 +373,22 @@ MESSAGES: dict[str, Text] = {
     ),
     "words.variable.p_day": Text("precipitation of the day", "opad w dzień"),
     "words.variable.p_night": Text("precipitation of the night", "opad w nocy"),
+    # Copernicus Marine's sea (ADR-047)
+    "words.variable.sea_level": Text("sea level", "poziom morza"),
+    "words.variable.salinity": Text("salinity", "zasolenie"),
+    "words.variable.current_speed": Text("current speed", "prędkość prądu"),
+    "words.variable.current_direction": Text("current direction", "kierunek prądu"),
+    "words.variable.current_east": Text("eastward current", "składowa wschodnia prądu"),
+    "words.variable.current_north": Text(
+        "northward current", "składowa północna prądu"
+    ),
+    "words.variable.wave_height": Text(
+        "significant wave height", "wysokość fali znacznej"
+    ),
+    "words.variable.wave_height_max": Text("highest wave", "fala najwyższa"),
+    "words.variable.wave_period_peak": Text("peak wave period", "okres szczytowy fal"),
+    "words.variable.wave_period_mean": Text("mean wave period", "średni okres fal"),
+    "words.variable.wave_direction": Text("wave direction", "kierunek fal"),
     "words.flag.value": Text("value", "wartość"),
     "words.flag.missing": Text("missing", "brak"),
     "words.flag.no_phenomenon": Text("no phenomenon", "brak zjawiska"),

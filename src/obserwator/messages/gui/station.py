@@ -107,6 +107,18 @@ MESSAGES: dict[str, Text] = {
     "station.camels.figure.forests_and_seminatural_areas_perc": Text(
         "Forests and semi-natural areas [%]", "Lasy i tereny półnaturalne [%]"
     ),
+    # A sea platform whose only data in the root are its profiles (ADR-047)
+    "station.profiles_only": Text(
+        "The data root holds only profiles of this platform: “Station information” "
+        "lists them with their depths and periods; the GUI draws none of them.",
+        "Katalog danych ma tylko profile tej platformy: „Informacje o stacji” "
+        "wymieniają je z głębokościami i okresami; GUI ich nie rysuje.",
+    ),
+    # „Dane” of an hourly series read from a recent year on first (ADR-047)
+    "station.data.hourly_window": Text(
+        "The hours from {year} on are read; choose earlier years to read them too.",
+        "Wczytano godziny od {year} r.; wybierz wcześniejsze lata, aby wczytać też je.",
+    ),
     "station.no_series": Text(
         "The data root holds no series of this station: the panel shows its catalog "
         "data.",
@@ -149,6 +161,8 @@ MESSAGES: dict[str, Text] = {
     "station.none.kind.meteo": Text("meteorological", "meteorologiczne"),
     # Groundwater objects (ČHMÚ's, ADR-032; PIG-PIB's points, ADR-035)
     "station.none.kind.groundwater": Text("groundwater", "podziemne"),
+    # Sea platforms (Copernicus Marine's, ADR-047)
+    "station.none.kind.sea": Text("sea", "morskie"),
     "station.none.catalog_version": Text(
         "catalog {version}, downloaded {when}", "katalog {version}, pobrany {when}"
     ),
@@ -238,6 +252,15 @@ MESSAGES: dict[str, Text] = {
     # A PIG-PIB point (ADR-035): PSH's number and the type as PIG-PIB publishes it
     "station.info.psh_number": Text("PSH number", "Numer PSH"),
     "station.info.point_type": Text("Type as published", "Typ według dostawcy"),
+    # A sea platform (ADR-047): the catalog's ``platform``
+    "station.info.platform_type": Text("Type of platform", "Rodzaj platformy"),
+    "station.info.institution": Text("Institution", "Instytucja"),
+    "station.info.edmo": Text("EDMO code {code}", "kod EDMO {code}"),
+    "station.info.wmo_code": Text("WMO code", "Kod WMO"),
+    "station.info.last_observation": Text("Last observation", "Ostatnia obserwacja"),
+    "station.info.sea_level_datum": Text(
+        "Sea-level datum", "Poziom odniesienia poziomu morza"
+    ),
     "station.info.active": Text("Active", "Czynna"),
     "station.info.yes": Text("yes", "tak"),
     "station.info.no": Text("no", "nie"),
@@ -484,6 +507,22 @@ MESSAGES: dict[str, Text] = {
         "The data root holds no series of this station.",
         "Katalog danych nie ma szeregów tej stacji.",
     ),
+    # The profiles of a sea platform (ADR-047), listed and never drawn
+    "station.info.profiles": Text(
+        "Profiles in the data root", "Profile w katalogu danych"
+    ),
+    "station.info.profiles_info": Text(
+        "The platform's profiles, values at two or more depths hour by hour, in "
+        "the current version of each month: each variable's depths, its first "
+        "and last hour with a record and its number of values. The GUI does not "
+        "draw them; obserwator profiles read gives them.",
+        "Profile platformy, wartości z dwóch lub więcej głębokości godzina po "
+        "godzinie, w bieżącej wersji każdego miesiąca: głębokości każdej "
+        "zmiennej, jej pierwsza i ostatnia godzina z zapisem oraz liczba "
+        "wartości. GUI ich nie rysuje; podaje je obserwator profiles read.",
+    ),
+    "station.info.depths": Text("Depths [m]", "Głębokości [m]"),
+    "station.info.values": Text("Values", "Wartości"),
     # --- „Pomiary bieżące” ----------------------------------------------------------------
     "station.now.info_hydro": Text(
         "IMGW-PIB's unverified operational values: the water level H, the discharge Q "

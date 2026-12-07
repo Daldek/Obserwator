@@ -25,6 +25,9 @@ uvicorn in a thread, on a free port of 127.0.0.1:
 * ``groundwater_url``, ``groundwater_pl_url``: read-only data roots of the variants
   ``groundwater`` (ČHMÚ's groundwater objects, ADR-032) and ``groundwater_pl`` (also
   PIG-PIB's points, readings and hours, ADR-035), the rest as ``gui_url``.
+* ``sea_url``: a read-only copy of ``sea_root`` (the fixture root with Copernicus
+  Marine's platforms, a tide gauge's hourly series and a mooring's profiles, ADR-047)
+  on an instance with ``CMEMS = "visible"``, the rest as ``gui_url``.
 * ``operator_url``, ``hidden_url``, ``featured_url``, ``no_pmaxtp_url``: the fixture root
   on operators' instances (``[obserwator.instance]``, ADR-025) with their files beside
   ``nogat.toml``: `OPERATOR_INSTANCE` (public, its title, logo and regulamin, ČHMÚ
@@ -546,6 +549,25 @@ def groundwater_pl_url(tmp_path_factory) -> Iterator[str]:
     root = roots.data.root
     _read_only(root)
     with _start(root, base / "work") as server:
+        yield server.url
+    _read_only(root, writable=True)
+
+
+@pytest.fixture(scope="session")
+def sea_url(sea_root, tmp_path_factory) -> Iterator[str]:
+    """
+    The GUI on a read-only copy of `sea_root` served by `SEA_INSTANCE`, not public.
+
+    The fixture root with Copernicus Marine's eight platforms, a tide gauge's hourly
+    series and a mooring's profiles (`tests.unit.gui.sea`, ADR-047), CMEMS visible.
+    """
+    from tests.unit.gui.sea import SEA_INSTANCE
+
+    base = tmp_path_factory.mktemp("gui-sea")
+    root = base / "root"
+    shutil.copytree(sea_root, root)
+    _read_only(root)
+    with _start(root, base / "work", instance=SEA_INSTANCE) as server:
         yield server.url
     _read_only(root, writable=True)
 
