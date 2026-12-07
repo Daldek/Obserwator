@@ -4,7 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.8.0] - 2026-12-07
+
+Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop` (`6ee7dd9`, the merge of `feature/sea-map`; ADR-047 erratum of 2026-12-07, requested by the author on 2026-12-07: „czy mozna juz na produkcje wrzucic chociaz lokalizacje?”): Copernicus Marine's platforms on the GUI's map with a minimal panel, ahead of step O3's cards and analyses of the sea, and the records of use's permission tests skipped on Windows. CMEMS stays off by default: the platforms appear where an instance names it (`[obserwator.instance.providers] CMEMS = "visible"`) and the data root holds its catalog. Hydrolog >= 0.12.0 and, for a data root holding `profiles/`, Archiwista 0.6.0, as in 3.7.0.
 
 ### Added
 
