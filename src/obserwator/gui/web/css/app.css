@@ -277,7 +277,9 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
 .search input { width: 100%; padding-left: 30px; }
 .filters { display: grid; gap: 6px; flex: none; }
 /* „Rodzaj stacji”: Hydrologiczne and Meteorologiczne side by side, Wszystkie under them;
-   with groundwater objects (list.js) two by two: Podziemne and Wszystkie in the second row */
+   with a third kind, groundwater objects or sea platforms (list.js), two by two: it and
+   Wszystkie in the second row; with both, Podziemne and Morskie in the second row and
+   Wszystkie under them */
 .seg.kinds { display: grid; grid-template-columns: 1fr 1fr; }
 .seg.kinds button:last-child { grid-column: 1 / -1; }
 .seg.kinds.three button:last-child { grid-column: auto; }

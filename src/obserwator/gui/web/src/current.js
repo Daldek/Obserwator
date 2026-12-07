@@ -8,8 +8,8 @@
 //
 // The kind switch of the left panel („Rodzaj stacji”, list.js; #16) chooses the view's
 // points too: one choice for both views (main.js keeps the list's filters), offering here
-// only the kinds the current measurements hold (`currentKinds`), a groundwater choice of
-// „Stacje” reading as „Wszystkie” while this view is shown (`viewFilters`).
+// only the kinds the current measurements hold (`currentKinds`), a groundwater or sea
+// choice of „Stacje” reading as „Wszystkie” while this view is shown (`viewFilters`).
 
 import { api } from "./api.js";
 import { fmtTime, lang, useEffect, useState } from "./lib.js";
@@ -73,12 +73,12 @@ export function clock(iso) {
  * @returns {string[]} in the order of words.js `KINDS`, e.g. ["hydro", "meteo"]
  */
 export function currentKinds(doc) {
-  return KINDS.filter((kind) => (doc ? (doc[kind] || []).length > 0 : kind !== "groundwater"));
+  return KINDS.filter((kind) => (doc ? (doc[kind] || []).length > 0 : kind === "hydro" || kind === "meteo"));
 }
 
 /**
- * The list's filters as a view reads them: a kind the view does not offer (groundwater,
- * chosen in „Stacje”, in „Pomiary bieżące”) reads as „Wszystkie”, the choice kept for
+ * The list's filters as a view reads them: a kind the view does not offer (groundwater or
+ * sea, chosen in „Stacje”, in „Pomiary bieżące”) reads as „Wszystkie”, the choice kept for
  * when a view offering it is back.
  *
  * @param {object} filters the list's filters (list.js `NO_FILTERS`' fields)

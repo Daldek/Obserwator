@@ -20,6 +20,9 @@
 // dataset whose series are unverified as a whole is labelled so (`UnverifiedFlag`), that of
 // a model's output too (`ModelFlag`: CAMELS-PL's simulations, ADR-036), and its note (when
 // ČHMÚ reads, PIG-PIB's quantities and hours, CAMELS-PL's series) stands under its series.
+// An hourly series with a long record is read from its last HOURLY_YEARS years first and
+// from an earlier year once the person chooses one (api/series `start`, which reads only
+// the months from it): a sea platform's record reaches back to 1886 (ADR-047).
 
 import { api } from "../api.js";
 import { Chart, dayNumber, fmt, fmtDate, fmtDateTime, hourNumber, html, isoOfDay, lang, t, tn, unit, useEffect, useMemo, useState } from "../lib.js";
@@ -38,20 +41,29 @@ const HALVES = ["annual", "winter", "summer"];
 const TIERS = ["verified", "telemetry", "operational"];
 /** An hour in day numbers: the step of an hourly series on the `datetime` scale. */
 const HOUR = 1 / 24;
+/** The years an hourly series is first read for: a long record is read when asked. */
+const HOURLY_YEARS = 2;
 
-/** The data root's series of a station (api/series), fetched again when the dataset changes. */
-function useSeries(code, dataset) {
+/** The first and last calendar year of a dataset's values at the station, null without any. */
+function recordYears(entry) {
+  const spans = Object.values(entry.variables).filter((v) => v.first && v.last);
+  if (!spans.length) return null;
+  return [+spans.map((v) => v.first).sort()[0].slice(0, 4), +spans.map((v) => v.last).sort().at(-1).slice(0, 4)];
+}
+
+/** The data root's series of a station (api/series), fetched again when the dataset or its first day read changes. */
+function useSeries(code, dataset, start = null) {
   const [state, setState] = useState({ data: null, error: null });
   useEffect(() => {
     if (!dataset) return undefined;
     const control = new AbortController();
     setState({ data: null, error: null });
-    api.series(dataset, code, { signal: control.signal }).then(
+    api.series(dataset, code, { signal: control.signal, start }).then(
       (data) => setState({ data, error: null }),
       (error) => !control.signal.aborted && setState({ data: null, error }),
     );
     return () => control.abort();
-  }, [code, dataset]);
+  }, [code, dataset, start]);
   return state;
 }
 
@@ -120,9 +132,16 @@ function prepare(data) {
   return { days, values, flags, tiers, hourly, times: data.dates };
 }
 
-/** The variables shown first: a groundwater object's level (a bore) or yield (a spring). */
+/**
+ * The variables shown first: a groundwater object's level (a bore) or yield (a spring); a
+ * sea platform's first of sea level, salinity, wave height, current speed, temperature.
+ */
 function defaultVariables(names, properties) {
   const kind = properties.kind;
+  if (kind === "sea") {
+    const first = ["sea_level", "salinity", "wave_height", "current_speed", "T"].find((name) => names.includes(name));
+    return first ? [first] : names.slice(0, 1);
+  }
   const wanted = kind === "hydro" ? ["H", "Q"] : kind === "groundwater" ? [properties.groundwater_kind === "spring" ? "spring_yield" : "H_asl"] : ["Tmean", "P"];
   const chosen = wanted.filter((name) => names.includes(name));
   return chosen.length ? chosen : names.slice(0, 1);
@@ -130,7 +149,7 @@ function defaultVariables(names, properties) {
 
 /** Whether a variable's axis starts at zero (a quantity that is never negative). */
 function fromZero(name) {
-  return ["Q", "P", "snow_cover", "fresh_snow", "spring_yield"].includes(name);
+  return ["Q", "P", "snow_cover", "fresh_snow", "spring_yield", "wave_height", "wave_height_max", "current_speed"].includes(name);
 }
 
 /** The calendar week (Monday to Sunday, ISO 8601) of a day: day 0, 1 January 1970, was a Thursday. */
@@ -306,8 +325,12 @@ function FlagNotes({ entry, data, prepared, names }) {
   </p>`;
 }
 
-/** A daily series, or the readings of a weekly one: variables, years, charts and the table. */
-function Daily({ station, entry, data }) {
+/**
+ * A daily series, or the readings of a weekly one: variables, years, charts and the table.
+ * Of an hourly series read from a later year than its first (`read`, `record` its years),
+ * the years offered are the record's, and an earlier year chosen is read (`onEarlier`).
+ */
+function Daily({ station, entry, data, record = null, read = null, onEarlier = null }) {
   const weekly = data.time_unit === "week";
   const prepared = useMemo(() => prepare(data), [data]);
   const names = Object.keys(data.units).filter((name) => entry.variables[name] && prepared.values[name]);
@@ -316,8 +339,9 @@ function Daily({ station, entry, data }) {
   const [range, setRange] = useState(null);
   const [table, setTable] = useState(false);
   const days = prepared.days;
-  const span = days.length ? [yearOf(days[0], yearType), yearOf(days[days.length - 1], yearType)] : [0, 0];
-  const years = range ? [Math.max(span[0], range[0]), Math.min(span[1], range[1])] : span;
+  const partial = record !== null && read !== null && read > record[0];
+  const span = record ? record : days.length ? [yearOf(days[0], yearType), yearOf(days[days.length - 1], yearType)] : [0, 0];
+  const years = range ? [Math.max(span[0], range[0]), Math.min(span[1], range[1])] : [partial ? read : span[0], span[1]];
   // The window's ends: its first and last day; of an hourly series its first and last hour
   const window = range && days.length ? windowOf(years[0], years[1], yearType) : [days[0], days[days.length - 1]];
   if (range && days.length && prepared.hourly) window[1] += 1 - HOUR;
@@ -338,6 +362,14 @@ function Daily({ station, entry, data }) {
   }, [prepared, shown.join(), window[0], window[1], lang()]);
   if (!days.length) return html`<p class="note-box">${t("station.data.empty")}</p>`;
   const toggle = (name) => setChosen(chosen.includes(name) ? chosen.filter((item) => item !== name) : [...chosen, name]);
+  const apply = (from, to) => {
+    setRange([from, to]);
+    if (partial && from < read) onEarlier(from);
+  };
+  const whole = () => {
+    setRange(null);
+    if (partial) onEarlier(record[0]);
+  };
   return html`
     <div class="data-controls">
       <div class="chips" role="group" aria-label=${t("station.data.variables")}>
@@ -357,9 +389,10 @@ function Daily({ station, entry, data }) {
         ]}
       />
       <div class="years-row">
-        <${YearRange} first=${span[0]} last=${span[1]} from=${years[0]} to=${years[1]} onApply=${(a, b) => setRange([a, b])} recommend=${false} />
-        ${range ? html`<button type="button" class="btn sm ghost" onClick=${() => setRange(null)}>${t("station.data.whole_period")}</button>` : null}
+        <${YearRange} first=${span[0]} last=${span[1]} from=${years[0]} to=${years[1]} onApply=${apply} recommend=${false} />
+        ${range || partial ? html`<button type="button" class="btn sm ghost" onClick=${whole}>${t("station.data.whole_period")}</button>` : null}
       </div>
+      ${partial ? html`<p class="note" data-part="hourly-window">${t("station.data.hourly_window", { year: read })}</p>` : null}
     </div>
     ${specs.length
       ? specs.map((item) => html`<div class="data-chart" key=${item.key}><${Chart} spec=${item.spec} /></div>`)
@@ -563,9 +596,15 @@ function unitsText(entry) {
 function Data({ station }) {
   const datasets = station.datasets;
   const [dataset, setDataset] = useState(datasets.length ? datasets[0].dataset : null);
+  // The first year read of an hourly series, of the dataset `key`; null: its last HOURLY_YEARS
+  const [earliest, setEarliest] = useState({ key: null, year: null });
   const entry = datasets.find((item) => item.dataset === dataset) || datasets[0] || null;
   const key = entry ? entry.dataset : null;
-  const series = useSeries(station.code, key);
+  const record = entry && entry.time_unit === "hour" ? recordYears(entry) : null;
+  const read = record ? (earliest.key === key && earliest.year !== null ? earliest.year : Math.max(record[0], record[1] - HOURLY_YEARS + 1)) : null;
+  // The first day read: 1 January of `read`, of a hydrological series 1 November before it
+  const first = entry && entry.year_type === "hydrological" ? `${read - 1}-11-01` : `${read}-01-01`;
+  const series = useSeries(station.code, key, record && read > record[0] ? first : null);
   if (!entry) return html`<p class="muted">${t("station.data.none")}</p>`;
   const data = series.data && series.data.dataset === key ? series.data : null;
   // A series of readings (ČHMÚ's weekly ones, PIG-PIB's, ADR-032 D2) and an hourly one
@@ -585,7 +624,7 @@ function Data({ station }) {
     ${!data && !series.error ? html`<p class="muted" role="status">${t("station.data.loading")}</p>` : null}
     ${data
       ? daily
-        ? html`<${Daily} key=${`${station.code}:${key}`} station=${station} entry=${entry} data=${data} />`
+        ? html`<${Daily} key=${`${station.code}:${key}`} station=${station} entry=${entry} data=${data} record=${record} read=${read} onEarlier=${(year) => setEarliest({ key, year })} />`
         : html`<${Characteristics} key=${`${station.code}:${key}`} station=${station} entry=${entry} data=${data} />`
       : null}
     ${data

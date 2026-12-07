@@ -17,9 +17,11 @@
 // - „Stacje”: every located station of the catalogs in hydro.imgw.pl's symbols
 //   (symbols.js): a triangle for a hydrological station, a circle for a meteorological
 //   one, in the colours hydro.imgw.pl gives a station of each kind in its legend, whoever
-//   provides it, and the GUI's own brown diamond for groundwater objects (ČHMÚ's bores and
-//   springs, ADR-032; PIG-PIB's points, ADR-035), which the legend names only where a catalog holds one (`kinds`); a
-//   hollow centre when the station is only in the catalog, inactive ones faded; the
+//   provides it, the GUI's own brown diamond for groundwater objects (ČHMÚ's bores and
+//   springs, ADR-032; PIG-PIB's points, ADR-035) and its own sea-coloured square for sea
+//   platforms (Copernicus Marine's, ADR-047), which the legend names only where a catalog
+//   holds one (`kinds`); a hollow centre when the data root holds no data of the station
+//   (list.js `holdsData`: a series, or a sea platform's profiles), inactive ones faded; the
 //   outline tells the class of the station's source (hydromet P13, state services S4): solid
 //   for a state service, dashed for any other source, which the legend names
 //   only where a catalog holds a station of another source (`classes`);
@@ -74,6 +76,7 @@ import { get } from "./api.js";
 import { REFRESH_MS, clock, measuredAt } from "./current.js";
 import { has } from "./i18n.js";
 import { fmt, html, lang, t, tn, useEffect, useRef, useState } from "./lib.js";
+import { holdsData } from "./list.js";
 import { boundsLabel } from "./pmaxtp/state.js";
 import {
   HEAVY_10_MIN,
@@ -91,7 +94,7 @@ import {
 } from "./symbols.js";
 import { PHONE } from "./ui/sheet.js";
 import { useDark } from "./ui/theme.js";
-import { SOURCE_CLASSES, groundwaterKindName, kindName, providerName, sourceClass } from "./words.js";
+import { SOURCE_CLASSES, groundwaterKindName, kindName, platformTypesName, providerName, sourceClass } from "./words.js";
 
 // The vendored libraries' versions the page names (<meta name="obserwator-vendor">, from
 // vendor/vendor.json, gui/_page.py): MapLibre's module and the glyphs are asked for at the
@@ -292,7 +295,7 @@ function stationFeatures(stations, featured, fade) {
   const features = [];
   for (const station of stations) {
     if (station.lon === null || station.lat === null) continue;
-    const data = station.datasets.length > 0;
+    const data = holdsData(station);
     const first = featured !== null && station.provider === featured;
     features.push(
       point(station.lon, station.lat, {
@@ -831,14 +834,25 @@ function ZoomButtons({ map }) {
   </div>`;
 }
 
-/** A station of „Stacje”: its name, river, code, provider, kind (a groundwater object's also what it is) and the years of its series. */
+/**
+ * A station of „Stacje”: its name, river, code, provider, kind (a groundwater object's and a
+ * sea platform's also what it is) and the years of its series, or of a sea platform's
+ * profiles where the data root holds only those.
+ */
 function StationTip({ station }) {
-  const facts = [providerName(station.provider), kindName(station.kind), groundwaterKindName(station.groundwater_kind), station.active ? null : t("stations.inactive")].filter(Boolean);
+  const facts = [
+    providerName(station.provider),
+    kindName(station.kind),
+    groundwaterKindName(station.groundwater_kind),
+    platformTypesName(station.platform_types),
+    station.active ? null : t("stations.inactive"),
+  ].filter(Boolean);
+  const years = station.first ? `${station.first}–${station.last}` : null;
   return html`
     <strong>${station.name || station.code}</strong>
     ${station.river ? html`<span>${station.river}</span>` : null}
     <span class="muted"><code>${station.code}</code> · ${facts.join(" · ")}</span>
-    <span class="muted">${station.first ? t("stations.tip.series", { years: `${station.first}–${station.last}` }) : t("stations.catalog_only")}</span>
+    <span class="muted">${years ? t(station.datasets.length ? "stations.tip.series" : "stations.tip.profiles", { years }) : t("stations.catalog_only")}</span>
   `;
 }
 
@@ -906,8 +920,8 @@ function ClassItems() {
 }
 
 /**
- * The parts of „Stacje”: one symbol per kind of station named (groundwater only where a
- * catalog holds a groundwater object, with the note that its diamond is the GUI's own),
+ * The parts of „Stacje”: one symbol per kind of station named (groundwater and sea only
+ * where a catalog holds such a station, each with the note that its symbol is the GUI's own),
  * whoever provides it, and where a catalog holds a station of another source the outline of
  * each class of sources (hydromet P13), every symbol drawn with the outline of the one class
  * held, else a state service's. While the other providers' stations are faded beside the
@@ -932,7 +946,8 @@ function stationsParts({ scope, fade, kinds, classes = [] }) {
     <li class="nogat-legend-row"><${StationSymbol} kind="hydro" data=${true} source=${only} size=${24} />${t("stations.legend.selected")}</li>`;
   const outlines = classes.includes("other") ? html`<${ClassItems} />` : null;
   const note = html`<p class="nogat-legend-note">${t(!scope || scope.views.includes("current") ? "stations.legend.stations_note" : "stations.legend.symbols_note")}</p>
-    ${kinds.includes("groundwater") ? html`<p class="nogat-legend-note">${t("stations.legend.groundwater_note")}</p>` : null}`;
+    ${kinds.includes("groundwater") ? html`<p class="nogat-legend-note">${t("stations.legend.groundwater_note")}</p>` : null}
+    ${kinds.includes("sea") ? html`<p class="nogat-legend-note">${t("stations.legend.sea_note")}</p>` : null}`;
   if (!featured) {
     return [part("stations", html`<ul class="legend-list two"><${KindItems} kinds=${kinds} source=${only} />${marks}</ul>${outlines}${note}`, { wide: true })];
   }
