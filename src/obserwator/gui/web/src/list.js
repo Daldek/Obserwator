@@ -6,11 +6,13 @@
 // and the list, which keeps the stations without coordinates, marked; a click selects the
 // station and the map flies to it when it has a location. The filters choose the map's
 // stations too (`onMap`); the search is the list's. The kind switch offers groundwater
-// objects (ČHMÚ's bores and springs, PIG-PIB's points) only where the catalogs hold one (words.js
+// objects (ČHMÚ's bores and springs, PIG-PIB's points) and sea platforms (Copernicus
+// Marine's, ADR-047) only where the catalogs hold one (words.js
 // `shownKinds`). The class switch „Wszystkie | Służby państwowe | Inne źródła” (hydromet P11, P12; state services S1, S3)
 // shows only where the stations' sources hold both classes (words.js `shownClasses`) and
 // stays three buttons however many providers come; one provider is chosen by its chips,
-// which stand under their provider's name and country („IMGW-PIB · PL”), the providers
+// which stand under their provider's name and country („IMGW-PIB · PL”; a provider of no
+// single country under its name alone), the providers
 // under the heading of their class where the chips shown hold both classes, sorted by
 // country, then name, and under country headings where one class holds more of them than
 // fit the panel (`COUNTRY_HEADINGS_ABOVE`). On an operator's instance (ADR-025,
@@ -33,6 +35,8 @@ import {
   datasetTitle,
   groundwaterKindName,
   kindName,
+  NO_COUNTRY,
+  platformTypesName,
   providerName,
   providerOf,
   seriesDatasets,
@@ -41,7 +45,12 @@ import {
 } from "./words.js";
 
 /** The words of each kind in the switch „Rodzaj stacji”: catalog keys. */
-const KIND_LABELS = { hydro: "stations.list.kind_hydro", meteo: "stations.list.kind_meteo", groundwater: "stations.list.kind_groundwater" };
+const KIND_LABELS = {
+  hydro: "stations.list.kind_hydro",
+  meteo: "stations.list.kind_meteo",
+  groundwater: "stations.list.kind_groundwater",
+  sea: "stations.list.kind_sea",
+};
 
 /** The words of the class switch „Wszystkie | Służby państwowe | Inne źródła”: catalog keys. */
 const CLASS_LABELS = { all: "stations.list.class_all", state: "stations.list.class_state", other: "stations.list.class_other" };
@@ -111,16 +120,27 @@ function fold(text) {
 }
 
 /**
+ * Whether the data root holds data of a station: a series, or of a sea platform profiles
+ * (ADR-047), which the GUI names and never draws; else its symbol has a hollow centre.
+ *
+ * @param {object} station a station of `api/stations`
+ * @returns {boolean}
+ */
+export function holdsData(station) {
+  return station.datasets.length > 0 || Boolean(station.profiles && station.profiles.length);
+}
+
+/**
  * The stations of `api/stations` with their folded names, in the list's order: those with
- * series first; within each group named stations before those without a catalog name
- * (IMGW-PIB rows whose name is their code, e.g. 151160270), then more series first, then by
- * name (code).
+ * data (`holdsData`) first; within each group named stations before those without a
+ * catalog name (IMGW-PIB rows whose name is their code, e.g. 151160270), then more series
+ * first, then by name (code).
  *
  * @param {object[]} stations
  * @returns {object[]}
  */
 export function prepareStations(stations) {
-  const hasSeries = (station) => (station.datasets.length > 0 ? 1 : 0);
+  const held = (station) => (holdsData(station) ? 1 : 0);
   return stations
     .map((station) => ({
       ...station,
@@ -129,7 +149,7 @@ export function prepareStations(stations) {
       foldedRiver: fold(station.river),
       foldedCode: fold(station.code),
     }))
-    .sort((a, b) => hasSeries(b) - hasSeries(a) || a.unnamed - b.unnamed || b.datasets.length - a.datasets.length || collator.compare(a.name || a.code, b.name || b.code));
+    .sort((a, b) => held(b) - held(a) || a.unnamed - b.unnamed || b.datasets.length - a.datasets.length || collator.compare(a.name || a.code, b.name || b.code));
 }
 
 /**
@@ -241,10 +261,14 @@ function reveal(item) {
   else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight + 8;
 }
 
-/** A provider's country by the session (ISO 3166-1 alpha-2), null while it names none. */
+/**
+ * A provider's country by the session (ISO 3166-1 alpha-2), null while it names none and
+ * for a provider of no single country (`NO_COUNTRY`: Copernicus Marine, ADR-047).
+ */
 function countryOf(provider) {
   const found = providerOf(provider);
-  return (found && found.country) || null;
+  const country = (found && found.country) || null;
+  return country === NO_COUNTRY ? null : country;
 }
 
 /**
@@ -320,14 +344,15 @@ function DatasetChips({ entries, filters, scope, onToggle }) {
 }
 
 /**
- * The second line of a station's row: river (or kind, with what a groundwater object is),
- * provider and years of its series, shortened when long, then what never is: inactive, no
- * coordinates.
+ * The second line of a station's row: river (or kind, with what a groundwater object or a
+ * sea platform is), provider and years of its data, shortened when long, then what never
+ * is: inactive, no coordinates.
  */
 function StationSub({ station }) {
   const facts = [
     station.river || kindName(station.kind),
     groundwaterKindName(station.groundwater_kind),
+    platformTypesName(station.platform_types),
     providerName(station.provider),
     station.first ? `${station.first}–${station.last}` : t("stations.catalog_only"),
   ].filter(Boolean);
@@ -414,7 +439,7 @@ export function StationList({ stations, kinds, classes = [], filters, scope, onF
       <${Seg}
         full
         tiny
-        className=${kinds.length > 2 ? "kinds three" : "kinds"}
+        className=${kinds.length === 3 ? "kinds three" : "kinds"}
         label=${t("stations.list.kind")}
         value=${filters.kind}
         onChange=${set("kind")}
@@ -446,7 +471,7 @@ export function StationList({ stations, kinds, classes = [], filters, scope, onF
                 aria-current=${station.code === selected ? "true" : undefined}
                 onClick=${() => onSelect(station.code, { fly: true })}
               >
-                <${StationSymbol} kind=${station.kind} data=${station.datasets.length > 0} active=${station.active} source=${sourceClass(station.provider)} />
+                <${StationSymbol} kind=${station.kind} data=${holdsData(station)} active=${station.active} source=${sourceClass(station.provider)} />
                 <span class="st-name">${station.name || station.code}</span>
                 <code class="st-code">${station.code}</code>
                 <${StationSub} station=${station} />

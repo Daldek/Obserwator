@@ -6,6 +6,56 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **Copernicus Marine's platforms on the GUI's map (ADR-047 erratum of 2026-12-07;
+  requested by the author on 2026-12-07 („czy mozna juz na produkcje wrzucic chociaz
+  lokalizacje?”)).** Where the deployment serves CMEMS (`[obserwator.instance.providers]
+  CMEMS = "visible"`; still off by default), the GUI draws its 433 fixed platforms (kind
+  `sea`) as an upright rounded square, the frame of Nogat's marks, in a sea colour of its
+  own (`--station-sea`, #0b8794 light, #35b3bf dark; icons `st-sea-<0|1>-<state|other>`),
+  outlined solid as a state service, with a hollow centre only for a platform with neither
+  series nor profiles. The switch „Rodzaj stacji” offers „Morskie” („Sea”) and the legend a
+  row „morska” with its note (`stations.legend.sea_note`), both only where a catalog holds a
+  sea platform; the dataset chips of a provider of no single country (`XX`) are headed by
+  its name alone. The tooltip, the list and the panel name the platform's types: TG
+  „mareograf”, MO „boja lub stacja kotwiczona”, AD „profilomierz prądów ADCP”, RF „stacja
+  przepływu rzeki”. The provider, its datasets, its hourly series (`xx.cmems.tide_gauge_hourly`,
+  `xx.cmems.mooring_hourly`, through the generic routes, files and table CSV) and its
+  platforms in the stations file come with it.
+- **A sea platform's panel:** „Informacje o stacji” (the catalog's rows „Rodzaj platformy”,
+  „Instytucja”, „Kod WMO”, „Ostatnia obserwacja”, „Poziom odniesienia poziomu morza”, the
+  series' coverage and the table „Profile w katalogu danych” of each variable's depths,
+  period and values), „Dane pomiarowo-obserwacyjne” (the hourly chart and table) and
+  „Pobierz” (the series files); no „Pomiary bieżące” and no analyses. Profiles are listed,
+  never drawn or downloaded by the GUI (`api/series` of a profile dataset is `not_found`).
+- **The GUI's API of the profiles:** `api/session` gives `root.profiles` (per profile
+  dataset its version, `sha256`, `downloaded_at` and number of stations) and lists the
+  profile datasets beside the series datasets (step `profile`, unverified); a station of
+  `api/stations` gives `platform_types` (the catalog's `platform.types`) and `profiles` (its
+  profile datasets) where it has them, and `first`/`last` span its series and profiles;
+  `api/stations/{code}` gives `profiles` (each dataset with its version and, per variable,
+  its unit, depths, first and last hour and number of values; `[]` for another kind) and
+  spans `first`/`last` the same way.
+- **`api/series` with `start` reads only the months from it**, so an hourly series is read
+  from the month of `start` on instead of whole.
+
+### Changed
+
+- **„Dane” first reads an hourly series' last 2 years** and the earlier years only when the
+  person asks for them („Wczytano godziny od {year} r.; wybierz wcześniejsze lata, aby
+  wczytać też je.”). On the production root the whole read of CMEMS-Ystad's record
+  (`history/` months 1886–1980) took 46 s, 825,480 rows, 31.8 MB of JSON (2.9 MB gzipped)
+  and 370 MB of peak RSS, and 181 of 436 history records start before 2000.
+- The unit `deg` (a direction) is shown as „°”.
+
+### Removed
+
+- **`ProviderAdapter.drawn`** (3.7.0; no other provider used it) and the GUI's
+  `gui/_root.shown_providers`: the GUI draws every provider it serves
+  (`gui/_root.served_providers`). Records of use are unchanged: the GUI's series view counts
+  `series`, its series file and table CSV `files`; the stations file counts nothing.
+
 ### Fixed
 
 - **The records of use's tests of POSIX permissions skip on Windows (tests only; CI of

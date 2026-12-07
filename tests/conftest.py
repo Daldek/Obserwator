@@ -159,6 +159,30 @@ def camels_root(fixture_root, tmp_path_factory):
     return data
 
 
+@pytest.fixture(scope="session")
+def sea_root(fixture_root, tmp_path_factory):
+    """
+    A copy of the fixture data root with Copernicus Marine (ADR-047), built once per session.
+
+    `tests.unit.gui.sea.add_sea`: CMEMS's catalog of eight sea platforms, the tide gauge
+    ``CMEMS-Drogden``'s hourly series (2019-12 and 2026-11) and the mooring
+    ``CMEMS-DrogdenCU``'s profiles of November 2026. Never written: a test copies it to
+    mutate.
+    """
+    from tests.unit.gui.sea import add_sea
+
+    base = tmp_path_factory.mktemp("fixture-sea")
+    data = base / "data"
+    shutil.copytree(fixture_root, data)
+    config = base / "nogat.toml"
+    config.write_text("", encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("NOGAT_CONFIG", str(config))
+        patch.setenv("OBSERWATOR_STATE_DIR", str(base / "state"))
+        add_sea(data, base / "sea")
+    return data
+
+
 # Sample PMAXTP API response
 @pytest.fixture
 def pmaxtp_api_response():

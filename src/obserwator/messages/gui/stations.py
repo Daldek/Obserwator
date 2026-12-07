@@ -24,6 +24,8 @@ MESSAGES: dict[str, Text] = {
     # Offered only where a catalog holds groundwater objects (ČHMÚ's, ADR-032; PIG-PIB's
     # points, ADR-035)
     "stations.list.kind_groundwater": Text("Groundwater", "Podziemne"),
+    # Offered only where a catalog holds sea platforms (Copernicus Marine's, ADR-047)
+    "stations.list.kind_sea": Text("Sea", "Morskie"),
     "stations.list.datasets": Text(
         "Series in the data root", "Szeregi w katalogu danych"
     ),
@@ -84,6 +86,8 @@ MESSAGES: dict[str, Text] = {
     "stations.map.zoom_out": Text("Zoom out", "Oddal"),
     # The tooltip of a point
     "stations.tip.series": Text("series {years}", "szeregi {years}"),
+    # A sea platform whose only data in the root are its profiles (ADR-047)
+    "stations.tip.profiles": Text("profiles {years}", "profile {years}"),
     "stations.tip.outdated": Text(
         "(state of the last 26 h)", "(stan z ostatnich 26 h)"
     ),
@@ -146,6 +150,14 @@ MESSAGES: dict[str, Text] = {
     "stations.legend.symbols_note": Text(
         "Station shapes and colours as on IMGW-PIB's map hydro.imgw.pl.",
         "Kształty i kolory stacji jak na mapie hydro.imgw.pl (IMGW-PIB).",
+    ),
+    "stations.legend.sea_note": Text(
+        "The rounded square of a sea platform (a tide gauge, a mooring or buoy, an "
+        "ADCP current profiler or a river-flow station of Copernicus Marine) is "
+        "Obserwator's own.",
+        "Zaokrąglony kwadrat platformy morskiej (mareografu, boi lub stacji "
+        "kotwiczonej, profilomierza prądów ADCP albo stacji przepływu rzeki "
+        "Copernicus Marine) to znak Obserwatora.",
     ),
     "stations.legend.groundwater_note": Text(
         "The diamond of a groundwater object (a borehole or a spring) is Obserwator's "

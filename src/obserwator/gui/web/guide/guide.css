@@ -125,6 +125,7 @@ html.guide-page .topbar { position: sticky; top: 0; height: var(--header-height)
 .g-hydro, .g-medium { --sym-fill: var(--imgw-medium); }
 .g-meteo, .g-dry { --sym-fill: var(--imgw-no-precip); }
 .g-groundwater { --sym-fill: var(--station-groundwater); }
+.g-sea { --sym-fill: var(--station-sea); }
 .g-alarm { --sym-fill: var(--imgw-alarm); }
 .g-warning { --sym-fill: var(--imgw-warning); }
 .g-high { --sym-fill: var(--imgw-high); }

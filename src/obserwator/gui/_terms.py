@@ -204,12 +204,10 @@ def served_blocks(config: GuiConfig) -> tuple[str, ...]:
     blocks of a provider the deployment does not serve (`PROVIDER_BLOCKS`,
     `served_providers`): on an instance one that is ``off``, without one a provider
     off by default (`ProviderAdapter.served_by_default`: Copernicus Marine, ADR-047),
-    and, with ``pmaxtp = "off"``, without ``pmaxtp``. Serving, not drawing, decides: a
-    provider served whose stations the GUI does not draw yet (`ProviderAdapter.drawn`)
-    keeps its block. A provider whose catalog joins another's stations (CAMELS-PL's of
-    IMGW-PIB's gauges, ADR-036) is served only beside that provider. E-OBS's block
-    stays with CAMELS-PL, whose attributes derive from E-OBS even while ``e_obs`` is
-    off.
+    and, with ``pmaxtp = "off"``, without ``pmaxtp``. A provider whose catalog joins
+    another's stations (CAMELS-PL's of IMGW-PIB's gauges, ADR-036) is served only
+    beside that provider. E-OBS's block stays with CAMELS-PL, whose attributes derive
+    from E-OBS even while ``e_obs`` is off.
     """
     blocks = tuple(dict.fromkeys((*BLOCKS, *config.basemaps.blocks)))
     instance = config.instance

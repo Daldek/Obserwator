@@ -142,10 +142,10 @@ from obserwator.gui._root import (
     Held,
     Snapshot,
     StationsFormat,
+    profile_datasets,
     record_years,
     series_datasets,
     served_providers,
-    shown_providers,
 )
 from obserwator.gui._state import GuiState
 from obserwator.gui._stripes import stripes as stripes_prototype
@@ -251,9 +251,8 @@ def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
 
     Those of the packaged providers and borders, then those of the providers fed by
     files (`obserwator.attribution.origins`, ADR-033), in the order of their lines,
-    without those of a provider the deployment does not serve (`served_providers`:
-    served, drawn by the GUI or not, so Copernicus Marine's CM while it is served,
-    ADR-047) and, on an instance with ``pmaxtp = "off"``, without PMAXTP's.
+    without those of a provider the deployment does not serve (`served_providers`)
+    and, on an instance with ``pmaxtp = "off"``, without PMAXTP's.
     """
     served = served_providers(instance)
     dropped: set[str] = {
@@ -357,8 +356,8 @@ def _instance_document(
 
     ``title``, ``logo`` (the address of `logo` or null), ``featured`` (a provider or
     null), ``others_opacity`` (the opacity of the other providers' stations while they
-    are faded), ``providers`` (the state of each provider shown, `shown_providers`, the
-    featured one first),
+    are faded), ``providers`` (the state of each provider served, `served_providers`,
+    the featured one first),
     ``start`` (``view`` and ``box`` [west, south, east, north] or null for the whole
     data set), ``area`` (``mode``, ``box``, ``bounds`` of the map in ``clip`` and the
     address of its ``outline``, `area_outline`) and whether ``pmaxtp`` and the
@@ -376,7 +375,7 @@ def _instance_document(
         "others_opacity": instance.others_opacity,
         "providers": {
             provider: instance.providers[provider]
-            for provider in shown_providers(instance)
+            for provider in served_providers(instance)
         },
         "start": {"view": view, "box": None if box is None else list(box)},
         "area": None
@@ -642,7 +641,10 @@ def _session_datasets(
     shown: Sequence[ProviderDescriptor], lang: Lang, *, e_obs: bool = False
 ) -> dict[str, dict[str, object]]:
     """
-    The series datasets the GUI serves of the providers shown, in the registry's order.
+    The series datasets the GUI serves of the providers shown, then the profiles it names.
+
+    In the registry's order; the profile datasets (Copernicus Marine's, ADR-047) are
+    never served, the page names them by their titles.
 
     Each with its provider, the kind of its stations, its time step (``time_unit``),
     its tier, whether its series are unverified as a whole (``unverified``: a tier other
@@ -659,7 +661,7 @@ def _session_datasets(
     texts = _texts(lang)["texts"]
     served = {provider.id for provider in shown}
     found: dict[str, dict[str, object]] = {}
-    for key in series_datasets(e_obs):
+    for key in (*series_datasets(e_obs), *profile_datasets()):
         descriptor = get_dataset(key)
         if descriptor.provider not in served:
             continue
@@ -717,15 +719,15 @@ async def session(request: Request) -> Response:
     origins, but where the root holds catchments their filled L stands for that L, in
     its origin's lines and in ``order`` (`_without_release`, #8). ``root.analyses``
     names the providers whose stations an analysis applies to (`ANALYSES_SLOTS`);
-    ``root.catchments`` the current CAMELS-PL catchments (ADR-037: their version,
-    ``release`` and the ``provider`` whose hydrological stations have them), null
-    without any or on an instance that does not serve that provider. On an instance
-    (ADR-025) only what it serves: its providers (the featured one first), their
-    datasets, the origins of their lines (the featured provider's lines first in
-    ``order``) and ``instance`` (`_instance_document`); null without one. A provider
-    served whose stations the GUI does not draw (`ProviderAdapter.drawn`: Copernicus
-    Marine until step O3, ADR-047) is in neither ``providers`` nor ``datasets``, but
-    its origins and lines are (`served_origins`).
+    ``root.profiles`` the current profiles of each profile dataset (Copernicus
+    Marine's, ADR-047: their version and how many stations they hold), which the GUI
+    names and never draws; ``root.catchments`` the current CAMELS-PL catchments
+    (ADR-037: their version, ``release`` and the ``provider`` whose hydrological
+    stations have them), null without any or on an instance that does not serve that
+    provider. On an instance (ADR-025) only what it serves: its providers (the
+    featured one first), their datasets, the origins of their lines (the featured
+    provider's lines first in ``order``) and ``instance`` (`_instance_document`); null
+    without one.
     """
     params.only(request.query_params, ())
     state = _gui(request)
@@ -745,7 +747,7 @@ async def session(request: Request) -> Response:
         else attribution(provider_origin(instance.featured))
     )
     every_shown = tuple(
-        get_provider(provider) for provider in shown_providers(instance)
+        get_provider(provider) for provider in served_providers(instance)
     )
     # CAMELS-PL without a release in the root: not listed, no line of its L (#8)
     empty = _without_release(snapshot, every_shown)
@@ -815,6 +817,10 @@ async def session(request: Request) -> Response:
                     "stations": len(series.stations),
                 }
                 for key, series in snapshot.series.items()
+            },
+            "profiles": {
+                key: {**profiles.version.to_dict(), "stations": len(profiles.stations)}
+                for key, profiles in snapshot.profiles.items()
             },
             "analyses": {
                 provider: None
@@ -954,13 +960,17 @@ async def station(request: Request) -> Response:
     """
     One station: its catalog properties, the series holding it and their lines.
 
-    ``subdaily`` says whether ``api/station/{code}/subdaily`` serves the station's
-    chart of „teraz” (O6, `_hourly_chart`), so the page asks it only then. The lines of
-    its catalog part fill PIG-PIB's W as its catalog's (`_catalog_w`), those of its
-    series as their versions' (`_served_w`). A catalog joined to the station
-    (CAMELS-PL's attributes, ``properties.camels``, ADR-036) adds its lines to the
-    document's and as a part of their own, named by its provider in lower case
-    (``attribution_parts.camels``, `_joined_lines`).
+    ``profiles`` names the profiles that hold a sea platform (ADR-047: each dataset with
+    its version and, per variable, its depths, first and last hour with a record and
+    values; `Snapshot.profiles_of`), which the GUI lists and never draws; the station's
+    record (``first``, ``last``) spans its series and profiles. ``subdaily`` says
+    whether ``api/station/{code}/subdaily`` serves the station's chart of „teraz” (O6,
+    `_hourly_chart`), so the page asks it only then. The lines of its catalog part fill
+    PIG-PIB's W as its catalog's (`_catalog_w`), those of its series as their
+    versions' (`_served_w`). A catalog joined to the station (CAMELS-PL's attributes,
+    ``properties.camels``, ADR-036) adds its lines to the document's and as a part of
+    their own, named by its provider in lower case (``attribution_parts.camels``,
+    `_joined_lines`).
     """
     params.only(request.query_params, ())
     snapshot = await _thread(lambda: _snapshot(request))
@@ -968,6 +978,7 @@ async def station(request: Request) -> Response:
     feature = snapshot.features[code]
     props = dict(feature.properties)
     held = snapshot.datasets_of(code)
+    profiled = snapshot.profiles_of(code)
     lon, lat = feature.geometry if feature.geometry else (None, None)
     own_w = await _thread(lambda: _catalog_w(snapshot, feature.provider))
     catalog = (
@@ -998,8 +1009,9 @@ async def station(request: Request) -> Response:
         "lat": lat,
         "properties": props,
         "datasets": held,
+        "profiles": profiled,
         "subdaily": chart,
-        **record_years(held),
+        **record_years([*held, *profiled]),
         **shown.fields(),
         "attribution_parts": {
             "catalog": catalog.fields(),
@@ -1097,8 +1109,11 @@ async def series(request: Request) -> Response:
         raise params.invalid(
             "start", start.isoformat(), "range", maximum=end.isoformat()
         )
+    # An hourly series read from ``start`` reads only the months from it (ADR-047: a sea
+    # platform's record reaches back to 1886)
+    since = None if start is None else f"{start:%Y-%m}"
     document, base = await _thread(
-        lambda: _gui(request).root.series_document(dataset, code)
+        lambda: _gui(request).root.series_document(dataset, code, since=since)
     )
     lines = await _thread(lambda: _served_w(snapshot, dataset))
     body = {

@@ -220,8 +220,6 @@ class CmemsAdapter(ProviderAdapter):
     kept_once = frozenset({HISTORY})
     # Licence 2.6: a server counts what it served of the data, per dataset and day.
     use_records = True
-    # The GUI's cards for the sea are step O3's: until then it draws no platform.
-    drawn = False
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """

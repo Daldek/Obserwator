@@ -15,14 +15,17 @@
 //   languages, looked up when a class is asked for.
 // The outlines are drawn here, the same on the map's canvas and in SVG; no path is copied.
 // Where hydro.imgw.pl has no counterpart the shapes stay and this GUI adds its own marks: a
-// hollow centre for a station that is only in the catalog, and for groundwater objects
+// hollow centre for a station that is only in the catalog, for groundwater objects
 // (ČHMÚ's and PIG-PIB's bores and springs, a kind hydro.imgw.pl does not have) a diamond with rounded
-// corners (viewBox 38 × 38) in a brown of its own, --station-groundwater, with the same
+// corners (viewBox 38 × 38) in a brown of its own, --station-groundwater, and for sea
+// platforms (Copernicus Marine's tide gauges, moorings and buoys, ADCPs and river-flow
+// stations, ADR-047) an upright square with rounded corners, the frame of Nogat's marks
+// (viewBox 38 × 38), in a sea colour of its own, --station-sea, each with the same
 // outline. A station is drawn by its kind and the class of its source, never by its
 // provider (ADR-025, erratum of 2026-11-21; hydromet P13; state services S4): the outline
-// tells the class, solid grey for a state service (IMGW-PIB, ČHMÚ, PIG-PIB), as hydro.imgw.pl
-// draws every station, and dashed (`DASH`) and a little wider for any other source. Two outline
-// styles stay readable at 16 px, a third would not.
+// tells the class, solid grey for a state service (IMGW-PIB, ČHMÚ, PIG-PIB, Copernicus
+// Marine), as hydro.imgw.pl draws every station, and dashed (`DASH`) and a little wider for
+// any other source. Two outline styles stay readable at 16 px, a third would not.
 
 import { fmt, html, t } from "./lib.js";
 
@@ -97,8 +100,8 @@ export function meteoClass(total) {
   return { ...entry, label: t(entry.text), note: precipitationNote(key) };
 }
 
-/** The fill of a station in the view „Stacje”: hydro.imgw.pl's icons of a station kind in its own legend (a station in the middle zone, a station without precipitation), and the GUI's own brown of a groundwater object. */
-export const KIND_COLORS = Object.freeze({ hydro: "--imgw-medium", meteo: "--imgw-no-precip", groundwater: "--station-groundwater" });
+/** The fill of a station in the view „Stacje”: hydro.imgw.pl's icons of a station kind in its own legend (a station in the middle zone, a station without precipitation), and the GUI's own brown of a groundwater object and colour of a sea platform. */
+export const KIND_COLORS = Object.freeze({ hydro: "--imgw-medium", meteo: "--imgw-no-precip", groundwater: "--station-groundwater", sea: "--station-sea" });
 
 // --- the outlines -----------------------------------------------------------------------
 
@@ -107,6 +110,7 @@ export const SHAPES = Object.freeze({
   hydro: { width: 39, height: 34 },
   meteo: { width: 38, height: 38 },
   groundwater: { width: 38, height: 38 },
+  sea: { width: 38, height: 38 },
 });
 export const SYMBOL_PX = 16;
 
@@ -149,16 +153,28 @@ const DIAMOND = [
   [19, 36.5],
   [1.5, 19],
 ];
+/**
+ * An upright square, the rounded frame of Nogat's marks (design/README.md, Marks), drawn a
+ * little inside the box 38 × 38 so that it weighs as much as the circle.
+ */
+const SQUARE = [
+  [4.5, 4.5],
+  [33.5, 4.5],
+  [33.5, 33.5],
+  [4.5, 33.5],
+];
 const circle = (r) => `M${19 - r} 19a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 const OUTLINES = {
   hydro: roundedPolygon(TRIANGLE, 3.2),
   meteo: circle(16),
   groundwater: roundedPolygon(DIAMOND, 3.2),
+  sea: roundedPolygon(SQUARE, 5.5),
 };
 const HOLES = {
   hydro: roundedPolygon(scaled(TRIANGLE, 0.55), 1.2),
   meteo: circle(8),
   groundwater: roundedPolygon(scaled(DIAMOND, 0.5), 1.4),
+  sea: roundedPolygon(scaled(SQUARE, 0.5), 2.4),
 };
 
 /** The shape of a station kind: its own, a hydrological station's for an unknown one. */
@@ -177,7 +193,7 @@ function dashed(source) {
 /**
  * The paths of a symbol: the filled body (even-odd, so a hole stays empty) and the edges.
  *
- * @param {"hydro"|"meteo"|"groundwater"} shape
+ * @param {"hydro"|"meteo"|"groundwater"|"sea"} shape
  * @param {boolean} hollow
  */
 function symbolPaths(shape, hollow) {
@@ -189,7 +205,7 @@ function symbolPaths(shape, hollow) {
  * Draw a symbol on a canvas at `scale` pixels per unit, the box's top left at the origin.
  *
  * @param {CanvasRenderingContext2D} context
- * @param {{shape: "hydro"|"meteo"|"groundwater", fill: string, outline: string, hollow?: boolean,
+ * @param {{shape: "hydro"|"meteo"|"groundwater"|"sea", fill: string, outline: string, hollow?: boolean,
  *   source?: string|null}} look colours as CSS colours; `source` the class of the station's
  *   source (words.js `sourceClass`): "other" is outlined dashed, 2.6 units wide, any other
  *   solid, 2 units wide
@@ -213,7 +229,7 @@ export function drawSymbol(context, look, scale) {
 /**
  * A symbol as SVG, for the legend, the list, the tooltip and the panel: the map's drawing.
  *
- * @param {{shape?: "hydro"|"meteo"|"groundwater", color: string, hollow?: boolean, faded?: boolean,
+ * @param {{shape?: "hydro"|"meteo"|"groundwater"|"sea", color: string, hollow?: boolean, faded?: boolean,
  *   source?: string|null, opacity?: number, size?: number, className?: string, label?: string}}
  *   props `color` names the CSS variable of the fill; `faded` draws an inactive station;
  *   `source` the class of the station's source, "other" outlined dashed (css/map.css

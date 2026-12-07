@@ -25,9 +25,9 @@ export function isoOfDay(day) {
   return new Date(day * 86400000).toISOString().slice(0, 10);
 }
 
-/** Units as shown: m3/s → m³/s, degC → °C, J/cm2 → J/cm². */
+/** Units as shown: m3/s → m³/s, degC → °C, J/cm2 → J/cm², deg → ° (a direction). */
 export function unit(text) {
-  return { "m3/s": "m³/s", degC: "°C", "J/cm2": "J/cm²" }[text] || text || "";
+  return { "m3/s": "m³/s", degC: "°C", "J/cm2": "J/cm²", deg: "°" }[text] || text || "";
 }
 
 /** A file the page made or fetched, saved under `name` by a link the page clicks. */
