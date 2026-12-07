@@ -368,10 +368,6 @@ class ProviderAdapter(Protocol):
         a count per dataset and UTC day of the series, files and analyses it served,
         without any address (the Copernicus Marine licence's point 2.6, Nogat
         DEV-20.14, ADR-047); False by default.
-    drawn : bool
-        Whether the GUI draws the provider's stations and lists it in its session;
-        False for a provider whose cards the GUI does not have yet (Copernicus
-        Marine's sea platforms until step O3, ADR-047). True by default.
     joins : str or None
         The provider whose stations this provider's catalog describes, by their codes
         (CAMELS-PL's gauges are IMGW-PIB's stations, ADR-036): its catalog adds to
@@ -407,7 +403,6 @@ class ProviderAdapter(Protocol):
     dated: frozenset[str] = frozenset()
     kept_once: frozenset[str] = frozenset()
     use_records: bool = False
-    drawn: bool = True
     joins: str | None = None
 
     @property
