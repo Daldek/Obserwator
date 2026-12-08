@@ -584,6 +584,9 @@
                           "cz.chmu.meteo_stations",
                           "cz.chmu.groundwater_now",
                           "cz.chmu.groundwater_stations",
+                          "xx.cmems.platforms",
+                          "se.smhi.meteo_stations",
+                          "se.smhi.hydro_stations",
                           null
                         ]
                       },
@@ -611,6 +614,12 @@
                   "border_check": {
                     "enum": [
                       "unchecked"
+                    ]
+                  },
+                  "owner": {
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "active": {

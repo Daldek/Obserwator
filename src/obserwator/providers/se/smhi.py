@@ -34,8 +34,9 @@ by SMHI's build time of the archive (``Content-Disposition``) or the latest mont
 ``updated``, its ``Last-Modified`` being the answer's own time.
 
 The catalog holds every station of the stored lists, closed ones too, at its newest
-position, with its owner and SMHI's other station facts in ``smhi``; no border checks
-it until Sweden's is packaged (`border_unchecked`, ADR-048 D9).
+position, with its operator in ``owner`` (a property of every national provider's
+catalog) and SMHI's other station facts in ``smhi``; no border checks it until Sweden's
+is packaged (`border_unchecked`, ADR-048 D9).
 """
 
 from __future__ import annotations
@@ -203,9 +204,10 @@ _PROPERTIES = (
     "river_km",
     "catchment_area_km2",
     "elevation_m",
+    "owner",
     "smhi",
 )
-"""The properties of a station of the catalog, in order (``smhi``: ADR-048)."""
+"""The properties of a station of the catalog, in order (``owner``, ``smhi``: ADR-048)."""
 
 
 class _Pacer:
@@ -776,10 +778,11 @@ class SmhiAdapter(ProviderAdapter):
         The catalog of every station of the stored lists, closed ones included.
 
         A station is the union of its rows in its API's lists: its newest row (the
-        latest ``to``) gives its name, position and height, ``active`` says whether any
-        parameter is active, ``established_year`` is the year of its first ``from``,
-        ``catchment_area_km2`` its catchment's area (hydroobs); ``smhi`` holds its
-        owner, owner category, kind of network, region and catchment, its parameters
+        latest ``to``) gives its name, position, height and ``owner`` (who operates it,
+        as SMHI names it: ``SMHI``, ``Försvarsmakten``…, ADR-048 question 2), ``active``
+        says whether any parameter is active, ``established_year`` is the year of its
+        first ``from``, ``catchment_area_km2`` its catchment's area (hydroobs); ``smhi``
+        holds its owner category, kind of network, region and catchment, its parameters
         and the first and last day of its record. No border checks a location (Sweden's
         is not packaged, ADR-048 D9): a point outside WGS84's range or at 0°, 0° is no
         location; `CatalogBuild.publish` marks every station ``"border_check":
@@ -941,8 +944,8 @@ def _feature(
             catchment.catchment_size if catchment is not None else None
         ),
         "elevation_m": newest.height,
+        "owner": newest.owner,
         "smhi": {
-            "owner": newest.owner,
             "owner_category": newest.owner_category,
             "measuring_stations": newest.measuring_stations,
             "region": newest.region,

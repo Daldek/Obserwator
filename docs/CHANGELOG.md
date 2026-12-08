@@ -22,10 +22,10 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   check, a closed station's file is kept once (`--force` asks again), an active
   station's is current for 28 days (the latest months for 20 hours), then its period's
   `updated` decides; every request to SMHI waits 5 s after the one before. The catalog
-  `se.smhi.stations` holds every listed station with its owner and SMHI's facts in
-  `smhi`, marked `"border_check": "unchecked"`. `variables list` names SMHI's parameter
-  of each variable (`wind_gust`, `dew_point` included); `parse_smhi_stations` reads a
-  parameter's list.
+  `se.smhi.stations` holds every listed station with its operator in `owner` and SMHI's
+  other facts in `smhi`, marked `"border_check": "unchecked"`. `variables list` names
+  SMHI's parameter of each variable (`wind_gust`, `dew_point` included);
+  `parse_smhi_stations` reads a parameter's list.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
@@ -67,6 +67,15 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   provider with a border carry no such property: no existing catalog changes. The feature
   properties of `stations.geojson` (both copies of `contract_schemas.json`) and of
   `obserwator-stations-export/1` gain the optional `border_check`, `{"enum": ["unchecked"]}`.
+- **The catalog property `owner` and the national services' location sources (ADR-048
+  question 2).** A national provider's catalog gives each station's operator as the source
+  names it in `owner` (SMHI's `SMHI`, `Försvarsmakten`, `Extern`…; null where it names
+  none), at the top of the feature's properties beside the provider's own object (`smhi`);
+  the other providers' catalogs carry no such property. The feature properties of
+  `stations.geojson` (both copies of `contract_schemas.json`) and of
+  `obserwator-stations-export/1` gain the optional `owner` (a string or null), and the
+  catalog's `location_source` gains `se.smhi.meteo_stations`, `se.smhi.hydro_stations` and
+  Copernicus Marine's `xx.cmems.platforms`, which its catalog has written since 3.7.0.
 
 ### Changed
 
