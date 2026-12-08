@@ -21,7 +21,9 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   `periods`: the stored lists name the files, a missing file is downloaded without a
   check, a closed station's file is kept once (`--force` asks again), an active
   station's is current for 28 days (the latest months for 20 hours), then its period's
-  `updated` decides; every request to SMHI waits 5 s after the one before. The catalog
+  `updated` decides; every request to SMHI waits 5 s after the one before, and a GET whose
+  kept-alive connection SMHI's server drops unanswered (seen at that pace in the live sync
+  of 2026-12-08) is asked again once on a fresh connection. The catalog
   `se.smhi.stations` holds every listed station with its operator in `owner` and SMHI's
   other facts in `smhi`, marked `"border_check": "unchecked"`. `variables list` names
   SMHI's parameter of each variable (`wind_gust`, `dew_point` included);
