@@ -167,6 +167,15 @@ _SYKE_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _SYKE_PROCESSED = "Dane Syke zostały przetworzone"
+# FMI (ADR-048): F and FP of Nogat DEV §20 (step N, ECO-109; order 12, after Syke), the
+# institute's names. No terms line (F names the licence) and no short form.
+_FMI_SHORT = "FMI"
+_FMI_NAME = "Ilmatieteen laitos"
+_FMI_ATTRIBUTION = (
+    f"Źródło danych: {_FMI_NAME} ({_FMI_SHORT}), https://opendata.fmi.fi, licencja "
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
+_FMI_PROCESSED = "Dane FMI zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -258,4 +267,9 @@ MESSAGES = {
     "syke_short_name": Text(_SYKE_SHORT, _SYKE_SHORT),
     "syke_attribution": Text(_SYKE_ATTRIBUTION, _SYKE_ATTRIBUTION),
     "syke_processed_attribution": Text(_SYKE_PROCESSED, _SYKE_PROCESSED),
+    # FMI's names, F and FP (Nogat DEV §20, ADR-048 D10): no terms line, no short form.
+    "fmi_name": Text(_FMI_NAME, _FMI_NAME),
+    "fmi_short_name": Text(_FMI_SHORT, _FMI_SHORT),
+    "fmi_attribution": Text(_FMI_ATTRIBUTION, _FMI_ATTRIBUTION),
+    "fmi_processed_attribution": Text(_FMI_PROCESSED, _FMI_PROCESSED),
 }

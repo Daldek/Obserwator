@@ -588,6 +588,7 @@
                           "se.smhi.meteo_stations",
                           "se.smhi.hydro_stations",
                           "fi.syke.sites",
+                          "fi.fmi.meteo_stations",
                           null
                         ]
                       },

@@ -1,4 +1,4 @@
-"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI and Syke source files, series files and normalized measurements.
+"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI, Syke and FMI source files, series files and normalized measurements.
 
 Examples
 --------
@@ -23,6 +23,7 @@ from obserwator._parsing.chmu import (
 from obserwator._parsing.cmems import parse_cmems_platforms
 from obserwator._parsing.common import IMGW_ENCODING
 from obserwator._parsing.files import parse_series_export
+from obserwator._parsing.fmi import parse_fmi_stations
 from obserwator._parsing.gdanskiewody import (
     parse_gdanskiewody_month,
     parse_gdanskiewody_stations,
@@ -61,6 +62,7 @@ __all__ = [
     "parse_cmems_platforms",
     "parse_smhi_stations",
     "parse_syke_stations",
+    "parse_fmi_stations",
     "parse_series_export",
     "normalize_archive",
 ]

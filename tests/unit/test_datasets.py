@@ -252,6 +252,8 @@ _SYKE_KEYS = [
     "fi.syke.temperature_daily",
     "fi.syke.hydro_daily",
 ]
+# FMI's station list and a station's years of daily values (ADR-048).
+_FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -294,6 +296,7 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.meteo_hourly",
         "pl.gdanskiewody.meteo_daily",
         *_SMHI_METEO_KEYS,
+        *_FMI_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -338,6 +341,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _CMEMS_KEYS
         + _SMHI_KEYS
         + _SYKE_KEYS
+        + _FMI_KEYS
     )
 
 
@@ -416,7 +420,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # platform list verified. ADR-048 D5: SMHI's latest months, hydroobs archives
     # (their tail uncontrolled) and the daily series of both are operational, its
     # metobs archives and lists verified; Syke's years and its daily series are
-    # operational (values checked in place), its tables of the sites verified.
+    # operational (values checked in place), its tables of the sites verified; FMI's
+    # years are operational (no flags, no revision policy: question 5), its list
+    # verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -469,6 +475,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.discharge_daily": ("operational", "day", "station_year"),
         "fi.syke.temperature_daily": ("operational", "day", "station_year"),
         "fi.syke.hydro_daily": ("operational", "day", "station_year"),
+        "fi.fmi.daily_archive": ("operational", "day", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
