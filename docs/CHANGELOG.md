@@ -70,13 +70,21 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   so its years. `store check|sync` take the check scope `periods`: the stored tables name
   every year of every site of the dataset's quantity, closed sites included (`years`
   selects among them; SMHI's datasets still refuse it); a closed
-  site's years and a running site's years before the previous one are kept once, a
-  running site's current and previous years are current for 6 days, then asked again
-  (Syke has no change signal); every request to Syke waits 2 s after the one before. The
+  site's years and an active site's years before the previous one are kept once until
+  Syke checks them again: a year's version records its site's check date of the stored
+  `Havainnointi` (`AikaTarkistus`, `extra.syke.checked`), and once the site's date is
+  later, the years up to it are asked again like an active site's (a version stored
+  without the record stays kept; the same bytes with a new date are a new version,
+  `relabeled`, through the adapters' new `version_extra`); an active site's current
+  and previous years are current for 6 days, then asked again
+  (Syke has no change signal); every request to Syke waits 2 s after the one before. A
+  site is active while its `Tila_Id` is running (1, `Jatkuva`), occasional (3,
+  `Satunnainen`) or fixed-term (5, `Määräaikainen`). The
   catalog `fi.syke.stations` holds every site number with W, Q or T at its water level's
   point (else its discharge's, else its temperature's), converted from ETRS-TM35FIN
   (EPSG:3067) to WGS84 without a new dependency, with its operator in `owner`
-  (`Ulkopuolinen` for one outside the environmental administration), its gauge's zero in
+  (`Ulkopuolinen` for one outside the environmental administration), `active` while any
+  of its quantities is, its gauge's zero in
   N2000 (else N60), its catchment's area and Syke's other facts in `syke`, marked
   `border_check` `unchecked` until Finland's border is packaged; its `location_source`
   `fi.syke.sites` joins the schema of `stations.geojson`. `variables list` names Syke's
@@ -89,7 +97,8 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   cm in the gauge's own height system, not converted, and the flag's code (`LippuKoodi`
   of the stored `Lippu`, by `Lippu_id`) verbatim in `<V>_source_flag`; a model's value
   is no observation and is left out (ADR-048 D5): the code `§` or `Simuloitu …`, or a
-  description naming a model (`Lumimallilla laskettu arvo` too). `operational`, `series
+  description naming a model (the snow model's `Lumimallilaskenta`, 110 and 117, too:
+  the author's decision of 2026-12-08). `operational`, `series
   hec` exporting it as ČHMÚ's daily series (`PER-AVER`). The build reads the stored
   `Paikka` and `Lippu` of `fi.syke.sites` (a new version of either rebuilds the series;
   the other five tables do not) and fails naming `store sync fi.syke.sites` without
@@ -197,6 +206,14 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   the script and installs and enables the timer (USAGE.md „Timers”).
 
 ### Changed
+
+- **A version records new adapter fields of the same bytes (ADR-048 D7).**
+  `write_archive` writes the same bytes again as a new version (`relabeled`) when the
+  fields an adapter gives of the download (`DownloadResult.extra`) differ from those the
+  version holds, as it does for a new HTTP signal; `store sync` adds to them what the
+  adapter reads of the raw root (`ProviderAdapter.version_extra`, Syke's check date of a
+  year's site). The fields of SMHI and Copernicus Marine are read of the bytes, so
+  their versions are unchanged.
 
 - **SMHI's station lists ignore each station's `updated` (ADR-048 D3).** The datasets
   `se.smhi.meteo_stations` and `se.smhi.hydro_stations` take the content form

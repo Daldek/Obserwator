@@ -1565,6 +1565,20 @@ def _provenance(
     return added
 
 
+def _holds(meta: Mapping[str, Any], fields: Mapping[str, object] | None) -> bool:
+    """
+    Whether a version's ``extra`` holds the fields an adapter gave of a download.
+
+    Fields not read of the bytes (Syke's check date of the site, ADR-048 D7) may
+    change while the bytes do not: the same bytes are then a new version recording them.
+    """
+    extra = meta["extra"]
+    return all(
+        key in extra and _canonical(extra[key]) == _canonical(value)
+        for key, value in (fields or {}).items()
+    )
+
+
 def _place(source: Path, target: Path) -> None:
     """
     Put a finished file into a staging directory: a hard link, else a copy, fsynced.
@@ -1803,9 +1817,10 @@ def write_archive(
     Returns
     -------
     VersionResult
-        ``status`` is ``"new"`` for new content, ``"relabeled"`` for
-        already stored bytes with a new HTTP signal, or ``"unchanged"``
-        when bytes and signal match an existing version or the bytes carry
+        ``status`` is ``"new"`` for new content, ``"relabeled"`` for already stored
+        bytes with a new HTTP signal or new fields of the provider's adapter
+        (``response.extra``), or ``"unchanged"`` when bytes, signal and those fields
+        match an existing version or the bytes carry
         the canonical content of the current version (then ``path`` and
         ``sha256`` name the current version, ``observed_sha256`` the
         downloaded bytes and ``observation`` the recorded or reference
@@ -1941,7 +1956,9 @@ def write_archive(
         ]
         same = [entry for entry in versions if entry[1]["sha256"] == sha]
         for old_file, old_meta, old_signal in same:
-            if not any(signal) or signal == old_signal:
+            if (not any(signal) or signal == old_signal) and _holds(
+                old_meta, response.extra
+            ):
                 old_version = old_meta["extra"]["version"]["label"]
                 return VersionResult("unchanged", old_file, sha, old_version)
         if versions and not same and content is not None:
