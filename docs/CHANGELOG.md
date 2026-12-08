@@ -150,6 +150,13 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
 
 ### Changed
 
+- **SMHI's station lists ignore each station's `updated` (ADR-048 D3).** The datasets
+  `se.smhi.meteo_stations` and `se.smhi.hydro_stations` take the content form
+  `smhi-json/1` (method `station-rows`): a list is compared without the per-station
+  `updated`, which moves with every new observation (195 of 697 stations of a hydroobs
+  list within an hour, ~1.3 MB of new versions a sync of the 18 lists). The file stays
+  stored as published; an answer that differs only there is `unchanged`. The first sync
+  after the change stores each list once more, its old version having no `content_sha256`.
 - **Every Parquet file the store writes is zstd (ADR-048 D13; Nogat plan
   `2026-12-08-compute-on-present-hardware.md`, decision E, step E1).** The station files of
   a daily series, of a month of a sub-daily series and of a month's profiles were snappy,

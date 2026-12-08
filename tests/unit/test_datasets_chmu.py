@@ -355,6 +355,9 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "pl.pig.groundwater_readings",
         "pl.pig.groundwater_chemistry",
         "pl.pig.groundwater_watchlist",
+        # ADR-048: SMHI's station lists without each station's updated (smhi-json/1).
+        "se.smhi.meteo_stations",
+        "se.smhi.hydro_stations",
         # ADR-048: the rows of Syke's tables (syke-json/1).
         "fi.syke.sites",
     ]

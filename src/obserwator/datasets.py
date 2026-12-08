@@ -1009,6 +1009,12 @@ _SMHI_LICENSE = License(
     "https://creativecommons.org/licenses/by/4.0/",
     "https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning",
 )
+# The canonical form of a station list: without each station's ``updated``, the time of
+# its newest observation, which no code reads (the freshness of a station's file asks
+# its period's ``updated``), so new observations alone make no new list version
+# (`obserwator.store.content.CONTENT_FORMS["smhi-json/1"]`).
+_SMHI_JSON = "smhi-json/1"
+_SMHI_VOLATILE = ("updated",)
 # The variables of the metobs files of each step, with their units after conversion
 # (snow depth m → cm, sunshine s → h; `obserwator._parsing.smhi.FACTORS`).
 _SMHI_METEO_HOURLY = {
@@ -1066,6 +1072,8 @@ def _smhi_station_list(
         legacy_alias=None,
         in_store=True,
         provider=_SMHI,
+        content_form=_SMHI_JSON,
+        volatile_fields=_SMHI_VOLATILE,
     )
 
 

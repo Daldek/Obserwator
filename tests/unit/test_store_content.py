@@ -46,6 +46,7 @@ def test_released_form_is_frozen():
         ),
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
+        "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
     }
     assert released == CONTENT_FORMS
 
@@ -209,4 +210,5 @@ def test_unknown_form_is_a_validation_error():
         "chmu-json/1",
         "pig-json/1",
         "syke-json/1",
+        "smhi-json/1",
     ]
