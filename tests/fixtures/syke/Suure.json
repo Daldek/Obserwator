@@ -1,0 +1,29 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#Suure","value":[
+    {
+      "Suure_Id":1,"Suurekoodi":"W","Nimi":"Vedenkorkeus","Kuvaus":"Vedenkorkeus","NimiEng":"Water level","KuvausEng":"Water level","Yksikko":"cm","taulunnimi":"Vedenkorkeus","DatataulunNimi":"Vedenkorkeus"
+    },{
+      "Suure_Id":2,"Suurekoodi":"Q","Nimi":"Virtaama","Kuvaus":"Virtaama","NimiEng":"Discharge","KuvausEng":"Discharge","Yksikko":"m3/s","taulunnimi":"Virtaama","DatataulunNimi":"Virtaama"
+    },{
+      "Suure_Id":3,"Suurekoodi":"R","Nimi":"Valunta /Pienet alueet","Kuvaus":"Valunta","NimiEng":"Runoff","KuvausEng":"Runoff","Yksikko":"l/s/km2","taulunnimi":"Valuma","DatataulunNimi":"Valuma"
+    },{
+      "Suure_Id":4,"Suurekoodi":"E","Nimi":"Haihdunta","Kuvaus":"Astiahaihdunta","NimiEng":"Evaporation","KuvausEng":"Evaporation","Yksikko":"mm","taulunnimi":"Haihdunta","DatataulunNimi":"Haihdunta"
+    },{
+      "Suure_Id":5,"Suurekoodi":"PA","Nimi":"Aluesadanta","Kuvaus":"Aluesadanta","NimiEng":"Areal Precipitation","KuvausEng":"Areal Precipitation","Yksikko":"mm","taulunnimi":"SadantaAlue","DatataulunNimi":"SadantaAlue"
+    },{
+      "Suure_Id":6,"Suurekoodi":"P","Nimi":"Pistesadanta","Kuvaus":"Pistesadanta","NimiEng":"Point  Precipitation","KuvausEng":"Point Precipitation","Yksikko":"mm","taulunnimi":"SadantaPiste","DatataulunNimi":"SadantaPiste"
+    },{
+      "Suure_Id":7,"Suurekoodi":"SA","Nimi":"Lumen aluevesiarvo","Kuvaus":"Lumen aluevesiarvo","NimiEng":"Areal Water Equivalent of Snow Cover","KuvausEng":"Areal Water Equivalent of Snow Cover","Yksikko":"mm","taulunnimi":"LumiAlue","DatataulunNimi":"LumiAlue"
+    },{
+      "Suure_Id":8,"Suurekoodi":"S","Nimi":"Lumilinjamittaus","Kuvaus":"Lumilinjamittaus","NimiEng":"Snow course measurement","KuvausEng":"Snow course measurement","Yksikko":"mm","taulunnimi":"LumiPiste","DatataulunNimi":"LumiPiste"
+    },{
+      "Suure_Id":9,"Suurekoodi":"I","Nimi":"J\u00e4\u00e4npaksuus","Kuvaus":"J\u00e4\u00e4npaksuus","NimiEng":"Ice thickness","KuvausEng":"Ice thickness","Yksikko":"cm","taulunnimi":"Jaanpaksuus","DatataulunNimi":"Jaanpaksuus"
+    },{
+      "Suure_Id":10,"Suurekoodi":"IB","Nimi":"J\u00e4\u00e4tyminen / J\u00e4\u00e4nl\u00e4ht\u00f6","Kuvaus":"J\u00e4\u00e4tyminen / J\u00e4\u00e4nl\u00e4ht\u00f6","NimiEng":"Ice freeze up / Break up","KuvausEng":"Ice freeze up / Break up","Yksikko":"p\u00e4iv\u00e4m\u00e4\u00e4r\u00e4","taulunnimi":"VW_JaatJaanlahto","DatataulunNimi":"JaatJaanlahto"
+    },{
+      "Suure_Id":11,"Suurekoodi":"T","Nimi":"Pintaveden l\u00e4mp\u00f6tila","Kuvaus":"Pintaveden l\u00e4mp\u00f6tila","NimiEng":"Surface Water Temperature","KuvausEng":"Surface Water Temperature","Yksikko":"\u00b0C","taulunnimi":"Lampopintavesi","DatataulunNimi":"Lampopintavesi"
+    },{
+      "Suure_Id":12,"Suurekoodi":"TS","Nimi":"L\u00e4mp\u00f6tilaluotaus","Kuvaus":"L\u00e4mp\u00f6tilaluotaus","NimiEng":"Water temperature profile","KuvausEng":"Water temperature profile","Yksikko":"\u00b0C","taulunnimi":"LampoLuotaus","DatataulunNimi":"LampoLuotaus"
+    }
+  ]
+}

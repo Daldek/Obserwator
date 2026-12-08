@@ -30,6 +30,8 @@ cmems         Copernicus Marine's Baltic in situ observations (ADR-047): CM, the
               (Nogat DEV-20.14, ECO-104); no processed text, no terms line
 smhi          SMHI's metobs and hydroobs of opendata.smhi.se (CC BY 4.0, ADR-048): H and
               HP (Nogat DEV §20, ECO-109); no terms line
+syke          Syke's Hydrologiarajapinta of rajapinnat.ymparisto.fi (CC BY 4.0,
+              ADR-048): Y and YP (Nogat DEV §20, ECO-109); no terms line
 gugik         the state border of Poland from PRG of GUGiK (ADR-018)
 cuzk          the state border of Czechia from RÚIAN of ČÚZK (CC BY 4.0, ADR-018)
 gdanskiewody  Gdańskie Wody's measurements of pomiary.gdanskiewody.pl (ADR-034):
@@ -37,11 +39,12 @@ gdanskiewody  Gdańskie Wody's measurements of pomiary.gdanskiewody.pl (ADR-034)
 ============  ================================================================
 
 A verbatim copy of a provider file carries the source lines (IMGW-PIB ``S``,
-PMAXTP ``PS`` and ``M``, ČHMÚ ``C``, PIG-PIB ``W``, SMHI ``H``); data that were parsed,
-harmonised, reformatted, aggregated or used to compute a result also carry the
-processed lines (``P``, ``PP``, ``CP``, ``WP``, ``HP``). The packaged borders are always
-processed data (simplified), and their one line each, GUGiK's ``G`` and ČÚZK's ``Z``,
-names the product and the days of the packaged file (`obserwator._borders`) and says so.
+PMAXTP ``PS`` and ``M``, ČHMÚ ``C``, PIG-PIB ``W``, SMHI ``H``, Syke ``Y``); data that
+were parsed, harmonised, reformatted, aggregated or used to compute a result also carry
+the processed lines (``P``, ``PP``, ``CP``, ``WP``, ``HP``, ``YP``). The packaged
+borders are always processed data (simplified), and their one line each, GUGiK's ``G``
+and ČÚZK's ``Z``, names the product and the days of the packaged file
+(`obserwator._borders`) and says so.
 IMGW-PIB data of any origin carry the links to the terms that apply (``RD``, ``RH``,
 ``RK``), PIG-PIB's data the link to PIG-PIB's terms of reuse (``RW``), never a summary
 of them. Lines of several origins merge in the order of the standard, each once, so
@@ -145,6 +148,7 @@ ORIGINS: tuple[Origin, ...] = (
     "pig",
     "cmems",
     "smhi",
+    "syke",
     "gugik",
     "cuzk",
     "gdanskiewody",
@@ -172,6 +176,9 @@ _CM = str(message("legal.cmems_attribution"))
 # SMHI (ADR-048): H and HP, order 10 of Nogat DEV §20, after CM.
 _H = str(message("legal.smhi_attribution"))
 _HP = str(message("legal.smhi_processed_attribution"))
+# Syke (ADR-048): Y and YP, order 11 of Nogat DEV §20, after SMHI.
+_Y = str(message("legal.syke_attribution"))
+_YP = str(message("legal.syke_processed_attribution"))
 # Gdańskie Wody (ADR-034): drafts of its line, its processed line and its terms line,
 # and P8's notice of a provider of the class "other" in its words (always Polish).
 _GW = str(message("legal.gdanskiewody_attribution"))
@@ -255,6 +262,7 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     # CM credits every product, a verbatim copy and processed data alike (2.4(a)).
     "cmems": ((_CM,), (), ()),
     "smhi": ((_H,), (_HP,), ()),
+    "syke": ((_Y,), (_YP,), ()),
     # P8's notice is carried with the data, verbatim or processed, after the lines.
     "gdanskiewody": ((_GW, _GWN), (_GWP,), (_RG,)),
 }
@@ -370,10 +378,11 @@ def _attribution_order() -> tuple[str, ...]:
     """
     The attribution lines in the order of DEV-20.4.
 
-    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, H, HP, G, Z.
+    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, H, HP, Y, YP, G, Z.
 
     PIG-PIB's P8 notice follows WP and CM follows it (Nogat DEV-20.14: order 9, before
-    the geodata), SMHI's H and HP follow CM (order 10, ECO-109), a filled W takes the
+    the geodata), SMHI's H and HP follow CM (order 10, ECO-109), Syke's Y and YP follow
+    them (order 11), a filled W takes the
     place of the table's W, a filled L that of the
     table's L (`_key`). Gdańskie Wody's drafts follow (Nogat's
     table of provider lines holds no row of it yet), then the lines of the providers fed
@@ -406,6 +415,8 @@ def _attribution_order() -> tuple[str, ...]:
                 _CM,
                 _H,
                 _HP,
+                _Y,
+                _YP,
                 borders["gugik"],
                 borders["cuzk"],
                 *after,

@@ -55,6 +55,33 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   parameters and the 15-minute discharge are read by no series yet; the archives of the
   daily parameters and the latest months declare `source_flag`, so `store export` of
   one keeps the codes.
+- **Syke's hydrology: provider `SYKE` (ADR-048 S4).** Finland's Environment Institute
+  joins as provider `SYKE` (country `FI`, key prefix `fi.syke`, origin `syke`, class
+  `state`, off in the servers until an instance names it): its OData API
+  Hydrologiarajapinta 1.2 under CC BY 4.0, lines Y and YP of Nogat DEV §20 after SMHI's,
+  station codes `SYKE-<Nro>` (the site number grouping a site's quantities, leading zeros
+  kept). Datasets: `fi.syke.sites` (the tables `Paikka`, `Havainnointi`,
+  `VedenkTasoTieto`, `Suure`, `Lippu`, `Omistaja` and `Tila`, each the container of the
+  answers of all its pages, `<table>.jsonl.gz`, compared by its rows: the new content
+  form `syke-json/1`) and `fi.syke.level_daily`, `fi.syke.discharge_daily` and
+  `fi.syke.temperature_daily` (a site's calendar year of water level, discharge or
+  surface water temperature, one answer kept gzip-compressed, `operational`).
+  `Havainnointi`, which the intake did not read, gives each site's first and last day and
+  so its years. `store check|sync` take the check scope `periods`: the stored tables name
+  every year of every site of the dataset's quantity, closed sites included (`years`
+  selects among them; SMHI's datasets still refuse it); a closed
+  site's years and a running site's years before the previous one are kept once, a
+  running site's current and previous years are current for 6 days, then asked again
+  (Syke has no change signal); every request to Syke waits 2 s after the one before. The
+  catalog `fi.syke.stations` holds every site number with W, Q or T at its water level's
+  point (else its discharge's, else its temperature's), converted from ETRS-TM35FIN
+  (EPSG:3067) to WGS84 without a new dependency, with its operator in `owner`
+  (`Ulkopuolinen` for one outside the environmental administration), its gauge's zero in
+  N2000 (else N60), its catchment's area and Syke's other facts in `syke`, marked
+  `border_check` `unchecked` until Finland's border is packaged; its `location_source`
+  `fi.syke.sites` joins the schema of `stations.geojson`. `variables list` names Syke's
+  quantities of `H` (W), `Q` and `T`; `parse_syke_stations` is public. SMHI's pacer is
+  `obserwator.fetch`'s, one per provider. No series reads the years yet.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it

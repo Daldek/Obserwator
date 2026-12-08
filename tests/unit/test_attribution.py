@@ -165,6 +165,12 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             f"https://opendata.smhi.se, licencja CC BY 4.0 ({licence})"
         ),
         "HP": "Dane SMHI zostały przetworzone",
+        # Syke's Y and YP (order 11, after SMHI): the licensor's and the data's names.
+        "Y": (
+            "Źródło danych: Suomen ympäristökeskus (Syke), Hydrologiarajapinta, "
+            f"licencja CC BY 4.0 ({licence})"
+        ),
+        "YP": "Dane Syke zostały przetworzone",
         # Copernicus Marine's credit of its licence's 2.4(a): one line for every
         # product, no processed text, no terms line (Nogat DEV-20.14, ECO-104).
         "CM": (
@@ -186,6 +192,8 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
         table["CM"],
         table["H"],
         table["HP"],
+        table["Y"],
+        table["YP"],
         table["G"],
         table["Z"],
     )
@@ -235,9 +243,9 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
 
 
 def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs():
-    s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, cm, h, hp, g, z = attribution(
-        *STANDARD
-    ).attribution
+    s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, cm, h, hp, y, yp, g, z = (
+        attribution(*STANDARD).attribution
+    )
     rd, rh, rk, re_, rw = attribution(*STANDARD).terms_notice
 
     assert [
@@ -257,6 +265,8 @@ def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs(
         (Attribution((cm,)), Attribution((cm,))),
         # SMHI: H, then HP once processed (ADR-048 D10).
         (Attribution((h,)), Attribution((h, hp))),
+        # Syke: Y, then YP once processed (ADR-048 D10).
+        (Attribution((y,)), Attribution((y, yp))),
         # The packaged borders exist only processed: G and Z say so themselves
         (Attribution((g,)), Attribution((g,))),
         (Attribution((z,)), Attribution((z,))),
@@ -269,6 +279,7 @@ def test_lines_merge_once_in_the_order_of_the_standard_and_round_trip():
     reversed_merge = (
         attribution("cuzk")
         | attribution("gugik")
+        | attribution("syke")
         | attribution("smhi")
         | attribution("cmems")
         | attribution("pig")

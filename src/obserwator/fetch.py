@@ -1999,6 +1999,42 @@ def _clock() -> Clock:
     return SystemClock()
 
 
+class _Pacer:
+    """
+    One request to a provider at a time, each at least the floor after the one before.
+
+    An adapter whose check and sync ask its files one by one keeps one of its own (SMHI,
+    Syke; ADR-048 D7); the clock is `_clock`, so a test runs without sleeping.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._last: datetime | None = None
+
+    def wait(self, floor: float, cancel: Callable[[], bool] | None = None) -> None:
+        """
+        Wait until ``floor`` seconds have passed since the last request.
+
+        Never longer than ``floor``: a last request the clock places in its future (a
+        clock set back) counts as one just made.
+
+        Raises
+        ------
+        ObserwatorCancelledError
+            If ``cancel`` returned True while waiting.
+        """
+        with self._lock:
+            clock = _clock()
+            if self._last is not None:
+                now = clock.now()
+                until = min(self._last, now) + timedelta(seconds=floor)
+                while (left := (until - clock.now()).total_seconds()) > 0:
+                    if cancel is not None and cancel():
+                        raise ObserwatorCancelledError(message("common.cancelled"))
+                    clock.sleep(min(left, 1.0))
+            self._last = clock.now()
+
+
 def pace_deadline(
     until: str | None, /, *, now: datetime, tz: tzinfo | None = None
 ) -> datetime | None:

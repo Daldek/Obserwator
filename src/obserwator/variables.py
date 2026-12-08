@@ -159,6 +159,10 @@ _SMHI_HOURS = (_SMHI_HOURLY, _SMHI_RECENT)
 _SMHI_DAYS = (_SMHI_DAILY, _SMHI_RECENT)
 _SMHI_HYDRO_DAILY = "se.smhi.hydro_daily_archive"
 _SMHI_HYDRO_QUARTER = "se.smhi.hydro_quarter_archive"
+# Syke (ADR-048 D4): a quantity's code (``Suure``) in its daily year files.
+_SYKE_LEVEL = "fi.syke.level_daily"
+_SYKE_DISCHARGE = "fi.syke.discharge_daily"
+_SYKE_TEMPERATURE = "fi.syke.temperature_daily"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -273,6 +277,7 @@ _REGISTRY: tuple[Variable, ...] = (
                 ("HH", _CHMU_HOURLY),
             ),
             "SMHI": (("3", _SMHI_HYDRO_DAILY),),
+            "SYKE": (("W", _SYKE_LEVEL),),
         },
     ),
     _variable(
@@ -296,6 +301,7 @@ _REGISTRY: tuple[Variable, ...] = (
             ),
             "GDANSKIEWODY": (("flow", _GDANSKIEWODY),),
             "SMHI": (("1", _SMHI_HYDRO_DAILY), ("2", _SMHI_HYDRO_QUARTER)),
+            "SYKE": (("Q", _SYKE_DISCHARGE),),
         },
     ),
     _variable(
@@ -320,6 +326,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "PIG": (("Temperature", _PIG_LOGGER),),
             "CMEMS": (("TEMP", _CMEMS),),
             "SMHI": (("4", _SMHI_HYDRO_DAILY),),
+            "SYKE": (("T", _SYKE_TEMPERATURE),),
         },
     ),
     *_statistics(
