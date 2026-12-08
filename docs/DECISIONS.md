@@ -2115,10 +2115,10 @@ Additive under ECO-085: three providers, about 25 datasets, two variables (`wind
 
 ### Open questions
 
-1. **For the author:** the DEV §20 lines' text and codes (D10), step N's.
-2. **For the author:** stations of other owners in state services' networks (SMHI metobs: Försvarsmakten, Swedavia, municipal airports, universities; hydroobs `Extern` 143; Syke's „Ulkopuolinen”: 318 of 806 running level sites): the provider's class `state` for all (proposed), or a class per station (which VanDa's municipal stations will need anyway, plan „Non-state stations in VanDa”).
-3. **For the author:** the scope of SMHI's 15-minute discharge archive (≈ 12.4 GB raw, ≈ 1.3 GB gzip for all 458 stations; its active 265 for less) and of Syke's backfill (every site, ≥ 90,000 requests over many nights, or running sites only).
+1. **The DEV §20 lines (D10).** Taken as proposed on 2026-12-08 (the parent session's defaults, sent to the author by Telegram the same day; he may change them before step N merges).
+2. **Stations of other owners.** Default of 2026-12-08: the provider's class `state` for all its stations, each station's owner kept as a catalog property (SMHI's owner, Syke's `Ulkopuolinen`); a class per station is revisited with VanDa.
+3. **Scope.** Default of 2026-12-08: every listed station, closed ones included; SMHI's 15-minute discharge archive for all 458 stations (≈ 1.3 GB gzip on the NAS).
 4. To verify before the parsers (the notes' open questions): SMHI's labelling of hourly sums; the day of Syke's `Aika` and its loading hour; FMI's gust parameter, `PA_PT1H_AVG`'s level, the bounds of its day and `rrday = -1`.
-5. FMI's archives' tier (`verified` proposed): FMI documents no flags or revision policy in the WFS answers.
+5. **FMI's tier.** Default of 2026-12-08: `operational`, not `verified` (D5 amended accordingly when the adapter lands): FMI documents no flags or revision policy in the WFS answers.
 6. Syke's current rate (21600 s proposed) once its loading hour is known.
-7. **For the author:** a per-provider spacing below `PacedSession`'s 5 s for the backfills (Syke's ≥ 90,000 requests take about 16 nights of 8 h at 5 s, three or four at 1 s); SMHI stays at 5 s or more (its guidelines).
+7. **Spacing.** Default of 2026-12-08: a per-provider floor, Syke at 2 s (about eight nights), SMHI at 5 s or more (its guidelines), FMI at 5 s; `PacedSession`'s `MIN_SPACING` becomes the providers' declared floor.
