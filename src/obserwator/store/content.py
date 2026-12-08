@@ -35,7 +35,7 @@ class ContentForm:
     ----------
     id : str
         Identifier written as ``content_form``, e.g. ``"chmu-json/1"``.
-    method : {"json-jcs", "pig-rows", "odata-rows"}
+    method : {"json-jcs", "pig-rows", "odata-rows", "station-rows"}
         Canonicalization: ``json-jcs`` a JSON document without the volatile fields,
         serialized by RFC 8785 (JCS); ``pig-rows`` the rows of a capture of ArcGIS
         query pages (PIG-PIB, ADR-035): every feature of every answer 200 with
@@ -47,14 +47,18 @@ class ContentForm:
         of the pages of an OData table (Syke, ADR-048): every row of ``value`` of every
         answer 200 in the gzip-compressed JSON Lines of answers, without the volatile
         fields, sorted by their JCS text and serialized by JCS as one array, so neither
-        the times of the answers nor the paging changes it.
+        the times of the answers nor the paging changes it; ``station-rows`` a JSON
+        document whose ``station`` array lists stations (SMHI's parameter lists,
+        ADR-048), serialized by JCS without the volatile fields of each station, so a
+        station's new observation alone changes nothing.
     volatile_fields : tuple of str
-        Keys removed before hashing: of the top-level object (``json-jcs``) or of
-        each row (of its attributes for ``pig-rows``); nested fields are never removed.
+        Keys removed before hashing: of the top-level object (``json-jcs``), of
+        each row (of its attributes for ``pig-rows``) or of each station
+        (``station-rows``); other nested fields are never removed.
     """
 
     id: str
-    method: Literal["json-jcs", "pig-rows", "odata-rows"]
+    method: Literal["json-jcs", "pig-rows", "odata-rows", "station-rows"]
     volatile_fields: tuple[str, ...]
 
 
@@ -65,6 +69,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         ),
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
+        "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -144,11 +149,33 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         return hashlib.sha256(_pig_rows(data, content_form)).hexdigest()
     if content_form.method == "odata-rows":
         return hashlib.sha256(_odata_rows(data, content_form)).hexdigest()
+    if content_form.method == "station-rows":
+        # The list is stored gzip-compressed, as the adapter hands it to the writer.
+        try:
+            data = gzip.decompress(data)
+        except (OSError, EOFError, zlib.error) as exc:
+            raise ObserwatorDataError(
+                message("content.station_list_not_readable", reason=str(exc))
+            ) from exc
     document = _parse(data)
     if not isinstance(document, dict):
         raise ObserwatorDataError(message("content.root_value_json_document_not"))
-    for key in content_form.volatile_fields:
-        document.pop(key, None)
+    stations = document.get("station")
+    if content_form.method == "station-rows":
+        if isinstance(stations, list):
+            document["station"] = [
+                {
+                    key: value
+                    for key, value in item.items()
+                    if key not in content_form.volatile_fields
+                }
+                if isinstance(item, dict)
+                else item
+                for item in stations
+            ]
+    else:
+        for key in content_form.volatile_fields:
+            document.pop(key, None)
     try:
         canonical = _serialize(document).encode("utf-8")
     except UnicodeEncodeError as exc:

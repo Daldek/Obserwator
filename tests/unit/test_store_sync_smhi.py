@@ -245,6 +245,31 @@ def test_a_list_of_the_same_bytes_is_unchanged(raw, server, clock):
     assert {item.status for item in report.items} == {"unchanged"}
 
 
+def test_a_list_differing_only_in_stations_updated_is_unchanged(raw, server, clock):
+    serve_lists(server, clock, ({**OBSERVATORY, "updated": 1796727600000}, SIDSJO))
+    sync_store(raw, datasets=[LISTS])
+    # Each new observation moves a station's ``updated``: no new list version.
+    serve_lists(server, clock, ({**OBSERVATORY, "updated": 1796731200000}, SIDSJO))
+
+    report = sync_store(raw, datasets=[LISTS])
+
+    assert {item.status for item in report.items} == {"unchanged"}
+
+
+@pytest.mark.parametrize(
+    "change", [{"name": "Stockholm-Observatoriekullen B"}, {"latitude": 59.3418}]
+)
+def test_a_list_with_a_new_name_or_position_is_new(raw, server, clock, change):
+    serve_lists(server, clock, ({**OBSERVATORY, "updated": 1796727600000}, SIDSJO))
+    sync_store(raw, datasets=[LISTS])
+    moved = {**OBSERVATORY, "updated": 1796731200000, **change}
+    serve_lists(server, clock, (moved, SIDSJO))
+
+    report = sync_store(raw, datasets=[LISTS])
+
+    assert {item.status for item in report.items} == {"new"}
+
+
 def test_a_list_that_is_no_parameter_list_is_refused(raw, server, clock):
     serve_lists(server, clock)
     server.get(f"{API}/2.json").mock(
