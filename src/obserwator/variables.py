@@ -163,6 +163,8 @@ _SMHI_HYDRO_QUARTER = "se.smhi.hydro_quarter_archive"
 _SYKE_LEVEL = "fi.syke.level_daily"
 _SYKE_DISCHARGE = "fi.syke.discharge_daily"
 _SYKE_TEMPERATURE = "fi.syke.temperature_daily"
+# FMI (ADR-048 D4): a parameter's name in a station's year of daily values.
+_FMI_DAILY = "fi.fmi.daily_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -434,6 +436,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("TMA", _CHMU_METEO_DAILY),),
             "CAMELS": (("maximum_temperature_mean", _FORCINGS),),
             "SMHI": (("20", _SMHI_DAYS),),
+            "FMI": (("tmax", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -448,6 +451,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("TMI", _CHMU_METEO_DAILY),),
             "CAMELS": (("minimum_temperature_mean", _FORCINGS),),
             "SMHI": (("19", _SMHI_DAYS),),
+            "FMI": (("tmin", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -462,6 +466,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("T", _CHMU_METEO_DAILY),),
             "CAMELS": (("temperature_mean", _EOBS),),
             "SMHI": (("2", _SMHI_DAYS),),
+            "FMI": (("tday", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -492,6 +497,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("rain", _GDANSKIEWODY),),
             "CAMELS": (("precipitation_mean", _FORCINGS),),
             "SMHI": (("5", _SMHI_DAYS), ("7", _SMHI_HOURS)),
+            "FMI": (("rrday", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -523,6 +529,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("PKSN", _PRECIP_DAILY),),
             "CHMU": (("SCE", _CHMU_METEO_DAILY),),
             "SMHI": (("8", _SMHI_DAYS),),
+            "FMI": (("snow", _FMI_DAILY),),
         },
     ),
     _variable(

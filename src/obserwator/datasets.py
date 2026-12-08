@@ -1234,6 +1234,35 @@ def _syke_days(
     )
 
 
+# FMI (ADR-048): the Finnish Meteorological Institute's open data WFS, without a key,
+# under CC BY 4.0. Each answer is kept gzip-compressed below the WFS's path on its host
+# (a server path begins with the host, as SMHI's and Syke's), its URL the stored query.
+# A station is an ``fmisid`` (``FMI-<fmisid>``, D2).
+_FMI = "FMI"
+_FMI_WFS = "opendata.fmi.fi/wfs"
+_FMI_STATIONS = "fi.fmi.meteo_stations"
+FMI_STATIONS_FILE = "ef-stations.xml.gz"
+"""The one file of ``fi.fmi.meteo_stations``: the answer of ``fmi::ef::stations``."""
+_FMI_CODE = r"FMI-[1-9][0-9]{0,6}"
+_FMI_FIRST_YEAR = 1829
+"""The first year of FMI's daily query: its ``lowerLimit`` (checked 2026-12-08)."""
+_FMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.fmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://en.ilmatieteenlaitos.fi/open-data-licence",
+)
+# The variables of a station's year of daily values, each of FMI's day (its bounds per
+# parameter in `obserwator._parsing.fmi`).
+_FMI_DAILY = {
+    "P": "mm",
+    "Tmean": "degC",
+    "snow_cover": "cm",
+    "Tmin": "degC",
+    "Tmax": "degC",
+}
+
+
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
         key="pl.imgw.hydro_daily",
@@ -2814,6 +2843,46 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         ),
         hec_type="PER-AVER",
     ),
+    # FMI (ADR-048): the station list, then a station's calendar year of daily values,
+    # every station of a weather network the list names, closed ones too.
+    DatasetDescriptor(
+        key=_FMI_STATIONS,
+        slug="fmi_meteo_stations",
+        kind="meteo",
+        title=message("datasets.title_fmi_meteo_stations"),
+        server_dir=_FMI_WFS,
+        parser="parse_fmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_FMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_FMI,
+    ),
+    # Stored only (``parser`` None): the daily series is built from them. Operational:
+    # FMI documents no flags and no revision policy (ADR-048 question 5).
+    DatasetDescriptor(
+        key="fi.fmi.daily_archive",
+        slug="fmi_daily_archive",
+        kind="meteo",
+        title=message("datasets.title_fmi_daily_archive"),
+        server_dir=f"{_FMI_WFS}/daily",
+        parser=None,
+        variables=dict(_FMI_DAILY),
+        time_unit="day",
+        year_type="calendar",
+        first_year=_FMI_FIRST_YEAR,
+        update_signal="none",
+        license=_FMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_FMI,
+        archive_scope="station_year",
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3120,6 +3189,21 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_syke"),
         station_code_pattern=rf"^{_SYKE_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SYKE),
+    ),
+    # FMI (ADR-048): Finland's weather observations, its WFS open without a key under
+    # CC BY 4.0; a server path begins with the WFS's host.
+    ProviderDescriptor(
+        id=_FMI,
+        short_name=message("legal.fmi_short_name"),
+        name=message("legal.fmi_name"),
+        country="FI",
+        key_prefix="fi.fmi",
+        base_url="https://",
+        license=_FMI_LICENSE,
+        processed_attribution=message("legal.fmi_processed_attribution"),
+        notice=message("datasets.provider_notice_fmi"),
+        station_code_pattern=rf"^{_FMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _FMI),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -3896,6 +3980,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _SMHI_HYDRO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_HYDRO_PARAMETERS),
         # The tables of Syke's sites, each the container of its pages (ADR-048).
         _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
+        # FMI's station list, the answer of fmi::ef::stations (ADR-048).
+        _FMI_STATIONS: (FMI_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

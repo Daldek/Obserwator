@@ -1334,4 +1334,19 @@ MESSAGES = {
         "przez Aika (doba fińska czy UTC — nieudokumentowane); Syke nie podaje dla "
         "niej flag",
     ),
+    "provider_notice_fmi": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that FMI is named as the source, the licence is given and changes are "
+        "stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania FMI jako źródła, podania licencji i zaznaczenia zmian.",
+    ),
+    "title_fmi_meteo_stations": Text(
+        "FMI — list of the observation stations",
+        "FMI — lista stacji obserwacyjnych",
+    ),
+    "title_fmi_daily_archive": Text(
+        "FMI — a station's year of daily weather observations",
+        "FMI — rok dobowych obserwacji meteorologicznych stacji",
+    ),
 }

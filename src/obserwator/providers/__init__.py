@@ -12,11 +12,10 @@ attribution origins of its data, its station catalog and the hook of its capture
 The modules are named by country and the provider's acronym (ECO-082, ADR-028):
 ``pl.imgw`` (IMGW-PIB), ``cz.chmu`` (ČHMÚ), ``pl.gdanskiewody`` (Gdańskie Wody,
 ADR-034), ``pl.pig`` (PIG-PIB, ADR-035), ``pl.camels`` (CAMELS-PL, ADR-036),
-``xx.cmems`` (Copernicus Marine, ADR-047), ``se.smhi`` (SMHI, ADR-048) and ``fi.syke``
-(Syke, ADR-048). Adding a
-provider is one module here, one entry in `_ADAPTERS`, its registry entries, its
-attribution lines and its messages. A provider fed by files (ADR-033) needs none of
-them: the one
+``xx.cmems`` (Copernicus Marine, ADR-047), ``se.smhi`` (SMHI, ADR-048), ``fi.syke``
+(Syke, ADR-048) and ``fi.fmi`` (FMI, ADR-048). Adding a provider is one module here,
+one entry in `_ADAPTERS`, its registry entries, its attribution lines and its
+messages. A provider fed by files (ADR-033) needs none of them: the one
 `obserwator.providers.files.FileFedAdapter` serves each provider file of
 ``nogat.toml``, after the packaged adapters.
 """
@@ -35,6 +34,7 @@ from obserwator.providers.base import (
     SourceAction,
 )
 from obserwator.providers.cz.chmu import ADAPTER as _CHMU
+from obserwator.providers.fi.fmi import ADAPTER as _FMI
 from obserwator.providers.fi.syke import ADAPTER as _SYKE
 from obserwator.providers.files import adapters as _file_adapters
 from obserwator.providers.pl.camels import ADAPTER as _CAMELS
@@ -65,6 +65,7 @@ _ADAPTERS: Mapping[str, ProviderAdapter] = MappingProxyType(
             _CMEMS,
             _SMHI,
             _SYKE,
+            _FMI,
             *_file_adapters(provider_files().files),
         )
     }

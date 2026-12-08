@@ -1160,9 +1160,9 @@ class ProviderAdapter(Protocol):
             The selected stations (codes of the provider's grammar); None for every
             station of the stored lists.
         years : frozenset of int or None, optional
-            Of a dataset of a station's calendar years (``station_year``: Syke's), the
-            selected years; None for every year. ``store check|sync`` refuse years for
-            any other dataset checked by ``periods``.
+            Of a dataset of a station's calendar years (``station_year``: Syke's,
+            FMI's), the selected years; None for every year. ``store check|sync``
+            refuse years for any other dataset checked by ``periods``.
 
         Returns
         -------

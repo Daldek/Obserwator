@@ -1453,6 +1453,13 @@ def check_store(
     previous one are kept once, the others are ``current`` for 6 days, then ``newer``
     without a request (Syke has no change signal).
 
+    FMI's daily years (``fi.fmi.daily_archive``, check scope ``periods``, ADR-048 D7)
+    are named by its stored station list: every calendar year of operation of every
+    station of a weather network, not before 1829 (``years`` selects among them); a
+    year whose last day, or the station's, is more than 400 days past is kept once, the
+    others are ``current`` for 28 days, then ``newer`` without a request (FMI has no
+    change signal).
+
     Parameters
     ----------
     root : str, os.PathLike or StoreHandle

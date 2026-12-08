@@ -97,6 +97,31 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   dataset's quantity, or for a flag `Lippu` lacks. `SeriesContext.source_files` gives the
   parsers each file of a station source of several files by its server path, and
   `ProviderAdapter.series_reads` also selects the files of `series_sources`.
+- **FMI's weather observations: provider `FMI` (ADR-048 S5).** The Finnish
+  Meteorological Institute joins as provider `FMI` (country `FI`, key prefix `fi.fmi`,
+  origin `fmi`, class `state`, off in the servers until an instance names it): its open
+  data WFS under CC BY 4.0, lines F and FP of Nogat DEV §20 after Syke's (order 12),
+  station codes `FMI-<fmisid>`. Datasets: `fi.fmi.meteo_stations` (the answer of
+  `fmi::ef::stations` from 1829, the daily query's lower limit, so closed stations too:
+  2,792 on 2026-12-08, `ef-stations.xml.gz`) and `fi.fmi.daily_archive` (a station's
+  calendar year of `rrday`, `tday`, `snow`, `tmin` and `tmax` of
+  `fmi::observations::weather::daily::multipointcoverage`, one answer kept
+  gzip-compressed as published, `operational`, first year 1829). `store check|sync`
+  take the check scope `periods`: the stored list names every year of operation of
+  every station of a weather network (automatic, weather, climate, precipitation, mast
+  and airport stations: 2,343, about 63,000 station-years); a year whose last day, or
+  the station's, is more than 400 days past is kept once, a younger one is current for
+  28 days, then asked again (FMI has no change signal); every request to FMI waits 5 s
+  after the one before and asks gzip. A query FMI refuses (HTTP 400, an OWS
+  `ExceptionReport`) is a `data_error` naming its `ExceptionText`s, also in
+  `details.exception_texts` (`details.reason` `nothing_published` for an unknown
+  `fmisid`, `query_refused` for any other). The catalog `fi.fmi.stations` holds every
+  station of a weather network at its position (ETRS89), `owner` null (the list names no
+  operator) and FMI's facts (WMO and ICAO codes, region, networks by id, first and last
+  day) in `fmi`, marked `border_check` `unchecked` until Finland's border is packaged;
+  its `location_source` `fi.fmi.meteo_stations` joins the schema of `stations.geojson`.
+  `variables list` names FMI's daily parameters; `parse_fmi_stations` is public. No
+  series reads the years yet.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it

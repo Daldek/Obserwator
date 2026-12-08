@@ -113,6 +113,7 @@ def test_without_the_section_only_the_providers_off_by_default_are_left_out(
         "CMEMS": "off",
         "SMHI": "off",
         "SYKE": "off",
+        "FMI": "off",
     }
     assert instance.complete and instance.served == ("IMGW", "CHMU", "PIG", "CAMELS")
     assert (instance.featured, instance.area, instance.pmaxtp) == (None, None, True)
@@ -157,6 +158,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "CMEMS": "off",
         "SMHI": "off",
         "SYKE": "off",
+        "FMI": "off",
     }
     # Hidden is served: every provider served by default still is.
     assert instance.declared and instance.complete
@@ -181,6 +183,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "CMEMS": "off",
         "SMHI": "off",
         "SYKE": "off",
+        "FMI": "off",
     }
     assert report["area"]["mode"] == "clip" and report["area"]["vertices"] == 5
     assert report["logo"]["media_type"] == "image/svg+xml"
@@ -203,6 +206,7 @@ def test_a_bare_section_serves_everything_from_the_whole_extent(tmp_path, monkey
         "CMEMS": "off",
         "SMHI": "off",
         "SYKE": "off",
+        "FMI": "off",
     }
     assert instance.complete
     assert (instance.start_view, instance.area, instance.pmaxtp) == ("all", None, True)
