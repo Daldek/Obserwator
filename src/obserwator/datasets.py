@@ -1152,6 +1152,73 @@ def _smhi_series(
     )
 
 
+# Syke (ADR-048): the Finnish Environment Institute's hydrological OData API,
+# Hydrologiarajapinta 1.2, without a key, under CC BY 4.0. The tables of the sites are
+# kept each as the container of the answers of all its pages; a site's calendar year of
+# one quantity is one answer, kept gzip-compressed, below the API's path on its host (a
+# server path begins with the host, as SMHI's). A station is a site number
+# (``SYKE-<Nro>``, D2) grouping the sites of its quantities.
+_SYKE = "SYKE"
+_SYKE_API = "rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata"
+_SYKE_SITES = "fi.syke.sites"
+SYKE_TABLES = (
+    "Paikka",
+    "Havainnointi",
+    "VedenkTasoTieto",
+    "Suure",
+    "Lippu",
+    "Omistaja",
+    "Tila",
+)
+"""
+The tables of ``fi.syke.sites`` (ADR-048 D3), each one file ``<table>.jsonl.gz``: the
+sites of each quantity (``Paikka``), the first and last day of each (``Havainnointi``),
+the height systems of the water levels and the names of quantities, flags, owners and
+states.
+"""
+_SYKE_CODE = r"SYKE-[0-9A-Z]{1,10}"
+_SYKE_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.syke_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.syke.fi/en/environmental-data/use-license-and-responsibilities",
+)
+# The canonical form of the container of an OData table's pages: its rows, so neither
+# the times of the answers nor their paging make a new version
+# (`obserwator.store.content.CONTENT_FORMS["syke-json/1"]`).
+_SYKE_JSON = "syke-json/1"
+
+
+def _syke_days(
+    name: str, table: str, variable: str, unit: str, title: Message
+) -> DatasetDescriptor:
+    """
+    A site's calendar year of one of Syke's quantities (``station_year``, ADR-048 D3).
+
+    Stored only (``parser`` None): the series ``fi.syke.hydro_daily`` is built from
+    them. Operational: Syke checks its values in place, no separate archive (D5).
+    """
+    return DatasetDescriptor(
+        key=f"fi.syke.{name}",
+        slug=f"syke_{name}",
+        kind="hydro",
+        title=title,
+        server_dir=f"{_SYKE_API}/{table}",
+        parser=None,
+        variables={variable: unit},
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_SYKE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SYKE,
+        archive_scope="station_year",
+        tier="operational",
+    )
+
+
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
         key="pl.imgw.hydro_daily",
@@ -2663,6 +2730,47 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         inputs=("se.smhi.hydro_daily_archive",),
         hec_type="PER-AVER",
     ),
+    # Syke (ADR-048): the tables of the sites, then a site's calendar year of its water
+    # level, discharge or surface water temperature, every listed site, closed ones too.
+    DatasetDescriptor(
+        key=_SYKE_SITES,
+        slug="syke_sites",
+        kind="hydro",
+        title=message("datasets.title_syke_sites"),
+        server_dir=_SYKE_API,
+        parser="parse_syke_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SYKE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SYKE,
+        content_form=_SYKE_JSON,
+    ),
+    _syke_days(
+        "level_daily",
+        "Vedenkorkeus",
+        "H",
+        "cm",
+        message("datasets.title_syke_level_daily"),
+    ),
+    _syke_days(
+        "discharge_daily",
+        "Virtaama",
+        "Q",
+        "m3/s",
+        message("datasets.title_syke_discharge_daily"),
+    ),
+    _syke_days(
+        "temperature_daily",
+        "LampoPintavesi",
+        "T",
+        "degC",
+        message("datasets.title_syke_temperature_daily"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -2954,6 +3062,21 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_smhi"),
         station_code_pattern=rf"^{_SMHI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SMHI),
+    ),
+    # Syke (ADR-048): Finland's hydrological monitoring, its OData API open without a
+    # key under CC BY 4.0; a server path begins with the API's host.
+    ProviderDescriptor(
+        id=_SYKE,
+        short_name=message("legal.syke_short_name"),
+        name=message("legal.syke_name"),
+        country="FI",
+        key_prefix="fi.syke",
+        base_url="https://",
+        license=_SYKE_LICENSE,
+        processed_attribution=message("legal.syke_processed_attribution"),
+        notice=message("datasets.provider_notice_syke"),
+        station_code_pattern=rf"^{_SYKE_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SYKE),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -3728,6 +3851,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         # (ADR-048).
         _SMHI_METEO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_METEO_PARAMETERS),
         _SMHI_HYDRO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_HYDRO_PARAMETERS),
+        # The tables of Syke's sites, each the container of its pages (ADR-048).
+        _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

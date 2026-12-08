@@ -17,6 +17,7 @@ For archive and current data of the providers' stations, local copies and PMAXTP
 |`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
 |`CMEMS` (Copernicus Marine), no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default (servers, `stations find`)|
 |`SMHI`, Sweden|`se.smhi.*`|`^SMHI-[MH][1-9][0-9]{0,7}$`|CC-BY-4.0; off by default (servers, `stations find`)|
+|`SYKE` (Syke), Finland|`fi.syke.*`|`^SYKE-[0-9A-Z]{1,10}$`|CC-BY-4.0; off by default (servers, `stations find`)|
 
 ## Rules: check → run → read
 
@@ -65,8 +66,9 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`CAMELS`|`pl.camels.{release,forcing_eobs_daily,forcing_g2dc_daily,simulations_daily}`|
 |`CMEMS`|`xx.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
 |`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent,meteo_daily,hydro_daily_archive,hydro_quarter_archive,hydro_daily}`|
+|`SYKE`|`fi.syke.{level_daily,discharge_daily,temperature_daily}`|
 
-Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`): `store sync` alone.
+Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.
 
 Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_recent,meteo_current}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 

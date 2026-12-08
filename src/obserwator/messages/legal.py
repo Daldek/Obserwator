@@ -158,6 +158,15 @@ _SMHI_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _SMHI_PROCESSED = "Dane SMHI zostały przetworzone"
+# Syke (ADR-048): Y and YP of Nogat DEV §20 (step N, ECO-109; order 11, after SMHI), the
+# institute's names and the data's (Syke asks both). No terms line, no short form.
+_SYKE_SHORT = "Syke"
+_SYKE_NAME = "Suomen ympäristökeskus"
+_SYKE_ATTRIBUTION = (
+    f"Źródło danych: {_SYKE_NAME} ({_SYKE_SHORT}), Hydrologiarajapinta, licencja "
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
+_SYKE_PROCESSED = "Dane Syke zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -244,4 +253,9 @@ MESSAGES = {
     "smhi_short_name": Text(_SMHI_SHORT, _SMHI_SHORT),
     "smhi_attribution": Text(_SMHI_ATTRIBUTION, _SMHI_ATTRIBUTION),
     "smhi_processed_attribution": Text(_SMHI_PROCESSED, _SMHI_PROCESSED),
+    # Syke's names, Y and YP (Nogat DEV §20, ADR-048 D10): no terms line, no short form.
+    "syke_name": Text(_SYKE_NAME, _SYKE_NAME),
+    "syke_short_name": Text(_SYKE_SHORT, _SYKE_SHORT),
+    "syke_attribution": Text(_SYKE_ATTRIBUTION, _SYKE_ATTRIBUTION),
+    "syke_processed_attribution": Text(_SYKE_PROCESSED, _SYKE_PROCESSED),
 }

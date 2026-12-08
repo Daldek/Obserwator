@@ -1,0 +1,131 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#Lippu","value":[
+    {
+      "Lippu_id":1,"LippuKoodi":"*","Kuvaus":"Interpoloitu","KuvausEng":null
+    },{
+      "Lippu_id":2,"LippuKoodi":"\"","Kuvaus":"Muu vertailu","KuvausEng":null
+    },{
+      "Lippu_id":3,"LippuKoodi":"=","Kuvaus":"Redukoitu","KuvausEng":null
+    },{
+      "Lippu_id":4,"LippuKoodi":"!","Kuvaus":"Mahdollisesti virheellinen arvo","KuvausEng":null
+    },{
+      "Lippu_id":5,"LippuKoodi":"00","Kuvaus":"Ei huomauttamista","KuvausEng":null
+    },{
+      "Lippu_id":6,"LippuKoodi":"02","Kuvaus":"Kaksi havaintoa/p\u00e4iv\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":7,"LippuKoodi":"11","Kuvaus":"Pannussa j\u00e4\u00e4t\u00e4 tai lunta","KuvausEng":null
+    },{
+      "Lippu_id":8,"LippuKoodi":"12","Kuvaus":"Ollut sadetta mutta hyv\u00e4ksytty","KuvausEng":null
+    },{
+      "Lippu_id":9,"LippuKoodi":"13","Kuvaus":"Ep\u00e4ilytt\u00e4v\u00e4 tuulen vuoksi","KuvausEng":null
+    },{
+      "Lippu_id":10,"LippuKoodi":"15","Kuvaus":"Ep\u00e4ill\u00e4\u00e4n el\u00e4inten juoneen","KuvausEng":null
+    },{
+      "Lippu_id":11,"LippuKoodi":"16","Kuvaus":"Ep\u00e4ilytt\u00e4v\u00e4 muista syist\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":12,"LippuKoodi":"17","Kuvaus":"Astia likainen","KuvausEng":null
+    },{
+      "Lippu_id":13,"LippuKoodi":"21","Kuvaus":"Lyhyt havaintokatko","KuvausEng":null
+    },{
+      "Lippu_id":14,"LippuKoodi":"22","Kuvaus":"Poikkeava havaintoaika","KuvausEng":null
+    },{
+      "Lippu_id":15,"LippuKoodi":"23","Kuvaus":"Sadehavaintoa korjattu","KuvausEng":null
+    },{
+      "Lippu_id":16,"LippuKoodi":"41","Kuvaus":"Vesi j\u00e4\u00e4ss\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":18,"LippuKoodi":"43","Kuvaus":"Tuuli h\u00e4iritsi","KuvausEng":null
+    },{
+      "Lippu_id":19,"LippuKoodi":"46","Kuvaus":"Muu syy (esim. hav. j\u00e4i v\u00e4liin)","KuvausEng":null
+    },{
+      "Lippu_id":20,"LippuKoodi":"71","Kuvaus":"J\u00e4\u00e4ss\u00e4,my\u00f6s arvio","KuvausEng":null
+    },{
+      "Lippu_id":21,"LippuKoodi":"72","Kuvaus":"Sade","KuvausEng":null
+    },{
+      "Lippu_id":22,"LippuKoodi":"73","Kuvaus":"Tuuli (l\u00e4ikkynyt)","KuvausEng":null
+    },{
+      "Lippu_id":23,"LippuKoodi":"75","Kuvaus":"El\u00e4imi\u00e4 juomassa","KuvausEng":null
+    },{
+      "Lippu_id":24,"LippuKoodi":"76","Kuvaus":"Muu syy,havainto puuttuu","KuvausEng":null
+    },{
+      "Lippu_id":25,"LippuKoodi":"77","Kuvaus":"Likainen","KuvausEng":null
+    },{
+      "Lippu_id":26,"LippuKoodi":"78","Kuvaus":"Tulvinut yli","KuvausEng":null
+    },{
+      "Lippu_id":27,"LippuKoodi":"b5","Kuvaus":"J\u00e4\u00e4n katoaminen ulkopuolisilta selk\u00e4vesilt\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":28,"LippuKoodi":"b4","Kuvaus":"J\u00e4\u00e4n katoaminen koko n\u00e4k\u00f6piirist\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":29,"LippuKoodi":"x5","Kuvaus":"Koko n\u00e4k\u00f6piiri j\u00e4\u00e4ss\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":30,"LippuKoodi":"x7","Kuvaus":"Koko n\u00e4k\u00f6piiri pysyv\u00e4sti j\u00e4\u00e4ss\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":31,"LippuKoodi":"P05","Kuvaus":"5% prosenttipiste","KuvausEng":null
+    },{
+      "Lippu_id":32,"LippuKoodi":"P25","Kuvaus":"25% prosenttipiste","KuvausEng":null
+    },{
+      "Lippu_id":33,"LippuKoodi":"PKA","Kuvaus":"Keskiarvo","KuvausEng":null
+    },{
+      "Lippu_id":34,"LippuKoodi":"P50","Kuvaus":"50% prosenttipiste","KuvausEng":null
+    },{
+      "Lippu_id":35,"LippuKoodi":"P75","Kuvaus":"75% prosenttipiste","KuvausEng":null
+    },{
+      "Lippu_id":36,"LippuKoodi":"P95","Kuvaus":"95% prosenttipiste","KuvausEng":null
+    },{
+      "Lippu_id":37,"LippuKoodi":"Lumen syvyys","Kuvaus":"Lumen syvyys kairausrei\u00e4n p\u00e4\u00e4lt\u00e4 (cm) ","KuvausEng":null
+    },{
+      "Lippu_id":38,"LippuKoodi":"Veden pinta","Kuvaus":"Veden korkeus j\u00e4\u00e4n alareunasta veden pintaan (cm)","KuvausEng":null
+    },{
+      "Lippu_id":39,"LippuKoodi":"Kohvasauva","Kuvaus":"Sauvasta luetun lumen tai lumettoman j\u00e4\u00e4n korkeuden ja sauvan vierest\u00e4 mitatun lumen syvyyden erotus (cm) ","KuvausEng":null
+    },{
+      "Lippu_id":40,"LippuKoodi":"Kohva+Vesikerros","Kuvaus":"Kairausrei\u00e4st\u00e4 mitatun kohvan paksuus (cm) + J\u00e4\u00e4n v\u00e4liss\u00e4 olevien mahdollisten vesikerrosten paksuus (cm)","KuvausEng":null
+    },{
+      "Lippu_id":41,"LippuKoodi":"J\u00e4\u00e4npaksuus","Kuvaus":"J\u00e4\u00e4n kokonaispaksuus alareunasta yl\u00e4reunaan (cm)","KuvausEng":null
+    },{
+      "Lippu_id":42,"LippuKoodi":"Pinta","Kuvaus":"Pinta syvyys (20 cm pinnan alta)","KuvausEng":null
+    },{
+      "Lippu_id":43,"LippuKoodi":"Heikko j\u00e4\u00e4","Kuvaus":"J\u00e4\u00e4t\u00e4 on n\u00e4k\u00f6piiriss\u00e4, mutta se on liian heikkoa mitattavaksi","KuvausEng":null
+    },{
+      "Lippu_id":96,"LippuKoodi":"Mittaus","Kuvaus":"Lumilinjamittauksen tulos","KuvausEng":null
+    },{
+      "Lippu_id":98,"LippuKoodi":"03","Kuvaus":"Sadannan kuukausiarvo (28-31 pv)","KuvausEng":null
+    },{
+      "Lippu_id":99,"LippuKoodi":"01","Kuvaus":"Havainto kerran p\u00e4iv\u00e4ss\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":100,"LippuKoodi":"42","Kuvaus":"Sade sotki","KuvausEng":null
+    },{
+      "Lippu_id":101,"LippuKoodi":"\u00a7","Kuvaus":"Vesist\u00f6mallij\u00e4rjestelm\u00e4st\u00e4","KuvausEng":null
+    },{
+      "Lippu_id":102,"LippuKoodi":"Simuloitu minimi","Kuvaus":"Vesist\u00f6mallilla laskettu minimiarvo","KuvausEng":"Simulated minimum"
+    },{
+      "Lippu_id":103,"LippuKoodi":"Simuloitu maksimi","Kuvaus":"Vesist\u00f6mallilla laskettu maksimiarvo","KuvausEng":"Simulated maximum"
+    },{
+      "Lippu_id":104,"LippuKoodi":"Simuloitu 5%","Kuvaus":"Vesist\u00f6mallilla laskettu 5 %","KuvausEng":null
+    },{
+      "Lippu_id":105,"LippuKoodi":"Simuloitu 25%","Kuvaus":" Vesist\u00f6mallilla laskettu 25 %","KuvausEng":null
+    },{
+      "Lippu_id":106,"LippuKoodi":"Simuloitu 75%","Kuvaus":" Vesist\u00f6mallilla laskettu 75%","KuvausEng":null
+    },{
+      "Lippu_id":107,"LippuKoodi":"Simuloitu 95%","Kuvaus":" Vesist\u00f6mallilla laskettu 95%","KuvausEng":null
+    },{
+      "Lippu_id":108,"LippuKoodi":"?","Kuvaus":"Hetkellisi\u00e4 arvoja puuttuu","KuvausEng":null
+    },{
+      "Lippu_id":109,"LippuKoodi":"\u00a3","Kuvaus":"Limnipaperista luettu arvo","KuvausEng":null
+    },{
+      "Lippu_id":110,"LippuKoodi":"Lumimallilaskenta","Kuvaus":"Lumimallilla laskettu arvo","KuvausEng":null
+    },{
+      "Lippu_id":111,"LippuKoodi":"%","Kuvaus":"Arvioitu","KuvausEng":"NULL"
+    },{
+      "Lippu_id":112,"LippuKoodi":"Kohva","Kuvaus":"Kairausrei\u00e4st\u00e4 mitatun kohvan paksuus (cm)","KuvausEng":null
+    },{
+      "Lippu_id":113,"LippuKoodi":"Ter\u00e4sj\u00e4\u00e4","Kuvaus":"Kairausrei\u00e4st\u00e4 mitatun ter\u00e4sj\u00e4\u00e4n paksuus (cm)","KuvausEng":null
+    },{
+      "Lippu_id":114,"LippuKoodi":"Vesikerros","Kuvaus":"J\u00e4\u00e4n v\u00e4liss\u00e4 olevien mahdollisten vesikerrosten paksuus (cm)","KuvausEng":null
+    },{
+      "Lippu_id":115,"LippuKoodi":"2","Kuvaus":"havainto kakkoslaitteesta","KuvausEng":null
+    },{
+      "Lippu_id":116,"LippuKoodi":"3","Kuvaus":"havainto kolmoslaitteesta","KuvausEng":null
+    },{
+      "Lippu_id":117,"LippuKoodi":"Lumimallilaskenta 2022","Kuvaus":"Syksyll\u00e4 2022 k\u00e4ytt\u00f6\u00f6notetulla lumilinjamallilla laskettu arvo","KuvausEng":"Calculated by Snow Course- model (Autumn 2022 version)"
+    }
+  ]
+}

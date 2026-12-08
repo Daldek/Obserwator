@@ -1283,4 +1283,28 @@ MESSAGES = {
         "Daily water temperature (hydroobs parameter 4) of SMHI's day of UTC+2",
         "Dobowa temperatura wody (parametr hydroobs 4) doby SMHI w UTC+2",
     ),
+    "provider_notice_syke": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that Syke and Hydrologiarajapinta are named as the source, the licence is "
+        "given and changes are stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania Syke i Hydrologiarajapinty jako źródła, podania licencji i "
+        "zaznaczenia zmian.",
+    ),
+    "title_syke_sites": Text(
+        "Syke — tables of the hydrological sites",
+        "Syke — tabele stanowisk hydrologicznych",
+    ),
+    "title_syke_level_daily": Text(
+        "Syke — a site's year of daily water levels",
+        "Syke — rok dobowych stanów wody stanowiska",
+    ),
+    "title_syke_discharge_daily": Text(
+        "Syke — a site's year of daily discharges",
+        "Syke — rok dobowych przepływów stanowiska",
+    ),
+    "title_syke_temperature_daily": Text(
+        "Syke — a site's year of daily water temperatures",
+        "Syke — rok dobowych temperatur wody stanowiska",
+    ),
 }

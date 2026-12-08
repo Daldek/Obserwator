@@ -134,7 +134,16 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
         "limit": {"type": "integer", "minimum": 1},
         "cursor": {"type": "string", "minLength": 1},
         "provider": {
-            "enum": ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS", "CMEMS", "SMHI"]
+            "enum": [
+                "IMGW",
+                "CHMU",
+                "GDANSKIEWODY",
+                "PIG",
+                "CAMELS",
+                "CMEMS",
+                "SMHI",
+                "SYKE",
+            ]
         },
         "bbox": {
             "type": "array",

@@ -52,7 +52,6 @@ is packaged (`border_unchecked`, ADR-048 D9).
 from __future__ import annotations
 
 import re
-import threading
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -94,7 +93,6 @@ from obserwator.datasets import (
     get_dataset,
 )
 from obserwator.exceptions import (
-    ObserwatorCancelledError,
     ObserwatorDataError,
     ObserwatorStoreError,
     ObserwatorValidationError,
@@ -107,6 +105,7 @@ from obserwator.fetch import (
     _content_length,
     _get_async,
     _keep,
+    _Pacer,
     _source_error,
 )
 from obserwator.messages import message
@@ -248,44 +247,8 @@ _PROPERTIES = (
 )
 """The properties of a station of the catalog, in order (``owner``, ``smhi``: ADR-048)."""
 
-
-class _Pacer:
-    """
-    One request to SMHI at a time, each at least the floor after the one before.
-
-    Every request of a check or a sync of SMHI's files goes through it (SMHI's
-    guidelines: no needless load, no mass download, ADR-048 D7); the clock is
-    `obserwator.fetch`'s, so a test runs without sleeping.
-    """
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._last: datetime | None = None
-
-    def wait(self, floor: float, cancel: Callable[[], bool] | None = None) -> None:
-        """
-        Wait until ``floor`` seconds have passed since the last request.
-
-        Never longer than ``floor``: a last request the clock places in its future (a
-        clock set back) counts as one just made.
-
-        Raises
-        ------
-        ObserwatorCancelledError
-            If ``cancel`` returned True while waiting.
-        """
-        with self._lock:
-            clock = _fetch._clock()
-            if self._last is not None:
-                now = clock.now()
-                until = min(self._last, now) + timedelta(seconds=floor)
-                while (left := (until - clock.now()).total_seconds()) > 0:
-                    if cancel is not None and cancel():
-                        raise ObserwatorCancelledError(message("common.cancelled"))
-                    clock.sleep(min(left, 1.0))
-            self._last = clock.now()
-
-
+# Every request of a check or a sync of SMHI's files goes through it (SMHI's guidelines:
+# no needless load, no mass download, ADR-048 D7).
 _PACER = _Pacer()
 
 

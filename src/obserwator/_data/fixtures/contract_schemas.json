@@ -587,6 +587,7 @@
                           "xx.cmems.platforms",
                           "se.smhi.meteo_stations",
                           "se.smhi.hydro_stations",
+                          "fi.syke.sites",
                           null
                         ]
                       },

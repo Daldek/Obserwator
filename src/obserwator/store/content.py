@@ -35,7 +35,7 @@ class ContentForm:
     ----------
     id : str
         Identifier written as ``content_form``, e.g. ``"chmu-json/1"``.
-    method : {"json-jcs", "pig-rows"}
+    method : {"json-jcs", "pig-rows", "odata-rows"}
         Canonicalization: ``json-jcs`` a JSON document without the volatile fields,
         serialized by RFC 8785 (JCS); ``pig-rows`` the rows of a capture of ArcGIS
         query pages (PIG-PIB, ADR-035): every feature of every answer 200 with
@@ -43,14 +43,18 @@ class ContentForm:
         fields of its attributes (and, of the points layer ``mwp/MapServer/0``, without
         the latest reading it repeats from the readings table), sorted by their JCS
         text and serialized by JCS as one array, so neither the paging, the order of
-        the pages nor a renumbering of ``OBJECTID`` changes it.
+        the pages nor a renumbering of ``OBJECTID`` changes it; ``odata-rows`` the rows
+        of the pages of an OData table (Syke, ADR-048): every row of ``value`` of every
+        answer 200 in the gzip-compressed JSON Lines of answers, without the volatile
+        fields, sorted by their JCS text and serialized by JCS as one array, so neither
+        the times of the answers nor the paging changes it.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``) or of
-        each row's attributes (``pig-rows``); nested fields are never removed.
+        each row (of its attributes for ``pig-rows``); nested fields are never removed.
     """
 
     id: str
-    method: Literal["json-jcs", "pig-rows"]
+    method: Literal["json-jcs", "pig-rows", "odata-rows"]
     volatile_fields: tuple[str, ...]
 
 
@@ -60,6 +64,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
             "chmu-json/1", "json-jcs", ("zaznamID", "datumVytvoreni")
         ),
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
+        "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -137,6 +142,8 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         )
     if content_form.method == "pig-rows":
         return hashlib.sha256(_pig_rows(data, content_form)).hexdigest()
+    if content_form.method == "odata-rows":
+        return hashlib.sha256(_odata_rows(data, content_form)).hexdigest()
     document = _parse(data)
     if not isinstance(document, dict):
         raise ObserwatorDataError(message("content.root_value_json_document_not"))
@@ -205,6 +212,58 @@ def _pig_rows(data: bytes, form: ContentForm) -> bytes:
             if "geometry" in feature:
                 row["geometry"] = feature["geometry"]
             rows.append(_serialize(row))
+    rows.sort()
+    try:
+        return ("[" + ",".join(rows) + "]").encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ObserwatorDataError(
+            message("content.json_string_contains_unpaired_utf")
+        ) from exc
+
+
+def _odata_rows(data: bytes, form: ContentForm) -> bytes:
+    """
+    The canonical rows of the container of an OData table's pages (``odata-rows``).
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no gzip-compressed JSON Lines of answers, or a row of a page
+        is no JSON object.
+    """
+    try:
+        text = gzip.decompress(data).decode("utf-8")
+    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as exc:
+        raise ObserwatorDataError(
+            message("content.capture_not_readable", reason=str(exc))
+        ) from exc
+    rows: list[str] = []
+    for line in text.split("\n"):
+        if not line:
+            continue
+        record = _parse(line.encode("utf-8"))
+        if not isinstance(record, dict) or record.get("status") != 200.0:
+            continue
+        body = record.get("body")
+        if not isinstance(body, str):
+            # A ``seen`` answer repeats the one before from its address.
+            continue
+        page = _parse(body.encode("utf-8"))
+        values = page.get("value") if isinstance(page, dict) else None
+        if not isinstance(values, list):
+            continue
+        for row in values:
+            if not isinstance(row, dict):
+                raise ObserwatorDataError(message("content.page_row_not_object"))
+            rows.append(
+                _serialize(
+                    {
+                        key: value
+                        for key, value in row.items()
+                        if key not in form.volatile_fields
+                    }
+                )
+            )
     rows.sort()
     try:
         return ("[" + ",".join(rows) + "]").encode("utf-8")
