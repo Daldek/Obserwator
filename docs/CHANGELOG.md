@@ -81,7 +81,22 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   `border_check` `unchecked` until Finland's border is packaged; its `location_source`
   `fi.syke.sites` joins the schema of `stations.geojson`. `variables list` names Syke's
   quantities of `H` (W), `Q` and `T`; `parse_syke_stations` is public. SMHI's pacer is
-  `obserwator.fetch`'s, one per provider. No series reads the years yet.
+  `obserwator.fetch`'s, one per provider.
+- **Syke's daily series (ADR-048 S4).** `series build` builds `fi.syke.hydro_daily`
+  (`H`, `Q`, `T`) from `fi.syke.level_daily`, `fi.syke.discharge_daily` and
+  `fi.syke.temperature_daily`: one Parquet file per station (site number), each value of
+  the day `Aika` names (whether a Finnish or a UTC day, Syke does not document), `H` in
+  cm in the gauge's own height system, not converted, and the flag's code (`LippuKoodi`
+  of the stored `Lippu`, by `Lippu_id`) verbatim in `<V>_source_flag`; a model's value
+  is no observation and is left out (ADR-048 D5): the code `§` or `Simuloitu …`, or a
+  description naming a model (`Lumimallilla laskettu arvo` too). `operational`, `series
+  hec` exporting it as ČHMÚ's daily series (`PER-AVER`). The build reads the stored
+  `Paikka` and `Lippu` of `fi.syke.sites` (a new version of either rebuilds the series;
+  the other five tables do not) and fails naming `store sync fi.syke.sites` without
+  them, for a year of a site `Paikka` does not list under the station's number and the
+  dataset's quantity, or for a flag `Lippu` lacks. `SeriesContext.source_files` gives the
+  parsers each file of a station source of several files by its server path, and
+  `ProviderAdapter.series_reads` also selects the files of `series_sources`.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
