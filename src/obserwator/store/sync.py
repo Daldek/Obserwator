@@ -1442,7 +1442,7 @@ def check_store(
     stored version is ``missing`` without a request, a closed station's stored file
     is kept once, an active station's is ``current`` while younger than its
     dataset's interval (28 days for the metobs archives and the 15-minute archive,
-    6 days for the hydroobs daily archives, 20 hours for the latest months), then
+    6 days for the hydroobs daily archives and the latest months), then
     its period's ``updated`` is asked, at the provider's floor of 5 s, and compared
     with the one its version recorded (the latest months are fetched again without it).
 

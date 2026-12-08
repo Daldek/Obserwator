@@ -20,7 +20,7 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   gzip-compressed (`….csv.gz`, `….json.gz`). `store check|sync` take the new check scope
   `periods`: the stored lists name the files, a missing file is downloaded without a
   check, a closed station's file is kept once (`--force` asks again), an active
-  station's is current for 28 days (the latest months for 20 hours), then its period's
+  station's is current for 28 days (the latest months for 6 days), then its period's
   `updated` decides; every request to SMHI waits 5 s after the one before, and a GET whose
   kept-alive connection SMHI's server drops unanswered (seen at that pace in the live sync
   of 2026-12-08) is asked again once on a fresh connection. The catalog
