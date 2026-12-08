@@ -54,51 +54,17 @@ An error has a code of a closed registry, one in every interface; `details.optio
 
 ## Datasets
 
-A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets:
+A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets by provider (variables, units and first years: `datasets list`):
 
-|Key|Variables|
+|Provider|Keys|
 |---|---|
-|`pl.imgw.hydro_daily`|`H, Q, T`|
-|`pl.imgw.hydro_monthly`|`{H,Q,T}_{min,mean,max}`|
-|`pl.imgw.hydro_semiannual`|`{H,Q,T}_{min,mean,max}`|
-|`pl.imgw.meteo_climate_daily`|`Tmax, Tmin, Tmean`, … (6)|
-|`pl.imgw.meteo_precip_daily`|`P, snow_cover, fresh_snow`|
-|`pl.imgw.meteo_synop_daily`|`Tmax, Tmin, Tmean`, … (37)|
-|`pl.imgw.pmaxtp`|`ks, sg, rb`|
-|`pl.imgw.hydro_telemetry`|`H, Q, T`|
-|`pl.imgw.hydro_subdaily`|`H, Q, T`|
-|`cz.chmu.hydro_daily`|`H, Q, T`|
-|`cz.chmu.meteo_daily`|`P, Tmean, Tmax`, … (6)|
-|`cz.chmu.groundwater_daily`|`H_asl, spring_yield, T`|
-|`cz.chmu.groundwater_weekly`|`H_asl, spring_yield, T`|
-|`cz.chmu.groundwater_recent`|`H_asl, spring_yield`|
-|`cz.chmu.groundwater_characteristic`|—|
-|`cz.chmu.hydro_hourly`|`H, Q`|
-|`cz.chmu.hydro_subdaily`|`H, Q, T`|
-|`pl.gdanskiewody.measurements`|`H_asl, Q, T`, … (10)|
-|`pl.gdanskiewody.hydro_hourly`|`H_asl, Q, T`|
-|`pl.gdanskiewody.meteo_hourly`|`P, Tair, wind_speed`, … (7)|
-|`pl.gdanskiewody.hydro_daily`|`H_asl, Q, T`|
-|`pl.gdanskiewody.meteo_daily`|`P, Tmean, wind_speed`, … (6)|
-|`pl.pig.groundwater_readings`|`depth_to_water, H_asl, spring_yield`|
-|`pl.pig.groundwater_chemistry`|—|
-|`pl.pig.groundwater_watchlist`|—|
-|`pl.pig.groundwater_subdaily`|`depth_to_water, H_asl`|
-|`pl.pig.groundwater_logger_subdaily`|`T`|
-|`pl.camels.release`|—|
-|`pl.camels.forcing_eobs_daily`|`P, P_min, P_max`, … (11)|
-|`pl.camels.forcing_g2dc_daily`|`P, P_min, P_max`, … (8)|
-|`pl.camels.simulations_daily`|`q_lstm, Q_lstm, q_lstm_sd`, … (8)|
-|`xx.cmems.latest`|`sea_level, T, salinity`, … (12)|
-|`xx.cmems.monthly`|`sea_level, T, salinity`, … (12)|
-|`xx.cmems.history`|`sea_level, T, salinity`, … (12)|
-|`xx.cmems.tide_gauge_hourly`|`sea_level, T`|
-|`xx.cmems.mooring_hourly`|`sea_level, T, salinity`, … (12)|
-|`xx.cmems.mooring_profiles`|`T, salinity, current_speed`, … (6)|
-|`xx.cmems.adcp_profiles`|`current_speed, current_direction, current_east`, … (4)|
-|`se.smhi.meteo_hourly_archive`|`Tair, wind_direction, wind_speed`, … (9)|
-|`se.smhi.meteo_daily_archive`|`Tmean, P, snow_cover`, … (5)|
-|`se.smhi.meteo_recent`|`Tair, wind_direction, wind_speed`, … (13)|
+|`IMGW`|`pl.imgw.{hydro_daily,hydro_monthly,hydro_semiannual,meteo_climate_daily,meteo_precip_daily,meteo_synop_daily,pmaxtp,hydro_telemetry,hydro_subdaily}`|
+|`CHMU`|`cz.chmu.{hydro_daily,meteo_daily,groundwater_daily,groundwater_weekly,groundwater_recent,groundwater_characteristic,hydro_hourly,hydro_subdaily}`|
+|`GDANSKIEWODY`|`pl.gdanskiewody.{measurements,hydro_hourly,meteo_hourly,hydro_daily,meteo_daily}`|
+|`PIG`|`pl.pig.{groundwater_readings,groundwater_chemistry,groundwater_watchlist,groundwater_subdaily,groundwater_logger_subdaily}`|
+|`CAMELS`|`pl.camels.{release,forcing_eobs_daily,forcing_g2dc_daily,simulations_daily}`|
+|`CMEMS`|`xx.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
+|`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent}`|
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`): `store sync` alone.
 

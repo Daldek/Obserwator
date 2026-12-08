@@ -62,7 +62,6 @@ MESSAGES = {
         "Download only (`datasets download`):",
         "Do pobrania (`datasets download`):",
     ),
-    "more_variables": Text("… ({count})", "… ({count})"),
     "header_status": Text(
         "Status",
         "Status",
@@ -74,14 +73,6 @@ MESSAGES = {
     "header_meaning": Text(
         "Meaning",
         "Znaczenie",
-    ),
-    "header_key": Text(
-        "Key",
-        "Klucz",
-    ),
-    "header_variables": Text(
-        "Variables",
-        "Zmienne",
     ),
     "header_provider": Text(
         "Provider",

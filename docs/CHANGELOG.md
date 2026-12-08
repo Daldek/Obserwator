@@ -104,6 +104,15 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   `-@DATA_ROOT@-scratch` to `ReadWritePaths=`; a deployment installs both again and
   creates the directory (`mkdir -p <data root>-scratch`), else their builds keep the
   unit's private `/tmp`.
+- **The agent guide names the store's datasets a row per provider (DOC-1.7).** The
+  datasets table of `AGENTS.md` (`commands guide --format agents`) had a row per dataset
+  with up to three of its variables; SMHI's three datasets took it past its budget of 200
+  lines (204 in both languages). Each provider now has one row of its keys folded by their
+  prefix (`pl.imgw.{hydro_daily,…}`), and the sentence above the table sends the reader to
+  `datasets list` for the variables, their units and the first years: 170 lines and about
+  15 KiB, with room for Syke's and FMI's rows. The lines of the station sources, the
+  captures and the datasets outside the store are unchanged; `AGENTS.md` and `llms.txt`
+  regenerated.
 
 ## [3.8.1] - 2026-12-08
 

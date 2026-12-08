@@ -59,8 +59,6 @@ _MARKER = re.compile(r"<!--\s*obserwator:(?P<name>[^\s>]*)\s*-->")
 _YEAR_RUN = re.compile(
     r"\[\d{4}(?:,\d{4}){2,}\]|(?<![\d.-])\d{4}(?:,\d{4}){2,}(?![\d.-])"
 )
-# Statistics of the hydrological variables (``H_min``, ``H_mean``, ``H_max``).
-_STATISTICS = ("min", "mean", "max")
 _DASH = "—"
 # Messages (obserwator.messages.agent_guide) of the country names of the provider
 # registry.
@@ -96,8 +94,8 @@ _HEADERS: Mapping[str, tuple[str, ...]] = {
         "agent_guide.header_meaning",
     ),
     "datasets": (
-        "agent_guide.header_key",
-        "agent_guide.header_variables",
+        "agent_guide.header_provider",
+        "agent_guide.header_keys",
     ),
 }
 # Meaning of each envelope status (spec 2026-10-17 §13.6).
@@ -337,35 +335,6 @@ def _errors(document: Mapping[str, Any]) -> str:
     )
 
 
-# Variables of a dataset the table names: up to three, or the first three and the
-# number of all of them (``datasets list`` gives every one).
-_SHOWN_VARIABLES = 3
-
-
-def _variables(variables: Iterable[str], lang: Lang) -> str:
-    """
-    Variable names in one code span; ``X_min``, ``X_mean`` and ``X_max`` fold into braces.
-
-    A list longer than ``_SHOWN_VARIABLES`` names its first ones and the number
-    of all, so one dataset (the 37 of ``pl.imgw.meteo_synop_daily``) does not
-    take the guide's budget (DOC-1.7).
-    """
-    names = tuple(variables)
-    if not names:
-        return _DASH
-    step = len(_STATISTICS)
-    bases = tuple(name.rpartition("_")[0] for name in names[::step])
-    if len(names) > step and names == tuple(
-        f"{base}_{statistic}" for base in bases for statistic in _STATISTICS
-    ):
-        return _code(f"{{{','.join(bases)}}}_{{{','.join(_STATISTICS)}}}")
-    if len(names) <= _SHOWN_VARIABLES:
-        return _code(", ".join(names))
-    shown = _code(", ".join(names[:_SHOWN_VARIABLES]))
-    more = message("agent_guide.more_variables", lang=lang, count=len(names))
-    return f"{shown}, {more}"
-
-
 def _folded(keys: Iterable[str]) -> str:
     """Dataset keys folded by their prefix: ``pl.imgw.{a,b}``, ``cz.chmu.c``."""
     names: dict[str, list[str]] = {}
@@ -384,22 +353,27 @@ def _folded(keys: Iterable[str]) -> str:
 
 def _datasets(lang: Lang) -> str:
     """
-    The measurement datasets of the store as a table, the others as lines.
+    The measurement datasets of the store, a row of keys per provider; the others as lines.
 
+    A provider's row folds its keys by their prefix (``pl.imgw.{a,b}``) and the
+    variables are left to ``datasets list``, which the template names: every national
+    provider adds datasets, and a row each would outgrow the guide's budget (DOC-1.7).
     The station sources of the catalogs (ADR-015) and the captures of current data
-    (ADR-030) have no variables and no first year: each family is one line naming
-    its keys by their pattern, and the datasets outside the store fold by their
-    prefix, so the guide keeps to its budget (DOC-1.7).
+    (ADR-030) are one line each naming their keys by their pattern, and the datasets
+    outside the store fold by their prefix.
     """
+    held: dict[str, list[str]] = {}
+    for descriptor in datasets():
+        if (
+            descriptor.in_store
+            and descriptor.time_unit != "station_list"
+            and descriptor.archive_scope != CAPTURE_SCOPE
+        ):
+            held.setdefault(descriptor.provider, []).append(descriptor.key)
     rows = [
-        (
-            _code(descriptor.key),
-            _variables(descriptor.variables, lang),
-        )
-        for descriptor in datasets()
-        if descriptor.in_store
-        and descriptor.time_unit != "station_list"
-        and descriptor.archive_scope != CAPTURE_SCOPE
+        (_code(owner.id), _folded(held[owner.id]))
+        for owner in providers()
+        if owner.id in held
     ]
     outside = _folded(
         descriptor.key for descriptor in datasets() if not descriptor.in_store
