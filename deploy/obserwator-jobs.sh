@@ -3,33 +3,37 @@
 # "The timers"): the user systemd units of deploy/systemd/ and the docker-compose
 # service `jobs` run this script; docs/USAGE.md "Timers" describes it.
 #
-# Usage: obserwator-jobs.sh night [--start YYYY-MM-DD] [--check]
-#        obserwator-jobs.sh telemetry [--check]
+# Usage: obserwator-jobs.sh evening [--check]
+#        obserwator-jobs.sh night [--start YYYY-MM-DD] [--check]
 #        obserwator-jobs.sh current [--check]
 #
-#   night      02:30 local: PIG-PIB's harvests from the watermarks its raw root
-#              holds, of pl.pig.groundwater_operational (mwp_auto table 2) until
-#              02:40 and of pl.pig.groundwater_logger (table 1, ADR-041) until
-#              02:45, then of pl.imgw.hydro_operational until 05:00, then of
-#              cz.chmu.hydro_recent until 06:30, the last two for the UTC days
-#              since their last whole harvest, then the sealing of every other
-#              capture dataset's closed UTC days, then the build of the hourly
-#              series of the months those harvests asked for (ADR-031; each of
-#              PIG-PIB's: the months from the first day of the rows of the
-#              captures its harvest stored, ADR-035 W11).
-#   telemetry  06:45 local: IMGW-PIB's monthly telemetry of the current year (and
+#   evening    22:00 local: IMGW-PIB's monthly telemetry of the current year (and
 #              of the year before in January), the hourly series of each month
 #              whose zip it stored, the listing check of ČHMÚ's validated hourly
 #              year, then PIG-PIB's points and readings (on Mondays also its
 #              chemistry and watch list), its station catalog while the points
 #              are held and its readings series when either got a new version
-#              (ADR-035).
+#              (ADR-035), then PIG-PIB's harvests from the watermarks its raw root
+#              holds, of pl.pig.groundwater_operational (mwp_auto table 2) over 10
+#              minutes and of pl.pig.groundwater_logger (table 1, ADR-041) over 5,
+#              then the hourly series of each from the first day of the rows of
+#              the captures its harvest stored (ADR-031, ADR-035 W11).
+#   night      00:30 UTC, once the UTC day has closed and ČHMÚ has published it:
+#              the harvests of pl.imgw.hydro_operational over 150 minutes and of
+#              cz.chmu.hydro_recent over 75, for the UTC days since their last
+#              whole harvest, then the sealing of every other capture dataset's
+#              closed UTC days, then the build of the hourly series of the months
+#              those harvests asked for (ADR-031).
 #   current    hourly at :15: `obserwator current poll`.
 #   --start    night only: the first UTC day of both harvests (at most 40 days
 #              back), in place of the day after the last whole harvest.
 #   --check    pass --check to every command: plans only, nothing written, no
 #              harvest recorded, nothing built by the telemetry nor PIG-PIB's
-#              hourly series by the night (their builds follow what a sync stored).
+#              hourly series by the evening (their builds follow what a sync stored).
+#
+# A harvest spreads its requests from its start over its minutes (`--pace-until`
+# of the local time then, 23:59 at the latest), so a late or caught-up run keeps
+# its spacing.
 #
 # Environment:
 #   OBSERWATOR            the program (default: obserwator on PATH)
@@ -37,7 +41,7 @@
 #                         as for obserwator itself; the day of each dataset's
 #                         last whole harvest is kept in
 #                         <state_dir>/obserwator/timers/<dataset>.harvested
-#   CHMU_HOURLY_STATIONS  telemetry: comma-separated WIGOS ids whose validated
+#   CHMU_HOURLY_STATIONS  evening: comma-separated WIGOS ids whose validated
 #                         hourly year is checked (cz.chmu.hydro_hourly needs
 #                         stations); unset or empty: the check is skipped
 #
@@ -49,18 +53,18 @@ set -uo pipefail
 
 # --- the night's datasets (ADR-030): the served capture datasets of the registry,
 # the declared ones left out; tests/unit/test_deploy_jobs.py keeps them equal ---
-# PIG-PIB's harvests (ADR-035, ADR-041) go first: the watermark of the last capture of
-# each names the rows to ask, so they take no days and keep no state. Each: dataset,
-# the local time its requests are spread to, and its hourly series.
+# PIG-PIB's harvests (ADR-035, ADR-041) run in the evening: the watermark of the last
+# capture of each names the rows to ask, so they take no days and keep no state. Each:
+# dataset, the minutes its requests are spread over, and its hourly series.
 WATERMARKED=(
-  "pl.pig.groundwater_operational 02:40 pl.pig.groundwater_subdaily"
-  "pl.pig.groundwater_logger 02:45 pl.pig.groundwater_logger_subdaily"
+  "pl.pig.groundwater_operational 10 pl.pig.groundwater_subdaily"
+  "pl.pig.groundwater_logger 5 pl.pig.groundwater_logger_subdaily"
 )
-# Each harvest by days: dataset, the local time its requests are spread to, and the
-# hourly series built of its days after the sealing (ADR-031).
+# Each harvest by days, at night: dataset, the minutes its requests are spread over,
+# and the hourly series built of its days after the sealing (ADR-031).
 HARVESTS=(
-  "pl.imgw.hydro_operational 05:00 pl.imgw.hydro_subdaily"
-  "cz.chmu.hydro_recent 06:30 cz.chmu.hydro_subdaily"
+  "pl.imgw.hydro_operational 150 pl.imgw.hydro_subdaily"
+  "cz.chmu.hydro_recent 75 cz.chmu.hydro_subdaily"
 )
 # The other capture datasets: their closed UTC days are sealed after the
 # harvests (the polled sources of `current poll` and the GUI's live fetches).
@@ -119,24 +123,49 @@ print(keys["raw_root"]["value"] or keys["data_dir"]["value"] + "/obserwator-raw"
 '
 }
 
+# The `--pace-until` of a harvest spread over the minutes given from now: that local
+# time, 23:59 when it falls on the next day (its deadline is on today's date).
+pace_until() {
+  local at
+  at=$(date -d "@$(($(date +%s) + $1 * 60))" +%F\ %H:%M)
+  if [[ ${at% *} == "$(date +%F)" ]]; then printf '%s\n' "${at#* }"; else echo 23:59; fi
+}
+
+evening() {
+  local entry dataset minutes series index out first raw
+  local outs=()
+  telemetry
+  # PIG-PIB's harvests by watermark, each with its envelope kept for its series.
+  for entry in "${WATERMARKED[@]}"; do
+    read -r dataset minutes series <<<"$entry"
+    out=$(mktemp) || { say "no temporary file"; rm -f "${outs[@]}"; return 1; }
+    outs+=("$out")
+    step "$OBSERWATOR" store sync --datasets "$dataset" \
+      --pace-until "$(pace_until "$minutes")" --json "${check[@]}" >"$out"
+    cat "$out"
+  done
+  # The hourly series (ADR-031): each of PIG-PIB's from the first day of the rows of
+  # the captures its harvest stored, never every month its captures hold (the
+  # imported backfill reaches back to 2000).
+  if ((${#check[@]} == 0)); then
+    raw=$(raw_root)
+    for index in "${!WATERMARKED[@]}"; do
+      read -r _ _ series <<<"${WATERMARKED[index]}"
+      first=$(captured_from "$raw" <"${outs[index]}")
+      [[ -n $first ]] && step "$OBSERWATOR" series build --dataset "$series" --start "$first"
+    done
+  fi
+  rm -f "${outs[@]}"
+}
+
 night() {
-  local override=$1 stamps end earliest entry dataset until series stamp start build
-  local index out first raw
-  local builds=() outs=()
+  local override=$1 stamps end earliest entry dataset minutes series stamp start build
+  local builds=()
   stamps="$(state_dir)/obserwator/timers" || { say "state_dir unknown"; return 1; }
   end=$(date -u -d yesterday +%F)
   earliest=$(date -u -d "-$HARVEST_DAYS days" +%F)
-  # PIG-PIB's harvests by watermark, each with its envelope kept for its series.
-  for entry in "${WATERMARKED[@]}"; do
-    read -r dataset until series <<<"$entry"
-    out=$(mktemp) || { say "no temporary file"; rm -f "${outs[@]}"; return 1; }
-    outs+=("$out")
-    step "$OBSERWATOR" store sync --datasets "$dataset" --pace-until "$until" --json \
-      "${check[@]}" >"$out"
-    cat "$out"
-  done
   for entry in "${HARVESTS[@]}"; do
-    read -r dataset until series <<<"$entry"
+    read -r dataset minutes series <<<"$entry"
     stamp=$stamps/$dataset.harvested
     if [[ -n $override ]]; then
       start=$override
@@ -155,25 +184,14 @@ night() {
     fi
     # A harvest that ran, whole or partial, sealed what it got: its months are built.
     builds+=("$series $start")
-    if step "$OBSERWATOR" store sync --datasets "$dataset" --pace-until "$until" \
-      --start "$start" --end "$end" "${check[@]}" && ((${#check[@]} == 0)); then
+    if step "$OBSERWATOR" store sync --datasets "$dataset" \
+      --pace-until "$(pace_until "$minutes")" --start "$start" --end "$end" "${check[@]}" &&
+      ((${#check[@]} == 0)); then
       mkdir -p "$stamps" && printf '%s\n' "$end" >"$stamp.tmp" && mv -f "$stamp.tmp" "$stamp"
     fi
   done
   step "$OBSERWATOR" store sync --datasets "$SEALED" "${check[@]}"
-  # The hourly series (ADR-031): each of PIG-PIB's from the first day of the rows of
-  # the captures its harvest stored, never every month its captures hold (the
-  # imported backfill reaches back to 2000), then the months of the days each other
-  # harvest asked for.
-  if ((${#check[@]} == 0)); then
-    raw=$(raw_root)
-    for index in "${!WATERMARKED[@]}"; do
-      read -r _ _ series <<<"${WATERMARKED[index]}"
-      first=$(captured_from "$raw" <"${outs[index]}")
-      [[ -n $first ]] && step "$OBSERWATOR" series build --dataset "$series" --start "$first"
-    done
-  fi
-  rm -f "${outs[@]}"
+  # The hourly series of the months of the days each harvest asked for (ADR-031).
   for build in "${builds[@]}"; do
     read -r series start <<<"$build"
     step "$OBSERWATOR" series build --dataset "$series" --start "$start" --end "$end" \
@@ -330,8 +348,8 @@ while (($#)); do
 done
 
 case $job in
+evening) evening ;;
 night) night "$start" ;;
-telemetry) telemetry ;;
 current) current ;;
 *) usage ;;
 esac

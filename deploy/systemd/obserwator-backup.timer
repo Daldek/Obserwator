@@ -4,11 +4,11 @@
 # copy; the first run of all belongs before the first night.
 
 [Unit]
-Description=Obserwator backup on Sundays at 07:00 local time
+Description=Obserwator backup on Saturdays at 23:30 local time
 Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#backups
 
 [Timer]
-OnCalendar=Sun *-*-* 07:00:00
+OnCalendar=Sat *-*-* 23:30:00
 Persistent=true
 
 [Install]

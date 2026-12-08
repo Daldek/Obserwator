@@ -1,14 +1,15 @@
 # Starts obserwator-night.service (docs/USAGE.md "Timers"; Nogat plan
 # 2026-11-16-operational-series, step A2). Persistent=true: a run missed while
 # the machine was off happens at the next boot; obserwator-jobs.sh then asks for
-# every UTC day since the last whole harvest.
+# every UTC day since the last whole harvest. 00:30 UTC: the UTC day has closed
+# and ČHMÚ has published its recent day files (about 00:20 UTC).
 
 [Unit]
-Description=Obserwator night at 02:30 local time
+Description=Obserwator night at 00:30 UTC
 Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#timers
 
 [Timer]
-OnCalendar=*-*-* 02:30:00
+OnCalendar=*-*-* 00:30:00 UTC
 Persistent=true
 
 [Install]

@@ -1,13 +1,14 @@
-# Obserwator's telemetry: IMGW-PIB's monthly telemetry zip of the current year
+# Obserwator's evening: IMGW-PIB's monthly telemetry zip of the current year
 # (and of the year before in January), the hourly series of each month whose zip it
-# stored (ADR-031), and the listing check of ČHMÚ's validated hourly year of the
-# stations in CHMU_HOURLY_STATIONS.
+# stored (ADR-031), the listing check of ČHMÚ's validated hourly year of the
+# stations in CHMU_HOURLY_STATIONS, PIG-PIB's points and readings, then PIG-PIB's
+# harvests by watermark and their hourly series (ADR-035, ADR-041).
 # A template of Obserwator's deployment guide (docs/USAGE.md "Timers"; Nogat plan
 # 2026-11-16-operational-series, step A2): replace every @NAME@ and copy it to
 # ~/.config/systemd/user/.
 
 [Unit]
-Description=Obserwator telemetry: IMGW-PIB's monthly telemetry and ČHMÚ's validated hourly year
+Description=Obserwator evening: telemetry, PIG-PIB's readings and harvests
 Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#timers
 
 [Service]
@@ -18,7 +19,7 @@ Environment=OBSERWATOR_ROOT=@DATA_ROOT@
 Environment=OBSERWATOR_STATE_DIR=@STATE_DIR@
 # WIGOS ids whose validated hourly year is checked; without them the check is skipped:
 #Environment=CHMU_HOURLY_STATIONS=0-203-1-001000,0-203-1-001100
-ExecStart=@DEPLOY_DIR@/obserwator-jobs.sh telemetry
+ExecStart=@DEPLOY_DIR@/obserwator-jobs.sh evening
 # Confinement (Nogat install contract, rule 10, units). PrivateTmp, ProtectHome,
 # ProtectSystem and ReadWritePaths need unprivileged user namespaces in a user unit
 # (present on Debian 13 with systemd 257); every path of ReadWritePaths must exist.
