@@ -2,7 +2,7 @@
 
 The provider intake of Nogat's plan `docs/plans/2026-11-20-hydromet-providers.md` („Provider intake”) for the Finnish Environment Institute's hydrological OData API, as Nogat's plan `docs/plans/2026-12-08-obserwator-national-services.md` (step I, approved by the author on 2026-12-08) asks for it: every row with the date it was checked and the evidence. Every fact below was fetched on 2026-12-08 between 12:20 and 12:35 UTC, one request at a time with half a second between requests (about 40 requests to the API, none refused), unless the row says otherwise. The answers and the pages read are kept outside the repository in `/data/nmt/agent-tmp/obserwator-sefi/` (`syke-*.json`, `syke-1.2-metadata.xml`, `doc-syke-licence.md`, `doc-syke-api-1.2.md`; the request log `requests-2026-12-08.tsv`).
 
-**State on 2026-12-08:** not in the registry. The design is ADR-048 (Proposed): provider `SYKE`, codes `SYKE-<Nro>`, datasets `fi.syke.*`.
+**State on 2026-12-08:** provider `SYKE` in the registry (ADR-048 S4, branch `feature/ns-syke`): `fi.syke.sites` (the tables `Paikka`, `Havainnointi`, `VedenkTasoTieto`, `Suure`, `Lippu`, `Omistaja`, `Tila`), the yearly files `fi.syke.level_daily`, `fi.syke.discharge_daily`, `fi.syke.temperature_daily` and the catalog `fi.syke.stations`; no series yet. `Havainnointi` (one row per `Paikka_Id`: `AikaAlku`, `AikaLoppu`, `AikaTarkistus`, `PintaAla`; 3,985 rows on 2026-12-08, request log of 16:50 UTC) names each site's years. `LampoPintavesi` refuses `$select=…,Lippu_id` (HTTP 400: no such property). 16 requests at 2.2 s intervals on 2026-12-08 kept one connection alive without a drop (IIS 10).
 
 | Row | Answer | Checked | Evidence |
 |---|---|---|---|
