@@ -1,0 +1,41 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#Omistaja","value":[
+    {
+      "Omistaja_Id":2,"Nimi":"Ulkopuolinen","Lyhenne":"   "
+    },{
+      "Omistaja_Id":3,"Nimi":"Uudenmaan ELY","Lyhenne":"UUD"
+    },{
+      "Omistaja_Id":4,"Nimi":"Varsinais-Suomen ELY","Lyhenne":"VAR"
+    },{
+      "Omistaja_Id":5,"Nimi":"H\u00e4meen ELY","Lyhenne":"HAM"
+    },{
+      "Omistaja_Id":6,"Nimi":"Pirkanmaan ELY","Lyhenne":"PIR"
+    },{
+      "Omistaja_Id":7,"Nimi":"Kaakkois-Suomen ELY","Lyhenne":"KAS"
+    },{
+      "Omistaja_Id":8,"Nimi":"Etel\u00e4-Savon ELY","Lyhenne":"ESA"
+    },{
+      "Omistaja_Id":9,"Nimi":"Pohjois-Savon ELY","Lyhenne":"POS"
+    },{
+      "Omistaja_Id":10,"Nimi":"Pohjois-Karjalan ELY","Lyhenne":"POK"
+    },{
+      "Omistaja_Id":11,"Nimi":"Keski-Suomen ELY","Lyhenne":"KES"
+    },{
+      "Omistaja_Id":12,"Nimi":"Etel\u00e4-Pohjanmaan ELY","Lyhenne":"EPO"
+    },{
+      "Omistaja_Id":13,"Nimi":"Pohjois-Pohjanmaan ELY","Lyhenne":"POP"
+    },{
+      "Omistaja_Id":14,"Nimi":"Kainuun ELY","Lyhenne":"KAI"
+    },{
+      "Omistaja_Id":15,"Nimi":"Lapin ELY","Lyhenne":"LAP"
+    },{
+      "Omistaja_Id":16,"Nimi":"Ymp\u00e4rist\u00f6hallinto","Lyhenne":"YHA"
+    },{
+      "Omistaja_Id":17,"Nimi":"Lounais-Suomen elinvoimakeskus","Lyhenne":"EVK LOU"
+    },{
+      "Omistaja_Id":18,"Nimi":"Kaakkois-Suomen elinvoimakeskus","Lyhenne":"EVK KAS"
+    },{
+      "Omistaja_Id":19,"Nimi":"Lapin elinvoimakeskus","Lyhenne":"EVK LAP"
+    }
+  ]
+}

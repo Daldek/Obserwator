@@ -61,6 +61,23 @@ MESSAGES = {
     "start_needs_area": Text(
         'start_view = "area" needs area', 'start_view = "area" wymaga area'
     ),
+    "start_needs_box": Text(
+        'start_view = "box" needs start_box', 'start_view = "box" wymaga start_box'
+    ),
+    "box_needs_start": Text(
+        'start_box needs start_view = "box": without it the map does not start on the '
+        "box",
+        'start_box wymaga start_view = "box": bez niego mapa nie startuje na tym '
+        "prostokącie",
+    ),
+    "bad_start_box": Text(
+        "start_box of [obserwator.instance] is {value}; it must be [west, south, east, "
+        "north] in degrees of WGS84: four numbers, west < east from -180 to 180, "
+        "south < north from -90 to 90",
+        "start_box w [obserwator.instance] ma wartość {value}; musi być [zachód, "
+        "południe, wschód, północ] w stopniach WGS84: cztery liczby, zachód < wschód "
+        "od -180 do 180, południe < północ od -90 do 90",
+    ),
     "mode_needs_area": Text(
         "area_mode needs area: without an area nothing is clipped",
         "area_mode wymaga area: bez obszaru nic nie jest przycinane",

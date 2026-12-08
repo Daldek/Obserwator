@@ -284,14 +284,14 @@ MESSAGES = {
         "Zbiór szeregów: klucz, slug albo alias legacy, np. pl.imgw.hydro_daily",
     ),
     "datasets_help": Text(
-        "Comma-separated store datasets: key, slug or legacy alias; datasets of one "
-        "kind: pl.imgw.* or cz.chmu.*; station sources (*_stations, *_now, "
-        "pl.imgw.*_details) alone; captures (*_current, *_operational, "
-        "cz.chmu.hydro_recent) alone",
-        "Zbiory magazynu rozdzielone przecinkami: klucz, slug albo alias legacy; "
-        "zbiory jednego rodzaju: pl.imgw.* albo cz.chmu.*; źródła stacji "
-        "(*_stations, *_now, pl.imgw.*_details) osobno; zapisy (*_current, "
-        "*_operational, cz.chmu.hydro_recent) osobno",
+        "Comma-separated store datasets: key, slug or legacy alias (titles: datasets "
+        "list); datasets of one kind: pl.imgw.* or cz.chmu.*; station sources "
+        "(*_stations, *_now, pl.imgw.*_details) alone; captures (*_current, "
+        "*_operational, cz.chmu.hydro_recent) alone",
+        "Zbiory magazynu rozdzielone przecinkami: klucz, slug albo alias legacy "
+        "(tytuły: datasets list); zbiory jednego rodzaju: pl.imgw.* albo cz.chmu.*; "
+        "źródła stacji (*_stations, *_now, pl.imgw.*_details) osobno; zapisy "
+        "(*_current, *_operational, cz.chmu.hydro_recent) osobno",
     ),
     "family_help": Text(
         "Kind: hydro, meteo or groundwater; none = every family",
@@ -759,12 +759,13 @@ MESSAGES = {
     "store_sync_pace_until_help": Text(
         "Harvest first: ask the source for the UTC days of --start and --end (by "
         "default the last closed day), the requests spread evenly until this local "
-        "time HH:MM, at least 5 s apart (a time already passed gives 5 s), then seal "
-        "the spool with today's day",
+        "time HH:MM, at least the provider's floor apart (5 s by default; a time "
+        "already passed gives the floor), then seal the spool with today's day",
         "Najpierw pobór: zapytaj źródło o doby UTC z --start i --end (domyślnie "
         "ostatnią zakończoną dobę), zapytania rozłożone równo do tej godziny "
-        "lokalnej GG:MM, co najmniej co 5 s (godzina już miniona daje 5 s), potem "
-        "zamknij bufor razem z dobą dzisiejszą",
+        "lokalnej GG:MM, co najmniej co minimalny odstęp dostawcy (domyślnie 5 s; "
+        "godzina już miniona daje ten odstęp), potem zamknij bufor razem z dobą "
+        "dzisiejszą",
     ),
     "store_catalog_description": Text(
         "Build the station catalog stations.geojson of one provider. Offline: from "
@@ -947,8 +948,10 @@ MESSAGES = {
     ),
     "analyses_rule_station": Text(
         "the station code names the provider: 9 digits IMGW-PIB, a WIGOS "
-        "identifier ČHMÚ",
-        "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ",
+        "identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden "
+        "and Finland",
+        "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, "
+        "SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
     ),
     "catchments_build_description": Text(
         "Build the CAMELS-PL catchments. They are read from Kartograf's store for "

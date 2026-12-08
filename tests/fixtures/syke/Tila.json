@@ -1,0 +1,15 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#Tila","value":[
+    {
+      "Tila_Id":1,"Nimi":"Jatkuva"
+    },{
+      "Tila_Id":2,"Nimi":"Lopetettu"
+    },{
+      "Tila_Id":3,"Nimi":"Satunnainen"
+    },{
+      "Tila_Id":4,"Nimi":"Ei poiminnassa"
+    },{
+      "Tila_Id":5,"Nimi":"M\u00e4\u00e4r\u00e4aikainen"
+    }
+  ]
+}

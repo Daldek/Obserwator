@@ -76,6 +76,7 @@ from obserwator.store.writer import (
     _fsync_dir,
     _is_register,
     _publish_dir,
+    _scratch_dir,
     _sha256_file,
     _tier_fields,
     _utc,
@@ -116,6 +117,8 @@ _SHA = re.compile(r"^[0-9a-f]{64}$")
 _INT8 = range(-128, 128)
 _CANCELLED = message("common.cancelled")
 _CHUNK = 1024 * 1024
+# The codec of every Parquet file the store writes, at pyarrow's level (ADR-048 D13).
+_COMPRESSION: Final = "zstd"
 _STATION_CODE = re.compile(STATION_CODE_PATTERN)
 # Closed range of days, both ends included.
 _Span = tuple[date, date]
@@ -443,15 +446,19 @@ def _source_inputs(
     The current version of each station source a series reads beside its inputs.
 
     The files of the provider's `ProviderAdapter.series_sources` (PIG-PIB's points,
-    whose ground elevation gives ``H_asl``, ADR-035): each is an input of the version
-    (``source_files``, the manifest), so a new version of one rebuilds the series. A
-    source without a version is left out; an unreadable one, or one of another
-    dataset, is a problem as an unreadable input is.
+    whose ground elevation gives ``H_asl``, ADR-035) that the series reads
+    (`ProviderAdapter.series_reads`: of Syke's tables, ``Paikka`` and ``Lippu``): each
+    is an input of the version (``source_files``, the manifest), so a new version of
+    one rebuilds the series. A source without a version is left out; an unreadable
+    one, or one of another dataset, is a problem as an unreadable input is.
     """
     inputs: list[_Input] = []
     problems: list[str] = []
-    for key in get_provider(descriptor.provider).adapter.series_sources(descriptor):
+    adapter = get_provider(descriptor.provider).adapter
+    for key in adapter.series_sources(descriptor):
         for archive in _station_files(key):
+            if not adapter.series_reads(descriptor, archive):
+                continue
             try:
                 current = _current_version(root, archive)
                 if current is None:
@@ -1713,6 +1720,7 @@ def _series_context(
     from obserwator.providers.base import SeriesContext
 
     found: dict[str, bytes] = {}
+    files: dict[str, bytes] = {}
     for item in sources:
         data = item.version.file.read_bytes()
         if hashlib.sha256(data).hexdigest() != item.version.sha256:
@@ -1723,7 +1731,10 @@ def _series_context(
                 )
             )
         found[item.archive.dataset] = data
-    return SeriesContext(sources=found, on_notice=on_notice, series=series)
+        files[item.archive.server_path] = data
+    return SeriesContext(
+        sources=found, source_files=files, on_notice=on_notice, series=series
+    )
 
 
 def _input_data(
@@ -1799,6 +1810,20 @@ def _copy_hashed(source: Path, target: Path) -> str:
     return digest.hexdigest()
 
 
+def _write_parquet(pq: Any, table: Any, scratch: Path, target: Path) -> str:
+    """
+    Write ``table`` as the new station file ``target`` of a staged version: its SHA-256.
+
+    In zstd (ADR-048 D13), first into ``scratch`` outside the data root, then copied to
+    ``target`` while hashed and synced.
+    """
+    built = scratch / target.name
+    pq.write_table(table, built, compression=_COMPRESSION)
+    digest = _copy_hashed(built, target)
+    built.unlink()
+    return digest
+
+
 def _report(
     status: Literal["new", "unchanged", "cancelled", "failed"],
     *,
@@ -1843,12 +1868,14 @@ def build_series(
     newest build) was built from the same input manifest (slot and full SHA-256
     of every input) it is returned as ``unchanged`` without invoking the Parquet
     writer. An older version with that manifest (inputs reverted to earlier
-    content) is never reused: a new version is built and becomes current. Parsed
-    records are validated and spilled per station to compressed temporary files
-    outside the roots (``tempfile``), then every station is assembled, written
-    and covered alone, so memory stays bounded by one station and a queue of
-    parsed records, not by the dataset. An unreadable input or conflicting
-    values fail the whole build; an incomplete snapshot is never published.
+    content) is never reused: a new version is built and becomes current. Station
+    files are written in zstd (ADR-048 D13); a reused version keeps the codec it
+    was written in. Parsed records are validated and spilled per station to
+    compressed temporary files outside the roots (``tempfile``, `_scratch_dir`),
+    then every station is assembled, written and covered alone, so memory stays
+    bounded by one station and a queue of parsed records, not by the dataset. An
+    unreadable input or conflicting values fail the whole build; an incomplete
+    snapshot is never published.
     A daily series built from another dataset's files (``inputs``: Gdańskie
     Wody's ``pl.gdanskiewody.hydro_daily`` and ``pl.gdanskiewody.meteo_daily``,
     ADR-034 D8) reads the slots of its input instead, only the files its provider
@@ -2155,7 +2182,9 @@ def build_series(
     order = _by_precedence(read) if newest else read
     overlapping = _overlapping(order) if newest else frozenset()
     seen: set[tuple[str, date]] = set()
-    with tempfile.TemporaryDirectory(prefix="obserwator-series-") as local:
+    with tempfile.TemporaryDirectory(
+        prefix="obserwator-series-", dir=_scratch_dir(path)
+    ) as local:
         spill = _Spill(Path(local), descriptor)
         try:
             context = _series_context(station_sources, on_notice, series=descriptor.key)
@@ -2270,10 +2299,9 @@ def build_series(
                         else _KnownSpans(periods, descriptor.time_unit)
                     ),
                 )
-                built = Path(local) / f"{code}.parquet"
-                pq.write_table(table, built)
-                digest = _copy_hashed(built, staging / "stations" / f"{code}.parquet")
-                built.unlink()
+                digest = _write_parquet(
+                    pq, table, Path(local), staging / "stations" / f"{code}.parquet"
+                )
                 entry: dict[str, Any] = {
                     "file": f"stations/{code}.parquet",
                     "sha256": digest,

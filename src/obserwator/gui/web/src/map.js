@@ -56,8 +56,9 @@
 // MapLibre map as `maplibre`, for a test or a console asking what is drawn.
 //
 // On an operator's instance (ADR-025, instance.js) the map starts on the instance's box
-// (`startBox`: its featured provider's stations or its area) unless the address names a
-// station or a PMAXTP point or the map has moved first; it draws the outline of the area
+// (`startBox`: its featured provider's stations, its area or its `start_box`, ADR-048
+// D11) unless the address names a station or a PMAXTP point or the map has moved first;
+// it draws the outline of the area
 // (api/area) over the background and under the stations, and in `clip` stays within the
 // area's bounds; the featured provider's stations lie on top and, while „Pokaż
 // pozostałych dostawców” is off, the class switch on „Wszystkie” and no dataset chip

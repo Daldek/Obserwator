@@ -1,0 +1,29 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#VedenkTasoTieto","value":[
+    {
+      "Paikka_Id":1801,"Korkeustaso_Id":5,"TasoKoordinaatisto":"N2000","Tasokorjaus":39
+    },{
+      "Paikka_Id":1801,"Korkeustaso_Id":1,"TasoKoordinaatisto":"N60","Tasokorjaus":16
+    },{
+      "Paikka_Id":1801,"Korkeustaso_Id":3,"TasoKoordinaatisto":"NN","Tasokorjaus":0
+    },{
+      "Paikka_Id":1951,"Korkeustaso_Id":5,"TasoKoordinaatisto":"N2000","Tasokorjaus":56
+    },{
+      "Paikka_Id":1951,"Korkeustaso_Id":1,"TasoKoordinaatisto":"N60","Tasokorjaus":26
+    },{
+      "Paikka_Id":1951,"Korkeustaso_Id":3,"TasoKoordinaatisto":"NN","Tasokorjaus":0
+    },{
+      "Paikka_Id":2569,"Korkeustaso_Id":5,"TasoKoordinaatisto":"N2000","Tasokorjaus":15801
+    },{
+      "Paikka_Id":2569,"Korkeustaso_Id":1,"TasoKoordinaatisto":"N60","Tasokorjaus":15768
+    },{
+      "Paikka_Id":3314,"Korkeustaso_Id":5,"TasoKoordinaatisto":"N2000","Tasokorjaus":41
+    },{
+      "Paikka_Id":3314,"Korkeustaso_Id":1,"TasoKoordinaatisto":"N60","Tasokorjaus":0
+    },{
+      "Paikka_Id":3936,"Korkeustaso_Id":5,"TasoKoordinaatisto":"N2000","Tasokorjaus":0
+    },{
+      "Paikka_Id":3936,"Korkeustaso_Id":1,"TasoKoordinaatisto":"N60","Tasokorjaus":-29
+    }
+  ]
+}

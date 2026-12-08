@@ -30,6 +30,9 @@ from urllib.parse import unquote, urlsplit
 # A station family is the registry's (``groundwater`` since ADR-032).
 from obserwator.datasets import Kind
 
+# The default floor of a provider's paced requests (`ProviderAdapter.min_spacing`).
+from obserwator.fetch import MIN_SPACING
+
 # A link of an HTML index of a folder (`ProviderAdapter.folder_names`' default).
 _HREF = re.compile(r"""href\s*=\s*["']([^"'#?]+)""", re.IGNORECASE)
 
@@ -65,7 +68,14 @@ __all__ = [
 ]
 
 CheckScope = Literal[
-    "country", "folders", "stations", "listing", "months", "publication", "release"
+    "country",
+    "folders",
+    "stations",
+    "listing",
+    "months",
+    "publication",
+    "release",
+    "periods",
 ]
 """
 How ``store check`` finds and checks the files of a measurement dataset.
@@ -87,7 +97,14 @@ calendar month of their rows, ADR-035), without an HTTP signal: ``store sync``
 downloads it and compares its content with the slot's current version; ``release``:
 the one file of a published data set's release, the newest the adapter supports or the
 one ``release`` names (`ProviderAdapter.archive_release`), checked by HEAD without a
-listing, with the notices of `ProviderAdapter.check_notices` (CAMELS-PL, ADR-036).
+listing, with the notices of `ProviderAdapter.check_notices` (CAMELS-PL, ADR-036);
+``periods``: a station's files named by the station lists the raw root holds
+(`ProviderAdapter.period_files`), each checked by its adapter
+(`ProviderAdapter.period_status`): a stored version stays current without a request
+while the adapter says so (a closed station's, or one younger than its interval), else
+the change signal of its period at the source is asked and compared with the one the
+version recorded; a file without a stored version is ``missing`` without a request
+(SMHI, ADR-048 D7).
 """
 
 SourceAction = tuple[Literal["current", "newer", "missing", "unverifiable"], "Message"]
@@ -104,7 +121,11 @@ class SeriesContext:
     sources : Mapping of str to bytes
         The current version of each of the provider's `ProviderAdapter.series_sources`
         in the raw root, by dataset key (PIG-PIB's points, whose ground elevation
-        gives ``H_asl``); a source without a version is left out.
+        gives ``H_asl``); a source without a version is left out. Of a source of
+        several files, the last read: see ``source_files``.
+    source_files : Mapping of str to bytes
+        The same files by their server paths, each file of a source of several files
+        (Syke's tables ``Paikka`` and ``Lippu`` of ``fi.syke.sites``, ADR-048).
     on_notice : NoticeHook or None
         Receives the parser's warnings about what it leaves out or resolves.
     month : tuple of datetime.date or None
@@ -124,6 +145,7 @@ class SeriesContext:
     """
 
     sources: Mapping[str, bytes] = MappingProxyType({})
+    source_files: Mapping[str, bytes] = MappingProxyType({})
     on_notice: NoticeHook | None = None
     month: tuple[date, date] | None = None
     state: dict[str, Any] = field(default_factory=dict)
@@ -231,14 +253,15 @@ class ProviderAdapter(Protocol):
     `credential` (none), `capture` (the capture spool), `staged` (no interim
     capture), `large`, `restricted`, `model_output`, `dated`, `kept_once` and `joins`
     (none), `publication_default` (``private``), `server_name`, `groups`, `identifies`,
-    `optional_sources`, `dataset_origin`, `dataset_origins`, `station_origins`,
-    `indexed`, `index_files`, `station_key`, `archive_station`, `download`, `folders`,
-    `folder_names`, `listed_station`, `listing`, `month_files`, `settled`, `held_period`,
-    `station_file`, `optional_action`, `location_files`, `harvest_requests`,
-    `live_tail`, `series_reads`, `hourly_points`, `series_read`, `published`,
-    `publication_gaps`, `replaced`, `series_sources`, `capture_extra`, `run_file`,
-    `harvest_answer`, `release`, `archive_release`, `verify_file`, `series_inputs`
-    and `check_notices`.
+    `border_unchecked`, `optional_sources`, `dataset_origin`, `dataset_origins`,
+    `station_origins`, `indexed`, `index_files`, `station_key`, `archive_station`,
+    `download`, `folders`, `folder_names`, `listed_station`, `listing`, `month_files`,
+    `settled`, `held_period`, `station_file`, `optional_action`, `location_files`,
+    `harvest_requests`, `live_tail`, `series_reads`, `hourly_points`, `series_read`,
+    `published`, `publication_gaps`, `replaced`, `series_sources`, `capture_extra`,
+    `run_file`, `harvest_answer`, `release`, `archive_release`, `verify_file`,
+    `series_inputs`, `check_notices`, `period_files`, `period_status` and
+    `version_extra`.
 
     Attributes
     ----------
@@ -253,6 +276,12 @@ class ProviderAdapter(Protocol):
         The packaged border (`obserwator._borders`) its station locations are checked
         against (ADR-018); None for a provider of no country's stations, whose
         locations no state border checks (Copernicus Marine's sea platforms, ADR-047).
+    border_unchecked : bool
+        True for a provider of one country whose official border is not packaged yet
+        (SMHI until Sweden's border exists, ADR-048 D9): with `border` None, its catalog
+        checks no border and marks every station ``"border_check": "unchecked"``.
+        Distinct from `border` None alone, a source of no country (Copernicus Marine),
+        whose catalog marks nothing. False by default.
     server_name : str
         Its server's name in the texts of a failed request: the short name by default
         (IMGW-PIB's is ``IMGW``, as the texts of 3.0.0 named it).
@@ -330,6 +359,13 @@ class ProviderAdapter(Protocol):
         names no state for it, and a search that names no provider asks it: True by
         default; False for a provider the author keeps ``off`` until he decides what
         it serves (Gdańskie Wody, ADR-034), which is then used only where named.
+    min_spacing : float
+        The floor of its paced requests (``store sync --pace-until``'s harvests,
+        `obserwator.fetch.PacedSession`): the shortest spacing of two of them, in
+        seconds, whatever the deadline (ADR-048 D7). `obserwator.fetch.MIN_SPACING`
+        (5 s) by default, every provider's floor before ADR-048; a provider whose
+        service allows it declares a lower one (Syke's 2 s), never below
+        `obserwator.fetch.LOWEST_FLOOR` (1 s).
     provider_file : ProviderFile or None
         The provider file of a provider fed by files (ADR-033): its data come from the
         files it names, imported by ``store import``, never from a server; None for a
@@ -378,6 +414,7 @@ class ProviderAdapter(Protocol):
     origin: Origin
     origins: tuple[Origin, ...]
     border: str | None
+    border_unchecked: bool = False
     identifies: bool = False
     groups: frozenset[str] = frozenset()
     current: Mapping[str, Callable[[], Any]] = MappingProxyType({})
@@ -395,6 +432,7 @@ class ProviderAdapter(Protocol):
     source_class: Literal["state", "other"] = "state"
     source_notice: Message | None = None
     served_by_default: bool = True
+    min_spacing: float = MIN_SPACING
     provider_file: ProviderFile | None = None
     staged: bool = False
     large: frozenset[str] = frozenset()
@@ -1101,6 +1139,120 @@ class ProviderAdapter(Protocol):
         """
         return ()
 
+    def period_files(
+        self,
+        descriptor: DatasetDescriptor,
+        raw: Path,
+        /,
+        *,
+        stations: Iterable[str] | None,
+        years: frozenset[int] | None = None,
+    ) -> tuple[tuple[ArchiveFile, ...], frozenset[str], tuple[PlanAction, ...]]:
+        """
+        The files of a selection of a dataset checked by ``periods``.
+
+        Parameters
+        ----------
+        descriptor : DatasetDescriptor
+            A dataset whose `check_scope` is ``periods``.
+        raw : pathlib.Path
+            The raw root, whose station lists name the stations and their parameters.
+        stations : iterable of str or None
+            The selected stations (codes of the provider's grammar); None for every
+            station of the stored lists.
+        years : frozenset of int or None, optional
+            Of a dataset of a station's calendar years (``station_year``: Syke's,
+            FMI's), the selected years; None for every year. ``store check|sync``
+            refuse years for any other dataset checked by ``periods``.
+
+        Returns
+        -------
+        tuple
+            The files; the server paths of those kept once, whose stored version
+            stays current whatever the source says (a closed station's, SMHI's
+            ``active: false``; ``store sync --force`` asks again); and the ``store
+            sync`` actions of what cannot be named (a station the stored lists do not
+            hold).
+
+        Raises
+        ------
+        ObserwatorStoreError
+            ``not_found`` (``missing_source``) without the station lists in the raw
+            root.
+        ValueError
+            For a dataset not checked by periods (the default: every one).
+        """
+        raise ValueError(f"{descriptor.key}: {self.provider_id} has no period files")
+
+    def period_status(
+        self,
+        archive: ArchiveFile,
+        meta: Mapping[str, Any],
+        /,
+        *,
+        client: httpx.Client,
+        now: datetime,
+    ) -> Literal["current", "newer"] | None:
+        """
+        Whether a stored version of a file checked by ``periods`` is current.
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            A file of `period_files`.
+        meta : Mapping
+            The sidecar of the slot's current version.
+        client : httpx.Client
+            The client of the check, for the request of the period's signal.
+        now : datetime.datetime
+            The time of the check (UTC).
+
+        Returns
+        -------
+        {"current", "newer"} or None
+            ``current`` when the version is kept without a request or the period's
+            signal is the one the version recorded, ``newer`` when it moved; None when
+            the source publishes no such period (HTTP 404 or 410).
+
+        Raises
+        ------
+        httpx.HTTPError
+            If the period cannot be asked (a timeout, a network error, another HTTP
+            error).
+        ObserwatorDataError
+            If the period's answer cannot be read.
+        ValueError
+            For a file not checked by periods (the default: every one).
+        """
+        raise ValueError(f"{archive.dataset}: {self.provider_id} has no period files")
+
+    def version_extra(
+        self, archive: ArchiveFile, raw: Path, /
+    ) -> Mapping[str, object] | None:
+        """
+        What a sync records in the sidecar of a version of a file from the raw root.
+
+        Beside what the download read of the bytes (`DownloadResult.extra`), the
+        fields a sync adds to ``extra`` of the version it writes of ``archive``: what
+        the raw root says of the file when it is asked (Syke: the check date of its
+        site, ``extra.syke.checked``, which `period_files` compares). Bytes already
+        stored whose fields differ are written again as a new version, so the current
+        version always holds the fields of the last download.
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            The file a sync downloaded.
+        raw : pathlib.Path
+            The raw root the version goes to.
+
+        Returns
+        -------
+        Mapping of str to object or None
+            None by default: nothing beside what the download read.
+        """
+        return None
+
     # --- station sources ---------------------------------------------------------
 
     def station_file(
@@ -1353,20 +1505,22 @@ class ProviderAdapter(Protocol):
 
     def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
         """
-        Whether a series built from ``inputs`` reads one of their files (ADR-034).
+        Whether a series reads a file of its ``inputs`` or ``series_sources`` (ADR-034).
 
         Parameters
         ----------
         series : DatasetDescriptor
-            A series dataset with ``inputs``.
+            A series dataset with ``inputs``, or with station sources
+            (`series_sources`).
         archive : ArchiveFile
-            A stored file of one of its inputs.
+            A stored file of one of its inputs or a file of one of its station sources.
 
         Returns
         -------
         bool
             True by default (every file); Gdańskie Wody's month file only for a series
-            holding the variable of its quantity.
+            holding the variable of its quantity; of Syke's tables of the sites, only
+            ``Paikka`` and ``Lippu``.
         """
         return True
 

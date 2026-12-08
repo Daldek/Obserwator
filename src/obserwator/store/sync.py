@@ -45,6 +45,7 @@ from obserwator.datasets import datasets as registered_datasets
 from obserwator.exceptions import (
     ErrorCode,
     ObserwatorCancelledError,
+    ObserwatorConnectionError,
     ObserwatorDataError,
     ObserwatorError,
     ObserwatorStoreConflictError,
@@ -986,7 +987,9 @@ def _scope(descriptor: DatasetDescriptor) -> _Scope:
     checked against the clock without a request (Gdańskie Wody, `_check_months`);
     ``publication``: the one file a service publishes now (PIG-PIB's tables,
     `_check_publication`); ``release``: the file of a published release, checked
-    by HEAD without a listing (CAMELS-PL's ZIP, `_check_release`).
+    by HEAD without a listing (CAMELS-PL's ZIP, `_check_release`); ``periods``: a
+    station's files named by the station lists the raw root holds and checked by
+    the change signal of their period (SMHI, `_check_periods`).
     """
     return get_provider(descriptor.provider).adapter.check_scope(descriptor)
 
@@ -1071,6 +1074,65 @@ def _months_request(
     for descriptor in descriptors:
         _minimum_year(selected, descriptor)
         if provided is not None:
+            # Every dataset validates the codes by its provider's grammar.
+            codes = provided = _parse_stations(
+                provided, get_provider(descriptor.provider)
+            )
+    return codes, dict.fromkeys(descriptor.key for descriptor in descriptors)
+
+
+def _periods_request(
+    descriptors: list[DatasetDescriptor],
+    years: YearsArg | None,
+    months: MonthsArg | None,
+    stations: Iterable[str] | None,
+) -> tuple[tuple[str, ...], dict[str, tuple[ArchiveFile, ...] | None]]:
+    """
+    Station codes of a request of files checked by periods (SMHI, Syke; ADR-048).
+
+    The files come from the station lists the raw root holds (`_check_periods`): each
+    one of SMHI's a station's whole record of a parameter, so its datasets take no
+    years; each one of Syke's a site's calendar year (``station_year``), selected by
+    ``years``. No dataset takes months and none has offline candidates.
+
+    Returns
+    -------
+    tuple of (tuple of str, dict)
+        Sorted unique station codes (none: every station of the stored lists) and
+        None for every dataset key.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If ``years`` is given for a dataset of no yearly files, or is invalid,
+        ``months`` is given, or a station code does not follow the provider's grammar.
+    """
+    for descriptor in descriptors:
+        short_name = get_provider(descriptor.provider).short_name
+        if years is not None and descriptor.archive_scope == "station_year":
+            parse_years(years, option="years")
+        elif years is not None:
+            raise ObserwatorValidationError(
+                message(
+                    "datasets.files_dataset_cover_whole_history",
+                    short_name=short_name,
+                    key=descriptor.key,
+                ),
+                details={"option": "years", "value": descriptor.key},
+            )
+        if months is not None:
+            raise ObserwatorValidationError(
+                message(
+                    "datasets.option_months_does_not_apply",
+                    key=descriptor.key,
+                    short_name=short_name,
+                ),
+                details={"option": "months", "value": descriptor.key},
+            )
+    codes: tuple[str, ...] = ()
+    if stations is not None:
+        provided: Iterable[str] = stations
+        for descriptor in descriptors:
             # Every dataset validates the codes by its provider's grammar.
             codes = provided = _parse_stations(
                 provided, get_provider(descriptor.provider)
@@ -1226,6 +1288,9 @@ def _selection(
     if scopes == {"months"}:
         codes, candidates = _months_request(descriptors, years, months, stations)
         return _Selection(descriptors, codes, candidates, [])
+    if scopes == {"periods"}:
+        codes, candidates = _periods_request(descriptors, years, months, stations)
+        return _Selection(descriptors, codes, candidates, [])
     if scopes == {"publication"}:
         for name, given in (
             ("years", years),
@@ -1370,6 +1435,33 @@ def check_store(
     go to ``on_notice`` (`ProviderAdapter.check_notices`: ``newer_release`` when
     Zenodo's concept record names a release newer than every supported one,
     ``concept_failed`` when the record cannot be read).
+
+    SMHI's files (``se.smhi.*``; check scope ``periods``, ADR-048 D7) are named by
+    the station lists the raw root holds, every station they name for each parameter
+    of the dataset (the latest months of the active ones only): a file without a
+    stored version is ``missing`` without a request, a closed station's stored file
+    is kept once, an active station's is ``current`` while younger than its
+    dataset's interval (28 days for the metobs archives and the 15-minute archive,
+    6 days for the hydroobs daily archives and the latest months), then
+    its period's ``updated`` is asked, at the provider's floor of 5 s, and compared
+    with the one its version recorded (the latest months are fetched again without it).
+
+    Syke's yearly files (``fi.syke.*_daily``, check scope ``periods``, ADR-048 D7) are
+    named by its stored tables ``Paikka`` and ``Havainnointi``: every calendar year from
+    the first to the last day of every site of the dataset's quantity (``years``
+    selects among them); a closed site's years and an active site's (running,
+    occasional or fixed-term) years before the previous one are kept once until Syke
+    checks them again (the site's ``AikaTarkistus`` later than the one the version
+    recorded, ``extra.syke.checked``, for the years up to it), the others are
+    ``current`` for 6 days, then ``newer``
+    without a request (Syke has no change signal).
+
+    FMI's daily years (``fi.fmi.daily_archive``, check scope ``periods``, ADR-048 D7)
+    are named by its stored station list: every calendar year of operation of every
+    station of a weather network, not before 1829 (``years`` selects among them); a
+    year whose last day, or the station's, is more than 400 days past is kept once, the
+    others are ``current`` for 28 days, then ``newer`` without a request (FMI has no
+    change signal).
 
     Parameters
     ----------
@@ -1582,6 +1674,7 @@ def check_store(
     listed = sources or scope == "stations"
     publication = scope == "publication"
     released = scope == "release"
+    periods = scope == "periods"
     made = 0
 
     def count(_request: httpx.Request) -> None:
@@ -1591,7 +1684,7 @@ def check_store(
     with httpx.Client(
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
-        headers=_IDENTIFY if listed or publication or released else None,
+        headers=_IDENTIFY if listed or publication or released or periods else None,
         event_hooks={"request": [count]},
     ) as client:
         if sources:
@@ -1623,6 +1716,17 @@ def check_store(
                 cancel=cancel,
             )
             actions = []
+        elif periods:
+            items, actions, cancelled = _check_periods(
+                client,
+                path,
+                descriptors,
+                codes,
+                None if years is None else frozenset(parse_years(years)),
+                on_progress=on_progress,
+                on_notice=on_notice,
+                cancel=cancel,
+            )
         elif scope == "folders":
             items, actions, cancelled = _check_folders(
                 client,
@@ -1667,9 +1771,10 @@ def check_store(
             )
             actions = []
     # Every newer or missing item is a GET, after a HEAD unless the listing is its
-    # only signal (the telemetry); a file of the scope ``publication`` to download is
-    # at least a run of one page (the counts before and after and the page).
-    requests = 1 if scope == "listing" else 3 if publication else 2
+    # only signal (the telemetry) or the check asked its period (SMHI's ``periods``);
+    # a file of the scope ``publication`` to download is at least a run of one page
+    # (the counts before and after and the page).
+    requests = 1 if scope in ("listing", "periods") else 3 if publication else 2
     downloaded = ("missing", "unverifiable") if publication else ("newer", "missing")
     result = StorePlan(
         schema="obserwator-plan/1",
@@ -2141,6 +2246,118 @@ def _days_asked(archive: ArchiveFile, today: date) -> int:
     return max((min(archive.period_end, today) - archive.period_start).days + 1, 0)
 
 
+def _check_periods(
+    client: httpx.Client,
+    root: Path,
+    descriptors: list[DatasetDescriptor],
+    codes: tuple[str, ...],
+    years: frozenset[int] | None,
+    *,
+    on_progress: ProgressHook | None,
+    on_notice: NoticeHook | None,
+    cancel: Cancel | None,
+) -> tuple[list[PlanItem], list[PlanAction], bool]:
+    """
+    Check the files the stored station lists name by their periods (SMHI, ADR-048 D7).
+
+    The files and the station actions come from `ProviderAdapter.period_files`: every
+    parameter of each dataset of the stations of ``codes`` (none: every station of the
+    lists the raw root holds). A file without a stored version is ``missing`` without
+    a request; a stored one is what its adapter says (`ProviderAdapter.period_status`):
+    ``current`` without a request while it is kept (a closed station's, a version
+    younger than its interval), else ``current`` or ``newer`` by the change signal of
+    its period, which the adapter asks at the source, or ``unverifiable`` (not
+    published) when the source has no such period. An unreadable version, an answer
+    that fails or cannot be read make the file ``check_failed``. Every item carries
+    ``station_code``.
+
+    Parameters
+    ----------
+    client : httpx.Client
+        The client of the check.
+    root : Path
+        Raw root.
+    descriptors : list of DatasetDescriptor
+        Datasets checked by ``periods``.
+    codes : tuple of str
+        Requested station codes, sorted; none for every station of the stored lists.
+    years : frozenset of int or None
+        Of Syke's yearly files, the requested years; None for every year.
+    on_progress, on_notice : hook or None
+        Hooks of `check_store`.
+    cancel : Cancel or None
+        Polled before every file.
+
+    Returns
+    -------
+    tuple of (list of PlanItem, list of PlanAction, bool)
+        Items in the adapter's order, station actions and the cancellation flag.
+
+    Raises
+    ------
+    ObserwatorStoreError
+        ``not_found`` (``missing_source``) without the station lists in the raw root.
+    ObserwatorDataError
+        If a stored station list cannot be read.
+    """
+    files: list[ArchiveFile] = []
+    kept: set[str] = set()
+    actions: list[PlanAction] = []
+    for descriptor in descriptors:
+        named, once, unnamed = get_provider(descriptor.provider).adapter.period_files(
+            descriptor, root, stations=codes or None, years=years
+        )
+        files.extend(named)
+        kept |= once
+        actions.extend(unnamed)
+    _announce_actions(actions, on_notice=on_notice)
+    now = _fetch._clock().now().astimezone(UTC)
+    items: list[PlanItem] = []
+    cancelled = False
+    for index, archive in enumerate(files, start=1):
+        cancelled = cancelled or (cancel is not None and cancel())
+        if cancelled:
+            items.append(_month_item(archive, "unverifiable", error=CANCELLED))
+            continue
+        items.append(
+            _check_period(client, root, archive, now, kept=archive.server_path in kept)
+        )
+        _announce(
+            items[-1],
+            index,
+            len(files),
+            on_progress=on_progress,
+            on_notice=on_notice,
+        )
+    return items, actions, cancelled
+
+
+def _check_period(
+    client: httpx.Client, root: Path, archive: ArchiveFile, now: datetime, *, kept: bool
+) -> PlanItem:
+    """Plan item of one file checked by its period (see `_check_periods`)."""
+    try:
+        local = _current_version(root, archive)
+    except ObserwatorDataError as exc:
+        return _month_item(archive, "check_failed", error=reason(exc))
+    if local is None:
+        return _month_item(archive, "missing")
+    if kept:
+        # A closed station's file is kept once (ADR-048 D7).
+        return _month_item(archive, "current", local=local)
+    adapter = get_provider(get_dataset(archive.dataset).provider).adapter
+    try:
+        status = adapter.period_status(archive, local.meta, client=client, now=now)
+    except httpx.HTTPError as exc:
+        error = _http_error(exc, source=adapter.server_name)
+        return _month_item(archive, "check_failed", local=local, error=error)
+    except ObserwatorDataError as exc:
+        return _month_item(archive, "check_failed", local=local, error=reason(exc))
+    if status is None:
+        return _month_item(archive, "unverifiable", local=local, error=UNPUBLISHED)
+    return _month_item(archive, status, local=local)
+
+
 def _check_sources(
     client: httpx.Client,
     root: Path,
@@ -2400,6 +2617,14 @@ def _download(
     )
 
 
+def _unpublished(exc: Exception) -> bool:
+    """Whether a download failed with an answer 404 or 410: the file is not published."""
+    return isinstance(exc, ObserwatorConnectionError) and exc.details.get("status") in (
+        404,
+        410,
+    )
+
+
 def _result(
     item: PlanItem,
     status: Literal[
@@ -2488,7 +2713,8 @@ def sync_store(
     (`obserwator.captures.harvest`; a backfill reaches at most 40 days back, the
     hours of hydro-back's answer cover every day): one request per station and
     source (ČHMÚ: per station and day), spread evenly until that local time and
-    never closer than 5 s, every answer into the spool; then the closed days of its
+    never closer than the provider's floor (`ProviderAdapter.min_spacing`, 5 s by
+    default, ADR-048 D7), every answer into the spool; then the closed days of its
     spool and today's, which holds the run's answers, are sealed (answers that
     come later today give a correction version the next night). A request that
     fails, a station skipped after the backoff, a run stopped by three connection
@@ -2503,6 +2729,12 @@ def sync_store(
     stored hour 02 of each summer-time start day among them; the sealed version
     records its ``watermark``, ``count`` and ``period`` in ``extra.capture`` (of the
     logger table also its ``rows`` by stored day).
+
+    SMHI's files (``se.smhi.*``, check scope ``periods``, ADR-048 D7) are downloaded
+    as the check names them, one request at a time at the provider's floor of 5 s,
+    each answer kept gzip-compressed (``<path>.gz``). A plain ``store sync`` is the
+    backfill: it can be stopped (``cancel``) and run again on a later night, which
+    asks only the files still ``missing`` or moved; ``pace_until`` is not for them.
 
     A run that seals captures (a capture dataset, a harvest or a plan holding
     capture days) holds the lock of ADR-030 D10 for its whole run, the harvest
@@ -2594,7 +2826,7 @@ def sync_store(
         ``pl.pig.groundwater_operational`` and ``pl.pig.groundwater_logger`` (by
         watermark, without ``start``, ``end`` or ``stations``) before sealing it, the
         requests spread to that time of the local day (one already passed means the
-        minimum spacing of 5 s).
+        provider's floor, 5 s by default).
         Store mode only, without ``plan``.
     release : str or None, optional
         A release of a dataset published as releases (CAMELS-PL's
@@ -3183,13 +3415,14 @@ def _sync_one(
     descriptor = get_dataset(item.archive.dataset)
     # Station metadata without an HTTP signal are compared after the download, and
     # neither a file published by its listing alone (the telemetry), a month file
-    # gathered from an API's answers (Gdańskie Wody) nor the file a service publishes
-    # now (PIG-PIB's tables, compared by content) has a HEAD to compare.
+    # gathered from an API's answers (Gdańskie Wody), the file a service publishes
+    # now (PIG-PIB's tables, compared by content) nor a file checked by its period
+    # (SMHI, whose Last-Modified is the time of the answer) has a HEAD to compare.
     scope = _scope(descriptor)
     publication = scope == "publication"
     unsigned = (
         descriptor.time_unit == "station_list" and descriptor.update_signal != "http"
-    ) or scope in ("listing", "months", "publication")
+    ) or scope in ("listing", "months", "publication", "periods")
     if item.status == "current" and not force:
         return _result(item, "unchanged", version=local)
     if item.status == "check_failed":
@@ -3253,6 +3486,12 @@ def _sync_one(
             )
         else:
             response = _download(item.archive, client=client, cancel=cancel)
+            # What the raw root says of the file as it is asked (Syke's check date).
+            held = get_provider(descriptor.provider).adapter.version_extra(
+                item.archive, root
+            )
+            if held:
+                response = replace(response, extra={**(response.extra or {}), **held})
             named = response.archive
             if named is not None and named.server_path != item.archive.server_path:
                 # The service published another file since the check (a new month).
@@ -3272,7 +3511,8 @@ def _sync_one(
                 response=response,
                 on_notice=on_notice,
                 cancel=cancel,
-                # What the adapter read of the bytes (a CMEMS record's period, ADR-047).
+                # What the adapter read of the bytes (a CMEMS record's period, ADR-047)
+                # and of the raw root (Syke's check date, ADR-048 D7).
                 provenance=response.extra,
             )
     except (ObserwatorError, OSError) as exc:
@@ -3280,6 +3520,10 @@ def _sync_one(
             cancel is not None and cancel()
         ):
             return _result(item, "cancelled", error=CANCELLED)
+        if scope == "periods" and _unpublished(exc):
+            # A file the station lists name but the source does not publish (no
+            # request asked it before: a missing file is planned without one).
+            return _result(item, "unchanged", version=local, error=UNPUBLISHED)
         if on_notice is not None:
             on_notice(
                 Notice(

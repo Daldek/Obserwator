@@ -1190,4 +1190,204 @@ MESSAGES = {
         "30 minut); flaga QC jak opublikowana obok każdej wartości, wartość tylko z "
         "flagą 1 lub 2",
     ),
+    # SMHI (ADR-048): CC BY 4.0, H names the licence (no terms line).
+    "provider_notice_smhi": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that SMHI is named as the source, the licence is given and changes are "
+        "stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania SMHI jako źródła, podania licencji i zaznaczenia zmian.",
+    ),
+    # The titles are short: each is a meaning of the datasets' enum of every command
+    # description, within its page budget (DOC-1.7).
+    "title_smhi_meteo_stations": Text(
+        "SMHI — station lists of the meteorological parameters",
+        "SMHI — wykazy stacji parametrów meteorologicznych",
+    ),
+    "title_smhi_meteo_hourly_archive": Text(
+        "SMHI — controlled archive of an hourly meteorological parameter",
+        "SMHI — kontrolowane archiwum parametru meteorologicznego godzinowego",
+    ),
+    "title_smhi_meteo_daily_archive": Text(
+        "SMHI — controlled archive of a daily meteorological parameter",
+        "SMHI — kontrolowane archiwum parametru meteorologicznego dobowego",
+    ),
+    "title_smhi_meteo_recent": Text(
+        "SMHI — last four months of a meteorological parameter, unverified",
+        "SMHI — ostatnie cztery miesiące parametru meteorologicznego, niezweryfikowane",
+    ),
+    "title_smhi_hydro_stations": Text(
+        "SMHI — station lists of the hydrological parameters",
+        "SMHI — wykazy stacji parametrów hydrologicznych",
+    ),
+    "title_smhi_hydro_daily_archive": Text(
+        "SMHI — archive of a daily hydrological parameter",
+        "SMHI — archiwum parametru hydrologicznego dobowego",
+    ),
+    "title_smhi_hydro_quarter_archive": Text(
+        "SMHI — archive of the 15-minute discharge",
+        "SMHI — archiwum przepływu 15-minutowego",
+    ),
+    "title_smhi_meteo_daily": Text(
+        "SMHI — daily meteorological data",
+        "SMHI — dane meteorologiczne dobowe",
+    ),
+    "note_smhi_meteo_daily_tmean": Text(
+        "Daily mean air temperature (parameter 2) of the UTC day 00–24, assigned to "
+        "SMHI's representative day (Representativt dygn)",
+        "Średnia dobowa temperatura powietrza (parametr 2) doby UTC 00–24, przypisana "
+        "do doby reprezentatywnej SMHI (Representativt dygn)",
+    ),
+    "note_smhi_meteo_daily_p": Text(
+        "Precipitation sum (parameter 5) from 06:00 UTC of day D to 06:00 UTC of D+1, "
+        "assigned to D (SMHI's representative day)",
+        "Suma opadu (parametr 5) od 06:00 UTC dnia D do 06:00 UTC dnia D+1, "
+        "przypisana do D (doba reprezentatywna SMHI)",
+    ),
+    "note_smhi_meteo_daily_snow_cover": Text(
+        "Snow depth (parameter 8) at 06:00 UTC of day D, published in metres (× 100)",
+        "Wysokość pokrywy śnieżnej (parametr 8) o 06:00 UTC dnia D, publikowana w "
+        "metrach (× 100)",
+    ),
+    "note_smhi_meteo_daily_tmin": Text(
+        "Minimum air temperature (parameter 19) of the period SMHI gives with each "
+        "value, assigned to its representative day (Representativt dygn)",
+        "Minimalna temperatura powietrza (parametr 19) okresu, który SMHI podaje przy "
+        "każdej wartości, przypisana do jego doby reprezentatywnej (Representativt "
+        "dygn)",
+    ),
+    "note_smhi_meteo_daily_tmax": Text(
+        "Maximum air temperature (parameter 20) of the period SMHI gives with each "
+        "value, assigned to its representative day (Representativt dygn)",
+        "Maksymalna temperatura powietrza (parametr 20) okresu, który SMHI podaje przy "
+        "każdej wartości, przypisana do jego doby reprezentatywnej (Representativt "
+        "dygn)",
+    ),
+    "title_smhi_hydro_daily": Text(
+        "SMHI — daily hydrological data",
+        "SMHI — dane hydrologiczne dobowe",
+    ),
+    "note_smhi_hydro_daily_h": Text(
+        "Daily water level (hydroobs parameter 3) of SMHI's day of UTC+2 (22:00 UTC of "
+        "D−1 to 22:00 UTC of D), above the gauge's datum, which the API does not name",
+        "Dobowy stan wody (parametr hydroobs 3) doby SMHI w UTC+2 (od 22:00 UTC dnia "
+        "D−1 do 22:00 UTC dnia D), nad zerem wodowskazu, którego API nie podaje",
+    ),
+    "note_smhi_hydro_daily_q": Text(
+        "Daily discharge (hydroobs parameter 1) of SMHI's day of UTC+2 (22:00 UTC of "
+        "D−1 to 22:00 UTC of D)",
+        "Dobowy przepływ (parametr hydroobs 1) doby SMHI w UTC+2 (od 22:00 UTC dnia "
+        "D−1 do 22:00 UTC dnia D)",
+    ),
+    "note_smhi_hydro_daily_t": Text(
+        "Daily water temperature (hydroobs parameter 4) of SMHI's day of UTC+2",
+        "Dobowa temperatura wody (parametr hydroobs 4) doby SMHI w UTC+2",
+    ),
+    "provider_notice_syke": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that Syke and Hydrologiarajapinta are named as the source, the licence is "
+        "given and changes are stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania Syke i Hydrologiarajapinty jako źródła, podania licencji i "
+        "zaznaczenia zmian.",
+    ),
+    "title_syke_sites": Text(
+        "Syke — tables of the hydrological sites",
+        "Syke — tabele stanowisk hydrologicznych",
+    ),
+    "title_syke_level_daily": Text(
+        "Syke — a site's year of daily water levels",
+        "Syke — rok dobowych stanów wody stanowiska",
+    ),
+    "title_syke_discharge_daily": Text(
+        "Syke — a site's year of daily discharges",
+        "Syke — rok dobowych przepływów stanowiska",
+    ),
+    "title_syke_temperature_daily": Text(
+        "Syke — a site's year of daily water temperatures",
+        "Syke — rok dobowych temperatur wody stanowiska",
+    ),
+    "title_syke_hydro_daily": Text(
+        "Syke — daily hydrological data",
+        "Syke — dane hydrologiczne dobowe",
+    ),
+    "note_syke_hydro_daily_h": Text(
+        "Daily water level (Vedenkorkeus) of the day Aika names (Finnish or UTC day "
+        "undocumented), in cm in the gauge's own height system, not converted (the "
+        "site's systems and corrections in VedenkTasoTieto); values of Syke's models "
+        "(§, Simuloitu …, Lumimallilaskenta …) left out",
+        "Dobowy stan wody (Vedenkorkeus) dnia wskazanego przez Aika (doba fińska czy "
+        "UTC — nieudokumentowane), w cm w układzie wysokości wodowskazu, bez "
+        "przeliczenia (układy i poprawki stanowiska w VedenkTasoTieto); wartości "
+        "modeli Syke (§, Simuloitu …, Lumimallilaskenta …) pominięte",
+    ),
+    "note_syke_hydro_daily_q": Text(
+        "Daily discharge (Virtaama) of the day Aika names (Finnish or UTC day "
+        "undocumented); values of Syke's models (§, Simuloitu …, Lumimallilaskenta …) "
+        "left out",
+        "Dobowy przepływ (Virtaama) dnia wskazanego przez Aika (doba fińska czy UTC — "
+        "nieudokumentowane); wartości modeli Syke (§, Simuloitu …, Lumimallilaskenta …) "
+        "pominięte",
+    ),
+    "note_syke_hydro_daily_t": Text(
+        "Daily surface water temperature (LampoPintavesi) of the day Aika names "
+        "(Finnish or UTC day undocumented); Syke gives it no flag",
+        "Dobowa temperatura wody powierzchniowej (LampoPintavesi) dnia wskazanego "
+        "przez Aika (doba fińska czy UTC — nieudokumentowane); Syke nie podaje dla "
+        "niej flag",
+    ),
+    "provider_notice_fmi": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that FMI is named as the source, the licence is given and changes are "
+        "stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania FMI jako źródła, podania licencji i zaznaczenia zmian.",
+    ),
+    "title_fmi_meteo_stations": Text(
+        "FMI — list of the observation stations",
+        "FMI — lista stacji obserwacyjnych",
+    ),
+    "title_fmi_daily_archive": Text(
+        "FMI — a station's year of daily weather observations",
+        "FMI — rok dobowych obserwacji meteorologicznych stacji",
+    ),
+    "title_fmi_meteo_daily": Text(
+        "FMI — daily meteorological data",
+        "FMI — dane meteorologiczne dobowe",
+    ),
+    "note_fmi_meteo_daily_p": Text(
+        "Precipitation sum (rrday) from 06:00 UTC of the day D FMI names to 06:00 UTC "
+        "of D+1 (08–08 Finnish time, 09–09 in summer); FMI's −1 (no precipitation) "
+        "stored as 0 flagged no_phenomenon, its 0 (less than 0.1 mm) a value of 0",
+        "Suma opadu (rrday) od 06:00 UTC dnia D wskazanego przez FMI do 06:00 UTC "
+        "dnia D+1 (08–08 czasu fińskiego, latem 09–09); −1 FMI (brak opadu) "
+        "zapisane jako 0 z flagą no_phenomenon, 0 FMI (mniej niż 0,1 mm) jako "
+        "wartość 0",
+    ),
+    "note_fmi_meteo_daily_tmean": Text(
+        "Daily mean air temperature (tday) of the day D FMI names, the mean of usually "
+        "4 or 8 observations",
+        "Średnia dobowa temperatura powietrza (tday) dnia D wskazanego przez FMI, "
+        "średnia zwykle z 4 lub 8 obserwacji",
+    ),
+    "note_fmi_meteo_daily_snow_cover": Text(
+        "Snow depth (snow) at 06:00 UTC of the day D FMI names (08:00 Finnish time, "
+        "09:00 in summer); FMI's −1, published on snow-free days and undocumented, "
+        "stored as 0 flagged no_phenomenon",
+        "Wysokość pokrywy śnieżnej (snow) o 06:00 UTC dnia D wskazanego przez FMI "
+        "(08:00 czasu fińskiego, latem 09:00); −1 FMI, publikowane w dni bez śniegu "
+        "i nieudokumentowane, zapisane jako 0 z flagą no_phenomenon",
+    ),
+    "note_fmi_meteo_daily_tmin": Text(
+        "Minimum air temperature (tmin) from 18:00 UTC of D−1 to 18:00 UTC of the day "
+        "D FMI names (20–20 Finnish time, 21–21 in summer)",
+        "Minimalna temperatura powietrza (tmin) od 18:00 UTC dnia D−1 do 18:00 UTC "
+        "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
+    ),
+    "note_fmi_meteo_daily_tmax": Text(
+        "Maximum air temperature (tmax) from 18:00 UTC of D−1 to 18:00 UTC of the day "
+        "D FMI names (20–20 Finnish time, 21–21 in summer)",
+        "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
+        "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
+    ),
 }

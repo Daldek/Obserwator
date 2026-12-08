@@ -1,0 +1,15 @@
+# Starts obserwator-weekly.service (docs/USAGE.md "Timers"; ADR-048 D7). Saturday
+# 07:00, after the night and before the backup at 23:30: the weekend carries the large
+# jobs. Persistent=true: a run missed while the machine was off happens at the next
+# boot; a run still going when the next one is due is not started twice.
+
+[Unit]
+Description=Obserwator weekly on Saturdays at 07:00 local time
+Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#timers
+
+[Timer]
+OnCalendar=Sat *-*-* 07:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,17 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#Virtaama&$select=Aika,Arvo,Lippu_id","value":[
+    {
+      "Aika":"2026-01-01T00:00:00","Arvo":"11.84","Lippu_id":3
+    },{
+      "Aika":"2026-01-02T00:00:00","Arvo":"11.70","Lippu_id":3
+    },{
+      "Aika":"2026-01-03T00:00:00","Arvo":"11.56","Lippu_id":3
+    },{
+      "Aika":"2026-12-05T00:00:00","Arvo":"18.91","Lippu_id":null
+    },{
+      "Aika":"2026-12-06T00:00:00","Arvo":"19.15","Lippu_id":null
+    },{
+      "Aika":"2026-12-07T00:00:00","Arvo":"18.94","Lippu_id":108
+    }
+  ]
+}

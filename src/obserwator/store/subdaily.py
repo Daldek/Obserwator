@@ -99,7 +99,6 @@ from obserwator.store.series import (
     SeriesState,
     _candidate_labels,
     _content_fields,
-    _copy_hashed,
     _current_series,
     _downloaded_days,
     _hydro_year,
@@ -118,6 +117,7 @@ from obserwator.store.series import (
     _series_versions,
     _source_inputs,
     _table_metadata,
+    _write_parquet,
 )
 from obserwator.store.types import (
     Cancel,
@@ -136,6 +136,7 @@ from obserwator.store.writer import (
     _cleanup,
     _fsync_dir,
     _publish_dir,
+    _scratch_dir,
     _tier_fields,
     _utc,
     _validate_slot,
@@ -1258,7 +1259,9 @@ def _write_month(
     (staging / "stations").mkdir(parents=True)
     try:
         index_stations: dict[str, dict[str, Any]] = {}
-        with tempfile.TemporaryDirectory(prefix="obserwator-series-") as local:
+        with tempfile.TemporaryDirectory(
+            prefix="obserwator-series-", dir=_scratch_dir(path)
+        ) as local:
             codes = sorted(merged.stations)
             for number, code in enumerate(codes, start=1):
                 if cancelled():
@@ -1273,10 +1276,9 @@ def _write_month(
                     tiered=len(present) > 1,
                     lines=lines,
                 )
-                built = Path(local) / f"{code}.parquet"
-                pq.write_table(table, built)
-                digest = _copy_hashed(built, staging / "stations" / f"{code}.parquet")
-                built.unlink()
+                digest = _write_parquet(
+                    pq, table, Path(local), staging / "stations" / f"{code}.parquet"
+                )
                 index_stations[code] = {
                     "file": f"stations/{code}.parquet",
                     "sha256": digest,

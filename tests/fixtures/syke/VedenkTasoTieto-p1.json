@@ -1,0 +1,11 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#VedenkTasoTieto","value":[
+    {
+      "Paikka_Id":1721,"Korkeustaso_Id":5,"TasoKoordinaatisto":"N2000","Tasokorjaus":20
+    },{
+      "Paikka_Id":1721,"Korkeustaso_Id":1,"TasoKoordinaatisto":"N60","Tasokorjaus":0
+    },{
+      "Paikka_Id":1722,"Korkeustaso_Id":5,"TasoKoordinaatisto":"N2000","Tasokorjaus":19
+    }
+  ],"odata.nextLink":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/VedenkTasoTieto?$skip=500"
+}

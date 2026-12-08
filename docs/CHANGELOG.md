@@ -4,6 +4,309 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+Changes since 3.8.1, for the minor of the national services on `feature/national-services` (ADR-048, proposed; Nogat plans `2026-12-08-obserwator-national-services.md` and `2026-12-08-compute-on-present-hardware.md`, approved by the author on 2026-12-08). First its groundwork: the names the providers of Sweden and Finland need, each additive (ECO-085), the stored Parquet in zstd and the builds' scratch on the data root's disk.
+
+### Added
+
+- **The attribution lines in the public API.** `obserwator.attribution`, `Attribution`,
+  `dataset_origins` and `provider_origin` are re-exported from `obserwator`, so a consumer
+  (Archiwista) gives every provider's lines from the registry instead of its own table.
+
+- **SMHI's meteorology: provider `SMHI` (ADR-048 S1).** Sweden's national service,
+  `metobs` of opendata.smhi.se (CC BY 4.0, lines H and HP of Nogat DEV §20 after CM),
+  station codes `SMHI-M<id>`, off in the servers until an instance names it. Datasets
+  `se.smhi.meteo_stations` (the station list of each of the 14 parameters, closed stations
+  included), `se.smhi.meteo_hourly_archive` and `se.smhi.meteo_daily_archive` (a
+  station's controlled archive of a parameter, verified) and `se.smhi.meteo_recent` (an
+  active station's last four months, operational); every answer is stored
+  gzip-compressed (`….csv.gz`, `….json.gz`). `store check|sync` take the new check scope
+  `periods`: the stored lists name the files, a missing file is downloaded without a
+  check, a closed station's file is kept once (`--force` asks again), an active
+  station's is current for 28 days (the latest months for 6 days), then its period's
+  `updated` decides; every request to SMHI waits 5 s after the one before, and a GET whose
+  kept-alive connection SMHI's server drops unanswered (seen at that pace in the live sync
+  of 2026-12-08) is asked again once on a fresh connection. The catalog
+  `se.smhi.stations` holds every listed station with its operator in `owner` and SMHI's
+  other facts in `smhi`, marked `"border_check": "unchecked"`. `variables list` names
+  SMHI's parameter of each variable (`wind_gust`, `dew_point` included);
+  `parse_smhi_stations` reads a parameter's list.
+- **SMHI's hydrology (ADR-048 S2).** Provider `SMHI` gains `hydroobs`, its stations
+  `SMHI-H<id>` beside metobs' `SMHI-M<id>` (the APIs' ids overlap: `SMHI-H18` is Morjärv,
+  `SMHI-M18` Enköping), and serves both kinds (`stations find --kind hydro`, the
+  catalog's hydrological stations first). Datasets `se.smhi.hydro_stations` (the station
+  list of each of the 4 parameters, closed stations included), `se.smhi.hydro_daily_archive`
+  (a station's daily discharge, water level or water temperature, of SMHI's day of
+  UTC+2) and `se.smhi.hydro_quarter_archive` (its 15-minute discharge, the time unit
+  `fifteen_minutes`), both operational (their latest months are uncontrolled, `O`) and
+  stored gzip-compressed below `opendata-download-hydroobs.smhi.se`. An active station's
+  daily archive is current for 6 days, its 15-minute archive for 28 (the sub-daily
+  series will take the recent hours from the capture), then its period's `updated`
+  decides. `variables list` names SMHI's parameters of `Q` (1, 2), `H` (3) and `T` (4).
+  The catalog gives a hydrological station its catchment's area and, in `smhi`, its
+  catchment and region; each fact comes from the newest list naming it, and SMHI's
+  placeholders of an unknown fact (-9999, `-`, an area of 0 km²) are null.
+- **SMHI's daily series (ADR-048 S3).** `series build` builds `se.smhi.meteo_daily`
+  (`Tmean`, `P`, `snow_cover`, `Tmin`, `Tmax`) from the metobs archives of the daily
+  parameters, then the latest months after each archive's end (`Tidsperiod (t.o.m.)`;
+  the days before are the archive's, controlled), and `se.smhi.hydro_daily` (`H`, `Q`,
+  `T`) from the hydroobs daily archives: one Parquet file per station, each value of
+  SMHI's day (an interval's representative day, the day of UTC+2 of hydroobs, the snow
+  depth of 06:00 UTC, in cm) with SMHI's quality code verbatim in `<V>_source_flag`
+  (`G`, `Y`, `O`; ADR-048 D5), both `operational`, `series hec` exporting the
+  hydrological one as ČHMÚ's daily series (`PER-AVER`). The files of the hourly
+  parameters and the 15-minute discharge are read by no series yet; the archives of the
+  daily parameters and the latest months declare `source_flag`, so `store export` of
+  one keeps the codes.
+- **Syke's hydrology: provider `SYKE` (ADR-048 S4).** Finland's Environment Institute
+  joins as provider `SYKE` (country `FI`, key prefix `fi.syke`, origin `syke`, class
+  `state`, off in the servers until an instance names it): its OData API
+  Hydrologiarajapinta 1.2 under CC BY 4.0, lines Y and YP of Nogat DEV §20 after SMHI's,
+  station codes `SYKE-<Nro>` (the site number grouping a site's quantities, leading zeros
+  kept). Datasets: `fi.syke.sites` (the tables `Paikka`, `Havainnointi`,
+  `VedenkTasoTieto`, `Suure`, `Lippu`, `Omistaja` and `Tila`, each the container of the
+  answers of all its pages, `<table>.jsonl.gz`, compared by its rows: the new content
+  form `syke-json/1`) and `fi.syke.level_daily`, `fi.syke.discharge_daily` and
+  `fi.syke.temperature_daily` (a site's calendar year of water level, discharge or
+  surface water temperature, one answer kept gzip-compressed, `operational`).
+  `Havainnointi`, which the intake did not read, gives each site's first and last day and
+  so its years. `store check|sync` take the check scope `periods`: the stored tables name
+  every year of every site of the dataset's quantity, closed sites included (`years`
+  selects among them; SMHI's datasets still refuse it); a closed
+  site's years and an active site's years before the previous one are kept once until
+  Syke checks them again: a year's version records its site's check date of the stored
+  `Havainnointi` (`AikaTarkistus`, `extra.syke.checked`), and once the site's date is
+  later, the years up to it are asked again like an active site's (a version stored
+  without the record stays kept; the same bytes with a new date are a new version,
+  `relabeled`, through the adapters' new `version_extra`); an active site's current
+  and previous years are current for 6 days, then asked again
+  (Syke has no change signal); every request to Syke waits 2 s after the one before. A
+  site is active while its `Tila_Id` is running (1, `Jatkuva`), occasional (3,
+  `Satunnainen`) or fixed-term (5, `Määräaikainen`). The
+  catalog `fi.syke.stations` holds every site number with W, Q or T at its water level's
+  point (else its discharge's, else its temperature's), converted from ETRS-TM35FIN
+  (EPSG:3067) to WGS84 without a new dependency, with its operator in `owner`
+  (`Ulkopuolinen` for one outside the environmental administration), `active` while any
+  of its quantities is, its gauge's zero in
+  N2000 (else N60), its catchment's area and Syke's other facts in `syke`, marked
+  `border_check` `unchecked` until Finland's border is packaged; its `location_source`
+  `fi.syke.sites` joins the schema of `stations.geojson`. `variables list` names Syke's
+  quantities of `H` (W), `Q` and `T`; `parse_syke_stations` is public. SMHI's pacer is
+  `obserwator.fetch`'s, one per provider.
+- **Syke's daily series (ADR-048 S4).** `series build` builds `fi.syke.hydro_daily`
+  (`H`, `Q`, `T`) from `fi.syke.level_daily`, `fi.syke.discharge_daily` and
+  `fi.syke.temperature_daily`: one Parquet file per station (site number), each value of
+  the day `Aika` names (whether a Finnish or a UTC day, Syke does not document), `H` in
+  cm in the gauge's own height system, not converted, and the flag's code (`LippuKoodi`
+  of the stored `Lippu`, by `Lippu_id`) verbatim in `<V>_source_flag`; a model's value
+  is no observation and is left out (ADR-048 D5): the code `§` or `Simuloitu …`, or a
+  description naming a model (the snow model's `Lumimallilaskenta`, 110 and 117, too:
+  the author's decision of 2026-12-08). `operational`, `series
+  hec` exporting it as ČHMÚ's daily series (`PER-AVER`). The build reads the stored
+  `Paikka` and `Lippu` of `fi.syke.sites` (a new version of either rebuilds the series;
+  the other five tables do not) and fails naming `store sync fi.syke.sites` without
+  them, for a year of a site `Paikka` does not list under the station's number and the
+  dataset's quantity, or for a flag `Lippu` lacks. `SeriesContext.source_files` gives the
+  parsers each file of a station source of several files by its server path, and
+  `ProviderAdapter.series_reads` also selects the files of `series_sources`.
+- **FMI's weather observations: provider `FMI` (ADR-048 S5).** The Finnish
+  Meteorological Institute joins as provider `FMI` (country `FI`, key prefix `fi.fmi`,
+  origin `fmi`, class `state`, off in the servers until an instance names it): its open
+  data WFS under CC BY 4.0, lines F and FP of Nogat DEV §20 after Syke's (order 12),
+  station codes `FMI-<fmisid>`. Datasets: `fi.fmi.meteo_stations` (the answer of
+  `fmi::ef::stations` from 1829, the daily query's lower limit, so closed stations too:
+  2,792 on 2026-12-08, `ef-stations.xml.gz`) and `fi.fmi.daily_archive` (a station's
+  calendar year of `rrday`, `tday`, `snow`, `tmin` and `tmax` of
+  `fmi::observations::weather::daily::multipointcoverage`, one answer kept
+  gzip-compressed as published, `operational`, first year 1829). `store check|sync`
+  take the check scope `periods`: the stored list names every year of operation of
+  every station of a weather network (automatic, weather, climate, precipitation, mast
+  and airport stations: 2,343, about 63,000 station-years); a year whose last day, or
+  the station's, is more than 400 days past is kept once, a younger one is current for
+  28 days, then asked again (FMI has no change signal); every request to FMI waits 5 s
+  after the one before and asks gzip. A query FMI refuses (HTTP 400, an OWS
+  `ExceptionReport`) is a `data_error` naming its `ExceptionText`s, also in
+  `details.exception_texts` (`details.reason` `nothing_published` for an unknown
+  `fmisid`, `query_refused` for any other). The catalog `fi.fmi.stations` holds every
+  station of a weather network at its position (ETRS89), `owner` null (the list names no
+  operator) and FMI's facts (WMO and ICAO codes, region, networks by id, first and last
+  day) in `fmi`, marked `border_check` `unchecked` until Finland's border is packaged;
+  its `location_source` `fi.fmi.meteo_stations` joins the schema of `stations.geojson`.
+  `variables list` names FMI's daily parameters; `parse_fmi_stations` is public. The
+  daily series `fi.fmi.meteo_daily` reads the years (below).
+- **FMI's daily series (ADR-048 S5).** `series build` builds `fi.fmi.meteo_daily` (`P`,
+  `Tmean`, `snow_cover`, `Tmin`, `Tmax`) from `fi.fmi.daily_archive`: one Parquet file
+  per station, each value of the day FMI labels, its bounds in each variable's note
+  (FMI's guidance to the observations): precipitation from 06 UTC of the day to 06 UTC
+  of the next, `tmin` and `tmax` from 18 UTC of the day before to 18 UTC of the day,
+  snow depth at 06 UTC, `tday` the mean of usually 4 or 8 observations. `NaN` is
+  missing; `rrday` `-1` (FMI's „no precipitation”) is 0 flagged `no_phenomenon` and its
+  `0` (less than 0.1 mm) a value of 0. `snow` `-1`, published on the snow-free days of
+  the recorded years and undocumented by FMI, is stored as 0 cm flagged
+  `no_phenomenon` too; any other negative sum or depth is missing. FMI gives no flags,
+  so the series has no `source_flag`. `operational`, no `series hec` type (as
+  `se.smhi.meteo_daily`). The build reads the years only, not the station list, and
+  fails naming the file for an answer of another station or year than its path's.
+- **Analyses of SMHI's, Syke's and FMI's daily series (ADR-048, „Analyses as of 3.9.0”).**
+  The analysis registry reads `se.smhi.hydro_daily` and `fi.syke.hydro_daily` beside
+  IMGW-PIB's and ČHMÚ's daily hydrological series, `se.smhi.meteo_daily` and
+  `fi.fmi.meteo_daily` beside their daily meteorological ones, so `analyses build`
+  computes their stations into `analyses/versions/se.smhi/`, `fi.syke/` and `fi.fmi/`
+  with each provider's lines and licence. A hydrological station gets every analysis
+  of its own record its Q, H and T allow (no gauge zero is assumed: SMHI's H is in the
+  gauge's own datum, Syke's in the site's height system; the years are Hydrolog's
+  November–October ones); a meteorological station every meteorological one, read
+  alone (`snow` from snow cover, no fresh snow). Left out: ČHMÚ's catalog thresholds
+  (`threshold_events.{H,Q}.{spa1,spa2,spa3,q50,drought}`) and the half-year
+  characteristics (`characteristic.{H,Q,T}.half_years`, `homogeneity.Q.{winter,summer}`),
+  which Obserwator computes for ČHMÚ alone (the author's decision of 2026-11-18) and
+  whose winter XI–IV and summer V–X split the Nordic snowmelt flood. The rule of the
+  analyses' `station` names the new codes.
+- **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
+  (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
+  start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
+  holds (a box keeps the view across screen sizes, as a centre and zoom would not). Four
+  numbers, west < east from -180 to 180 and south < north from -90 to 90; anything else,
+  `start_view = "box"` without `start_box` or `start_box` without `start_view = "box"`
+  refuses the start (`validation_error`, exit 2, `details.option` `instance.start_box` or
+  `instance.start_view`). The box is part of the instance's key, `obserwator config show
+  --json` reports it and `api/session`'s `instance.start` carries it (`view` `box`).
+  Without it nothing changes: the default stays `all` and the key, so the ETags, of an
+  instance without a box stay the same.
+- **Two variables, `wind_gust` and `dew_point` (ADR-048 D4).** The registry of variables
+  (`variables list`, `obserwator-variables/1`) gains the wind gust, `wind_gust` [m/s], CF
+  `wind_speed_of_gust`, beside the wind's speed and direction, and the dew point
+  temperature, `dew_point` [degC], CF `dew_point_temperature`, beside the humidity, both of
+  the kind `meteo` and defined in English and Polish. No provider names them yet: SMHI's
+  and FMI's codes come with their adapters, so both list an empty `providers`.
+- **The time unit `fifteen_minutes` (ADR-048 D3).** `DatasetDescriptor.time_unit` gains
+  the value of quarter-hour records, beside `ten_minutes`, for SMHI's 15-minute discharge
+  archive (`se.smhi.hydro_quarter_archive`, which its adapter adds): a raw stored archive
+  that `store check` and `store sync` keep as archive versions and from which `series
+  build` builds no series of its own (its full hours feed `se.smhi.hydro_subdaily`, ADR-031
+  D3). It is no series unit: `SERIES_TIME_UNITS` and `obserwator-series-export/1` keep their
+  values, and no dataset of today changes.
+- **Each provider declares the floor of its paced requests (ADR-048 D7, open question 7).**
+  `ProviderAdapter.min_spacing` is the shortest spacing in seconds of two requests of a
+  `store sync --pace-until` harvest, whatever the deadline; `fetch.PacedSession` takes it
+  as `min_spacing` (`captures.harvest` passes the adapter's), `fetch.MIN_SPACING` (5 s)
+  stays the default and `fetch.LOWEST_FLOOR` (1 s) the lowest a session accepts (a
+  `ValueError` below it, or for a floor that is no finite number). Syke's adapter will
+  declare 2 s; no existing provider's spacing changes: IMGW-PIB, ČHMÚ, Gdańskie Wody,
+  PIG-PIB, CAMELS-PL and Copernicus Marine all stay at 5 s.
+- **The catalog property `border_check` (ADR-048 D9).** `ProviderAdapter.border_unchecked`
+  (False by default) declares a provider of one country whose official border is not
+  packaged yet (SMHI until Sweden's border exists): with `border` None, its catalog checks no
+  border and every feature of its `stations.geojson` carries `"border_check": "unchecked"`,
+  which `stations export` passes on, so a reader can tell an unchecked station from a
+  checked one. A provider of no country (Copernicus Marine, `border` None alone) and every
+  provider with a border carry no such property: no existing catalog changes. The feature
+  properties of `stations.geojson` (both copies of `contract_schemas.json`) and of
+  `obserwator-stations-export/1` gain the optional `border_check`, `{"enum": ["unchecked"]}`.
+- **The catalog property `owner` and the national services' location sources (ADR-048
+  question 2).** A national provider's catalog gives each station's operator as the source
+  names it in `owner` (SMHI's `SMHI`, `Försvarsmakten`, `Extern`…; null where it names
+  none), at the top of the feature's properties beside the provider's own object (`smhi`);
+  the other providers' catalogs carry no such property. The feature properties of
+  `stations.geojson` (both copies of `contract_schemas.json`) and of
+  `obserwator-stations-export/1` gain the optional `owner` (a string or null), and the
+  catalog's `location_source` gains `se.smhi.meteo_stations`, `se.smhi.hydro_stations` and
+  Copernicus Marine's `xx.cmems.platforms`, which its catalog has written since 3.7.0.
+- **The weekly timer of the national services (ADR-048 D7; the author's decision of
+  2026-12-08: SMHI once a week).** `deploy/obserwator-jobs.sh weekly [--provider
+  SMHI|SYKE|FMI] [--check]` and `deploy/systemd/obserwator-weekly.{service,timer}`
+  (Saturdays 07:00 local, after the night and before the backup, `Persistent=true`,
+  confined as the other units) take SMHI, then Syke, then FMI, each: its station lists, `store
+  catalog --provider`, a plain `store sync` of each dataset its daily series read (one a
+  call, resumed by a later run where a run stopped) and `series build` of those series;
+  every step runs when one before it failed. The datasets are the bash array `WEEKLY`,
+  which `tests/unit/test_deploy_jobs.py` keeps equal to the registry. A deployment copies
+  the script and installs and enables the timer (USAGE.md „Timers”).
+
+### Changed
+
+- **A version records new adapter fields of the same bytes (ADR-048 D7).**
+  `write_archive` writes the same bytes again as a new version (`relabeled`) when the
+  fields an adapter gives of the download (`DownloadResult.extra`) differ from those the
+  version holds, as it does for a new HTTP signal; `store sync` adds to them what the
+  adapter reads of the raw root (`ProviderAdapter.version_extra`, Syke's check date of a
+  year's site). The fields of SMHI and Copernicus Marine are read of the bytes, so
+  their versions are unchanged.
+
+- **A station's analyses are fingerprinted with its own provider's datasets alone
+  (ADR-046 D1 as changed by ADR-048, „Analyses as of 3.9.0”).**
+  `definition_digest(analysis, provider)` (was `definition_digest(analysis)`) lists in
+  each input of the analysis and of those it depends on only the datasets of the
+  station's provider, so a dataset of another provider added to the registry changes
+  no fingerprint: adding a country computes only its stations. The digests of 3.8 named
+  every dataset of each input (IMGW-PIB's and ČHMÚ's together), so this change of their
+  form recomputes every IMGW-PIB and ČHMÚ result once, in the first full
+  `analyses build` of 3.9.0 (the full build of 2026-12-07: about 7.5 h with 3
+  workers). Until it runs, the stored 3.8 versions stay current and are served as
+  they are; `analyses build --stations <codes>` builds the new providers' stations and
+  leaves IMGW-PIB and ČHMÚ unchanged. `definitions_digest()` (the registry's, only
+  information) still names every dataset.
+- **SMHI's station lists ignore each station's `updated` (ADR-048 D3).** The datasets
+  `se.smhi.meteo_stations` and `se.smhi.hydro_stations` take the content form
+  `smhi-json/1` (method `station-rows`): a list is compared without the per-station
+  `updated`, which moves with every new observation (195 of 697 stations of a hydroobs
+  list within an hour, ~1.3 MB of new versions a sync of the 18 lists). The file stays
+  stored as published; an answer that differs only there is `unchanged`. The first sync
+  after the change stores each list once more, its old version having no `content_sha256`.
+- **Every Parquet file the store writes is zstd (ADR-048 D13; Nogat plan
+  `2026-12-08-compute-on-present-hardware.md`, decision E, step E1).** The station files of
+  a daily series, of a month of a sub-daily series and of a month's profiles were snappy,
+  pyarrow's default; they are written in zstd at pyarrow's default level, one helper for
+  the three (`store/series._write_parquet`), smaller on the data root's disk and in its
+  backups. Every reader is pyarrow's, which takes each file's codec from its metadata, so
+  the versions written before stay readable beside the new ones, and Hydrolog reads the
+  CSV of `series export`, never Parquet. `series export --format parquet` and the GUI's and
+  REST's Parquet downloads keep snappy: they are a person's files, never stored.
+  **Upgrade:** zstd changes the bytes of every station file a build writes, and so its
+  SHA-256, but a build still reuses the current version of a series, or of a month of a
+  sub-daily series or of profiles, while its inputs, lines and method are unchanged: the
+  versions of 3.8 stay current, in snappy, until their inputs change. The first version a
+  build then writes of a series is zstd for all its stations, and the next
+  `analyses build` computes every analysis reading that series once (ADR-046: a result's
+  fingerprint holds the station file's SHA-256); a series or a month whose inputs never
+  change keeps its snappy version.
+- **The builds' scratch is on the data root's disk where no temporary directory is set
+  (ADR-048 D13; the same plan, decision E).** `series build` (the records it spills and
+  each station's Parquet before it is copied into the version, of every kind of series and
+  of the profiles) and `analyses build` (the series files Hydrolog reads) made their
+  temporary directories in tempfile's directory, `/tmp` on Linux, on the system's disk.
+  Where none of `TMPDIR`, `TEMP` and `TMP` is set they now make them in
+  `<data root>-scratch` beside the data root: outside it and on its disk, created when
+  missing; a build removes the directories abandoned there for over 24 hours, and keeps
+  tempfile's directory where the scratch cannot be created or written, is no directory or
+  a symbolic link, or the root is a mount point. `TMPDIR` still chooses the place. A
+  computation on request (`compute_analysis`, the GUI) and the exports keep tempfile's
+  directory. The REST server writes the scratch's paths relative to it, as the temporary
+  directory's (a stored analysis names the series files Hydrolog read). **Deployment:**
+  the units `obserwator-night.service` and `obserwator-telemetry.service` add
+  `-@DATA_ROOT@-scratch` to `ReadWritePaths=`; a deployment installs both again and
+  creates the directory (`mkdir -p <data root>-scratch`), else their builds keep the
+  unit's private `/tmp`.
+- **The agent guide names the store's datasets a row per provider (DOC-1.7).** The
+  datasets table of `AGENTS.md` (`commands guide --format agents`) had a row per dataset
+  with up to three of its variables; SMHI's three datasets took it past its budget of 200
+  lines (204 in both languages). Each provider now has one row of its keys folded by their
+  prefix (`pl.imgw.{hydro_daily,…}`), and the sentence above the table sends the reader to
+  `datasets list` for the variables, their units and the first years: 170 lines and about
+  15 KiB, with room for Syke's and FMI's rows. The lines of the station sources, the
+  captures and the datasets outside the store are unchanged; `AGENTS.md` and `llms.txt`
+  regenerated.
+- **The list of datasets of `store check` and `store sync` names their keys, not their
+  titles (AGI-1.5, DOC-1.7).** The option `datasets` of both descriptions
+  (`commands schema`, `command_schema`) had an `enum` with each dataset's title beside the
+  keys its `items` already listed: about 160 bytes a dataset, so `store sync` took
+  19,433 bytes in English and 19,800 in Polish of the page's 20,000, and Syke's four
+  datasets would have passed it. The option keeps `items.enum`, the keys a form or an
+  agent chooses from, and its description sends the reader to `datasets list` for the
+  titles: `store sync` 12,156 / 12,254 bytes, `store check` 9,466 / 9,518, about 30 bytes
+  a new dataset. The options of one dataset (`datasets files`, `datasets download`,
+  `series …`) keep their `enum` with titles; `AGENTS.md` and `llms.txt` are unchanged.
 ## [3.8.2] - 2026-12-08
 
 Changes since 3.8.1, in the patch 3.8.2, released from `hotfix/night-schedule` off `v3.8.1` (REL-2.4; Nogat plan `2026-12-08-compute-on-present-hardware.md`, F; the author on 2026-12-08: „Wydaj te zmiane jako patch. Uklad 22:00 / 00:30 UTC jest ok. Kopia zapasowa moze isc w sobote wieczorem”). Only the deployment's script and units change: no command, option, route, schema, REST or MCP name changes. Deployment: replace `obserwator-telemetry.{service,timer}` with `obserwator-evening.{service,timer}` and install the new script and the night's and backup's timers (docs/USAGE.md „Timers”, „From 3.8.1 or earlier”).

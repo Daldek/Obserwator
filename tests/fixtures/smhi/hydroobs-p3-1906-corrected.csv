@@ -1,0 +1,26 @@
+﻿Stationsnamn;StationsId;Stationsnät;Stationens latitud;Stationens longitud
+BYRVIKSBANKEN;1906;SMHIs stationsnät;60.7618;14.9378
+
+Parameternamn;Enhet
+Vattenstånd;cm
+
+Datum (svensk sommartid);Vattenstånd;Kvalitet;;
+1967-01-01;16168;G;;;Tidsperiod (fr.o.m.) = 1966-12-31
+1967-01-02;16170;G;;;Tidsperiod (t.o.m.) = 2026-12-07
+1967-01-03;16170;G;;;
+1967-01-04;16171;G;;;
+1967-01-05;16170;G;;;
+1967-01-06;16170;G;;;Kvalitetskoderna:
+1967-01-07;16170;G;;;Grön (G) = Kontrollerade och godkända värden.
+1967-01-08;16169;G;;;Gul (Y) = Grovt kontrollerade värden.
+1967-01-09;16168;G;;;Orange (O) = Okontrollerade värden.
+1967-01-10;16166;G;;;
+1967-01-11;16165;G;;;Nätinformation:
+1967-01-12;16163;G;;;SMHIs stationsnät: Data samlas in och lagras i SMHIs databaser. Data rimlighetskontrolleras vilket innebär att felaktiga data korrigeras och att databortfall kompletteras utifrån expertbedömning där det är möjligt. Fysiska stationer övervakas, inspekteras och underhålls löpande av SMHI.
+1967-01-13;16162;G;;;Övriga stationer: Stationerna ingår ej i SMHIs stationsnät men data samlas in och lagras i SMHIs databaser genom avtal med en tredje part.
+1967-01-14;16160;G;;;
+1967-01-15;16159;G;;;Orsaker till saknade data:
+1967-01-16;16157;G;;;  stationen eller givaren har varit ur funktion.
+1967-01-17;16156;G;;;  kvalitetskontrollerna har felmarkerat data (röd kvalitetskod). Efterföljande manuell granskning godkänner, rättar eller underkänner data.
+1967-01-18;16154;G;
+1967-01-19;16152;G;

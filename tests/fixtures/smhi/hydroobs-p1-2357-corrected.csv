@@ -1,0 +1,29 @@
+﻿Stationsnamn;StationsId;Stationsnät;Stationens latitud;Stationens longitud
+ABISKO;2357;SMHIs stationsnät;68.1936;19.9859
+
+Parameternamn;Enhet
+Vattenföring (Dygn);m³/s
+
+Datum (svensk sommartid);Vattenföring (Dygn);Kvalitet;;
+1984-08-17;107;G;;;Tidsperiod (fr.o.m.) = 1983-12-31
+1984-08-18;104;G;;;Tidsperiod (t.o.m.) = 2026-12-07
+1984-08-19;99.4;G;;;
+1984-08-20;93.1;G;;;
+1984-08-21;93.8;G;;;
+1984-08-22;92.3;G;;;Kvalitetskoderna:
+1984-08-23;90.8;G;;;Grön (G) = Kontrollerade och godkända värden.
+1984-08-24;88.4;G;;;Gul (Y) = Grovt kontrollerade värden.
+1984-08-25;87.2;G;;;Orange (O) = Okontrollerade värden.
+1984-08-26;85.8;G;;;
+1984-08-27;83.9;G;;;Nätinformation:
+1984-08-28;81.6;G;;;SMHIs stationsnät: Data samlas in och lagras i SMHIs databaser. Data rimlighetskontrolleras vilket innebär att felaktiga data korrigeras och att databortfall kompletteras utifrån expertbedömning där det är möjligt. Fysiska stationer övervakas, inspekteras och underhålls löpande av SMHI.
+1984-08-29;83.0;G;;;Övriga stationer: Stationerna ingår ej i SMHIs stationsnät men data samlas in och lagras i SMHIs databaser genom avtal med en tredje part.
+1984-08-30;81.0;G;;;
+1984-08-31;77.8;G;;;Orsaker till saknade data:
+1984-09-01;74.6;G;;;  stationen eller givaren har varit ur funktion.
+1984-09-02;73.6;G;;;  kvalitetskontrollerna har felmarkerat data (röd kvalitetskod). Efterföljande manuell granskning godkänner, rättar eller underkänner data.
+1984-09-03;71.6;G;
+1984-09-04;70.6;G;
+2026-12-05;45.2;O;
+2026-12-06;44.7;O;
+2026-12-07;44.4;O;

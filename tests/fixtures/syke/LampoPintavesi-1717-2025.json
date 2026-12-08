@@ -1,0 +1,13 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#LampoPintavesi&$select=Aika,Arvo","value":[
+    {
+      "Aika":"2025-05-31T00:00:00","Arvo":"9.8"
+    },{
+      "Aika":"2025-06-01T00:00:00","Arvo":"10.3"
+    },{
+      "Aika":"2025-06-02T00:00:00","Arvo":"10.8"
+    },{
+      "Aika":"2025-11-12T00:00:00","Arvo":"1.5"
+    }
+  ]
+}

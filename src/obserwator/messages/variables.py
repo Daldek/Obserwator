@@ -174,11 +174,22 @@ MESSAGES = {
         "Kierunek wiatru: skąd wieje wiatr, w stopniach od północy zgodnie z ruchem "
         "wskazówek zegara",
     ),
+    "wind_gust": Text(
+        "Wind gust: the highest speed of the wind's short gusts in the period of the "
+        "value",
+        "Poryw wiatru: największa prędkość krótkich porywów wiatru w okresie wartości",
+    ),
     "vapour_pressure": Text(
         "Partial pressure of the water vapour in the air",
         "Ciśnienie cząstkowe pary wodnej w powietrzu",
     ),
     "humidity": Text("Relative humidity of the air", "Wilgotność względna powietrza"),
+    "dew_point": Text(
+        "Dew point temperature: the temperature to which the air must cool, at its "
+        "pressure and water vapour content, to be saturated",
+        "Temperatura punktu rosy: temperatura, do której powietrze musi się ochłodzić "
+        "przy swoim ciśnieniu i zawartości pary wodnej, aby osiągnąć nasycenie",
+    ),
     "pressure_station": Text(
         "Air pressure at the station's level", "Ciśnienie powietrza na poziomie stacji"
     ),

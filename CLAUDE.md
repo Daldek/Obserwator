@@ -53,10 +53,10 @@ src/obserwator/
 ├── use_records.py        # records of use of Copernicus Marine's data a server served (licence 2.6, ADR-047): use-records.jsonl
 ├── nogat_logging.py      # Nogat's server logs: reference module, byte copy, never edited (ADR-019)
 ├── attribution.py        # provider attribution lines and terms notice of every product (ADR-012)
-├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), xx/cmems.py (Copernicus Marine, ADR-047), files.py (every provider fed by files, ADR-033)
+├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), xx/cmems.py (Copernicus Marine, ADR-047), se/smhi.py (SMHI, ADR-048), files.py (every provider fed by files, ADR-033)
 ├── _provider_files.py    # provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, ProviderFile
 ├── messages/             # message catalog: English text with a Polish variant per key (ADR-006); gui/ = the GUI's texts
-├── _parsing/             # IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB and Copernicus Marine (NetCDF, extra cmems) parsers; files.py: the station and series files of a provider fed by files
+├── _parsing/             # IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB, Copernicus Marine (NetCDF, extra cmems) and SMHI (smhi.py: station lists, archive CSVs, latest months, ADR-048) parsers; files.py: the station and series files of a provider fed by files
 ├── _data/                # borders, agents/ templates, packaged fixtures
 ├── store/                # versioned store, raw and data roots (ADR-017): writer, sync, captures (sealing the spool, ADR-030), files (store import, ADR-033), staging (store import --staging, ADR-035), series, profiles (profiles/ of the data root, profiles read, ADR-047), catalog, pmaxtp, reader, export, hec (series hec: HEC-RAS and HEC-HMS forms, ADR-045), analyses (Hydrolog's results, ADR-016), catchments (CAMELS-PL's, read from Kartograf's store, ADR-037)
 ├── api/                  # FastAPI REST (routes generated from the catalog)   [obserwator[api]]

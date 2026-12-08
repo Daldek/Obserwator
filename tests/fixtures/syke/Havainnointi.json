@@ -1,0 +1,31 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#Havainnointi","value":[
+    {
+      "Paikka_Id":1,"AikaAlku":"1967-03-01T00:00:00","AikaLoppu":"2026-12-01T00:00:00","AikaTarkistus":"2013-06-16T00:00:00","ArvoMin":"0.00","ArvoMax":"285.00","PintaAla":"1570.00","JarviPros":"7.90","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":245,"AikaAlku":"1913-05-13T00:00:00","AikaLoppu":"2008-04-26T00:00:00","AikaTarkistus":"2008-04-26T00:00:00","ArvoMin":"19130513.00","ArvoMax":"20080426.00","PintaAla":null,"JarviPros":null,"VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":642,"AikaAlku":"1967-01-01T00:00:00","AikaLoppu":"2026-12-01T00:00:00","AikaTarkistus":"2022-12-31T00:00:00","ArvoMin":"0.00","ArvoMax":"191.00","PintaAla":"1570.00","JarviPros":"7.90","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":922,"AikaAlku":"1941-01-01T00:00:00","AikaLoppu":"1957-12-31T00:00:00","AikaTarkistus":"1957-12-31T00:00:00","ArvoMin":"3.70","ArvoMax":"50.00","PintaAla":"1460.00","JarviPros":"21.60","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":998,"AikaAlku":"1946-01-01T00:00:00","AikaLoppu":"1987-12-31T00:00:00","AikaTarkistus":"1987-12-31T00:00:00","ArvoMin":"16.00","ArvoMax":"271.00","PintaAla":"9598.00","JarviPros":"14.60","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":1426,"AikaAlku":"1966-01-01T00:00:00","AikaLoppu":"2026-12-07T00:00:00","AikaTarkistus":"2015-12-31T00:00:00","ArvoMin":"3.10","ArvoMax":"462.00","PintaAla":"1986.00","JarviPros":"4.80","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":1670,"AikaAlku":"1934-01-02T00:00:00","AikaLoppu":"1999-05-31T00:00:00","AikaTarkistus":"1999-05-31T00:00:00","ArvoMin":"0.00","ArvoMax":"24.50","PintaAla":null,"JarviPros":null,"VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":1717,"AikaAlku":"1970-05-12T00:00:00","AikaLoppu":"2026-11-06T00:00:00","AikaTarkistus":"2025-11-12T00:00:00","ArvoMin":"0.00","ArvoMax":"23.50","PintaAla":null,"JarviPros":null,"VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":1801,"AikaAlku":"1938-03-05T00:00:00","AikaLoppu":"1991-12-31T00:00:00","AikaTarkistus":"2005-12-31T00:00:00","ArvoMin":"8641.00","ArvoMax":"8813.00","PintaAla":"1460.00","JarviPros":"21.60","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":1951,"AikaAlku":"1900-01-01T00:00:00","AikaLoppu":"2026-11-30T00:00:00","AikaTarkistus":"2023-06-30T00:00:00","ArvoMin":"9067.00","ArvoMax":"9429.00","PintaAla":"9598.00","JarviPros":"14.60","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":2569,"AikaAlku":"1966-01-01T00:00:00","AikaLoppu":"2026-12-07T00:00:00","AikaTarkistus":"2025-12-31T00:00:00","ArvoMin":"158.00","ArvoMax":"478.00","PintaAla":"1986.00","JarviPros":"4.80","VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":3314,"AikaAlku":"2005-11-17T00:00:00","AikaLoppu":"2026-12-07T00:00:00","AikaTarkistus":null,"ArvoMin":"51.00","ArvoMax":"431.00","PintaAla":null,"JarviPros":null,"VanhaNro":null,"ArvoYlitysMax":null
+    },{
+      "Paikka_Id":3936,"AikaAlku":"2022-07-04T00:00:00","AikaLoppu":"2026-12-07T00:00:00","AikaTarkistus":null,"ArvoMin":"65.00","ArvoMax":"2223.00","PintaAla":null,"JarviPros":null,"VanhaNro":null,"ArvoYlitysMax":null
+    }
+  ]
+}

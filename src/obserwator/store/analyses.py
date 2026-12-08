@@ -135,6 +135,7 @@ from obserwator.store.writer import (
     _fsync_dir,
     _link,
     _publish_dir,
+    _scratch_dir,
     _sha256_file,
     _utc,
     _validate_slot,
@@ -800,13 +801,16 @@ def _provider_of(code: str) -> ProviderDescriptor:
 # --------------------------------------------------------------------------
 
 
-def _scratch() -> Path:
+def _scratch(root: Path | None = None) -> Path:
     """
     A fresh directory of the series files Hydrolog reads, outside the data root.
 
-    ``tempfile.mkdtemp`` (``TMPDIR``): every caller removes it when done.
+    ``tempfile.mkdtemp`` (``TMPDIR``); a build's, of the data root ``root``, in the
+    builds' scratch beside it when no temporary directory is named (`_scratch_dir`,
+    ADR-048 D13): every caller removes it when done.
     """
-    return Path(tempfile.mkdtemp(prefix=_SCRATCH_PREFIX))
+    directory = None if root is None else _scratch_dir(root)
+    return Path(tempfile.mkdtemp(prefix=_SCRATCH_PREFIX, dir=directory))
 
 
 @dataclass(frozen=True)
@@ -1532,7 +1536,6 @@ def _plans(
     """
     definitions = analysis_definitions()
     series = _current_series(root, (key for d in definitions for key in d.datasets()))
-    digests = {item.id: definition_digest(item.id) for item in definitions}
     closures = {
         name: frozenset(item.id for item in _chain(get_definition(name)))
         for name in named or ()
@@ -1555,6 +1558,13 @@ def _plans(
             else []
         )
         plan = _ProviderPlan(provider, current, catalog=catalog)
+        # Each input names the provider's own datasets only: another provider's
+        # dataset added to the registry changes none of its fingerprints.
+        digests = (
+            {item.id: definition_digest(item.id, provider.id) for item in definitions}
+            if targets
+            else {}
+        )
         for code in targets:
             station = planned[code]
             record = (
@@ -2225,7 +2235,7 @@ def _build_provider(
     incoming.mkdir(exist_ok=True)
     staging = incoming / f"{socket.gethostname()}_{os.getpid()}_{uuid.uuid4().hex}"
     (staging / "stations").mkdir(parents=True)
-    scratch = _scratch()
+    scratch = _scratch(root)
     stop = threading.Event()
 
     def stopped() -> bool:
@@ -2390,7 +2400,8 @@ def build_analyses(
     analyses its series and catalog entry allow (`analysis_definitions`),
     over the whole record. The series they read are exported (``series
     export`` CSV, with the attribution columns) into a fresh scratch
-    directory outside the data root, which is removed afterwards; Hydrolog's
+    directory outside the data root (``TMPDIR``, else ``<root>-scratch`` beside
+    it, ADR-048 D13), which is removed afterwards; Hydrolog's
     program (the setting ``hydrolog_command``, else ``hydrolog`` on ``PATH``)
     runs the calls of up to 16 stations in one process (``commands batch``),
     one process per round (an analysis that takes a number of another's
@@ -2685,7 +2696,7 @@ def list_analyses(
         The data root; None is the default root.
     station : str
         Station code; its grammar names the provider (IMGW-PIB nine digits,
-        ČHMÚ WIGOS identifier).
+        ČHMÚ WIGOS identifier, ``SMHI-…``, ``SYKE-…``, ``FMI-…``).
 
     Returns
     -------

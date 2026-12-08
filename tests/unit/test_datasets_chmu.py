@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -196,6 +196,9 @@ def test_provider_lookup_by_id_or_key_prefix():
             "PIG",
             "CAMELS",
             "CMEMS",
+            "SMHI",
+            "SYKE",
+            "FMI",
         ]
 
 
@@ -280,6 +283,15 @@ def test_registry_invariants_across_providers():
         "CAMELS": {"api"},
         # ADR-047: the product's directory on CloudFerro's S3.
         "CMEMS": {"INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032"},
+        # ADR-048: one host per SMHI API.
+        "SMHI": {
+            "opendata-download-hydroobs.smhi.se",
+            "opendata-download-metobs.smhi.se",
+        },
+        # ADR-048: the API's host, as SMHI's.
+        "SYKE": {"rajapinnat.ymparisto.fi"},
+        # ADR-048: the WFS's host, as SMHI's and Syke's.
+        "FMI": {"opendata.fmi.fi"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -346,6 +358,11 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "pl.pig.groundwater_readings",
         "pl.pig.groundwater_chemistry",
         "pl.pig.groundwater_watchlist",
+        # ADR-048: SMHI's station lists without each station's updated (smhi-json/1).
+        "se.smhi.meteo_stations",
+        "se.smhi.hydro_stations",
+        # ADR-048: the rows of Syke's tables (syke-json/1).
+        "fi.syke.sites",
     ]
 
 
@@ -606,6 +623,12 @@ def _every_file() -> list[ArchiveFile]:
             # Named by the station list a raw root holds (ADR-034), never by
             # archive_files: test_provider_gdanskiewody maps them back.
             continue
+        elif item.provider == "SYKE":
+            # A site's year, named by the stored tables of the sites (ADR-048).
+            path = f"{item.server_dir}/6702520/3314/2005.json.gz"
+            year = get_provider("SYKE").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
         elif _named_by_listing(item):
             # Copernicus Marine's collections are named by S3's listing of their
             # directories (ADR-047): test_provider_cmems maps their paths back.
@@ -623,6 +646,12 @@ def _every_file() -> list[ArchiveFile]:
                 _indexed_file(item, "Kłodzko/Źródłowe/1991-1992/Klodzko1991-1992.xls"),
                 _indexed_file(item, "Promieniowanie słoneczne_zakres danych.xlsx"),
             ]
+        elif item.provider == "FMI":
+            # A station's year, named by the stored station list (ADR-048).
+            path = f"{item.server_dir}/100971/1829.xml.gz"
+            year = get_provider("FMI").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":
             # A station's file per folder, and the monthly files from 2001.
             years = [item.first_year or 1966, 1995, 2000, 2001, 2024]
@@ -634,6 +663,10 @@ def _every_file() -> list[ArchiveFile]:
             files += archive_files(item.key, stations=[A, B], years=[first, 2025])
         elif item.archive_scope == "station_month":
             files += archive_files(item.key, stations=[A, B], years=[2025, 2026])
+        elif item.provider == "SMHI":
+            # SMHI's codes name the API (ADR-048): metobs M, hydroobs H.
+            letter = "M" if item.kind == "meteo" else "H"
+            files += archive_files(item.key, stations=[f"SMHI-{letter}98230"])
         elif item.archive_scope in ("station_element", "station"):
             files += archive_files(item.key, stations=[M, "0-20000-0-11406"])
         elif item.time_unit == "release":

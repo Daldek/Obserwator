@@ -34,6 +34,12 @@ with open(os.environ[_CONFIG_ENV], "w", encoding="utf-8"):
     pass
 atexit.register(shutil.rmtree, _SESSION_CONFIG, ignore_errors=True)
 
+# The builds keep their scratch in the session's temporary directory: where nothing
+# names one they would make ``<root>-scratch`` beside each test's data root (ADR-048
+# D13), among the files tests compare. The variable names tempfile's own directory;
+# the programs that tests start inherit it. A test of that default removes it.
+os.environ.setdefault("TMPDIR", tempfile.gettempdir())
+
 
 @pytest.fixture(autouse=True)
 def isolated_reference_dir(tmp_path_factory, monkeypatch):

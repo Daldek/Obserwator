@@ -149,6 +149,22 @@ _SIMULATIONS = "pl.camels.simulations_daily"
 # Copernicus Marine's three collections of the fixed platforms' files (ADR-047): every
 # one names its parameters by the In Situ TAC's codes.
 _CMEMS = ("xx.cmems.latest", "xx.cmems.monthly", "xx.cmems.history")
+# SMHI's metobs (ADR-048 D4): a parameter's number, in its archive of hourly or daily
+# values and in the last four months of either; hydroobs: a parameter's number in its
+# archive of daily or 15-minute values.
+_SMHI_HOURLY = "se.smhi.meteo_hourly_archive"
+_SMHI_DAILY = "se.smhi.meteo_daily_archive"
+_SMHI_RECENT = "se.smhi.meteo_recent"
+_SMHI_HOURS = (_SMHI_HOURLY, _SMHI_RECENT)
+_SMHI_DAYS = (_SMHI_DAILY, _SMHI_RECENT)
+_SMHI_HYDRO_DAILY = "se.smhi.hydro_daily_archive"
+_SMHI_HYDRO_QUARTER = "se.smhi.hydro_quarter_archive"
+# Syke (ADR-048 D4): a quantity's code (``Suure``) in its daily year files.
+_SYKE_LEVEL = "fi.syke.level_daily"
+_SYKE_DISCHARGE = "fi.syke.discharge_daily"
+_SYKE_TEMPERATURE = "fi.syke.temperature_daily"
+# FMI (ADR-048 D4): a parameter's name in a station's year of daily values.
+_FMI_DAILY = "fi.fmi.daily_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -262,6 +278,8 @@ _REGISTRY: tuple[Variable, ...] = (
                 ("H", _CHMU_NOW),
                 ("HH", _CHMU_HOURLY),
             ),
+            "SMHI": (("3", _SMHI_HYDRO_DAILY),),
+            "SYKE": (("W", _SYKE_LEVEL),),
         },
     ),
     _variable(
@@ -284,6 +302,8 @@ _REGISTRY: tuple[Variable, ...] = (
                 ("QH", _CHMU_HOURLY),
             ),
             "GDANSKIEWODY": (("flow", _GDANSKIEWODY),),
+            "SMHI": (("1", _SMHI_HYDRO_DAILY), ("2", _SMHI_HYDRO_QUARTER)),
+            "SYKE": (("Q", _SYKE_DISCHARGE),),
         },
     ),
     _variable(
@@ -307,6 +327,8 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("watertemp", _GDANSKIEWODY),),
             "PIG": (("Temperature", _PIG_LOGGER),),
             "CMEMS": (("TEMP", _CMEMS),),
+            "SMHI": (("4", _SMHI_HYDRO_DAILY),),
+            "SYKE": (("T", _SYKE_TEMPERATURE),),
         },
     ),
     *_statistics(
@@ -399,6 +421,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("temperatura_powietrza", _IMGW_METEO_CURRENT),),
             "CHMU": (("T", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("temp", _GDANSKIEWODY),),
+            "SMHI": (("1", _SMHI_HOURS),),
         },
     ),
     _variable(
@@ -412,6 +435,8 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("TMAX", _SYNOP_DAILY),),
             "CHMU": (("TMA", _CHMU_METEO_DAILY),),
             "CAMELS": (("maximum_temperature_mean", _FORCINGS),),
+            "SMHI": (("20", _SMHI_DAYS),),
+            "FMI": (("tmax", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -425,6 +450,8 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("TMIN", _SYNOP_DAILY),),
             "CHMU": (("TMI", _CHMU_METEO_DAILY),),
             "CAMELS": (("minimum_temperature_mean", _FORCINGS),),
+            "SMHI": (("19", _SMHI_DAYS),),
+            "FMI": (("tmin", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -438,6 +465,8 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("STD", _SYNOP_DAILY),),
             "CHMU": (("T", _CHMU_METEO_DAILY),),
             "CAMELS": (("temperature_mean", _EOBS),),
+            "SMHI": (("2", _SMHI_DAYS),),
+            "FMI": (("tday", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -467,6 +496,8 @@ _REGISTRY: tuple[Variable, ...] = (
             ),
             "GDANSKIEWODY": (("rain", _GDANSKIEWODY),),
             "CAMELS": (("precipitation_mean", _FORCINGS),),
+            "SMHI": (("5", _SMHI_DAYS), ("7", _SMHI_HOURS)),
+            "FMI": (("rrday", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -497,6 +528,8 @@ _REGISTRY: tuple[Variable, ...] = (
         providers={
             "IMGW": (("PKSN", _PRECIP_DAILY),),
             "CHMU": (("SCE", _CHMU_METEO_DAILY),),
+            "SMHI": (("8", _SMHI_DAYS),),
+            "FMI": (("snow", _FMI_DAILY),),
         },
     ),
     _variable(
@@ -525,7 +558,10 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.sunshine"),
         standard_name="duration_of_sunshine",
-        providers={"IMGW": (("USL", _IMGW_SYNOP),)},
+        providers={
+            "IMGW": (("USL", _IMGW_SYNOP),),
+            "SMHI": (("10", _SMHI_HOURS),),
+        },
     ),
     _synop("rain_duration", "h", "h", "DESZ", message("variables.rain_duration")),
     _synop(
@@ -598,6 +634,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("F", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("windlevel", _GDANSKIEWODY),),
             "CAMELS": (("wind_speed_mean", _FORCINGS),),
+            "SMHI": (("4", _SMHI_HOURS),),
         },
     ),
     _variable(
@@ -611,7 +648,18 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("wiatr_kierunek", _IMGW_METEO_CURRENT),),
             "CHMU": (("D", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
+            "SMHI": (("3", _SMHI_HOURS),),
         },
+    ),
+    # ADR-048 D4: SMHI's and FMI's gusts; FMI's code comes with its adapter.
+    _variable(
+        "wind_gust",
+        "m/s",
+        "m/s",
+        _METEO,
+        message("variables.wind_gust"),
+        standard_name="wind_speed_of_gust",
+        providers={"SMHI": (("21", _SMHI_HOURS),)},
     ),
     _variable(
         "vapour_pressure",
@@ -637,7 +685,18 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("H", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("humidity", _GDANSKIEWODY),),
             "CAMELS": (("relative_humidity_mean", _FORCINGS),),
+            "SMHI": (("6", _SMHI_HOURS),),
         },
+    ),
+    # ADR-048 D4: SMHI's dew point.
+    _variable(
+        "dew_point",
+        "degC",
+        "Cel",
+        _METEO,
+        message("variables.dew_point"),
+        standard_name="dew_point_temperature",
+        providers={"SMHI": (("39", _SMHI_HOURS),)},
     ),
     _variable(
         "pressure_station",
@@ -661,6 +720,7 @@ _REGISTRY: tuple[Variable, ...] = (
         providers={
             "IMGW": (("PPPM", _IMGW_SYNOP),),
             "CAMELS": (("sea_level_air_pressure_mean", _EOBS),),
+            "SMHI": (("9", _SMHI_HOURS),),
         },
     ),
     _variable(
