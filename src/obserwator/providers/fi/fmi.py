@@ -13,6 +13,11 @@ Obserwator keeps, one file per request (ADR-048 D3):
   (``rrday``, ``tday``, ``snow``, ``tmin``, ``tmax``), one answer kept
   gzip-compressed, ``daily/<fmisid>/<YYYY>.xml.gz`` below the WFS's path on its host.
 
+The daily series ``fi.fmi.meteo_daily`` is built from the stored years (``inputs``,
+`series_reads`): each day a record of FMI's day with ``P``, ``Tmean``, ``snow_cover``,
+``Tmin`` and ``Tmax``, FMI's ``-1`` of ``rrday`` and ``snow`` 0 flagged
+``no_phenomenon`` (`normalize`, ADR-048 D5, D6).
+
 ``store check|sync`` name the years by the station list the raw root holds (check
 scope ``periods``, `period_files`): every calendar year of every station of a weather
 network, from its first year of operation (not before 1829) to its last, the current
@@ -47,6 +52,7 @@ from obserwator._parsing.fmi import (
     HOST,
     PROVIDER,
     Station,
+    daily_records,
     daily_url,
     packed,
     parse_fmi_stations,
@@ -93,6 +99,7 @@ from obserwator.store.catalog import (
     _read_sources,
 )
 from obserwator.store.writer import _canonical
+from obserwator.variables import source_codes
 
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
@@ -626,18 +633,41 @@ class FmiAdapter(ProviderAdapter):
         context: SeriesContext | None = None,
     ) -> Iterator[NormalizedRecord]:
         """
-        Refuse: FMI's datasets have no parser of their own (``parser`` None).
+        The daily records of a station's year, read by ``fi.fmi.meteo_daily`` (D6).
 
-        No series reads the daily years yet (ADR-048 D6, ``fi.fmi.meteo_daily``).
+        A year of ``fi.fmi.daily_archive``: one record per day of FMI's day as
+        labelled, with ``P``, ``Tmean``, ``snow_cover``, ``Tmin`` and ``Tmax``
+        (`obserwator._parsing.fmi.daily_records`): ``NaN`` missing, ``rrday`` ``-1``
+        (no precipitation) and ``snow`` ``-1`` (undocumented, on snow-free days) 0
+        flagged ``no_phenomenon`` (D5). The answer must be of the station and year
+        its path names.
 
         Raises
         ------
         ObserwatorValidationError
-            Always (``no_parser_archive``): the files are stored as published.
+            For a file of no station's year (the station list: ``no_parser_archive``).
+        ObserwatorDataError
+            If the answer is of another station or year than its path's, or cannot be
+            read (`read_daily`).
         """
-        raise ObserwatorValidationError(
-            message("parsing.no_parser_archive", dataset=archive.server_path)
+        fmisid = station_fmisid(archive.station_code or "")
+        if archive.dataset != DAILY or fmisid is None or archive.year is None:
+            raise ObserwatorValidationError(
+                message("parsing.no_parser_archive", dataset=archive.server_path)
+            )
+        days = read_daily(
+            data, fmisid=fmisid, year=archive.year, filename=archive.server_path
         )
+        return daily_records(
+            days,
+            dataset=archive.dataset,
+            station=station_code(fmisid),
+            codes=source_codes(PROVIDER, DAILY),
+        )
+
+    def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
+        """A station's year of daily values; never the station list."""
+        return archive.dataset == DAILY
 
 
 def _day(moment: date | None) -> str | None:

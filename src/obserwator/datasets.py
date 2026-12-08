@@ -1261,6 +1261,14 @@ _FMI_DAILY = {
     "Tmin": "degC",
     "Tmax": "degC",
 }
+# The bounds of each variable's day and FMI's -1 of the daily series (ADR-048 D5, D6).
+_FMI_METEO_DAILY_NOTES = {
+    "P": message("datasets.note_fmi_meteo_daily_p"),
+    "Tmean": message("datasets.note_fmi_meteo_daily_tmean"),
+    "snow_cover": message("datasets.note_fmi_meteo_daily_snow_cover"),
+    "Tmin": message("datasets.note_fmi_meteo_daily_tmin"),
+    "Tmax": message("datasets.note_fmi_meteo_daily_tmax"),
+}
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -2844,7 +2852,8 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         hec_type="PER-AVER",
     ),
     # FMI (ADR-048): the station list, then a station's calendar year of daily values,
-    # every station of a weather network the list names, closed ones too.
+    # every station of a weather network the list names, closed ones too, and the daily
+    # series of those years.
     DatasetDescriptor(
         key=_FMI_STATIONS,
         slug="fmi_meteo_stations",
@@ -2882,6 +2891,29 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         provider=_FMI,
         archive_scope="station_year",
         tier="operational",
+    ),
+    # The daily series of the years, a station's days (ADR-048 D6). FMI gives no flags,
+    # so no source_flag: its -1 of rrday and snow is 0 flagged no_phenomenon (D5).
+    DatasetDescriptor(
+        key="fi.fmi.meteo_daily",
+        slug="fmi_meteo_daily",
+        kind="meteo",
+        title=message("datasets.title_fmi_meteo_daily"),
+        server_dir=None,
+        parser=None,
+        variables=dict(_FMI_DAILY),
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_FMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_FMI,
+        archive_scope="station_year",
+        variable_notes=dict(_FMI_METEO_DAILY_NOTES),
+        tier="operational",
+        inputs=("fi.fmi.daily_archive",),
     ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry

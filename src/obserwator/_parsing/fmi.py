@@ -14,15 +14,17 @@ stored query, XML. Obserwator keeps (ADR-048 D3):
 - a station's calendar year of daily values, the answer of
   ``fmi::observations::weather::daily::multipointcoverage`` for one ``fmisid`` and
   the parameters ``rrday``, ``tday``, ``snow``, ``tmin`` and ``tmax`` (`daily_url`),
-  kept gzip-compressed (`packed`) and read by `read_daily`.
+  kept gzip-compressed (`packed`) and read by `read_daily`; the daily series takes its
+  days as records (`daily_records`, ADR-048 D6).
 
 A refused query is an OWS ``ExceptionReport`` with HTTP 400 (`read_refusal`). The
 values carry no flags; ``NaN`` is a missing value. FMI's day (its guidance to the
 observations, fetched 2026-12-08): ``rrday`` from 06 UTC of the day to 06 UTC of the
 next, ``-1`` for no precipitation and ``0`` for less than 0.1 mm; ``tmin`` and ``tmax``
 from 18 UTC of the day before to 18 UTC of the day; ``tday`` the mean of the day's 4 or
-8 observations; ``snow`` measured at 06 UTC. Parsing is strict: bytes that are not the
-form raise `ObserwatorDataError` naming the file.
+8 observations; ``snow`` measured at 06 UTC, ``-1`` on snow-free days (undocumented).
+Parsing is strict: bytes that are not the form raise `ObserwatorDataError` naming the
+file.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ import gzip
 import math
 import re
 import zlib
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from types import MappingProxyType
@@ -41,7 +43,7 @@ from xml.etree import ElementTree
 
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import message
-from obserwator.models import StationListEntry
+from obserwator.models import Measurement, NormalizedRecord, StationListEntry
 
 __all__ = [
     "DAILY_PARAMETERS",
@@ -55,6 +57,7 @@ __all__ = [
     "Day",
     "Refusal",
     "Station",
+    "daily_records",
     "daily_url",
     "packed",
     "parse_fmi_stations",
@@ -640,3 +643,74 @@ def read_daily(
             raise _fail(filename, where, message("fmi.day_of_other_year", year=year))
         days.append(Day(moment.date(), MappingProxyType(numbers)))
     return tuple(days)
+
+
+# FMI's ``-1`` (ADR-048 D5): of ``rrday`` its documented „no precipitation”; of
+# ``snow`` seen on the snow-free days of the recorded years, undocumented, taken as no
+# snow. Either is 0 flagged ``no_phenomenon``.
+_NONE: Final = -1.0
+_NOT_NEGATIVE: Final = frozenset({"rrday", "snow"})
+
+
+def _hydro_year(day: date) -> int:
+    """The hydrological year (November to October) of a day."""
+    return day.year + 1 if day.month >= 11 else day.year
+
+
+def _measurement(parameter: str, value: float | None) -> Measurement:
+    """A parameter's value of a day as a measurement (ADR-048 D5)."""
+    if value is None:
+        return Measurement(None, "missing")
+    if parameter in _NOT_NEGATIVE and value < 0:
+        # Any other negative sum or depth is no value Obserwator can take.
+        if value == _NONE:
+            return Measurement(0.0, "no_phenomenon")
+        return Measurement(None, "missing")
+    return Measurement(value, "value")
+
+
+def daily_records(
+    days: Iterable[Day],
+    /,
+    *,
+    dataset: str,
+    station: str,
+    codes: Mapping[str, str],
+) -> Iterator[NormalizedRecord]:
+    """
+    The days of a station's year as daily records (ADR-048 D5, D6).
+
+    Parameters
+    ----------
+    days : iterable of Day
+        A year's days (`read_daily`).
+    dataset : str
+        The key of the year's dataset.
+    station : str
+        The station's code (`station_code`).
+    codes : Mapping of str to str
+        Each parameter of `DAILY_PARAMETERS` and its variable.
+
+    Yields
+    ------
+    NormalizedRecord
+        One per day in file order, of FMI's day as labelled (its bounds per parameter
+        in the module's description), with a measurement of every parameter: ``NaN``
+        ``missing``; ``rrday`` ``-1`` (no precipitation) 0 flagged
+        ``no_phenomenon`` and ``0`` (less than 0.1 mm) a value of 0; ``snow`` ``-1``
+        (undocumented, on snow-free days) 0 flagged ``no_phenomenon``; any other
+        negative ``rrday`` or ``snow`` ``missing``; every other value ``value``. FMI
+        gives no flags, so no ``source_flag``.
+    """
+    for item in days:
+        yield NormalizedRecord(
+            station_code=station,
+            dataset=dataset,
+            date=item.day,
+            hydro_year=_hydro_year(item.day),
+            period=None,
+            measurements={
+                codes[parameter]: _measurement(parameter, value)
+                for parameter, value in item.values.items()
+            },
+        )
