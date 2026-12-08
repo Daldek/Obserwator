@@ -4,9 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.8.1] - 2026-12-08
 
-Changes since 3.8.0, for the patch 3.8.1 on `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4; requested by the author on 2026-12-08: „zajmij sie tym. Dzialaj autonomicznie az do wydania i wdrozenia na produkcje poprawki Obserwatora”). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` writes the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on the author's data root); the months already built do not change.
+Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4; requested by the author on 2026-12-08: „zajmij sie tym. Dzialaj autonomicznie az do wydania i wdrozenia na produkcje poprawki Obserwatora”). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` (every month, without `--start`) writes each month of the moorings' profiles again once (method 2) and the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on the author's data root); `series build --check` reports the months of 3.8.0 `outdated`. The other CMEMS datasets do not change.
 
 ### Fixed
 
@@ -20,6 +20,13 @@ Changes since 3.8.0, for the patch 3.8.1 on `hotfix/profile-repeated-levels` off
   and 'NoneType'`) at that month, writing none after it. A profile now has one record per
   hour and depth, as ADR-047 D6 says of `obserwator-profile/1`: of levels giving one depth
   at an hour, the first level's record, unless only a later one has a value.
+- **The moorings' profiles are built again once (method 2).** The same rule changes months
+  that built without failing: W26TS's record (`history/MO/BO_TS_MO_W26TS.nc`) repeats its
+  levels in 2011 with equal values, so 3.8.0 wrote each of those hours twice. A profiles
+  version's sidecar now records `extra.method` when its dataset's method is above 1
+  (`xx.cmems.mooring_profiles`: 2), as series sidecars do since 3.5.2, and a version of
+  another method is not reused. `xx.cmems.adcp_profiles` stays at method 1: no ADCP file of
+  the product repeats a level.
 
 ## [3.8.0] - 2026-12-07
 
