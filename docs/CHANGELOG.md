@@ -26,6 +26,21 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   other facts in `smhi`, marked `"border_check": "unchecked"`. `variables list` names
   SMHI's parameter of each variable (`wind_gust`, `dew_point` included);
   `parse_smhi_stations` reads a parameter's list.
+- **SMHI's hydrology (ADR-048 S2).** Provider `SMHI` gains `hydroobs`, its stations
+  `SMHI-H<id>` beside metobs' `SMHI-M<id>` (the APIs' ids overlap: `SMHI-H18` is Morjärv,
+  `SMHI-M18` Enköping), and serves both kinds (`stations find --kind hydro`, the
+  catalog's hydrological stations first). Datasets `se.smhi.hydro_stations` (the station
+  list of each of the 4 parameters, closed stations included), `se.smhi.hydro_daily_archive`
+  (a station's daily discharge, water level or water temperature, of SMHI's day of
+  UTC+2) and `se.smhi.hydro_quarter_archive` (its 15-minute discharge, the time unit
+  `fifteen_minutes`), both operational (their latest months are uncontrolled, `O`) and
+  stored gzip-compressed below `opendata-download-hydroobs.smhi.se`. An active station's
+  daily archive is current for 6 days, its 15-minute archive for 28 (the sub-daily
+  series will take the recent hours from the capture), then its period's `updated`
+  decides. `variables list` names SMHI's parameters of `Q` (1, 2), `H` (3) and `T` (4).
+  The catalog gives a hydrological station its catchment's area and, in `smhi`, its
+  catchment and region; each fact comes from the newest list naming it, and SMHI's
+  placeholders of an unknown fact (-9999, `-`, an area of 0 km²) are null.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it

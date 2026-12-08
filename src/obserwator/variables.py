@@ -150,12 +150,15 @@ _SIMULATIONS = "pl.camels.simulations_daily"
 # one names its parameters by the In Situ TAC's codes.
 _CMEMS = ("xx.cmems.latest", "xx.cmems.monthly", "xx.cmems.history")
 # SMHI's metobs (ADR-048 D4): a parameter's number, in its archive of hourly or daily
-# values and in the last four months of either.
+# values and in the last four months of either; hydroobs: a parameter's number in its
+# archive of daily or 15-minute values.
 _SMHI_HOURLY = "se.smhi.meteo_hourly_archive"
 _SMHI_DAILY = "se.smhi.meteo_daily_archive"
 _SMHI_RECENT = "se.smhi.meteo_recent"
 _SMHI_HOURS = (_SMHI_HOURLY, _SMHI_RECENT)
 _SMHI_DAYS = (_SMHI_DAILY, _SMHI_RECENT)
+_SMHI_HYDRO_DAILY = "se.smhi.hydro_daily_archive"
+_SMHI_HYDRO_QUARTER = "se.smhi.hydro_quarter_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -269,6 +272,7 @@ _REGISTRY: tuple[Variable, ...] = (
                 ("H", _CHMU_NOW),
                 ("HH", _CHMU_HOURLY),
             ),
+            "SMHI": (("3", _SMHI_HYDRO_DAILY),),
         },
     ),
     _variable(
@@ -291,6 +295,7 @@ _REGISTRY: tuple[Variable, ...] = (
                 ("QH", _CHMU_HOURLY),
             ),
             "GDANSKIEWODY": (("flow", _GDANSKIEWODY),),
+            "SMHI": (("1", _SMHI_HYDRO_DAILY), ("2", _SMHI_HYDRO_QUARTER)),
         },
     ),
     _variable(
@@ -314,6 +319,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("watertemp", _GDANSKIEWODY),),
             "PIG": (("Temperature", _PIG_LOGGER),),
             "CMEMS": (("TEMP", _CMEMS),),
+            "SMHI": (("4", _SMHI_HYDRO_DAILY),),
         },
     ),
     *_statistics(

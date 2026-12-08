@@ -138,6 +138,56 @@ class TestStationLists:
         (station,) = parse_smhi_stations(data, filename="1.json")
         assert (station.station_code, station.kind) == ("SMHI-H2357", "hydro")
 
+    def test_hydroobs_list_with_its_catchments(self):
+        parameter = smhi.read_parameter(fixture("hydroobs-p1.json"), filename="1.json")
+        assert (parameter.api, parameter.key, parameter.unit) == (
+            "hydroobs",
+            "1",
+            "m³/s",
+        )
+        stations = {station.number: station for station in parameter.stations}
+        assert sorted(stations) == [3, 4, 18, 1537, 1890, 2357, 90050]
+        abisko = stations[2357]
+        assert (abisko.name, abisko.active, abisko.owner, abisko.height) == (
+            "ABISKO",
+            True,
+            "SMHI",
+            None,
+        )
+        assert (
+            abisko.region,
+            abisko.catchment_name,
+            abisko.catchment_number,
+            abisko.catchment_size,
+        ) == (1, "TORNEÄLVEN", 1000, 3345.5)
+        assert stations[1537].owner == "Extern/SMHI"
+
+    def test_hydroobs_placeholders_are_unknown(self):
+        listed = smhi.read_parameter(fixture("hydroobs-p1.json"), filename="1.json")
+        stations = {station.number: station for station in listed.stations}
+        # -9999 of an area or a region, and an area of 0 km², are no facts.
+        assert stations[3].catchment_size is None
+        assert (stations[90050].region, stations[90050].catchment_size) == (None, None)
+        data = parameter_list(
+            "hydroobs",
+            4,
+            [
+                {
+                    "id": 80057,
+                    "active": False,
+                    "owner": "-",
+                    "catchmentName": "--",
+                    "catchmentNumber": -9999,
+                }
+            ],
+        )
+        (station,) = smhi.read_parameter(data, filename="4.json").stations
+        assert (station.owner, station.catchment_name, station.catchment_number) == (
+            None,
+            None,
+            None,
+        )
+
     @pytest.mark.parametrize(
         "content",
         [
@@ -272,6 +322,85 @@ class TestArchives:
     def test_not_utf8(self):
         with pytest.raises(ObserwatorDataError):
             smhi.read_head(b"Stationsnamn;Stationsnummer\n\xff\xfe;1\n", filename="d")
+
+    def test_hydro_daily_archive_of_smhis_day(self):
+        data = fixture("hydroobs-p1-2357-corrected.csv")
+        head = smhi.read_head(data, filename="data.csv")
+        assert head == smhi.Head(
+            api="hydroobs",
+            station=2357,
+            name="ABISKO",
+            parameter="Vattenföring (Dygn)",
+            summary=None,
+            unit="m³/s",
+            layout="day",
+            # Of a daily archive SMHI gives the day of its end.
+            updated="2026-12-07",
+        )
+        values = list(smhi.read_values(data, filename="data.csv"))
+        assert len(values) == 22
+        # SMHI's day is UTC+2's all year: 22:00 UTC of the day before to 22:00 UTC.
+        assert values[0] == smhi.Value(
+            moment("1984-08-16T22:00:00"),
+            107.0,
+            "G",
+            day=date(1984, 8, 17),
+            end=moment("1984-08-17T22:00:00"),
+        )
+        # The last days, which SMHI has not controlled yet.
+        assert [(value.day, value.value, value.quality) for value in values[-2:]] == [
+            (date(2026, 12, 6), 44.7, "O"),
+            (date(2026, 12, 7), 44.4, "O"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("name", "parameter", "unit", "first", "updated"),
+        [
+            (
+                "hydroobs-p3-1906-corrected.csv",
+                "Vattenstånd",
+                "cm",
+                (date(1967, 1, 1), 16168.0, "G"),
+                "2026-12-07",
+            ),
+            (
+                "hydroobs-p4-80057-corrected.csv",
+                "Vattendragstemperatur",
+                "°C",
+                (date(1975, 1, 3), 0.3, "O"),
+                "1975-12-29",
+            ),
+        ],
+        ids=["level", "temperature"],
+    )
+    def test_hydro_daily_level_and_temperature(
+        self, name, parameter, unit, first, updated
+    ):
+        data = fixture(name)
+        head = smhi.read_head(data, filename=name)
+        assert (head.parameter, head.unit, head.layout, head.updated) == (
+            parameter,
+            unit,
+            "day",
+            updated,
+        )
+        value = next(smhi.read_values(data, filename=name))
+        assert (value.day, value.value, value.quality) == first
+
+    def test_quarter_hours_at_the_start_of_their_step(self):
+        data = fixture("hydroobs-p2-2357-corrected.csv")
+        head = smhi.read_head(data, filename="data.csv")
+        assert (head.parameter, head.layout, head.updated) == (
+            "Vattenföring (15 min)",
+            "instant",
+            "2026-12-07T11:59:59Z",
+        )
+        values = list(smhi.read_values(data, filename="data.csv"))
+        assert values[:2] == [
+            smhi.Value(moment("1984-08-16T09:15:00"), 111.0, "G"),
+            smhi.Value(moment("1984-08-16T09:30:00"), 111.0, "G"),
+        ]
+        assert len(values) == 19
 
 
 class TestLatestMonths:

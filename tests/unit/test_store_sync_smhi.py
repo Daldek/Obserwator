@@ -1,14 +1,14 @@
 """
 check_store and sync_store of SMHI's files (provider ``SMHI``, ADR-048).
 
-The station lists ``se.smhi.meteo_stations`` are station sources without a signal:
-each sync downloads them and the store compares the bytes. The station × parameter
-files take the check scope ``periods`` (D7): the stored lists name them, a file without
-a version is ``missing`` without a request, a closed station's file is kept once, an
-active station's is current while younger than its interval, then its period's
-``updated`` decides. Every request waits 5 s after the one before (the fake clock moves
-only when the pacer sleeps), asks gzip and names the library; every file is stored
-gzip-compressed.
+The station lists ``se.smhi.meteo_stations`` and ``se.smhi.hydro_stations`` are station
+sources without a signal: each sync downloads them and the store compares the bytes.
+The station × parameter files take the check scope ``periods`` (D7): the stored lists
+name them, a file without a version is ``missing`` without a request, a closed
+station's file is kept once, an active station's is current while younger than its
+interval, then its period's ``updated`` decides. Every request waits 5 s after the one
+before (the fake clock moves only when the pacer sleeps), asks gzip and names the
+library; every file is stored gzip-compressed.
 
 SMHI is served by respx: any request no route answers fails the test. The clock of
 the run (`obserwator.fetch._clock`) and the writer's ``downloaded_at`` follow a fake
@@ -27,7 +27,7 @@ import respx
 
 from obserwator import fetch
 from obserwator._parsing.smhi import HOSTS
-from obserwator.datasets import SMHI_METEO_PARAMETERS
+from obserwator.datasets import SMHI_HYDRO_PARAMETERS, SMHI_METEO_PARAMETERS
 from obserwator.exceptions import ObserwatorStoreError, ObserwatorValidationError
 from obserwator.providers.se import smhi as adapter
 from obserwator.store import init_store, writer
@@ -40,10 +40,18 @@ LISTS = "se.smhi.meteo_stations"
 DAILY = "se.smhi.meteo_daily_archive"
 HOURLY = "se.smhi.meteo_hourly_archive"
 RECENT = "se.smhi.meteo_recent"
+HYDRO_LISTS = "se.smhi.hydro_stations"
+HYDRO_DAILY = "se.smhi.hydro_daily_archive"
+QUARTER = "se.smhi.hydro_quarter_archive"
 API = f"https://{HOSTS['metobs']}/api/version/1.0/parameter"
+HYDRO_API = f"https://{HOSTS['hydroobs']}/api/version/1.0/parameter"
 VERSIONS = Path("archives", "versions", HOSTS["metobs"], "api", "version", "1.0")
+HYDRO_VERSIONS = Path(
+    "archives", "versions", HOSTS["hydroobs"], "api", "version", "1.0"
+)
 DAILY_PARAMETERS = ("2", "5", "8", "19", "20")
 HOURLY_PARAMETERS = ("1", "3", "4", "6", "7", "9", "10", "21", "39")
+HYDRO_DAILY_PARAMETERS = ("1", "3", "4")
 OBSERVATORY = {
     "id": 98230,
     "active": True,
@@ -63,6 +71,25 @@ SIDSJO = {
     "owner": "SMHI",
     "from": 1356998400000,
     "to": 1359676799000,
+}
+ABISKO = {
+    "id": 2357,
+    "active": True,
+    "latitude": 68.1936,
+    "longitude": 19.9859,
+    "owner": "SMHI",
+    "from": 441756000000,
+    "to": 1796767200000,
+    "catchmentSize": 3345.5,
+}
+MORJARV = {
+    "id": 18,
+    "active": False,
+    "latitude": 66.0659,
+    "longitude": 22.7335,
+    "owner": "SMHI",
+    "from": -1672538400000,
+    "to": -315712800000,
 }
 BUILT = "attachment; filename=smhi-opendata_{p}_{id}_corrected-archive_2026-12-04_11-00-00.csv"
 
@@ -114,37 +141,40 @@ def timed(router, clock, url, answer):
     return asked
 
 
-def serve_lists(router, clock, stations=(OBSERVATORY, SIDSJO)):
-    """Every metobs parameter's list, each holding ``stations``; the requests of all."""
+def serve_lists(router, clock, stations=(OBSERVATORY, SIDSJO), api="metobs"):
+    """Every parameter's list of ``api``, each holding ``stations``; their requests."""
     asked = []
-    for parameter in SMHI_METEO_PARAMETERS:
-        content = parameter_list("metobs", parameter, list(stations))
+    hydro = api == "hydroobs"
+    for parameter in SMHI_HYDRO_PARAMETERS if hydro else SMHI_METEO_PARAMETERS:
+        content = parameter_list(api, parameter, list(stations))
         asked.append(
             timed(
                 router,
                 clock,
-                f"{API}/{parameter}.json",
+                f"{HYDRO_API if hydro else API}/{parameter}.json",
                 httpx.Response(200, content=content),
             )
         )
     return asked
 
 
-def data_url(parameter, number, period="corrected-archive", extension="csv"):
-    return f"{API}/{parameter}/station/{number}/period/{period}/data.{extension}"
+def data_url(parameter, number, period="corrected-archive", extension="csv", api=API):
+    return f"{api}/{parameter}/station/{number}/period/{period}/data.{extension}"
 
 
-def period_url(parameter, number, period="corrected-archive"):
-    return f"{API}/{parameter}/station/{number}/period/{period}.json"
+def period_url(parameter, number, period="corrected-archive", api=API):
+    return f"{api}/{parameter}/station/{number}/period/{period}.json"
 
 
-def serve_archives(router, clock, number, content, parameters=DAILY_PARAMETERS):
+def serve_archives(
+    router, clock, number, content, parameters=DAILY_PARAMETERS, api=API
+):
     """Each parameter's archive of a station, with SMHI's build time; the requests."""
     return [
         timed(
             router,
             clock,
-            data_url(parameter, number),
+            data_url(parameter, number, api=api),
             httpx.Response(
                 200,
                 content=content,
@@ -155,9 +185,12 @@ def serve_archives(router, clock, number, content, parameters=DAILY_PARAMETERS):
     ]
 
 
-def store_lists(raw, server, clock):
-    serve_lists(server, clock)
-    report = sync_store(raw, datasets=[LISTS])
+def store_lists(raw, server, clock, api="metobs"):
+    """Every list of ``api``: Abisko and Morjärv of hydroobs, two stations of metobs."""
+    hydro = api == "hydroobs"
+    stations = (ABISKO, MORJARV) if hydro else (OBSERVATORY, SIDSJO)
+    serve_lists(server, clock, stations, api)
+    report = sync_store(raw, datasets=[HYDRO_LISTS if hydro else LISTS])
     assert {item.status for item in report.items} == {"new"}
 
 
@@ -436,3 +469,96 @@ def test_the_latest_months_are_of_the_active_stations_and_asked_again_daily(
     # Their updated moves every day: older than 20 hours, they are newer unasked.
     assert {item.status for item in later.items} == {"newer"}
     assert later.requests["made"] == 0
+
+
+# --------------------------------------------------------------------------
+# The hydrological files: hydroobs' lists and archives
+# --------------------------------------------------------------------------
+
+
+def test_the_hydroobs_lists_are_kept_below_their_host(raw, server, clock):
+    asked = serve_lists(server, clock, (ABISKO, MORJARV), "hydroobs")
+
+    report = sync_store(raw, datasets=[HYDRO_LISTS])
+
+    assert [(item.slot, item.status) for item in report.items] == [
+        (f"archive:{HYDRO_LISTS}:{p}.json.gz", "new") for p in SMHI_HYDRO_PARAMETERS
+    ]
+    for parameter, item in zip(SMHI_HYDRO_PARAMETERS, report.items, strict=True):
+        relative = item.version.relative_to(raw / HYDRO_VERSIONS).as_posix()
+        assert relative.startswith(f"parameter/{parameter}.json/2026-12-08_")
+    assert paced(times(*asked))
+
+
+def test_a_check_names_each_hydro_stations_daily_files_on_its_host(raw, server, clock):
+    store_lists(raw, server, clock, "hydroobs")
+
+    daily = check_store(raw, datasets=[HYDRO_DAILY])
+    quarter = check_store(raw, datasets=[QUARTER])
+
+    # The closed Morjärv has its archives too; the codes name hydroobs.
+    assert [
+        (item.station_code, item.archive.param, item.status) for item in daily.items
+    ] == [
+        (f"SMHI-H{number}", parameter, "missing")
+        for number in (18, 2357)
+        for parameter in HYDRO_DAILY_PARAMETERS
+    ]
+    assert [(item.station_code, item.archive.param) for item in quarter.items] == [
+        ("SMHI-H18", "2"),
+        ("SMHI-H2357", "2"),
+    ]
+    assert quarter.items[1].archive.server_path == (
+        f"{HOSTS['hydroobs']}/api/version/1.0/parameter/2/station/2357/period/"
+        "corrected-archive/data.csv.gz"
+    )
+    # A metobs code names no file of a hydroobs dataset.
+    plan = check_store(raw, datasets=[HYDRO_DAILY], stations=["SMHI-M2357"])
+    assert (plan.items, plan.actions) == ((), ())
+
+
+def test_a_hydro_daily_archive_records_its_day_and_is_asked_again_weekly(
+    raw, server, clock
+):
+    store_lists(raw, server, clock, "hydroobs")
+    data = fixture("hydroobs-p1-2357-corrected.csv")
+    serve_archives(server, clock, 2357, data, HYDRO_DAILY_PARAMETERS, HYDRO_API)
+
+    report = sync_store(raw, datasets=[HYDRO_DAILY], stations=["SMHI-H2357"])
+    clock.moment += timedelta(days=5)
+    fresh = check_store(raw, datasets=[HYDRO_DAILY], stations=["SMHI-H2357"])
+    clock.moment += timedelta(days=2)
+    period = fixture("hydroobs-p1-2357-period.json")
+    for parameter in HYDRO_DAILY_PARAMETERS:
+        server.get(period_url(parameter, 2357, api=HYDRO_API)).mock(
+            return_value=httpx.Response(200, content=period)
+        )
+    week = check_store(raw, datasets=[HYDRO_DAILY], stations=["SMHI-H2357"])
+
+    assert [item.status for item in report.items] == ["new"] * 3
+    meta = sidecar(report.items[0].version)
+    # SMHI gives the end of a daily archive as a day; the period's updated is a time
+    # of that day.
+    assert meta["extra"]["smhi"] == {"updated": "2026-12-07"}
+    assert report.items[0].version.is_relative_to(raw / HYDRO_VERSIONS)
+    assert {item.status for item in fresh.items} == {"current"}
+    assert fresh.requests["made"] == 0
+    assert {item.status for item in week.items} == {"current"}
+    assert week.requests["made"] == 3
+
+
+def test_the_quarter_archive_is_current_for_28_days(raw, server, clock):
+    store_lists(raw, server, clock, "hydroobs")
+    data = fixture("hydroobs-p2-2357-corrected.csv")
+    serve_archives(server, clock, 2357, data, ("2",), HYDRO_API)
+
+    (item,) = sync_store(raw, datasets=[QUARTER], stations=["SMHI-H2357"]).items
+    clock.moment += timedelta(days=27)
+    plan = check_store(raw, datasets=[QUARTER], stations=["SMHI-H2357"])
+
+    assert item.status == "new"
+    assert sidecar(item.version)["extra"]["smhi"] == {"updated": "2026-12-07T11:59:59Z"}
+    assert [(entry.archive.dataset, entry.status) for entry in plan.items] == [
+        (QUARTER, "current")
+    ]
+    assert plan.requests["made"] == 0

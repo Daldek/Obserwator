@@ -1198,29 +1198,34 @@ MESSAGES = {
         "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
         "warunkiem podania SMHI jako źródła, podania licencji i zaznaczenia zmian.",
     ),
+    # The titles are short: each is a meaning of the datasets' enum of every command
+    # description, within its page budget (DOC-1.7).
     "title_smhi_meteo_stations": Text(
-        "SMHI — the station lists of the meteorological parameters (metobs "
-        "parameter/<p>.json, closed stations included): the catalog's source",
-        "SMHI — wykazy stacji parametrów meteorologicznych (metobs "
-        "parameter/<p>.json, z zamkniętymi stacjami): źródło katalogu",
+        "SMHI — station lists of the meteorological parameters",
+        "SMHI — wykazy stacji parametrów meteorologicznych",
     ),
     "title_smhi_meteo_hourly_archive": Text(
-        "SMHI — a meteorological station's controlled archive of an hourly parameter "
-        "(metobs corrected-archive), its whole record but the last three months",
-        "SMHI — kontrolowane archiwum parametru godzinowego stacji meteorologicznej "
-        "(metobs corrected-archive), cały zapis bez ostatnich trzech miesięcy",
+        "SMHI — controlled archive of an hourly meteorological parameter",
+        "SMHI — kontrolowane archiwum parametru meteorologicznego godzinowego",
     ),
     "title_smhi_meteo_daily_archive": Text(
-        "SMHI — a meteorological station's controlled archive of a daily parameter "
-        "(metobs corrected-archive), its whole record but the last three months",
-        "SMHI — kontrolowane archiwum parametru dobowego stacji meteorologicznej "
-        "(metobs corrected-archive), cały zapis bez ostatnich trzech miesięcy",
+        "SMHI — controlled archive of a daily meteorological parameter",
+        "SMHI — kontrolowane archiwum parametru meteorologicznego dobowego",
     ),
     "title_smhi_meteo_recent": Text(
-        "SMHI — a meteorological station's last four months of a parameter (metobs "
-        "latest-months), the months its archive lacks: operational data, unverified",
-        "SMHI — ostatnie cztery miesiące parametru stacji meteorologicznej (metobs "
-        "latest-months), miesiące, których brak w jej archiwum: dane operacyjne, "
-        "niezweryfikowane",
+        "SMHI — last four months of a meteorological parameter, unverified",
+        "SMHI — ostatnie cztery miesiące parametru meteorologicznego, niezweryfikowane",
+    ),
+    "title_smhi_hydro_stations": Text(
+        "SMHI — station lists of the hydrological parameters",
+        "SMHI — wykazy stacji parametrów hydrologicznych",
+    ),
+    "title_smhi_hydro_daily_archive": Text(
+        "SMHI — archive of a daily hydrological parameter",
+        "SMHI — archiwum parametru hydrologicznego dobowego",
+    ),
+    "title_smhi_hydro_quarter_archive": Text(
+        "SMHI — archive of the 15-minute discharge",
+        "SMHI — archiwum przepływu 15-minutowego",
     ),
 }

@@ -64,7 +64,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`PIG`|`pl.pig.{groundwater_readings,groundwater_chemistry,groundwater_watchlist,groundwater_subdaily,groundwater_logger_subdaily}`|
 |`CAMELS`|`pl.camels.{release,forcing_eobs_daily,forcing_g2dc_daily,simulations_daily}`|
 |`CMEMS`|`xx.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
-|`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent}`|
+|`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent,hydro_daily_archive,hydro_quarter_archive}`|
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`): `store sync` alone.
 

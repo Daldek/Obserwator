@@ -101,6 +101,65 @@ def test_every_station_has_its_operator_in_owner_and_follows_both_schemas(tmp_pa
     assert schema_errors(exported, "obserwator-stations-export-1") == []
 
 
+def test_a_hydro_station_is_one_of_its_api_with_its_catchment(tmp_path):
+    document, _ = catalog(
+        tmp_path,
+        {
+            "smhi_hydroobs_1": fixture("hydroobs-p1.json"),
+            # Abisko's 15-minute discharge, listed later than its daily one.
+            "smhi_hydroobs_2": [
+                {
+                    "id": 2357,
+                    "name": "ABISKO NY",
+                    "active": True,
+                    "latitude": 68.2,
+                    "longitude": 19.9,
+                    "to": 1796769000000,
+                }
+            ],
+            "smhi_metobs_1": fixture("metobs-p1.json"),
+        },
+    )
+    features = {feature["id"]: feature for feature in document["features"]}
+
+    # The APIs' ids overlap: metobs' 18 (Enköping) and hydroobs' 18 (Morjärv).
+    assert (
+        features["SMHI-M18"]["properties"]["name"],
+        features["SMHI-H18"]["properties"]["name"],
+    ) == ("Enköping", "MORJÄRV")
+    # The hydrological stations come first, each list's stations by id.
+    codes = [feature["id"] for feature in document["features"]]
+    assert codes[:7] == [
+        "SMHI-H3",
+        "SMHI-H4",
+        "SMHI-H18",
+        "SMHI-H1537",
+        "SMHI-H1890",
+        "SMHI-H2357",
+        "SMHI-H90050",
+    ]
+    abisko = features["SMHI-H2357"]
+    # The newest row of any parameter gives the name and the position.
+    assert abisko["geometry"] == {"type": "Point", "coordinates": [19.9, 68.2]}
+    properties = abisko["properties"]
+    assert (
+        properties["kind"],
+        properties["name"],
+        properties["location_source"],
+        properties["catchment_area_km2"],
+        properties["owner"],
+        properties["elevation_m"],
+    ) == ("hydro", "ABISKO NY", "se.smhi.hydro_stations", 3345.5, "SMHI", None)
+    assert properties["smhi"]["catchment_name"] == "TORNEÄLVEN"
+    assert properties["smhi"]["parameters"] == "1 2"
+    # SMHI's -9999 and an area of 0 km² are no catchment area; 0°, 0° is no place.
+    assert features["SMHI-H90050"]["properties"]["catchment_area_km2"] is None
+    jukkasjarvi = features["SMHI-H3"]
+    assert jukkasjarvi["geometry"] is None
+    assert jukkasjarvi["properties"]["location_missing_reason"] == "zero"
+    assert contract_errors(document, "stations.geojson") == []
+
+
 def test_an_owner_or_a_location_source_of_no_list_breaks_the_catalogs_schema(
     tmp_path,
 ):

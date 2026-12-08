@@ -985,14 +985,22 @@ def _cmems_built(
 # names its API (``SMHI-M<id>``, ``SMHI-H<id>``, D2). Every answer is kept
 # gzip-compressed, its server path the API's with ``.gz`` (D3,
 # `obserwator.providers.se.smhi`). One file per station and parameter: the whole record
-# of its controlled archive, or of a meteorological station its last four months.
+# of its archive, or of a meteorological station its last four months.
 _SMHI = "SMHI"
 _SMHI_METOBS = "opendata-download-metobs.smhi.se/api/version/1.0/parameter"
+_SMHI_HYDROOBS = "opendata-download-hydroobs.smhi.se/api/version/1.0/parameter"
 _SMHI_METEO_STATIONS = "se.smhi.meteo_stations"
+_SMHI_HYDRO_STATIONS = "se.smhi.hydro_stations"
 SMHI_METEO_PARAMETERS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19, 20, 21, 39)
 """
 The metobs parameters Obserwator takes (ADR-048 D4): the station list of each is a file of
 ``se.smhi.meteo_stations``; ``obserwator.variables`` names each one's variable and datasets.
+"""
+SMHI_HYDRO_PARAMETERS = (1, 2, 3, 4)
+"""
+The hydroobs parameters Obserwator takes (ADR-048 D4): the daily discharge (1), the
+15-minute discharge (2), the daily water level (3) and water temperature (4); the station
+list of each is a file of ``se.smhi.hydro_stations``.
 """
 _SMHI_CODE = r"SMHI-[MH][1-9][0-9]{0,7}"
 _SMHI_LICENSE = License(
@@ -1021,6 +1029,8 @@ _SMHI_METEO_DAILY = {
     "Tmin": "degC",
     "Tmax": "degC",
 }
+# The variables of the hydroobs daily files, each of the day SMHI names (UTC+2).
+_SMHI_HYDRO_DAILY = {"H": "cm", "Q": "m3/s", "T": "degC"}
 
 
 def _smhi_station_list(
@@ -2512,7 +2522,9 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
     ),
     # SMHI (ADR-048): the station lists of metobs, then a station's controlled archive
     # of an hourly or a daily parameter (without SMHI's last three months, which it is
-    # still controlling) and its last four months, uncontrolled.
+    # still controlling) and its last four months, uncontrolled; the station lists of
+    # hydroobs, then a station's archive of a daily parameter and of its 15-minute
+    # discharge, each up to the day before (its tail uncontrolled, ``O``).
     _smhi_station_list(
         _SMHI_METEO_STATIONS,
         "meteo",
@@ -2544,6 +2556,30 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         {**_SMHI_METEO_HOURLY, **_SMHI_METEO_DAILY},
         "hour",
         message("datasets.title_smhi_meteo_recent"),
+        tier="operational",
+    ),
+    _smhi_station_list(
+        _SMHI_HYDRO_STATIONS,
+        "hydro",
+        _SMHI_HYDROOBS,
+        message("datasets.title_smhi_hydro_stations"),
+    ),
+    _smhi_files(
+        "hydro_daily_archive",
+        "hydro",
+        _SMHI_HYDROOBS,
+        _SMHI_HYDRO_DAILY,
+        "day",
+        message("datasets.title_smhi_hydro_daily_archive"),
+        tier="operational",
+    ),
+    _smhi_files(
+        "hydro_quarter_archive",
+        "hydro",
+        _SMHI_HYDROOBS,
+        {"Q": "m3/s"},
+        "fifteen_minutes",
+        message("datasets.title_smhi_hydro_quarter_archive"),
         tier="operational",
     ),
 )
@@ -3607,8 +3643,10 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _GDANSKIEWODY_STATIONS: ("stations",),
         # The platform list of Copernicus Marine's product (ADR-047).
         _CMEMS_PLATFORMS: ("index_platform.txt",),
-        # The station list of each metobs parameter, kept gzip-compressed (ADR-048).
+        # The station list of each metobs and hydroobs parameter, kept gzip-compressed
+        # (ADR-048).
         _SMHI_METEO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_METEO_PARAMETERS),
+        _SMHI_HYDRO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_HYDRO_PARAMETERS),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

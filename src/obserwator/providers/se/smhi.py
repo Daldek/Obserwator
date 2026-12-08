@@ -8,14 +8,18 @@ its API (``SMHI-M<id>``, ``SMHI-H<id>``) and a server path begins with its API's
 (the provider's base URL is ``https://``). Obserwator keeps, one file per request
 (ADR-048 D3):
 
-- ``se.smhi.meteo_stations``: the station list of each metobs parameter it takes,
-  ``parameter/<p>.json``, every station that ever had it, closed ones too: the
-  catalog's sources;
+- ``se.smhi.meteo_stations`` and ``se.smhi.hydro_stations``: the station list of each
+  metobs or hydroobs parameter it takes, ``parameter/<p>.json``, every station that
+  ever had it, closed ones too: the catalog's sources;
 - ``se.smhi.meteo_hourly_archive`` and ``se.smhi.meteo_daily_archive``: a station's
   controlled archive of an hourly or a daily parameter, ``…/station/<id>/period/
   corrected-archive/data.csv``, its whole record but SMHI's last three months;
 - ``se.smhi.meteo_recent``: an active station's last four months of a parameter,
-  ``…/period/latest-months/data.json``, the months its archive lacks.
+  ``…/period/latest-months/data.json``, the months its archive lacks;
+- ``se.smhi.hydro_daily_archive`` and ``se.smhi.hydro_quarter_archive``: a hydrological
+  station's archive of a daily parameter (discharge, water level, water temperature) or
+  of its 15-minute discharge, its whole record up to the day before, the latest months
+  uncontrolled (``O``).
 
 Every answer is kept gzip-compressed (`obserwator._parsing.smhi.packed`): its server
 path is the API's with ``.gz``, its URL the API's own. ``store check|sync`` name the
@@ -23,15 +27,16 @@ files by the station lists the raw root holds (check scope ``periods``,
 `period_files`): every station the lists name for each parameter of the dataset
 (the latest months of the active ones only). A file without a stored version is
 ``missing`` without a request; a closed station's stored file is kept once; an active
-station's is current while younger than its interval (28 days for the archives, which
-SMHI rebuilds about monthly; 20 hours for the latest months), then its period's
-``updated``, the change signal SMHI's documentation names, is asked and compared with
-the one the version recorded (`period_status`; the latest months, moved every day, are
-fetched again without it). Every request of a check or a sync waits for the
-provider's floor of 5 s after the one before (`min_spacing`, SMHI's guidelines against
-needless load), asks gzip and names ``obserwator/<version>``. A version is labelled
-by SMHI's build time of the archive (``Content-Disposition``) or the latest months'
-``updated``, its ``Last-Modified`` being the answer's own time.
+station's is current while younger than its interval (28 days for the metobs archives,
+which SMHI rebuilds about monthly, and for the 15-minute archive, whose recent hours
+the capture gives; 6 days for the hydroobs daily archives; 20 hours for the latest
+months), then its period's ``updated``, the change signal SMHI's documentation names,
+is asked and compared with the one the version recorded (`period_status`; the latest
+months, moved every day, are fetched again without it). Every request of a check or a
+sync waits for the provider's floor of 5 s after the one before (`min_spacing`, SMHI's
+guidelines against needless load), asks gzip and names ``obserwator/<version>``. A
+version is labelled by SMHI's build time of the archive (``Content-Disposition``) or
+the latest months' ``updated``, its ``Last-Modified`` being the answer's own time.
 
 The catalog holds every station of the stored lists, closed ones too, at its newest
 position, with its operator in ``owner`` (a property of every national provider's
@@ -70,6 +75,7 @@ from obserwator._parsing.smhi import (
     station_number,
 )
 from obserwator.datasets import (
+    SMHI_HYDRO_PARAMETERS,
     SMHI_METEO_PARAMETERS,
     ArchiveFile,
     DatasetDescriptor,
@@ -114,16 +120,22 @@ if TYPE_CHECKING:
     from obserwator.store.catalog import CatalogBuild
     from obserwator.store.types import CatalogReport, PlanAction
 
-__all__ = ["ADAPTER", "METEO_STATIONS", "SmhiAdapter"]
+__all__ = ["ADAPTER", "HYDRO_STATIONS", "METEO_STATIONS", "SmhiAdapter"]
 
 METEO_STATIONS = "se.smhi.meteo_stations"
 """The station list of each metobs parameter Obserwator takes (a station source)."""
+HYDRO_STATIONS = "se.smhi.hydro_stations"
+"""The station list of each hydroobs parameter Obserwator takes (a station source)."""
 HOURLY = "se.smhi.meteo_hourly_archive"
 """A metobs station's controlled archive of an hourly parameter."""
 DAILY = "se.smhi.meteo_daily_archive"
 """A metobs station's controlled archive of a daily parameter."""
 RECENT = "se.smhi.meteo_recent"
 """An active metobs station's last four months of a parameter."""
+HYDRO_DAILY = "se.smhi.hydro_daily_archive"
+"""A hydroobs station's archive of a daily parameter."""
+QUARTER = "se.smhi.hydro_quarter_archive"
+"""A hydroobs station's archive of its 15-minute discharge."""
 _SUFFIX = ".gz"
 """The ending of every stored file: the answer gzip-compressed."""
 
@@ -160,19 +172,31 @@ class _Files:
 
 
 # SMHI rebuilds the metobs archives about monthly (max-age ≈ 31.5 days, ADR-048 D7),
-# the latest months every day: a monthly or daily run asks each file once.
+# the latest months every day: a monthly or daily run asks each file once. A hydroobs
+# daily archive grows by a day every day: a weekly run takes the week's days. The
+# 15-minute archive (1.3 GB for every station, gzip) is taken monthly: the sub-daily
+# series takes its recent hours from the capture of current data (D6, D8).
 _MONTHLY = timedelta(days=28)
+_WEEKLY = timedelta(days=6)
 _DAILY = timedelta(hours=20)
 _FILES: Mapping[str, _Files] = MappingProxyType(
     {
         HOURLY: _Files("metobs", "corrected-archive", "csv", _MONTHLY, True, False),
         DAILY: _Files("metobs", "corrected-archive", "csv", _MONTHLY, True, False),
         RECENT: _Files("metobs", "latest-months", "json", _DAILY, False, True),
+        HYDRO_DAILY: _Files(
+            "hydroobs", "corrected-archive", "csv", _WEEKLY, True, False
+        ),
+        QUARTER: _Files("hydroobs", "corrected-archive", "csv", _MONTHLY, True, False),
     }
 )
-# The station-list dataset of each API, with the parameters whose lists it holds.
+# The station-list dataset of each API, with the parameters whose lists it holds, in
+# the order of the catalog's kinds (hydro, meteo).
 _LISTS: Mapping[Api, tuple[str, tuple[int, ...]]] = MappingProxyType(
-    {"metobs": (METEO_STATIONS, SMHI_METEO_PARAMETERS)}
+    {
+        "hydroobs": (HYDRO_STATIONS, SMHI_HYDRO_PARAMETERS),
+        "metobs": (METEO_STATIONS, SMHI_METEO_PARAMETERS),
+    }
 )
 _KINDS: Mapping[Api, Kind] = MappingProxyType({"metobs": "meteo", "hydroobs": "hydro"})
 _PATH = re.compile(
@@ -365,8 +389,8 @@ class SmhiAdapter(ProviderAdapter):
     border = None
     border_unchecked = True
     identifies = True
-    station_sources = (METEO_STATIONS, METEO_STATIONS, METEO_STATIONS, METEO_STATIONS)
-    kinds: tuple[Kind, ...] = ("meteo",)
+    station_sources = (HYDRO_STATIONS, METEO_STATIONS, HYDRO_STATIONS, METEO_STATIONS)
+    kinds: tuple[Kind, ...] = ("hydro", "meteo")
     archive_suffixes = (_SUFFIX,)
     sidecar_station = True
     # The author's deployment decides what an instance serves (step D of ADR-048).
@@ -778,12 +802,13 @@ class SmhiAdapter(ProviderAdapter):
         The catalog of every station of the stored lists, closed ones included.
 
         A station is the union of its rows in its API's lists: its newest row (the
-        latest ``to``) gives its name, position, height and ``owner`` (who operates it,
-        as SMHI names it: ``SMHI``, ``Försvarsmakten``…, ADR-048 question 2), ``active``
-        says whether any parameter is active, ``established_year`` is the year of its
-        first ``from``, ``catchment_area_km2`` its catchment's area (hydroobs); ``smhi``
-        holds its owner category, kind of network, region and catchment, its parameters
-        and the first and last day of its record. No border checks a location (Sweden's
+        latest ``to``) gives its name and position, and each other fact is of its newest
+        row naming it: its height, its ``owner`` (who operates it, as SMHI names it:
+        ``SMHI``, ``Försvarsmakten``…, ADR-048 question 2) and ``catchment_area_km2``
+        (hydroobs); ``active`` says whether any parameter is active,
+        ``established_year`` is the year of its first ``from``; ``smhi`` holds its owner
+        category, kind of network, region and catchment, its parameters and the first
+        and last day of its record. No border checks a location (Sweden's
         is not packaged, ADR-048 D9): a point outside WGS84's range or at 0°, 0° is no
         location; `CatalogBuild.publish` marks every station ``"border_check":
         "unchecked"``. A user location file is not read: the lists place every station.
@@ -892,6 +917,11 @@ def _day(moment: datetime | None) -> str | None:
     return moment.date().isoformat() if moment is not None else None
 
 
+def _named[T](rows: Iterable[Listed], fact: Callable[[Listed], T | None]) -> T | None:
+    """A fact of a station: of its newest row naming it (``rows`` newest first)."""
+    return next((value for row in rows if (value := fact(row)) is not None), None)
+
+
 def _feature(
     api: Api,
     number: int,
@@ -921,9 +951,8 @@ def _feature(
     active = sorted(
         {parameter for parameter, station in entries if station.active}, key=int
     )
-    catchment = next(
-        (station for station in by_end if station.catchment_size is not None), None
-    )
+    # Each fact from the newest row naming it: a list may leave one out (hydroobs'
+    # water temperature names no owner, region or catchment area).
     properties: dict[str, Any] = {
         "station_code": code,
         "kind": _KINDS[api],
@@ -940,17 +969,15 @@ def _feature(
         "gauge_zero_m": None,
         "gauge_zero_datum": None,
         "river_km": None,
-        "catchment_area_km2": (
-            catchment.catchment_size if catchment is not None else None
-        ),
-        "elevation_m": newest.height,
-        "owner": newest.owner,
+        "catchment_area_km2": _named(by_end, lambda row: row.catchment_size),
+        "elevation_m": _named(by_end, lambda row: row.height),
+        "owner": _named(by_end, lambda row: row.owner),
         "smhi": {
-            "owner_category": newest.owner_category,
-            "measuring_stations": newest.measuring_stations,
-            "region": newest.region,
-            "catchment_name": newest.catchment_name,
-            "catchment_number": newest.catchment_number,
+            "owner_category": _named(by_end, lambda row: row.owner_category),
+            "measuring_stations": _named(by_end, lambda row: row.measuring_stations),
+            "region": _named(by_end, lambda row: row.region),
+            "catchment_name": _named(by_end, lambda row: row.catchment_name),
+            "catchment_number": _named(by_end, lambda row: row.catchment_number),
             "parameters": " ".join(parameters),
             "active_parameters": " ".join(active),
             "first": _day(min(starts)) if starts else None,

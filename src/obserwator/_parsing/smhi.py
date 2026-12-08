@@ -47,7 +47,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from itertools import chain, islice
 from types import MappingProxyType
-from typing import IO, Any, Final, Literal
+from typing import Any, Final, Literal
 
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import message
@@ -126,6 +126,10 @@ _QUALITY = re.compile(r"^[A-Z]{1,2}$")
 # The day of a hydroobs daily value is UTC+2's (``svensk sommartid``) all year.
 _SUMMER_TIME = timedelta(hours=2)
 _DAY = timedelta(days=1)
+# SMHI's placeholders of an unknown fact in its station lists (hydroobs): -9999 for a
+# number (a region, a catchment's number or area), a dash for a text (an owner).
+_UNKNOWN_NUMBER: Final = -9999
+_UNKNOWN_TEXTS: Final = frozenset({"-", "--"})
 
 
 def station_code(api: Api, number: int, /) -> str:
@@ -262,6 +266,9 @@ class Listed:
     """
     One station of a parameter's list (``parameter/<p>.json``).
 
+    SMHI's placeholders of an unknown fact (hydroobs' -9999 of a number, a dash of a
+    text) are None, as is a catchment's area that is not positive.
+
     Attributes
     ----------
     number : int
@@ -362,6 +369,24 @@ def _int(value: object) -> int | None:
     return int(number)
 
 
+def _fact(value: object) -> str | None:
+    """A text of a station list; None for none or SMHI's dash of an unknown one."""
+    text = _text(value)
+    return None if text in _UNKNOWN_TEXTS else text
+
+
+def _count(value: object) -> int | None:
+    """A whole number of a station list; None for none or SMHI's -9999."""
+    number = _int(value)
+    return None if number == _UNKNOWN_NUMBER else number
+
+
+def _area(value: object) -> float | None:
+    """A catchment's area [km²]; None for none, -9999 or no positive area."""
+    area = _float(value)
+    return area if area is not None and area > 0 else None
+
+
 def _listed(item: object, *, filename: str, position: int) -> Listed:
     where = f"station[{position}]"
     if not isinstance(item, Mapping):
@@ -384,13 +409,13 @@ def _listed(item: object, *, filename: str, position: int) -> Listed:
         latitude=_float(item.get("latitude")),
         longitude=_float(item.get("longitude")),
         height=_float(item.get("height")),
-        owner=_text(item.get("owner")),
-        owner_category=_text(item.get("ownerCategory")),
-        measuring_stations=_text(item.get("measuringStations")),
-        region=_int(item.get("region")),
-        catchment_name=_text(item.get("catchmentName")),
-        catchment_number=_int(item.get("catchmentNumber")),
-        catchment_size=_float(item.get("catchmentSize")),
+        owner=_fact(item.get("owner")),
+        owner_category=_fact(item.get("ownerCategory")),
+        measuring_stations=_fact(item.get("measuringStations")),
+        region=_count(item.get("region")),
+        catchment_name=_fact(item.get("catchmentName")),
+        catchment_number=_count(item.get("catchmentNumber")),
+        catchment_size=_area(item.get("catchmentSize")),
     )
 
 
@@ -619,13 +644,12 @@ def _csv_rows(content: bytes, filename: str) -> Iterator[_Row]:
     A stored file is unpacked as it streams, so a large archive (a 15-minute record of
     40 MB) is never held as text or as rows.
     """
-    raw: IO[bytes] = (
-        gzip.GzipFile(fileobj=io.BytesIO(content), mode="rb")
-        if content.startswith(_GZIP)
-        else io.BytesIO(content)
-    )
     try:
-        with io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream:
+        with (
+            gzip.open(io.BytesIO(content), mode="rt", encoding="utf-8-sig", newline="")
+            if content.startswith(_GZIP)
+            else io.TextIOWrapper(io.BytesIO(content), encoding="utf-8-sig", newline="")
+        ) as stream:
             yield from enumerate(csv.reader(stream, delimiter=";"), start=1)
     except UnicodeDecodeError as exc:
         raise _fail(filename, "CSV", message("smhi.not_utf8")) from exc

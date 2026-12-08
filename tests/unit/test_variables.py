@@ -139,6 +139,8 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
                 },
                 {"code": "HH", "datasets": ["cz.chmu.hydro_hourly"]},
             ],
+            # ADR-048 D4: SMHI's daily water level, hydroobs parameter 3.
+            "SMHI": [{"code": "3", "datasets": ["se.smhi.hydro_daily_archive"]}],
         },
     }
     # No CF standard name fits a water temperature, and UCUM has no okta.

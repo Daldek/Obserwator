@@ -227,13 +227,19 @@ _CMEMS_KEYS = [
     "xx.cmems.mooring_profiles",
     "xx.cmems.adcp_profiles",
 ]
-# SMHI's metobs station lists and station × parameter files (ADR-048).
-_SMHI_KEYS = [
+# SMHI's metobs and hydroobs station lists and station × parameter files (ADR-048).
+_SMHI_METEO_KEYS = [
     "se.smhi.meteo_stations",
     "se.smhi.meteo_hourly_archive",
     "se.smhi.meteo_daily_archive",
     "se.smhi.meteo_recent",
 ]
+_SMHI_HYDRO_KEYS = [
+    "se.smhi.hydro_stations",
+    "se.smhi.hydro_daily_archive",
+    "se.smhi.hydro_quarter_archive",
+]
+_SMHI_KEYS = _SMHI_METEO_KEYS + _SMHI_HYDRO_KEYS
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -275,7 +281,7 @@ def test_datasets_kind_filter():
         "cz.chmu.meteo_current",
         "pl.gdanskiewody.meteo_hourly",
         "pl.gdanskiewody.meteo_daily",
-        *_SMHI_KEYS,
+        *_SMHI_METEO_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -290,6 +296,7 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.hydro_hourly",
         "pl.gdanskiewody.hydro_daily",
         *_CAMELS_KEYS,
+        *_SMHI_HYDRO_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -392,8 +399,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # list verified. ADR-035: PIG-PIB's automatic measurements and their hourly series
     # are operational, its points, readings and chemistry verified. ADR-047 D2:
     # Copernicus Marine's collections, series and profiles are operational, its
-    # platform list verified. ADR-048 D5: SMHI's latest months are operational, its
-    # metobs archives and lists verified.
+    # platform list verified. ADR-048 D5: SMHI's latest months and hydroobs archives
+    # (their tail uncontrolled) are operational, its metobs archives and lists verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -434,6 +441,12 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "xx.cmems.mooring_profiles": ("operational", "profile", "station_month"),
         "xx.cmems.adcp_profiles": ("operational", "profile", "station_month"),
         "se.smhi.meteo_recent": ("operational", "hour", "station_element"),
+        "se.smhi.hydro_daily_archive": ("operational", "day", "station_element"),
+        "se.smhi.hydro_quarter_archive": (
+            "operational",
+            "fifteen_minutes",
+            "station_element",
+        ),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
