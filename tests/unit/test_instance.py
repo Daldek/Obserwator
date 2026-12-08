@@ -229,6 +229,14 @@ def test_a_bare_section_serves_everything_from_the_whole_extent(tmp_path, monkey
         ),
         ('start_view = "featured"\n', "instance.start_view"),
         ('start_view = "area"\n', "instance.start_view"),
+        ('start_view = "box"\n', "instance.start_view"),
+        # A start box that would do nothing (ADR-048 D11).
+        ("start_box = [11.0, 47.0, 28.0, 56.5]\n", "instance.start_box"),
+        (
+            'featured_provider = "CHMU"\nstart_view = "featured"\n'
+            "start_box = [11.0, 47.0, 28.0, 56.5]\n",
+            "instance.start_box",
+        ),
         ('start_view = "everything"\n', "instance.start_view"),
         ('area_mode = "clip"\n', "instance.area_mode"),
         ("pmaxtp = true\n", "instance.pmaxtp"),
@@ -338,6 +346,91 @@ def test_an_others_opacity_without_a_featured_provider_is_refused(
         "invalid_instance",
         "instance.others_opacity",
     )
+
+
+# --- the start box (ADR-048 D11) ------------------------------------------------------------
+
+
+def test_a_start_box_is_where_the_map_starts_whatever_the_stations(
+    tmp_path, monkeypatch
+):
+    deployment(
+        tmp_path,
+        monkeypatch,
+        '[obserwator.instance]\nstart_view = "box"\n'
+        "start_box = [11, 47.0, 28.0, 56.5]\n",
+    )
+
+    instance = load_instance()
+
+    assert instance is not None
+    assert (instance.start_view, instance.start_box) == (
+        "box",
+        (11.0, 47.0, 28.0, 56.5),
+    )
+    assert all(isinstance(edge, float) for edge in instance.start_box)
+    far = {"c": feature("c", "CHMU", (-70.0, -30.0))}
+    assert instance.start(far) == ("box", (11.0, 47.0, 28.0, 56.5))
+    assert instance.start({}) == ("box", (11.0, 47.0, 28.0, 56.5))
+    report = environment_report()["instance"]
+    assert (report["start_view"], report["start_box"]) == (
+        "box",
+        [11.0, 47.0, 28.0, 56.5],
+    )
+
+
+def test_the_start_box_is_part_of_the_key_and_absent_changes_nothing(tmp_path):
+    bare = parse_instance({}, base=tmp_path)
+    boxed = parse_instance(
+        {"start_view": "box", "start_box": [11.0, 47.0, 28.0, 56.5]}, base=tmp_path
+    )
+    other = parse_instance(
+        {"start_view": "box", "start_box": [11.0, 47.0, 28.0, 57.0]}, base=tmp_path
+    )
+
+    assert len({bare.key, boxed.key, other.key}) == 3
+    # Without a start box the key is the one an instance had before ADR-048 D11.
+    assert bare.key == Instance(providers=bare.providers).key
+    assert bare.start_box is None and bare.report()["start_box"] is None
+
+
+@pytest.mark.parametrize(
+    "box",
+    [[-180, -90, 180, 90], [-180.0, 89.5, -179.5, 90.0], [0, 0, 0.001, 0.001]],
+)
+def test_a_start_box_reaching_the_range_s_edges_is_taken(tmp_path, box):
+    instance = parse_instance({"start_view": "box", "start_box": box}, base=tmp_path)
+
+    assert instance.start_box == tuple(float(edge) for edge in box)
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        [28.0, 47.0, 11.0, 56.5],  # west east of east
+        [11.0, 56.5, 28.0, 47.0],  # south north of north
+        [11.0, 47.0, 11.0, 56.5],  # no width
+        [11.0, 47.0, 28.0, 47.0],  # no height
+        [-180.5, 47.0, 28.0, 56.5],
+        [11.0, 47.0, 180.5, 56.5],
+        [11.0, -90.5, 28.0, 56.5],
+        [11.0, 47.0, 28.0, 90.5],
+        [11.0, 47.0, 28.0],
+        [11.0, 47.0, 28.0, 56.5, 60.0],
+        [11.0, 47.0, "28.0", 56.5],
+        [11.0, 47.0, True, 56.5],
+        [11.0, 47.0, float("nan"), 56.5],
+        [11.0, 47.0, float("inf"), 56.5],
+        "11.0, 47.0, 28.0, 56.5",
+        {"west": 11.0},
+    ],
+)
+def test_a_start_box_that_is_no_box_in_wgs84_is_refused(tmp_path, box):
+    with pytest.raises(ObserwatorValidationError) as caught:
+        parse_instance({"start_view": "box", "start_box": box}, base=tmp_path)
+
+    assert caught.value.code == "validation_error"
+    assert caught.value.details["option"] == "instance.start_box"
 
 
 # --- the area --------------------------------------------------------------------------

@@ -4,8 +4,9 @@ The section ``[obserwator.instance]`` of ``nogat.toml``: what one deployment ser
 One table describes an instance of the servers (I1, I2): the state of each provider
 (``visible``, ``hidden`` or ``off``), the provider it features and how strongly the
 others are drawn beside it (``others_opacity``), its area (one GeoJSON Polygon or
-MultiPolygon in WGS84, ``focus`` or ``clip``), its start view, PMAXTP (``on`` or ``off``),
-E-OBS (``e_obs``, ``on`` or ``off``) and the operator's title, logo and regulamin.
+MultiPolygon in WGS84, ``focus`` or ``clip``), its start view (``start_view``, with
+``start_box`` for ``box``), PMAXTP (``on`` or ``off``), E-OBS (``e_obs``, ``on`` or
+``off``) and the operator's title, logo and regulamin.
 `load_instance` reads and checks the table
 once, when a server starts (I7): an unknown field or provider, a featured provider that
 is ``off``, an area file that is missing, too large, no polygon or outside the WGS84
@@ -81,7 +82,7 @@ __all__ = [
 ]
 
 ProviderState = Literal["visible", "hidden", "off"]
-StartView = Literal["all", "featured", "area"]
+StartView = Literal["all", "featured", "area", "box"]
 AreaMode = Literal["focus", "clip"]
 Box = tuple[float, float, float, float]
 """West, south, east, north in degrees."""
@@ -94,6 +95,7 @@ FIELDS: tuple[str, ...] = (
     "featured_provider",
     "others_opacity",
     "start_view",
+    "start_box",
     "area",
     "area_mode",
     "pmaxtp",
@@ -103,7 +105,7 @@ FIELDS: tuple[str, ...] = (
 )
 """The fields of ``[obserwator.instance]`` (I1)."""
 PROVIDER_STATES: tuple[ProviderState, ...] = ("visible", "hidden", "off")
-START_VIEWS: tuple[StartView, ...] = ("all", "featured", "area")
+START_VIEWS: tuple[StartView, ...] = ("all", "featured", "area", "box")
 AREA_MODES: tuple[AreaMode, ...] = ("focus", "clip")
 PMAXTP_STATES: tuple[str, ...] = ("on", "off")
 E_OBS_STATES: tuple[str, ...] = ("on", "off")
@@ -640,8 +642,11 @@ class Instance:
     others_opacity : float
         The opacity of the other providers' stations while the page fades them beside
         the featured one (I6), from `OTHERS_OPACITY_MIN` to `OTHERS_OPACITY_MAX`.
-    start_view : {"all", "featured", "area"}
+    start_view : {"all", "featured", "area", "box"}
         Where the map starts (I5).
+    start_box : tuple of float or None
+        The box the map starts on with ``start_view = "box"`` (west, south, east,
+        north in degrees, WGS84; ADR-048 D11); None otherwise.
     area : Area or None
         The area and its mode (I4).
     pmaxtp : bool
@@ -666,6 +671,7 @@ class Instance:
     featured: str | None = None
     others_opacity: float = OTHERS_OPACITY
     start_view: StartView = "all"
+    start_box: Box | None = None
     area: Area | None = None
     pmaxtp: bool = True
     e_obs: bool = False
@@ -817,9 +823,10 @@ class Instance:
         -------
         tuple of (str, tuple or None)
             ``("featured", box)``: the box of the featured provider's located stations
-            with a margin; ``("area", box)``: the area's box; ``("all", None)``: the
-            whole data set as without an instance, also when the chosen view holds no
-            station (the caller logs it).
+            with a margin; ``("area", box)``: the area's box; ``("box", box)``:
+            ``start_box`` as given, whatever the stations; ``("all", None)``: the
+            whole data set as without an instance, also when the featured or area view
+            holds no station (the caller logs it).
         """
         if self.start_view == "featured":
             points = [
@@ -842,12 +849,14 @@ class Instance:
                 for item in features.values()
             ):
                 return "area", area.box
+        elif self.start_view == "box" and self.start_box is not None:
+            return "box", self.start_box
         return "all", None
 
     @property
     def key(self) -> str:
         """A digest of the resolved section: part of the ETags of what it filters."""
-        document = {
+        document: dict[str, object] = {
             "providers": dict(self.providers),
             "featured": self.featured,
             "others_opacity": self.others_opacity,
@@ -859,6 +868,10 @@ class Instance:
             "logo": None if self.logo is None else self.logo.sha256,
             "terms": None if self.terms is None else self.terms.sha256,
         }
+        # Only when set: an instance without a start box keeps the key it had before
+        # ADR-048 D11, so its ETags do not change.
+        if self.start_box is not None:
+            document["start_box"] = list(self.start_box)
         text = json.dumps(document, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
 
@@ -939,6 +952,7 @@ class Instance:
             "featured_provider": self.featured,
             "others_opacity": self.others_opacity,
             "start_view": self.start_view,
+            "start_box": None if self.start_box is None else list(self.start_box),
             "pmaxtp": "on" if self.pmaxtp else "off",
             "e_obs": "on" if self.e_obs else "off",
             "providers": dict(self.providers),
@@ -1100,6 +1114,37 @@ def _opacity(table: Mapping[str, Any], featured: str | None) -> float:
     return float(value)
 
 
+def _start_box(table: Mapping[str, Any]) -> Box | None:
+    """``start_box``: four numbers, west < east and south < north within WGS84's range."""
+    if "start_box" not in table:
+        return None
+    value = table["start_box"]
+    numbers = (
+        [float(item) for item in value]
+        if isinstance(value, list)
+        and len(value) == 4
+        and all(
+            isinstance(item, int | float) and not isinstance(item, bool)
+            for item in value
+        )
+        else None
+    )
+    # NaN fails every comparison and infinity the range: both are refused here.
+    if numbers is None or not (
+        -180.0 <= numbers[0] < numbers[2] <= 180.0
+        and -90.0 <= numbers[1] < numbers[3] <= 90.0
+    ):
+        raise _invalid(
+            "start_box",
+            message(
+                "instance.bad_start_box", value=json.dumps(value, default=str)[:80]
+            ),
+            value=repr(value)[:80],
+        )
+    west, south, east, north = numbers
+    return west, south, east, north
+
+
 def _file(base: Path, value: str) -> Path:
     """A path of the section: ``~`` expanded, relative ones to ``nogat.toml``'s directory."""
     path = Path(value).expanduser()
@@ -1224,6 +1269,11 @@ def parse_instance(table: object, *, base: Path) -> Instance:
         raise _invalid("start_view", message("instance.start_needs_featured"))
     if start_view == "area" and area_value is None:
         raise _invalid("start_view", message("instance.start_needs_area"))
+    start_box = _start_box(table)
+    if start_view == "box" and start_box is None:
+        raise _invalid("start_view", message("instance.start_needs_box"))
+    if start_box is not None and start_view != "box":
+        raise _invalid("start_box", message("instance.box_needs_start"))
     area = None if area_value is None else read_area(_file(base, area_value), area_mode)
     logo_value = _text(table, "logo")
     logo = None if logo_value is None else read_logo(_file(base, logo_value))
@@ -1234,6 +1284,7 @@ def parse_instance(table: object, *, base: Path) -> Instance:
         featured=featured,
         others_opacity=others_opacity,
         start_view=start_view,
+        start_box=start_box,
         area=area,
         pmaxtp=pmaxtp,
         e_obs=e_obs,

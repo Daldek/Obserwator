@@ -1370,7 +1370,8 @@ title = "Wody Przykładowe"             # the operator's name: page title and to
 logo = "logo.svg"                      # PNG, WebP or SVG, at most 200 kB, own origin
 featured_provider = "CHMU"             # drawn on top; the others smaller and faded
 others_opacity = 0.25                  # how faded the others are: 0.1 to 1.0, default 0.4
-start_view = "featured"                # all | featured | area
+start_view = "featured"                # all | featured | area | box
+# start_box = [11.0, 47.0, 28.0, 56.5] # with start_view = "box" only: [west, south, east, north], WGS84
 area = "area.geojson"                  # one Polygon/MultiPolygon, WGS84, UTF-8, ≤ 1 MB, ≤ 100,000 vertices
 area_mode = "clip"                     # focus (outline, start) | clip (stations outside not served)
 pmaxtp = "off"                         # on | off: PMAXTP served and fetched or not

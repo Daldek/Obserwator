@@ -10,6 +10,18 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
 
 ### Added
 
+- **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
+  (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
+  start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
+  holds (a box keeps the view across screen sizes, as a centre and zoom would not). Four
+  numbers, west < east from -180 to 180 and south < north from -90 to 90; anything else,
+  `start_view = "box"` without `start_box` or `start_box` without `start_view = "box"`
+  refuses the start (`validation_error`, exit 2, `details.option` `instance.start_box` or
+  `instance.start_view`). The box is part of the instance's key, `obserwator config show
+  --json` reports it and `api/session`'s `instance.start` carries it (`view` `box`).
+  Without it nothing changes: the default stays `all` and the key, so the ETags, of an
+  instance without a box stay the same.
+
 ### Changed
 
 ## [3.8.1] - 2026-12-08
