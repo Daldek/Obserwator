@@ -235,6 +235,26 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   titles: `store sync` 12,156 / 12,254 bytes, `store check` 9,466 / 9,518, about 30 bytes
   a new dataset. The options of one dataset (`datasets files`, `datasets download`,
   `series …`) keep their `enum` with titles; `AGENTS.md` and `llms.txt` are unchanged.
+## [3.8.2] - 2026-12-08
+
+Changes since 3.8.1, in the patch 3.8.2, released from `hotfix/night-schedule` off `v3.8.1` (REL-2.4; Nogat plan `2026-12-08-compute-on-present-hardware.md`, F; the author on 2026-12-08: „Wydaj te zmiane jako patch. Uklad 22:00 / 00:30 UTC jest ok. Kopia zapasowa moze isc w sobote wieczorem”). Only the deployment's script and units change: no command, option, route, schema, REST or MCP name changes. Deployment: replace `obserwator-telemetry.{service,timer}` with `obserwator-evening.{service,timer}` and install the new script and the night's and backup's timers (docs/USAGE.md „Timers”, „From 3.8.1 or earlier”).
+
+### Changed
+
+- **The night runs in two phases.** `obserwator-evening` at 22:00 local runs what no closed
+  day waits for: the telemetry and PIG-PIB's readings (the former `obserwator-telemetry` at
+  06:45), then PIG-PIB's harvests by watermark and their hourly series, the night's
+  heaviest build (about 50 minutes and 5.3 GB). `obserwator-night` at 00:30 UTC (01:30
+  CET, 02:30 CEST), once the UTC day has closed and ČHMÚ has published its day files, runs
+  the harvests of hydro-back and ČHMÚ, the sealing and their hourly series, and ends about
+  05:15 CET instead of about 07:20 local.
+- **A harvest is paced over minutes, not to a clock time.** `obserwator-jobs.sh` gives each
+  harvest `--pace-until` of now plus its minutes (hydro-back 150, ČHMÚ 75, PIG-PIB's tables
+  10 and 5; 23:59 at most), so a run late or caught up after a boot keeps its spacing.
+- **The backup runs on Saturdays at 23:30** instead of Sundays at 07:00, after the evening:
+  weekends carry the large jobs, weekdays keep the machine for the users.
+- `obserwator-jobs.sh telemetry` is now `obserwator-jobs.sh evening`; the compose service
+  `jobs` takes `evening|night|current`.
 
 ## [3.8.1] - 2026-12-08
 
