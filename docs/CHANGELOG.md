@@ -120,8 +120,21 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   operator) and FMI's facts (WMO and ICAO codes, region, networks by id, first and last
   day) in `fmi`, marked `border_check` `unchecked` until Finland's border is packaged;
   its `location_source` `fi.fmi.meteo_stations` joins the schema of `stations.geojson`.
-  `variables list` names FMI's daily parameters; `parse_fmi_stations` is public. No
-  series reads the years yet.
+  `variables list` names FMI's daily parameters; `parse_fmi_stations` is public. The
+  daily series `fi.fmi.meteo_daily` reads the years (below).
+- **FMI's daily series (ADR-048 S5).** `series build` builds `fi.fmi.meteo_daily` (`P`,
+  `Tmean`, `snow_cover`, `Tmin`, `Tmax`) from `fi.fmi.daily_archive`: one Parquet file
+  per station, each value of the day FMI labels, its bounds in each variable's note
+  (FMI's guidance to the observations): precipitation from 06 UTC of the day to 06 UTC
+  of the next, `tmin` and `tmax` from 18 UTC of the day before to 18 UTC of the day,
+  snow depth at 06 UTC, `tday` the mean of usually 4 or 8 observations. `NaN` is
+  missing; `rrday` `-1` (FMI's „no precipitation”) is 0 flagged `no_phenomenon` and its
+  `0` (less than 0.1 mm) a value of 0. `snow` `-1`, published on the snow-free days of
+  the recorded years and undocumented by FMI, is stored as 0 cm flagged
+  `no_phenomenon` too; any other negative sum or depth is missing. FMI gives no flags,
+  so the series has no `source_flag`. `operational`, no `series hec` type (as
+  `se.smhi.meteo_daily`). The build reads the years only, not the station list, and
+  fails naming the file for an answer of another station or year than its path's.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
