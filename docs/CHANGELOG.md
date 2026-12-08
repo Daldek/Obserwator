@@ -135,6 +135,23 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   so the series has no `source_flag`. `operational`, no `series hec` type (as
   `se.smhi.meteo_daily`). The build reads the years only, not the station list, and
   fails naming the file for an answer of another station or year than its path's.
+- **Analyses of SMHI's, Syke's and FMI's daily series (ADR-048, „Analyses as of 3.9.0”).**
+  The analysis registry reads `se.smhi.hydro_daily` and `fi.syke.hydro_daily` beside
+  IMGW-PIB's and ČHMÚ's daily hydrological series, `se.smhi.meteo_daily` and
+  `fi.fmi.meteo_daily` beside their daily meteorological ones, so `analyses build`
+  computes their stations into `analyses/versions/se.smhi/`, `fi.syke/` and `fi.fmi/`
+  with each provider's lines and licence. A hydrological station gets every analysis
+  of its own record its Q, H and T allow (no gauge zero is assumed: SMHI's H is in the
+  gauge's own datum, Syke's in the site's height system; the years are Hydrolog's
+  November–October ones); a meteorological station every meteorological one, read
+  alone (`snow` from snow cover, no fresh snow). Left out: ČHMÚ's catalog thresholds
+  (`threshold_events.{H,Q}.{spa1,spa2,spa3,q50,drought}`) and the half-year
+  characteristics (`characteristic.{H,Q,T}.half_years`, `homogeneity.Q.{winter,summer}`),
+  which Obserwator computes for ČHMÚ alone (the author's decision of 2026-11-18) and
+  whose winter XI–IV and summer V–X split the Nordic snowmelt flood. The rule of the
+  analyses' `station` names the new codes. Every analysis but those five has a new
+  definition digest (ADR-046 D1: its datasets changed), so the first `analyses build`
+  of 3.9.0 computes every IMGW-PIB and ČHMÚ result again besides the new stations.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
