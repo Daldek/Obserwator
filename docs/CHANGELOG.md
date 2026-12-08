@@ -97,7 +97,8 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   cm in the gauge's own height system, not converted, and the flag's code (`LippuKoodi`
   of the stored `Lippu`, by `Lippu_id`) verbatim in `<V>_source_flag`; a model's value
   is no observation and is left out (ADR-048 D5): the code `§` or `Simuloitu …`, or a
-  description naming a model (`Lumimallilla laskettu arvo` too). `operational`, `series
+  description naming a model (the snow model's `Lumimallilaskenta`, 110 and 117, too:
+  the author's decision of 2026-12-08). `operational`, `series
   hec` exporting it as ČHMÚ's daily series (`PER-AVER`). The build reads the stored
   `Paikka` and `Lippu` of `fi.syke.sites` (a new version of either rebuilds the series;
   the other five tables do not) and fails naming `store sync fi.syke.sites` without
@@ -195,6 +196,14 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   Copernicus Marine's `xx.cmems.platforms`, which its catalog has written since 3.7.0.
 
 ### Changed
+
+- **A version records new adapter fields of the same bytes (ADR-048 D7).**
+  `write_archive` writes the same bytes again as a new version (`relabeled`) when the
+  fields an adapter gives of the download (`DownloadResult.extra`) differ from those the
+  version holds, as it does for a new HTTP signal; `store sync` adds to them what the
+  adapter reads of the raw root (`ProviderAdapter.version_extra`, Syke's check date of a
+  year's site). The fields of SMHI and Copernicus Marine are read of the bytes, so
+  their versions are unchanged.
 
 - **SMHI's station lists ignore each station's `updated` (ADR-048 D3).** The datasets
   `se.smhi.meteo_stations` and `se.smhi.hydro_stations` take the content form
