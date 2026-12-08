@@ -12,7 +12,7 @@ files feed both ``xx.cmems.mooring_profiles`` and ``xx.cmems.mooring_hourly``.
 """
 
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import jsonschema
@@ -33,10 +33,12 @@ from tests.unit.test_parsing_cmems import (
     ADCP,
     BUOY,
     CM,
+    DAY,
     DROGDEN,
     DROGDEN_CU,
     HEILIGENHAFEN,
     fixture,
+    netcdf,
 )
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
@@ -325,6 +327,30 @@ def test_a_level_whose_flag_does_not_count_is_a_row_without_a_value(data):
     assert len(flagged) == 10
     assert {(row.value, row.flag, row.qc) for row in flagged} == {(None, "missing", 3)}
     assert all(row.value is not None for row in reading.rows if row.qc == 1)
+
+
+def test_a_build_reads_a_file_repeating_a_level_at_one_depth(raw, tmp_path):
+    # A copy flagged 4 beside one flagged 1, both at 1 m, failed the build of
+    # 2026-12-07 when the station's rows were sorted.
+    times = [DAY, DAY + timedelta(hours=1)]
+    twin = netcdf(
+        tmp_path / "twin.nc",
+        times,
+        {"TEMP": ([[9.0, 8.0, 7.0], [6.0, 6.0, 4.9]], [[4, 1, 1], [1, 1, 1]])},
+        depths=[[1.0, 1.0, 5.0], [1.0, 1.0, 5.0]],
+        attributes={"platform_code": "Twin"},
+    )
+    store(raw, archive_of(MONTHLY, "MO/202611/BO_TS_MO_Twin_202611.nc"), twin)
+
+    build_series(tmp_path / "data", raw_root=raw, dataset=MOORINGS, **NOVEMBER)
+    reading = read_profile(tmp_path / "data", dataset=MOORINGS, station="CMEMS-Twin")
+
+    assert reading.rows == (
+        ProfileRow(DAY, 1.0, "T", 8.0, "value", 1),
+        ProfileRow(DAY, 5.0, "T", 7.0, "value", 1),
+        ProfileRow(times[1], 1.0, "T", 6.0, "value", 1),
+        ProfileRow(times[1], 5.0, "T", 4.9, "value", 1),
+    )
 
 
 def test_profiles_read_takes_only_the_days_asked(data):

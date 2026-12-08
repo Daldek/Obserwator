@@ -4,6 +4,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+Changes since 3.8.0, for the patch 3.8.1 on `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4; requested by the author on 2026-12-08: „zajmij sie tym. Dzialaj autonomicznie az do wydania i wdrozenia na produkcje poprawki Obserwatora”). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` writes the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on the author's data root); the months already built do not change.
+
+### Fixed
+
+- **A Copernicus Marine file that repeats a level at one depth no longer fails the build
+  of its profiles.** HuvudskarOst's mooring (`BO_TS_MO_HuvudskarOst_202610.nc`) gives two
+  levels the same depth at 133 of its 373 times in October 2026 (`DEPH(TIME, DEPTH)` of 70
+  levels, each level twice), so the profile of `T`, salinity and the currents held two
+  records of one hour and depth; where one of them carried a flag that does not count, the
+  station's rows could not be sorted and `series build --dataset xx.cmems.mooring_profiles`
+  stopped with `internal_error` (`TypeError: '<' not supported between instances of 'float'
+  and 'NoneType'`) at that month, writing none after it. A profile now has one record per
+  hour and depth, as ADR-047 D6 says of `obserwator-profile/1`: of levels giving one depth
+  at an hour, the first level's record, unless only a later one has a value.
+
 ## [3.8.0] - 2026-12-07
 
 Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop` (`6ee7dd9`, the merge of `feature/sea-map`; ADR-047 erratum of 2026-12-07, requested by the author on 2026-12-07: „czy mozna juz na produkcje wrzucic chociaz lokalizacje?”): Copernicus Marine's platforms on the GUI's map with a minimal panel, ahead of step O3's cards and analyses of the sea, and the records of use's permission tests skipped on Windows. CMEMS stays off by default: the platforms appear where an instance names it (`[obserwator.instance.providers] CMEMS = "visible"`) and the data root holds its catalog. Hydrolog >= 0.12.0 and, for a data root holding `profiles/`, Archiwista 0.6.0, as in 3.7.0.

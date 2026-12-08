@@ -26,10 +26,11 @@ What Obserwator takes of a file (`read_month`, `newest`): the parameters of
 `PARAMETERS`, each value at the full hour nearest its time (within half an hour,
 the earlier of two equally near), and of a parameter whose values of the month lie at
 one level an hourly series (`Hours`), of one with values at two or more levels a
-profile (`ProfileRows`). Only the flags 1 (good) and 2 (probably good) count as values
-(`GOOD_QC`); an hour whose nearest record carries another flag has a record without a
-value, and a time flagged bad (``TIME_QC`` 3 or 4) or missing (9) gives none. Parsing
-is strict: a file that cannot be read raises `ObserwatorDataError` naming it.
+profile (`ProfileRows`), one record per hour and depth. Only the flags 1 (good) and 2
+(probably good) count as values (`GOOD_QC`); an hour whose nearest record carries
+another flag has a record without a value, and a time flagged bad (``TIME_QC`` 3 or 4)
+or missing (9) gives none. Parsing is strict: a file that cannot be read raises
+`ObserwatorDataError` naming it.
 """
 
 from __future__ import annotations
@@ -683,9 +684,10 @@ class ProfileRows:
     variable : str
         Its id in the registry of variables.
     rows : tuple of (datetime, float, float or None, int or None)
-        Each full hour's records level by level: the hour (UTC), the depth [m,
-        positive down], the value (None for a flag that does not count) and the QC
-        flag as published (0 to 9; None without one).
+        Each full hour's records level by level, one per depth (of levels that give a
+        depth twice, the first, unless only a later one has a value): the hour (UTC),
+        the depth [m, positive down], the value (None for a flag that does not count)
+        and the QC flag as published (0 to 9; None without one).
     """
 
     variable: str
@@ -846,18 +848,26 @@ def read_month(
                 if low is not None and high is not None and not low <= hour < high:
                     continue
                 moment = datetime.fromtimestamp(hour, UTC)
+                # A file may give two levels one depth at a time (HuvudskarOst's moorings
+                # repeat every level in October 2026): one record per depth, the first
+                # level's, unless only a later one has a value.
+                kept: dict[float, tuple[datetime, float, float | None, int | None]] = {}
                 for level in range(levels):
                     if not present[index, level] or numpy.isnan(depths[index, level]):
                         continue
                     flag = int(flags[index, level])
-                    found.append(
-                        (
+                    depth = _decimal(depths[index, level])
+                    value = _decimal(values[index, level]) if flag in GOOD_QC else None
+                    if depth not in kept or (
+                        kept[depth][2] is None and value is not None
+                    ):
+                        kept[depth] = (
                             moment,
-                            _decimal(depths[index, level]),
-                            _decimal(values[index, level]) if flag in GOOD_QC else None,
+                            depth,
+                            value,
                             flag if flag >= 0 else None,
                         )
-                    )
+                found.extend(kept.values())
             if found:
                 profiles_found.append(ProfileRows(variable_id, tuple(found)))
     return MonthContent(platform, tuple(hours_found), tuple(profiles_found))
