@@ -2488,7 +2488,8 @@ def sync_store(
     (`obserwator.captures.harvest`; a backfill reaches at most 40 days back, the
     hours of hydro-back's answer cover every day): one request per station and
     source (ČHMÚ: per station and day), spread evenly until that local time and
-    never closer than 5 s, every answer into the spool; then the closed days of its
+    never closer than the provider's floor (`ProviderAdapter.min_spacing`, 5 s by
+    default, ADR-048 D7), every answer into the spool; then the closed days of its
     spool and today's, which holds the run's answers, are sealed (answers that
     come later today give a correction version the next night). A request that
     fails, a station skipped after the backoff, a run stopped by three connection
@@ -2594,7 +2595,7 @@ def sync_store(
         ``pl.pig.groundwater_operational`` and ``pl.pig.groundwater_logger`` (by
         watermark, without ``start``, ``end`` or ``stations``) before sealing it, the
         requests spread to that time of the local day (one already passed means the
-        minimum spacing of 5 s).
+        provider's floor, 5 s by default).
         Store mode only, without ``plan``.
     release : str or None, optional
         A release of a dataset published as releases (CAMELS-PL's

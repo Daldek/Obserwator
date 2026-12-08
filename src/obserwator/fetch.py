@@ -12,6 +12,7 @@ gzip, ADR-030 D9) are here too.
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 import re
 import shutil
@@ -1937,10 +1938,22 @@ def download_archives(
 
 MIN_SPACING = 5.0
 """
-The shortest spacing of two requests of a paced run, in seconds (ADR-030 D9).
+The default floor of a paced run: the shortest spacing of two requests, in seconds
+(ADR-030 D9).
 
-A run without a deadline, or whose deadline has passed (a missed night caught up
-later), asks at this spacing; a run with a deadline never asks closer.
+A provider declares its own floor (`obserwator.providers.base.ProviderAdapter`'s
+``min_spacing``, ADR-048 D7), this by default; a run without a deadline, or whose
+deadline has passed (a missed night caught up later), asks at its floor, and a run
+with a deadline never asks closer.
+"""
+LOWEST_FLOOR = 1.0
+"""
+The lowest floor a paced run accepts, in seconds (ADR-048 D7).
+
+A paced run is one request at a time, never a burst: a floor below one second is a
+declaration's mistake (milliseconds for seconds), not a provider's pace. It keeps a
+run at half of the strictest published limit of a source Obserwator asks (FMI's 600
+requests per 5 minutes).
 """
 BACKOFF: tuple[float, ...] = (60.0, 120.0, 240.0)
 """
@@ -1992,8 +2005,8 @@ def pace_deadline(
     """
     The deadline of ``--pace-until HH:MM``: that time of the local day of ``now``.
 
-    A deadline that has already passed is kept as it is: the run asks at the
-    minimum spacing (`MIN_SPACING`), as a missed night caught up later does.
+    A deadline that has already passed is kept as it is: the run asks at its floor
+    (`PacedSession.min_spacing`), as a missed night caught up later does.
 
     Parameters
     ----------
@@ -2130,8 +2143,9 @@ class PacedSession:
     - **Pacing:** each request waits until a spacing has passed since the one
       before: with a deadline the time left divided by the requests left plus one
       (`run` spreads its requests so that the last one comes a spacing before the
-      deadline), never less than `MIN_SPACING`; without a deadline, or with one
-      already passed, `MIN_SPACING`.
+      deadline), never less than the session's floor (``min_spacing``, the floor
+      its provider declares); without a deadline, or with one already passed, the
+      floor.
     - **Backoff:** an answer 429 or 5xx is asked again after each wait of
       `BACKOFF` (60, 120 and 240 s); still refused, the request is refused.
     - **Connection failures:** `CONNECTION_FAILURES` requests in a row without any
@@ -2153,6 +2167,17 @@ class PacedSession:
         Polled before each request and during every wait.
     source : str, optional
         The server's name in the texts of a failed request.
+    min_spacing : float, optional
+        The floor: the shortest spacing of two requests, in seconds; the floor
+        declared by the provider whose data the run asks
+        (`obserwator.providers.base.ProviderAdapter.min_spacing`, ADR-048 D7),
+        `MIN_SPACING` (5 s) by default.
+
+    Raises
+    ------
+    ValueError
+        If ``min_spacing`` is no finite number of seconds of at least
+        `LOWEST_FLOOR` (1 s).
     """
 
     def __init__(
@@ -2163,10 +2188,23 @@ class PacedSession:
         timeout: float = DEFAULT_TIMEOUT,
         cancel: Cancel | None = None,
         source: str = "IMGW",
+        min_spacing: float = MIN_SPACING,
     ) -> None:
+        if (
+            isinstance(min_spacing, bool)
+            or not isinstance(min_spacing, int | float)
+            or not math.isfinite(min_spacing)
+            or min_spacing < LOWEST_FLOOR
+        ):
+            raise ValueError(
+                "A paced run's floor must be a finite number of seconds of at least "
+                f"{LOWEST_FLOOR:g}, not {min_spacing!r}"
+            )
         self.deadline = deadline
         self.clock = _clock() if clock is None else clock
         self.source = source
+        self.min_spacing = float(min_spacing)
+        """The floor of the run: the shortest spacing of two requests, in seconds."""
         self._timeout = timeout
         self._cancel = cancel
         self._client: httpx.Client | None = None
@@ -2211,18 +2249,18 @@ class PacedSession:
         ----------
         left : int or None
             The requests left to the deadline, the next one included; None for a
-            request outside the spread (a station list): `MIN_SPACING`.
+            request outside the spread (a station list): `min_spacing`.
 
         Returns
         -------
         float
             The time left to the deadline divided by ``left + 1``, at least
-            `MIN_SPACING`; `MIN_SPACING` without a deadline or a request before.
+            `min_spacing`; `min_spacing` without a deadline or a request before.
         """
         if left is None or self.deadline is None or self._last is None:
-            return MIN_SPACING
+            return self.min_spacing
         remaining = (self.deadline - self._last).total_seconds()
-        return max(MIN_SPACING, remaining / (left + 1))
+        return max(self.min_spacing, remaining / (left + 1))
 
     def _ask(
         self,
@@ -2318,7 +2356,7 @@ class PacedSession:
         """
         One request that the run cannot do without (a station list): a success or an error.
 
-        Paced at `MIN_SPACING` and asked again after 429 or 5xx as `get`.
+        Paced at `min_spacing` and asked again after 429 or 5xx as `get`.
 
         Parameters
         ----------

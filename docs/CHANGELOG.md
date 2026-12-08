@@ -34,6 +34,14 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   build` builds no series of its own (its full hours feed `se.smhi.hydro_subdaily`, ADR-031
   D3). It is no series unit: `SERIES_TIME_UNITS` and `obserwator-series-export/1` keep their
   values, and no dataset of today changes.
+- **Each provider declares the floor of its paced requests (ADR-048 D7, open question 7).**
+  `ProviderAdapter.min_spacing` is the shortest spacing in seconds of two requests of a
+  `store sync --pace-until` harvest, whatever the deadline; `fetch.PacedSession` takes it
+  as `min_spacing` (`captures.harvest` passes the adapter's), `fetch.MIN_SPACING` (5 s)
+  stays the default and `fetch.LOWEST_FLOOR` (1 s) the lowest a session accepts (a
+  `ValueError` below it, or for a floor that is no finite number). Syke's adapter will
+  declare 2 s; no existing provider's spacing changes: IMGW-PIB, ČHMÚ, Gdańskie Wody,
+  PIG-PIB, CAMELS-PL and Copernicus Marine all stay at 5 s.
 
 ### Changed
 

@@ -30,6 +30,9 @@ from urllib.parse import unquote, urlsplit
 # A station family is the registry's (``groundwater`` since ADR-032).
 from obserwator.datasets import Kind
 
+# The default floor of a provider's paced requests (`ProviderAdapter.min_spacing`).
+from obserwator.fetch import MIN_SPACING
+
 # A link of an HTML index of a folder (`ProviderAdapter.folder_names`' default).
 _HREF = re.compile(r"""href\s*=\s*["']([^"'#?]+)""", re.IGNORECASE)
 
@@ -330,6 +333,13 @@ class ProviderAdapter(Protocol):
         names no state for it, and a search that names no provider asks it: True by
         default; False for a provider the author keeps ``off`` until he decides what
         it serves (Gdańskie Wody, ADR-034), which is then used only where named.
+    min_spacing : float
+        The floor of its paced requests (``store sync --pace-until``'s harvests,
+        `obserwator.fetch.PacedSession`): the shortest spacing of two of them, in
+        seconds, whatever the deadline (ADR-048 D7). `obserwator.fetch.MIN_SPACING`
+        (5 s) by default, every provider's floor before ADR-048; a provider whose
+        service allows it declares a lower one (Syke's 2 s), never below
+        `obserwator.fetch.LOWEST_FLOOR` (1 s).
     provider_file : ProviderFile or None
         The provider file of a provider fed by files (ADR-033): its data come from the
         files it names, imported by ``store import``, never from a server; None for a
@@ -395,6 +405,7 @@ class ProviderAdapter(Protocol):
     source_class: Literal["state", "other"] = "state"
     source_notice: Message | None = None
     served_by_default: bool = True
+    min_spacing: float = MIN_SPACING
     provider_file: ProviderFile | None = None
     staged: bool = False
     large: frozenset[str] = frozenset()

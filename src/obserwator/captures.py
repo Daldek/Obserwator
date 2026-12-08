@@ -1318,7 +1318,8 @@ def harvest(
     The night's harvest of ADR-030 D9: the provider's adapter plans one request per
     station and source (`ProviderAdapter.harvest_requests`, which reads the station
     list it needs through the session), and `obserwator.fetch.PacedSession` asks them
-    one at a time, spread evenly up to ``deadline`` and never closer than 5 s, with
+    one at a time, spread evenly up to ``deadline`` and never closer than the
+    provider's floor (`ProviderAdapter.min_spacing`, 5 s by default, ADR-048 D7), with
     gzip and the backoff of 429 and 5xx (60, 120 and 240 s, then the station is
     skipped until the next run); three connection failures in a row end the run.
     Every answer goes to the capture spool of its dataset, on the UTC day of its time
@@ -1339,7 +1340,7 @@ def harvest(
         for every station of the provider's list.
     deadline : datetime.datetime or None, optional
         When the requests should be done (`obserwator.fetch.pace_deadline`); None, or
-        a deadline already passed, asks at the minimum spacing of 5 s.
+        a deadline already passed, asks at the provider's floor (5 s by default).
     clock : Clock or None, optional
         The clock of the run (tests give a fake one); None is the system's.
     on_progress : ProgressHook or None, optional
@@ -1422,7 +1423,11 @@ def _harvest(
     adapter = get_provider(descriptor.provider).adapter
     codes = None if stations is None else _parse_stations(stations, adapter.provider)
     session = PacedSession(
-        deadline=deadline, clock=clock, cancel=cancel, source=adapter.server_name
+        deadline=deadline,
+        clock=clock,
+        cancel=cancel,
+        source=adapter.server_name,
+        min_spacing=adapter.min_spacing,
     )
     started = session.clock.now()
     requests: tuple[PacedRequest, ...] = ()

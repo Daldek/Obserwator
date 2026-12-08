@@ -759,12 +759,13 @@ MESSAGES = {
     "store_sync_pace_until_help": Text(
         "Harvest first: ask the source for the UTC days of --start and --end (by "
         "default the last closed day), the requests spread evenly until this local "
-        "time HH:MM, at least 5 s apart (a time already passed gives 5 s), then seal "
-        "the spool with today's day",
+        "time HH:MM, at least the provider's floor apart (5 s by default; a time "
+        "already passed gives the floor), then seal the spool with today's day",
         "Najpierw pobór: zapytaj źródło o doby UTC z --start i --end (domyślnie "
         "ostatnią zakończoną dobę), zapytania rozłożone równo do tej godziny "
-        "lokalnej GG:MM, co najmniej co 5 s (godzina już miniona daje 5 s), potem "
-        "zamknij bufor razem z dobą dzisiejszą",
+        "lokalnej GG:MM, co najmniej co minimalny odstęp dostawcy (domyślnie 5 s; "
+        "godzina już miniona daje ten odstęp), potem zamknij bufor razem z dobą "
+        "dzisiejszą",
     ),
     "store_catalog_description": Text(
         "Build the station catalog stations.geojson of one provider. Offline: from "
