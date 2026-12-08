@@ -515,11 +515,6 @@ WEEKLY_CALLS = {
 ALL_WEEKLY_CALLS = [call for provider in NATIONAL for call in WEEKLY_CALLS[provider]]
 
 
-@pytest.mark.xfail(
-    "fi.fmi.meteo_daily" not in {d.key for d in datasets()},
-    reason="FMI's daily series lands with feature/ns-fmi2 (ADR-048 D6)",
-    strict=True,
-)
 def test_the_weekly_run_takes_every_national_daily_series_and_what_it_reads():
     # A dataset the run leaves out is never refreshed by the timers; one the registry
     # lacks makes its call fail.
