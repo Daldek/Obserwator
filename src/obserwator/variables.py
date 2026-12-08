@@ -613,6 +613,15 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
         },
     ),
+    # ADR-048 D4: SMHI's and FMI's gusts; their codes come with their adapters.
+    _variable(
+        "wind_gust",
+        "m/s",
+        "m/s",
+        _METEO,
+        message("variables.wind_gust"),
+        standard_name="wind_speed_of_gust",
+    ),
     _variable(
         "vapour_pressure",
         "hPa",
@@ -638,6 +647,15 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("humidity", _GDANSKIEWODY),),
             "CAMELS": (("relative_humidity_mean", _FORCINGS),),
         },
+    ),
+    # ADR-048 D4: SMHI's dew point; its code comes with SMHI's adapter.
+    _variable(
+        "dew_point",
+        "degC",
+        "Cel",
+        _METEO,
+        message("variables.dew_point"),
+        standard_name="dew_point_temperature",
     ),
     _variable(
         "pressure_station",

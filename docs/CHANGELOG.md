@@ -21,6 +21,12 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   --json` reports it and `api/session`'s `instance.start` carries it (`view` `box`).
   Without it nothing changes: the default stays `all` and the key, so the ETags, of an
   instance without a box stay the same.
+- **Two variables, `wind_gust` and `dew_point` (ADR-048 D4).** The registry of variables
+  (`variables list`, `obserwator-variables/1`) gains the wind gust, `wind_gust` [m/s], CF
+  `wind_speed_of_gust`, beside the wind's speed and direction, and the dew point
+  temperature, `dew_point` [degC], CF `dew_point_temperature`, beside the humidity, both of
+  the kind `meteo` and defined in English and Polish. No provider names them yet: SMHI's
+  and FMI's codes come with their adapters, so both list an empty `providers`.
 
 ### Changed
 

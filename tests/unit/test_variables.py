@@ -152,6 +152,30 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
         )
 
 
+def test_the_gust_and_the_dew_point_are_listed_before_any_provider_names_them():
+    # ADR-048 D4: SMHI's and FMI's codes come with their adapters.
+    rows = {row["id"]: row for row in jsonable(list_variables())["variables"]}
+
+    assert rows["wind_gust"] == {
+        "id": "wind_gust",
+        "unit": "m/s",
+        "ucum": "m/s",
+        "standard_name": "wind_speed_of_gust",
+        "kinds": ["meteo"],
+        "definition": localize(get_variable("wind_gust").definition, "en"),
+        "providers": {},
+    }
+    assert rows["dew_point"] == {
+        "id": "dew_point",
+        "unit": "degC",
+        "ucum": "Cel",
+        "standard_name": "dew_point_temperature",
+        "kinds": ["meteo"],
+        "definition": localize(get_variable("dew_point").definition, "en"),
+        "providers": {},
+    }
+
+
 def test_variables_list_gives_the_definitions_in_the_language_asked():
     result = run_command("variables list", options={})
 
