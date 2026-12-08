@@ -4,6 +4,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+Changes since 3.8.1, for the minor of the national services on `feature/national-services` (ADR-048, proposed; Nogat plans `2026-12-08-obserwator-national-services.md` and `2026-12-08-compute-on-present-hardware.md`, approved by the author on 2026-12-08). First its groundwork: the names the providers of Sweden and Finland need, each additive (ECO-085), the stored Parquet in zstd and the builds' scratch on the data root's disk.
+
+### Added
+
+### Changed
+
 ## [3.8.1] - 2026-12-08
 
 Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4; requested by the author on 2026-12-08: „zajmij sie tym. Dzialaj autonomicznie az do wydania i wdrozenia na produkcje poprawki Obserwatora”). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` (every month, without `--start`) writes each month of the moorings' profiles again once (method 2) and the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on the author's data root); `series build --check` reports the months of 3.8.0 `outdated`. The other CMEMS datasets do not change.
