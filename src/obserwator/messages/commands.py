@@ -284,14 +284,14 @@ MESSAGES = {
         "Zbiór szeregów: klucz, slug albo alias legacy, np. pl.imgw.hydro_daily",
     ),
     "datasets_help": Text(
-        "Comma-separated store datasets: key, slug or legacy alias; datasets of one "
-        "kind: pl.imgw.* or cz.chmu.*; station sources (*_stations, *_now, "
-        "pl.imgw.*_details) alone; captures (*_current, *_operational, "
-        "cz.chmu.hydro_recent) alone",
-        "Zbiory magazynu rozdzielone przecinkami: klucz, slug albo alias legacy; "
-        "zbiory jednego rodzaju: pl.imgw.* albo cz.chmu.*; źródła stacji "
-        "(*_stations, *_now, pl.imgw.*_details) osobno; zapisy (*_current, "
-        "*_operational, cz.chmu.hydro_recent) osobno",
+        "Comma-separated store datasets: key, slug or legacy alias (titles: datasets "
+        "list); datasets of one kind: pl.imgw.* or cz.chmu.*; station sources "
+        "(*_stations, *_now, pl.imgw.*_details) alone; captures (*_current, "
+        "*_operational, cz.chmu.hydro_recent) alone",
+        "Zbiory magazynu rozdzielone przecinkami: klucz, slug albo alias legacy "
+        "(tytuły: datasets list); zbiory jednego rodzaju: pl.imgw.* albo cz.chmu.*; "
+        "źródła stacji (*_stations, *_now, pl.imgw.*_details) osobno; zapisy "
+        "(*_current, *_operational, cz.chmu.hydro_recent) osobno",
     ),
     "family_help": Text(
         "Kind: hydro, meteo or groundwater; none = every family",
