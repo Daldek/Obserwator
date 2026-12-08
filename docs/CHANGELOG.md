@@ -4,6 +4,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.8.1] - 2026-12-08
+
+Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4; requested by the author on 2026-12-08: „zajmij sie tym. Dzialaj autonomicznie az do wydania i wdrozenia na produkcje poprawki Obserwatora”). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` (every month, without `--start`) writes each month of the moorings' profiles again once (method 2) and the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on the author's data root); `series build --check` reports the months of 3.8.0 `outdated`. The other CMEMS datasets do not change.
+
+### Fixed
+
+- **A Copernicus Marine file that repeats a level at one depth no longer fails the build
+  of its profiles.** HuvudskarOst's mooring (`BO_TS_MO_HuvudskarOst_202610.nc`) gives two
+  levels the same depth at 133 of its 373 times in October 2026 (`DEPH(TIME, DEPTH)` of 70
+  levels, each level twice), so the profile of `T`, salinity and the currents held two
+  records of one hour and depth; where one of them carried a flag that does not count, the
+  station's rows could not be sorted and `series build --dataset xx.cmems.mooring_profiles`
+  stopped with `internal_error` (`TypeError: '<' not supported between instances of 'float'
+  and 'NoneType'`) at that month, writing none after it. A profile now has one record per
+  hour and depth, as ADR-047 D6 says of `obserwator-profile/1`: of levels giving one depth
+  at an hour, the first level's record, unless only a later one has a value.
+- **The moorings' profiles are built again once (method 2).** The same rule changes months
+  that built without failing: W26TS's record (`history/MO/BO_TS_MO_W26TS.nc`) repeats its
+  levels in 2011 with equal values, so 3.8.0 wrote each of those hours twice. A profiles
+  version's sidecar now records `extra.method` when its dataset's method is above 1
+  (`xx.cmems.mooring_profiles`: 2), as series sidecars do since 3.5.2, and a version of
+  another method is not reused. `xx.cmems.adcp_profiles` stays at method 1: no ADCP file of
+  the product repeats a level.
+
 ## [3.8.0] - 2026-12-07
 
 Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop` (`6ee7dd9`, the merge of `feature/sea-map`; ADR-047 erratum of 2026-12-07, requested by the author on 2026-12-07: „czy mozna juz na produkcje wrzucic chociaz lokalizacje?”): Copernicus Marine's platforms on the GUI's map with a minimal panel, ahead of step O3's cards and analyses of the sea, and the records of use's permission tests skipped on Windows. CMEMS stays off by default: the platforms appear where an instance names it (`[obserwator.instance.providers] CMEMS = "visible"`) and the data root holds its catalog. Hydrolog >= 0.12.0 and, for a data root holding `profiles/`, Archiwista 0.6.0, as in 3.7.0.

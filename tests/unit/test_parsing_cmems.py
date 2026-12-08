@@ -459,6 +459,27 @@ def test_the_sea_surface_is_one_series_whatever_levels_the_file_declares(tmp_pat
     )
 
 
+def test_a_profile_keeps_one_record_per_depth_of_levels_repeating_it(tmp_path):
+    # HuvudskarOst's moorings repeat every level in October 2026: two levels, one
+    # depth, each with its own flag.
+    times = [DAY, DAY + timedelta(hours=1)]
+    data = netcdf(
+        tmp_path / "repeated.nc",
+        times,
+        {"TEMP": ([[9.0, 8.0, 7.0], [6.0, 5.0, 4.9]], [[4, 1, 1], [1, 1, 1]])},
+        depths=[[1.0, 1.0, 5.0], [1.0, 5.0, 5.0]],
+    )
+
+    content = read_month(data, filename="repeated.nc")
+
+    assert profile(content, "T").rows == (
+        (DAY, 1.0, 8.0, 1),
+        (DAY, 5.0, 7.0, 1),
+        (times[1], 1.0, 6.0, 1),
+        (times[1], 5.0, 5.0, 1),
+    )
+
+
 def test_only_the_variables_asked_are_read(tmp_path):
     content = read_month(
         fixture(BUOY), filename=BUOY, month=NOVEMBER, variables={"T", "wave_height"}

@@ -38,7 +38,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Final, Literal
 
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
@@ -113,6 +113,15 @@ PROFILE_SCHEMA = "obserwator-profile/1"
 """The document of one station's profiles (`ProfileReading`, ``profiles read``)."""
 _TIME = "%Y-%m-%dT%H:%M:%SZ"
 _Rows = list[tuple[datetime, float, float | None, int | None]]
+# The method of a dataset's profiles, as `obserwator.store.series` keeps one for its
+# series: a month's version built by another method is never reused, so a change of
+# how its rows are made of the same inputs writes every month again once. A sidecar
+# without ``extra.method`` is of method 1, and a dataset of method 1 writes none.
+_METHODS: Final[Mapping[str, int]] = {
+    # 2 (3.8.1): one record per hour and depth of levels repeating a depth (W26TS's
+    # record repeats its levels in 2011, HuvudskarOst's month 2026-10).
+    "xx.cmems.mooring_profiles": 2,
+}
 
 
 @dataclass(frozen=True)
@@ -196,6 +205,7 @@ class _ProfileVersion:
     meta: Mapping[str, Any]
     manifest: tuple[tuple[str, str], ...]
     lines: Mapping[str, Any]
+    method: int = 1
 
 
 def _profile_descriptor(dataset: str) -> DatasetDescriptor:
@@ -301,15 +311,18 @@ def _versions(
             manifest = tuple(
                 (str(slot), str(sha)) for slot, sha in meta["extra"]["manifest"]
             )
+            method = meta["extra"].get("method", 1)
+            if type(method) is not int or method < 1:
+                continue
             # The fields of the lines it holds (`Attribution.fields` leaves out empty).
             lines = {
                 key: document[key]
                 for key in ("attribution", "terms_notice")
                 if key in document
             }
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-        found.append(_ProfileVersion(index, meta, manifest, lines))
+        found.append(_ProfileVersion(index, meta, manifest, lines, method))
     return found
 
 
@@ -377,6 +390,7 @@ def _write(
 ) -> tuple[SeriesReport, frozenset[str]]:
     """Write the version of a month into the data root and publish it atomically."""
     manifest = _manifest(read.contributors)
+    method = _METHODS.get(descriptor.key, 1)
     sources = [item.version.file for item in read.contributors]
     prepare_store(path, kind="data")
     incoming = path / ".incoming"
@@ -457,6 +471,7 @@ def _write(
                     "profiles_schema": PROFILES_SCHEMA,
                     "source_files": source_files,
                     "manifest": [list(pair) for pair in manifest],
+                    **({"method": method} if method > 1 else {}),
                 },
             }
 
@@ -568,6 +583,7 @@ def build_profiles(
             current is not None
             and current.manifest == _manifest(read.contributors)
             and current.lines == lines.fields()
+            and current.method == _METHODS.get(descriptor.key, 1)
         ):
             document = json.loads(current.path.read_bytes())
             built.append(
@@ -654,6 +670,7 @@ def check_profiles(
             same = (
                 current.manifest == _manifest(read.contributors)
                 and current.lines == _month_lines(descriptor, month, read).fields()
+                and current.method == _METHODS.get(descriptor.key, 1)
             )
             state = "current" if read.rows and same else "outdated"
         detail = {
