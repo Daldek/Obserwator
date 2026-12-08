@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -198,6 +198,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "CMEMS",
             "SMHI",
             "SYKE",
+            "FMI",
         ]
 
 
@@ -289,6 +290,8 @@ def test_registry_invariants_across_providers():
         },
         # ADR-048: the API's host, as SMHI's.
         "SYKE": {"rajapinnat.ymparisto.fi"},
+        # ADR-048: the WFS's host, as SMHI's and Syke's.
+        "FMI": {"opendata.fmi.fi"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -640,6 +643,12 @@ def _every_file() -> list[ArchiveFile]:
                 _indexed_file(item, "Kłodzko/Źródłowe/1991-1992/Klodzko1991-1992.xls"),
                 _indexed_file(item, "Promieniowanie słoneczne_zakres danych.xlsx"),
             ]
+        elif item.provider == "FMI":
+            # A station's year, named by the stored station list (ADR-048).
+            path = f"{item.server_dir}/100971/1829.xml.gz"
+            year = get_provider("FMI").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":
             # A station's file per folder, and the monthly files from 2001.
             years = [item.first_year or 1966, 1995, 2000, 2001, 2024]
