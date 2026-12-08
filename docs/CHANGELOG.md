@@ -27,6 +27,13 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   temperature, `dew_point` [degC], CF `dew_point_temperature`, beside the humidity, both of
   the kind `meteo` and defined in English and Polish. No provider names them yet: SMHI's
   and FMI's codes come with their adapters, so both list an empty `providers`.
+- **The time unit `fifteen_minutes` (ADR-048 D3).** `DatasetDescriptor.time_unit` gains
+  the value of quarter-hour records, beside `ten_minutes`, for SMHI's 15-minute discharge
+  archive (`se.smhi.hydro_quarter_archive`, which its adapter adds): a raw stored archive
+  that `store check` and `store sync` keep as archive versions and from which `series
+  build` builds no series of its own (its full hours feed `se.smhi.hydro_subdaily`, ADR-031
+  D3). It is no series unit: `SERIES_TIME_UNITS` and `obserwator-series-export/1` keep their
+  values, and no dataset of today changes.
 
 ### Changed
 

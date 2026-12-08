@@ -1,5 +1,6 @@
 """Offline checks for source registry and physical archive enumeration."""
 
+import dataclasses
 import importlib
 import json
 import re
@@ -13,9 +14,13 @@ from obserwator.datasets import (
     DATASET_KEY_ALIASES,
     DATASET_KEY_PATTERN,
     archive_files,
+    builds_profiles,
+    builds_series,
     datasets,
     get_dataset,
     get_provider,
+    keeps_archives,
+    monthly_series,
     parse_months,
     parse_years,
     providers,
@@ -454,6 +459,20 @@ def test_no_command_offers_or_takes_a_declared_dataset_before_its_step():
     offered = {key for provider in providers() for key in provider.datasets}
     schema = json.dumps(command_schema())
     assert [key for key in declared if key in offered or key in schema] == []
+
+
+@pytest.mark.parametrize("time_unit", ["ten_minutes", "fifteen_minutes"])
+def test_a_sub_hourly_archive_is_kept_as_versions_and_builds_no_series(time_unit):
+    # ADR-030 D4, ADR-048 D3: IMGW-PIB's telemetry and SMHI's 15-minute discharge are
+    # raw stored archives; their hourly series are built from them as inputs (ADR-031),
+    # so even with a parser the time unit alone keeps `series build` off the files.
+    daily = get_dataset("cz.chmu.hydro_daily")
+    archive = dataclasses.replace(daily, time_unit=time_unit)
+
+    assert daily.parser is not None and builds_series(daily)
+    assert keeps_archives(archive)
+    assert not builds_series(archive)
+    assert not monthly_series(archive) and not builds_profiles(archive)
 
 
 # Golden URLs generated once from the removed build_hydro_url/build_meteo_url.

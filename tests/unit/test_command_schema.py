@@ -44,8 +44,8 @@ ARCHIVE_KEYS = [
 # Files store check/sync keep as archive versions: those of every series, ČHMÚ's
 # groundwater months and statistics (ADR-032), IMGW-PIB's telemetry and ČHMÚ's
 # validated hourly files (ADR-030), PIG-PIB's chemistry and watchlist tables (ADR-035),
-# CAMELS-PL's release (ADR-036); an hourly series of the tiers has none, it is built from
-# them (ADR-031).
+# CAMELS-PL's release (ADR-036), SMHI's 15-minute discharge (ADR-048 D3); an hourly series
+# of the tiers has none, it is built from them (ADR-031).
 STORED_KEYS = [
     d.key
     for d in datasets()
@@ -58,6 +58,7 @@ STORED_KEYS = [
         "half_year",
         "statistics",
         "ten_minutes",
+        "fifteen_minutes",
         "hour",
         "snapshot",
         "release",

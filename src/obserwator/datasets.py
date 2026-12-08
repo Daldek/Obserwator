@@ -371,7 +371,8 @@ class DatasetDescriptor:
     time_unit : str
         Time resolution of a record: ``"day"``, ``"week"`` (a weekly reading at its
         own date, ADR-032), ``"month"``, ``"half_year"``, ``"term"`` (the
-        observation times), ``"hour"`` or ``"ten_minutes"``; ``"profile"``, hourly
+        observation times), ``"hour"``, ``"ten_minutes"`` or ``"fifteen_minutes"``
+        (SMHI's quarter-hour discharge archive, ADR-048 D3); ``"profile"``, hourly
         values at the depths of a profile, built from ``inputs`` into
         ``obserwator-profile/1`` documents, one version per month (Copernicus
         Marine's moorings and ADCPs, ADR-047); or the auxiliary source type:
@@ -471,6 +472,7 @@ class DatasetDescriptor:
         "term",
         "hour",
         "ten_minutes",
+        "fifteen_minutes",
         "profile",
         "station_list",
         "cell",
