@@ -485,9 +485,12 @@ def test_the_latest_months_are_of_the_active_stations_and_asked_again_weekly(
     clock.moment += timedelta(days=2)
     week = check_store(raw, datasets=[RECENT])
 
-    # The closed station 12722 has no latest months.
+    # The closed station 12722 has no latest months; the active one's are of the daily
+    # parameters alone (the hourly ones wait for the hourly series).
     assert {item.station_code for item in plan.items} == {"SMHI-M98230"}
-    assert len(report.items) == len(SMHI_METEO_PARAMETERS)
+    assert [item.slot.split(":")[2].split("/")[0] for item in report.items] == list(
+        DAILY_PARAMETERS
+    )
     (version,) = {item.version.parent.name.split("_")[0] for item in report.items}
     assert version == "2026-12-08"
     assert sidecar(report.items[0].version)["extra"]["smhi"] == {

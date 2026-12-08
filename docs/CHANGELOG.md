@@ -4,6 +4,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.9.1] - 2026-12-09
+
+### Changed
+
+- **SMHI's latest months of the daily parameters alone (ADR-048 D3, D7).** By the
+  author's decision of 2026-12-08 („ok, wg reko”) `se.smhi.meteo_recent` holds an active
+  station's last four months of the 5 daily parameters the daily series reads (2 `Tmean`,
+  5 `P`, 8 `snow_cover`, 19 `Tmin`, 20 `Tmax`), time unit `day` instead of `hour`; the 9
+  hourly parameters (1, 3, 4, 6, 7, 9, 10, 21, 39) wait for the hourly series, and
+  `wind_gust` and `dew_point` name only `se.smhi.meteo_hourly_archive`. SMHI's weekly
+  load falls from about 3,700 to about 2,300 requests. Nothing is lost: the hours reach
+  SMHI's corrected archive, from which the hourly series takes them.
+
 ## [3.9.0] - 2026-12-08
 
 Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop` (`aa27570`, the merge of `feature/national-services`), approved by the author on 2026-12-08 („Obserwatora z nowymi zrodlami wydajemy jako v3.9.0”): Sweden's SMHI and Finland's Syke and FMI, their station catalogs and daily series and the analyses of those series; SMHI, Syke and FMI are off until an instance names them (`[obserwator.instance.providers]`). Deployment: install the units of `obserwator-weekly` (Saturday 07:00) and replace `obserwator-jobs.sh`; the first `analyses build` recomputes IMGW-PIB's and ČHMÚ's results once (ADR-046 erratum of 2026-12-08). The minor of the national services (ADR-048; Nogat plans `2026-12-08-obserwator-national-services.md` and `2026-12-08-compute-on-present-hardware.md`, approved by the author on 2026-12-08). First its groundwork: the names the providers of Sweden and Finland need, each additive (ECO-085), the stored Parquet in zstd and the builds' scratch on the data root's disk.

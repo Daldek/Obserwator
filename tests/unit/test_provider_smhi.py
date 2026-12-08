@@ -218,7 +218,7 @@ def test_an_owner_or_a_location_source_of_no_list_breaks_the_catalogs_schema(
         (
             RECENT,
             "SMHI-M98230",
-            METEO_PARAMETERS,
+            DAILY_PARAMETERS,
             METOBS + "/{p}/station/98230/period/latest-months/data.json",
         ),
         (
