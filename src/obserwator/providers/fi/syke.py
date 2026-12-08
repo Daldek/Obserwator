@@ -375,13 +375,14 @@ class SykeAdapter(ProviderAdapter):
         /,
         *,
         stations: Iterable[str] | None,
+        years: frozenset[int] | None = None,
     ) -> tuple[tuple[ArchiveFile, ...], frozenset[str], tuple[PlanAction, ...]]:
         """
         Each year of each site of a dataset's quantity, by the stored tables.
 
         Every site of the quantity ``Paikka`` lists, closed ones too, each with every
         calendar year from its first to its last day in ``Havainnointi`` (none without
-        them), ordered by station and year. A closed site's years and a running site's
+        them; of ``years`` only those), ordered by station and year. A closed site's years and a running site's
         years before the previous one are kept once. A station no site of the
         quantity names is one ``store sync`` action (``unverifiable``).
 
@@ -413,6 +414,8 @@ class SykeAdapter(ProviderAdapter):
             listed.add(code)
             period = periods.get(site.paikka)
             for year in period.years if period is not None else ():
+                if years is not None and year not in years:
+                    continue
                 archive = _year_file(key, site.nro, site.paikka, year)
                 named.append((site.nro, site.paikka, year, archive))
                 if site.state_id != RUNNING or year < closed:

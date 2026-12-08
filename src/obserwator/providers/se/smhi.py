@@ -515,9 +515,12 @@ class SmhiAdapter(ProviderAdapter):
         /,
         *,
         stations: Iterable[str] | None,
+        years: frozenset[int] | None = None,
     ) -> tuple[tuple[ArchiveFile, ...], frozenset[str], tuple[PlanAction, ...]]:
         """
         Each listed station's file of each parameter of a dataset, by the stored lists.
+
+        A file is a station's whole record: ``store check|sync`` give no ``years``.
 
         Every station the lists the raw root holds name for each parameter of the
         dataset, closed ones too (only the active ones have the latest months),

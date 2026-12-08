@@ -1140,6 +1140,7 @@ class ProviderAdapter(Protocol):
         /,
         *,
         stations: Iterable[str] | None,
+        years: frozenset[int] | None = None,
     ) -> tuple[tuple[ArchiveFile, ...], frozenset[str], tuple[PlanAction, ...]]:
         """
         The files of a selection of a dataset checked by ``periods``.
@@ -1153,6 +1154,10 @@ class ProviderAdapter(Protocol):
         stations : iterable of str or None
             The selected stations (codes of the provider's grammar); None for every
             station of the stored lists.
+        years : frozenset of int or None, optional
+            Of a dataset of a station's calendar years (``station_year``: Syke's), the
+            selected years; None for every year. ``store check|sync`` refuse years for
+            any other dataset checked by ``periods``.
 
         Returns
         -------

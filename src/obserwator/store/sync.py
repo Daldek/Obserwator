@@ -1088,11 +1088,12 @@ def _periods_request(
     stations: Iterable[str] | None,
 ) -> tuple[tuple[str, ...], dict[str, tuple[ArchiveFile, ...] | None]]:
     """
-    Station codes of a request of files checked by periods (SMHI, ADR-048).
+    Station codes of a request of files checked by periods (SMHI, Syke; ADR-048).
 
-    The files come from the station lists the raw root holds (`_check_periods`), each
-    one a station's whole record of a parameter, so no dataset takes years or months
-    and none has offline candidates.
+    The files come from the station lists the raw root holds (`_check_periods`): each
+    one of SMHI's a station's whole record of a parameter, so its datasets take no
+    years; each one of Syke's a site's calendar year (``station_year``), selected by
+    ``years``. No dataset takes months and none has offline candidates.
 
     Returns
     -------
@@ -1103,12 +1104,14 @@ def _periods_request(
     Raises
     ------
     ObserwatorValidationError
-        If ``years`` or ``months`` is given, or a station code does not follow the
-        provider's grammar.
+        If ``years`` is given for a dataset of no yearly files, or is invalid,
+        ``months`` is given, or a station code does not follow the provider's grammar.
     """
     for descriptor in descriptors:
         short_name = get_provider(descriptor.provider).short_name
-        if years is not None:
+        if years is not None and descriptor.archive_scope == "station_year":
+            parse_years(years, option="years")
+        elif years is not None:
             raise ObserwatorValidationError(
                 message(
                     "datasets.files_dataset_cover_whole_history",
@@ -1443,6 +1446,13 @@ def check_store(
     its period's ``updated`` is asked, at the provider's floor of 5 s, and compared
     with the one its version recorded (the latest months are fetched again without it).
 
+    Syke's yearly files (``fi.syke.*_daily``, check scope ``periods``, ADR-048 D7) are
+    named by its stored tables ``Paikka`` and ``Havainnointi``: every calendar year from
+    the first to the last day of every site of the dataset's quantity (``years``
+    selects among them); a closed site's years and a running site's years before the
+    previous one are kept once, the others are ``current`` for 6 days, then ``newer``
+    without a request (Syke has no change signal).
+
     Parameters
     ----------
     root : str, os.PathLike or StoreHandle
@@ -1702,6 +1712,7 @@ def check_store(
                 path,
                 descriptors,
                 codes,
+                None if years is None else frozenset(parse_years(years)),
                 on_progress=on_progress,
                 on_notice=on_notice,
                 cancel=cancel,
@@ -2230,6 +2241,7 @@ def _check_periods(
     root: Path,
     descriptors: list[DatasetDescriptor],
     codes: tuple[str, ...],
+    years: frozenset[int] | None,
     *,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
@@ -2259,6 +2271,8 @@ def _check_periods(
         Datasets checked by ``periods``.
     codes : tuple of str
         Requested station codes, sorted; none for every station of the stored lists.
+    years : frozenset of int or None
+        Of Syke's yearly files, the requested years; None for every year.
     on_progress, on_notice : hook or None
         Hooks of `check_store`.
     cancel : Cancel or None
@@ -2281,7 +2295,7 @@ def _check_periods(
     actions: list[PlanAction] = []
     for descriptor in descriptors:
         named, once, unnamed = get_provider(descriptor.provider).adapter.period_files(
-            descriptor, root, stations=codes or None
+            descriptor, root, stations=codes or None, years=years
         )
         files.extend(named)
         kept |= once
