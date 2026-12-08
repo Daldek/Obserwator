@@ -48,12 +48,12 @@ from obserwator.messages import message
 from obserwator.models import Measurement, NormalizedRecord, StationListEntry
 
 __all__ = [
+    "ACTIVE",
     "API",
     "API_PATH",
     "HOST",
     "PROVIDER",
     "QUANTITIES",
-    "RUNNING",
     "SELECTS",
     "TABLES",
     "DayValue",
@@ -97,8 +97,12 @@ SELECTS: Mapping[Quantity, str] = MappingProxyType(
     {"W": "Aika,Arvo,Lippu_id", "Q": "Aika,Arvo,Lippu_id", "T": "Aika,Arvo"}
 )
 """The columns asked of each quantity's table: the temperature has no flag."""
-RUNNING: Final = 1
-"""``Tila_Id`` of a site measured now (``Jatkuva``)."""
+ACTIVE: Final = frozenset({1, 3, 5})
+"""
+``Tila_Id`` of a site measured now: 1 ``Jatkuva`` (running), 3 ``Satunnainen``
+(occasional) and 5 ``Määräaikainen`` (fixed-term); not 2 ``Lopetettu`` (ended) or 4
+``Ei poiminnassa`` (not collected).
+"""
 
 _CODE = re.compile(rf"^{PROVIDER}-(?P<nro>[0-9A-Z]{{1,10}})$")
 _NRO = re.compile(r"^[0-9A-Z]{1,10}$")
@@ -408,7 +412,8 @@ class Site:
         ``Nimi`` and ``KuntaNimi``, white space collapsed.
     owner_id, state_id : int or None
         ``Omistaja_Id`` (2 ``Ulkopuolinen``: an operator outside the environmental
-        administration) and ``Tila_Id`` (`RUNNING` ``Jatkuva``, 2 ``Lopetettu``…).
+        administration) and ``Tila_Id`` (`ACTIVE`: 1 ``Jatkuva``, 3 ``Satunnainen``,
+        5 ``Määräaikainen``; 2 ``Lopetettu``…).
     basin, sub_basin, lake : str or None
         ``PaaVesalNimi``, ``VesalNimi`` and ``JarviNimi``.
     northing, easting : int or None

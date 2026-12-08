@@ -381,3 +381,37 @@ def test_a_year_stored_without_the_record_stays_kept_when_the_date_moves(
     plan = check_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI], years=[1990])
 
     assert [item.status for item in plan.items] == ["current"]
+
+
+@pytest.mark.parametrize(
+    ("state", "refreshed"),
+    [
+        (1, True),  # Jatkuva: running
+        (3, True),  # Satunnainen: occasional
+        (5, True),  # Määräaikainen: fixed-term
+        (2, False),  # Lopetettu: ended
+    ],
+)
+def test_an_occasional_or_fixed_term_sites_last_years_are_refreshed(
+    raw, server, clock, state, refreshed
+):
+    rows = json.loads(fixture("Paikka.json"))
+    for row in rows["value"]:
+        if row["Paikka_Id"] == 1426:
+            row["Tila_Id"] = state
+    serve_tables(server, paikka=json.dumps(rows).encode())
+    sync_store(raw, datasets=[SITES])
+    years = range(2023, 2027)
+    serve_discharge_years(server, 1426, years)
+    sync_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI], years=years)
+    clock.sleep(timedelta(days=6).total_seconds())
+
+    plan = check_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI], years=years)
+
+    last = "newer" if refreshed else "current"
+    assert [(item.archive.year, item.status) for item in plan.items] == [
+        (2023, "current"),
+        (2024, "current"),
+        (2025, last),
+        (2026, last),
+    ]

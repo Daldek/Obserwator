@@ -135,6 +135,28 @@ def test_a_station_is_its_quantities_placed_by_its_water_level(tmp_path):
     assert features["SYKE-0404810"]["properties"]["active"] is False
 
 
+@pytest.mark.parametrize(
+    ("state", "active"),
+    [
+        (3, True),  # Satunnainen: occasional
+        (5, True),  # Määräaikainen: fixed-term
+        (4, False),  # Ei poiminnassa: not collected
+    ],
+)
+def test_an_occasional_or_fixed_term_site_is_active(tmp_path, state, active):
+    rows = json.loads(fixture("Paikka.json"))
+    for row in rows["value"]:
+        # Höytiäinen's water level (1801), else ended like its other sites.
+        if row["Paikka_Id"] == 1801:
+            row["Tila_Id"] = state
+    document, _ = catalog(tmp_path, {"Paikka": (json.dumps(rows).encode(),)})
+    features = {feature["id"]: feature for feature in document["features"]}
+
+    properties = features["SYKE-0404810"]["properties"]
+    assert properties["active"] is active
+    assert properties["syke"]["running_quantities"] == ("W" if active else "")
+
+
 def test_a_site_without_coordinates_has_no_location(tmp_path):
     rows = json.loads(fixture("Paikka.json"))
     for row in rows["value"]:

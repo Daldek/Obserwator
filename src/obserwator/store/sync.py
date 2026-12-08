@@ -1449,10 +1449,11 @@ def check_store(
     Syke's yearly files (``fi.syke.*_daily``, check scope ``periods``, ADR-048 D7) are
     named by its stored tables ``Paikka`` and ``Havainnointi``: every calendar year from
     the first to the last day of every site of the dataset's quantity (``years``
-    selects among them); a closed site's years and a running site's years before the
-    previous one are kept once until Syke checks them again (the site's
-    ``AikaTarkistus`` later than the one the version recorded, ``extra.syke.checked``,
-    for the years up to it), the others are ``current`` for 6 days, then ``newer``
+    selects among them); a closed site's years and an active site's (running,
+    occasional or fixed-term) years before the previous one are kept once until Syke
+    checks them again (the site's ``AikaTarkistus`` later than the one the version
+    recorded, ``extra.syke.checked``, for the years up to it), the others are
+    ``current`` for 6 days, then ``newer``
     without a request (Syke has no change signal).
 
     FMI's daily years (``fi.fmi.daily_archive``, check scope ``periods``, ADR-048 D7)

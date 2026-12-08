@@ -70,18 +70,21 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   so its years. `store check|sync` take the check scope `periods`: the stored tables name
   every year of every site of the dataset's quantity, closed sites included (`years`
   selects among them; SMHI's datasets still refuse it); a closed
-  site's years and a running site's years before the previous one are kept once until
+  site's years and an active site's years before the previous one are kept once until
   Syke checks them again: a year's version records its site's check date of the stored
   `Havainnointi` (`AikaTarkistus`, `extra.syke.checked`), and once the site's date is
-  later, the years up to it are asked again like a running site's (a version stored
+  later, the years up to it are asked again like an active site's (a version stored
   without the record stays kept; the same bytes with a new date are a new version,
-  `relabeled`, through the adapters' new `version_extra`); a running site's current
+  `relabeled`, through the adapters' new `version_extra`); an active site's current
   and previous years are current for 6 days, then asked again
-  (Syke has no change signal); every request to Syke waits 2 s after the one before. The
+  (Syke has no change signal); every request to Syke waits 2 s after the one before. A
+  site is active while its `Tila_Id` is running (1, `Jatkuva`), occasional (3,
+  `Satunnainen`) or fixed-term (5, `Määräaikainen`). The
   catalog `fi.syke.stations` holds every site number with W, Q or T at its water level's
   point (else its discharge's, else its temperature's), converted from ETRS-TM35FIN
   (EPSG:3067) to WGS84 without a new dependency, with its operator in `owner`
-  (`Ulkopuolinen` for one outside the environmental administration), its gauge's zero in
+  (`Ulkopuolinen` for one outside the environmental administration), `active` while any
+  of its quantities is, its gauge's zero in
   N2000 (else N60), its catchment's area and Syke's other facts in `syke`, marked
   `border_check` `unchecked` until Finland's border is packaged; its `location_source`
   `fi.syke.sites` joins the schema of `stations.geojson`. `variables list` names Syke's
