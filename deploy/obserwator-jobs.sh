@@ -6,6 +6,7 @@
 # Usage: obserwator-jobs.sh evening [--check]
 #        obserwator-jobs.sh night [--start YYYY-MM-DD] [--check]
 #        obserwator-jobs.sh current [--check]
+#        obserwator-jobs.sh weekly [--provider SMHI|SYKE|FMI] [--check]
 #
 #   evening    22:00 local: IMGW-PIB's monthly telemetry of the current year (and
 #              of the year before in January), the hourly series of each month
@@ -25,8 +26,14 @@
 #              closed UTC days, then the build of the hourly series of the months
 #              those harvests asked for (ADR-031).
 #   current    hourly at :15: `obserwator current poll`.
+#   weekly     Saturdays 07:00 local: the national services of Sweden and Finland
+#              (ADR-048 D7), one provider after the other (SMHI, Syke, FMI): its
+#              station lists, its catalog, the datasets its daily series read, each
+#              a plain `store sync` (a run cut short resumes on the next), then those
+#              series.
 #   --start    night only: the first UTC day of both harvests (at most 40 days
 #              back), in place of the day after the last whole harvest.
+#   --provider weekly only: that provider's part alone.
 #   --check    pass --check to every command: plans only, nothing written, no
 #              harvest recorded, nothing built by the telemetry nor PIG-PIB's
 #              hourly series by the evening (their builds follow what a sync stored).
@@ -77,6 +84,28 @@ PIG_STATIONS=pl.pig.groundwater_stations
 PIG_READINGS=pl.pig.groundwater_readings
 # Asked on Mondays only: they change about yearly.
 PIG_MONDAYS=pl.pig.groundwater_chemistry,pl.pig.groundwater_watchlist
+# --- the weekly datasets (ADR-048 D7; the author's decision of 2026-12-08: the
+# national services once a week): of each provider in turn, its station lists, the
+# datasets its daily series read (their `inputs` in the registry) and those series;
+# tests/unit/test_deploy_jobs.py keeps them equal to the registry. Each: provider (of
+# `store catalog --provider`), role, dataset ---
+WEEKLY=(
+  "SMHI stations se.smhi.meteo_stations"
+  "SMHI stations se.smhi.hydro_stations"
+  "SMHI data se.smhi.meteo_daily_archive"
+  "SMHI data se.smhi.meteo_recent"
+  "SMHI data se.smhi.hydro_daily_archive"
+  "SMHI series se.smhi.meteo_daily"
+  "SMHI series se.smhi.hydro_daily"
+  "SYKE stations fi.syke.sites"
+  "SYKE data fi.syke.level_daily"
+  "SYKE data fi.syke.discharge_daily"
+  "SYKE data fi.syke.temperature_daily"
+  "SYKE series fi.syke.hydro_daily"
+  "FMI stations fi.fmi.meteo_stations"
+  "FMI data fi.fmi.daily_archive"
+  "FMI series fi.fmi.meteo_daily"
+)
 # ------------------------------------------------------------------------------
 
 OBSERWATOR=${OBSERWATOR:-obserwator}
@@ -330,16 +359,61 @@ current() {
   step "$OBSERWATOR" current poll "${check[@]}"
 }
 
+# The providers of WEEKLY, in its order.
+weekly_providers() {
+  local entry owner
+  local found=()
+  for entry in "${WEEKLY[@]}"; do
+    read -r owner _ <<<"$entry"
+    [[ " ${found[*]} " == *" $owner "* ]] || found+=("$owner")
+  done
+  printf '%s\n' "${found[@]}"
+}
+
+# The national services (ADR-048 D7), the provider given or each in turn: its station
+# lists, each in a call of its own; its catalog from them; the datasets its daily
+# series read, one a call, each a plain `store sync` that a later run resumes where it
+# stopped (a stored file stays current); then its daily series.
+weekly() {
+  local only=$1 entry provider owner role kind dataset
+  while read -r provider; do
+    [[ -z $only || $provider == "$only" ]] || continue
+    for role in stations catalog data series; do
+      if [[ $role == catalog ]]; then
+        step "$OBSERWATOR" store catalog --provider "$provider" "${check[@]}"
+        continue
+      fi
+      for entry in "${WEEKLY[@]}"; do
+        read -r owner kind dataset <<<"$entry"
+        [[ $owner == "$provider" && $kind == "$role" ]] || continue
+        if [[ $role == series ]]; then
+          step "$OBSERWATOR" series build --dataset "$dataset" "${check[@]}"
+        else
+          step "$OBSERWATOR" store sync --datasets "$dataset" "${check[@]}"
+        fi
+      done
+    done
+  done < <(weekly_providers)
+}
+
 (($# >= 1)) || usage
 job=$1
 shift
 start=""
+provider=""
 while (($#)); do
   case $1 in
   --check) check=(--check) ;;
   --start)
     if [[ $job != night || $# -lt 2 ]] || ! valid_day "$2"; then usage; fi
     start=$2
+    shift
+    ;;
+  --provider)
+    if [[ $job != weekly || $# -lt 2 ]] || ! weekly_providers | grep -qx -- "$2"; then
+      usage
+    fi
+    provider=$2
     shift
     ;;
   *) usage ;;
@@ -351,6 +425,7 @@ case $job in
 evening) evening ;;
 night) night "$start" ;;
 current) current ;;
+weekly) weekly "$provider" ;;
 *) usage ;;
 esac
 exit "$status"

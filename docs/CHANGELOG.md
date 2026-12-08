@@ -172,6 +172,16 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   `obserwator-stations-export/1` gain the optional `owner` (a string or null), and the
   catalog's `location_source` gains `se.smhi.meteo_stations`, `se.smhi.hydro_stations` and
   Copernicus Marine's `xx.cmems.platforms`, which its catalog has written since 3.7.0.
+- **The weekly timer of the national services (ADR-048 D7; the author's decision of
+  2026-12-08: SMHI once a week).** `deploy/obserwator-jobs.sh weekly [--provider
+  SMHI|SYKE|FMI] [--check]` and `deploy/systemd/obserwator-weekly.{service,timer}`
+  (Saturdays 07:00 local, after the night and before the backup, `Persistent=true`,
+  confined as the other units) take SMHI, then Syke, then FMI, each: its station lists, `store
+  catalog --provider`, a plain `store sync` of each dataset its daily series read (one a
+  call, resumed by a later run where a run stopped) and `series build` of those series;
+  every step runs when one before it failed. The datasets are the bash array `WEEKLY`,
+  which `tests/unit/test_deploy_jobs.py` keeps equal to the registry. A deployment copies
+  the script and installs and enables the timer (USAGE.md „Timers”).
 
 ### Changed
 
