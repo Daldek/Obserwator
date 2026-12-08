@@ -198,6 +198,28 @@ def test_a_second_build_of_the_same_inputs_is_unchanged(raw, data):
     assert report.version == before[0]
 
 
+def test_a_month_built_by_an_earlier_method_is_built_again_once(
+    raw, tmp_path, monkeypatch
+):
+    # 3.8.0 wrote the moorings' months without `extra.method` (method 1).
+    monkeypatch.setattr("obserwator.store.profiles._METHODS", {})
+    root = tmp_path / "data"
+    build_series(root, raw_root=raw, dataset=MOORINGS, **NOVEMBER)
+    monkeypatch.undo()
+
+    plan = check_series(root, raw_root=raw, dataset=MOORINGS, **NOVEMBER)
+    rebuilt = build_series(root, raw_root=raw, dataset=MOORINGS, **NOVEMBER)
+    again = build_series(root, raw_root=raw, dataset=MOORINGS, **NOVEMBER)
+
+    assert plan.series_state == {"cmems_mooring_profiles/2026-11": "outdated"}
+    assert [month.status for month in rebuilt.months or ()] == ["new"]
+    meta = json.loads(
+        rebuilt.version.with_name("profiles.json.meta.json").read_text(encoding="utf-8")
+    )
+    assert meta["extra"]["method"] == 2
+    assert [month.status for month in again.months or ()] == ["unchanged"]
+
+
 def test_a_month_given_by_both_bounds_without_a_profile_fails_alone(raw, tmp_path):
     report = build_series(
         tmp_path / "data",
