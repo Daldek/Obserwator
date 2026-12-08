@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from obserwator.datasets import CAPTURE_SCOPE, datasets
+from obserwator.store.writer import _scratch_beside
 
 DEPLOY = Path(__file__).resolve().parents[2] / "deploy"
 JOBS = DEPLOY / "obserwator-jobs.sh"
@@ -499,3 +500,17 @@ def test_every_unit_verifies_once_its_paths_are_given(tmp_path):
         if any(name in line for name in names)
     ]
     assert done.returncode == 0 and not ours, done
+
+
+def test_a_unit_writing_the_data_root_may_write_the_builds_scratch_beside_it(tmp_path):
+    # Without it in ReadWritePaths= (ProtectSystem=strict) a build of the unit falls
+    # back to the unit's private /tmp (ADR-048 D13); "-" starts the unit without it.
+    data = tmp_path / "data"
+    writers = []
+    for unit in sorted((DEPLOY / "systemd").glob("*.service")):
+        text = unit.read_text("utf-8").replace("@DATA_ROOT@", str(data))
+        (line,) = re.findall(r"^ReadWritePaths=(.*)$", text, re.MULTILINE)
+        if str(data) in line.split():
+            writers.append(unit.name)
+            assert f"-{_scratch_beside(data)}" in line.split(), unit.name
+    assert writers

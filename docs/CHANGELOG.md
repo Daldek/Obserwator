@@ -54,6 +54,41 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
 
 ### Changed
 
+- **Every Parquet file the store writes is zstd (ADR-048 D13; Nogat plan
+  `2026-12-08-compute-on-present-hardware.md`, decision E, step E1).** The station files of
+  a daily series, of a month of a sub-daily series and of a month's profiles were snappy,
+  pyarrow's default; they are written in zstd at pyarrow's default level, one helper for
+  the three (`store/series._write_parquet`), smaller on the data root's disk and in its
+  backups. Every reader is pyarrow's, which takes each file's codec from its metadata, so
+  the versions written before stay readable beside the new ones, and Hydrolog reads the
+  CSV of `series export`, never Parquet. `series export --format parquet` and the GUI's and
+  REST's Parquet downloads keep snappy: they are a person's files, never stored.
+  **Upgrade:** zstd changes the bytes of every station file a build writes, and so its
+  SHA-256, but a build still reuses the current version of a series, or of a month of a
+  sub-daily series or of profiles, while its inputs, lines and method are unchanged: the
+  versions of 3.8 stay current, in snappy, until their inputs change. The first version a
+  build then writes of a series is zstd for all its stations, and the next
+  `analyses build` computes every analysis reading that series once (ADR-046: a result's
+  fingerprint holds the station file's SHA-256); a series or a month whose inputs never
+  change keeps its snappy version.
+- **The builds' scratch is on the data root's disk where no temporary directory is set
+  (ADR-048 D13; the same plan, decision E).** `series build` (the records it spills and
+  each station's Parquet before it is copied into the version, of every kind of series and
+  of the profiles) and `analyses build` (the series files Hydrolog reads) made their
+  temporary directories in tempfile's directory, `/tmp` on Linux, on the system's disk.
+  Where none of `TMPDIR`, `TEMP` and `TMP` is set they now make them in
+  `<data root>-scratch` beside the data root: outside it and on its disk, created when
+  missing; a build removes the directories abandoned there for over 24 hours, and keeps
+  tempfile's directory where the scratch cannot be created or written, is no directory or
+  a symbolic link, or the root is a mount point. `TMPDIR` still chooses the place. A
+  computation on request (`compute_analysis`, the GUI) and the exports keep tempfile's
+  directory. The REST server writes the scratch's paths relative to it, as the temporary
+  directory's (a stored analysis names the series files Hydrolog read). **Deployment:**
+  the units `obserwator-night.service` and `obserwator-telemetry.service` add
+  `-@DATA_ROOT@-scratch` to `ReadWritePaths=`; a deployment installs both again and
+  creates the directory (`mkdir -p <data root>-scratch`), else their builds keep the
+  unit's private `/tmp`.
+
 ## [3.8.1] - 2026-12-08
 
 Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4; requested by the author on 2026-12-08: „zajmij sie tym. Dzialaj autonomicznie az do wydania i wdrozenia na produkcje poprawki Obserwatora”). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` (every month, without `--start`) writes each month of the moorings' profiles again once (method 2) and the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on the author's data root); `series build --check` reports the months of 3.8.0 `outdated`. The other CMEMS datasets do not change.

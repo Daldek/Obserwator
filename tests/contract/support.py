@@ -322,7 +322,7 @@ def use_fake_hydrolog(
         return
     fixed = scratch
 
-    def made() -> Path:
+    def made(root: Path | None = None) -> Path:
         fixed.mkdir(parents=True)
         return fixed
 

@@ -38,6 +38,7 @@ from obserwator.exceptions import (
     describe_os_error,
 )
 from obserwator.messages import LANGS, Lang, localize, message
+from obserwator.store.writer import _scratch_beside
 
 __all__ = [
     "EXCEPTION_HANDLERS",
@@ -160,6 +161,7 @@ def _server_directories() -> list[Path]:
     found: dict[str, Path] = {}
     for directory in (
         settings.root,
+        None if settings.root is None else _scratch_beside(settings.root),
         settings.raw_root,
         settings.user_locations_dir,
         settings.reference_dir,
@@ -180,7 +182,8 @@ def hide_server_paths(value: object) -> object:
     """
     Rewrite absolute server paths in a JSON value as paths relative to them.
 
-    The hidden directories are ``OBSERWATOR_ROOT``, ``OBSERWATOR_RAW_ROOT``,
+    The hidden directories are ``OBSERWATOR_ROOT``, the builds' scratch beside it
+    (``<root>-scratch``, ADR-048 D13), ``OBSERWATOR_RAW_ROOT``,
     ``OBSERWATOR_USER_LOCATIONS_DIR``, ``OBSERWATOR_REFERENCE_DIR``,
     ``OBSERWATOR_DATA_DIR``, ``OBSERWATOR_CACHE_DIR``, the temporary
     directory, the directory of ``nogat.toml`` (the provider files of ``store

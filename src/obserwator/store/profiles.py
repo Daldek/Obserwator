@@ -65,7 +65,6 @@ from obserwator.store.reader import (
 )
 from obserwator.store.series import (
     _candidate_labels,
-    _copy_hashed,
     _downloaded,
     _downloaded_days,
     _Input,
@@ -74,6 +73,7 @@ from obserwator.store.series import (
     _parse_time,
     _pyarrow,
     _report,
+    _write_parquet,
 )
 from obserwator.store.subdaily import _Inputs, _Month, _months, _plan_item, _summary
 from obserwator.store.types import (
@@ -92,6 +92,7 @@ from obserwator.store.writer import (
     _cleanup,
     _fsync_dir,
     _publish_dir,
+    _scratch_dir,
     _tier_fields,
     _utc,
     _validate_slot,
@@ -400,14 +401,18 @@ def _write(
     (staging / "stations").mkdir(parents=True)
     try:
         stations: dict[str, dict[str, Any]] = {}
-        with tempfile.TemporaryDirectory(prefix="obserwator-profiles-") as local:
+        with tempfile.TemporaryDirectory(
+            prefix="obserwator-profiles-", dir=_scratch_dir(path)
+        ) as local:
             for code in sorted(read.rows):
                 if cancel is not None and cancel():
                     return _report("cancelled", sources=sources), frozenset()
-                built = Path(local) / f"{code}.parquet"
-                pq.write_table(_table(pa, read.rows[code]), built)
-                digest = _copy_hashed(built, staging / "stations" / f"{code}.parquet")
-                built.unlink()
+                digest = _write_parquet(
+                    pq,
+                    _table(pa, read.rows[code]),
+                    Path(local),
+                    staging / "stations" / f"{code}.parquet",
+                )
                 stations[code] = {
                     "file": f"stations/{code}.parquet",
                     "sha256": digest,
