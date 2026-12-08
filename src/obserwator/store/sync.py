@@ -1433,6 +1433,16 @@ def check_store(
     Zenodo's concept record names a release newer than every supported one,
     ``concept_failed`` when the record cannot be read).
 
+    SMHI's files (``se.smhi.*``; check scope ``periods``, ADR-048 D7) are named by
+    the station lists the raw root holds, every station they name for each parameter
+    of the dataset (the latest months of the active ones only): a file without a
+    stored version is ``missing`` without a request, a closed station's stored file
+    is kept once, an active station's is ``current`` while younger than its
+    dataset's interval (28 days for the metobs archives and the 15-minute archive,
+    6 days for the hydroobs daily archives, 20 hours for the latest months), then
+    its period's ``updated`` is asked, at the provider's floor of 5 s, and compared
+    with the one its version recorded (the latest months are fetched again without it).
+
     Parameters
     ----------
     root : str, os.PathLike or StoreHandle
@@ -2695,6 +2705,12 @@ def sync_store(
     stored hour 02 of each summer-time start day among them; the sealed version
     records its ``watermark``, ``count`` and ``period`` in ``extra.capture`` (of the
     logger table also its ``rows`` by stored day).
+
+    SMHI's files (``se.smhi.*``, check scope ``periods``, ADR-048 D7) are downloaded
+    as the check names them, one request at a time at the provider's floor of 5 s,
+    each answer kept gzip-compressed (``<path>.gz``). A plain ``store sync`` is the
+    backfill: it can be stopped (``cancel``) and run again on a later night, which
+    asks only the files still ``missing`` or moved; ``pace_until`` is not for them.
 
     A run that seals captures (a capture dataset, a harvest or a plan holding
     capture days) holds the lock of ADR-030 D10 for its whole run, the harvest
