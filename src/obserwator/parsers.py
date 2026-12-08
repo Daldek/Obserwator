@@ -1,4 +1,4 @@
-"""Public parsers for IMGW-PIB, ČHMÚ and Gdańskie Wody source files, series files and normalized measurements.
+"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine and SMHI source files, series files and normalized measurements.
 
 Examples
 --------
@@ -38,6 +38,7 @@ from obserwator._parsing.meteo import (
     parse_meteo_precip_daily,
     parse_meteo_synop_daily,
 )
+from obserwator._parsing.smhi import parse_smhi_stations
 from obserwator._parsing.stations import parse_stations_csv
 
 __all__ = [
@@ -57,6 +58,7 @@ __all__ = [
     "parse_gdanskiewody_month",
     "parse_gdanskiewody_stations",
     "parse_cmems_platforms",
+    "parse_smhi_stations",
     "parse_series_export",
     "normalize_archive",
 ]

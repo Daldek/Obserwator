@@ -10,6 +10,22 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
 
 ### Added
 
+- **SMHI's meteorology: provider `SMHI` (ADR-048 S1).** Sweden's national service,
+  `metobs` of opendata.smhi.se (CC BY 4.0, lines H and HP of Nogat DEV §20 after CM),
+  station codes `SMHI-M<id>`, off in the servers until an instance names it. Datasets
+  `se.smhi.meteo_stations` (the station list of each of the 14 parameters, closed stations
+  included), `se.smhi.meteo_hourly_archive` and `se.smhi.meteo_daily_archive` (a
+  station's controlled archive of a parameter, verified) and `se.smhi.meteo_recent` (an
+  active station's last four months, operational); every answer is stored
+  gzip-compressed (`….csv.gz`, `….json.gz`). `store check|sync` take the new check scope
+  `periods`: the stored lists name the files, a missing file is downloaded without a
+  check, a closed station's file is kept once (`--force` asks again), an active
+  station's is current for 28 days (the latest months for 20 hours), then its period's
+  `updated` decides; every request to SMHI waits 5 s after the one before. The catalog
+  `se.smhi.stations` holds every listed station with its owner and SMHI's facts in
+  `smhi`, marked `"border_check": "unchecked"`. `variables list` names SMHI's parameter
+  of each variable (`wind_gust`, `dew_point` included); `parse_smhi_stations` reads a
+  parameter's list.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it

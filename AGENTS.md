@@ -16,6 +16,7 @@ For archive and current data of the providers' stations, local copies and PMAXTP
 |`PIG` (PIG-PIB), Poland|`pl.pig.*`|`^[1-9][0-9]{0,5}$`|CC-BY-4.0|
 |`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
 |`CMEMS` (Copernicus Marine), no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default (servers, `stations find`)|
+|`SMHI`, Sweden|`se.smhi.*`|`^SMHI-[MH][1-9][0-9]{0,7}$`|CC-BY-4.0; off by default (servers, `stations find`)|
 
 ## Rules: check → run → read
 
@@ -95,6 +96,9 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`xx.cmems.mooring_hourly`|`sea_level, T, salinity`, … (12)|
 |`xx.cmems.mooring_profiles`|`T, salinity, current_speed`, … (6)|
 |`xx.cmems.adcp_profiles`|`current_speed, current_direction, current_east`, … (4)|
+|`se.smhi.meteo_hourly_archive`|`Tair, wind_direction, wind_speed`, … (9)|
+|`se.smhi.meteo_daily_archive`|`Tmean, P, snow_cover`, … (5)|
+|`se.smhi.meteo_recent`|`Tair, wind_direction, wind_speed`, … (13)|
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`): `store sync` alone.
 

@@ -978,6 +978,110 @@ def _cmems_built(
     )
 
 
+# SMHI (ADR-048): the Swedish Meteorological and Hydrological Institute's open
+# observation APIs, metobs (meteorology) and hydroobs (hydrology), without a key, under
+# CC BY 4.0. Their station ids and parameter numbers overlap, so a server path begins
+# with its API's host (the provider's base URL is ``https://``) and a station's code
+# names its API (``SMHI-M<id>``, ``SMHI-H<id>``, D2). Every answer is kept
+# gzip-compressed, its server path the API's with ``.gz`` (D3,
+# `obserwator.providers.se.smhi`). One file per station and parameter: the whole record
+# of its controlled archive, or of a meteorological station its last four months.
+_SMHI = "SMHI"
+_SMHI_METOBS = "opendata-download-metobs.smhi.se/api/version/1.0/parameter"
+_SMHI_METEO_STATIONS = "se.smhi.meteo_stations"
+SMHI_METEO_PARAMETERS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19, 20, 21, 39)
+"""
+The metobs parameters Obserwator takes (ADR-048 D4): the station list of each is a file of
+``se.smhi.meteo_stations``; ``obserwator.variables`` names each one's variable and datasets.
+"""
+_SMHI_CODE = r"SMHI-[MH][1-9][0-9]{0,7}"
+_SMHI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.smhi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning",
+)
+# The variables of the metobs files of each step, with their units after conversion
+# (snow depth m → cm, sunshine s → h; `obserwator._parsing.smhi.FACTORS`).
+_SMHI_METEO_HOURLY = {
+    "Tair": "degC",
+    "wind_direction": "deg",
+    "wind_speed": "m/s",
+    "humidity": "%",
+    "P": "mm",
+    "pressure_sea": "hPa",
+    "sunshine": "h",
+    "wind_gust": "m/s",
+    "dew_point": "degC",
+}
+_SMHI_METEO_DAILY = {
+    "Tmean": "degC",
+    "P": "mm",
+    "snow_cover": "cm",
+    "Tmin": "degC",
+    "Tmax": "degC",
+}
+
+
+def _smhi_station_list(
+    key: str, kind: Kind, server_dir: str, title: Message
+) -> DatasetDescriptor:
+    """The station lists of one of SMHI's APIs: one ``parameter/<p>.json`` each."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"smhi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=server_dir,
+        parser="parse_smhi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SMHI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SMHI,
+    )
+
+
+def _smhi_files(
+    name: str,
+    kind: Kind,
+    server_dir: str,
+    variables: Mapping[str, str],
+    time_unit: Literal["hour", "day", "fifteen_minutes"],
+    title: Message,
+    *,
+    tier: Literal["verified", "operational"],
+) -> DatasetDescriptor:
+    """
+    Raw files of SMHI, one per station and parameter (``station_element``, ADR-048 D3).
+
+    Stored only (``parser`` None): the series are built from them (``inputs``).
+    """
+    return DatasetDescriptor(
+        key=f"se.smhi.{name}",
+        slug=f"smhi_{name}",
+        kind=kind,
+        title=title,
+        server_dir=server_dir,
+        parser=None,
+        variables=dict(variables),
+        time_unit=time_unit,
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SMHI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SMHI,
+        archive_scope="station_element",
+        tier=tier,
+    )
+
+
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
         key="pl.imgw.hydro_daily",
@@ -2406,6 +2510,42 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         _CMEMS_CURRENTS,
         message("datasets.title_cmems_adcp_profiles"),
     ),
+    # SMHI (ADR-048): the station lists of metobs, then a station's controlled archive
+    # of an hourly or a daily parameter (without SMHI's last three months, which it is
+    # still controlling) and its last four months, uncontrolled.
+    _smhi_station_list(
+        _SMHI_METEO_STATIONS,
+        "meteo",
+        _SMHI_METOBS,
+        message("datasets.title_smhi_meteo_stations"),
+    ),
+    _smhi_files(
+        "meteo_hourly_archive",
+        "meteo",
+        _SMHI_METOBS,
+        _SMHI_METEO_HOURLY,
+        "hour",
+        message("datasets.title_smhi_meteo_hourly_archive"),
+        tier="verified",
+    ),
+    _smhi_files(
+        "meteo_daily_archive",
+        "meteo",
+        _SMHI_METOBS,
+        _SMHI_METEO_DAILY,
+        "day",
+        message("datasets.title_smhi_meteo_daily_archive"),
+        tier="verified",
+    ),
+    _smhi_files(
+        "meteo_recent",
+        "meteo",
+        _SMHI_METOBS,
+        {**_SMHI_METEO_HOURLY, **_SMHI_METEO_DAILY},
+        "hour",
+        message("datasets.title_smhi_meteo_recent"),
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -2682,6 +2822,21 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_cmems"),
         station_code_pattern=rf"^{_CMEMS_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _CMEMS),
+    ),
+    # SMHI (ADR-048): Sweden's national service, its two observation APIs open without
+    # a key under CC BY 4.0; a server path begins with its API's host.
+    ProviderDescriptor(
+        id=_SMHI,
+        short_name=message("legal.smhi_short_name"),
+        name=message("legal.smhi_name"),
+        country="SE",
+        key_prefix="se.smhi",
+        base_url="https://",
+        license=_SMHI_LICENSE,
+        processed_attribution=message("legal.smhi_processed_attribution"),
+        notice=message("datasets.provider_notice_smhi"),
+        station_code_pattern=rf"^{_SMHI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SMHI),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -3452,6 +3607,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _GDANSKIEWODY_STATIONS: ("stations",),
         # The platform list of Copernicus Marine's product (ADR-047).
         _CMEMS_PLATFORMS: ("index_platform.txt",),
+        # The station list of each metobs parameter, kept gzip-compressed (ADR-048).
+        _SMHI_METEO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_METEO_PARAMETERS),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

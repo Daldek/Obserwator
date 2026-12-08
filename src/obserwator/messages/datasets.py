@@ -1190,4 +1190,37 @@ MESSAGES = {
         "30 minut); flaga QC jak opublikowana obok każdej wartości, wartość tylko z "
         "flagą 1 lub 2",
     ),
+    # SMHI (ADR-048): CC BY 4.0, H names the licence (no terms line).
+    "provider_notice_smhi": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that SMHI is named as the source, the licence is given and changes are "
+        "stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania SMHI jako źródła, podania licencji i zaznaczenia zmian.",
+    ),
+    "title_smhi_meteo_stations": Text(
+        "SMHI — the station lists of the meteorological parameters (metobs "
+        "parameter/<p>.json, closed stations included): the catalog's source",
+        "SMHI — wykazy stacji parametrów meteorologicznych (metobs "
+        "parameter/<p>.json, z zamkniętymi stacjami): źródło katalogu",
+    ),
+    "title_smhi_meteo_hourly_archive": Text(
+        "SMHI — a meteorological station's controlled archive of an hourly parameter "
+        "(metobs corrected-archive), its whole record but the last three months",
+        "SMHI — kontrolowane archiwum parametru godzinowego stacji meteorologicznej "
+        "(metobs corrected-archive), cały zapis bez ostatnich trzech miesięcy",
+    ),
+    "title_smhi_meteo_daily_archive": Text(
+        "SMHI — a meteorological station's controlled archive of a daily parameter "
+        "(metobs corrected-archive), its whole record but the last three months",
+        "SMHI — kontrolowane archiwum parametru dobowego stacji meteorologicznej "
+        "(metobs corrected-archive), cały zapis bez ostatnich trzech miesięcy",
+    ),
+    "title_smhi_meteo_recent": Text(
+        "SMHI — a meteorological station's last four months of a parameter (metobs "
+        "latest-months), the months its archive lacks: operational data, unverified",
+        "SMHI — ostatnie cztery miesiące parametru stacji meteorologicznej (metobs "
+        "latest-months), miesiące, których brak w jej archiwum: dane operacyjne, "
+        "niezweryfikowane",
+    ),
 }

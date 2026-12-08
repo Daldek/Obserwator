@@ -68,7 +68,14 @@ __all__ = [
 ]
 
 CheckScope = Literal[
-    "country", "folders", "stations", "listing", "months", "publication", "release"
+    "country",
+    "folders",
+    "stations",
+    "listing",
+    "months",
+    "publication",
+    "release",
+    "periods",
 ]
 """
 How ``store check`` finds and checks the files of a measurement dataset.
@@ -90,7 +97,14 @@ calendar month of their rows, ADR-035), without an HTTP signal: ``store sync``
 downloads it and compares its content with the slot's current version; ``release``:
 the one file of a published data set's release, the newest the adapter supports or the
 one ``release`` names (`ProviderAdapter.archive_release`), checked by HEAD without a
-listing, with the notices of `ProviderAdapter.check_notices` (CAMELS-PL, ADR-036).
+listing, with the notices of `ProviderAdapter.check_notices` (CAMELS-PL, ADR-036);
+``periods``: a station's files named by the station lists the raw root holds
+(`ProviderAdapter.period_files`), each checked by its adapter
+(`ProviderAdapter.period_status`): a stored version stays current without a request
+while the adapter says so (a closed station's, or one younger than its interval), else
+the change signal of its period at the source is asked and compared with the one the
+version recorded; a file without a stored version is ``missing`` without a request
+(SMHI, ADR-048 D7).
 """
 
 SourceAction = tuple[Literal["current", "newer", "missing", "unverifiable"], "Message"]
@@ -241,7 +255,7 @@ class ProviderAdapter(Protocol):
     `harvest_requests`, `live_tail`, `series_reads`, `hourly_points`, `series_read`,
     `published`, `publication_gaps`, `replaced`, `series_sources`, `capture_extra`,
     `run_file`, `harvest_answer`, `release`, `archive_release`, `verify_file`,
-    `series_inputs` and `check_notices`.
+    `series_inputs`, `check_notices`, `period_files` and `period_status`.
 
     Attributes
     ----------
@@ -1118,6 +1132,88 @@ class ProviderAdapter(Protocol):
             changed, added and removed (ADR-035 W5).
         """
         return ()
+
+    def period_files(
+        self,
+        descriptor: DatasetDescriptor,
+        raw: Path,
+        /,
+        *,
+        stations: Iterable[str] | None,
+    ) -> tuple[tuple[ArchiveFile, ...], frozenset[str], tuple[PlanAction, ...]]:
+        """
+        The files of a selection of a dataset checked by ``periods``.
+
+        Parameters
+        ----------
+        descriptor : DatasetDescriptor
+            A dataset whose `check_scope` is ``periods``.
+        raw : pathlib.Path
+            The raw root, whose station lists name the stations and their parameters.
+        stations : iterable of str or None
+            The selected stations (codes of the provider's grammar); None for every
+            station of the stored lists.
+
+        Returns
+        -------
+        tuple
+            The files; the server paths of those kept once, whose stored version
+            stays current whatever the source says (a closed station's, SMHI's
+            ``active: false``; ``store sync --force`` asks again); and the ``store
+            sync`` actions of what cannot be named (a station the stored lists do not
+            hold).
+
+        Raises
+        ------
+        ObserwatorStoreError
+            ``not_found`` (``missing_source``) without the station lists in the raw
+            root.
+        ValueError
+            For a dataset not checked by periods (the default: every one).
+        """
+        raise ValueError(f"{descriptor.key}: {self.provider_id} has no period files")
+
+    def period_status(
+        self,
+        archive: ArchiveFile,
+        meta: Mapping[str, Any],
+        /,
+        *,
+        client: httpx.Client,
+        now: datetime,
+    ) -> Literal["current", "newer"] | None:
+        """
+        Whether a stored version of a file checked by ``periods`` is current.
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            A file of `period_files`.
+        meta : Mapping
+            The sidecar of the slot's current version.
+        client : httpx.Client
+            The client of the check, for the request of the period's signal.
+        now : datetime.datetime
+            The time of the check (UTC).
+
+        Returns
+        -------
+        {"current", "newer"} or None
+            ``current`` when the version is kept without a request or the period's
+            signal is the one the version recorded, ``newer`` when it moved; None when
+            the source publishes no such period (HTTP 404 or 410).
+
+        Raises
+        ------
+        httpx.HTTPError
+            If the period cannot be asked (a timeout, a network error, another HTTP
+            error).
+        ObserwatorDataError
+            If the period's answer cannot be read.
+        ValueError
+            For a file not checked by periods (the default: every one).
+        """
+        raise ValueError(f"{archive.dataset}: {self.provider_id} has no period files")
 
     # --- station sources ---------------------------------------------------------
 

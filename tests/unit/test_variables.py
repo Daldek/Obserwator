@@ -152,8 +152,8 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
         )
 
 
-def test_the_gust_and_the_dew_point_are_listed_before_any_provider_names_them():
-    # ADR-048 D4: SMHI's and FMI's codes come with their adapters.
+def test_the_gust_and_the_dew_point_name_smhis_parameters():
+    # ADR-048 D4: SMHI's codes are its metobs parameters; FMI's come with its adapter.
     rows = {row["id"]: row for row in jsonable(list_variables())["variables"]}
 
     assert rows["wind_gust"] == {
@@ -163,7 +163,17 @@ def test_the_gust_and_the_dew_point_are_listed_before_any_provider_names_them():
         "standard_name": "wind_speed_of_gust",
         "kinds": ["meteo"],
         "definition": localize(get_variable("wind_gust").definition, "en"),
-        "providers": {},
+        "providers": {
+            "SMHI": [
+                {
+                    "code": "21",
+                    "datasets": [
+                        "se.smhi.meteo_hourly_archive",
+                        "se.smhi.meteo_recent",
+                    ],
+                }
+            ]
+        },
     }
     assert rows["dew_point"] == {
         "id": "dew_point",
@@ -172,7 +182,17 @@ def test_the_gust_and_the_dew_point_are_listed_before_any_provider_names_them():
         "standard_name": "dew_point_temperature",
         "kinds": ["meteo"],
         "definition": localize(get_variable("dew_point").definition, "en"),
-        "providers": {},
+        "providers": {
+            "SMHI": [
+                {
+                    "code": "39",
+                    "datasets": [
+                        "se.smhi.meteo_hourly_archive",
+                        "se.smhi.meteo_recent",
+                    ],
+                }
+            ]
+        },
     }
 
 
