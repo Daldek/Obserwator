@@ -17,7 +17,9 @@ with ``Accept: application/json``, 500 rows a page, the next page in
   ``Tila``, the names of quantities, flags, owners and states (`read_names`);
 - a site's calendar year of one quantity, one answer of at most 366 rows
   (``$filter=Paikka_Id eq <id> and Aika ge … and Aika lt …``, `year_url`), kept
-  gzip-compressed (`packed`) and read by `read_year`.
+  gzip-compressed (`packed`) and read by `read_year`; the series
+  ``fi.syke.hydro_daily`` takes its values as daily records (`daily_records`), each
+  with its flag's code (`read_flags`), the model's values left out (ADR-048 D5).
 
 A station is a site number (``SYKE-<Nro>``, leading zeros kept, ADR-048 D2) with its
 water level ``W`` (``Vedenkorkeus``, cm), discharge ``Q`` (``Virtaama``, m³/s) or
@@ -34,7 +36,7 @@ import json
 import math
 import re
 import zlib
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
@@ -43,7 +45,7 @@ from urllib.parse import quote
 
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import message
-from obserwator.models import StationListEntry
+from obserwator.models import Measurement, NormalizedRecord, StationListEntry
 
 __all__ = [
     "API",
@@ -55,14 +57,17 @@ __all__ = [
     "SELECTS",
     "TABLES",
     "DayValue",
+    "Flag",
     "Period",
     "Quantity",
     "Site",
+    "daily_records",
     "packed",
     "page_rows",
     "parse_syke_stations",
     "plain",
     "ranked",
+    "read_flags",
     "read_levels",
     "read_names",
     "read_periods",
@@ -587,6 +592,52 @@ def read_names(
     )
 
 
+@dataclass(frozen=True)
+class Flag:
+    """
+    A row of ``Lippu``: a flag a value may carry.
+
+    Attributes
+    ----------
+    code : str
+        ``LippuKoodi`` verbatim (``*`` interpolated, ``=`` reduced, ``?``
+        instantaneous values missing, ``§`` from the hydrological model system…).
+    model : bool
+        Whether it marks a model's value, no observation (ADR-048 D5): the code ``§``
+        or ``Simuloitu …``, or a description (``Kuvaus``) naming a model (``malli``:
+        ``Vesistömallijärjestelmästä``, ``Vesistömallilla laskettu …``,
+        ``Lumimallilla laskettu arvo``).
+    """
+
+    code: str
+    model: bool
+
+
+def read_flags(data: bytes, /, *, filename: str) -> Mapping[int, Flag]:
+    """
+    The flags of ``Lippu`` by their ids (``Lippu_id``); a row without both left out.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no pages of ``Lippu``.
+    """
+    found: dict[int, Flag] = {}
+    for row in table_rows(data, table="Lippu", filename=filename):
+        number = _int(row.get("Lippu_id"))
+        code = row.get("LippuKoodi")
+        if number is None or not isinstance(code, str) or not code.strip():
+            continue
+        described = _text(row.get("Kuvaus")) or ""
+        found[number] = Flag(
+            code,
+            code.strip() == "§"
+            or code.strip().startswith("Simuloitu")
+            or "malli" in described.casefold(),
+        )
+    return MappingProxyType(found)
+
+
 def ranked(sites: Iterable[Site], /) -> list[Site]:
     """
     A site's rows of the quantities Obserwator takes, in the order W, Q, T.
@@ -733,3 +784,74 @@ def read_year(
             DayValue(day, _number(row.get("Arvo")), _int(row.get("Lippu_id")))
         )
     return tuple(values)
+
+
+def _hydro_year(day: date) -> int:
+    """The hydrological year (November to October) of a day."""
+    return day.year + 1 if day.month >= 11 else day.year
+
+
+def daily_records(
+    values: Iterable[DayValue],
+    /,
+    *,
+    flags: Mapping[int, Flag],
+    dataset: str,
+    station: str,
+    variable: str,
+    filename: str,
+) -> Iterator[NormalizedRecord]:
+    """
+    The values of a site's year as daily records (ADR-048 D5, D6).
+
+    Parameters
+    ----------
+    values : iterable of DayValue
+        A year's values (`read_year`).
+    flags : Mapping of int to Flag
+        The flags of the stored ``Lippu`` (`read_flags`).
+    dataset, station, variable : str
+        The key of the year's dataset, the station's code and its quantity's variable.
+    filename : str
+        The year's name, for errors.
+
+    Yields
+    ------
+    NormalizedRecord
+        One per value in file order, of the day ``Aika`` names, its flag ``value``
+        (``missing`` without ``Arvo``) and its flag's code (``LippuKoodi``) verbatim
+        in ``source_flag``; a value of a model (`Flag.model`: ``§``, ``Simuloitu …``)
+        is no observation, left out.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If a value names a flag ``flags`` lacks (a ``Lippu`` older than the year).
+    """
+    for index, item in enumerate(values):
+        code = None
+        if item.flag is not None:
+            flag = flags.get(item.flag)
+            if flag is None:
+                raise _fail(
+                    filename,
+                    f"value[{index}]",
+                    message("syke.unknown_flag", flag=item.flag),
+                )
+            if flag.model:
+                continue
+            code = flag.code
+        yield NormalizedRecord(
+            station_code=station,
+            dataset=dataset,
+            date=item.day,
+            hydro_year=_hydro_year(item.day),
+            period=None,
+            measurements={
+                variable: Measurement(
+                    item.value,
+                    "value" if item.value is not None else "missing",
+                    source_flag=code,
+                )
+            },
+        )

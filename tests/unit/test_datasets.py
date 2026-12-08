@@ -243,12 +243,14 @@ _SMHI_HYDRO_KEYS = [
     "se.smhi.hydro_daily",
 ]
 _SMHI_KEYS = _SMHI_METEO_KEYS + _SMHI_HYDRO_KEYS
-# Syke's tables of the sites and a site's years of each quantity (ADR-048).
+# Syke's tables of the sites, a site's years of each quantity and the daily series
+# (ADR-048).
 _SYKE_KEYS = [
     "fi.syke.sites",
     "fi.syke.level_daily",
     "fi.syke.discharge_daily",
     "fi.syke.temperature_daily",
+    "fi.syke.hydro_daily",
 ]
 
 
@@ -413,8 +415,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # Copernicus Marine's collections, series and profiles are operational, its
     # platform list verified. ADR-048 D5: SMHI's latest months, hydroobs archives
     # (their tail uncontrolled) and the daily series of both are operational, its
-    # metobs archives and lists verified; Syke's years are operational (values checked
-    # in place), its tables of the sites verified.
+    # metobs archives and lists verified; Syke's years and its daily series are
+    # operational (values checked in place), its tables of the sites verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -466,6 +468,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.level_daily": ("operational", "day", "station_year"),
         "fi.syke.discharge_daily": ("operational", "day", "station_year"),
         "fi.syke.temperature_daily": ("operational", "day", "station_year"),
+        "fi.syke.hydro_daily": ("operational", "day", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

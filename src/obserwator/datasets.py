@@ -1187,6 +1187,13 @@ _SYKE_LICENSE = License(
 # the times of the answers nor their paging make a new version
 # (`obserwator.store.content.CONTENT_FORMS["syke-json/1"]`).
 _SYKE_JSON = "syke-json/1"
+# The convention of each variable of the daily series (ADR-048 D6): H in the gauge's
+# own height system, as Syke publishes it.
+_SYKE_HYDRO_DAILY_NOTES = {
+    "H": message("datasets.note_syke_hydro_daily_h"),
+    "Q": message("datasets.note_syke_hydro_daily_q"),
+    "T": message("datasets.note_syke_hydro_daily_t"),
+}
 
 
 def _syke_days(
@@ -2770,6 +2777,34 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         "T",
         "degC",
         message("datasets.title_syke_temperature_daily"),
+    ),
+    # The daily series of the three, a station's values of its sites (ADR-048 D6).
+    DatasetDescriptor(
+        key="fi.syke.hydro_daily",
+        slug="syke_hydro_daily",
+        kind="hydro",
+        title=message("datasets.title_syke_hydro_daily"),
+        server_dir=None,
+        parser=None,
+        variables={"H": "cm", "Q": "m3/s", "T": "degC"},
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_SYKE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SYKE,
+        archive_scope="station_year",
+        variable_notes=dict(_SYKE_HYDRO_DAILY_NOTES),
+        measurement_fields=("source_flag",),
+        tier="operational",
+        inputs=(
+            "fi.syke.level_daily",
+            "fi.syke.discharge_daily",
+            "fi.syke.temperature_daily",
+        ),
+        hec_type="PER-AVER",
     ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry

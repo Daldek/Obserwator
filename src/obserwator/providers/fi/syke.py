@@ -26,6 +26,12 @@ no ``ETag``, no ``Last-Modified``). Every request of a check or a sync waits for
 provider's floor of 2 s after the one before (`min_spacing`, ADR-048 question 7) and
 names ``obserwator/<version>``; Syke ignores gzip, so none is asked.
 
+The daily series ``fi.syke.hydro_daily`` (``H``, ``Q``, ``T``) is built from the years
+(``inputs``) with the stored ``Paikka`` and ``Lippu`` (`series_sources`,
+`series_reads`): each value of the day ``Aika`` names with its flag's code in
+``source_flag``, a model's value (``§``, ``Simuloitu …``) left out (ADR-048 D5, D6),
+the water level in the gauge's own height system (`normalize`).
+
 The catalog holds every site number with a water level, discharge or water temperature,
 closed ones too, at its water level's point, else its discharge's, else its
 temperature's, converted from ETRS-TM35FIN to WGS84, with its operator in ``owner`` (a
@@ -55,13 +61,16 @@ from obserwator._parsing.syke import (
     PROVIDER,
     RUNNING,
     TABLES,
+    Flag,
     Period,
     Quantity,
     Site,
+    daily_records,
     packed,
     page_rows,
     parse_syke_stations,
     ranked,
+    read_flags,
     read_levels,
     read_names,
     read_periods,
@@ -121,6 +130,8 @@ DISCHARGE = "fi.syke.discharge_daily"
 """A site's calendar year of daily discharges."""
 TEMPERATURE = "fi.syke.temperature_daily"
 """A site's calendar year of daily surface water temperatures."""
+HYDRO_DAILY = "fi.syke.hydro_daily"
+"""The daily series of a station's sites: H, Q and T (ADR-048 D6)."""
 _QUANTITIES: Mapping[str, Quantity] = MappingProxyType(
     {LEVEL: "W", DISCHARGE: "Q", TEMPERATURE: "T"}
 )
@@ -130,6 +141,12 @@ _TABLE_SUFFIX: Final = ".jsonl.gz"
 """The ending of a table's file: the container of its pages."""
 _YEAR_SUFFIX: Final = ".json.gz"
 """The ending of a year's file: the answer gzip-compressed."""
+_SERIES_TABLES = tuple(
+    f"{HOST}/{API_PATH}/{table}{_TABLE_SUFFIX}" for table in ("Paikka", "Lippu")
+)
+"""The tables a build of the series reads: the sites, then the flags."""
+_TABLES_STATE = "syke_tables"
+"""The key in `SeriesContext.state` of the build's tables (`_series_tables`)."""
 # The tables the catalog reads, in the order of its sources.
 _CATALOG_TABLES = ("Paikka", "Havainnointi", "VedenkTasoTieto", "Omistaja", "Tila")
 # A running site's year grows every day, checked in place by the regional centres: a
@@ -738,16 +755,116 @@ class SykeAdapter(ProviderAdapter):
         context: SeriesContext | None = None,
     ) -> Iterator[NormalizedRecord]:
         """
-        Refuse: Syke's datasets have no parser of their own (``parser`` None).
+        The daily records of a site's year, read by ``fi.syke.hydro_daily`` (ADR-048).
+
+        A year of a site's water level, discharge or surface water temperature: one
+        record of the quantity's variable (``H``, ``Q``, ``T``) per value, of the day
+        ``Aika`` names, its flag's code (``LippuKoodi`` of the stored ``Lippu``)
+        verbatim in ``source_flag``; a model's value (``§``, ``Simuloitu …``) is no
+        observation, left out (D5; `obserwator._parsing.syke.daily_records`). The
+        water level stays in the gauge's own height system, in cm. The year must be of
+        a site the stored ``Paikka`` lists under the station's number and the
+        dataset's quantity.
 
         Raises
         ------
         ObserwatorValidationError
-            Always (``no_parser_archive``): the files are stored as published.
+            For a file of no year (a table of the sites) or a year read outside a
+            series build (``no_parser_archive``): without the build's ``Paikka`` and
+            ``Lippu`` no flag can be named.
+        ObserwatorDataError
+            If the build has no ``Paikka`` or ``Lippu`` (``syke.no_series_tables``),
+            ``Paikka`` gives the year's ``Paikka_Id`` to no site of the station's
+            number and quantity (``syke.other_site``), a value names a flag ``Lippu``
+            lacks, or the file cannot be read (`read_year`).
         """
-        raise ObserwatorValidationError(
-            message("parsing.no_parser_archive", dataset=archive.server_path)
+        quantity = _QUANTITIES.get(archive.dataset)
+        found = (
+            None
+            if quantity is None
+            else _YEAR_PATH.fullmatch(
+                archive.server_path.removeprefix(f"{_server_dir(TABLES[quantity])}/")
+            )
         )
+        if quantity is None or found is None or context is None:
+            raise ObserwatorValidationError(
+                message("parsing.no_parser_archive", dataset=archive.server_path)
+            )
+        tables = _series_tables(context)
+        if (int(found["paikka"]), found["nro"], quantity) not in tables.sites:
+            raise ObserwatorDataError(
+                message(
+                    "syke.other_site",
+                    file=archive.server_path,
+                    nro=found["nro"],
+                    table=TABLES[quantity],
+                    paikka=found["paikka"],
+                ),
+                details={"file": archive.server_path},
+            )
+        values = read_year(
+            data,
+            quantity=quantity,
+            year=int(found["year"]),
+            filename=archive.server_path,
+        )
+        return daily_records(
+            values,
+            flags=tables.flags,
+            dataset=archive.dataset,
+            station=station_code(found["nro"]),
+            variable=_VARIABLES[quantity],
+            filename=archive.server_path,
+        )
+
+    def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
+        """Every year; of the tables of the sites, ``Paikka`` and ``Lippu`` only."""
+        return archive.dataset != SITES or archive.server_path in _SERIES_TABLES
+
+    def series_sources(self, series: DatasetDescriptor, /) -> tuple[str, ...]:
+        """The tables of the sites (``Paikka``, ``Lippu``) for the daily series."""
+        return (SITES,) if series.key == HYDRO_DAILY else ()
+
+
+@dataclass(frozen=True)
+class _SeriesTables:
+    """The tables of the sites a build of ``fi.syke.hydro_daily`` reads."""
+
+    sites: frozenset[tuple[int, str, Quantity]]
+    """Each site of ``Paikka`` as its ``Paikka_Id``, number and quantity."""
+    flags: Mapping[int, Flag]
+    """The flags of ``Lippu`` by their ids."""
+
+
+def _series_tables(context: SeriesContext) -> _SeriesTables:
+    """
+    The build's ``Paikka`` and ``Lippu``, read once, kept in `SeriesContext.state`.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the build has no ``Paikka`` or ``Lippu`` (``syke.no_series_tables``) or one
+        cannot be read.
+    """
+    kept = context.state.get(_TABLES_STATE)
+    if isinstance(kept, _SeriesTables):
+        return kept
+    paikka, lippu = (context.source_files.get(path) for path in _SERIES_TABLES)
+    if paikka is None or lippu is None:
+        raise ObserwatorDataError(
+            message("syke.no_series_tables", key=context.series or HYDRO_DAILY),
+            details={"reason": "missing_source", "datasets": [SITES]},
+        )
+    tables = _SeriesTables(
+        frozenset(
+            (site.paikka, site.nro, site.quantity)
+            for site in read_sites(paikka, filename="Paikka")
+            if site.quantity is not None
+        ),
+        read_flags(lippu, filename="Lippu"),
+    )
+    context.state[_TABLES_STATE] = tables
+    return tables
 
 
 def _odata_error(response: httpx.Response) -> str:

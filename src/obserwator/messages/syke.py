@@ -73,4 +73,22 @@ MESSAGES = {
         "Syke refused the query {url}: {problem}",
         "Syke odrzucił zapytanie {url}: {problem}",
     ),
+    "unknown_flag": Text(
+        "the flag Lippu_id {flag} is not in the stored table Lippu (store sync "
+        "fi.syke.sites stores its current version)",
+        "flagi Lippu_id {flag} nie ma w zapisanej tabeli Lippu (store sync "
+        "fi.syke.sites zapisuje jej bieżącą wersję)",
+    ),
+    "no_series_tables": Text(
+        "{key} reads the tables Paikka and Lippu of fi.syke.sites, which the raw root "
+        "does not hold: store sync fi.syke.sites stores them",
+        "{key} czyta tabele Paikka i Lippu zbioru fi.syke.sites, których surowy "
+        "magazyn nie ma: zapisuje je store sync fi.syke.sites",
+    ),
+    "other_site": Text(
+        "{file} is no file of a site of the stored table Paikka: no site {nro} of "
+        "{table} has the Paikka_Id {paikka}",
+        "{file} nie jest plikiem stanowiska zapisanej tabeli Paikka: żadne stanowisko "
+        "{nro} tabeli {table} nie ma Paikka_Id {paikka}",
+    ),
 }

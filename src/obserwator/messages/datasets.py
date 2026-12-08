@@ -1307,4 +1307,31 @@ MESSAGES = {
         "Syke — a site's year of daily water temperatures",
         "Syke — rok dobowych temperatur wody stanowiska",
     ),
+    "title_syke_hydro_daily": Text(
+        "Syke — daily hydrological data",
+        "Syke — dane hydrologiczne dobowe",
+    ),
+    "note_syke_hydro_daily_h": Text(
+        "Daily water level (Vedenkorkeus) of the day Aika names (Finnish or UTC day "
+        "undocumented), in cm in the gauge's own height system, not converted (the "
+        "site's systems and corrections in VedenkTasoTieto); values of Syke's model "
+        "(§, Simuloitu …) left out",
+        "Dobowy stan wody (Vedenkorkeus) dnia wskazanego przez Aika (doba fińska czy "
+        "UTC — nieudokumentowane), w cm w układzie wysokości wodowskazu, bez "
+        "przeliczenia (układy i poprawki stanowiska w VedenkTasoTieto); wartości "
+        "modelu Syke (§, Simuloitu …) pominięte",
+    ),
+    "note_syke_hydro_daily_q": Text(
+        "Daily discharge (Virtaama) of the day Aika names (Finnish or UTC day "
+        "undocumented); values of Syke's model (§, Simuloitu …) left out",
+        "Dobowy przepływ (Virtaama) dnia wskazanego przez Aika (doba fińska czy UTC — "
+        "nieudokumentowane); wartości modelu Syke (§, Simuloitu …) pominięte",
+    ),
+    "note_syke_hydro_daily_t": Text(
+        "Daily surface water temperature (LampoPintavesi) of the day Aika names "
+        "(Finnish or UTC day undocumented); Syke gives it no flag",
+        "Dobowa temperatura wody powierzchniowej (LampoPintavesi) dnia wskazanego "
+        "przez Aika (doba fińska czy UTC — nieudokumentowane); Syke nie podaje dla "
+        "niej flag",
+    ),
 }
