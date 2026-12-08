@@ -28,9 +28,10 @@ value, a snow depth at 06:00) or of an interval (``Från Datum Tid (UTC);Till Da
 it); a hydroobs daily value is of the day of UTC+2 SMHI names (``Datum (svensk
 sommartid)``: 22:00 UTC of the day before to 22:00 UTC), a 15-minute value at the start
 of its step (``Datum Tid (UTC)``). Every value keeps its quality code as published
-(``G``, ``Y``, ``O``). The store keeps each answer gzip-compressed (`packed`, ADR-048
-D3) and these functions read either form (`plain`). Parsing is strict: bytes that
-are not the form raise `ObserwatorDataError` naming the file.
+(``G``, ``Y``, ``O``). The daily series take a daily parameter's values as records of
+SMHI's day (`daily_records`, ADR-048 D6). The store keeps each answer gzip-compressed
+(`packed`, ADR-048 D3) and these functions read either form (`plain`). Parsing is
+strict: bytes that are not the form raise `ObserwatorDataError` naming the file.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ from typing import Any, Final, Literal
 
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import message
-from obserwator.models import StationListEntry
+from obserwator.models import Measurement, NormalizedRecord, StationListEntry
 
 __all__ = [
     "API_PATH",
@@ -64,6 +65,7 @@ __all__ = [
     "Listed",
     "Parameter",
     "Value",
+    "daily_records",
     "packed",
     "parse_smhi_stations",
     "plain",
@@ -130,6 +132,9 @@ _DAY = timedelta(days=1)
 # number (a region, a catchment's number or area), a dash for a text (an owner).
 _UNKNOWN_NUMBER: Final = -9999
 _UNKNOWN_TEXTS: Final = frozenset({"-", "--"})
+# The decimals a converted value keeps: the published ones, without the binary noise
+# of the factor (0.10 m × 100 = 10.000000000000002 cm).
+_DECIMALS: Final = 6
 
 
 def station_code(api: Api, number: int, /) -> str:
@@ -940,3 +945,56 @@ def read_values(content: bytes, /, *, filename: str) -> Iterator[Value]:
         return _json_values(document, head, filename)
     head, column, first, rest = _csv_head(content, filename)
     return _csv_values(head, column, chain(first, rest), filename)
+
+
+def _hydro_year(day: date) -> int:
+    """The hydrological year (November to October) of a day."""
+    return day.year + 1 if day.month >= 11 else day.year
+
+
+def daily_records(
+    values: Iterable[Value],
+    /,
+    *,
+    dataset: str,
+    station: str,
+    variable: str,
+    factor: float = 1.0,
+) -> Iterator[NormalizedRecord]:
+    """
+    The values of a daily parameter as daily records (ADR-048 D6).
+
+    Parameters
+    ----------
+    values : iterable of Value
+        A file's values (`read_values`) of a daily parameter.
+    dataset : str
+        The key of the file's dataset.
+    station : str
+        The station's code (`station_code`).
+    variable : str
+        The parameter's variable.
+    factor : float, optional
+        The factor from the published unit to the variable's (`FACTORS`).
+
+    Yields
+    ------
+    NormalizedRecord
+        One per value, in file order: of SMHI's day (an interval's ``Representativt
+        dygn``, a hydroobs day of UTC+2) or of the UTC day of a value at an instant (a
+        snow depth at 06:00 UTC), its value times ``factor`` (rounded to 6 decimals),
+        flag ``value`` and SMHI's quality code verbatim in ``source_flag`` (D5).
+    """
+    for item in values:
+        day = item.day if item.day is not None else item.time.date()
+        number = item.value if factor == 1.0 else round(item.value * factor, _DECIMALS)
+        yield NormalizedRecord(
+            station_code=station,
+            dataset=dataset,
+            date=day,
+            hydro_year=_hydro_year(day),
+            period=None,
+            measurements={
+                variable: Measurement(number, "value", source_flag=item.quality)
+            },
+        )

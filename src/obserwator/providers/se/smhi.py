@@ -38,6 +38,11 @@ guidelines against needless load), asks gzip and names ``obserwator/<version>``.
 version is labelled by SMHI's build time of the archive (``Content-Disposition``) or
 the latest months' ``updated``, its ``Last-Modified`` being the answer's own time.
 
+The daily series ``se.smhi.meteo_daily`` and ``se.smhi.hydro_daily`` are built from the
+files of the daily parameters (``inputs``, `series_reads`): each value a record of
+SMHI's day with its quality code in ``source_flag`` (`normalize`, ADR-048 D5, D6); of
+metobs, the latest months give the days after the archive's end.
+
 The catalog holds every station of the stored lists, closed ones too, at its newest
 position, with its operator in ``owner`` (a property of every national provider's
 catalog) and SMHI's other station facts in ``smhi``; no border checks it until Sweden's
@@ -61,16 +66,19 @@ import httpx
 from obserwator import fetch as _fetch
 from obserwator._parsing.smhi import (
     API_PATH,
+    FACTORS,
     HOSTS,
     PROVIDER,
     Api,
     Listed,
     Parameter,
+    daily_records,
     packed,
     parse_smhi_stations,
     read_head,
     read_parameter,
     read_period,
+    read_values,
     station_code,
     station_number,
 )
@@ -199,6 +207,13 @@ _LISTS: Mapping[Api, tuple[str, tuple[int, ...]]] = MappingProxyType(
     }
 )
 _KINDS: Mapping[Api, Kind] = MappingProxyType({"metobs": "meteo", "hydroobs": "hydro"})
+# The files a daily series reads, each with the archive whose codes name the variables
+# of its daily parameters: of metobs' latest months, only the daily parameters.
+_DAILY_CODES: Mapping[str, str] = MappingProxyType(
+    {DAILY: DAILY, RECENT: DAILY, HYDRO_DAILY: HYDRO_DAILY}
+)
+_ENDS = "smhi_archive_ends"
+"""The key in `SeriesContext.state` of each archive's end, by station and parameter."""
 _PATH = re.compile(
     r"^(?P<host>[a-z.-]+)/api/version/1\.0/parameter/(?P<parameter>[1-9][0-9]{0,2})"
     r"/station/(?P<station>[1-9][0-9]{0,7})/period/(?P<period>[a-z-]+)"
@@ -892,16 +907,73 @@ class SmhiAdapter(ProviderAdapter):
         context: SeriesContext | None = None,
     ) -> Iterator[NormalizedRecord]:
         """
-        Refuse: SMHI's files are stored only, no series reads them yet.
+        The daily records of a station's file of a daily parameter (ADR-048 D6).
+
+        A metobs archive or latest months of a daily parameter (2, 5, 8, 19, 20) or a
+        hydroobs daily archive (1, 3, 4): one record of the parameter's variable per
+        value (`obserwator._parsing.smhi.daily_records`). The latest months give only
+        the values after their archive's end (``Tidsperiod (t.o.m.)``: an interval
+        ending after it, an instant after it), the archive holding the days before,
+        controlled. A build reads a station's archive of a parameter before its latest
+        months (its inputs in slot order: ``corrected-archive``, then
+        ``latest-months``) and keeps the archive's end in `SeriesContext.state`; the
+        latest months read alone, or without an archive naming its end, give every
+        value.
 
         Raises
         ------
         ObserwatorValidationError
-            Always (``no_parser_archive``).
+            For a file of no daily parameter (``no_parser_archive``): a file of an
+            hourly parameter or of the 15-minute discharge, which no series reads yet.
+        ObserwatorDataError
+            If the file is not the station's and parameter's form (``smhi.other_file``)
+            or cannot be read.
         """
-        raise ObserwatorValidationError(
-            message("parsing.no_parser_archive", dataset=archive.dataset)
+        variable = _daily_variable(archive)
+        code = archive.station_code or ""
+        parsed = station_number(code)
+        if variable is None or parsed is None or archive.param is None:
+            raise ObserwatorValidationError(
+                message("parsing.no_parser_archive", dataset=archive.server_path)
+            )
+        files = _FILES[archive.dataset]
+        head = read_head(data, filename=archive.server_path)
+        if (head.api, head.station) != parsed:
+            raise ObserwatorDataError(
+                message("smhi.other_file", url=archive.url),
+                details={"url": archive.url},
+            )
+        ends: dict[tuple[str, str], datetime] = (
+            {} if context is None else context.state.setdefault(_ENDS, {})
         )
+        key = (code, archive.param)
+        values = read_values(data, filename=archive.server_path)
+        if files.period == "corrected-archive":
+            # A metobs archive ends at a time, a hydroobs one on a day (no latest
+            # months follow it).
+            if head.updated is not None and len(head.updated) > len("YYYY-MM-DD"):
+                ends[key] = datetime.fromisoformat(head.updated)
+        elif (end := ends.get(key)) is not None:
+            values = (item for item in values if (item.end or item.time) > end)
+        return daily_records(
+            values,
+            dataset=archive.dataset,
+            station=code,
+            variable=variable,
+            factor=FACTORS.get((files.api, archive.param), 1.0),
+        )
+
+    def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
+        """A file of a daily parameter: of metobs' latest months, not the hourly ones."""
+        return _daily_variable(archive) is not None
+
+
+def _daily_variable(archive: ArchiveFile) -> str | None:
+    """The variable of a file of a daily parameter; None for any other file."""
+    codes = _DAILY_CODES.get(archive.dataset)
+    if codes is None or archive.param is None:
+        return None
+    return source_codes(PROVIDER, codes).get(archive.param)
 
 
 def _newest(entries: list[tuple[str, Listed]]) -> Listed:

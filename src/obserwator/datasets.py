@@ -1031,6 +1031,19 @@ _SMHI_METEO_DAILY = {
 }
 # The variables of the hydroobs daily files, each of the day SMHI names (UTC+2).
 _SMHI_HYDRO_DAILY = {"H": "cm", "Q": "m3/s", "T": "degC"}
+# The convention of each variable of the daily series (ADR-048 D6).
+_SMHI_METEO_DAILY_NOTES = {
+    "Tmean": message("datasets.note_smhi_meteo_daily_tmean"),
+    "P": message("datasets.note_smhi_meteo_daily_p"),
+    "snow_cover": message("datasets.note_smhi_meteo_daily_snow_cover"),
+    "Tmin": message("datasets.note_smhi_meteo_daily_tmin"),
+    "Tmax": message("datasets.note_smhi_meteo_daily_tmax"),
+}
+_SMHI_HYDRO_DAILY_NOTES = {
+    "H": message("datasets.note_smhi_hydro_daily_h"),
+    "Q": message("datasets.note_smhi_hydro_daily_q"),
+    "T": message("datasets.note_smhi_hydro_daily_t"),
+}
 
 
 def _smhi_station_list(
@@ -1065,11 +1078,14 @@ def _smhi_files(
     title: Message,
     *,
     tier: Literal["verified", "operational"],
+    flagged: bool = False,
 ) -> DatasetDescriptor:
     """
     Raw files of SMHI, one per station and parameter (``station_element``, ADR-048 D3).
 
-    Stored only (``parser`` None): the series are built from them (``inputs``).
+    Stored only (``parser`` None): the series are built from them (``inputs``). The
+    files a daily series reads (``flagged``) give SMHI's quality codes in
+    ``source_flag`` (D5).
     """
     return DatasetDescriptor(
         key=f"se.smhi.{name}",
@@ -1088,7 +1104,51 @@ def _smhi_files(
         in_store=True,
         provider=_SMHI,
         archive_scope="station_element",
+        measurement_fields=("source_flag",) if flagged else (),
         tier=tier,
+    )
+
+
+def _smhi_series(
+    name: str,
+    kind: Kind,
+    variables: Mapping[str, str],
+    notes: Mapping[str, Message],
+    title: Message,
+    *,
+    inputs: tuple[str, ...],
+    hec_type: Literal["PER-AVER"] | None = None,
+) -> DatasetDescriptor:
+    """
+    A daily series of SMHI, built from the files of its daily parameters (ADR-048 D6).
+
+    Each value of SMHI's day, its quality code (``G``, ``Y``, ``O``) in
+    ``<V>_source_flag`` (D5); of metobs, the archive's days, then those of the latest
+    months after its end (`obserwator.providers.se.smhi`). Operational, the lowest tier
+    of its inputs.
+    """
+    return DatasetDescriptor(
+        key=f"se.smhi.{name}",
+        slug=f"smhi_{name}",
+        kind=kind,
+        title=title,
+        server_dir=None,
+        parser=None,
+        variables=dict(variables),
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_SMHI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SMHI,
+        archive_scope="station_element",
+        variable_notes=dict(notes),
+        measurement_fields=("source_flag",),
+        tier="operational",
+        inputs=inputs,
+        hec_type=hec_type,
     )
 
 
@@ -2522,9 +2582,10 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
     ),
     # SMHI (ADR-048): the station lists of metobs, then a station's controlled archive
     # of an hourly or a daily parameter (without SMHI's last three months, which it is
-    # still controlling) and its last four months, uncontrolled; the station lists of
-    # hydroobs, then a station's archive of a daily parameter and of its 15-minute
-    # discharge, each up to the day before (its tail uncontrolled, ``O``).
+    # still controlling), its last four months, uncontrolled, and the daily series of
+    # both; the station lists of hydroobs, then a station's archive of a daily parameter
+    # and of its 15-minute discharge, each up to the day before (its tail uncontrolled,
+    # ``O``), and the daily series of the former.
     _smhi_station_list(
         _SMHI_METEO_STATIONS,
         "meteo",
@@ -2548,6 +2609,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         "day",
         message("datasets.title_smhi_meteo_daily_archive"),
         tier="verified",
+        flagged=True,
     ),
     _smhi_files(
         "meteo_recent",
@@ -2557,6 +2619,15 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         "hour",
         message("datasets.title_smhi_meteo_recent"),
         tier="operational",
+        flagged=True,
+    ),
+    _smhi_series(
+        "meteo_daily",
+        "meteo",
+        _SMHI_METEO_DAILY,
+        _SMHI_METEO_DAILY_NOTES,
+        message("datasets.title_smhi_meteo_daily"),
+        inputs=("se.smhi.meteo_daily_archive", "se.smhi.meteo_recent"),
     ),
     _smhi_station_list(
         _SMHI_HYDRO_STATIONS,
@@ -2572,6 +2643,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         "day",
         message("datasets.title_smhi_hydro_daily_archive"),
         tier="operational",
+        flagged=True,
     ),
     _smhi_files(
         "hydro_quarter_archive",
@@ -2581,6 +2653,15 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         "fifteen_minutes",
         message("datasets.title_smhi_hydro_quarter_archive"),
         tier="operational",
+    ),
+    _smhi_series(
+        "hydro_daily",
+        "hydro",
+        _SMHI_HYDRO_DAILY,
+        _SMHI_HYDRO_DAILY_NOTES,
+        message("datasets.title_smhi_hydro_daily"),
+        inputs=("se.smhi.hydro_daily_archive",),
+        hec_type="PER-AVER",
     ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry

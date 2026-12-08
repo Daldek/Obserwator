@@ -41,6 +41,18 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   The catalog gives a hydrological station its catchment's area and, in `smhi`, its
   catchment and region; each fact comes from the newest list naming it, and SMHI's
   placeholders of an unknown fact (-9999, `-`, an area of 0 km²) are null.
+- **SMHI's daily series (ADR-048 S3).** `series build` builds `se.smhi.meteo_daily`
+  (`Tmean`, `P`, `snow_cover`, `Tmin`, `Tmax`) from the metobs archives of the daily
+  parameters, then the latest months after each archive's end (`Tidsperiod (t.o.m.)`;
+  the days before are the archive's, controlled), and `se.smhi.hydro_daily` (`H`, `Q`,
+  `T`) from the hydroobs daily archives: one Parquet file per station, each value of
+  SMHI's day (an interval's representative day, the day of UTC+2 of hydroobs, the snow
+  depth of 06:00 UTC, in cm) with SMHI's quality code verbatim in `<V>_source_flag`
+  (`G`, `Y`, `O`; ADR-048 D5), both `operational`, `series hec` exporting the
+  hydrological one as ČHMÚ's daily series (`PER-AVER`). The files of the hourly
+  parameters and the 15-minute discharge are read by no series yet; the archives of the
+  daily parameters and the latest months declare `source_flag`, so `store export` of
+  one keeps the codes.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it

@@ -1228,4 +1228,59 @@ MESSAGES = {
         "SMHI — archive of the 15-minute discharge",
         "SMHI — archiwum przepływu 15-minutowego",
     ),
+    "title_smhi_meteo_daily": Text(
+        "SMHI — daily meteorological data",
+        "SMHI — dane meteorologiczne dobowe",
+    ),
+    "note_smhi_meteo_daily_tmean": Text(
+        "Daily mean air temperature (parameter 2) of the UTC day 00–24, assigned to "
+        "SMHI's representative day (Representativt dygn)",
+        "Średnia dobowa temperatura powietrza (parametr 2) doby UTC 00–24, przypisana "
+        "do doby reprezentatywnej SMHI (Representativt dygn)",
+    ),
+    "note_smhi_meteo_daily_p": Text(
+        "Precipitation sum (parameter 5) from 06:00 UTC of day D to 06:00 UTC of D+1, "
+        "assigned to D (SMHI's representative day)",
+        "Suma opadu (parametr 5) od 06:00 UTC dnia D do 06:00 UTC dnia D+1, "
+        "przypisana do D (doba reprezentatywna SMHI)",
+    ),
+    "note_smhi_meteo_daily_snow_cover": Text(
+        "Snow depth (parameter 8) at 06:00 UTC of day D, published in metres (× 100)",
+        "Wysokość pokrywy śnieżnej (parametr 8) o 06:00 UTC dnia D, publikowana w "
+        "metrach (× 100)",
+    ),
+    "note_smhi_meteo_daily_tmin": Text(
+        "Minimum air temperature (parameter 19) of the period SMHI gives with each "
+        "value, assigned to its representative day (Representativt dygn)",
+        "Minimalna temperatura powietrza (parametr 19) okresu, który SMHI podaje przy "
+        "każdej wartości, przypisana do jego doby reprezentatywnej (Representativt "
+        "dygn)",
+    ),
+    "note_smhi_meteo_daily_tmax": Text(
+        "Maximum air temperature (parameter 20) of the period SMHI gives with each "
+        "value, assigned to its representative day (Representativt dygn)",
+        "Maksymalna temperatura powietrza (parametr 20) okresu, który SMHI podaje przy "
+        "każdej wartości, przypisana do jego doby reprezentatywnej (Representativt "
+        "dygn)",
+    ),
+    "title_smhi_hydro_daily": Text(
+        "SMHI — daily hydrological data",
+        "SMHI — dane hydrologiczne dobowe",
+    ),
+    "note_smhi_hydro_daily_h": Text(
+        "Daily water level (hydroobs parameter 3) of SMHI's day of UTC+2 (22:00 UTC of "
+        "D−1 to 22:00 UTC of D), above the gauge's datum, which the API does not name",
+        "Dobowy stan wody (parametr hydroobs 3) doby SMHI w UTC+2 (od 22:00 UTC dnia "
+        "D−1 do 22:00 UTC dnia D), nad zerem wodowskazu, którego API nie podaje",
+    ),
+    "note_smhi_hydro_daily_q": Text(
+        "Daily discharge (hydroobs parameter 1) of SMHI's day of UTC+2 (22:00 UTC of "
+        "D−1 to 22:00 UTC of D)",
+        "Dobowy przepływ (parametr hydroobs 1) doby SMHI w UTC+2 (od 22:00 UTC dnia "
+        "D−1 do 22:00 UTC dnia D)",
+    ),
+    "note_smhi_hydro_daily_t": Text(
+        "Daily water temperature (hydroobs parameter 4) of SMHI's day of UTC+2",
+        "Dobowa temperatura wody (parametr hydroobs 4) doby SMHI w UTC+2",
+    ),
 }
