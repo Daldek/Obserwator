@@ -2730,12 +2730,15 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="verified",
         flagged=True,
     ),
+    # The last four months of the daily parameters alone, which the daily series reads;
+    # the hourly ones wait for the hourly series (the author's decision of 2026-12-08:
+    # SMHI's weekly run asks about 1,650 files instead of 3,050).
     _smhi_files(
         "meteo_recent",
         "meteo",
         _SMHI_METOBS,
-        {**_SMHI_METEO_HOURLY, **_SMHI_METEO_DAILY},
-        "hour",
+        _SMHI_METEO_DAILY,
+        "day",
         message("datasets.title_smhi_meteo_recent"),
         tier="operational",
         flagged=True,

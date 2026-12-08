@@ -126,10 +126,6 @@ def test_the_meteo_series_holds_the_archive_then_the_latest_months_after_its_end
         date(2026, 9, 2): ("0.0", "G"),
     }
     store(raw, RECENT, "SMHI-M98230", "5", latest_precipitation(latest))
-    # The latest months of an hourly parameter: no daily series reads them.
-    store(
-        raw, RECENT, "SMHI-M98230", "1", fixture("metobs-p1-98230-latest-months.json")
-    )
     store(raw, DAILY, "SMHI-M53740", "8", fixture("metobs-p8-53740-corrected.csv"))
     store(raw, DAILY, "SMHI-M12722", "2", fixture("metobs-p2-12722-corrected.csv"))
 
@@ -217,10 +213,9 @@ def test_the_latest_months_read_alone_give_every_value():
     ("dataset", "code", "parameter", "name"),
     [
         (HOURLY, "SMHI-M98230", "1", "metobs-p1-98230-corrected.csv"),
-        (RECENT, "SMHI-M98230", "1", "metobs-p1-98230-latest-months.json"),
         (QUARTER, "SMHI-H2357", "2", "hydroobs-p2-2357-corrected.csv"),
     ],
-    ids=["hourly", "hourly-latest-months", "quarter"],
+    ids=["hourly", "quarter"],
 )
 def test_a_file_of_no_daily_parameter_has_no_parser(dataset, code, parameter, name):
     archive = file_of(dataset, code, parameter)

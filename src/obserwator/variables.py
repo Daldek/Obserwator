@@ -150,12 +150,13 @@ _SIMULATIONS = "pl.camels.simulations_daily"
 # one names its parameters by the In Situ TAC's codes.
 _CMEMS = ("xx.cmems.latest", "xx.cmems.monthly", "xx.cmems.history")
 # SMHI's metobs (ADR-048 D4): a parameter's number, in its archive of hourly or daily
-# values and in the last four months of either; hydroobs: a parameter's number in its
-# archive of daily or 15-minute values.
+# values, and of a daily one in its last four months (the hourly ones' last months wait
+# for the hourly series, the author's decision of 2026-12-08); hydroobs: a parameter's
+# number in its archive of daily or 15-minute values.
 _SMHI_HOURLY = "se.smhi.meteo_hourly_archive"
 _SMHI_DAILY = "se.smhi.meteo_daily_archive"
 _SMHI_RECENT = "se.smhi.meteo_recent"
-_SMHI_HOURS = (_SMHI_HOURLY, _SMHI_RECENT)
+_SMHI_HOURS = (_SMHI_HOURLY,)
 _SMHI_DAYS = (_SMHI_DAILY, _SMHI_RECENT)
 _SMHI_HYDRO_DAILY = "se.smhi.hydro_daily_archive"
 _SMHI_HYDRO_QUARTER = "se.smhi.hydro_quarter_archive"

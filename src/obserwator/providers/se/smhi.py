@@ -14,8 +14,9 @@ its API (``SMHI-M<id>``, ``SMHI-H<id>``) and a server path begins with its API's
 - ``se.smhi.meteo_hourly_archive`` and ``se.smhi.meteo_daily_archive``: a station's
   controlled archive of an hourly or a daily parameter, ``…/station/<id>/period/
   corrected-archive/data.csv``, its whole record but SMHI's last three months;
-- ``se.smhi.meteo_recent``: an active station's last four months of a parameter,
-  ``…/period/latest-months/data.json``, the months its archive lacks;
+- ``se.smhi.meteo_recent``: an active station's last four months of a daily parameter
+  (2, 5, 8, 19, 20), ``…/period/latest-months/data.json``, the months its archive lacks
+  (the hourly ones wait for the hourly series, the author's decision of 2026-12-08);
 - ``se.smhi.hydro_daily_archive`` and ``se.smhi.hydro_quarter_archive``: a hydrological
   station's archive of a daily parameter (discharge, water level, water temperature) or
   of its 15-minute discharge, its whole record up to the day before, the latest months
@@ -139,7 +140,7 @@ HOURLY = "se.smhi.meteo_hourly_archive"
 DAILY = "se.smhi.meteo_daily_archive"
 """A metobs station's controlled archive of a daily parameter."""
 RECENT = "se.smhi.meteo_recent"
-"""An active metobs station's last four months of a parameter."""
+"""An active metobs station's last four months of a daily parameter."""
 HYDRO_DAILY = "se.smhi.hydro_daily_archive"
 """A hydroobs station's archive of a daily parameter."""
 QUARTER = "se.smhi.hydro_quarter_archive"
