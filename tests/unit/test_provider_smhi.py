@@ -19,7 +19,11 @@ import respx
 from obserwator import export_stations, fetch
 from obserwator._parsing.smhi import HOSTS, packed
 from obserwator.datasets import _archive_from_path, archive_files, get_dataset
-from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
+from obserwator.exceptions import (
+    ObserwatorConnectionError,
+    ObserwatorDataError,
+    ObserwatorValidationError,
+)
 from obserwator.fetch import DownloadResult
 from obserwator.providers.se import smhi as adapter
 from obserwator.providers.se.smhi import ADAPTER
@@ -429,3 +433,36 @@ def test_a_list_of_the_other_api_is_not_written(monkeypatch):
     assert caught.value.details == {"url": archive.url}
     # A list of its own API is kept gzip-compressed, without a label of SMHI's.
     assert (kept.data, kept.last_modified, kept.extra) == (packed(meteo), None, None)
+
+
+def test_a_kept_alive_connection_the_server_closed_is_asked_again_once(monkeypatch):
+    # At the pace of 5 s SMHI's server may close the kept-alive connection as the
+    # next request goes out (the live sync of 2026-12-08); httpx drops it, the
+    # second GET opens a fresh one. Two disconnects in a row are the source's failure.
+    monkeypatch.setattr(
+        fetch, "_clock", lambda: FakeClock(datetime(2026, 12, 8, 12, tzinfo=UTC))
+    )
+    monkeypatch.setattr(adapter, "_PACER", adapter._Pacer())
+    archive = ADAPTER.station_file(METEO_LISTS, "3.json.gz")
+    assert archive is not None
+    meteo = parameter_list("metobs", 3, [{"id": 98230, "active": True}])
+    disconnected = httpx.RemoteProtocolError(
+        "Server disconnected without sending a response."
+    )
+
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        route = router.get(archive.url).mock(
+            side_effect=[
+                disconnected,
+                httpx.Response(200, content=meteo),
+                disconnected,
+                disconnected,
+            ]
+        )
+        kept = ADAPTER.download(archive, client=client, cancel=None)
+        with pytest.raises(ObserwatorConnectionError) as caught:
+            ADAPTER.download(archive, client=client, cancel=None)
+
+    assert kept.data == packed(meteo)
+    assert caught.value.code == "source_unavailable"
+    assert route.call_count == 4

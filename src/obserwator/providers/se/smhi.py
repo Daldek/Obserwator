@@ -289,6 +289,28 @@ class _Pacer:
 _PACER = _Pacer()
 
 
+def _get(client: httpx.Client, url: str) -> httpx.Response:
+    """
+    One GET of SMHI's (gzip, naming the library), once more after a dropped connection.
+
+    The pace of 5 s is about the time SMHI's server keeps an idle connection open,
+    so it may close the connection httpx kept alive as the next request goes out
+    (``RemoteProtocolError``, "Server disconnected without sending a response"):
+    httpx drops that connection and the GET is asked again on a fresh one, without
+    waiting, since the server answered nothing. A second disconnect is raised.
+
+    Raises
+    ------
+    httpx.HTTPError
+        If the request fails.
+    """
+    headers = {**_GZIP, **_IDENTIFY}
+    try:
+        return client.get(url, headers=headers)
+    except httpx.RemoteProtocolError:
+        return client.get(url, headers=headers)
+
+
 def _parameters(key: str) -> tuple[str, ...]:
     """The parameters of a dataset's files, by number: its codes in the registry."""
     return tuple(sorted(source_codes(PROVIDER, key), key=int))
@@ -618,7 +640,7 @@ class SmhiAdapter(ProviderAdapter):
             return "newer"
         url = _period_url(archive)
         self._pace()
-        response = client.get(url, headers={**_GZIP, **_IDENTIFY})
+        response = _get(client, url)
         if response.status_code in (404, 410):
             return None
         response.raise_for_status()
@@ -637,7 +659,7 @@ class SmhiAdapter(ProviderAdapter):
         cancel: Callable[[], bool] | None,
     ) -> DownloadResult:
         """
-        One paced GET (gzip) of a file, kept gzip-compressed once its form is read.
+        One paced GET (`_get`) of a file, kept gzip-compressed once its form is read.
 
         A station list must be a parameter's list, a data file one of SMHI's forms of
         the station and parameter asked; nothing else is written. A data file's version
@@ -659,7 +681,7 @@ class SmhiAdapter(ProviderAdapter):
         assert client is not None
         self._pace(cancel)
         try:
-            response = client.get(archive.url, headers={**_GZIP, **_IDENTIFY})
+            response = _get(client, archive.url)
             _keep(response)
             response.raise_for_status()
         except httpx.HTTPError as exc:
