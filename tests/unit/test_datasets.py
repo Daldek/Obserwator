@@ -252,8 +252,9 @@ _SYKE_KEYS = [
     "fi.syke.temperature_daily",
     "fi.syke.hydro_daily",
 ]
-# FMI's station list and a station's years of daily values (ADR-048).
-_FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive"]
+# FMI's station list, a station's years of daily values and their daily series
+# (ADR-048).
+_FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive", "fi.fmi.meteo_daily"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -421,8 +422,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # (their tail uncontrolled) and the daily series of both are operational, its
     # metobs archives and lists verified; Syke's years and its daily series are
     # operational (values checked in place), its tables of the sites verified; FMI's
-    # years are operational (no flags, no revision policy: question 5), its list
-    # verified.
+    # years and its daily series are operational (no flags, no revision policy:
+    # question 5), its list verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -476,6 +477,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.temperature_daily": ("operational", "day", "station_year"),
         "fi.syke.hydro_daily": ("operational", "day", "station_year"),
         "fi.fmi.daily_archive": ("operational", "day", "station_year"),
+        "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

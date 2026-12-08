@@ -68,7 +68,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`CMEMS`|`xx.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
 |`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent,meteo_daily,hydro_daily_archive,hydro_quarter_archive,hydro_daily}`|
 |`SYKE`|`fi.syke.{level_daily,discharge_daily,temperature_daily,hydro_daily}`|
-|`FMI`|`fi.fmi.daily_archive`|
+|`FMI`|`fi.fmi.{daily_archive,meteo_daily}`|
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.
 

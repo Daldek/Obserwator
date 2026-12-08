@@ -1349,4 +1349,43 @@ MESSAGES = {
         "FMI — a station's year of daily weather observations",
         "FMI — rok dobowych obserwacji meteorologicznych stacji",
     ),
+    "title_fmi_meteo_daily": Text(
+        "FMI — daily meteorological data",
+        "FMI — dane meteorologiczne dobowe",
+    ),
+    "note_fmi_meteo_daily_p": Text(
+        "Precipitation sum (rrday) from 06:00 UTC of the day D FMI names to 06:00 UTC "
+        "of D+1 (08–08 Finnish time, 09–09 in summer); FMI's −1 (no precipitation) "
+        "stored as 0 flagged no_phenomenon, its 0 (less than 0.1 mm) a value of 0",
+        "Suma opadu (rrday) od 06:00 UTC dnia D wskazanego przez FMI do 06:00 UTC "
+        "dnia D+1 (08–08 czasu fińskiego, latem 09–09); −1 FMI (brak opadu) "
+        "zapisane jako 0 z flagą no_phenomenon, 0 FMI (mniej niż 0,1 mm) jako "
+        "wartość 0",
+    ),
+    "note_fmi_meteo_daily_tmean": Text(
+        "Daily mean air temperature (tday) of the day D FMI names, the mean of usually "
+        "4 or 8 observations",
+        "Średnia dobowa temperatura powietrza (tday) dnia D wskazanego przez FMI, "
+        "średnia zwykle z 4 lub 8 obserwacji",
+    ),
+    "note_fmi_meteo_daily_snow_cover": Text(
+        "Snow depth (snow) at 06:00 UTC of the day D FMI names (08:00 Finnish time, "
+        "09:00 in summer); FMI's −1, published on snow-free days and undocumented, "
+        "stored as 0 flagged no_phenomenon",
+        "Wysokość pokrywy śnieżnej (snow) o 06:00 UTC dnia D wskazanego przez FMI "
+        "(08:00 czasu fińskiego, latem 09:00); −1 FMI, publikowane w dni bez śniegu "
+        "i nieudokumentowane, zapisane jako 0 z flagą no_phenomenon",
+    ),
+    "note_fmi_meteo_daily_tmin": Text(
+        "Minimum air temperature (tmin) from 18:00 UTC of D−1 to 18:00 UTC of the day "
+        "D FMI names (20–20 Finnish time, 21–21 in summer)",
+        "Minimalna temperatura powietrza (tmin) od 18:00 UTC dnia D−1 do 18:00 UTC "
+        "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
+    ),
+    "note_fmi_meteo_daily_tmax": Text(
+        "Maximum air temperature (tmax) from 18:00 UTC of D−1 to 18:00 UTC of the day "
+        "D FMI names (20–20 Finnish time, 21–21 in summer)",
+        "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
+        "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
+    ),
 }
