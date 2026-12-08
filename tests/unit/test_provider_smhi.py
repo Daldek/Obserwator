@@ -1,23 +1,48 @@
 """
 The adapter of SMHI on its own (`obserwator.providers.se.smhi`, ADR-048).
 
-The catalog ``se.smhi.stations`` is built offline from station lists written into a raw
-root as ``store sync`` stores them (gzip-compressed): the fixture list of metobs
-parameter 1, cut from the intake's answer of 2026-12-08, and lists made for a test.
+Its files named offline and by their server paths, the station lists asked live
+(served by respx: any request no route answers fails the test) and a download's check
+of its answer. The catalog ``se.smhi.stations`` is built offline from station lists
+written into a raw root as ``store sync`` stores them (gzip-compressed): the fixture
+list of metobs parameter 1, cut from the intake's answer of 2026-12-08, and lists made
+for a test.
 """
 
 import json
+from datetime import UTC, datetime
 
+import httpx
 import pytest
+import respx
 
-from obserwator import export_stations
-from obserwator._parsing.smhi import packed
+from obserwator import export_stations, fetch
+from obserwator._parsing.smhi import HOSTS, packed
+from obserwator.datasets import _archive_from_path, archive_files, get_dataset
+from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.fetch import DownloadResult
+from obserwator.providers.se import smhi as adapter
 from obserwator.providers.se.smhi import ADAPTER
 from obserwator.store import build_catalog, init_store, write_archive
 from tests.contract.support import schema_errors as contract_errors
 from tests.unit.test_exports import schema_errors
+from tests.unit.test_paced import FakeClock
 from tests.unit.test_parsing_smhi import fixture, parameter_list
+
+METOBS = f"https://{HOSTS['metobs']}/api/version/1.0/parameter"
+HYDROOBS = f"https://{HOSTS['hydroobs']}/api/version/1.0/parameter"
+DAILY = get_dataset("se.smhi.meteo_daily_archive")
+RECENT = get_dataset("se.smhi.meteo_recent")
+HYDRO_DAILY = get_dataset("se.smhi.hydro_daily_archive")
+QUARTER = get_dataset("se.smhi.hydro_quarter_archive")
+METEO_LISTS = get_dataset("se.smhi.meteo_stations")
+HYDRO_LISTS = get_dataset("se.smhi.hydro_stations")
+DAILY_PARAMETERS = ("2", "5", "8", "19", "20")
+METEO_PARAMETERS = (
+    *("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"),
+    *("19", "20", "21", "39"),
+)
+HYDRO_PARAMETERS = ("1", "2", "3", "4")
 
 
 @pytest.fixture(autouse=True)
@@ -170,3 +195,237 @@ def test_an_owner_or_a_location_source_of_no_list_breaks_the_catalogs_schema(
         broken = json.loads(json.dumps(document))
         broken["features"][0]["properties"] = {**first, name: wrong}
         assert contract_errors(broken, "stations.geojson"), name
+
+
+# --------------------------------------------------------------------------
+# Files named offline and by their paths
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("descriptor", "code", "parameters", "address"),
+    [
+        (
+            DAILY,
+            "SMHI-M98230",
+            DAILY_PARAMETERS,
+            METOBS + "/{p}/station/98230/period/corrected-archive/data.csv",
+        ),
+        (
+            RECENT,
+            "SMHI-M98230",
+            METEO_PARAMETERS,
+            METOBS + "/{p}/station/98230/period/latest-months/data.json",
+        ),
+        (
+            HYDRO_DAILY,
+            "SMHI-H2357",
+            ("1", "3", "4"),
+            HYDROOBS + "/{p}/station/2357/period/corrected-archive/data.csv",
+        ),
+        (
+            QUARTER,
+            "SMHI-H2357",
+            ("2",),
+            HYDROOBS + "/{p}/station/2357/period/corrected-archive/data.csv",
+        ),
+    ],
+    ids=["daily", "recent", "hydro-daily", "quarter"],
+)
+def test_a_stations_file_of_each_parameter_is_found_again_by_its_path(
+    descriptor, code, parameters, address
+):
+    files = archive_files(descriptor.key, stations=[code])
+
+    assert [(item.param, item.station_code, item.url) for item in files] == [
+        (parameter, code, address.format(p=parameter)) for parameter in parameters
+    ]
+    for item in files:
+        # Stored below its API's host, the answer gzip-compressed.
+        assert item.server_path == f"{item.url.removeprefix('https://')}.gz"
+        assert ADAPTER.archive_from_path(descriptor, item.server_path) == item
+        assert _archive_from_path(descriptor.key, item.server_path) == item
+
+
+@pytest.mark.parametrize(
+    ("options", "option"),
+    [
+        ({}, "stations"),
+        ({"stations": ["SMHI-M98230"], "years": 2025}, "years"),
+        ({"stations": ["SMHI-M98230"], "months": [1]}, "months"),
+    ],
+    ids=["no-stations", "years", "months"],
+)
+def test_a_stations_files_need_its_code_and_cover_its_whole_record(options, option):
+    with pytest.raises(ObserwatorValidationError) as caught:
+        archive_files(DAILY.key, **options)
+
+    assert caught.value.details["option"] == option
+
+
+@pytest.mark.parametrize(
+    ("descriptor", "code"),
+    [(DAILY, "SMHI-H2357"), (HYDRO_DAILY, "SMHI-M98230")],
+    ids=["metobs", "hydroobs"],
+)
+def test_a_station_of_the_other_api_has_no_file_of_the_dataset(descriptor, code):
+    with pytest.raises(ObserwatorValidationError) as caught:
+        archive_files(descriptor.key, stations=[code])
+
+    assert caught.value.details == {
+        "option": "stations",
+        "value": code,
+        "reason": "other_api",
+    }
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        # The other API's host, another period, another form.
+        f"{HOSTS['hydroobs']}/api/version/1.0/parameter/2/station/1/period/"
+        "corrected-archive/data.csv.gz",
+        f"{HOSTS['metobs']}/api/version/1.0/parameter/2/station/1/period/"
+        "latest-months/data.json.gz",
+        f"{HOSTS['metobs']}/api/version/1.0/parameter/2/station/1/period/"
+        "corrected-archive/data.json.gz",
+        # An hourly parameter, the answer as published, a station of no number.
+        f"{HOSTS['metobs']}/api/version/1.0/parameter/1/station/1/period/"
+        "corrected-archive/data.csv.gz",
+        f"{HOSTS['metobs']}/api/version/1.0/parameter/2/station/1/period/"
+        "corrected-archive/data.csv",
+        f"{HOSTS['metobs']}/api/version/1.0/parameter/2/station/01/period/"
+        "corrected-archive/data.csv.gz",
+    ],
+    ids=["host", "period", "form", "parameter", "unpacked", "number"],
+)
+def test_a_path_of_no_file_of_the_daily_archive_is_none(path):
+    assert ADAPTER.archive_from_path(DAILY, path) is None
+
+
+@pytest.mark.parametrize(
+    ("descriptor", "parameter", "url"),
+    [
+        (METEO_LISTS, "39", f"{METOBS}/39.json"),
+        (HYDRO_LISTS, "2", f"{HYDROOBS}/2.json"),
+    ],
+    ids=["metobs", "hydroobs"],
+)
+def test_a_station_list_is_a_parameters_list_of_its_api(descriptor, parameter, url):
+    archive = ADAPTER.station_file(descriptor, f"{parameter}.json.gz")
+
+    assert archive is not None
+    assert (archive.dataset, archive.url, archive.server_path) == (
+        descriptor.key,
+        url,
+        f"{url.removeprefix('https://')}.gz",
+    )
+
+
+@pytest.mark.parametrize(
+    ("descriptor", "name"),
+    [
+        # A parameter Obserwator does not take, one of the other API, a name
+        # without the store's ending, a dataset of no lists.
+        (METEO_LISTS, "11.json.gz"),
+        (HYDRO_LISTS, "5.json.gz"),
+        (METEO_LISTS, "1.json"),
+        (DAILY, "1.json.gz"),
+    ],
+    ids=["parameter", "other-api", "unpacked", "no-list"],
+)
+def test_a_name_of_no_list_of_the_dataset_is_none(descriptor, name):
+    assert ADAPTER.station_file(descriptor, name) is None
+
+
+# --------------------------------------------------------------------------
+# The station lists asked live
+# --------------------------------------------------------------------------
+
+
+def test_the_live_urls_are_the_lists_of_the_kinds_api():
+    assert ADAPTER.live_urls("meteo") == [
+        f"{METOBS}/{p}.json" for p in METEO_PARAMETERS
+    ]
+    assert ADAPTER.live_urls("hydro") == [
+        f"{HYDROOBS}/{p}.json" for p in HYDRO_PARAMETERS
+    ]
+    assert ADAPTER.live_urls("groundwater") == []
+
+
+def serve_hydro_lists(router):
+    """
+    Each hydroobs list: Abisko named ABISKO in the daily discharge's, ABISKO NY in the
+    15-minute discharge's, where Kukkolankoski is listed too.
+    """
+    abisko = {"id": 2357, "active": True, "latitude": 68.19, "longitude": 19.98}
+    lists = {
+        "1": [{**abisko, "name": "ABISKO"}],
+        "2": [
+            {**abisko, "name": "ABISKO NY"},
+            {"id": 16722, "name": "KUKKOLANKOSKI ÖVRE", "active": True},
+        ],
+    }
+    for parameter in HYDRO_PARAMETERS:
+        content = parameter_list("hydroobs", parameter, lists.get(parameter, []))
+        router.get(f"{HYDROOBS}/{parameter}.json").respond(content=content)
+
+
+def test_the_live_stations_are_each_once_the_first_list_naming_one_giving_it():
+    with respx.mock(assert_all_called=True) as router:
+        serve_hydro_lists(router)
+
+        found = ADAPTER.live_stations("hydro", timeout=5.0)
+
+        # One request of each list, asking gzip and naming the library.
+        assert len(router.calls) == len(HYDRO_PARAMETERS)
+        for call in router.calls:
+            assert call.request.headers["user-agent"].startswith("obserwator/")
+            assert "gzip" in call.request.headers["accept-encoding"]
+    assert [(item.station_code, item.name, item.kind) for item in found] == [
+        ("SMHI-H2357", "ABISKO", "hydro"),
+        ("SMHI-H16722", "KUKKOLANKOSKI ÖVRE", "hydro"),
+    ]
+
+
+async def test_the_async_live_stations_are_the_same():
+    with respx.mock(assert_all_called=True) as router:
+        serve_hydro_lists(router)
+
+        found = await ADAPTER.live_stations_async("hydro", timeout=5.0)
+
+    assert [(item.station_code, item.name) for item in found] == [
+        ("SMHI-H2357", "ABISKO"),
+        ("SMHI-H16722", "KUKKOLANKOSKI ÖVRE"),
+    ]
+
+
+# --------------------------------------------------------------------------
+# A download's answer
+# --------------------------------------------------------------------------
+
+
+def test_a_list_of_the_other_api_is_not_written(monkeypatch):
+    monkeypatch.setattr(
+        fetch, "_clock", lambda: FakeClock(datetime(2026, 12, 8, 12, tzinfo=UTC))
+    )
+    monkeypatch.setattr(adapter, "_PACER", adapter._Pacer())
+    archive = ADAPTER.station_file(METEO_LISTS, "1.json.gz")
+    assert archive is not None
+    hydro = parameter_list("hydroobs", 1, [{"id": 2357, "active": True}])
+    meteo = parameter_list("metobs", 1, [{"id": 98230, "active": True}])
+
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        router.get(archive.url).mock(
+            side_effect=[
+                httpx.Response(200, content=hydro),
+                httpx.Response(200, content=meteo),
+            ]
+        )
+        with pytest.raises(ObserwatorDataError) as caught:
+            ADAPTER.download(archive, client=client, cancel=None)
+        kept = ADAPTER.download(archive, client=client, cancel=None)
+
+    assert caught.value.details == {"url": archive.url}
+    # A list of its own API is kept gzip-compressed, without a label of SMHI's.
+    assert (kept.data, kept.last_modified, kept.extra) == (packed(meteo), None, None)
