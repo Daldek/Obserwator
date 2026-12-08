@@ -171,10 +171,7 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
             "SMHI": [
                 {
                     "code": "21",
-                    "datasets": [
-                        "se.smhi.meteo_hourly_archive",
-                        "se.smhi.meteo_recent",
-                    ],
+                    "datasets": ["se.smhi.meteo_hourly_archive"],
                 }
             ]
         },
@@ -190,10 +187,7 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
             "SMHI": [
                 {
                     "code": "39",
-                    "datasets": [
-                        "se.smhi.meteo_hourly_archive",
-                        "se.smhi.meteo_recent",
-                    ],
+                    "datasets": ["se.smhi.meteo_hourly_archive"],
                 }
             ]
         },

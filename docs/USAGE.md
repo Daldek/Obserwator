@@ -558,7 +558,7 @@ SMHI's open observation data (Sveriges meteorologiska och hydrologiska institut;
 |---|---|---|---|
 | `se.smhi.meteo_stations`, `se.smhi.hydro_stations` | `parameter/<p>.json` of the 14 metobs and the 4 hydroobs parameters | `verified` | one file per parameter; the sources of the catalog and of the files' names |
 | `se.smhi.meteo_hourly_archive`, `se.smhi.meteo_daily_archive` | `…/station/<id>/period/corrected-archive/data.csv`: a station's controlled record of an hourly or a daily parameter, but its last three months | `verified` | one file per station and parameter |
-| `se.smhi.meteo_recent` | `…/period/latest-months/data.json`: an active station's last four months | `operational` | one file per station and parameter |
+| `se.smhi.meteo_recent` | `…/period/latest-months/data.json`: an active station's last four months of a daily parameter (2, 5, 8, 19, 20; since 3.9.1 the hourly ones wait for the hourly series), time unit `day` | `operational` | one file per station and parameter |
 | `se.smhi.hydro_daily_archive` | `…/period/corrected-archive/data.csv` of the daily discharge (1), water level (3) and water temperature (4), up to the day before, the tail uncontrolled (`O`) | `operational` | one file per station and parameter |
 | `se.smhi.hydro_quarter_archive` | the same of the 15-minute discharge (2), time unit `fifteen_minutes` | `operational` | one file per station (about 1.3 GB for all, gzip) |
 | `se.smhi.meteo_daily` | built from the daily archive, then the latest months | `operational` | a daily series: `Tmean`, `P`, `snow_cover`, `Tmin`, `Tmax` |
@@ -2059,7 +2059,7 @@ for target, trees in ((raw, ("archives", "pmaxtp")), (data, ("series", "stations
 | `xx.cmems.mooring_profiles`, `xx.cmems.adcp_profiles` | — | Copernicus Marine's hourly profiles (T, salinity, currents at two or more depths; time unit `profile`), one version per month under `profiles/`, tier `operational`; read by `profiles read` |
 | `se.smhi.meteo_stations`, `se.smhi.hydro_stations` | — | SMHI's station list of each metobs or hydroobs parameter (`parameter/<p>.json`), closed stations included: the sources of its catalog and of its files' names (ADR-048) |
 | `se.smhi.meteo_hourly_archive`, `se.smhi.meteo_daily_archive` | — | A metobs station's controlled archive of an hourly or a daily parameter, its whole record but the last three months (verified), stored gzip-compressed; named by the stored lists, `--stations`, no `--years` |
-| `se.smhi.meteo_recent` | — | An active metobs station's last four months of a parameter (tier `operational`) |
+| `se.smhi.meteo_recent` | — | An active metobs station's last four months of a daily parameter (2, 5, 8, 19, 20; tier `operational`, time unit `day`) |
 | `se.smhi.hydro_daily_archive`, `se.smhi.hydro_quarter_archive` | — | A hydroobs station's archive of its daily discharge, water level or water temperature, or of its 15-minute discharge (time unit `fifteen_minutes`), up to the day before (tier `operational`, the tail uncontrolled) |
 | `se.smhi.meteo_daily`, `se.smhi.hydro_daily` | — | SMHI's daily series (`Tmean`, `P`, `snow_cover`, `Tmin`, `Tmax`; `H`, `Q`, `T`), SMHI's quality code in `<V>_source_flag`, tier `operational`; built from the files of the daily parameters, no files of their own |
 | `fi.syke.sites` | — | Syke's tables of the sites (`Paikka`, `Havainnointi`, `VedenkTasoTieto`, `Suure`, `Lippu`, `Omistaja`, `Tila`), each the container of its pages: the sources of its catalog and of the years' names |

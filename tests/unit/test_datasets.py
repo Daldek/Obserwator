@@ -463,7 +463,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "xx.cmems.mooring_hourly": ("operational", "hour", "station_month"),
         "xx.cmems.mooring_profiles": ("operational", "profile", "station_month"),
         "xx.cmems.adcp_profiles": ("operational", "profile", "station_month"),
-        "se.smhi.meteo_recent": ("operational", "hour", "station_element"),
+        "se.smhi.meteo_recent": ("operational", "day", "station_element"),
         "se.smhi.meteo_daily": ("operational", "day", "station_element"),
         "se.smhi.hydro_daily_archive": ("operational", "day", "station_element"),
         "se.smhi.hydro_quarter_archive": (
