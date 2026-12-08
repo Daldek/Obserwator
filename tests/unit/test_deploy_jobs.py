@@ -1,10 +1,11 @@
 """The deployment's timers (Nogat plan 2026-11-16-operational-series, step A2).
 
-``deploy/obserwator-jobs.sh`` runs the night, the telemetry and the hourly poll of
-the units in ``deploy/systemd/``. The jobs run with a stub of the program: the
-night's catch-up decides the days each harvest asks for and the hourly series it
-builds (ADR-031), and the telemetry builds the months whose zips the stub's
-envelope says it stored, and PIG-PIB's catalog and readings series (ADR-035).
+``deploy/obserwator-jobs.sh`` runs the evening, the night and the hourly poll of the
+units in ``deploy/systemd/``. The jobs run with a stub of the program: the night's
+catch-up decides the days each harvest asks for and the hourly series it builds
+(ADR-031); the evening builds the months whose zips the stub's envelope says it
+stored, PIG-PIB's catalog and readings series (ADR-035) and the hourly series of
+PIG-PIB's harvests; each harvest is paced over its minutes from its start.
 """
 
 import json
@@ -87,7 +88,7 @@ def test_the_night_seals_every_served_capture_dataset_once():
     assert set(harvested) | set(sealed) == served
 
 
-def _job(tmp_path, job, *args, fail="", code=10, weekday=None):
+def _job(tmp_path, job, *args, fail="", code=10, weekday=None, now=None):
     stub = tmp_path / "obserwator"
     if not stub.exists():
         stub.write_text(STUB, "utf-8")
@@ -104,16 +105,21 @@ def _job(tmp_path, job, *args, fail="", code=10, weekday=None):
         "STUB_CODE": str(code),
         "STUB_OUT": str(tmp_path / "out"),
     }
-    if weekday is not None:
-        # `date +%u` answers the day of the week asked for; any other call is date's.
+    if weekday is not None or now is not None:
+        # `date +%u` answers the day of the week asked for; with `now`, the clock
+        # (`+%s`) and the local day (`+%F`) are that local time; any other call is
+        # date's.
+        real = shutil.which("date")
+        lines = ["#!/bin/sh"]
+        if weekday is not None:
+            lines.append(f'[ "$1" = +%u ] && {{ echo {weekday}; exit 0; }}')
+        if now is not None:
+            lines.append(f'case "$1" in +%s | +%F) exec {real} -d "{now}" "$1" ;; esac')
+        lines.append(f'exec {real} "$@"')
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir(exist_ok=True)
         shim = bin_dir / "date"
-        shim.write_text(
-            f'#!/bin/sh\n[ "$1" = +%u ] && {{ echo {weekday}; exit 0; }}\n'
-            f'exec {shutil.which("date")} "$@"\n',
-            "utf-8",
-        )
+        shim.write_text("\n".join(lines) + "\n", "utf-8")
         shim.chmod(0o755)
         env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
     done = subprocess.run(
@@ -146,6 +152,14 @@ def _night(tmp_path, *args, fail="", code=10):
     return _job(tmp_path, "night", *args, fail=fail, code=code)
 
 
+def _evening(tmp_path, *args):
+    return _job(tmp_path, "evening", *args)
+
+
+def _pace(call):
+    return call.split(" --pace-until ")[1].split()[0]
+
+
 def _stamp(tmp_path, dataset):
     return tmp_path / "state" / "obserwator" / "timers" / f"{dataset}.harvested"
 
@@ -162,28 +176,21 @@ def test_the_night_harvests_from_the_day_after_the_last_whole_harvest(tmp_path):
     yesterday = _utc_today() - timedelta(days=1)
     done, calls = _night(tmp_path)
     assert done.returncode == 0, done.stdout
-    # PIG-PIB's harvests first, from their watermarks: table 2 until 02:40, then the
-    # logger table until 02:45 (ADR-041), no days, no stamp; then IMGW-PIB's.
-    assert calls[:2] == [
-        "store sync --datasets pl.pig.groundwater_operational --pace-until 02:40 --json",
-        "store sync --datasets pl.pig.groundwater_logger --pace-until 02:45 --json",
-    ]
-    assert calls[2].startswith(
-        "store sync --datasets pl.imgw.hydro_operational --pace-until 05:00"
+    # IMGW-PIB's harvest, then ČHMÚ's, then the sealing; PIG-PIB's run in the evening.
+    assert calls[0].startswith(
+        "store sync --datasets pl.imgw.hydro_operational --pace-until"
     )
-    assert calls[3].startswith(
-        "store sync --datasets cz.chmu.hydro_recent --pace-until 06:30"
+    assert calls[1].startswith(
+        "store sync --datasets cz.chmu.hydro_recent --pace-until"
     )
-    assert calls[4].startswith("store sync --datasets pl.imgw.hydro_current,")
+    assert calls[2].startswith("store sync --datasets pl.imgw.hydro_current,")
+    assert not [call for call in calls if "pl.pig." in call]
     assert _harvest_days(calls, "pl.imgw.hydro_operational") == (str(yesterday),) * 2
     assert _stamp(tmp_path, "cz.chmu.hydro_recent").read_text().strip() == str(
         yesterday
     )
-    assert not _stamp(tmp_path, "pl.pig.groundwater_operational").exists()
-    assert not _stamp(tmp_path, "pl.pig.groundwater_logger").exists()
-    # After the sealing, the hourly series of the months of each other harvest's days;
-    # PIG-PIB's harvests stored no capture, so their series are not built.
-    assert calls[5:] == [
+    # After the sealing, the hourly series of the months of each harvest's days.
+    assert calls[3:] == [
         f"series build --dataset {series} --start {yesterday} --end {yesterday}"
         for series in ("pl.imgw.hydro_subdaily", "cz.chmu.hydro_subdaily")
     ]
@@ -205,7 +212,7 @@ def test_the_night_harvests_from_the_day_after_the_last_whole_harvest(tmp_path):
         str(yesterday),
     )
     assert "beyond the source's reach" in done.stdout
-    assert calls[5:] == [
+    assert calls[3:] == [
         "series build --dataset pl.imgw.hydro_subdaily"
         f" --start {yesterday - timedelta(days=2)} --end {yesterday}",
         "series build --dataset cz.chmu.hydro_subdaily"
@@ -213,12 +220,34 @@ def test_the_night_harvests_from_the_day_after_the_last_whole_harvest(tmp_path):
     ]
 
     # Harvested already (a catch-up after a run by hand): no request and no build of
-    # those; PIG-PIB's harvests from their watermarks and the sealing run.
+    # those; the sealing runs.
     done, calls = _night(tmp_path)
     assert done.returncode == 0
-    assert len(calls) == 3 and calls[2].startswith(
+    assert len(calls) == 1 and calls[0].startswith(
         "store sync --datasets pl.imgw.hydro_current,"
     )
+
+
+@posix_tools
+@pytest.mark.parametrize(
+    ("job", "now", "paced"),
+    [
+        # The night at 00:30 UTC in winter: each harvest from its own start (the
+        # stub answers at once) over its minutes.
+        ("night", "2026-12-09 01:30", ["04:00", "02:45"]),
+        # The evening: table 2 over 10 minutes, the logger table over 5.
+        ("evening", "2026-12-08 22:00", ["22:10", "22:05"]),
+        # A late evening: a deadline past midnight would be today's, already
+        # passed, and drop the spacing; it stops at 23:59.
+        ("evening", "2026-12-08 23:57", ["23:59", "23:59"]),
+    ],
+)
+def test_each_harvest_is_paced_over_its_minutes_from_its_start(
+    tmp_path, job, now, paced
+):
+    done, calls = _job(tmp_path, job, now=now)
+    assert done.returncode == 0, done.stdout
+    assert [_pace(call) for call in calls if " --pace-until " in call] == paced
 
 
 @posix_tools
@@ -233,8 +262,8 @@ def test_a_failed_harvest_is_asked_again_and_the_night_goes_on(tmp_path):
     # again; the ČHMÚ harvest, the sealing and the hourly series of what it got still
     # run; the exit is the failure's.
     assert done.returncode == 10
-    assert len(calls) == 7
-    assert calls[5] == (
+    assert len(calls) == 5
+    assert calls[3] == (
         "series build --dataset pl.imgw.hydro_subdaily"
         f" --start {yesterday - timedelta(days=1)} --end {yesterday}"
     )
@@ -248,9 +277,11 @@ def test_a_failed_harvest_is_asked_again_and_the_night_goes_on(tmp_path):
 def test_a_checked_night_records_no_harvest(tmp_path):
     done, calls = _night(tmp_path, "--check")
     assert done.returncode == 0
-    assert all(call.endswith("--check") for call in calls) and len(calls) == 7
+    assert all(call.endswith("--check") for call in calls) and len(calls) == 5
     assert not _stamp(tmp_path, "pl.imgw.hydro_operational").exists()
     done, calls = _night(tmp_path, "--start", "2026-13-01")
+    assert done.returncode == 64 and not calls
+    done, calls = _evening(tmp_path, "--start", "2026-12-01")
     assert done.returncode == 64 and not calls
 
 
@@ -296,8 +327,8 @@ def _pig_builds(calls):
 
 
 @posix_tools
-def test_the_night_builds_pig_pibs_hourly_months_from_its_new_captures(tmp_path):
-    # The night's capture and a correction of the day before hold rows from 30
+def test_the_evening_builds_pig_pibs_hourly_months_from_its_new_captures(tmp_path):
+    # The evening's capture and a correction of the day before hold rows from 30
     # October; the imported backfill, unchanged, reaches back to 2000 and is left out:
     # the build starts at the new rows' first day, never at the captures' first month.
     _harvested(
@@ -306,60 +337,51 @@ def test_the_night_builds_pig_pibs_hourly_months_from_its_new_captures(tmp_path)
         ("2026-11-26", "new", ["2026-10-30", "2026-11-26"]),
         ("2026-11-27", "new", ["2026-11-08", "2026-11-27"]),
     )
-    done, calls = _night(tmp_path)
+    done, calls = _evening(tmp_path)
     assert done.returncode == 0, done.stdout
-    built = [c for c in calls if c.startswith("series build")]
-    assert built[0] == (
+    assert _pig_builds(calls) == [
         "series build --dataset pl.pig.groundwater_subdaily --start 2026-10-30"
-    )
-    assert calls.index(built[0]) == 5  # after the sealing, before the other series
-    # A capture whose rows have no hour, or a checked night: nothing to build.
+    ]
+    # A capture whose rows have no hour, or a checked evening: nothing to build.
     _harvested(tmp_path, ("2026-11-28", "new", None))
-    done, calls = _night(tmp_path)
+    done, calls = _evening(tmp_path)
     assert done.returncode == 0 and not _pig_builds(calls)
     _harvested(tmp_path, ("2026-11-27", "new", ["2026-11-08", "2026-11-27"]))
-    done, calls = _night(tmp_path, "--check")
+    done, calls = _evening(tmp_path, "--check")
     assert done.returncode == 0 and not _pig_builds(calls)
 
 
 @posix_tools
 def test_each_pig_pib_harvest_builds_its_own_series_from_its_own_rows(tmp_path):
-    # ADR-041 L5: table 2's harvest until 02:40, the logger table's until 02:45, then
-    # IMGW-PIB; after the sealing each builds its own hourly series from the first
-    # day of the rows its own captures hold, table 2's first.
+    # ADR-041 L5: after the telemetry, table 2's harvest, then the logger table's;
+    # then each builds its own hourly series from the first day of the rows its own
+    # captures hold, table 2's first, and nothing else follows them.
     _harvested(tmp_path, ("2026-11-30", "new", ["2026-11-02", "2026-11-30"]))
     _harvested(
         tmp_path,
         ("2026-11-30", "new", ["2026-11-19", "2026-11-29"]),
         dataset=LOGGER_HARVEST,
     )
-    done, calls = _night(tmp_path)
+    done, calls = _evening(tmp_path)
     assert done.returncode == 0, done.stdout
-    assert [call.split(" --pace-until ")[1].split()[0] for call in calls[:3]] == [
-        "02:40",
-        "02:45",
-        "05:00",
-    ]
-    assert [call.split()[3] for call in calls[:3]] == [
-        PIG_HARVEST,
-        LOGGER_HARVEST,
-        "pl.imgw.hydro_operational",
-    ]
-    assert _pig_builds(calls) == [
+    assert calls[0].startswith("store sync --datasets pl.imgw.hydro_telemetry")
+    harvests = [call for call in calls if " --pace-until " in call]
+    assert [call.split()[3] for call in harvests] == [PIG_HARVEST, LOGGER_HARVEST]
+    assert calls[-4:] == [
+        *harvests,
         "series build --dataset pl.pig.groundwater_subdaily --start 2026-11-02",
         "series build --dataset pl.pig.groundwater_logger_subdaily --start 2026-11-19",
     ]
-    assert calls.index(_pig_builds(calls)[0]) == 5
     # The logger table's harvest alone stored a capture: its series alone is built.
     (tmp_path / "out" / f"{PIG_HARVEST}.json").unlink()
-    done, calls = _night(tmp_path)
+    done, calls = _evening(tmp_path)
     assert _pig_builds(calls) == [
         "series build --dataset pl.pig.groundwater_logger_subdaily --start 2026-11-19"
     ]
 
 
 @posix_tools
-def test_the_telemetry_builds_the_hourly_series_of_each_month_it_stored(tmp_path):
+def test_the_evening_builds_the_hourly_series_of_each_month_it_stored(tmp_path):
     # The sync's envelope names the zips it stored: those months are built again, so
     # their telemetry replaces hydro-back's hours; an unchanged zip builds nothing.
     items = [
@@ -372,7 +394,7 @@ def test_the_telemetry_builds_the_hourly_series_of_each_month_it_stored(tmp_path
         "pl.imgw.hydro_telemetry",
         [(f"archive:pl.imgw.hydro_telemetry:{name}", status) for name, status in items],
     )
-    done, calls = _job(tmp_path, "telemetry")
+    done, calls = _job(tmp_path, "evening")
     assert done.returncode == 0, done.stdout
     assert calls[0].startswith("store sync --datasets pl.imgw.hydro_telemetry --years")
     assert calls[0].endswith(" --json")
@@ -384,7 +406,7 @@ def test_the_telemetry_builds_the_hourly_series_of_each_month_it_stored(tmp_path
         " --start 2026-02-01 --end 2026-02-28",
     ]
     # A checked run plans the sync only: no zip was stored.
-    done, calls = _job(tmp_path, "telemetry", "--check")
+    done, calls = _job(tmp_path, "evening", "--check")
     assert done.returncode == 0
     assert not [call for call in calls if call.startswith("series build")]
 
@@ -401,22 +423,22 @@ def _pig_calls(calls):
 
 
 @posix_tools
-def test_the_telemetry_asks_pig_pib_every_day_and_its_tables_on_mondays(tmp_path):
+def test_the_evening_asks_pig_pib_every_day_and_its_tables_on_mondays(tmp_path):
     # The readings exist at the source for one month: asked every day, the points
     # in a call of their own (a station source); chemistry and watch list Mondays.
     _answers(tmp_path, STATIONS, [(POINTS, "unchanged")])
     _answers(tmp_path, READINGS, [(OCTOBER, "unchanged")])
-    done, calls = _job(tmp_path, "telemetry", weekday=2)
+    done, calls = _job(tmp_path, "evening", weekday=2)
     assert done.returncode == 0, done.stdout
     # The points are held: the catalog takes the night's automatic points; the
     # readings series is not rebuilt without a new version.
-    assert _pig_calls(calls) == [
+    assert _pig_calls(calls)[:3] == [
         f"store sync --datasets {STATIONS} --json",
         f"store sync --datasets {READINGS} --json",
         "store catalog --provider PIG",
     ]
     _answers(tmp_path, f"{READINGS},{MONDAYS}", [(OCTOBER, "unchanged")])
-    done, calls = _job(tmp_path, "telemetry", weekday=1)
+    done, calls = _job(tmp_path, "evening", weekday=1)
     assert _pig_calls(calls)[1] == f"store sync --datasets {READINGS},{MONDAYS} --json"
 
 
@@ -442,17 +464,18 @@ def test_the_telemetry_asks_pig_pib_every_day_and_its_tables_on_mondays(tmp_path
         ("failed", "failed", []),
     ],
 )
-def test_the_telemetry_builds_pig_pib_on_what_its_syncs_stored(
+def test_the_evening_builds_pig_pib_on_what_its_syncs_stored(
     tmp_path, points, readings, built
 ):
     _answers(tmp_path, STATIONS, [(POINTS, points)])
     _answers(tmp_path, READINGS, [(OCTOBER, readings)])
-    done, calls = _job(tmp_path, "telemetry", weekday=3)
+    done, calls = _job(tmp_path, "evening", weekday=3)
     assert done.returncode == 0, done.stdout
-    assert _pig_calls(calls)[2:] == built
+    # The two harvests follow (their stub stored nothing, so no hourly series).
+    assert _pig_calls(calls)[2:-2] == built
     # A checked run plans the syncs only.
-    done, calls = _job(tmp_path, "telemetry", "--check", weekday=3)
-    assert _pig_calls(calls) == [
+    done, calls = _job(tmp_path, "evening", "--check", weekday=3)
+    assert [call for call in _pig_calls(calls) if "--pace-until" not in call] == [
         f"store sync --datasets {STATIONS} --json --check",
         f"store sync --datasets {READINGS} --json --check",
     ]
@@ -474,7 +497,7 @@ def test_every_unit_verifies_once_its_paths_are_given(tmp_path):
     units = sorted((DEPLOY / "systemd").iterdir())
     assert {u.name for u in units} == {
         f"obserwator-{name}.{kind}"
-        for name in ("night", "telemetry", "current", "backup")
+        for name in ("evening", "night", "current", "backup")
         for kind in ("service", "timer")
     }
     for unit in units:

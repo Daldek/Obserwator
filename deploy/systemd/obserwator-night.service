@@ -1,5 +1,5 @@
-# Obserwator's night: the harvest of hydro.imgw.pl's hourly series until 05:00,
-# then of ČHMÚ's recent day files until 06:30, each from the day after its last
+# Obserwator's night: the harvest of hydro.imgw.pl's hourly series over 150
+# minutes, then of ČHMÚ's recent day files over 75, each from the day after its last
 # whole harvest (at most 40 days back), then the sealing of every other capture
 # dataset's closed UTC days, then the hourly series of the months harvested (ADR-031).
 # A template of Obserwator's deployment guide (docs/USAGE.md "Timers"; Nogat plan
