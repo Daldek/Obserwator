@@ -1,0 +1,33 @@
+# Obserwator's weekly run: the national services of Sweden and Finland (ADR-048 D7),
+# SMHI, then Syke, then FMI, each its station lists, its catalog, the datasets its
+# daily series read (plain `store sync`: a run cut short resumes on the next) and those
+# series.
+# A template of Obserwator's deployment guide (docs/USAGE.md "Timers"; Nogat plan
+# 2026-11-16-operational-series, step A2): replace every @NAME@ and copy it to
+# ~/.config/systemd/user/.
+
+[Unit]
+Description=Obserwator weekly: SMHI, Syke and FMI and their daily series
+Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#timers
+
+[Service]
+Type=oneshot
+Environment=OBSERWATOR=@OBSERWATOR@
+Environment=OBSERWATOR_RAW_ROOT=@RAW_ROOT@
+Environment=OBSERWATOR_ROOT=@DATA_ROOT@
+Environment=OBSERWATOR_STATE_DIR=@STATE_DIR@
+ExecStart=@DEPLOY_DIR@/obserwator-jobs.sh weekly
+# Confinement (Nogat install contract, rule 10, units). PrivateTmp, ProtectHome,
+# ProtectSystem and ReadWritePaths need unprivileged user namespaces in a user unit
+# (present on Debian 13 with systemd 257); every path of ReadWritePaths must exist, but
+# "-" skips the builds' scratch when missing: the builds then use the private /tmp.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+PrivateTmp=yes
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=@RAW_ROOT@ @DATA_ROOT@ -@DATA_ROOT@-scratch @STATE_DIR@/obserwator
+# A user unit cannot apply these; a system unit names the account it runs as:
+#User=obserwator
+#Group=obserwator

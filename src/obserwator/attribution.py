@@ -28,6 +28,12 @@ pig           PIG-PIB's groundwater monitoring of cbdgmapa.pgi.gov.pl (CC BY 4.0
 cmems         Copernicus Marine's Baltic in situ observations (ADR-047): CM, the
               credit of its licence 2.4(a), for every product, verbatim or processed
               (Nogat DEV-20.14, ECO-104); no processed text, no terms line
+smhi          SMHI's metobs and hydroobs of opendata.smhi.se (CC BY 4.0, ADR-048): H and
+              HP (Nogat DEV §20, ECO-109); no terms line
+syke          Syke's Hydrologiarajapinta of rajapinnat.ymparisto.fi (CC BY 4.0,
+              ADR-048): Y and YP (Nogat DEV §20, ECO-109); no terms line
+fmi           FMI's open data WFS of opendata.fmi.fi (CC BY 4.0, ADR-048): F and FP
+              (Nogat DEV §20, ECO-109); no terms line
 gugik         the state border of Poland from PRG of GUGiK (ADR-018)
 cuzk          the state border of Czechia from RÚIAN of ČÚZK (CC BY 4.0, ADR-018)
 gdanskiewody  Gdańskie Wody's measurements of pomiary.gdanskiewody.pl (ADR-034):
@@ -35,11 +41,12 @@ gdanskiewody  Gdańskie Wody's measurements of pomiary.gdanskiewody.pl (ADR-034)
 ============  ================================================================
 
 A verbatim copy of a provider file carries the source lines (IMGW-PIB ``S``,
-PMAXTP ``PS`` and ``M``, ČHMÚ ``C``, PIG-PIB ``W``); data that were parsed,
-harmonised, reformatted, aggregated or used to compute a result also carry the
-processed lines (``P``, ``PP``, ``CP``, ``WP``). The packaged borders are always
-processed data (simplified), and their one line each, GUGiK's ``G`` and ČÚZK's ``Z``,
-names the product and the days of the packaged file (`obserwator._borders`) and says so.
+PMAXTP ``PS`` and ``M``, ČHMÚ ``C``, PIG-PIB ``W``, SMHI ``H``, Syke ``Y``, FMI ``F``);
+data that were parsed, harmonised, reformatted, aggregated or used to compute a result
+also carry the processed lines (``P``, ``PP``, ``CP``, ``WP``, ``HP``, ``YP``, ``FP``).
+The packaged borders are always processed data (simplified), and their one line each,
+GUGiK's ``G`` and ČÚZK's ``Z``, names the product and the days of the packaged file
+(`obserwator._borders`) and says so.
 IMGW-PIB data of any origin carry the links to the terms that apply (``RD``, ``RH``,
 ``RK``), PIG-PIB's data the link to PIG-PIB's terms of reuse (``RW``), never a summary
 of them. Lines of several origins merge in the order of the standard, each once, so
@@ -142,6 +149,9 @@ ORIGINS: tuple[Origin, ...] = (
     "g2dc_pl",
     "pig",
     "cmems",
+    "smhi",
+    "syke",
+    "fmi",
     "gugik",
     "cuzk",
     "gdanskiewody",
@@ -166,6 +176,15 @@ _WP = str(message("legal.pig_processed_attribution"))
 _RW = str(message("legal.pig_terms"))
 # Copernicus Marine (ADR-047): CM, one line for every product (Nogat DEV-20.14).
 _CM = str(message("legal.cmems_attribution"))
+# SMHI (ADR-048): H and HP, order 10 of Nogat DEV §20, after CM.
+_H = str(message("legal.smhi_attribution"))
+_HP = str(message("legal.smhi_processed_attribution"))
+# Syke (ADR-048): Y and YP, order 11 of Nogat DEV §20, after SMHI.
+_Y = str(message("legal.syke_attribution"))
+_YP = str(message("legal.syke_processed_attribution"))
+# FMI (ADR-048): F and FP, order 12 of Nogat DEV §20, after Syke.
+_F = str(message("legal.fmi_attribution"))
+_FP = str(message("legal.fmi_processed_attribution"))
 # Gdańskie Wody (ADR-034): drafts of its line, its processed line and its terms line,
 # and P8's notice of a provider of the class "other" in its words (always Polish).
 _GW = str(message("legal.gdanskiewody_attribution"))
@@ -248,6 +267,9 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     "pig": ((_W, _WN), (_WP,), (_RW,)),
     # CM credits every product, a verbatim copy and processed data alike (2.4(a)).
     "cmems": ((_CM,), (), ()),
+    "smhi": ((_H,), (_HP,), ()),
+    "syke": ((_Y,), (_YP,), ()),
+    "fmi": ((_F,), (_FP,), ()),
     # P8's notice is carried with the data, verbatim or processed, after the lines.
     "gdanskiewody": ((_GW, _GWN), (_GWP,), (_RG,)),
 }
@@ -363,10 +385,12 @@ def _attribution_order() -> tuple[str, ...]:
     """
     The attribution lines in the order of DEV-20.4.
 
-    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, G, Z.
+    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, H, HP, Y, YP, F, FP, G, Z.
 
     PIG-PIB's P8 notice follows WP and CM follows it (Nogat DEV-20.14: order 9, before
-    the geodata), a filled W takes the place of the table's W, a filled L that of the
+    the geodata), SMHI's H and HP follow CM (order 10, ECO-109), Syke's Y and YP follow
+    them (order 11), FMI's F and FP follow Syke's (order 12), a filled W takes the
+    place of the table's W, a filled L that of the
     table's L (`_key`). Gdańskie Wody's drafts follow (Nogat's
     table of provider lines holds no row of it yet), then the lines of the providers fed
     by files, in the order they were declared (`declare_origin`): of each its text, its
@@ -396,6 +420,12 @@ def _attribution_order() -> tuple[str, ...]:
                 _WP,
                 _WN,
                 _CM,
+                _H,
+                _HP,
+                _Y,
+                _YP,
+                _F,
+                _FP,
                 borders["gugik"],
                 borders["cuzk"],
                 *after,

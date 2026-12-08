@@ -371,7 +371,8 @@ class DatasetDescriptor:
     time_unit : str
         Time resolution of a record: ``"day"``, ``"week"`` (a weekly reading at its
         own date, ADR-032), ``"month"``, ``"half_year"``, ``"term"`` (the
-        observation times), ``"hour"`` or ``"ten_minutes"``; ``"profile"``, hourly
+        observation times), ``"hour"``, ``"ten_minutes"`` or ``"fifteen_minutes"``
+        (SMHI's quarter-hour discharge archive, ADR-048 D3); ``"profile"``, hourly
         values at the depths of a profile, built from ``inputs`` into
         ``obserwator-profile/1`` documents, one version per month (Copernicus
         Marine's moorings and ADCPs, ADR-047); or the auxiliary source type:
@@ -471,6 +472,7 @@ class DatasetDescriptor:
         "term",
         "hour",
         "ten_minutes",
+        "fifteen_minutes",
         "profile",
         "station_list",
         "cell",
@@ -974,6 +976,299 @@ def _cmems_built(
         tier="operational",
         inputs=(_CMEMS_MONTHLY, _CMEMS_HISTORY),
     )
+
+
+# SMHI (ADR-048): the Swedish Meteorological and Hydrological Institute's open
+# observation APIs, metobs (meteorology) and hydroobs (hydrology), without a key, under
+# CC BY 4.0. Their station ids and parameter numbers overlap, so a server path begins
+# with its API's host (the provider's base URL is ``https://``) and a station's code
+# names its API (``SMHI-M<id>``, ``SMHI-H<id>``, D2). Every answer is kept
+# gzip-compressed, its server path the API's with ``.gz`` (D3,
+# `obserwator.providers.se.smhi`). One file per station and parameter: the whole record
+# of its archive, or of a meteorological station its last four months.
+_SMHI = "SMHI"
+_SMHI_METOBS = "opendata-download-metobs.smhi.se/api/version/1.0/parameter"
+_SMHI_HYDROOBS = "opendata-download-hydroobs.smhi.se/api/version/1.0/parameter"
+_SMHI_METEO_STATIONS = "se.smhi.meteo_stations"
+_SMHI_HYDRO_STATIONS = "se.smhi.hydro_stations"
+SMHI_METEO_PARAMETERS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19, 20, 21, 39)
+"""
+The metobs parameters Obserwator takes (ADR-048 D4): the station list of each is a file of
+``se.smhi.meteo_stations``; ``obserwator.variables`` names each one's variable and datasets.
+"""
+SMHI_HYDRO_PARAMETERS = (1, 2, 3, 4)
+"""
+The hydroobs parameters Obserwator takes (ADR-048 D4): the daily discharge (1), the
+15-minute discharge (2), the daily water level (3) and water temperature (4); the station
+list of each is a file of ``se.smhi.hydro_stations``.
+"""
+_SMHI_CODE = r"SMHI-[MH][1-9][0-9]{0,7}"
+_SMHI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.smhi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning",
+)
+# The canonical form of a station list: without each station's ``updated``, the time of
+# its newest observation, which no code reads (the freshness of a station's file asks
+# its period's ``updated``), so new observations alone make no new list version
+# (`obserwator.store.content.CONTENT_FORMS["smhi-json/1"]`).
+_SMHI_JSON = "smhi-json/1"
+_SMHI_VOLATILE = ("updated",)
+# The variables of the metobs files of each step, with their units after conversion
+# (snow depth m → cm, sunshine s → h; `obserwator._parsing.smhi.FACTORS`).
+_SMHI_METEO_HOURLY = {
+    "Tair": "degC",
+    "wind_direction": "deg",
+    "wind_speed": "m/s",
+    "humidity": "%",
+    "P": "mm",
+    "pressure_sea": "hPa",
+    "sunshine": "h",
+    "wind_gust": "m/s",
+    "dew_point": "degC",
+}
+_SMHI_METEO_DAILY = {
+    "Tmean": "degC",
+    "P": "mm",
+    "snow_cover": "cm",
+    "Tmin": "degC",
+    "Tmax": "degC",
+}
+# The variables of the hydroobs daily files, each of the day SMHI names (UTC+2).
+_SMHI_HYDRO_DAILY = {"H": "cm", "Q": "m3/s", "T": "degC"}
+# The convention of each variable of the daily series (ADR-048 D6).
+_SMHI_METEO_DAILY_NOTES = {
+    "Tmean": message("datasets.note_smhi_meteo_daily_tmean"),
+    "P": message("datasets.note_smhi_meteo_daily_p"),
+    "snow_cover": message("datasets.note_smhi_meteo_daily_snow_cover"),
+    "Tmin": message("datasets.note_smhi_meteo_daily_tmin"),
+    "Tmax": message("datasets.note_smhi_meteo_daily_tmax"),
+}
+_SMHI_HYDRO_DAILY_NOTES = {
+    "H": message("datasets.note_smhi_hydro_daily_h"),
+    "Q": message("datasets.note_smhi_hydro_daily_q"),
+    "T": message("datasets.note_smhi_hydro_daily_t"),
+}
+
+
+def _smhi_station_list(
+    key: str, kind: Kind, server_dir: str, title: Message
+) -> DatasetDescriptor:
+    """The station lists of one of SMHI's APIs: one ``parameter/<p>.json`` each."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"smhi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=server_dir,
+        parser="parse_smhi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SMHI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SMHI,
+        content_form=_SMHI_JSON,
+        volatile_fields=_SMHI_VOLATILE,
+    )
+
+
+def _smhi_files(
+    name: str,
+    kind: Kind,
+    server_dir: str,
+    variables: Mapping[str, str],
+    time_unit: Literal["hour", "day", "fifteen_minutes"],
+    title: Message,
+    *,
+    tier: Literal["verified", "operational"],
+    flagged: bool = False,
+) -> DatasetDescriptor:
+    """
+    Raw files of SMHI, one per station and parameter (``station_element``, ADR-048 D3).
+
+    Stored only (``parser`` None): the series are built from them (``inputs``). The
+    files a daily series reads (``flagged``) give SMHI's quality codes in
+    ``source_flag`` (D5).
+    """
+    return DatasetDescriptor(
+        key=f"se.smhi.{name}",
+        slug=f"smhi_{name}",
+        kind=kind,
+        title=title,
+        server_dir=server_dir,
+        parser=None,
+        variables=dict(variables),
+        time_unit=time_unit,
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SMHI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SMHI,
+        archive_scope="station_element",
+        measurement_fields=("source_flag",) if flagged else (),
+        tier=tier,
+    )
+
+
+def _smhi_series(
+    name: str,
+    kind: Kind,
+    variables: Mapping[str, str],
+    notes: Mapping[str, Message],
+    title: Message,
+    *,
+    inputs: tuple[str, ...],
+    hec_type: Literal["PER-AVER"] | None = None,
+) -> DatasetDescriptor:
+    """
+    A daily series of SMHI, built from the files of its daily parameters (ADR-048 D6).
+
+    Each value of SMHI's day, its quality code (``G``, ``Y``, ``O``) in
+    ``<V>_source_flag`` (D5); of metobs, the archive's days, then those of the latest
+    months after its end (`obserwator.providers.se.smhi`). Operational, the lowest tier
+    of its inputs.
+    """
+    return DatasetDescriptor(
+        key=f"se.smhi.{name}",
+        slug=f"smhi_{name}",
+        kind=kind,
+        title=title,
+        server_dir=None,
+        parser=None,
+        variables=dict(variables),
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_SMHI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SMHI,
+        archive_scope="station_element",
+        variable_notes=dict(notes),
+        measurement_fields=("source_flag",),
+        tier="operational",
+        inputs=inputs,
+        hec_type=hec_type,
+    )
+
+
+# Syke (ADR-048): the Finnish Environment Institute's hydrological OData API,
+# Hydrologiarajapinta 1.2, without a key, under CC BY 4.0. The tables of the sites are
+# kept each as the container of the answers of all its pages; a site's calendar year of
+# one quantity is one answer, kept gzip-compressed, below the API's path on its host (a
+# server path begins with the host, as SMHI's). A station is a site number
+# (``SYKE-<Nro>``, D2) grouping the sites of its quantities.
+_SYKE = "SYKE"
+_SYKE_API = "rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata"
+_SYKE_SITES = "fi.syke.sites"
+SYKE_TABLES = (
+    "Paikka",
+    "Havainnointi",
+    "VedenkTasoTieto",
+    "Suure",
+    "Lippu",
+    "Omistaja",
+    "Tila",
+)
+"""
+The tables of ``fi.syke.sites`` (ADR-048 D3), each one file ``<table>.jsonl.gz``: the
+sites of each quantity (``Paikka``), the first and last day of each (``Havainnointi``),
+the height systems of the water levels and the names of quantities, flags, owners and
+states.
+"""
+_SYKE_CODE = r"SYKE-[0-9A-Z]{1,10}"
+_SYKE_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.syke_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.syke.fi/en/environmental-data/use-license-and-responsibilities",
+)
+# The canonical form of the container of an OData table's pages: its rows, so neither
+# the times of the answers nor their paging make a new version
+# (`obserwator.store.content.CONTENT_FORMS["syke-json/1"]`).
+_SYKE_JSON = "syke-json/1"
+# The convention of each variable of the daily series (ADR-048 D6): H in the gauge's
+# own height system, as Syke publishes it.
+_SYKE_HYDRO_DAILY_NOTES = {
+    "H": message("datasets.note_syke_hydro_daily_h"),
+    "Q": message("datasets.note_syke_hydro_daily_q"),
+    "T": message("datasets.note_syke_hydro_daily_t"),
+}
+
+
+def _syke_days(
+    name: str, table: str, variable: str, unit: str, title: Message
+) -> DatasetDescriptor:
+    """
+    A site's calendar year of one of Syke's quantities (``station_year``, ADR-048 D3).
+
+    Stored only (``parser`` None): the series ``fi.syke.hydro_daily`` is built from
+    them. Operational: Syke checks its values in place, no separate archive (D5).
+    """
+    return DatasetDescriptor(
+        key=f"fi.syke.{name}",
+        slug=f"syke_{name}",
+        kind="hydro",
+        title=title,
+        server_dir=f"{_SYKE_API}/{table}",
+        parser=None,
+        variables={variable: unit},
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_SYKE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SYKE,
+        archive_scope="station_year",
+        tier="operational",
+    )
+
+
+# FMI (ADR-048): the Finnish Meteorological Institute's open data WFS, without a key,
+# under CC BY 4.0. Each answer is kept gzip-compressed below the WFS's path on its host
+# (a server path begins with the host, as SMHI's and Syke's), its URL the stored query.
+# A station is an ``fmisid`` (``FMI-<fmisid>``, D2).
+_FMI = "FMI"
+_FMI_WFS = "opendata.fmi.fi/wfs"
+_FMI_STATIONS = "fi.fmi.meteo_stations"
+FMI_STATIONS_FILE = "ef-stations.xml.gz"
+"""The one file of ``fi.fmi.meteo_stations``: the answer of ``fmi::ef::stations``."""
+_FMI_CODE = r"FMI-[1-9][0-9]{0,6}"
+_FMI_FIRST_YEAR = 1829
+"""The first year of FMI's daily query: its ``lowerLimit`` (checked 2026-12-08)."""
+_FMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.fmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://en.ilmatieteenlaitos.fi/open-data-licence",
+)
+# The variables of a station's year of daily values, each of FMI's day (its bounds per
+# parameter in `obserwator._parsing.fmi`).
+_FMI_DAILY = {
+    "P": "mm",
+    "Tmean": "degC",
+    "snow_cover": "cm",
+    "Tmin": "degC",
+    "Tmax": "degC",
+}
+# The bounds of each variable's day and FMI's -1 of the daily series (ADR-048 D5, D6).
+_FMI_METEO_DAILY_NOTES = {
+    "P": message("datasets.note_fmi_meteo_daily_p"),
+    "Tmean": message("datasets.note_fmi_meteo_daily_tmean"),
+    "snow_cover": message("datasets.note_fmi_meteo_daily_snow_cover"),
+    "Tmin": message("datasets.note_fmi_meteo_daily_tmin"),
+    "Tmax": message("datasets.note_fmi_meteo_daily_tmax"),
+}
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -2404,6 +2699,222 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         _CMEMS_CURRENTS,
         message("datasets.title_cmems_adcp_profiles"),
     ),
+    # SMHI (ADR-048): the station lists of metobs, then a station's controlled archive
+    # of an hourly or a daily parameter (without SMHI's last three months, which it is
+    # still controlling), its last four months, uncontrolled, and the daily series of
+    # both; the station lists of hydroobs, then a station's archive of a daily parameter
+    # and of its 15-minute discharge, each up to the day before (its tail uncontrolled,
+    # ``O``), and the daily series of the former.
+    _smhi_station_list(
+        _SMHI_METEO_STATIONS,
+        "meteo",
+        _SMHI_METOBS,
+        message("datasets.title_smhi_meteo_stations"),
+    ),
+    _smhi_files(
+        "meteo_hourly_archive",
+        "meteo",
+        _SMHI_METOBS,
+        _SMHI_METEO_HOURLY,
+        "hour",
+        message("datasets.title_smhi_meteo_hourly_archive"),
+        tier="verified",
+    ),
+    _smhi_files(
+        "meteo_daily_archive",
+        "meteo",
+        _SMHI_METOBS,
+        _SMHI_METEO_DAILY,
+        "day",
+        message("datasets.title_smhi_meteo_daily_archive"),
+        tier="verified",
+        flagged=True,
+    ),
+    _smhi_files(
+        "meteo_recent",
+        "meteo",
+        _SMHI_METOBS,
+        {**_SMHI_METEO_HOURLY, **_SMHI_METEO_DAILY},
+        "hour",
+        message("datasets.title_smhi_meteo_recent"),
+        tier="operational",
+        flagged=True,
+    ),
+    _smhi_series(
+        "meteo_daily",
+        "meteo",
+        _SMHI_METEO_DAILY,
+        _SMHI_METEO_DAILY_NOTES,
+        message("datasets.title_smhi_meteo_daily"),
+        inputs=("se.smhi.meteo_daily_archive", "se.smhi.meteo_recent"),
+    ),
+    _smhi_station_list(
+        _SMHI_HYDRO_STATIONS,
+        "hydro",
+        _SMHI_HYDROOBS,
+        message("datasets.title_smhi_hydro_stations"),
+    ),
+    _smhi_files(
+        "hydro_daily_archive",
+        "hydro",
+        _SMHI_HYDROOBS,
+        _SMHI_HYDRO_DAILY,
+        "day",
+        message("datasets.title_smhi_hydro_daily_archive"),
+        tier="operational",
+        flagged=True,
+    ),
+    _smhi_files(
+        "hydro_quarter_archive",
+        "hydro",
+        _SMHI_HYDROOBS,
+        {"Q": "m3/s"},
+        "fifteen_minutes",
+        message("datasets.title_smhi_hydro_quarter_archive"),
+        tier="operational",
+    ),
+    _smhi_series(
+        "hydro_daily",
+        "hydro",
+        _SMHI_HYDRO_DAILY,
+        _SMHI_HYDRO_DAILY_NOTES,
+        message("datasets.title_smhi_hydro_daily"),
+        inputs=("se.smhi.hydro_daily_archive",),
+        hec_type="PER-AVER",
+    ),
+    # Syke (ADR-048): the tables of the sites, then a site's calendar year of its water
+    # level, discharge or surface water temperature, every listed site, closed ones too.
+    DatasetDescriptor(
+        key=_SYKE_SITES,
+        slug="syke_sites",
+        kind="hydro",
+        title=message("datasets.title_syke_sites"),
+        server_dir=_SYKE_API,
+        parser="parse_syke_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SYKE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SYKE,
+        content_form=_SYKE_JSON,
+    ),
+    _syke_days(
+        "level_daily",
+        "Vedenkorkeus",
+        "H",
+        "cm",
+        message("datasets.title_syke_level_daily"),
+    ),
+    _syke_days(
+        "discharge_daily",
+        "Virtaama",
+        "Q",
+        "m3/s",
+        message("datasets.title_syke_discharge_daily"),
+    ),
+    _syke_days(
+        "temperature_daily",
+        "LampoPintavesi",
+        "T",
+        "degC",
+        message("datasets.title_syke_temperature_daily"),
+    ),
+    # The daily series of the three, a station's values of its sites (ADR-048 D6).
+    DatasetDescriptor(
+        key="fi.syke.hydro_daily",
+        slug="syke_hydro_daily",
+        kind="hydro",
+        title=message("datasets.title_syke_hydro_daily"),
+        server_dir=None,
+        parser=None,
+        variables={"H": "cm", "Q": "m3/s", "T": "degC"},
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_SYKE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SYKE,
+        archive_scope="station_year",
+        variable_notes=dict(_SYKE_HYDRO_DAILY_NOTES),
+        measurement_fields=("source_flag",),
+        tier="operational",
+        inputs=(
+            "fi.syke.level_daily",
+            "fi.syke.discharge_daily",
+            "fi.syke.temperature_daily",
+        ),
+        hec_type="PER-AVER",
+    ),
+    # FMI (ADR-048): the station list, then a station's calendar year of daily values,
+    # every station of a weather network the list names, closed ones too, and the daily
+    # series of those years.
+    DatasetDescriptor(
+        key=_FMI_STATIONS,
+        slug="fmi_meteo_stations",
+        kind="meteo",
+        title=message("datasets.title_fmi_meteo_stations"),
+        server_dir=_FMI_WFS,
+        parser="parse_fmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_FMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_FMI,
+    ),
+    # Stored only (``parser`` None): the daily series is built from them. Operational:
+    # FMI documents no flags and no revision policy (ADR-048 question 5).
+    DatasetDescriptor(
+        key="fi.fmi.daily_archive",
+        slug="fmi_daily_archive",
+        kind="meteo",
+        title=message("datasets.title_fmi_daily_archive"),
+        server_dir=f"{_FMI_WFS}/daily",
+        parser=None,
+        variables=dict(_FMI_DAILY),
+        time_unit="day",
+        year_type="calendar",
+        first_year=_FMI_FIRST_YEAR,
+        update_signal="none",
+        license=_FMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_FMI,
+        archive_scope="station_year",
+        tier="operational",
+    ),
+    # The daily series of the years, a station's days (ADR-048 D6). FMI gives no flags,
+    # so no source_flag: its -1 of rrday and snow is 0 flagged no_phenomenon (D5).
+    DatasetDescriptor(
+        key="fi.fmi.meteo_daily",
+        slug="fmi_meteo_daily",
+        kind="meteo",
+        title=message("datasets.title_fmi_meteo_daily"),
+        server_dir=None,
+        parser=None,
+        variables=dict(_FMI_DAILY),
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_FMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_FMI,
+        archive_scope="station_year",
+        variable_notes=dict(_FMI_METEO_DAILY_NOTES),
+        tier="operational",
+        inputs=("fi.fmi.daily_archive",),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -2680,6 +3191,51 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_cmems"),
         station_code_pattern=rf"^{_CMEMS_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _CMEMS),
+    ),
+    # SMHI (ADR-048): Sweden's national service, its two observation APIs open without
+    # a key under CC BY 4.0; a server path begins with its API's host.
+    ProviderDescriptor(
+        id=_SMHI,
+        short_name=message("legal.smhi_short_name"),
+        name=message("legal.smhi_name"),
+        country="SE",
+        key_prefix="se.smhi",
+        base_url="https://",
+        license=_SMHI_LICENSE,
+        processed_attribution=message("legal.smhi_processed_attribution"),
+        notice=message("datasets.provider_notice_smhi"),
+        station_code_pattern=rf"^{_SMHI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SMHI),
+    ),
+    # Syke (ADR-048): Finland's hydrological monitoring, its OData API open without a
+    # key under CC BY 4.0; a server path begins with the API's host.
+    ProviderDescriptor(
+        id=_SYKE,
+        short_name=message("legal.syke_short_name"),
+        name=message("legal.syke_name"),
+        country="FI",
+        key_prefix="fi.syke",
+        base_url="https://",
+        license=_SYKE_LICENSE,
+        processed_attribution=message("legal.syke_processed_attribution"),
+        notice=message("datasets.provider_notice_syke"),
+        station_code_pattern=rf"^{_SYKE_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SYKE),
+    ),
+    # FMI (ADR-048): Finland's weather observations, its WFS open without a key under
+    # CC BY 4.0; a server path begins with the WFS's host.
+    ProviderDescriptor(
+        id=_FMI,
+        short_name=message("legal.fmi_short_name"),
+        name=message("legal.fmi_name"),
+        country="FI",
+        key_prefix="fi.fmi",
+        base_url="https://",
+        license=_FMI_LICENSE,
+        processed_attribution=message("legal.fmi_processed_attribution"),
+        notice=message("datasets.provider_notice_fmi"),
+        station_code_pattern=rf"^{_FMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _FMI),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -3450,6 +4006,14 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _GDANSKIEWODY_STATIONS: ("stations",),
         # The platform list of Copernicus Marine's product (ADR-047).
         _CMEMS_PLATFORMS: ("index_platform.txt",),
+        # The station list of each metobs and hydroobs parameter, kept gzip-compressed
+        # (ADR-048).
+        _SMHI_METEO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_METEO_PARAMETERS),
+        _SMHI_HYDRO_STATIONS: tuple(f"{p}.json.gz" for p in SMHI_HYDRO_PARAMETERS),
+        # The tables of Syke's sites, each the container of its pages (ADR-048).
+        _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
+        # FMI's station list, the answer of fmi::ef::stations (ADR-048).
+        _FMI_STATIONS: (FMI_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

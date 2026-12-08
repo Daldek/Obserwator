@@ -46,6 +46,9 @@ SPEC_FUNCTIONS = (
     "parse_chmu_groundwater",
     "parse_chmu_stations",
     "summarize_coverage",
+    "attribution",
+    "dataset_origins",
+    "provider_origin",
     "check_series",
     "build_series",
     "check_catalog",
@@ -144,6 +147,7 @@ SPEC_TYPES = (
     "DownloadReport",
     "FileResult",
     "OutputReport",
+    "Attribution",
     "StoreHandle",
     "StoreInfo",
     "StoreRoot",
@@ -362,8 +366,17 @@ def test_spec_dataclass_is_frozen(name: str) -> None:
     assert params is not None and params.frozen
 
 
+# Functions whose objects are all positional, each of one kind: `attribution(*origins)`.
+VARIADIC_NAMES = frozenset({"attribution"})
+
+
 @pytest.mark.parametrize(
-    "name", [n for n in SPEC_FUNCTIONS if n not in LEGACY_POSITIONAL]
+    "name",
+    [
+        n
+        for n in SPEC_FUNCTIONS
+        if n not in LEGACY_POSITIONAL and n not in VARIADIC_NAMES
+    ],
 )
 def test_new_functions_are_keyword_only_after_first_object(name: str) -> None:
     parameters = list(inspect.signature(getattr(obserwator, name)).parameters.values())

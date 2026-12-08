@@ -11,6 +11,14 @@ MESSAGES = {
         "Czechia",
         "Czechy",
     ),
+    "country_sweden": Text(
+        "Sweden",
+        "Szwecja",
+    ),
+    "country_finland": Text(
+        "Finland",
+        "Finlandia",
+    ),
     "country_none": Text(
         "no single country",
         "bez jednego kraju",
@@ -41,9 +49,9 @@ MESSAGES = {
     ),
     "station_sources": Text(
         "Station sources (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `*.platforms`): `store sync` alone.",
+        "`pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.",
         "Źródła stacji (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `*.platforms`): `store sync` osobno.",
+        "`pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` osobno.",
     ),
     # Braces of a key pattern are doubled: the text is a format string.
     "captures": Text(
@@ -58,7 +66,6 @@ MESSAGES = {
         "Download only (`datasets download`):",
         "Do pobrania (`datasets download`):",
     ),
-    "more_variables": Text("… ({count})", "… ({count})"),
     "header_status": Text(
         "Status",
         "Status",
@@ -70,14 +77,6 @@ MESSAGES = {
     "header_meaning": Text(
         "Meaning",
         "Znaczenie",
-    ),
-    "header_key": Text(
-        "Key",
-        "Klucz",
-    ),
-    "header_variables": Text(
-        "Variables",
-        "Zmienne",
     ),
     "header_provider": Text(
         "Provider",

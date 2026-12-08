@@ -53,6 +53,14 @@ from obserwator._version import __version__
 # Guide for AI agents
 from obserwator.agent_guide import agent_guide
 
+# Attribution lines of every provider (ADR-028, Nogat ECO-109)
+from obserwator.attribution import (
+    Attribution,
+    attribution,
+    dataset_origins,
+    provider_origin,
+)
+
 # Captures of current data: the hourly poll into the capture spool (ADR-030 D9)
 from obserwator.captures import PolledAnswer, PollReport, poll_current
 
@@ -411,6 +419,11 @@ __all__ = [
     "list_variables",
     # Coverage
     "summarize_coverage",
+    # Attribution lines (ADR-028; Archiwista's lines of every provider)
+    "Attribution",
+    "attribution",
+    "dataset_origins",
+    "provider_origin",
     # Store types
     "PathArg",
     "RootArg",

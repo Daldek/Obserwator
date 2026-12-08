@@ -149,6 +149,33 @@ _CMEMS_NAME = (
     "(INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)"
 )
 _CMEMS_SHORT = "Copernicus Marine"
+# SMHI (ADR-048): H and HP of Nogat DEV §20 (step N, ECO-109; order 10, after CM), the
+# institute's names. No terms line (H names the licence) and no short form.
+_SMHI_SHORT = "SMHI"
+_SMHI_NAME = "Sveriges meteorologiska och hydrologiska institut"
+_SMHI_ATTRIBUTION = (
+    f"Źródło danych: {_SMHI_NAME} ({_SMHI_SHORT}), https://opendata.smhi.se, licencja "
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
+_SMHI_PROCESSED = "Dane SMHI zostały przetworzone"
+# Syke (ADR-048): Y and YP of Nogat DEV §20 (step N, ECO-109; order 11, after SMHI), the
+# institute's names and the data's (Syke asks both). No terms line, no short form.
+_SYKE_SHORT = "Syke"
+_SYKE_NAME = "Suomen ympäristökeskus"
+_SYKE_ATTRIBUTION = (
+    f"Źródło danych: {_SYKE_NAME} ({_SYKE_SHORT}), Hydrologiarajapinta, licencja "
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
+_SYKE_PROCESSED = "Dane Syke zostały przetworzone"
+# FMI (ADR-048): F and FP of Nogat DEV §20 (step N, ECO-109; order 12, after Syke), the
+# institute's names. No terms line (F names the licence) and no short form.
+_FMI_SHORT = "FMI"
+_FMI_NAME = "Ilmatieteen laitos"
+_FMI_ATTRIBUTION = (
+    f"Źródło danych: {_FMI_NAME} ({_FMI_SHORT}), https://opendata.fmi.fi, licencja "
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
+_FMI_PROCESSED = "Dane FMI zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -230,4 +257,19 @@ MESSAGES = {
     "cmems_short_name": Text(_CMEMS_SHORT, _CMEMS_SHORT),
     "cmems_attribution": Text(_CMEMS_ATTRIBUTION, _CMEMS_ATTRIBUTION),
     "hec_unverified": Text(_HEC_UNVERIFIED, _HEC_UNVERIFIED),
+    # SMHI's names, H and HP (Nogat DEV §20, ADR-048 D10): no terms line, no short form.
+    "smhi_name": Text(_SMHI_NAME, _SMHI_NAME),
+    "smhi_short_name": Text(_SMHI_SHORT, _SMHI_SHORT),
+    "smhi_attribution": Text(_SMHI_ATTRIBUTION, _SMHI_ATTRIBUTION),
+    "smhi_processed_attribution": Text(_SMHI_PROCESSED, _SMHI_PROCESSED),
+    # Syke's names, Y and YP (Nogat DEV §20, ADR-048 D10): no terms line, no short form.
+    "syke_name": Text(_SYKE_NAME, _SYKE_NAME),
+    "syke_short_name": Text(_SYKE_SHORT, _SYKE_SHORT),
+    "syke_attribution": Text(_SYKE_ATTRIBUTION, _SYKE_ATTRIBUTION),
+    "syke_processed_attribution": Text(_SYKE_PROCESSED, _SYKE_PROCESSED),
+    # FMI's names, F and FP (Nogat DEV §20, ADR-048 D10): no terms line, no short form.
+    "fmi_name": Text(_FMI_NAME, _FMI_NAME),
+    "fmi_short_name": Text(_FMI_SHORT, _FMI_SHORT),
+    "fmi_attribution": Text(_FMI_ATTRIBUTION, _FMI_ATTRIBUTION),
+    "fmi_processed_attribution": Text(_FMI_PROCESSED, _FMI_PROCESSED),
 }

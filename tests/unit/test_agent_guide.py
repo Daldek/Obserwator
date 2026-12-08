@@ -138,11 +138,12 @@ def test_guide_lists_the_datasets_providers_statuses_and_error_codes(lang):
         "Envelope, statuses and errors" if lang == "en" else "Koperta, statusy i błędy",
     )
 
-    # The table holds the measurements; the station sources (ADR-015, ADR-032) and the
-    # captures (ADR-030) are one line each, naming their keys by pattern
-    # (`*_stations`, `pl.*_{current,operational}`), the datasets outside the
-    # store one line of keys folded by prefix (`pl.imgw.{a,b}`).
-    table: list[str] = []
+    # The table holds the measurements, a row per provider naming its keys folded by
+    # their prefix (`pl.imgw.{a,b}`; the variables are `datasets list`'s); the
+    # station sources (ADR-015, ADR-032) and the captures (ADR-030) are one line
+    # each, naming their keys by pattern (`*_stations`, `pl.*_{current,operational}`),
+    # the datasets outside the store one line of keys folded by prefix.
+    table: dict[str, list[str]] = {}
     lines: dict[str, list[str]] = {
         "station_sources": [],
         "captures": [],
@@ -156,9 +157,7 @@ def test_guide_lists_the_datasets_providers_statuses_and_error_codes(lang):
         elif descriptor.archive_scope == CAPTURE_SCOPE:
             lines["captures"].append(descriptor.key)
         else:
-            table.append(f"`{descriptor.key}`")
-    keys = [cells[0] for cells in rows(held) if cells[0].startswith("`")]
-    assert keys == table
+            table.setdefault(f"`{descriptor.provider}`", []).append(descriptor.key)
     assert lines["captures"] == [
         "pl.imgw.hydro_current",
         "pl.imgw.meteo_current",
@@ -176,21 +175,28 @@ def test_guide_lists_the_datasets_providers_statuses_and_error_codes(lang):
         "pl.pig.groundwater_logger",
     ]
     served = [descriptor.key for descriptor in datasets()]
-    for name, wanted in lines.items():
-        label = message(f"agent_guide.{name}", lang=lang).split(" (")[0]
-        line = next(line for line in held.splitlines() if line.startswith(label))
-        # A code span as a pattern: `*` any text, `{a,b}` one of the names.
+
+    def named(text: str) -> set[str]:
+        """The keys the code spans of ``text`` name: `*` any text, `{a,b}` a name."""
         patterns = [
             re.sub(
                 r"\\\{([a-z0-9_,]+)\\\}",
                 lambda names: f"(?:{'|'.join(names[1].split(','))})",
                 re.escape(span).replace(r"\*", ".*"),
             )
-            for span in re.findall(r"`([^`]+)`", line)
+            for span in re.findall(r"`([^`]+)`", text)
         ]
-        named = {key for key in served if any(re.fullmatch(p, key) for p in patterns)}
+        return {key for key in served if any(re.fullmatch(p, key) for p in patterns)}
+
+    # Each provider's row names exactly its own measurement datasets.
+    assert {
+        cells[0]: named(cells[1]) for cells in rows(held) if cells[0].startswith("`")
+    } == {provider: set(keys) for provider, keys in table.items()}
+    for name, wanted in lines.items():
+        label = message(f"agent_guide.{name}", lang=lang).split(" (")[0]
+        line = next(line for line in held.splitlines() if line.startswith(label))
         # Each line names exactly its own keys, none of another family.
-        assert named == set(wanted), name
+        assert named(line) == set(wanted), name
     statuses = {
         tuple(cells[:2]) for cells in rows(envelope) if cells[0].startswith("`")
     }

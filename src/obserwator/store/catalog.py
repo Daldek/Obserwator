@@ -78,6 +78,7 @@ from obserwator.store.types import (
 )
 from obserwator.store.writer import (
     _archive_slot_dir,
+    _canonical,
     _cleanup,
     _existing,
     _fsync_dir,
@@ -1267,6 +1268,25 @@ def _catalog_notices(
         )
 
 
+def _marked_unchecked(data: bytes, provider: ProviderDescriptor) -> bytes:
+    """
+    A catalog's bytes with every feature marked ``"border_check": "unchecked"``.
+
+    Only of a provider of one country whose official border is not packaged yet
+    (`ProviderAdapter.border_unchecked` without a `ProviderAdapter.border`: SMHI until
+    Sweden's border exists, ADR-048 D9), whose catalog checked no location against a
+    border and says so of each station. Every other catalog, Copernicus Marine's of no
+    country among them, is returned as it is, without the property.
+    """
+    adapter = provider.adapter
+    if adapter.border is not None or not adapter.border_unchecked:
+        return data
+    document = json.loads(data)
+    for feature in document["features"]:
+        feature["properties"]["border_check"] = "unchecked"
+    return _canonical(document)
+
+
 @dataclass(frozen=True)
 class CatalogBuild:
     """Common state of one catalog build: roots, provider, user file and hooks."""
@@ -1326,7 +1346,8 @@ class CatalogBuild:
         Parameters
         ----------
         data : bytes
-            Canonical ``stations.geojson``.
+            Canonical ``stations.geojson``; a provider of `_marked_unchecked` has
+            every feature marked ``"border_check": "unchecked"`` before publication.
         sources : list of dict
             ``extra.catalog`` entries of the sidecar.
         count, without, from_series : int
@@ -1345,6 +1366,7 @@ class CatalogBuild:
         """
         provider = self.provider
         root = self.root
+        data = _marked_unchecked(data, provider)
         sha = hashlib.sha256(data).hexdigest()
         current = _current_catalog(root, provider.id)
         if current is not None and current[1]["sha256"] == sha:

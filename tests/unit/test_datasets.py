@@ -1,5 +1,6 @@
 """Offline checks for source registry and physical archive enumeration."""
 
+import dataclasses
 import importlib
 import json
 import re
@@ -13,9 +14,13 @@ from obserwator.datasets import (
     DATASET_KEY_ALIASES,
     DATASET_KEY_PATTERN,
     archive_files,
+    builds_profiles,
+    builds_series,
     datasets,
     get_dataset,
     get_provider,
+    keeps_archives,
+    monthly_series,
     parse_months,
     parse_years,
     providers,
@@ -222,6 +227,34 @@ _CMEMS_KEYS = [
     "xx.cmems.mooring_profiles",
     "xx.cmems.adcp_profiles",
 ]
+# SMHI's metobs and hydroobs station lists, station × parameter files and daily series
+# (ADR-048).
+_SMHI_METEO_KEYS = [
+    "se.smhi.meteo_stations",
+    "se.smhi.meteo_hourly_archive",
+    "se.smhi.meteo_daily_archive",
+    "se.smhi.meteo_recent",
+    "se.smhi.meteo_daily",
+]
+_SMHI_HYDRO_KEYS = [
+    "se.smhi.hydro_stations",
+    "se.smhi.hydro_daily_archive",
+    "se.smhi.hydro_quarter_archive",
+    "se.smhi.hydro_daily",
+]
+_SMHI_KEYS = _SMHI_METEO_KEYS + _SMHI_HYDRO_KEYS
+# Syke's tables of the sites, a site's years of each quantity and the daily series
+# (ADR-048).
+_SYKE_KEYS = [
+    "fi.syke.sites",
+    "fi.syke.level_daily",
+    "fi.syke.discharge_daily",
+    "fi.syke.temperature_daily",
+    "fi.syke.hydro_daily",
+]
+# FMI's station list, a station's years of daily values and their daily series
+# (ADR-048).
+_FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive", "fi.fmi.meteo_daily"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -263,6 +296,8 @@ def test_datasets_kind_filter():
         "cz.chmu.meteo_current",
         "pl.gdanskiewody.meteo_hourly",
         "pl.gdanskiewody.meteo_daily",
+        *_SMHI_METEO_KEYS,
+        *_FMI_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -277,6 +312,8 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.hydro_hourly",
         "pl.gdanskiewody.hydro_daily",
         *_CAMELS_KEYS,
+        *_SMHI_HYDRO_KEYS,
+        *_SYKE_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -303,6 +340,9 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _PIG_KEYS
         + _CAMELS_KEYS
         + _CMEMS_KEYS
+        + _SMHI_KEYS
+        + _SYKE_KEYS
+        + _FMI_KEYS
     )
 
 
@@ -378,7 +418,12 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # list verified. ADR-035: PIG-PIB's automatic measurements and their hourly series
     # are operational, its points, readings and chemistry verified. ADR-047 D2:
     # Copernicus Marine's collections, series and profiles are operational, its
-    # platform list verified.
+    # platform list verified. ADR-048 D5: SMHI's latest months, hydroobs archives
+    # (their tail uncontrolled) and the daily series of both are operational, its
+    # metobs archives and lists verified; Syke's years and its daily series are
+    # operational (values checked in place), its tables of the sites verified; FMI's
+    # years and its daily series are operational (no flags, no revision policy:
+    # question 5), its list verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -418,6 +463,21 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "xx.cmems.mooring_hourly": ("operational", "hour", "station_month"),
         "xx.cmems.mooring_profiles": ("operational", "profile", "station_month"),
         "xx.cmems.adcp_profiles": ("operational", "profile", "station_month"),
+        "se.smhi.meteo_recent": ("operational", "hour", "station_element"),
+        "se.smhi.meteo_daily": ("operational", "day", "station_element"),
+        "se.smhi.hydro_daily_archive": ("operational", "day", "station_element"),
+        "se.smhi.hydro_quarter_archive": (
+            "operational",
+            "fifteen_minutes",
+            "station_element",
+        ),
+        "se.smhi.hydro_daily": ("operational", "day", "station_element"),
+        "fi.syke.level_daily": ("operational", "day", "station_year"),
+        "fi.syke.discharge_daily": ("operational", "day", "station_year"),
+        "fi.syke.temperature_daily": ("operational", "day", "station_year"),
+        "fi.syke.hydro_daily": ("operational", "day", "station_year"),
+        "fi.fmi.daily_archive": ("operational", "day", "station_year"),
+        "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
@@ -454,6 +514,20 @@ def test_no_command_offers_or_takes_a_declared_dataset_before_its_step():
     offered = {key for provider in providers() for key in provider.datasets}
     schema = json.dumps(command_schema())
     assert [key for key in declared if key in offered or key in schema] == []
+
+
+@pytest.mark.parametrize("time_unit", ["ten_minutes", "fifteen_minutes"])
+def test_a_sub_hourly_archive_is_kept_as_versions_and_builds_no_series(time_unit):
+    # ADR-030 D4, ADR-048 D3: IMGW-PIB's telemetry and SMHI's 15-minute discharge are
+    # raw stored archives; their hourly series are built from them as inputs (ADR-031),
+    # so even with a parser the time unit alone keeps `series build` off the files.
+    daily = get_dataset("cz.chmu.hydro_daily")
+    archive = dataclasses.replace(daily, time_unit=time_unit)
+
+    assert daily.parser is not None and builds_series(daily)
+    assert keeps_archives(archive)
+    assert not builds_series(archive)
+    assert not monthly_series(archive) and not builds_profiles(archive)
 
 
 # Golden URLs generated once from the removed build_hydro_url/build_meteo_url.

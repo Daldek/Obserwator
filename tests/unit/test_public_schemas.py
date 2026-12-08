@@ -3,7 +3,8 @@
 ``obserwator-variables/1`` and ``obserwator-current/1`` hold the documents the library
 writes (ADR-043); the station code of both export schemas is opaque, its grammar the
 provider's ``station_code_pattern`` (ADR-003 D1, ADR-043), so the codes of every
-provider, Gdańskie Wody's ``GDANSKIEWODY-<no>`` among them, validate.
+provider, Gdańskie Wody's ``GDANSKIEWODY-<no>`` among them, validate. The catalog of a
+provider whose border is not packaged marks its stations ``border_check`` (ADR-048 D9).
 """
 
 import json
@@ -23,6 +24,7 @@ from obserwator.store import build_catalog, build_series, init_store, write_arch
 from obserwator.store.writer import _canonical
 from obserwator.testing import _interactions
 from obserwator.variables import list_variables
+from tests.contract.support import schema_errors as contract_errors
 from tests.unit.test_exports import SCHEMAS, schema_errors
 
 EXPORTS = ("obserwator-series-export-1", "obserwator-stations-export-1")
@@ -170,12 +172,14 @@ def test_every_code_of_the_fixture_roots_matches_both_export_schemas(roots, requ
         assert sorted(code for code in codes if not re.fullmatch(pattern, code)) == []
 
 
-@pytest.fixture
-def gdansk_root(tmp_path, monkeypatch):
+def gdansk_data(tmp_path, monkeypatch, **declared):
     """
     A data root of Gdańskie Wody: the recorded station list, station 1's rain of
-    2026-11-01..03, the meteorological daily series and the provider's catalog.
+    2026-11-01..03, the meteorological daily series and the provider's catalog, built
+    with the adapter's attributes ``declared`` (``border``, ``border_unchecked``).
     """
+    for name, value in declared.items():
+        monkeypatch.setattr(ADAPTER, name, value)
     config = tmp_path / "nogat.toml"
     config.write_text("", encoding="utf-8")
     monkeypatch.setenv("NOGAT_CONFIG", str(config))
@@ -201,6 +205,18 @@ def gdansk_root(tmp_path, monkeypatch):
     return data
 
 
+@pytest.fixture
+def gdansk_root(tmp_path, monkeypatch):
+    """A data root of Gdańskie Wody as the provider declares itself (`gdansk_data`)."""
+    return gdansk_data(tmp_path, monkeypatch)
+
+
+def catalog_of(data):
+    """The one catalog of a data root, as written."""
+    (path,) = data.glob("stations/versions/*/*/stations.geojson")
+    return json.loads(path.read_text("utf-8"))
+
+
 def test_the_exports_of_a_gdanskie_wody_station_follow_both_schemas(gdansk_root):
     stations = json.loads("".join(export_stations(gdansk_root)))
     series = json.loads(
@@ -215,3 +231,60 @@ def test_the_exports_of_a_gdanskie_wody_station_follow_both_schemas(gdansk_root)
     assert schema_errors(stations, "obserwator-stations-export-1") == []
     assert (series["provider"], series["station"]) == ("GDANSKIEWODY", GDANSK)
     assert schema_errors(series, "obserwator-series-export-1") == []
+
+
+# --------------------------------------------------------------------------
+# border_check of a provider whose border is not packaged (ADR-048 D9)
+# --------------------------------------------------------------------------
+
+
+def test_a_provider_without_its_packaged_border_marks_every_station_unchecked(
+    tmp_path, monkeypatch
+):
+    data = gdansk_data(tmp_path, monkeypatch, border=None, border_unchecked=True)
+    catalog = catalog_of(data)
+    stations = json.loads("".join(export_stations(data)))
+
+    for document in (catalog, stations):
+        assert len(document["features"]) > 1
+        assert {
+            feature["properties"].get("border_check")
+            for feature in document["features"]
+        } == {"unchecked"}
+    assert contract_errors(catalog, "stations.geojson") == []
+    assert schema_errors(stations, "obserwator-stations-export-1") == []
+
+
+@pytest.mark.parametrize(
+    "declared",
+    [
+        # A provider of no country (Copernicus Marine): nothing to say of a border.
+        {"border": None},
+        # A packaged border is checked whatever else the adapter says.
+        {"border_unchecked": True},
+        {},
+    ],
+    ids=["no-country", "border-wins", "default"],
+)
+def test_a_catalog_checked_or_of_no_country_carries_no_border_check(
+    declared, tmp_path, monkeypatch
+):
+    data = gdansk_data(tmp_path, monkeypatch, **declared)
+    stations = json.loads("".join(export_stations(data)))
+
+    for document in (catalog_of(data), stations):
+        assert document["features"]
+        assert not any(
+            "border_check" in feature["properties"] for feature in document["features"]
+        )
+
+
+def test_a_border_check_other_than_unchecked_breaks_both_schemas(tmp_path, monkeypatch):
+    data = gdansk_data(tmp_path, monkeypatch, border=None, border_unchecked=True)
+    catalog = catalog_of(data)
+    stations = json.loads("".join(export_stations(data)))
+    catalog["features"][0]["properties"]["border_check"] = "checked"
+    stations["features"][0]["properties"]["border_check"] = "checked"
+
+    assert contract_errors(catalog, "stations.geojson")
+    assert schema_errors(stations, "obserwator-stations-export-1")

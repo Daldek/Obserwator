@@ -44,8 +44,8 @@ ARCHIVE_KEYS = [
 # Files store check/sync keep as archive versions: those of every series, ČHMÚ's
 # groundwater months and statistics (ADR-032), IMGW-PIB's telemetry and ČHMÚ's
 # validated hourly files (ADR-030), PIG-PIB's chemistry and watchlist tables (ADR-035),
-# CAMELS-PL's release (ADR-036); an hourly series of the tiers has none, it is built from
-# them (ADR-031).
+# CAMELS-PL's release (ADR-036), SMHI's 15-minute discharge (ADR-048 D3); an hourly series
+# of the tiers has none, it is built from them (ADR-031).
 STORED_KEYS = [
     d.key
     for d in datasets()
@@ -58,6 +58,7 @@ STORED_KEYS = [
         "half_year",
         "statistics",
         "ten_minutes",
+        "fifteen_minutes",
         "hour",
         "snapshot",
         "release",
@@ -133,7 +134,17 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
         "limit": {"type": "integer", "minimum": 1},
         "cursor": {"type": "string", "minLength": 1},
         "provider": {
-            "enum": ["IMGW", "CHMU", "GDANSKIEWODY", "PIG", "CAMELS", "CMEMS"]
+            "enum": [
+                "IMGW",
+                "CHMU",
+                "GDANSKIEWODY",
+                "PIG",
+                "CAMELS",
+                "CMEMS",
+                "SMHI",
+                "SYKE",
+                "FMI",
+            ]
         },
         "bbox": {
             "type": "array",
@@ -252,6 +263,16 @@ def test_a_command_entry_maps_the_declarations_to_commands_1():
     assert entry["check"] == "stations find"
     assert command_schema("pmaxtp check")["commands"][0]["check"] is None
     assert entry["i18n"]["pl"]["summary"].startswith("Znajdź stacje")
+
+
+@pytest.mark.parametrize("name", ["store check", "store sync"])
+def test_a_list_of_datasets_names_every_key_for_a_form_but_not_their_titles(name):
+    (entry,) = command_schema(name)["commands"]
+    (option,) = [option for option in entry["options"] if option["name"] == "datasets"]
+
+    # The titles come from datasets list (AGI-1.5): a new dataset adds its key only.
+    assert "enum" not in option
+    assert option["items"] == input_schema(name)["properties"]["datasets"]["items"]
 
 
 def test_the_errors_of_a_command_follow_its_effects():

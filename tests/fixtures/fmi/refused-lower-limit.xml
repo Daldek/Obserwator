@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExceptionReport xmlns="http://www.opengis.net/ows/1.1"
+		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.opengis.net/ows/1.1 http://schemas.opengis.net/ows/1.1.0/owsExceptionReport.xsd"
+  version="2.0.0">
+
+
+  <Exception exceptionCode="InvalidExceptionCode">
+    <ExceptionText>Value &apos;1800-Jan-01 00:00:00&apos; is out of the allowed range (lowerLimit=1829-Jan-01 00:00:00)</ExceptionText>
+    <ExceptionText>URI: /wfs?endtime=1800-12-31T00%3A00%3A00Z&amp;fmisid=100971&amp;parameters=rrday%2Ctday%2Csnow%2Ctmin%2Ctmax&amp;request=getFeature&amp;service=WFS&amp;starttime=1800-01-01T00%3A00%3A00Z&amp;storedquery_id=fmi%3A%3Aobservations%3A%3Aweather%3A%3Adaily%3A%3Amultipointcoverage&amp;version=2.0.0</ExceptionText>
+    
+  </Exception>
+
+</ExceptionReport>

@@ -37,11 +37,11 @@ Błąd ma kod z zamkniętego rejestru, wspólny dla interfejsów; `details.optio
 
 ## Zbiory danych
 
-Klucz zbioru: `<kraj>.<dostawca>.<zbiór>`; slug (`imgw_hydro_daily`) i alias (`hydro/dobowe`) tylko na wejściu. Zbiory magazynu:
+Klucz zbioru: `<kraj>.<dostawca>.<zbiór>`; slug (`imgw_hydro_daily`) i alias (`hydro/dobowe`) tylko na wejściu. Zbiory magazynu według dostawców (zmienne, jednostki i pierwsze lata: `datasets list`):
 
 <!-- obserwator:datasets -->
 
-- `stations`: WIGOS (wymagane dla `cz.chmu.*`), 9 cyfr (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<nr>` albo `CMEMS-<platforma>`, trzy ostatnie opcjonalne w `store check|sync`; jeden rodzaj plików naraz. `years`: wymagane w `datasets files|download` i, dla `pl.{imgw,gdanskiewody}.*` oraz `xx.cmems.{monthly,latest}`, w `store check|sync`; tam opcjonalne dla `cz.chmu.*` (brak = opublikowane); nigdy dla `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`; nie przed `first_year` z `datasets list`. `months` tylko dla `pl.*` i `xx.cmems.{monthly,latest}`, `params` tylko dla `pl.imgw.hydro_semiannual`, `release` tylko dla `pl.camels.release` (domyślnie najnowsze), bez innych selektorów.
+- `stations`: WIGOS (wymagane dla `cz.chmu.*`), 9 cyfr (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<nr>`, `CMEMS-<platforma>` albo `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), cztery ostatnie opcjonalne w `store check|sync`; jeden rodzaj plików naraz. `years`: wymagane w `datasets files|download` i, dla `pl.{imgw,gdanskiewody}.*` oraz `xx.cmems.{monthly,latest}`, w `store check|sync`; tam opcjonalne dla `cz.chmu.*` (brak = opublikowane); nigdy dla `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`, `se.smhi.*`; nie przed `first_year` z `datasets list`. `months` tylko dla `pl.*` i `xx.cmems.{monthly,latest}`, `params` tylko dla `pl.imgw.hydro_semiannual`, `release` tylko dla `pl.camels.release` (domyślnie najnowsze), bez innych selektorów.
 
 ## Komendy
 

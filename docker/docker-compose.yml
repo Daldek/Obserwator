@@ -64,7 +64,7 @@ services:
 
   # The scheduled jobs (docs/USAGE.md "Timers"; Nogat plan 2026-11-16, step A2).
   # No daemon: the host's timers run `docker compose --profile jobs run --rm jobs
-  # night|telemetry|current`. The roots are the host's OBSERWATOR_RAW_ROOT and
+  # evening|night|current|weekly`. The roots are the host's OBSERWATOR_RAW_ROOT and
   # OBSERWATOR_ROOT, owned by OBSERWATOR_UID (default 1000, the image's appuser).
   jobs:
     build:

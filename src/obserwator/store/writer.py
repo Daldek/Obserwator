@@ -113,6 +113,11 @@ OBSERVATION_SCHEMA = "obserwator-observation/1"
 # Observation register of an archive slot, beside its version directories.
 _OBSERVATIONS = "observations"
 _SEEN_AT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+# The builds' scratch beside a data root (ADR-048 D13): its ending, the variables that
+# name tempfile's directory (in tempfile's order) and the prefix of a build's directory.
+_SCRATCH_SUFFIX = "-scratch"
+_TEMPORARY_VARIABLES = ("TMPDIR", "TEMP", "TMP")
+_BUILD_PREFIX = "obserwator-"
 
 
 def _canonical_text(value: object) -> str:
@@ -1163,6 +1168,53 @@ def _cleanup(incoming: Path, *, on_notice: NoticeHook | None = None) -> None:
             )
 
 
+def _scratch_beside(root: Path) -> Path | None:
+    """
+    The builds' scratch directory of the data root ``root`` (ADR-048 D13), or None.
+
+    ``<root>-scratch`` beside the root: outside it and, unless the root is a mount
+    point, on its disk. None for a root without a name (``/``, ``.``).
+    """
+    return root.with_name(root.name + _SCRATCH_SUFFIX) if root.name else None
+
+
+def _scratch_dir(root: Path) -> Path | None:
+    """
+    The directory a build writing the data root ``root`` makes its scratch in (D13).
+
+    None, tempfile's own directory, when the environment names one: ``TMPDIR``,
+    ``TEMP`` or ``TMP``, which tempfile reads. Otherwise `_scratch_beside`, created
+    when missing, the build directories abandoned in it for over 24 hours removed (a
+    build removes its own when it ends, a killed one cannot). None too where that
+    directory cannot serve: the root is a mount point (its parent lies on another
+    disk), the scratch is a symbolic link (it could lead into the root) or no
+    directory, or it cannot be created or written (a read-only parent, such as a
+    unit's ``ProtectSystem=strict`` without it in ``ReadWritePaths=``).
+    """
+    scratch = _scratch_beside(root)
+    if scratch is None or any(os.environ.get(name) for name in _TEMPORARY_VARIABLES):
+        return None
+    try:
+        if root.exists() and root.stat().st_dev != root.parent.stat().st_dev:
+            return None
+        scratch.mkdir(exist_ok=True)
+        if scratch.is_symlink() or not os.access(scratch, os.W_OK | os.X_OK):
+            return None
+        cutoff = time.time() - 24 * 60 * 60
+        for child in scratch.iterdir():
+            with contextlib.suppress(OSError):  # gone already, or another user's
+                if (
+                    child.name.startswith(_BUILD_PREFIX)
+                    and not child.is_symlink()
+                    and child.is_dir()
+                    and child.stat().st_mtime < cutoff
+                ):
+                    shutil.rmtree(child)
+    except OSError:
+        return None
+    return scratch
+
+
 def _existing(
     slot: Path, name: str, *, archive: bool = False
 ) -> list[tuple[Path, dict[str, Any]]]:
@@ -1513,6 +1565,20 @@ def _provenance(
     return added
 
 
+def _holds(meta: Mapping[str, Any], fields: Mapping[str, object] | None) -> bool:
+    """
+    Whether a version's ``extra`` holds the fields an adapter gave of a download.
+
+    Fields not read of the bytes (Syke's check date of the site, ADR-048 D7) may
+    change while the bytes do not: the same bytes are then a new version recording them.
+    """
+    extra = meta["extra"]
+    return all(
+        key in extra and _canonical(extra[key]) == _canonical(value)
+        for key, value in (fields or {}).items()
+    )
+
+
 def _place(source: Path, target: Path) -> None:
     """
     Put a finished file into a staging directory: a hard link, else a copy, fsynced.
@@ -1751,9 +1817,10 @@ def write_archive(
     Returns
     -------
     VersionResult
-        ``status`` is ``"new"`` for new content, ``"relabeled"`` for
-        already stored bytes with a new HTTP signal, or ``"unchanged"``
-        when bytes and signal match an existing version or the bytes carry
+        ``status`` is ``"new"`` for new content, ``"relabeled"`` for already stored
+        bytes with a new HTTP signal or new fields of the provider's adapter
+        (``response.extra``), or ``"unchanged"`` when bytes, signal and those fields
+        match an existing version or the bytes carry
         the canonical content of the current version (then ``path`` and
         ``sha256`` name the current version, ``observed_sha256`` the
         downloaded bytes and ``observation`` the recorded or reference
@@ -1889,7 +1956,9 @@ def write_archive(
         ]
         same = [entry for entry in versions if entry[1]["sha256"] == sha]
         for old_file, old_meta, old_signal in same:
-            if not any(signal) or signal == old_signal:
+            if (not any(signal) or signal == old_signal) and _holds(
+                old_meta, response.extra
+            ):
                 old_version = old_meta["extra"]["version"]["label"]
                 return VersionResult("unchanged", old_file, sha, old_version)
         if versions and not same and content is not None:

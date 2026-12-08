@@ -155,6 +155,20 @@ def test_an_empty_start_view_falls_back_with_one_warning(make_client, tmp_path, 
     assert caplog.text.count('start view "featured"') == 1
 
 
+def test_the_session_starts_the_map_on_the_instance_s_box(
+    make_client, tmp_path, caplog
+):
+    # A box with no station of the fixture root in it: the box is the start all the same.
+    boxed = instance(tmp_path, start_view="box", start_box=[-10.0, 35.0, -5.0, 40.0])
+    client = make_client(instance=boxed)
+
+    with caplog.at_level(logging.WARNING):
+        start = client.get("/api/session").json()["instance"]["start"]
+
+    assert start == {"view": "box", "box": [-10.0, 35.0, -5.0, 40.0]}
+    assert "start view" not in caplog.text
+
+
 # --- stations and every route of a station ------------------------------------------------
 
 

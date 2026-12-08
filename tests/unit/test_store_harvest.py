@@ -224,6 +224,23 @@ def test_a_harvest_is_spread_to_its_deadline_and_never_faster_than_one_request_i
         assert (moments[-1] - moments[2]).total_seconds() > 30 * 60
 
 
+def test_a_harvest_is_paced_at_the_floor_its_provider_declares(
+    raw, server, clock, monkeypatch
+):
+    # A provider declaring a floor below 5 s (as Syke will, ADR-048 D7) is asked at
+    # it: the station list and the day files 2 s apart once the deadline has passed.
+    monkeypatch.setattr(ChmuAdapter, "min_spacing", 2.0)
+    times = serve(server, clock, *_RECENT_CASES)
+
+    sync_store(raw, datasets=[RECENT], pace_until=until(-60))
+
+    assert [url for _, url in times] == [CASES[case]["url"] for case in _RECENT_CASES]
+    assert [
+        (later - earlier).total_seconds()
+        for (earlier, _), (later, _) in pairwise(times)
+    ] == [2.0] * (len(_RECENT_CASES) - 1)
+
+
 def test_a_harvest_of_chmu_recent_seals_its_day_files_and_the_404_into_a_public_version(
     raw, server, clock
 ):

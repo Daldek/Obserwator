@@ -1,0 +1,28 @@
+﻿Stationsnamn;StationsId;Stationsnät;Stationens latitud;Stationens longitud
+ALBY KRV TEMP;80057;Övriga stationer;62.4917;15.4780
+
+Parameternamn;Enhet
+Vattendragstemperatur;°C
+
+Datum (svensk sommartid);Vattendragstemperatur;Kvalitet;;
+1975-01-03;0.3;O;;;Tidsperiod (fr.o.m.) = 1975-01-02
+1975-01-04;0.2;O;;;Tidsperiod (t.o.m.) = 1975-12-29
+1975-01-05;0.2;O;;;
+1975-01-06;0.2;O;;;
+1975-01-07;0.1;O;;;
+1975-01-08;0;O;;;Kvalitetskoderna:
+1975-01-09;0;O;;;Grön (G) = Kontrollerade och godkända värden.
+1975-01-10;0;O;;;Gul (Y) = Grovt kontrollerade värden.
+1975-01-11;0.1;O;;;Orange (O) = Okontrollerade värden.
+1975-01-12;0.1;O;;;
+1975-01-13;0.2;O;;;Nätinformation:
+1975-01-14;0.1;O;;;SMHIs stationsnät: Data samlas in och lagras i SMHIs databaser. Data rimlighetskontrolleras vilket innebär att felaktiga data korrigeras och att databortfall kompletteras utifrån expertbedömning där det är möjligt. Fysiska stationer övervakas, inspekteras och underhålls löpande av SMHI.
+1975-01-15;0.2;O;;;Övriga stationer: Stationerna ingår ej i SMHIs stationsnät men data samlas in och lagras i SMHIs databaser genom avtal med en tredje part.
+1975-01-16;0.3;O;;;
+1975-01-17;0.2;O;;;Orsaker till saknade data:
+1975-01-18;0.1;O;;;  stationen eller givaren har varit ur funktion.
+1975-01-19;0.1;O;;;  kvalitetskontrollerna har felmarkerat data (röd kvalitetskod). Efterföljande manuell granskning godkänner, rättar eller underkänner data.
+1975-01-20;0;O;
+1975-01-21;0.2;O;
+1975-12-29;0.1;O;
+1975-12-30;0.4;O;

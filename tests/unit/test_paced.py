@@ -1,4 +1,4 @@
-"""Paced requests of a harvest: spacing, deadline, backoff, stop (ADR-030 D9).
+"""Paced requests of a harvest: spacing, floor, deadline, backoff, stop (ADR-030 D9).
 
 Every test runs on a fake clock (no real sleep): the clock moves only when the session
 waits, and each recorded request notes the clock's time, so the spacing is asserted
@@ -16,9 +16,11 @@ import pytest
 import respx
 
 from obserwator.captures import spool_root
+from obserwator.datasets import providers
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import (
     BACKOFF,
+    LOWEST_FLOOR,
     MIN_SPACING,
     PacedRequest,
     PacedSession,
@@ -142,6 +144,72 @@ def test_a_deadline_passed_gives_the_minimum_spacing(server):
         session.run(planned)
 
     assert (times[1][0] - times[0][0]).total_seconds() == MIN_SPACING
+
+
+@pytest.mark.parametrize(
+    ("deadline", "gaps"),
+    [
+        # No deadline: the floor.
+        (None, [2.0, 2.0]),
+        # A spread of 12 s / 3: wider than the floor, narrower than the default 5 s.
+        (12, [4.0, 4.0]),
+        # A spread of 3 s / 3, then 1 s / 2: never below the floor.
+        (3, [2.0, 2.0]),
+        # A deadline passed: the floor.
+        (-3600, [2.0, 2.0]),
+    ],
+)
+def test_a_floor_of_2_s_spaces_the_requests_at_2_s_where_the_spread_allows(
+    server, deadline, gaps
+):
+    clock = FakeClock(START)
+    planned = requests_of(H, Q, T)
+    times = serve(
+        server,
+        clock,
+        {r.url: [recorded(c)] for r, c in zip(planned, (H, Q, T), strict=True)},
+    )
+    until = None if deadline is None else START + timedelta(seconds=deadline)
+
+    with PacedSession(clock=clock, deadline=until, min_spacing=2) as session:
+        session.run(planned)
+
+    assert [(b[0] - a[0]).total_seconds() for a, b in pairwise(times)] == gaps
+
+
+def test_the_default_floor_is_5_s_and_no_provider_paces_below_it():
+    # ADR-030 D9's 5 s stays the default; ADR-048 D7 lets a provider declare a
+    # lower floor: Syke alone, at 2 s (the author's pacing of 2026-12-08).
+    assert MIN_SPACING == 5.0
+    assert PacedSession().min_spacing == MIN_SPACING
+    floors = {item.id: item.adapter.min_spacing for item in providers()}
+    assert {"IMGW", "CHMU", "PIG", "GDANSKIEWODY", "CMEMS"} <= floors.keys()
+    assert {
+        provider: floor for provider, floor in floors.items() if floor < MIN_SPACING
+    } == {"SYKE": 2.0}
+
+
+@pytest.mark.parametrize(
+    "floor", [0, -5.0, 0.5, 0.999, float("nan"), float("inf"), True, "5", None]
+)
+def test_a_floor_that_is_no_finite_number_of_at_least_1_s_is_refused(floor):
+    with pytest.raises(ValueError, match="floor"):
+        PacedSession(min_spacing=floor)
+
+
+def test_the_lowest_floor_is_accepted(server):
+    clock = FakeClock(START)
+    planned = requests_of(H, Q)
+    times = serve(
+        server,
+        clock,
+        {r.url: [recorded(c)] for r, c in zip(planned, (H, Q), strict=True)},
+    )
+
+    with PacedSession(clock=clock, min_spacing=LOWEST_FLOOR) as session:
+        session.run(planned)
+
+    assert (times[1][0] - times[0][0]).total_seconds() == LOWEST_FLOOR == 1.0
 
 
 def test_a_refused_station_is_backed_off_then_skipped_until_the_next_run(server):

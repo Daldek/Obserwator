@@ -1,0 +1,5 @@
+{
+  "odata.metadata":"https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/$metadata#Vedenkorkeus&$select=Aika,Arvo,Lippu_id","value":[
+    
+  ]
+}
