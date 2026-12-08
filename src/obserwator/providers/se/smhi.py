@@ -29,10 +29,11 @@ files by the station lists the raw root holds (check scope ``periods``,
 ``missing`` without a request; a closed station's stored file is kept once; an active
 station's is current while younger than its interval (28 days for the metobs archives,
 which SMHI rebuilds about monthly, and for the 15-minute archive, whose recent hours
-the capture gives; 6 days for the hydroobs daily archives; 20 hours for the latest
-months), then its period's ``updated``, the change signal SMHI's documentation names,
-is asked and compared with the one the version recorded (`period_status`; the latest
-months, moved every day, are fetched again without it). Every request of a check or a
+the capture gives; 6 days for the hydroobs daily archives and for the latest months,
+which the deployment's weekly timer refreshes once a run), then its period's
+``updated``, the change signal SMHI's documentation names, is asked and compared with
+the one the version recorded (`period_status`; the latest months, moved every day, are
+fetched again without it). Every request of a check or a
 sync waits for the provider's floor of 5 s after the one before (`min_spacing`, SMHI's
 guidelines against needless load), asks gzip and names ``obserwator/<version>``. A
 version is labelled by SMHI's build time of the archive (``Content-Disposition``) or
@@ -178,19 +179,19 @@ class _Files:
     active_only: bool
 
 
-# SMHI rebuilds the metobs archives about monthly (max-age ≈ 31.5 days, ADR-048 D7),
-# the latest months every day: a monthly or daily run asks each file once. A hydroobs
-# daily archive grows by a day every day: a weekly run takes the week's days. The
-# 15-minute archive (1.3 GB for every station, gzip) is taken monthly: the sub-daily
-# series takes its recent hours from the capture of current data (D6, D8).
+# SMHI rebuilds the metobs archives about monthly (max-age ≈ 31.5 days, ADR-048 D7):
+# a monthly run asks each file once. A hydroobs daily archive grows by a day every day
+# and the latest months move every day: a weekly run takes the week's days (the
+# author's decision of 2026-12-08: SMHI once a week). The 15-minute archive (1.3 GB for
+# every station, gzip) is taken monthly: the sub-daily series takes its recent hours
+# from the capture of current data (D6, D8).
 _MONTHLY = timedelta(days=28)
 _WEEKLY = timedelta(days=6)
-_DAILY = timedelta(hours=20)
 _FILES: Mapping[str, _Files] = MappingProxyType(
     {
         HOURLY: _Files("metobs", "corrected-archive", "csv", _MONTHLY, True, False),
         DAILY: _Files("metobs", "corrected-archive", "csv", _MONTHLY, True, False),
-        RECENT: _Files("metobs", "latest-months", "json", _DAILY, False, True),
+        RECENT: _Files("metobs", "latest-months", "json", _WEEKLY, False, True),
         HYDRO_DAILY: _Files(
             "hydroobs", "corrected-archive", "csv", _WEEKLY, True, False
         ),
@@ -589,7 +590,7 @@ class SmhiAdapter(ProviderAdapter):
         An archive's version older than 28 days asks its period's ``updated`` (paced,
         about 1 kB) and is ``current`` when it is the one the version recorded
         (``extra.smhi.updated``), else ``newer``; the latest months' version older than
-        20 hours is ``newer`` without a request (their ``updated`` moves every day).
+        6 days is ``newer`` without a request (their ``updated`` moves every day).
 
         Raises
         ------

@@ -468,7 +468,7 @@ def test_a_period_the_source_does_not_publish_is_unverifiable(raw, server, clock
 # --------------------------------------------------------------------------
 
 
-def test_the_latest_months_are_of_the_active_stations_and_asked_again_daily(
+def test_the_latest_months_are_of_the_active_stations_and_asked_again_weekly(
     raw, server, clock
 ):
     store_lists(raw, server, clock)
@@ -480,8 +480,10 @@ def test_the_latest_months_are_of_the_active_stations_and_asked_again_daily(
 
     plan = check_store(raw, datasets=[RECENT])
     report = sync_store(raw, datasets=[RECENT])
-    clock.moment += timedelta(hours=21)
-    later = check_store(raw, datasets=[RECENT])
+    clock.moment += timedelta(days=5)
+    fresh = check_store(raw, datasets=[RECENT])
+    clock.moment += timedelta(days=2)
+    week = check_store(raw, datasets=[RECENT])
 
     # The closed station 12722 has no latest months.
     assert {item.station_code for item in plan.items} == {"SMHI-M98230"}
@@ -491,9 +493,11 @@ def test_the_latest_months_are_of_the_active_stations_and_asked_again_daily(
     assert sidecar(report.items[0].version)["extra"]["smhi"] == {
         "updated": "2026-12-08T00:00:00Z"
     }
-    # Their updated moves every day: older than 20 hours, they are newer unasked.
-    assert {item.status for item in later.items} == {"newer"}
-    assert later.requests["made"] == 0
+    # The weekly timer refreshes them once a run (ADR-048 D7): current for 6 days,
+    # then newer unasked, since their updated moves every day.
+    assert {item.status for item in fresh.items} == {"current"}
+    assert {item.status for item in week.items} == {"newer"}
+    assert fresh.requests["made"] == week.requests["made"] == 0
 
 
 # --------------------------------------------------------------------------

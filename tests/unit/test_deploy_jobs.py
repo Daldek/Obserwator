@@ -1,11 +1,12 @@
 """The deployment's timers (Nogat plan 2026-11-16-operational-series, step A2).
 
-``deploy/obserwator-jobs.sh`` runs the evening, the night and the hourly poll of the
-units in ``deploy/systemd/``. The jobs run with a stub of the program: the night's
-catch-up decides the days each harvest asks for and the hourly series it builds
-(ADR-031); the evening builds the months whose zips the stub's envelope says it
-stored, PIG-PIB's catalog and readings series (ADR-035) and the hourly series of
-PIG-PIB's harvests; each harvest is paced over its minutes from its start.
+``deploy/obserwator-jobs.sh`` runs the evening, the night, the hourly poll and the
+weekly run of the units in ``deploy/systemd/``. The jobs run with a stub of the
+program: the night's catch-up decides the days each harvest asks for and the hourly
+series it builds (ADR-031); the evening builds the months whose zips the stub's
+envelope says it stored, PIG-PIB's catalog and readings series (ADR-035) and the hourly
+series of PIG-PIB's harvests; each harvest is paced over its minutes from its start;
+the weekly run takes the national services of Sweden and Finland in turn (ADR-048 D7).
 """
 
 import json
@@ -482,6 +483,112 @@ def test_the_evening_builds_pig_pib_on_what_its_syncs_stored(
     ]
 
 
+# --- the weekly run --------------------------------------------------------------
+
+NATIONAL = ("SMHI", "SYKE", "FMI")
+WEEKLY_CALLS = {
+    "SMHI": [
+        "store sync --datasets se.smhi.meteo_stations",
+        "store sync --datasets se.smhi.hydro_stations",
+        "store catalog --provider SMHI",
+        "store sync --datasets se.smhi.meteo_daily_archive",
+        "store sync --datasets se.smhi.meteo_recent",
+        "store sync --datasets se.smhi.hydro_daily_archive",
+        "series build --dataset se.smhi.meteo_daily",
+        "series build --dataset se.smhi.hydro_daily",
+    ],
+    "SYKE": [
+        "store sync --datasets fi.syke.sites",
+        "store catalog --provider SYKE",
+        "store sync --datasets fi.syke.level_daily",
+        "store sync --datasets fi.syke.discharge_daily",
+        "store sync --datasets fi.syke.temperature_daily",
+        "series build --dataset fi.syke.hydro_daily",
+    ],
+    "FMI": [
+        "store sync --datasets fi.fmi.meteo_stations",
+        "store catalog --provider FMI",
+        "store sync --datasets fi.fmi.daily_archive",
+        "series build --dataset fi.fmi.meteo_daily",
+    ],
+}
+ALL_WEEKLY_CALLS = [call for provider in NATIONAL for call in WEEKLY_CALLS[provider]]
+
+
+@pytest.mark.xfail(
+    "fi.fmi.meteo_daily" not in {d.key for d in datasets()},
+    reason="FMI's daily series lands with feature/ns-fmi2 (ADR-048 D6)",
+    strict=True,
+)
+def test_the_weekly_run_takes_every_national_daily_series_and_what_it_reads():
+    # A dataset the run leaves out is never refreshed by the timers; one the registry
+    # lacks makes its call fail.
+    weekly = _entries(JOBS.read_text("utf-8"), "WEEKLY")
+    registry = {d.key: d for d in datasets()}
+    keys = [dataset for _, _, dataset in weekly]
+    assert len(keys) == len(set(keys))
+    assert all(registry[key].provider == provider for provider, _, key in weekly)
+    listed = {
+        role: {key for _, kind, key in weekly if kind == role}
+        for role in ("stations", "data", "series")
+    }
+    assert {kind for _, kind, _ in weekly} == set(listed)
+    national = [d for d in registry.values() if d.provider in NATIONAL]
+    series = [d for d in national if d.time_unit == "day" and d.inputs]
+    assert listed["series"] == {d.key for d in series}
+    assert listed["data"] == {key for d in series for key in d.inputs or ()}
+    assert listed["stations"] == {
+        d.key for d in national if d.time_unit == "station_list"
+    }
+
+
+@posix_tools
+def test_the_weekly_run_takes_each_national_service_in_turn(tmp_path):
+    # One dataset a call: a provider's lists, its catalog, what its daily series read,
+    # those series; then the next provider.
+    done, calls = _job(tmp_path, "weekly")
+    assert done.returncode == 0, done.stdout
+    assert calls == ALL_WEEKLY_CALLS
+    done, calls = _job(tmp_path, "weekly", "--check")
+    assert done.returncode == 0, done.stdout
+    assert calls == [f"{call} --check" for call in ALL_WEEKLY_CALLS]
+
+
+@posix_tools
+@pytest.mark.parametrize("provider", NATIONAL)
+def test_a_weekly_run_of_one_provider_takes_its_part_alone(tmp_path, provider):
+    done, calls = _job(tmp_path, "weekly", "--provider", provider)
+    assert done.returncode == 0, done.stdout
+    assert calls == WEEKLY_CALLS[provider]
+    done, calls = _job(tmp_path, "weekly", "--check", "--provider", provider)
+    assert calls == [f"{call} --check" for call in WEEKLY_CALLS[provider]]
+
+
+@posix_tools
+def test_a_failed_weekly_step_stops_no_other(tmp_path):
+    # Syke's lists fail: its catalog, its years and its series are still asked (the
+    # stored lists name the files), and FMI after it; the run ends with their code.
+    done, calls = _job(tmp_path, "weekly", fail="fi.syke.sites", code=10)
+    assert done.returncode == 10
+    assert calls == ALL_WEEKLY_CALLS
+
+
+@posix_tools
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("weekly", "--provider", "PIG"),
+        ("weekly", "--provider", "smhi"),
+        ("weekly", "--provider"),
+        ("weekly", "--start", "2026-12-01"),
+        ("night", "--provider", "SMHI"),
+    ],
+)
+def test_a_wrong_weekly_call_runs_nothing(tmp_path, args):
+    done, calls = _job(tmp_path, *args)
+    assert done.returncode == 64 and not calls
+
+
 # --- the units ------------------------------------------------------------------
 
 
@@ -498,7 +605,7 @@ def test_every_unit_verifies_once_its_paths_are_given(tmp_path):
     units = sorted((DEPLOY / "systemd").iterdir())
     assert {u.name for u in units} == {
         f"obserwator-{name}.{kind}"
-        for name in ("evening", "night", "current", "backup")
+        for name in ("evening", "night", "current", "weekly", "backup")
         for kind in ("service", "timer")
     }
     for unit in units:

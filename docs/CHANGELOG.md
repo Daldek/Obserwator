@@ -20,7 +20,7 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   gzip-compressed (`….csv.gz`, `….json.gz`). `store check|sync` take the new check scope
   `periods`: the stored lists name the files, a missing file is downloaded without a
   check, a closed station's file is kept once (`--force` asks again), an active
-  station's is current for 28 days (the latest months for 20 hours), then its period's
+  station's is current for 28 days (the latest months for 6 days), then its period's
   `updated` decides; every request to SMHI waits 5 s after the one before, and a GET whose
   kept-alive connection SMHI's server drops unanswered (seen at that pace in the live sync
   of 2026-12-08) is asked again once on a fresh connection. The catalog
@@ -185,6 +185,16 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   `obserwator-stations-export/1` gain the optional `owner` (a string or null), and the
   catalog's `location_source` gains `se.smhi.meteo_stations`, `se.smhi.hydro_stations` and
   Copernicus Marine's `xx.cmems.platforms`, which its catalog has written since 3.7.0.
+- **The weekly timer of the national services (ADR-048 D7; the author's decision of
+  2026-12-08: SMHI once a week).** `deploy/obserwator-jobs.sh weekly [--provider
+  SMHI|SYKE|FMI] [--check]` and `deploy/systemd/obserwator-weekly.{service,timer}`
+  (Saturdays 07:00 local, after the night and before the backup, `Persistent=true`,
+  confined as the other units) take SMHI, then Syke, then FMI, each: its station lists, `store
+  catalog --provider`, a plain `store sync` of each dataset its daily series read (one a
+  call, resumed by a later run where a run stopped) and `series build` of those series;
+  every step runs when one before it failed. The datasets are the bash array `WEEKLY`,
+  which `tests/unit/test_deploy_jobs.py` keeps equal to the registry. A deployment copies
+  the script and installs and enables the timer (USAGE.md „Timers”).
 
 ### Changed
 
