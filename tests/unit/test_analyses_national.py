@@ -4,18 +4,24 @@ The analyses of the daily series of SMHI, Syke and FMI (ADR-048, Obserwator 3.9.
 Their daily hydrological series get every analysis of the station's own record,
 not ČHMÚ's catalog thresholds nor the half-year characteristics (IMGW-PIB's file
 or the one Obserwator computes for ČHMÚ); their daily meteorological series get
-every meteorological analysis, each read alone (no joined record).
+every meteorological analysis, each read alone (no joined record). A station's
+digests name only its provider's datasets, so adding them recomputes no other
+provider's results.
 """
 
 import json
 import tempfile
+from dataclasses import replace
 
 import pytest
 
 from obserwator import analysis_definitions
 from obserwator.attribution import Attribution, attribution
+from obserwator.datasets import get_dataset
+from obserwator.store import analysis_registry as registry
 from obserwator.store import build_analyses, build_series, check_analyses, init_store
 from obserwator.store.analyses import _plan, list_analyses
+from obserwator.store.analysis_registry import definition_digest
 from tests.contract.support import use_fake_hydrolog
 from tests.unit.test_parsing_smhi import fixture
 from tests.unit.test_series_smhi import HYDRO_DAILY, store
@@ -59,6 +65,64 @@ def reads(ids, variable):
         ):
             found.add(definition.id)
     return found
+
+
+def use_inputs(monkeypatch, keep):
+    """The registry with only the datasets ``keep`` allows in each input."""
+
+    def kept(keys):
+        return tuple(key for key in keys if keep(key))
+
+    found = registry._with_levels(
+        [
+            replace(
+                definition,
+                variants=tuple(
+                    replace(
+                        variant,
+                        inputs=tuple(
+                            replace(
+                                item,
+                                datasets=kept(item.datasets),
+                                joined=kept(item.joined),
+                            )
+                            for item in variant.inputs
+                        ),
+                    )
+                    for variant in definition.variants
+                ),
+            )
+            for definition in analysis_definitions()
+        ]
+    )
+    monkeypatch.setattr(registry, "_DEFINITIONS", found)
+    monkeypatch.setattr(registry, "_BY_ID", {item.id: item for item in found})
+
+
+def digests(provider):
+    return {
+        item.id: definition_digest(item.id, provider) for item in analysis_definitions()
+    }
+
+
+def test_another_providers_dataset_changes_no_digest_of_a_station(monkeypatch):
+    now = {provider: digests(provider) for provider in ("IMGW", "CHMU", "SMHI")}
+
+    # The registry without SMHI's, Syke's and FMI's datasets: IMGW-PIB's and
+    # ČHMÚ's stations keep every fingerprint, so a build carries their results
+    use_inputs(monkeypatch, lambda key: get_dataset(key).provider in ("IMGW", "CHMU"))
+    assert {provider: digests(provider) for provider in ("IMGW", "CHMU")} == {
+        provider: now[provider] for provider in ("IMGW", "CHMU")
+    }
+    assert digests("SMHI") != now["SMHI"]
+
+    # A dataset of the station's own provider does change its digests
+    use_inputs(monkeypatch, lambda key: key != "pl.imgw.meteo_precip_daily")
+    changed = {
+        name for name, value in digests("IMGW").items() if value != now["IMGW"][name]
+    }
+    assert changed == {item.id for item in analysis_definitions(kind="meteo")}
+    assert digests("CHMU") == now["CHMU"]
 
 
 @pytest.mark.parametrize("dataset", HYDRO)

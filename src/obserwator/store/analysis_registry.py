@@ -27,6 +27,7 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, ClassVar, Literal
 
+from obserwator.datasets import get_dataset
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.messages import message
 from obserwator.store.writer import _canonical_text
@@ -1456,7 +1457,21 @@ def _chain(definition: AnalysisDefinition) -> list[AnalysisDefinition]:
     return [item for item in analysis_definitions() if item.id in needed]
 
 
-def _digest_document(definition: AnalysisDefinition) -> dict[str, Any]:
+def _digest_document(
+    definition: AnalysisDefinition, provider: str | None = None
+) -> dict[str, Any]:
+    """
+    What the registry gives Hydrolog for ``definition``, as a digest reads it.
+
+    With ``provider``, each input names only that provider's datasets (ADR-048,
+    „Analyses as of 3.9.0”): those a station of it may read.
+    """
+
+    def named(keys: tuple[str, ...]) -> list[str]:
+        if provider is None:
+            return list(keys)
+        return [key for key in keys if get_dataset(key).provider == provider]
+
     return {
         "id": definition.id,
         "kind": definition.kind,
@@ -1467,9 +1482,9 @@ def _digest_document(definition: AnalysisDefinition) -> dict[str, Any]:
                 "inputs": [
                     [
                         item.option,
-                        list(item.datasets),
+                        named(item.datasets),
                         list(item.variables),
-                        list(item.joined),
+                        named(item.joined),
                         item.derived,
                         list(item.partial),
                     ]
@@ -1504,20 +1519,24 @@ def definitions_digest() -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def definition_digest(analysis: str) -> str:
+def definition_digest(analysis: str, provider: str) -> str:
     """
-    SHA-256 of what the registry gives Hydrolog for one analysis (ADR-046).
+    SHA-256 of what the registry gives Hydrolog for one analysis at a provider's stations.
 
-    The analogue of `definitions_digest` for one analysis: the same documents in
-    the same canonical form, of the analysis and of every analysis it depends on
-    (transitively, the analyses whose results its picks read), in registry order.
-    It changes when the command, options, inputs or picks of the analysis or of
-    one it depends on change, and with no other change of the registry.
+    The analogue of `definitions_digest` for one analysis (ADR-046): the same
+    documents in the same canonical form, of the analysis and of every analysis it
+    depends on (transitively, the analyses whose results its picks read), in
+    registry order, each input naming only the datasets of ``provider`` (ADR-048,
+    „Analyses as of 3.9.0”). It changes when the command, options, inputs or picks
+    of the analysis or of one it depends on change, and with no other change of
+    the registry: a dataset of another provider added to an input leaves it as it is.
 
     Parameters
     ----------
     analysis : str
         Id of the analysis (`analysis_definitions`).
+    provider : str
+        Id of the provider of the station (``IMGW``, ``SMHI``…).
 
     Returns
     -------
@@ -1530,5 +1549,7 @@ def definition_digest(analysis: str) -> str:
         If the id is not in the registry (``details.option`` ``analysis``).
     """
     chain = _chain(get_definition(analysis))
-    text = _canonical_text([_digest_document(definition) for definition in chain])
+    text = _canonical_text(
+        [_digest_document(definition, provider) for definition in chain]
+    )
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
