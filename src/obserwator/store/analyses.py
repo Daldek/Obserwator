@@ -1536,7 +1536,6 @@ def _plans(
     """
     definitions = analysis_definitions()
     series = _current_series(root, (key for d in definitions for key in d.datasets()))
-    digests = {item.id: definition_digest(item.id) for item in definitions}
     closures = {
         name: frozenset(item.id for item in _chain(get_definition(name)))
         for name in named or ()
@@ -1559,6 +1558,13 @@ def _plans(
             else []
         )
         plan = _ProviderPlan(provider, current, catalog=catalog)
+        # Each input names the provider's own datasets only: another provider's
+        # dataset added to the registry changes none of its fingerprints.
+        digests = (
+            {item.id: definition_digest(item.id, provider.id) for item in definitions}
+            if targets
+            else {}
+        )
         for code in targets:
             station = planned[code]
             record = (
@@ -2690,7 +2696,7 @@ def list_analyses(
         The data root; None is the default root.
     station : str
         Station code; its grammar names the provider (IMGW-PIB nine digits,
-        ČHMÚ WIGOS identifier).
+        ČHMÚ WIGOS identifier, ``SMHI-…``, ``SYKE-…``, ``FMI-…``).
 
     Returns
     -------

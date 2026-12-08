@@ -148,6 +148,21 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   so the series has no `source_flag`. `operational`, no `series hec` type (as
   `se.smhi.meteo_daily`). The build reads the years only, not the station list, and
   fails naming the file for an answer of another station or year than its path's.
+- **Analyses of SMHI's, Syke's and FMI's daily series (ADR-048, „Analyses as of 3.9.0”).**
+  The analysis registry reads `se.smhi.hydro_daily` and `fi.syke.hydro_daily` beside
+  IMGW-PIB's and ČHMÚ's daily hydrological series, `se.smhi.meteo_daily` and
+  `fi.fmi.meteo_daily` beside their daily meteorological ones, so `analyses build`
+  computes their stations into `analyses/versions/se.smhi/`, `fi.syke/` and `fi.fmi/`
+  with each provider's lines and licence. A hydrological station gets every analysis
+  of its own record its Q, H and T allow (no gauge zero is assumed: SMHI's H is in the
+  gauge's own datum, Syke's in the site's height system; the years are Hydrolog's
+  November–October ones); a meteorological station every meteorological one, read
+  alone (`snow` from snow cover, no fresh snow). Left out: ČHMÚ's catalog thresholds
+  (`threshold_events.{H,Q}.{spa1,spa2,spa3,q50,drought}`) and the half-year
+  characteristics (`characteristic.{H,Q,T}.half_years`, `homogeneity.Q.{winter,summer}`),
+  which Obserwator computes for ČHMÚ alone (the author's decision of 2026-11-18) and
+  whose winter XI–IV and summer V–X split the Nordic snowmelt flood. The rule of the
+  analyses' `station` names the new codes.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
   (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
@@ -219,6 +234,19 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   year's site). The fields of SMHI and Copernicus Marine are read of the bytes, so
   their versions are unchanged.
 
+- **A station's analyses are fingerprinted with its own provider's datasets alone
+  (ADR-046 D1 as changed by ADR-048, „Analyses as of 3.9.0”).**
+  `definition_digest(analysis, provider)` (was `definition_digest(analysis)`) lists in
+  each input of the analysis and of those it depends on only the datasets of the
+  station's provider, so a dataset of another provider added to the registry changes
+  no fingerprint: adding a country computes only its stations. The digests of 3.8 named
+  every dataset of each input (IMGW-PIB's and ČHMÚ's together), so this change of their
+  form recomputes every IMGW-PIB and ČHMÚ result once, in the first full
+  `analyses build` of 3.9.0 (the full build of 2026-12-07: about 7.5 h with 3
+  workers). Until it runs, the stored 3.8 versions stay current and are served as
+  they are; `analyses build --stations <codes>` builds the new providers' stations and
+  leaves IMGW-PIB and ČHMÚ unchanged. `definitions_digest()` (the registry's, only
+  information) still names every dataset.
 - **SMHI's station lists ignore each station's `updated` (ADR-048 D3).** The datasets
   `se.smhi.meteo_stations` and `se.smhi.hydro_stations` take the content form
   `smhi-json/1` (method `station-rows`): a list is compared without the per-station
