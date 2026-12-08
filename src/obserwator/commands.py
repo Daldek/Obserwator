@@ -5156,7 +5156,10 @@ def _option_entry(
     }
     if option.default is not None:
         entry["default"] = option.default
-    if option.choices:
+    # A list of datasets names its keys in ``items.enum`` only: their titles grow
+    # with every dataset and come on demand from ``datasets list`` (AGI-1.5), so
+    # the descriptions of store check and store sync keep their page (DOC-1.7).
+    if option.choices and option.name != "datasets":
         entry["enum"] = [
             {"value": value, "meaning": _meaning(option, value, lang)}
             for value in option.choices
@@ -5318,7 +5321,9 @@ def command_schema(
     canonical ``obserwator`` line, as `format_command` writes it, and an excerpt
     of the ``result`` of its envelope), the registry ``errors`` it can raise and
     the Polish texts in ``i18n.pl``. Each option has its ``name``, JSON ``type``,
-    ``required``, ``default``, ``enum`` (each value with its meaning), ``min``,
+    ``required``, ``default``, ``enum`` (each value with its meaning; a list of
+    datasets names its keys in ``items`` only, their titles are those of
+    ``datasets list``), ``min``,
     ``max``, ``pattern``, ``description``, ``one_of`` (the group of options of
     which at most one may be given) and ``path_role`` (``input``, ``output`` or
     ``root``). Obserwator's extensions: per command ``group``, ``result_type``

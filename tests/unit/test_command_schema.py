@@ -255,6 +255,16 @@ def test_a_command_entry_maps_the_declarations_to_commands_1():
     assert entry["i18n"]["pl"]["summary"].startswith("Znajdź stacje")
 
 
+@pytest.mark.parametrize("name", ["store check", "store sync"])
+def test_a_list_of_datasets_names_every_key_for_a_form_but_not_their_titles(name):
+    (entry,) = command_schema(name)["commands"]
+    (option,) = [option for option in entry["options"] if option["name"] == "datasets"]
+
+    # The titles come from datasets list (AGI-1.5): a new dataset adds its key only.
+    assert "enum" not in option
+    assert option["items"] == input_schema(name)["properties"]["datasets"]["items"]
+
+
 def test_the_errors_of_a_command_follow_its_effects():
     def errors(name):
         return set(command_schema(name)["commands"][0]["errors"])

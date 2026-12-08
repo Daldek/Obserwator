@@ -151,6 +151,16 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   15 KiB, with room for Syke's and FMI's rows. The lines of the station sources, the
   captures and the datasets outside the store are unchanged; `AGENTS.md` and `llms.txt`
   regenerated.
+- **The list of datasets of `store check` and `store sync` names their keys, not their
+  titles (AGI-1.5, DOC-1.7).** The option `datasets` of both descriptions
+  (`commands schema`, `command_schema`) had an `enum` with each dataset's title beside the
+  keys its `items` already listed: about 160 bytes a dataset, so `store sync` took
+  19,433 bytes in English and 19,800 in Polish of the page's 20,000, and Syke's four
+  datasets would have passed it. The option keeps `items.enum`, the keys a form or an
+  agent chooses from, and its description sends the reader to `datasets list` for the
+  titles: `store sync` 12,156 / 12,254 bytes, `store check` 9,466 / 9,518, about 30 bytes
+  a new dataset. The options of one dataset (`datasets files`, `datasets download`,
+  `series …`) keep their `enum` with titles; `AGENTS.md` and `llms.txt` are unchanged.
 
 ## [3.8.1] - 2026-12-08
 

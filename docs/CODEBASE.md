@@ -227,7 +227,7 @@ Every live function but `download_archives` has an `*_async` twin with identical
 **Command Catalog:**
 |Function|Description|
 |---|---|
-|`command_schema(command=None, /, *, lang="en")`|`obserwator-commands/1` (Nogat `commands-1`) of one command or the whole catalog: `name`, `operation_id`, `function`, `summary`, `description`, `options` (type, `enum` with meanings, bounds, `path_role`, `flags`), `result`, `effects`, `check`, `rules`, `examples`, `errors`, `i18n.pl`, plus `group`, `result_type`, `rest`; `lang="pl"` = Polish texts|
+|`command_schema(command=None, /, *, lang="en")`|`obserwator-commands/1` (Nogat `commands-1`) of one command or the whole catalog: `name`, `operation_id`, `function`, `summary`, `description`, `options` (type, `enum` with meanings, bounds, `path_role`, `flags`; the list `datasets` of `store check` and `store sync` names its keys in `items` only, their titles those of `datasets list`), `result`, `effects`, `check`, `rules`, `examples`, `errors`, `i18n.pl`, plus `group`, `result_type`, `rest`; `lang="pl"` = Polish texts|
 |`list_commands(*, lang="en")`|Catalog summary `obserwator-command-list/1` (`tool`, `version`, `groups`, `commands`): per command the `name`, `operation_id`, group, one-sentence summary, `read_only`, `check`, effects, result and REST route (`obserwator commands list`, MCP `obserwator_commands_list`)|
 |`data_commands(*, provider=None)`|Catalog entries (`DataCommand`; `provider` = view of one provider)|
 |`validate_command(command, /, *, options)`|Normalized options or `ObserwatorValidationError` with `details.option`|
