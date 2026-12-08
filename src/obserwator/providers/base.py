@@ -121,7 +121,11 @@ class SeriesContext:
     sources : Mapping of str to bytes
         The current version of each of the provider's `ProviderAdapter.series_sources`
         in the raw root, by dataset key (PIG-PIB's points, whose ground elevation
-        gives ``H_asl``); a source without a version is left out.
+        gives ``H_asl``); a source without a version is left out. Of a source of
+        several files, the last read: see ``source_files``.
+    source_files : Mapping of str to bytes
+        The same files by their server paths, each file of a source of several files
+        (Syke's tables ``Paikka`` and ``Lippu`` of ``fi.syke.sites``, ADR-048).
     on_notice : NoticeHook or None
         Receives the parser's warnings about what it leaves out or resolves.
     month : tuple of datetime.date or None
@@ -141,6 +145,7 @@ class SeriesContext:
     """
 
     sources: Mapping[str, bytes] = MappingProxyType({})
+    source_files: Mapping[str, bytes] = MappingProxyType({})
     on_notice: NoticeHook | None = None
     month: tuple[date, date] | None = None
     state: dict[str, Any] = field(default_factory=dict)
@@ -1472,20 +1477,22 @@ class ProviderAdapter(Protocol):
 
     def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
         """
-        Whether a series built from ``inputs`` reads one of their files (ADR-034).
+        Whether a series reads a file of its ``inputs`` or ``series_sources`` (ADR-034).
 
         Parameters
         ----------
         series : DatasetDescriptor
-            A series dataset with ``inputs``.
+            A series dataset with ``inputs``, or with station sources
+            (`series_sources`).
         archive : ArchiveFile
-            A stored file of one of its inputs.
+            A stored file of one of its inputs or a file of one of its station sources.
 
         Returns
         -------
         bool
             True by default (every file); Gdańskie Wody's month file only for a series
-            holding the variable of its quantity.
+            holding the variable of its quantity; of Syke's tables of the sites, only
+            ``Paikka`` and ``Lippu``.
         """
         return True
 

@@ -446,15 +446,19 @@ def _source_inputs(
     The current version of each station source a series reads beside its inputs.
 
     The files of the provider's `ProviderAdapter.series_sources` (PIG-PIB's points,
-    whose ground elevation gives ``H_asl``, ADR-035): each is an input of the version
-    (``source_files``, the manifest), so a new version of one rebuilds the series. A
-    source without a version is left out; an unreadable one, or one of another
-    dataset, is a problem as an unreadable input is.
+    whose ground elevation gives ``H_asl``, ADR-035) that the series reads
+    (`ProviderAdapter.series_reads`: of Syke's tables, ``Paikka`` and ``Lippu``): each
+    is an input of the version (``source_files``, the manifest), so a new version of
+    one rebuilds the series. A source without a version is left out; an unreadable
+    one, or one of another dataset, is a problem as an unreadable input is.
     """
     inputs: list[_Input] = []
     problems: list[str] = []
-    for key in get_provider(descriptor.provider).adapter.series_sources(descriptor):
+    adapter = get_provider(descriptor.provider).adapter
+    for key in adapter.series_sources(descriptor):
         for archive in _station_files(key):
+            if not adapter.series_reads(descriptor, archive):
+                continue
             try:
                 current = _current_version(root, archive)
                 if current is None:
@@ -1716,6 +1720,7 @@ def _series_context(
     from obserwator.providers.base import SeriesContext
 
     found: dict[str, bytes] = {}
+    files: dict[str, bytes] = {}
     for item in sources:
         data = item.version.file.read_bytes()
         if hashlib.sha256(data).hexdigest() != item.version.sha256:
@@ -1726,7 +1731,10 @@ def _series_context(
                 )
             )
         found[item.archive.dataset] = data
-    return SeriesContext(sources=found, on_notice=on_notice, series=series)
+        files[item.archive.server_path] = data
+    return SeriesContext(
+        sources=found, source_files=files, on_notice=on_notice, series=series
+    )
 
 
 def _input_data(
