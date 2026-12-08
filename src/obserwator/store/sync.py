@@ -1450,7 +1450,9 @@ def check_store(
     named by its stored tables ``Paikka`` and ``Havainnointi``: every calendar year from
     the first to the last day of every site of the dataset's quantity (``years``
     selects among them); a closed site's years and a running site's years before the
-    previous one are kept once, the others are ``current`` for 6 days, then ``newer``
+    previous one are kept once until Syke checks them again (the site's
+    ``AikaTarkistus`` later than the one the version recorded, ``extra.syke.checked``,
+    for the years up to it), the others are ``current`` for 6 days, then ``newer``
     without a request (Syke has no change signal).
 
     FMI's daily years (``fi.fmi.daily_archive``, check scope ``periods``, ADR-048 D7)
@@ -3483,6 +3485,12 @@ def _sync_one(
             )
         else:
             response = _download(item.archive, client=client, cancel=cancel)
+            # What the raw root says of the file as it is asked (Syke's check date).
+            held = get_provider(descriptor.provider).adapter.version_extra(
+                item.archive, root
+            )
+            if held:
+                response = replace(response, extra={**(response.extra or {}), **held})
             named = response.archive
             if named is not None and named.server_path != item.archive.server_path:
                 # The service published another file since the check (a new month).
@@ -3502,7 +3510,8 @@ def _sync_one(
                 response=response,
                 on_notice=on_notice,
                 cancel=cancel,
-                # What the adapter read of the bytes (a CMEMS record's period, ADR-047).
+                # What the adapter read of the bytes (a CMEMS record's period, ADR-047)
+                # and of the raw root (Syke's check date, ADR-048 D7).
                 provenance=response.extra,
             )
     except (ObserwatorError, OSError) as exc:

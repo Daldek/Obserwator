@@ -7,8 +7,9 @@ each table, keeps the container of its answers and compares its rows (content fo
 ``periods`` (D7): the stored ``Paikka`` and ``Havainnointi`` name every year of every
 site of the dataset's quantity; a file without a version is ``missing`` without a
 request, a closed site's years and a running site's years before the previous one are
-kept once, the others are current for 6 days, then asked again. Every request waits
-2 s after the one before (the fake clock moves only when the pacer sleeps).
+kept once until the site's check date (``AikaTarkistus``) moves past the one a year's
+version recorded, the others are current for 6 days, then asked again. Every request
+waits 2 s after the one before (the fake clock moves only when the pacer sleeps).
 
 Syke is served by respx from the answers recorded on 2026-12-08: any request no route
 answers fails the test. The clock of the run and the writer's ``downloaded_at`` follow
@@ -284,3 +285,99 @@ def test_a_closed_sites_years_are_all_kept(raw, server, clock):
     plan = check_store(raw, datasets=[DISCHARGE], stations=[HOYTIAINEN])
 
     assert {item.status for item in plan.items} == {"current"}
+
+
+OULANKAJOKI = "SYKE-7300100"
+"""Oulankajoki's discharge (Paikka 1426), running since 1966, checked to 2015-12-31."""
+
+
+def serve_discharge_years(router, paikka, years):
+    """An answer without rows for each year of a site's discharge."""
+    for year in years:
+        serve(
+            router,
+            year_url("Q", paikka, year),
+            json.dumps(
+                {
+                    "odata.metadata": f"{API}/$metadata#Virtaama&$select=Aika,Arvo",
+                    "value": [],
+                }
+            ).encode(),
+        )
+
+
+def check_moved(raw, router, paikka, day):
+    """Store ``Havainnointi`` again, the site's ``AikaTarkistus`` moved to ``day``."""
+    page = json.loads(fixture("Havainnointi.json"))
+    for row in page["value"]:
+        if row["Paikka_Id"] == paikka:
+            row["AikaTarkistus"] = f"{day}T00:00:00"
+    serve(router, f"{API}/Havainnointi", json.dumps(page).encode())
+    sync_store(raw, datasets=[SITES])
+
+
+def test_a_year_records_its_sites_check_date_and_stays_kept_while_it_holds(
+    raw, server, clock
+):
+    store_tables(raw, server)
+    serve_discharge_years(server, 1426, range(1966, 2027))
+    report = sync_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI])
+    version = report.items[0].version
+    sidecar = version.with_name(f"{version.name}.meta.json")
+    meta = json.loads(sidecar.read_text(encoding="utf-8"))
+    assert meta["extra"]["syke"] == {"checked": "2015-12-31"}
+
+    clock.sleep(timedelta(days=6).total_seconds())
+    plan = check_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI])
+
+    statuses = {item.archive.year: item.status for item in plan.items}
+    assert {statuses[year] for year in range(1966, 2025)} == {"current"}
+    assert (statuses[2025], statuses[2026]) == ("newer", "newer")
+
+
+def test_a_moved_check_date_asks_again_the_years_up_to_it_once(raw, server, clock):
+    store_tables(raw, server)
+    serve_discharge_years(server, 1426, range(1966, 2027))
+    sync_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI])
+    clock.sleep(timedelta(days=6).total_seconds())
+    check_moved(raw, server, 1426, "2020-12-31")
+
+    plan = check_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI])
+    statuses = {item.archive.year: item.status for item in plan.items}
+    assert {statuses[year] for year in range(1966, 2021)} == {"newer"}
+    assert {statuses[year] for year in range(2021, 2025)} == {"current"}
+
+    # Answered alike, each year is a version recording the new day, then kept again.
+    synced = sync_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI])
+    written = {item.version.name: item.status for item in synced.items}
+    assert {written[f"{year}.json.gz"] for year in range(1966, 2021)} == {"relabeled"}
+    assert {written[f"{year}.json.gz"] for year in range(2021, 2025)} == {"unchanged"}
+    clock.sleep(timedelta(days=6).total_seconds())
+    again = check_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI])
+    assert {item.status for item in again.items if item.archive.year < 2025} == {
+        "current"
+    }
+
+
+def test_a_year_stored_without_the_record_stays_kept_when_the_date_moves(
+    raw, server, clock
+):
+    store_tables(raw, server)
+    # A version written before the check date was recorded (before 3.9.0).
+    writer.write_archive(
+        raw,
+        archive=adapter._year_file(DISCHARGE, "7300100", 1426, 1990),
+        response=fetch.DownloadResult(
+            data=gzip.compress(b'{"value": []}'),
+            url=year_url("Q", 1426, 1990),
+            etag=None,
+            last_modified=None,
+            content_length=None,
+        ),
+    )
+    clock.sleep(timedelta(days=6).total_seconds())
+    check_moved(raw, server, 1426, "2020-12-31")
+
+    plan = check_store(raw, datasets=[DISCHARGE], stations=[OULANKAJOKI], years=[1990])
+
+    assert [item.status for item in plan.items] == ["current"]

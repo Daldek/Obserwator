@@ -20,8 +20,10 @@ name. Obserwator keeps, one file per request or table (ADR-048 D3):
 ``periods``, `period_files`): every year from the first to the last day
 ``Havainnointi`` gives each site of the dataset's quantity, closed sites too. A file
 without a stored version is ``missing`` without a request; a closed site's file and a
-running site's year before the previous one are kept once; a running site's current and
-previous years are current for 6 days, then asked again (Syke offers no change signal:
+running site's year before the previous one are kept once, until Syke checks the year
+again (its site's ``AikaTarkistus`` later than the one the version recorded in
+``extra.syke.checked``); a running site's current and previous years and a year checked
+again are current for 6 days, then asked again (Syke offers no change signal:
 no ``ETag``, no ``Last-Modified``). Every request of a check or a sync waits for the
 provider's floor of 2 s after the one before (`min_spacing`, ADR-048 question 7) and
 names ``obserwator/<version>``; Syke ignores gzip, so none is asked.
@@ -47,7 +49,7 @@ import re
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -269,6 +271,33 @@ def _stored_tables(raw: Path, tables: Iterable[str]) -> dict[str, bytes]:
     return found
 
 
+def _checked_again(raw: Path, archive: ArchiveFile, checked: date | None) -> bool:
+    """
+    Whether Syke checked a year again since its stored version was asked (D7).
+
+    So when the site's ``AikaTarkistus`` (``checked``) is later than the day its
+    version recorded (``extra.syke.checked``, null for none) and the year is not after
+    it. A version without the record (stored before 3.9.0) or no version is not; an
+    unreadable one is, so that its check names it.
+    """
+    if checked is None or archive.year is None or archive.year > checked.year:
+        return False
+    # The store imports the adapters, so its readers are reached at call time.
+    from obserwator.store.series import _current_version
+
+    try:
+        version = _current_version(raw, archive)
+    except ObserwatorDataError:
+        return True
+    kept = version.meta["extra"].get("syke") if version is not None else None
+    if not isinstance(kept, Mapping) or "checked" not in kept:
+        return False
+    try:
+        return kept["checked"] is None or date.fromisoformat(kept["checked"]) < checked
+    except (TypeError, ValueError):
+        return True
+
+
 def _spooled(answers: Iterable[tuple[datetime, str, int, bytes]]) -> bytes:
     """Obserwator's container of the answers of a table's pages (ADR-030 D3)."""
     # The store imports the adapters, so its encoder is reached at call time.
@@ -399,9 +428,13 @@ class SykeAdapter(ProviderAdapter):
 
         Every site of the quantity ``Paikka`` lists, closed ones too, each with every
         calendar year from its first to its last day in ``Havainnointi`` (none without
-        them; of ``years`` only those), ordered by station and year. A closed site's years and a running site's
-        years before the previous one are kept once. A station no site of the
-        quantity names is one ``store sync`` action (``unverifiable``).
+        them; of ``years`` only those), ordered by station and year. A closed site's
+        years and a running site's years before the previous one are kept once, unless
+        Syke checked the year since its version was stored: the site's
+        ``AikaTarkistus`` is later than the one the version recorded
+        (``extra.syke.checked``, `version_extra`) and the year is not after it (a
+        version without the record is kept). A station no site of the quantity names
+        is one ``store sync`` action (``unverifiable``).
 
         Raises
         ------
@@ -430,12 +463,15 @@ class SykeAdapter(ProviderAdapter):
                 continue
             listed.add(code)
             period = periods.get(site.paikka)
+            checked = period.checked if period is not None else None
             for year in period.years if period is not None else ():
                 if years is not None and year not in years:
                     continue
                 archive = _year_file(key, site.nro, site.paikka, year)
                 named.append((site.nro, site.paikka, year, archive))
-                if site.state_id != RUNNING or year < closed:
+                if (site.state_id != RUNNING or year < closed) and not _checked_again(
+                    raw, archive, checked
+                ):
                     kept.add(archive.server_path)
         actions = tuple(
             PlanAction(
@@ -465,10 +501,36 @@ class SykeAdapter(ProviderAdapter):
         ``current`` while a version is younger than 6 days, then ``newer``.
 
         Syke offers no change signal (no ``ETag``, no ``Last-Modified``, ADR-048 D7),
-        so an older year of a running site is asked again without a check's request.
+        so an older year of a running site, or a kept year Syke checked again
+        (`period_files`), is asked again without a check's request.
         """
         downloaded = datetime.fromisoformat(str(meta["downloaded_at"]))
         return "current" if now - downloaded < _FRESH else "newer"
+
+    def version_extra(
+        self, archive: ArchiveFile, raw: Path, /
+    ) -> Mapping[str, object] | None:
+        """
+        A year's ``extra.syke.checked``: its site's ``AikaTarkistus`` as it is asked.
+
+        The day of the stored ``Havainnointi`` (ISO, null without one), which
+        `period_files` compares with the site's day of a later ``Havainnointi``
+        (ADR-048 D7); nothing for a table.
+
+        Raises
+        ------
+        ObserwatorStoreError
+            ``not_found`` (``missing_source``) when ``Havainnointi`` is not stored.
+        ObserwatorDataError
+            If the stored ``Havainnointi`` cannot be read.
+        """
+        if archive.dataset not in _QUANTITIES:
+            return None
+        tables = _stored_tables(raw, ("Havainnointi",))
+        periods = read_periods(tables["Havainnointi"], filename="Havainnointi")
+        period = periods.get(int(PurePosixPath(archive.server_path).parent.name))
+        checked = period.checked if period is not None else None
+        return {"syke": {"checked": checked.isoformat() if checked else None}}
 
     def download(
         self,

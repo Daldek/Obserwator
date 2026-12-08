@@ -260,7 +260,8 @@ class ProviderAdapter(Protocol):
     `harvest_requests`, `live_tail`, `series_reads`, `hourly_points`, `series_read`,
     `published`, `publication_gaps`, `replaced`, `series_sources`, `capture_extra`,
     `run_file`, `harvest_answer`, `release`, `archive_release`, `verify_file`,
-    `series_inputs`, `check_notices`, `period_files` and `period_status`.
+    `series_inputs`, `check_notices`, `period_files`, `period_status` and
+    `version_extra`.
 
     Attributes
     ----------
@@ -1224,6 +1225,33 @@ class ProviderAdapter(Protocol):
             For a file not checked by periods (the default: every one).
         """
         raise ValueError(f"{archive.dataset}: {self.provider_id} has no period files")
+
+    def version_extra(
+        self, archive: ArchiveFile, raw: Path, /
+    ) -> Mapping[str, object] | None:
+        """
+        What a sync records in the sidecar of a version of a file from the raw root.
+
+        Beside what the download read of the bytes (`DownloadResult.extra`), the
+        fields a sync adds to ``extra`` of the version it writes of ``archive``: what
+        the raw root says of the file when it is asked (Syke: the check date of its
+        site, ``extra.syke.checked``, which `period_files` compares). Bytes already
+        stored whose fields differ are written again as a new version, so the current
+        version always holds the fields of the last download.
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            The file a sync downloaded.
+        raw : pathlib.Path
+            The raw root the version goes to.
+
+        Returns
+        -------
+        Mapping of str to object or None
+            None by default: nothing beside what the download read.
+        """
+        return None
 
     # --- station sources ---------------------------------------------------------
 

@@ -70,8 +70,13 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   so its years. `store check|sync` take the check scope `periods`: the stored tables name
   every year of every site of the dataset's quantity, closed sites included (`years`
   selects among them; SMHI's datasets still refuse it); a closed
-  site's years and a running site's years before the previous one are kept once, a
-  running site's current and previous years are current for 6 days, then asked again
+  site's years and a running site's years before the previous one are kept once until
+  Syke checks them again: a year's version records its site's check date of the stored
+  `Havainnointi` (`AikaTarkistus`, `extra.syke.checked`), and once the site's date is
+  later, the years up to it are asked again like a running site's (a version stored
+  without the record stays kept; the same bytes with a new date are a new version,
+  `relabeled`, through the adapters' new `version_extra`); a running site's current
+  and previous years are current for 6 days, then asked again
   (Syke has no change signal); every request to Syke waits 2 s after the one before. The
   catalog `fi.syke.stations` holds every site number with W, Q or T at its water level's
   point (else its discharge's, else its temperature's), converted from ETRS-TM35FIN
