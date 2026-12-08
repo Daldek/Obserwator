@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -197,6 +197,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "CAMELS",
             "CMEMS",
             "SMHI",
+            "SYKE",
         ]
 
 
@@ -286,6 +287,8 @@ def test_registry_invariants_across_providers():
             "opendata-download-hydroobs.smhi.se",
             "opendata-download-metobs.smhi.se",
         },
+        # ADR-048: the API's host, as SMHI's.
+        "SYKE": {"rajapinnat.ymparisto.fi"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -352,6 +355,8 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "pl.pig.groundwater_readings",
         "pl.pig.groundwater_chemistry",
         "pl.pig.groundwater_watchlist",
+        # ADR-048: the rows of Syke's tables (syke-json/1).
+        "fi.syke.sites",
     ]
 
 
@@ -612,6 +617,12 @@ def _every_file() -> list[ArchiveFile]:
             # Named by the station list a raw root holds (ADR-034), never by
             # archive_files: test_provider_gdanskiewody maps them back.
             continue
+        elif item.provider == "SYKE":
+            # A site's year, named by the stored tables of the sites (ADR-048).
+            path = f"{item.server_dir}/6702520/3314/2005.json.gz"
+            year = get_provider("SYKE").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
         elif _named_by_listing(item):
             # Copernicus Marine's collections are named by S3's listing of their
             # directories (ADR-047): test_provider_cmems maps their paths back.
