@@ -2690,7 +2690,7 @@ def list_analyses(
         The data root; None is the default root.
     station : str
         Station code; its grammar names the provider (IMGW-PIB nine digits,
-        ČHMÚ WIGOS identifier).
+        ČHMÚ WIGOS identifier, ``SMHI-…``, ``SYKE-…``, ``FMI-…``).
 
     Returns
     -------

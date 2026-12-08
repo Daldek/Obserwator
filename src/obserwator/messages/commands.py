@@ -948,8 +948,10 @@ MESSAGES = {
     ),
     "analyses_rule_station": Text(
         "the station code names the provider: 9 digits IMGW-PIB, a WIGOS "
-        "identifier ČHMÚ",
-        "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ",
+        "identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden "
+        "and Finland",
+        "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, "
+        "SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
     ),
     "catchments_build_description": Text(
         "Build the CAMELS-PL catchments. They are read from Kartograf's store for "
