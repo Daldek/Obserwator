@@ -10,6 +10,10 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
 
 ### Added
 
+- **The attribution lines in the public API.** `obserwator.attribution`, `Attribution`,
+  `dataset_origins` and `provider_origin` are re-exported from `obserwator`, so a consumer
+  (Archiwista) gives every provider's lines from the registry instead of its own table.
+
 - **SMHI's meteorology: provider `SMHI` (ADR-048 S1).** Sweden's national service,
   `metobs` of opendata.smhi.se (CC BY 4.0, lines H and HP of Nogat DEV §20 after CM),
   station codes `SMHI-M<id>`, off in the servers until an instance names it. Datasets
