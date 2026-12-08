@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -196,6 +196,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "PIG",
             "CAMELS",
             "CMEMS",
+            "SMHI",
         ]
 
 
@@ -280,6 +281,11 @@ def test_registry_invariants_across_providers():
         "CAMELS": {"api"},
         # ADR-047: the product's directory on CloudFerro's S3.
         "CMEMS": {"INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032"},
+        # ADR-048: one host per SMHI API.
+        "SMHI": {
+            "opendata-download-hydroobs.smhi.se",
+            "opendata-download-metobs.smhi.se",
+        },
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -634,6 +640,10 @@ def _every_file() -> list[ArchiveFile]:
             files += archive_files(item.key, stations=[A, B], years=[first, 2025])
         elif item.archive_scope == "station_month":
             files += archive_files(item.key, stations=[A, B], years=[2025, 2026])
+        elif item.provider == "SMHI":
+            # SMHI's codes name the API (ADR-048): metobs M, hydroobs H.
+            letter = "M" if item.kind == "meteo" else "H"
+            files += archive_files(item.key, stations=[f"SMHI-{letter}98230"])
         elif item.archive_scope in ("station_element", "station"):
             files += archive_files(item.key, stations=[M, "0-20000-0-11406"])
         elif item.time_unit == "release":
