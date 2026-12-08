@@ -42,6 +42,15 @@ Changes since 3.8.1, for the minor of the national services on `feature/national
   `ValueError` below it, or for a floor that is no finite number). Syke's adapter will
   declare 2 s; no existing provider's spacing changes: IMGW-PIB, ČHMÚ, Gdańskie Wody,
   PIG-PIB, CAMELS-PL and Copernicus Marine all stay at 5 s.
+- **The catalog property `border_check` (ADR-048 D9).** `ProviderAdapter.border_unchecked`
+  (False by default) declares a provider of one country whose official border is not
+  packaged yet (SMHI until Sweden's border exists): with `border` None, its catalog checks no
+  border and every feature of its `stations.geojson` carries `"border_check": "unchecked"`,
+  which `stations export` passes on, so a reader can tell an unchecked station from a
+  checked one. A provider of no country (Copernicus Marine, `border` None alone) and every
+  provider with a border carry no such property: no existing catalog changes. The feature
+  properties of `stations.geojson` (both copies of `contract_schemas.json`) and of
+  `obserwator-stations-export/1` gain the optional `border_check`, `{"enum": ["unchecked"]}`.
 
 ### Changed
 

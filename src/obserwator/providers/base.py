@@ -234,14 +234,14 @@ class ProviderAdapter(Protocol):
     `credential` (none), `capture` (the capture spool), `staged` (no interim
     capture), `large`, `restricted`, `model_output`, `dated`, `kept_once` and `joins`
     (none), `publication_default` (``private``), `server_name`, `groups`, `identifies`,
-    `optional_sources`, `dataset_origin`, `dataset_origins`, `station_origins`,
-    `indexed`, `index_files`, `station_key`, `archive_station`, `download`, `folders`,
-    `folder_names`, `listed_station`, `listing`, `month_files`, `settled`, `held_period`,
-    `station_file`, `optional_action`, `location_files`, `harvest_requests`,
-    `live_tail`, `series_reads`, `hourly_points`, `series_read`, `published`,
-    `publication_gaps`, `replaced`, `series_sources`, `capture_extra`, `run_file`,
-    `harvest_answer`, `release`, `archive_release`, `verify_file`, `series_inputs`
-    and `check_notices`.
+    `border_unchecked`, `optional_sources`, `dataset_origin`, `dataset_origins`,
+    `station_origins`, `indexed`, `index_files`, `station_key`, `archive_station`,
+    `download`, `folders`, `folder_names`, `listed_station`, `listing`, `month_files`,
+    `settled`, `held_period`, `station_file`, `optional_action`, `location_files`,
+    `harvest_requests`, `live_tail`, `series_reads`, `hourly_points`, `series_read`,
+    `published`, `publication_gaps`, `replaced`, `series_sources`, `capture_extra`,
+    `run_file`, `harvest_answer`, `release`, `archive_release`, `verify_file`,
+    `series_inputs` and `check_notices`.
 
     Attributes
     ----------
@@ -256,6 +256,12 @@ class ProviderAdapter(Protocol):
         The packaged border (`obserwator._borders`) its station locations are checked
         against (ADR-018); None for a provider of no country's stations, whose
         locations no state border checks (Copernicus Marine's sea platforms, ADR-047).
+    border_unchecked : bool
+        True for a provider of one country whose official border is not packaged yet
+        (SMHI until Sweden's border exists, ADR-048 D9): with `border` None, its catalog
+        checks no border and marks every station ``"border_check": "unchecked"``.
+        Distinct from `border` None alone, a source of no country (Copernicus Marine),
+        whose catalog marks nothing. False by default.
     server_name : str
         Its server's name in the texts of a failed request: the short name by default
         (IMGW-PIB's is ``IMGW``, as the texts of 3.0.0 named it).
@@ -388,6 +394,7 @@ class ProviderAdapter(Protocol):
     origin: Origin
     origins: tuple[Origin, ...]
     border: str | None
+    border_unchecked: bool = False
     identifies: bool = False
     groups: frozenset[str] = frozenset()
     current: Mapping[str, Callable[[], Any]] = MappingProxyType({})

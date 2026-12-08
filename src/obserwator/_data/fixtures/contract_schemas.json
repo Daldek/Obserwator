@@ -608,6 +608,11 @@
                       null
                     ]
                   },
+                  "border_check": {
+                    "enum": [
+                      "unchecked"
+                    ]
+                  },
                   "active": {
                     "type": "boolean"
                   },
