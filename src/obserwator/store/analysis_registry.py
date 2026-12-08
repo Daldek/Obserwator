@@ -374,16 +374,30 @@ class AnalysisDefinition:
 
 # --- definitions -------------------------------------------------------------------------
 
-_HYDRO_DAILY = ("pl.imgw.hydro_daily", "cz.chmu.hydro_daily")
+# The daily hydrological series (Q in m³/s, H in cm, T in °C): IMGW-PIB's and
+# ČHMÚ's, and since 3.9.0 SMHI's and Syke's (ADR-048), whose H is in the gauge's
+# own datum or height system. Every analysis reading them is relative to the
+# station's own record (no gauge zero, no national threshold), and Hydrolog's years
+# are its hydrological years (November–October) for every provider.
+_HYDRO_DAILY = (
+    "pl.imgw.hydro_daily",
+    "cz.chmu.hydro_daily",
+    "se.smhi.hydro_daily",
+    "fi.syke.hydro_daily",
+)
 _HALF_YEARS = ("pl.imgw.hydro_semiannual",)
 # The daily series whose half-year characteristics Obserwator computes: ČHMÚ
-# publishes none (the author's decision of 2026-11-18).
+# publishes none (the author's decision of 2026-11-18). Not SMHI's or Syke's: that
+# decision is ČHMÚ's, and IMGW-PIB's half-years (winter XI–IV, summer V–X) split
+# their snowmelt flood of April to June between the two.
 _COMPUTED_HALF_YEARS = ("cz.chmu.hydro_daily",)
 _METEO_DAILY = (
     "pl.imgw.meteo_synop_daily",
     "pl.imgw.meteo_climate_daily",
     "pl.imgw.meteo_precip_daily",
     "cz.chmu.meteo_daily",
+    "se.smhi.meteo_daily",
+    "fi.fmi.meteo_daily",
 )
 # The daily meteo record of an IMGW-PIB station (ADR-022): its synoptic series,
 # then its climate series, then its precipitation series (P and snow only) for
@@ -485,7 +499,7 @@ _CONFIDENCE = AnalysisOption(
 def _daily(
     *variables: str, columns: Mapping[str, Any] | None = None
 ) -> AnalysisVariant:
-    """A variant reading a daily hydrological series (IMGW-PIB or ČHMÚ)."""
+    """A variant reading a daily hydrological series (`_HYDRO_DAILY`)."""
     return AnalysisVariant(
         (AnalysisInput("input_file", _HYDRO_DAILY, variables),),
         _frozen({**(columns or {"value_column": variables[0]}), **_DATE}),
@@ -529,7 +543,7 @@ def _computed_half_years(variable: str) -> AnalysisVariant:
 def _meteo(
     *variables: str, columns: Mapping[str, Any], partial: tuple[str, ...] = ()
 ) -> AnalysisVariant:
-    """A variant reading a station's daily meteorological record (IMGW-PIB or ČHMÚ)."""
+    """A variant reading a station's daily meteorological record (`_METEO_DAILY`)."""
     return AnalysisVariant(
         (
             AnalysisInput(
