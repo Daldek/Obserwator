@@ -4,9 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
-## [Unreleased]
+## [3.9.0] - 2026-12-08
 
-Changes since 3.8.1, for the minor of the national services on `feature/national-services` (ADR-048, proposed; Nogat plans `2026-12-08-obserwator-national-services.md` and `2026-12-08-compute-on-present-hardware.md`, approved by the author on 2026-12-08). First its groundwork: the names the providers of Sweden and Finland need, each additive (ECO-085), the stored Parquet in zstd and the builds' scratch on the data root's disk.
+Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop` (`aa27570`, the merge of `feature/national-services`), approved by the author on 2026-12-08 („Obserwatora z nowymi zrodlami wydajemy jako v3.9.0”): Sweden's SMHI and Finland's Syke and FMI, their station catalogs and daily series and the analyses of those series; SMHI, Syke and FMI are off until an instance names them (`[obserwator.instance.providers]`). Deployment: install the units of `obserwator-weekly` (Saturday 07:00) and replace `obserwator-jobs.sh`; the first `analyses build` recomputes IMGW-PIB's and ČHMÚ's results once (ADR-046 erratum of 2026-12-08). The minor of the national services (ADR-048; Nogat plans `2026-12-08-obserwator-national-services.md` and `2026-12-08-compute-on-present-hardware.md`, approved by the author on 2026-12-08). First its groundwork: the names the providers of Sweden and Finland need, each additive (ECO-085), the stored Parquet in zstd and the builds' scratch on the data root's disk.
 
 ### Added
 

@@ -53,7 +53,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) | A station's H and Q in the forms of HEC-RAS and HEC-HMS | 2026-12-06 | Accepted; D2 and D7 await the author's confirmation |
 | [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) | Each analysis computed again only when its inputs change | 2026-12-06 | Accepted |
 | [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) | Copernicus Marine's Baltic in situ platforms: provider CMEMS | 2026-12-06 | Accepted (step O2, 3.7.0; the platforms on the GUI's map in 3.8.0, erratum of 2026-12-07) |
-| [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Proposed (Nogat plan `2026-12-08-obserwator-national-services.md`, steps I and O; branch `feature/national-services`) |
+| [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 (Nogat plan `2026-12-08-obserwator-national-services.md`, steps I and O) |
 
 ---
 
@@ -2073,7 +2073,7 @@ ADR-046's analyses never meet a CMEMS station: no definition has the kind `sea` 
 ## ADR-048: The national services of Sweden and Finland: SMHI, Syke and FMI
 
 **Date:** 2026-12-08  
-**Status:** Proposed (Nogat plan `docs/plans/2026-12-08-obserwator-national-services.md`, steps I and O for Sweden and Finland, approved by the author on 2026-12-08; the author's decisions of 2026-12-08 on Sweden's border and on plan `docs/plans/2026-12-08-compute-on-present-hardware.md`; branch `feature/national-services`). The first part of one large minor after `3.8.x`; the plan's other countries (Estonia, Lithuania, Denmark, Latvia, Slovakia) follow in the same minor with ADRs or errata of their own. It merges after Nogat's step N (the DEV §20 lines of D10) and Kartograf's step K (Finland's border, D9); the backfills and the deployment wait for the author's approval (step D).  
+**Status:** Accepted for Sweden and Finland in 3.9.0 (the author's approval of 2026-12-08: „Obserwatora z nowymi zrodlami wydajemy jako v3.9.0”; Nogat plan `docs/plans/2026-12-08-obserwator-national-services.md`, steps I and O for Sweden and Finland, approved by the author on 2026-12-08; the author's decisions of 2026-12-08 on Sweden's border and on plan `docs/plans/2026-12-08-compute-on-present-hardware.md`; branch `feature/national-services`). The first part of one large minor after `3.8.x`; the plan's other countries (Estonia, Lithuania, Denmark, Latvia, Slovakia) follow in the same minor with ADRs or errata of their own. It merges after Nogat's step N (the DEV §20 lines of D10) and Kartograf's step K (Finland's border, D9); the backfills and the deployment wait for the author's approval (step D).  
 **Standard:** Nogat DEV-17.4, DEV §20, HUB-5.2, ECO-085, ECO-096 (P11, P16), the provider intake of plan `2026-11-20-hydromet-providers.md`; builds on ADR-018 (border check), ADR-025 (instance), ADR-029 (adapters), ADR-030 (tiers, captures, harvests), ADR-031 (sub-daily series), ADR-033's erratum of 2026-12-06 (`<ID>-<code>`), ADR-043 (variables, `current read`, keys), ADR-046 (analyses computed again when inputs change)
 
 ### Context
