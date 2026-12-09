@@ -4,6 +4,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.9.2] - 2026-12-09
+
+### Fixed
+
+- **SMHI's days published twice no longer stop the daily series (ADR-048 D5, erratum of
+  2026-12-09).** SMHI's metobs archives repeat some days: the same value once `G` and
+  once `Y` (58 days of snow depth, 42 of precipitation), and at a few stations a day of
+  precipitation both from 06:00 UTC (`G`) and from 07:00 UTC (`Y`) with another sum (12
+  days); 18 of 6,924 daily archives on 2026-12-09. `series build --dataset
+  se.smhi.meteo_daily` took them as conflicting values and failed on the first, so no
+  station's series was built. A day SMHI gives more than once now keeps the value of its
+  most controlled code (`G`, then `Y`, then `O`); two different values of the same code
+  are still a conflict.
+
 ## [3.9.1] - 2026-12-09
 
 ### Changed
