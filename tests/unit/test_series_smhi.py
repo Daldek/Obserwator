@@ -227,7 +227,27 @@ def test_a_day_published_twice_with_one_value_keeps_its_most_controlled_code(raw
     }
 
 
-def test_a_day_published_with_two_values_is_still_a_conflict(raw, data):
+def test_a_day_of_two_terms_keeps_the_value_of_its_most_controlled_code(raw, data):
+    # Torsby (SMHI-M103080) gives some days of November 2024 from 06:00 UTC, G, and
+    # from 07:00 UTC, Y, with other sums (2024-11-08: 0.4 G, 0.9 Y).
+    text = fixture("metobs-p5-98230-corrected.csv").decode("utf-8-sig")
+    first = "1996-10-01 06:00:01;1996-10-02 06:00:00;1996-10-01;0.1;G;;"
+    later = "1996-10-01 07:00:01;1996-10-02 07:00:00;1996-10-01;0.9;Y;;\n"
+    head, tail = text.split(first, 1)
+    tail_line, rest = tail.split("\n", 1)
+    content = f"{head}{later}{first}{tail_line}\n{rest}".encode()
+    store(raw, DAILY, "SMHI-M98230", "5", content)
+
+    report = build_series(data, raw_root=raw, dataset=METEO_SERIES)
+
+    assert (report.status, report.problems) == ("new", ())
+    assert valued(table(report.version, "SMHI-M98230"), "P")[date(1996, 10, 1)] == (
+        0.1,
+        "G",
+    )
+
+
+def test_a_day_with_two_values_of_one_code_is_still_a_conflict(raw, data):
     store(
         raw,
         DAILY,

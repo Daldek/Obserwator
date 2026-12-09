@@ -958,12 +958,9 @@ def _hydro_year(day: date) -> int:
 _QUALITY_RANK: Final[Mapping[str, int]] = MappingProxyType({"G": 0, "Y": 1, "O": 2})
 
 
-def _better(candidate: Value, kept: Value) -> bool:
-    """Whether a value of the same day and number carries a more controlled code."""
-    rank = len(_QUALITY_RANK)
-    return _QUALITY_RANK.get(candidate.quality, rank) < _QUALITY_RANK.get(
-        kept.quality, rank
-    )
+def _rank(value: Value) -> int:
+    """The rank of a value's quality code: 0 the most controlled."""
+    return _QUALITY_RANK.get(value.quality, len(_QUALITY_RANK))
 
 
 def daily_records(
@@ -994,27 +991,27 @@ def daily_records(
     Yields
     ------
     NormalizedRecord
-        One per day and value, in the file order of the day's first value: of SMHI's day (an
-        interval's ``Representativt dygn``, a hydroobs day of UTC+2) or of the UTC day
-        of a value at an instant (a snow depth at 06:00 UTC), its value times
-        ``factor`` (rounded to 6 decimals), flag ``value`` and SMHI's quality code
-        verbatim in ``source_flag`` (D5). A day SMHI publishes twice with the same
-        value (its archives repeat a few days, once `G` and once `Y`) gives one record
-        with the most controlled code (`G`, then `Y`, then `O`); a day published with
-        two different values gives both, which the series build refuses as a
-        conflict.
+        One per day (two where a day stays in conflict, below), in the file order of
+        the day's first value: of SMHI's day (an interval's ``Representativt dygn``, a
+        hydroobs day of UTC+2) or of the UTC day of a value at an instant (a snow depth
+        at 06:00 UTC), its value times ``factor`` (rounded to 6 decimals), flag
+        ``value`` and SMHI's quality code verbatim in ``source_flag`` (D5). A day SMHI
+        publishes more than once (its archives repeat a few days, and give some days of
+        precipitation both from 06:00 and from 07:00 UTC) keeps the values of its most
+        controlled code (`G`, then `Y`, then `O`, then any other), one record per
+        distinct value: two different values of the same code give two records, which
+        the series build refuses as a conflict.
     """
     days: dict[date, list[tuple[float, Value]]] = {}
     for item in values:
         day = item.day if item.day is not None else item.time.date()
         number = item.value if factor == 1.0 else round(item.value * factor, _DECIMALS)
         kept = days.setdefault(day, [])
-        for index, (other, value) in enumerate(kept):
-            if other == number:
-                if _better(item, value):
-                    kept[index] = (number, item)
-                break
-        else:
+        if not kept or _rank(item) < _rank(kept[0][1]):
+            kept[:] = [(number, item)]
+        elif _rank(item) == _rank(kept[0][1]) and all(
+            other != number for other, _ in kept
+        ):
             kept.append((number, item))
     for day, kept in days.items():
         for number, item in kept:
