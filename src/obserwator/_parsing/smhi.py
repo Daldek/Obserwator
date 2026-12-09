@@ -952,6 +952,20 @@ def _hydro_year(day: date) -> int:
     return day.year + 1 if day.month >= 11 else day.year
 
 
+# SMHI's quality codes from the most to the least controlled (D5): `G` controlled and
+# approved, `Y` suspicious or roughly controlled, `O` uncontrolled; any other code
+# ranks after them.
+_QUALITY_RANK: Final[Mapping[str, int]] = MappingProxyType({"G": 0, "Y": 1, "O": 2})
+
+
+def _better(candidate: Value, kept: Value) -> bool:
+    """Whether a value of the same day and number carries a more controlled code."""
+    rank = len(_QUALITY_RANK)
+    return _QUALITY_RANK.get(candidate.quality, rank) < _QUALITY_RANK.get(
+        kept.quality, rank
+    )
+
+
 def daily_records(
     values: Iterable[Value],
     /,
@@ -980,21 +994,37 @@ def daily_records(
     Yields
     ------
     NormalizedRecord
-        One per value, in file order: of SMHI's day (an interval's ``Representativt
-        dygn``, a hydroobs day of UTC+2) or of the UTC day of a value at an instant (a
-        snow depth at 06:00 UTC), its value times ``factor`` (rounded to 6 decimals),
-        flag ``value`` and SMHI's quality code verbatim in ``source_flag`` (D5).
+        One per day and value, in the file order of the day's first value: of SMHI's day (an
+        interval's ``Representativt dygn``, a hydroobs day of UTC+2) or of the UTC day
+        of a value at an instant (a snow depth at 06:00 UTC), its value times
+        ``factor`` (rounded to 6 decimals), flag ``value`` and SMHI's quality code
+        verbatim in ``source_flag`` (D5). A day SMHI publishes twice with the same
+        value (its archives repeat a few days, once `G` and once `Y`) gives one record
+        with the most controlled code (`G`, then `Y`, then `O`); a day published with
+        two different values gives both, which the series build refuses as a
+        conflict.
     """
+    days: dict[date, list[tuple[float, Value]]] = {}
     for item in values:
         day = item.day if item.day is not None else item.time.date()
         number = item.value if factor == 1.0 else round(item.value * factor, _DECIMALS)
-        yield NormalizedRecord(
-            station_code=station,
-            dataset=dataset,
-            date=day,
-            hydro_year=_hydro_year(day),
-            period=None,
-            measurements={
-                variable: Measurement(number, "value", source_flag=item.quality)
-            },
-        )
+        kept = days.setdefault(day, [])
+        for index, (other, value) in enumerate(kept):
+            if other == number:
+                if _better(item, value):
+                    kept[index] = (number, item)
+                break
+        else:
+            kept.append((number, item))
+    for day, kept in days.items():
+        for number, item in kept:
+            yield NormalizedRecord(
+                station_code=station,
+                dataset=dataset,
+                date=day,
+                hydro_year=_hydro_year(day),
+                period=None,
+                measurements={
+                    variable: Measurement(number, "value", source_flag=item.quality)
+                },
+            )
