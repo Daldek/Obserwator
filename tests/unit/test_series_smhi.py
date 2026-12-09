@@ -190,6 +190,78 @@ def test_the_hydro_series_holds_smhis_days_and_codes(raw, data):
     )
 
 
+def snow_with(rows):
+    """Klamby's snow archive with ``rows`` after its one value (1963-02-04, 0.10 G)."""
+    text = fixture("metobs-p8-53740-corrected.csv").decode("utf-8-sig")
+    first = "1963-02-04;06:00:00;0.10;G;;"
+    head, tail = text.split(first, 1)
+    extra = "".join(f"{row};;\n" for row in rows)
+    tail_line, rest = tail.split("\n", 1)
+    return f"{head}{first}{tail_line}\n{extra}{rest}".encode()
+
+
+def test_a_day_published_twice_with_one_value_keeps_its_most_controlled_code(raw, data):
+    # SMHI's archives repeat a few days, once G and once Y, with the same value
+    # (SMHI-M102540's snow on 2025-06-27 to 29; 59 days in 11 files on 2026-12-09);
+    # the build failed on the first of them.
+    store(
+        raw,
+        DAILY,
+        "SMHI-M53740",
+        "8",
+        snow_with(
+            [
+                "1963-02-04;06:00:00;0.10;Y",
+                "1963-02-05;06:00:00;0.00;Y",
+                "1963-02-05;06:00:00;0.00;G",
+            ]
+        ),
+    )
+
+    report = build_series(data, raw_root=raw, dataset=METEO_SERIES)
+
+    assert (report.status, report.stations, report.problems) == ("new", 1, ())
+    assert valued(table(report.version, "SMHI-M53740"), "snow_cover") == {
+        date(1963, 2, 4): (10.0, "G"),
+        date(1963, 2, 5): (0.0, "G"),
+    }
+
+
+def test_a_day_of_two_terms_keeps_the_value_of_its_most_controlled_code(raw, data):
+    # Torsby (SMHI-M103080) gives some days of November 2024 from 06:00 UTC, G, and
+    # from 07:00 UTC, Y, with other sums (2024-11-08: 0.4 G, 0.9 Y).
+    text = fixture("metobs-p5-98230-corrected.csv").decode("utf-8-sig")
+    first = "1996-10-01 06:00:01;1996-10-02 06:00:00;1996-10-01;0.1;G;;"
+    later = "1996-10-01 07:00:01;1996-10-02 07:00:00;1996-10-01;0.9;Y;;\n"
+    head, tail = text.split(first, 1)
+    tail_line, rest = tail.split("\n", 1)
+    content = f"{head}{later}{first}{tail_line}\n{rest}".encode()
+    store(raw, DAILY, "SMHI-M98230", "5", content)
+
+    report = build_series(data, raw_root=raw, dataset=METEO_SERIES)
+
+    assert (report.status, report.problems) == ("new", ())
+    assert valued(table(report.version, "SMHI-M98230"), "P")[date(1996, 10, 1)] == (
+        0.1,
+        "G",
+    )
+
+
+def test_a_day_with_two_values_of_one_code_is_still_a_conflict(raw, data):
+    store(
+        raw,
+        DAILY,
+        "SMHI-M53740",
+        "8",
+        snow_with(["1963-02-04;06:00:00;0.20;G"]),
+    )
+
+    report = build_series(data, raw_root=raw, dataset=METEO_SERIES)
+
+    assert report.status == "failed"
+    assert "SMHI-M53740" in " ".join(report.problems)
+
+
 # --------------------------------------------------------------------------
 # A file read alone
 # --------------------------------------------------------------------------
