@@ -24,7 +24,9 @@
 #              cz.chmu.hydro_recent over 75, for the UTC days since their last
 #              whole harvest, then the sealing of every other capture dataset's
 #              closed UTC days, then the build of the hourly series of the months
-#              those harvests asked for (ADR-031).
+#              those harvests asked for (ADR-031). ČHMÚ's harvest runs with --json:
+#              its notices of the day files ČHMÚ did not publish, of those ending
+#              before 23:00 UTC and of those asked again go to its gaps.json.
 #   current    hourly at :15: `obserwator current poll`.
 #   weekly     Saturdays 07:00 local: the national services of Sweden and Finland
 #              (ADR-048 D7), one provider after the other (SMHI, Syke, FMI): its
@@ -47,7 +49,9 @@
 #   OBSERWATOR_RAW_ROOT, OBSERWATOR_ROOT, OBSERWATOR_STATE_DIR
 #                         as for obserwator itself; the day of each dataset's
 #                         last whole harvest is kept in
-#                         <state_dir>/obserwator/timers/<dataset>.harvested
+#                         <state_dir>/obserwator/timers/<dataset>.harvested, the
+#                         night's gaps of ČHMÚ's day files in
+#                         <state_dir>/obserwator/timers/cz.chmu.hydro_recent.gaps.json
 #   CHMU_HOURLY_STATIONS  evening: comma-separated WIGOS ids whose validated
 #                         hourly year is checked (cz.chmu.hydro_hourly needs
 #                         stations); unset or empty: the check is skipped
@@ -73,6 +77,10 @@ HARVESTS=(
   "pl.imgw.hydro_operational 150 pl.imgw.hydro_subdaily"
   "cz.chmu.hydro_recent 75 cz.chmu.hydro_subdaily"
 )
+# The harvest whose day files ČHMÚ may leave out or cut short: run with --json, its
+# notices give <dataset>.gaps.json beside its stamp (Nogat plan
+# 2026-12-09-chmu-recent-gaps, D1, D2).
+GAPS=cz.chmu.hydro_recent
 # The other capture datasets: their closed UTC days are sealed after the
 # harvests (the polled sources of `current poll` and the GUI's live fetches).
 SEALED=pl.imgw.hydro_current,pl.imgw.meteo_current,pl.imgw.meteo_synop_current,pl.imgw.warnings_hydro_current,pl.imgw.warnings_meteo_current,pl.imgw.hydro_states_current,pl.imgw.meteo_operational,pl.imgw.meteo_states_current,cz.chmu.hydro_current,cz.chmu.meteo_current
@@ -115,10 +123,11 @@ check=()
 say() { printf 'obserwator-jobs: %s\n' "$*"; }
 usage() { sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
 
-# Run one step; remember the code of the first that fails.
+# Run one step; remember the code of the first that fails. With STEP_OUT set, the
+# program's output goes to that file (an envelope read after it), not this log.
 step() {
   say "run: $*"
-  "$@"
+  if [[ -n ${STEP_OUT:-} ]]; then "$@" >"$STEP_OUT"; else "$@"; fi
   local code=$?
   if ((code != 0)); then
     say "exit $code: $*"
@@ -188,8 +197,8 @@ evening() {
 }
 
 night() {
-  local override=$1 stamps end earliest entry dataset minutes series stamp start build
-  local builds=()
+  local override=$1 stamps end earliest entry dataset minutes series stamp start build out
+  local builds=() json=()
   stamps="$(state_dir)/obserwator/timers" || { say "state_dir unknown"; return 1; }
   end=$(date -u -d yesterday +%F)
   earliest=$(date -u -d "-$HARVEST_DAYS days" +%F)
@@ -213,10 +222,24 @@ night() {
     fi
     # A harvest that ran, whole or partial, sealed what it got: its months are built.
     builds+=("$series $start")
-    if step "$OBSERWATOR" store sync --datasets "$dataset" \
-      --pace-until "$(pace_until "$minutes")" --start "$start" --end "$end" "${check[@]}" &&
-      ((${#check[@]} == 0)); then
+    # ČHMÚ's harvest with its envelope, whose notices give its gaps.json.
+    out="" json=()
+    if [[ $dataset == "$GAPS" ]] && ((${#check[@]} == 0)); then
+      if out=$(mktemp); then
+        json=(--json)
+      else
+        out=""
+        say "$dataset: no temporary file, its gaps are not written"
+      fi
+    fi
+    if STEP_OUT=$out step "$OBSERWATOR" store sync --datasets "$dataset" \
+      --pace-until "$(pace_until "$minutes")" --start "$start" --end "$end" \
+      "${json[@]}" "${check[@]}" && ((${#check[@]} == 0)); then
       mkdir -p "$stamps" && printf '%s\n' "$end" >"$stamp.tmp" && mv -f "$stamp.tmp" "$stamp"
+    fi
+    if [[ -n $out ]]; then
+      gaps "$dataset" "$stamps/$dataset.gaps.json" <"$out"
+      rm -f "$out"
     fi
   done
   step "$OBSERWATOR" store sync --datasets "$SEALED" "${check[@]}"
@@ -259,6 +282,77 @@ for line in sys.stdin:
 if first:
     print(min(first))
 ' "$1"
+}
+
+# The night's gaps of ČHMÚ's day files (Nogat plan 2026-12-09-chmu-recent-gaps, D1,
+# D2) from the notices of the harvest's `store sync --json` envelope read: the files
+# ČHMÚ did not publish (404), those ending before 23:00 UTC of their day with their
+# last time, and how many files its listing asked again, written to the file given
+# as {"night", "missing", "short", "repaired"}; the log gets the envelope's status,
+# its items and those counts. Without an envelope (the call failed before its
+# result) nothing is written.
+gaps() {
+  python3 -c '
+import json, os, re, sys
+from datetime import datetime, timezone
+
+dataset, path = sys.argv[1], sys.argv[2]
+envelope = None
+for line in sys.stdin:
+    if line.startswith("{"):
+        try:
+            envelope = json.loads(line)
+        except ValueError:
+            continue
+if not isinstance(envelope, dict):
+    print(f"obserwator-jobs: {dataset}: no envelope, no gaps written")
+    sys.exit(0)
+group = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}): ([^;]+)")
+
+def files(code):
+    for notice in envelope.get("notices") or ():
+        if isinstance(notice, dict) and notice.get("code") == code:
+            for day, entries in group.findall(str(notice.get("message") or "")):
+                for entry in entries.split(", "):
+                    station, _, last = entry.strip().partition(" ")
+                    yield station, day, last
+
+def instant(day, last):
+    if re.fullmatch(r"[0-9]{2}:[0-9]{2}", last):
+        return f"{day}T{last}:00Z"
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z", last):
+        return last[:-1] + ":00Z"
+    return None
+
+gaps = {
+    "night": datetime.now(timezone.utc).date().isoformat(),
+    "missing": [
+        {"station": station, "day": day}
+        for station, day, _ in files("day_files_missing")
+    ],
+    "short": [
+        {"station": station, "day": day, "last": instant(day, last)}
+        for station, day, last in files("day_files_short")
+    ],
+    "repaired": sum(1 for _ in files("day_files_asked_again")),
+}
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path + ".tmp", "w", encoding="utf-8") as stream:
+    json.dump(gaps, stream, indent=2)
+    stream.write("\n")
+os.replace(path + ".tmp", path)
+result = envelope.get("result") or {}
+items = [
+    "%s %s" % (item.get("slot"), item.get("status"))
+    for item in (result.get("items") or ())
+    if isinstance(item, dict)
+]
+print("obserwator-jobs: %s: %s; %s" % (dataset, envelope.get("status"), ", ".join(items) or "no item"))
+print(
+    "obserwator-jobs: %s: day files missing %d, short %d, asked again %d: %s"
+    % (dataset, len(gaps["missing"]), len(gaps["short"]), gaps["repaired"], path)
+)
+' "$1" "$2"
 }
 
 # The months (YYYY-MM) of the telemetry zips a `store sync --json` stored.
