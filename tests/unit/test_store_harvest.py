@@ -15,7 +15,7 @@ sleeps.
 
 import gzip
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from email.utils import format_datetime
 from itertools import pairwise
 from pathlib import Path
@@ -30,6 +30,7 @@ from obserwator.captures import spool_root, write_spool
 from obserwator.commands import run_command
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import BACKOFF, MIN_SPACING, pace_deadline
+from obserwator.messages import message
 from obserwator.providers.base import Answer
 from obserwator.providers.cz.chmu import ChmuAdapter
 from obserwator.store import check_store, init_store, iter_store, sync_store
@@ -351,6 +352,295 @@ def test_the_meteo_captures_of_hydro_back_are_sealed_private(raw, dataset, addre
     )
     meta = sidecar(item.version)
     assert (meta["tier"], meta["publication"]) == ("operational", "private")
+
+
+# --------------------------------------------------------------------------
+# ČHMÚ's day files told missing or short, and asked again by the listing (Nogat
+# plan 2026-12-09-chmu-recent-gaps, D1, D2)
+# --------------------------------------------------------------------------
+
+FULL, SHORT, MISSING = "0-203-1-001000", "0-203-1-002000", "0-203-1-089500"
+HELD = HARVESTED - timedelta(days=2)
+"""A day an earlier night's harvest asked, its answers sealed the day after it."""
+HELD_AT = datetime.combine(HELD + timedelta(days=1), time(3), UTC)
+MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+]
+
+
+def day_url(code, day):
+    return f"{CHMU_RECENT}{day:%Y%m%d}_{code}.json"
+
+
+def recorded_cut(code, last):
+    """The recorded day file of ``code`` without its points after ``last`` (UTC)."""
+    document = json.loads(body(f"chmu_recent_{code}"))
+    for item in document["objList"]:
+        for series in item["tsList"]:
+            series["tsData"] = [p for p in series["tsData"] if p["dt"][11:16] <= last]
+        # A forecast reaching the next days is no measurement of the day.
+        item["tsList"].append(
+            {
+                "tsConID": "H_F",
+                "unit": "CM",
+                "tsData": [{"dt": f"{HARVESTED + timedelta(days=2)}T06:00:00Z"}],
+            }
+        )
+    return json.dumps(document).encode("utf-8")
+
+
+def listing(*files):
+    """nginx's autoindex of ``recent/data``: ``(code, day, modified, size)`` each."""
+    rows = "".join(
+        f'<a href="{day:%Y%m%d}_{code}.json">{day:%Y%m%d}_{code}.json</a>'
+        f"{' ' * 23}{modified:%d}-{MONTHS[modified.month - 1]}-"
+        f"{modified:%Y %H:%M}{size:>20}\n"
+        for code, day, modified, size in files
+    )
+    return (
+        "<html>\n<head><title>Index of /hydrology/recent/data/</title></head>\n"
+        '<body>\n<h1>Index of /hydrology/recent/data/</h1><hr><pre><a href="../">'
+        f"../</a>\n{rows}</pre><hr></body>\n</html>\n"
+    ).encode()
+
+
+def hold(raw, *answers):
+    """Seal ``(code, day, status, content, time)`` answers of earlier nights."""
+    for code, day, status, content, moment in answers:
+        write_spool(Answer(day_url(code, day), moment, status, content, RECENT))
+    sync_store(raw, datasets=[RECENT])
+
+
+def serve_listing(server, *files):
+    return server.get(CHMU_RECENT).mock(
+        return_value=httpx.Response(200, content=listing(*files), headers=_HTML)
+    )
+
+
+def serve_day(server, code, day):
+    """A whole day's file of ``code`` at ``day``: the recorded one, moved there."""
+    document = json.loads(body(f"chmu_recent_{FULL}"))
+    for item in document["objList"]:
+        item["objID"] = code
+        for series in item["tsList"]:
+            for point in series["tsData"]:
+                point["dt"] = f"{day}{point['dt'][10:]}"
+    return server.get(day_url(code, day)).mock(
+        return_value=httpx.Response(200, content=json.dumps(document).encode("utf-8"))
+    )
+
+
+def asked_again(*files):
+    return message(
+        "captures.day_files_asked_again",
+        dataset=RECENT,
+        url=CHMU_RECENT,
+        count=len(files),
+        files=f"{HELD}: {', '.join(files)}",
+    )
+
+
+def test_a_404_is_told_missing_and_whole_days_are_not_and_the_sync_stays_ok(
+    raw, server, clock
+):
+    serve(server, clock, *_RECENT_CASES)
+
+    envelope = run_command(
+        "store sync",
+        options={"root": raw, "datasets": [RECENT], "pace_until": until(-60)},
+    )
+
+    assert envelope.status == "ok"
+    assert envelope.result.harvest.failed == 0
+    told = [n for n in envelope.notices if n.code.startswith("day_files")]
+    assert [(n.level, n.code, n.message) for n in told] == [
+        (
+            "warning",
+            "day_files_missing",
+            message(
+                "captures.day_files_missing",
+                dataset=RECENT,
+                count=1,
+                files=f"{HARVESTED}: {MISSING}",
+            ),
+        )
+    ]
+
+
+def test_a_day_file_ending_before_23_utc_is_told_short_with_its_last_time(
+    raw, server, clock
+):
+    # 002000 ends at 15:00 (its forecast reaches two days on); 001000 at 23:00, the
+    # first time a whole day reaches.
+    for code, last in ((FULL, "23:00"), (SHORT, "15:00")):
+        server.get(day_url(code, HARVESTED)).mock(
+            return_value=httpx.Response(200, content=recorded_cut(code, last))
+        )
+
+    envelope = run_command(
+        "store sync",
+        options={
+            "root": raw,
+            "datasets": [RECENT],
+            "stations": [FULL, SHORT],
+            "pace_until": until(-60),
+        },
+    )
+
+    assert envelope.status == "ok"
+    assert [
+        (n.level, n.message) for n in envelope.notices if n.code == "day_files_short"
+    ] == [
+        (
+            "warning",
+            message(
+                "captures.day_files_short",
+                dataset=RECENT,
+                count=1,
+                files=f"{HARVESTED}: {SHORT} 15:00",
+            ),
+        )
+    ]
+
+
+def test_the_listing_asks_again_a_held_404_and_an_unasked_station_it_now_lists(
+    raw, server, clock
+):
+    held = b'{"objList": []}'
+    hold(
+        raw,
+        (FULL, HELD, 200, held, HELD_AT),
+        (MISSING, HELD, 404, b"<html>404</html>", HELD_AT + timedelta(seconds=5)),
+    )
+    times = serve(server, clock, *_RECENT_CASES)
+    published = datetime.combine(HELD + timedelta(days=1), time(0, 20), UTC)
+    serve_listing(
+        server,
+        *((code, HELD, published, len(held)) for code in (FULL, SHORT, MISSING)),
+        # A day no harvest asked: none of its files is asked again.
+        *((code, HELD - timedelta(days=1), published, 99) for code in (FULL, SHORT)),
+    )
+    for code in (SHORT, MISSING):
+        serve_day(server, code, HELD)
+    notices = []
+
+    report = sync_store(
+        raw, datasets=[RECENT], pace_until=until(-60), on_notice=notices.append
+    )
+
+    # The station list, the listing, the night's own files, then the two asked
+    # again in the station list's order.
+    assert [url for _, url in times] == [CASES[case]["url"] for case in _RECENT_CASES]
+    assert [str(call.request.url) for call in server.calls][1:2] == [CHMU_RECENT]
+    assert [str(call.request.url) for call in server.calls][-2:] == [
+        day_url(SHORT, HELD),
+        day_url(MISSING, HELD),
+    ]
+    harvest = report.harvest
+    assert (harvest.planned, harvest.requests, harvest.answers, harvest.failed) == (
+        5,
+        7,
+        7,
+        0,
+    )
+    assert [n.message for n in notices if n.code == "day_files_asked_again"] == [
+        asked_again(SHORT, MISSING)
+    ]
+    # The listing is kept as an answer of the night's capture, as every answer is.
+    (item,) = report.items
+    assert CHMU_RECENT in {line["address"] for line in lines(item.version)}
+
+
+@pytest.mark.parametrize(
+    ("modified", "size", "again"),
+    [
+        # Changed after the held answer: asked again.
+        (HELD_AT + timedelta(hours=1), 15, True),
+        # Listed in the minute of the answer: it may have changed after it.
+        (HELD_AT, 15, True),
+        # Published before the answer, but its size differs from the answer's body.
+        (HELD_AT - timedelta(hours=2, minutes=40), 16, True),
+        # Published before the answer, the same size: the listing changes nothing.
+        (HELD_AT - timedelta(hours=2, minutes=40), 15, False),
+    ],
+)
+def test_a_held_day_file_is_asked_again_when_the_listing_says_it_changed(
+    raw, server, clock, modified, size, again
+):
+    hold(raw, (FULL, HELD, 200, b'{"objList": []}', HELD_AT + timedelta(seconds=30)))
+    serve(server, clock, *_RECENT_CASES)
+    serve_listing(server, (FULL, HELD, modified, size))
+    route = serve_day(server, FULL, HELD)
+    notices = []
+
+    sync_store(raw, datasets=[RECENT], pace_until=until(-60), on_notice=notices.append)
+
+    assert route.called is again
+    assert [n.message for n in notices if n.code == "day_files_asked_again"] == (
+        [asked_again(FULL)] if again else []
+    )
+
+
+def test_without_a_held_day_in_its_reach_no_listing_is_asked(raw, server, clock):
+    serve(server, clock, *_RECENT_CASES)
+    route = serve_listing(server, (FULL, HELD, HELD_AT, 15))
+
+    sync_store(raw, datasets=[RECENT], pace_until=until(-60))
+
+    assert not route.called
+
+
+def test_a_listing_that_fails_asks_nothing_again_and_the_harvest_goes_on(
+    raw, server, clock
+):
+    hold(raw, (MISSING, HELD, 404, b"<html>404</html>", HELD_AT))
+    times = serve(server, clock, *_RECENT_CASES)
+    server.get(CHMU_RECENT).mock(return_value=httpx.Response(503))
+
+    envelope = run_command(
+        "store sync",
+        options={"root": raw, "datasets": [RECENT], "pace_until": until(-60)},
+    )
+
+    assert envelope.status == "ok"
+    assert [url for _, url in times] == [CASES[case]["url"] for case in _RECENT_CASES]
+    harvest = envelope.result.harvest
+    assert (harvest.planned, harvest.failed) == (3, 0)
+    (warning,) = [n for n in envelope.notices if n.code == "day_files_listing_failed"]
+    assert warning.level == "warning"
+    assert f"{HARVESTED - timedelta(days=39)} to {HELD + timedelta(days=1)}" in str(
+        warning.message
+    )
+    assert not [n for n in envelope.notices if n.code == "day_files_asked_again"]
+
+
+def test_a_harvest_of_named_stations_asks_no_listing(raw, server, clock):
+    hold(raw, (MISSING, HELD, 404, b"<html>404</html>", HELD_AT))
+    times = serve(server, clock, *_RECENT_CASES[1:])
+    route = serve_listing(server, (MISSING, HELD, HELD_AT, 15))
+
+    sync_store(
+        raw,
+        datasets=[RECENT],
+        stations=[FULL, SHORT, MISSING],
+        pace_until=until(-60),
+    )
+
+    assert not route.called
+    assert [url for _, url in times] == [
+        CASES[case]["url"] for case in _RECENT_CASES[1:]
+    ]
 
 
 # --------------------------------------------------------------------------
