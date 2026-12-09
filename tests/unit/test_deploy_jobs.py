@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from obserwator.datasets import CAPTURE_SCOPE, datasets
+from obserwator.messages import message
 from obserwator.store.writer import _scratch_beside
 
 DEPLOY = Path(__file__).resolve().parents[2] / "deploy"
@@ -281,10 +282,141 @@ def test_a_checked_night_records_no_harvest(tmp_path):
     assert done.returncode == 0
     assert all(call.endswith("--check") for call in calls) and len(calls) == 5
     assert not _stamp(tmp_path, "pl.imgw.hydro_operational").exists()
+    assert not _gaps(tmp_path).exists()
     done, calls = _night(tmp_path, "--start", "2026-13-01")
     assert done.returncode == 64 and not calls
     done, calls = _evening(tmp_path, "--start", "2026-12-01")
     assert done.returncode == 64 and not calls
+
+
+RECENT = "cz.chmu.hydro_recent"
+
+
+def _gaps(tmp_path):
+    return tmp_path / "state" / "obserwator" / "timers" / f"{RECENT}.gaps.json"
+
+
+def _harvest_notices(tmp_path, missing=(), short=(), again=()):
+    """
+    The stub's envelope of ČHMÚ's harvest: its notices of these day files.
+
+    Each ``(count, files)``, as `ChmuAdapter.harvest_review` words them in English.
+    """
+    told = []
+    if missing:
+        text = message(
+            "captures.day_files_missing",
+            dataset=RECENT,
+            count=missing[0],
+            files=missing[1],
+        )
+        told.append(
+            {"level": "warning", "code": "day_files_missing", "message": str(text)}
+        )
+    if short:
+        text = message(
+            "captures.day_files_short", dataset=RECENT, count=short[0], files=short[1]
+        )
+        told.append(
+            {"level": "warning", "code": "day_files_short", "message": str(text)}
+        )
+    if again:
+        text = message(
+            "captures.day_files_asked_again",
+            dataset=RECENT,
+            url="https://opendata.chmi.cz/hydrology/recent/data/",
+            count=again[0],
+            files=again[1],
+        )
+        told.append(
+            {"level": "info", "code": "day_files_asked_again", "message": str(text)}
+        )
+    envelope = {
+        "schema": "obserwator-result/1",
+        "status": "ok",
+        "result": {
+            "schema": "obserwator-sync-report/1",
+            "items": [
+                {"slot": f"archive:{RECENT}:2026-12-09.jsonl.gz", "status": "new"}
+            ],
+        },
+        "notices": told,
+    }
+    out = tmp_path / "out"
+    out.mkdir(exist_ok=True)
+    (out / f"{RECENT}.json").write_text(json.dumps(envelope) + "\n", "utf-8")
+
+
+@posix_tools
+def test_the_night_writes_chmus_gaps_from_its_harvests_notices(tmp_path):
+    # The 404s and the files ending before 23:00 UTC of the night's harvest, by
+    # station and day, and how many files the listing asked again (Nogat plan
+    # 2026-12-09-chmu-recent-gaps, D1, D2); the marker moves as before.
+    _harvest_notices(
+        tmp_path,
+        missing=(
+            3,
+            "2026-12-07: 0-203-1-311000; 2026-12-08: 0-203-1-054800, 0-203-1-113600",
+        ),
+        short=(
+            3,
+            "2026-12-07: 0-203-1-054800 15:00, 0-203-1-312000 —; "
+            "2026-12-08: 0-203-1-089500 2026-12-07T23:50Z",
+        ),
+        again=(2, "2026-11-30: 0-203-1-396000, 0-203-1-401500"),
+    )
+
+    done, calls = _night(tmp_path)
+
+    assert done.returncode == 0, done.stdout
+    assert calls[1].startswith(f"store sync --datasets {RECENT} --pace-until")
+    assert calls[1].endswith(" --json")
+    assert json.loads(_gaps(tmp_path).read_text("utf-8")) == {
+        "night": str(_utc_today()),
+        "missing": [
+            {"station": "0-203-1-311000", "day": "2026-12-07"},
+            {"station": "0-203-1-054800", "day": "2026-12-08"},
+            {"station": "0-203-1-113600", "day": "2026-12-08"},
+        ],
+        "short": [
+            {
+                "station": "0-203-1-054800",
+                "day": "2026-12-07",
+                "last": "2026-12-07T15:00:00Z",
+            },
+            {"station": "0-203-1-312000", "day": "2026-12-07", "last": None},
+            {
+                "station": "0-203-1-089500",
+                "day": "2026-12-08",
+                "last": "2026-12-07T23:50:00Z",
+            },
+        ],
+        "repaired": 2,
+    }
+    assert _stamp(tmp_path, RECENT).read_text().strip() == str(
+        _utc_today() - timedelta(days=1)
+    )
+    # The log reads as a summary, never as the envelope.
+    assert "obserwator-result/1" not in done.stdout
+    assert "day files missing 3, short 3, asked again 2" in done.stdout
+
+
+@posix_tools
+def test_a_night_without_gaps_writes_empty_ones_and_a_failed_call_none(tmp_path):
+    _harvest_notices(tmp_path)
+    done, _ = _night(tmp_path)
+    assert done.returncode == 0
+    written = json.loads(_gaps(tmp_path).read_text("utf-8"))
+    assert (written["missing"], written["short"], written["repaired"]) == ([], [], 0)
+    # A call that ends before its envelope (the lock held: 4) leaves the night's
+    # gaps of the last run that gave one, and its marker.
+    (tmp_path / "out" / f"{RECENT}.json").unlink()
+    _gaps(tmp_path).write_text('{"night": "2026-12-01"}\n', "utf-8")
+    done, _ = _night(
+        tmp_path, "--start", str(_utc_today() - timedelta(days=1)), fail=RECENT, code=4
+    )
+    assert done.returncode == 4
+    assert json.loads(_gaps(tmp_path).read_text("utf-8")) == {"night": "2026-12-01"}
 
 
 PIG_HARVEST = "pl.pig.groundwater_operational"

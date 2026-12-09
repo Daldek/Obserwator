@@ -50,7 +50,12 @@ if TYPE_CHECKING:
         ProviderDescriptor,
         YearsArg,
     )
-    from obserwator.fetch import DownloadResult, PacedRequest, PacedSession
+    from obserwator.fetch import (
+        DownloadResult,
+        PacedOutcome,
+        PacedRequest,
+        PacedSession,
+    )
     from obserwator.messages import Message
     from obserwator.models import NormalizedRecord, StationListEntry
     from obserwator.store.catalog import CatalogBuild
@@ -1871,6 +1876,41 @@ class ProviderAdapter(Protocol):
             For a dataset it does not harvest (the default: every one).
         """
         raise ValueError(f"{descriptor.key}: {self.provider_id} harvests no answers")
+
+    def harvest_review(
+        self,
+        descriptor: DatasetDescriptor,
+        outcomes: Sequence[PacedOutcome],
+        /,
+        *,
+        on_notice: NoticeHook,
+    ) -> None:
+        """
+        Tell what the answers of a harvest show beyond its failures (ADR-030 D9).
+
+        `obserwator.captures.harvest` calls it once the run is over, before its
+        ``harvest_done`` notice; the envelope's status and the report do not change.
+
+        Parameters
+        ----------
+        descriptor : DatasetDescriptor
+            One of `harvested`.
+        outcomes : sequence of PacedOutcome
+            What came of each request of the run, in order (`PacedSession.run`).
+        on_notice : NoticeHook
+            Receives the notices.
+
+        Returns
+        -------
+        None
+            Nothing by default. ČHMÚ's adapter tells of ``cz.chmu.hydro_recent``, per
+            station and UTC day, the day files ČHMÚ has not published
+            (``day_files_missing``, a 404), those ending before 23:00 UTC of their day
+            (``day_files_short``) and those its listing asked again
+            (``day_files_asked_again``, info; Nogat plan
+            ``2026-12-09-chmu-recent-gaps.md``, D1 and D2).
+        """
+        return None
 
     def live_tail(
         self, code: str, /, *, hours: int, timeout: float

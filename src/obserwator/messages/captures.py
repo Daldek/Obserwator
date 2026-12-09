@@ -140,4 +140,31 @@ MESSAGES = {
         "{requests}, odpowiedzi {answers}, nieudane {failed}, pominięte stacje "
         "{skipped}, w {seconds} s",
     ),
+    "day_files_missing": Text(
+        "Day files of {dataset} that ČHMÚ has not published (404): {count}; by UTC "
+        "day: {files}",
+        "Pliki dobowe zbioru {dataset}, których ČHMÚ nie opublikował (404): {count}; "
+        "według dób UTC: {files}",
+    ),
+    "day_files_short": Text(
+        "Day files of {dataset} whose H, Q and T end before 23:00 UTC of their day: "
+        "{count}; by UTC day, each station with its last time (UTC; — for none): "
+        "{files}",
+        "Pliki dobowe zbioru {dataset}, których H, Q i T kończą się przed 23:00 UTC "
+        "ich doby: {count}; według dób UTC, każda stacja z ostatnim czasem (UTC; — "
+        "gdy brak): {files}",
+    ),
+    "day_files_asked_again": Text(
+        "Day files of {dataset} asked again, which the listing {url} has published or "
+        "changed since the answers the raw root holds: {count}; by UTC day: {files}",
+        "Pliki dobowe zbioru {dataset} zapytane ponownie, które według listingu {url} "
+        "opublikowano lub zmieniono po odpowiedziach z katalogu surowego: {count}; "
+        "według dób UTC: {files}",
+    ),
+    "day_files_listing_failed": Text(
+        "The day files of {dataset} of {first} to {last} were not compared with the "
+        "listing {url}, so none of them is asked again: {reason}",
+        "Plików dobowych zbioru {dataset} z {first}–{last} nie porównano z listingiem "
+        "{url}, więc żaden z nich nie jest pytany ponownie: {reason}",
+    ),
 }

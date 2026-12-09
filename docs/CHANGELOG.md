@@ -4,6 +4,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.9.3] - 2026-12-09
+
+### Fixed
+
+- **ČHMÚ's missing and short day files are told (Nogat plan
+  `2026-12-09-chmu-recent-gaps.md`, D1; ADR-030 erratum of 2026-12-09).** A harvest of
+  `cz.chmu.hydro_recent` reported nothing when ČHMÚ had not published a station's day
+  file (an answer 404 counts as an answer) or published one that ends hours early: on the
+  night of 2026-12-09 21 stations had no file of 2026-12-08, and 20 of them had ended on
+  2026-12-07 between 14:20 and 15:30 UTC unnoticed. After the run the warning
+  `day_files_missing` names the files answered 404 or 410 and `day_files_short` those whose
+  H, Q and T (the forecasts left out) end before 23:00 UTC of their day or hold no time,
+  each with its count and its stations by UTC day (a short file with its last time). The
+  call stays `ok` with exit code 0; `HarvestReport` and the envelope's fields are
+  unchanged. The adapter protocol gains the hook `harvest_review` (ADR-029 erratum of
+  2026-12-09), nothing by default.
+
+- **ČHMÚ's day files published or changed later are asked again (D2).** A missed
+  station-day was never asked again, since the night's marker moves past a day of 404s. A
+  harvest of every station into a raw root (`store sync --pace-until` without
+  `--stations`, no new option) now reads the listing `hydrology/recent/data/` once after
+  the station list (about 24 MB, kept in the spool as an answer of the dataset) and asks
+  again, after its own files and at the same pace, the files of the 40 closed days up to
+  `--end` before `--start` whose day the raw root holds answers of, when the listing names
+  them and the raw root holds no answer 200 of them, or their listed time is not before the
+  minute after the newest answer 200 or their listed size differs from its body; the info
+  `day_files_asked_again` names them. A raw root without such a day asks no listing; a
+  listing or capture that cannot be read asks nothing again (`day_files_listing_failed`, a
+  warning) and the harvest goes on.
+
+- **The night writes ČHMÚ's gaps (`deploy/obserwator-jobs.sh`).** `night` runs ČHMÚ's
+  harvest with `--json`, logs its status, items and the counts of its gaps instead of the
+  envelope, and writes `<state_dir>/obserwator/timers/cz.chmu.hydro_recent.gaps.json`
+  (`night`, `missing`, `short` with each file's last time, `repaired`) from the harvest's
+  notices, for the hub's daily check; the marker is moved as before, and `--check` writes
+  nothing. Deployment: copy the new `obserwator-jobs.sh`.
+
 ## [3.9.2] - 2026-12-09
 
 ### Fixed

@@ -18,7 +18,7 @@ import math
 import re
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from itertools import combinations
 from pathlib import Path
 from types import MappingProxyType
@@ -35,6 +35,7 @@ from obserwator._parsing.chmu import (
     HOURLY_FILE,
     HYDRO_FILE,
     METEO_FILE,
+    ListingEntry,
     MetadataTable,
     groundwater_kind,
     iter_stations,
@@ -54,6 +55,7 @@ from obserwator.datasets import (
     MonthsArg,
     YearsArg,
     _archive,
+    _capture_file,
     _fixed_station_file,
     _minimum_year,
     _parse_params,
@@ -64,11 +66,17 @@ from obserwator.datasets import (
     get_provider,
     parse_years,
 )
-from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
+from obserwator.exceptions import (
+    ObserwatorCancelledError,
+    ObserwatorDataError,
+    ObserwatorError,
+    ObserwatorValidationError,
+)
 from obserwator.fetch import (
     _GZIP,
     _IDENTIFY,
     _NOT_PUBLISHED,
+    PacedOutcome,
     PacedRequest,
     PacedSession,
     _get,
@@ -157,6 +165,14 @@ _HOURLY = "cz.chmu.hydro_hourly"
 # and of ``now`` (one station's current UTC day, the live tail), ADR-030.
 _RECENT = "cz.chmu.hydro_recent"
 _CURRENT = "cz.chmu.hydro_current"
+# A ``recent`` day file, ``<YYYYMMDD>_<WIGOS>.json``: one station's UTC day.
+_DAY_FILE = re.compile(r"([0-9]{8})_([^/]+)\.json")
+# A day file whose H, Q and T end before this time of its UTC day ends early (Nogat
+# plan 2026-12-09-chmu-recent-gaps, D1: 23:00 UTC, proposed).
+_FULL_DAY = timedelta(hours=23)
+# The listing gives a file's time to the minute: a file listed in the minute of an
+# answer, or after it, may have changed since (D2).
+_LISTED_MINUTE = timedelta(minutes=1)
 # The ``now`` climate files of a station's UTC day, every 10 minutes (``current
 # read``, ADR-043): ``10m-<WIGOS>-<YYYYMMDD>.json``, 75 to 200 kB each, so read for one
 # station only; their 10-minute sum of precipitation (SRA10M).
@@ -1011,6 +1027,237 @@ def _meteo_now_values(
     ]
 
 
+def _file_day(text: str) -> date | None:
+    """The UTC day of a day file's ``YYYYMMDD``; None for no such day."""
+    try:
+        return datetime.strptime(text, "%Y%m%d").date()
+    except ValueError:
+        return None
+
+
+def _last_time(content: bytes, station: str) -> datetime | None:
+    """
+    The last ``dt`` of a station's H, Q and T in its day file; None without any.
+
+    The series of the registry's codes of ``cz.chmu.hydro_recent`` (``H``, ``Q``,
+    ``TH``) of the station's object; the forecasts (``H_F``, ``Q_F``), which reach
+    days ahead, are left out, and a body that is no such JSON holds no time.
+    """
+    try:
+        body = json.loads(content)
+    except (ValueError, RecursionError):
+        return None
+    objects = body.get("objList") if isinstance(body, dict) else None
+    codes = source_codes("CHMU", _RECENT)
+    last: datetime | None = None
+    for item in objects if isinstance(objects, list) else ():
+        if not isinstance(item, dict) or item.get("objID") != station:
+            continue
+        series = item.get("tsList")
+        for entry in series if isinstance(series, list) else ():
+            if not isinstance(entry, dict) or entry.get("tsConID") not in codes:
+                continue
+            points = entry.get("tsData")
+            for point in points if isinstance(points, list) else ():
+                moment = _instant(point.get("dt")) if isinstance(point, dict) else None
+                if moment is not None and (last is None or moment > last):
+                    last = moment
+    return last
+
+
+class _DayFile:
+    """
+    The ``follow`` of the request of one day file (Nogat plan 2026-12-09-chmu-recent-gaps).
+
+    `obserwator.fetch.PacedSession.run` calls it with the file's answer when that is
+    a success: it asks for nothing after it and keeps the last time of the station's
+    H, Q and T (`_last_time`), which `ChmuAdapter.harvest_review` reads (D1).
+    ``again`` marks a file the listing asked again (D2).
+    """
+
+    __slots__ = ("again", "answered", "day", "last", "station")
+
+    def __init__(self, station: str, day: date, *, again: bool = False) -> None:
+        self.station = station
+        self.day = day
+        self.again = again
+        self.answered = False
+        self.last: datetime | None = None
+
+    def __call__(self, response: httpx.Response) -> None:
+        """Keep the last time of the answer's H, Q and T; no request after it."""
+        self.answered = True
+        self.last = _last_time(response.content, self.station)
+
+
+def _day_request(
+    directory: str, station: str, day: date, *, again: bool = False
+) -> PacedRequest:
+    """The request of a station's day file of ``recent``, with its `_DayFile`."""
+    return PacedRequest(
+        f"{directory}/{day:%Y%m%d}_{station}.json",
+        station,
+        _IDENTIFY,
+        follow=_DayFile(station, day, again=again),
+    )
+
+
+def _by_day(files: Iterable[tuple[date, str]]) -> str:
+    """``<YYYY-MM-DD>: <entry>, <entry>; <YYYY-MM-DD>: …``, the days and entries in order."""
+    days: dict[date, list[str]] = {}
+    for day, entry in sorted(files):
+        days.setdefault(day, []).append(entry)
+    return "; ".join(
+        f"{day.isoformat()}: {', '.join(found)}" for day, found in days.items()
+    )
+
+
+def _last_text(day: date, last: datetime | None) -> str:
+    """A short file's last time: ``HH:MM`` on its day, else the instant; ``—`` for none."""
+    if last is None:
+        return "—"
+    return f"{last:%H:%M}" if last.date() == day else f"{last:%Y-%m-%dT%H:%MZ}"
+
+
+def _held_files(
+    raw: Path,
+    descriptor: DatasetDescriptor,
+    directory: str,
+    first: date,
+    last: date,
+    *,
+    until: date,
+) -> dict[tuple[str, date], tuple[datetime, int] | None]:
+    """
+    The day files of ``first`` to ``last`` that the raw root holds answers of (D2).
+
+    The current version of each capture day from ``first`` to ``until`` (an answer
+    lies in the UTC day it came, after its file's day): per station and day, the
+    time and body length of the newest answer 200, or None when every answer held
+    is another (a 404).
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the version of a capture day cannot be read.
+    """
+    # Both import this module through obserwator.providers: reached at call time.
+    from obserwator.captures import _instant as _arrived
+    from obserwator.store.captures import _stored
+
+    prefix = f"{directory}/"
+    held: dict[tuple[str, date], tuple[datetime, int] | None] = {}
+    for offset in range((until - first).days + 1):
+        archive = _capture_file(descriptor, first + timedelta(days=offset))
+        for answer in _stored(raw, archive)[1]:
+            if not answer.address.startswith(prefix):
+                continue
+            found = _DAY_FILE.fullmatch(answer.address[len(prefix) :])
+            day = None if found is None else _file_day(found[1])
+            if found is None or day is None or not first <= day <= last:
+                continue
+            key = (found[2], day)
+            if answer.status != 200:
+                held.setdefault(key, None)
+                continue
+            moment, before = _arrived(answer.time), held.get(key)
+            if before is None or moment > before[0]:
+                held[key] = (moment, len(answer.content))
+    return held
+
+
+def _asked_again(
+    descriptor: DatasetDescriptor,
+    directory: str,
+    codes: Sequence[str],
+    *,
+    start: date,
+    end: date,
+    session: PacedSession,
+    on_notice: NoticeHook | None,
+    raw: Path,
+) -> tuple[PacedRequest, ...]:
+    """
+    The day files to ask again after a harvest's own (Nogat plan 2026-12-09, D2).
+
+    Of the 40 closed UTC days up to ``end`` (`obserwator.captures.HARVEST_DAYS`)
+    those before ``start``, each a day the raw root holds answers of its files
+    (`_held_files`): a station of ``codes`` or of those answers whose file the
+    listing of ``directory`` names, when the raw root holds no answer 200 of it, or
+    the listing's time is not before the minute after the newest one's or its size
+    differs from that answer's body. The listing is asked through ``session`` (kept
+    in the spool like every answer of the dataset), only when such a day is held; a
+    listing or capture that cannot be read asks nothing again
+    (``day_files_listing_failed``, a warning).
+
+    Raises
+    ------
+    ObserwatorCancelledError
+        If the session's ``cancel`` returned True.
+    """
+    from obserwator.captures import HARVEST_DAYS
+
+    first = end - timedelta(days=HARVEST_DAYS - 1)
+    last = start - timedelta(days=1)
+    if last < first:
+        return ()
+    url = f"{directory}/"
+    try:
+        held = _held_files(
+            raw,
+            descriptor,
+            directory,
+            first,
+            last,
+            until=session.clock.now().astimezone(UTC).date(),
+        )
+        covered = {day for _, day in held}
+        if not covered:
+            return ()
+        entries = parse_listing(session.fetch(url, headers=_IDENTIFY).content, url=url)
+    except ObserwatorCancelledError:
+        raise
+    except ObserwatorError as exc:
+        if on_notice is not None:
+            on_notice(
+                Notice(
+                    "warning",
+                    "day_files_listing_failed",
+                    message(
+                        "captures.day_files_listing_failed",
+                        dataset=descriptor.key,
+                        first=first.isoformat(),
+                        last=last.isoformat(),
+                        url=url,
+                        reason=reason(exc),
+                    ),
+                )
+            )
+        return ()
+    listed: dict[tuple[str, date], ListingEntry] = {}
+    for entry in entries:
+        found = _DAY_FILE.fullmatch(entry.name)
+        day = None if found is None else _file_day(found[1])
+        if found is None or day is None or day not in covered:
+            continue
+        listed[(found[2], day)] = entry
+    wanted = {(code, day) for day in covered for code in codes} | held.keys()
+    chosen = []
+    for key in wanted:
+        listing, answer = listed.get(key), held.get(key)
+        if listing is not None and (
+            answer is None
+            or listing.modified + _LISTED_MINUTE > answer[0]
+            or listing.size != answer[1]
+        ):
+            chosen.append(key)
+    order = {code: index for index, code in enumerate(codes)}
+    chosen.sort(key=lambda key: (order.get(key[0], len(order)), key[0], key[1]))
+    return tuple(
+        _day_request(directory, station, day, again=True) for station, day in chosen
+    )
+
+
 class ChmuAdapter(ProviderAdapter):
     """The adapter of ČHMÚ (ADR-029); `ADAPTER` is its one instance."""
 
@@ -1060,6 +1307,12 @@ class ChmuAdapter(ProviderAdapter):
         meta1.json``, 548 on 2026-11-23), in its order, or ``stations``; one request
         per station and day, ``<YYYYMMDD>_<WIGOS>.json``, the days of a station
         together. A station without the file of a day answers 404 (not published).
+        Each request keeps the last time of its file's H, Q and T for
+        `harvest_review` (Nogat plan ``2026-12-09-chmu-recent-gaps.md``, D1). A run
+        of every station into a raw root then asks again the files of the 40 days up
+        to ``end`` before ``start`` that the listing ``hydrology/recent/data/`` has
+        published or changed since the answers the raw root holds (D2,
+        `_asked_again`), after its own requests.
         """
         if descriptor.key not in self.harvested:
             return super().harvest_requests(
@@ -1083,11 +1336,105 @@ class ChmuAdapter(ProviderAdapter):
             ]
         directory = f"{self.provider.base_url}{descriptor.server_dir}"
         days = [start + timedelta(days=step) for step in range((end - start).days + 1)]
-        return tuple(
-            PacedRequest(f"{directory}/{day:%Y%m%d}_{code}.json", code, _IDENTIFY)
-            for code in dict.fromkeys(codes)
-            for day in days
+        unique = list(dict.fromkeys(codes))
+        planned = tuple(
+            _day_request(directory, code, day) for code in unique for day in days
         )
+        if stations is not None or raw is None:
+            return planned
+        return planned + _asked_again(
+            descriptor,
+            directory,
+            unique,
+            start=start,
+            end=end,
+            session=session,
+            on_notice=on_notice,
+            raw=raw,
+        )
+
+    def harvest_review(
+        self,
+        descriptor: DatasetDescriptor,
+        outcomes: Sequence[PacedOutcome],
+        /,
+        *,
+        on_notice: NoticeHook,
+    ) -> None:
+        """
+        The day files ČHMÚ has not published, those ending early, those asked again.
+
+        Of the requests of ``cz.chmu.hydro_recent`` (Nogat plan
+        ``2026-12-09-chmu-recent-gaps.md``, D1, D2): an answer 404 or 410 is a file
+        ČHMÚ has not published (``day_files_missing``), and an answer 2xx whose H, Q
+        and T end before 23:00 UTC of the file's day, or hold no time, a file that
+        ends early (``day_files_short``, with its last time), both warnings; the
+        files the listing asked again that were asked are ``day_files_asked_again``
+        (info). Each names its count and its stations by UTC day, and comes only when
+        it names any.
+        """
+        if descriptor.key not in self.harvested:
+            return
+        missing: list[tuple[date, str]] = []
+        short: list[tuple[date, str]] = []
+        again: list[tuple[date, str]] = []
+        for outcome in outcomes:
+            file = outcome.request.follow
+            if not isinstance(file, _DayFile):
+                continue
+            if file.again and outcome.attempts:
+                again.append((file.day, file.station))
+            if outcome.status != "answered":
+                continue
+            if outcome.http_status in _NOT_PUBLISHED:
+                missing.append((file.day, file.station))
+            elif file.answered and (
+                file.last is None
+                or file.last < datetime.combine(file.day, time(), UTC) + _FULL_DAY
+            ):
+                short.append(
+                    (file.day, f"{file.station} {_last_text(file.day, file.last)}")
+                )
+        if missing:
+            on_notice(
+                Notice(
+                    "warning",
+                    "day_files_missing",
+                    message(
+                        "captures.day_files_missing",
+                        dataset=descriptor.key,
+                        count=len(missing),
+                        files=_by_day(missing),
+                    ),
+                )
+            )
+        if short:
+            on_notice(
+                Notice(
+                    "warning",
+                    "day_files_short",
+                    message(
+                        "captures.day_files_short",
+                        dataset=descriptor.key,
+                        count=len(short),
+                        files=_by_day(short),
+                    ),
+                )
+            )
+        if again:
+            on_notice(
+                Notice(
+                    "info",
+                    "day_files_asked_again",
+                    message(
+                        "captures.day_files_asked_again",
+                        dataset=descriptor.key,
+                        url=f"{self.provider.base_url}{descriptor.server_dir}/",
+                        count=len(again),
+                        files=_by_day(again),
+                    ),
+                )
+            )
 
     def live_tail(
         self, code: str, /, *, hours: int, timeout: float

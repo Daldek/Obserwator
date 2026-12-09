@@ -1348,9 +1348,11 @@ def harvest(
         line ``<UTC time> <HTTP status> <address>``.
     on_notice : NoticeHook or None, optional
         Receives a ``harvest_failed`` warning for every failed request, skipped
-        station, stopped run or unreadable station list, the adapter's warnings
-        (``harvest_series_unknown``) and one ``harvest_done`` notice (info) with the
-        requests, failures and wall time.
+        station, stopped run or unreadable station list, the adapter's notices
+        (``harvest_series_unknown``; of ``cz.chmu.hydro_recent`` the warnings
+        ``day_files_missing``, ``day_files_short`` and ``day_files_listing_failed`` and
+        the info ``day_files_asked_again``, `ProviderAdapter.harvest_review`) and one
+        ``harvest_done`` notice (info) with the requests, failures and wall time.
     cancel : Cancel or None, optional
         Polled before each request and during every wait.
 
@@ -1399,7 +1401,10 @@ def _harvest(
     One result per failed request, per skipped station, for a run stopped by
     connection failures and for a station list that could not be read. ``raw`` is the
     raw root the run seals into: a harvest by watermark (`ProviderAdapter.watermarked`,
-    PIG-PIB's ``mwp_auto``) asks for the rows after the last one it holds.
+    PIG-PIB's ``mwp_auto``) asks for the rows after the last one it holds, and ČHMÚ's
+    harvest of every station asks again the day files of the 40 days up to ``end``
+    that its listing names newer than the answers the raw root holds (Nogat plan
+    ``2026-12-09-chmu-recent-gaps.md``, D2).
     """
     descriptor = get_dataset(dataset)
     if not _harvested(descriptor):
@@ -1488,6 +1493,8 @@ def _harvest(
             ),
             "source_unavailable",
         )
+    if on_notice is not None:
+        adapter.harvest_review(descriptor, outcomes, on_notice=on_notice)
     report = HarvestReport(
         dataset=descriptor.key,
         start=start,

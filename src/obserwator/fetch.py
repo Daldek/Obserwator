@@ -2097,7 +2097,9 @@ class PacedRequest:
     follow : callable or None, optional
         Called with the answer of an answered request: the next request it asks for
         (the next page of a harvest by ``OBJECTID`` watermark, ADR-035), asked right
-        after it, or None; None for a request without one.
+        after it, or None (ČHMÚ's day files, whose answer it only reads: their last
+        time, Nogat plan ``2026-12-09-chmu-recent-gaps.md``, D1); None for a request
+        without one.
     """
 
     url: str
