@@ -615,6 +615,24 @@ def test_the_evening_builds_pig_pib_on_what_its_syncs_stored(
     ]
 
 
+@posix_tools
+def test_a_failed_pig_pib_sync_stops_no_other_evening_step(tmp_path):
+    # 2026-12-09: PIG-PIB's server answered 500 to the points' sync (exit 11); the
+    # evening went on to the readings, their series and both harvests, and ended
+    # with that code.
+    _answers(tmp_path, STATIONS, [(POINTS, "failed")])
+    _answers(tmp_path, READINGS, [(OCTOBER, "new")])
+    done, calls = _job(tmp_path, "evening", fail=STATIONS, code=11, weekday=3)
+    assert done.returncode == 11, done.stderr
+    pig = _pig_calls(calls)
+    assert pig[:3] == [
+        f"store sync --datasets {STATIONS} --json",
+        f"store sync --datasets {READINGS} --json",
+        f"series build --dataset {READINGS}",
+    ]
+    assert [call.split()[3] for call in pig[3:]] == [PIG_HARVEST, LOGGER_HARVEST]
+
+
 # --- the weekly run --------------------------------------------------------------
 
 NATIONAL = ("SMHI", "SYKE", "FMI")

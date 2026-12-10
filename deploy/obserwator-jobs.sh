@@ -424,7 +424,8 @@ telemetry() {
 
 # PIG-PIB's monitoring (ADR-035, W11).
 pig() {
-  local readings=$PIG_READINGS out dataset status catalog="" series=""
+  # Not `status`: a local of that name would hide the run's code from step().
+  local readings=$PIG_READINGS out dataset state catalog="" series=""
   [[ $(date +%u) == 1 ]] && readings+=,$PIG_MONDAYS
   out=$(mktemp) || { say "no temporary file"; return 1; }
   # A station source is synchronized in a call of its own.
@@ -432,8 +433,8 @@ pig() {
   step "$OBSERWATOR" store sync --datasets "$readings" --json "${check[@]}" >>"$out"
   cat "$out"
   if ((${#check[@]} == 0)); then
-    while read -r dataset status; do
-      case $dataset:$status in
+    while read -r dataset state; do
+      case $dataset:$state in
       # The catalog also takes `automatic` from the newest night's capture of
       # mwp_auto, a new version every night: it is built whenever the points are
       # held, and an equal catalog is `unchanged`.

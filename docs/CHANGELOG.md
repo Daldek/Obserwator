@@ -4,6 +4,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Fixed
+
+- **A failed PIG-PIB sync no longer stops the evening.** `deploy/obserwator-jobs.sh`'s
+  `pig()` declared a local `status`, which hid the run's code from `step()`; with
+  `set -u` the first failed PIG-PIB call ended the script ("status: unbound variable",
+  exit 1). On 2026-12-09 PIG-PIB's server answered 500 to the points' sync and the
+  evening skipped the readings, the catalog, both PIG-PIB harvests and their hourly
+  series. The evening now goes on and ends with the failed call's code.
+
 ## [3.9.3] - 2026-12-09
 
 ### Fixed
