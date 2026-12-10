@@ -20,7 +20,6 @@ everywhere; slots and versions taken from answers work in ``current_version`` an
 import functools
 import importlib
 import json
-import os
 import shutil
 import sys
 from collections import Counter
@@ -68,6 +67,7 @@ from tests.contract.support import (
     current_analyses,
     current_path,
     envelope_errors,
+    hide_root,
     in_json,
     input_schemas,
     load,
@@ -1290,11 +1290,9 @@ def assert_io_error_alike(scenario: Scenario, *, cli, rest, headers=None):
         "io_error",
         spec.title,
     )
-    # The CLI text with the server root hidden (paths relative to it, T21); the
-    # root and its separator as they stand in JSON text (backslashes on Windows).
-    hidden = in_json(f"{root}{os.sep}")
-    assert canonical([body["detail"], body["details"]]) == canonical(expected).replace(
-        hidden, ""
+    # The CLI text with the server root hidden (paths relative to it, T21, POSIX).
+    assert canonical([body["detail"], body["details"]]) == hide_root(
+        canonical(expected), root
     )
     for server_root in (scenario.roots.data, scenario.roots.raw):
         assert in_json(str(server_root)) not in answered.text
