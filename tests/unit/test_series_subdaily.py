@@ -362,6 +362,27 @@ def test_a_higher_tier_wins_even_where_its_value_differs(raw, data, clock):
     }
 
 
+def test_the_rows_of_the_older_telemetry_zips_are_read_alike(raw, data, clock):
+    # The zips of 2008-2020 end each row with ';' and write a decimal comma; 3.9.4
+    # read none of their rows, so a month built from them failed with no value.
+    harvest_october(raw, clock)
+
+    def older(table):
+        for row in table:
+            parts = row.split(";")
+            if len(parts) == 4:
+                row = ";".join([*parts[:3], parts[3].replace(".", ","), ""])
+            yield row
+
+    store_telemetry(raw, edited_zip(older))
+
+    version = build_october(raw, data).months[0].version
+
+    assert document(version)["tiers"] == ["telemetry"]
+    for code in STATIONS:
+        assert values(rows(version, code), "H") == answered("H", code)
+
+
 def test_only_full_hours_of_closed_days_enter_and_each_month_gets_its_version(
     raw, data, clock
 ):
