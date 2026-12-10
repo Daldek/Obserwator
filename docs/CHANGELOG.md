@@ -4,6 +4,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.9.5] - 2026-12-10
+
+### Fixed
+
+- **IMGW-PIB's telemetry of 2008-2020 is read.** The zips of those years end each row
+  with `;` and write decimal commas; the row pattern took the value as the end of the
+  line, so `series build` of `pl.imgw.hydro_subdaily` for any month before 2021 failed
+  with „No input of pl.imgw.hydro_subdaily holds a value”. A trailing `;` is now
+  accepted. On the deployment's raw root, 2008-01 builds 611 stations (Władysławowo's
+  first hour 532.6 cm, as in the zip).
+
 ## [3.9.4] - 2026-12-10
 
 ### Fixed

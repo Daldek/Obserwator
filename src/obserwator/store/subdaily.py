@@ -164,9 +164,10 @@ _HYDRO_BACK: Final[Mapping[str, str]] = MappingProxyType(
 _TELEMETRY_PARAMS: Final[Mapping[str, str]] = source_codes(
     "IMGW", "pl.imgw.hydro_telemetry"
 )
-# A row of a telemetry member at minute 00: code, parameter, month, day, hour, value.
+# A row of a telemetry member at minute 00: code, parameter, month, day, hour, value. The
+# zips of 2008-2020 end each row with ';'.
 _TELEMETRY_ROW: Final = re.compile(
-    r"([^;]*);([^;]*);([0-9]{4}-[0-9]{2})-([0-9]{2}) ([0-9]{2}):00;([^;]*)"
+    r"([^;]*);([^;]*);([0-9]{4}-[0-9]{2})-([0-9]{2}) ([0-9]{2}):00;([^;]*);?"
 )
 _TELEMETRY_NONE: Final = 999.0
 # The series of ČHMÚ's ``recent`` day files and of its validated hourly files.
@@ -563,7 +564,8 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
     IMGW-PIB's telemetry of a month: the rows at minute 00 of every ``.csv`` member.
 
     Rows ``code;param;YYYY-MM-DD HH:MM;value`` of ``B00020S`` (H), ``B00050S`` (Q)
-    and ``B00100S`` (T); ``999`` is no value and a decimal comma is read as a point.
+    and ``B00100S`` (T), with a trailing ``;`` in the zips of 2008-2020; ``999`` is no
+    value and a decimal comma is read as a point.
 
     Raises
     ------
