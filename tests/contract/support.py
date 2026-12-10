@@ -661,6 +661,19 @@ def in_json(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)[1:-1]
 
 
+def hide_root(text: str, root: Path) -> str:
+    """
+    JSON ``text`` as REST writes it: ``root`` removed from its paths, the rest POSIX.
+
+    REST hides its directories and writes a path below one with ``/`` on every system;
+    Python, the CLI and MCP keep the absolute path with the system's separator.
+    """
+    prefix = re.escape(in_json(f"{root}{os.sep}"))
+    return re.sub(
+        rf'{prefix}([^"]*)', lambda found: found[1].replace(in_json(os.sep), "/"), text
+    )
+
+
 def cli_words(command: str, options: Mapping[str, object]) -> list[str]:
     """
     ``obserwator … --json`` arguments of ``options`` given in their JSON form (spec §13.10).

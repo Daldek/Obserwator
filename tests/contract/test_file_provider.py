@@ -38,6 +38,7 @@ from tests.contract.support import (
     STOP_SIGNAL,
     canonical,
     envelope_errors,
+    hide_root,
     in_json,
     load,
     mcp_text,
@@ -378,12 +379,13 @@ def normalized(document: dict[str, Any], deployment: Deployment) -> dict[str, An
     The envelope without what differs by interface or by run.
 
     Python, the CLI and MCP name the raw root's files by absolute paths and the data
-    root by its path, REST by relative paths and ``"."`` (it hides its directories); a
-    version label begins with the day of the run, a plan has the time of its check.
+    root by its path, REST by relative POSIX paths and ``"."`` (it hides its
+    directories); a version label begins with the day of the run, a plan has the time
+    of its check.
     """
     text = canonical(document)
     for root in (deployment.raw, deployment.data):
-        text = text.replace(in_json(f"{root}{os.sep}"), "")
+        text = hide_root(text, root)
     text = text.replace(f'"{in_json(str(deployment.data))}"', '"."')
     text = CHECKED_AT.sub('"checked_at":null', text)
     return parsed(DAY.sub("DAY_", text))
