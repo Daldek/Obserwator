@@ -4,6 +4,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.9.4] - 2026-12-10
+
+### Fixed
+
+- **A failed PIG-PIB sync no longer stops the evening.** `deploy/obserwator-jobs.sh`'s
+  `pig()` declared a local `status`, which hid the run's code from `step()`; with
+  `set -u` the first failed PIG-PIB call ended the script ("status: unbound variable",
+  exit 1). On 2026-12-09 PIG-PIB's server answered 500 to the points' sync and the
+  evening skipped the readings, the catalog, both PIG-PIB harvests and their hourly
+  series. The evening now goes on and ends with the failed call's code.
+
+- **The Copernicus Marine workflow builds the catalog after the files (USAGE).** The
+  guide built `store catalog --provider CMEMS` right after the platform list, before
+  any NetCDF file was stored; the catalog reads a platform's name, `data_mode`,
+  `sea_level_datum` and `levels` from its stored files, so the deployment's first
+  catalog (2026-12-07) had codes for names and those fields empty for all 433
+  platforms. The step now follows the months and the records, and the catalog's
+  paragraph says to build it again after a sync that adds files.
+
+- **A path below a hidden server directory is POSIX in REST on Windows.** The REST
+  API removes its directories from every text of an answer; on Windows the rest of
+  the path kept its backslashes, so `analyses read` showed an input as
+  `obserwator-analyses-x\149190310_imgw_hydro_daily.csv` (the CI's Windows gate failed
+  on it since 3.9.0). It is now `obserwator-analyses-x/149190310_imgw_hydro_daily.csv`,
+  as a path value already was.
+
 ## [3.9.3] - 2026-12-09
 
 ### Fixed

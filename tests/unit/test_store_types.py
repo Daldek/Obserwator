@@ -310,6 +310,21 @@ def test_to_json_server_mode_keeps_the_root_inside_urls_and_other_paths():
     )
 
 
+def test_to_json_server_mode_writes_a_windows_path_under_the_root_as_posix():
+    # 3.9.3's CI on Windows: REST showed an analysis's input as
+    # `obserwator-analyses-x\149190310_imgw_hydro_daily.csv`; a path below the root is
+    # POSIX in every answer, as a Path value already is.
+    root = Path(r"C:\srv\data-scratch").absolute()
+    text = f"{root}\\obserwator-analyses-x\\149190310_imgw_hydro_daily.csv"
+    envelope = CommandResult("analyses read", False, "ok", {"input_file": text}, ())
+
+    served = envelope.to_json(root=root, server=True)
+
+    assert served["result"] == {
+        "input_file": "obserwator-analyses-x/149190310_imgw_hydro_daily.csv"
+    }
+
+
 def test_to_json_converts_dates_tuples_dataclasses_and_models(tmp_path):
     warsaw = timezone(timedelta(hours=2))
     items = (

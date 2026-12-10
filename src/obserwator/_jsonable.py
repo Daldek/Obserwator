@@ -100,8 +100,12 @@ def _prefix_pattern(roots: tuple[Path, ...]) -> re.Pattern[str] | None:
     if not prefixes:
         return None
     alternatives = "|".join(re.escape(prefix) for prefix in prefixes)
-    # A path starts a token: the root inside a URL or another path is kept.
-    return re.compile(rf"(?<![\w.~/-])(?:{alternatives})(?:[/\\]|(?![^\s'\"),:;]))")
+    # A path starts a token: the root inside a URL or another path is kept. The rest of
+    # a path below the root is caught, so a Windows path is written POSIX, as a Path is.
+    return re.compile(
+        rf"(?<![\w.~/-])(?:{alternatives})"
+        rf"(?:(?P<sep>[/\\])(?P<rest>[^\s'\"),:;]*)|(?![^\s'\"),:;]))"
+    )
 
 
 @cache
@@ -119,7 +123,7 @@ def _convert(value: object, ctx: _Context) -> object:
         text = localize(value, ctx.lang)
         if ctx.pattern is None:
             return text
-        return ctx.pattern.sub(lambda m: "" if m.group()[-1] in "/\\" else ".", text)
+        return ctx.pattern.sub(_relative_text, text)
     if isinstance(value, Enum):
         return _convert(value.value, ctx)
     if isinstance(value, PurePath):
@@ -166,6 +170,14 @@ def _document(
 def _key(key: object, ctx: _Context) -> str:
     converted = _convert(key, ctx)
     return converted if isinstance(converted, str) else json.dumps(converted)
+
+
+def _relative_text(found: re.Match[str]) -> str:
+    """A root found in a text: ``.`` alone, else the path below it, POSIX."""
+    if found.group("sep") is None:
+        return "."
+    rest = found.group("rest")
+    return rest.replace("\\", "/") if found.group("sep") == "\\" else rest
 
 
 def _path(path: Path, roots: tuple[Path, ...], server: bool) -> str:
