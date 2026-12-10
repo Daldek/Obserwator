@@ -15,6 +15,14 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   evening skipped the readings, the catalog, both PIG-PIB harvests and their hourly
   series. The evening now goes on and ends with the failed call's code.
 
+- **The Copernicus Marine workflow builds the catalog after the files (USAGE).** The
+  guide built `store catalog --provider CMEMS` right after the platform list, before
+  any NetCDF file was stored; the catalog reads a platform's name, `data_mode`,
+  `sea_level_datum` and `levels` from its stored files, so the deployment's first
+  catalog (2026-12-07) had codes for names and those fields empty for all 433
+  platforms. The step now follows the months and the records, and the catalog's
+  paragraph says to build it again after a sync that adds files. No code changes.
+
 ## [3.9.3] - 2026-12-09
 
 ### Fixed
