@@ -1041,13 +1041,50 @@ def _last_poll(key: str) -> datetime | None:
 
 
 def _mark_poll(key: str, moment: datetime) -> None:
-    """Remember the poll of a source (best effort: a failure only loses the ceiling)."""
+    """
+    Remember the poll of a source (best effort: a failure only loses the ceiling).
+
+    The poll marks a source before asking it, so a second poll meanwhile skips it;
+    `_unmark_poll` takes the mark back when the request never reached the source.
+    """
     directory = spool_root() / key
     with contextlib.suppress(OSError):
         directory.mkdir(parents=True, exist_ok=True)
         temporary = directory / f"{POLLED}.{os.getpid()}"
         temporary.write_text(_stamp(moment) + "\n", encoding="utf-8")
         os.replace(temporary, directory / POLLED)
+
+
+def _unmark_poll(key: str, moment: datetime, last: datetime | None) -> None:
+    """
+    Take back the mark `moment` of a source: its last poll is ``last`` again.
+
+    Best effort, as `_mark_poll`: a mark another poll wrote since is left alone.
+    """
+    if _last_poll(key) != moment:
+        return
+    if last is None:
+        with contextlib.suppress(OSError):
+            (spool_root() / key / POLLED).unlink()
+    else:
+        _mark_poll(key, last)
+
+
+def _reached(exc: httpx.HTTPError) -> bool:
+    """
+    Whether a request that raised still counts as a poll of its source (P16).
+
+    An answer of any status raises nothing and counts. Of the failures, an answer
+    that could not be read (a body that could not be decoded) and a timeout once
+    connected count too: the source may have served the request. A request that
+    never reached the source does not: its name not resolved, the connection
+    refused, reset or closed before an answer, or the connecting timed out
+    (2026-12-11: a poll at boot, before name resolution worked, kept the next one
+    from asking for an hour).
+    """
+    if isinstance(exc, httpx.TimeoutException):
+        return not isinstance(exc, httpx.ConnectTimeout)
+    return not isinstance(exc, httpx.TransportError)
 
 
 def _due(source: PolledSource, last: datetime | None) -> datetime | None:
@@ -1134,6 +1171,8 @@ def _poll_one(
         with httpx.Client(timeout=timeout) as client:
             response = client.get(source.url, headers=dict(source.headers))
     except httpx.HTTPError as exc:
+        if not _reached(exc):
+            _unmark_poll(source.dataset, asked, last)
         error = _source_error(exc, url, source=adapter.server_name)
         notice(Notice("warning", "capture_failed", error.detail))
         return PolledAnswer(
@@ -1221,7 +1260,10 @@ def poll_current(
     adapter (`ProviderAdapter.capture`) and nothing else: no root is written and no
     record parsed. ``store sync`` of the six capture datasets seals the closed days
     into versions. The declared interval of a source is a ceiling (P16): a source
-    asked less than its interval ago (less a tenth, a timer's jitter) is skipped.
+    asked less than its interval ago (less a tenth, a timer's jitter) is skipped. A
+    request that never reached its source (its name not resolved, the connection
+    refused or broken before an answer) is no poll of it, so the next run asks it
+    again; an answer of any status and a timeout once connected count.
 
     Parameters
     ----------
