@@ -4,6 +4,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Changed
+
+- **Kartograf 0.12.0.** The source pin of `[tool.uv.sources]` moves from the tag `v0.10.1`
+  to `v0.12.0`, the member of Nogat's release set after `candidate-21` (the author's patch
+  plan of 2026-12-11); the range of the extra `catchments` (`kartograf>=0.9.0,<1`)
+  holds it. Obserwator calls only `kartograf.store_root` and `kartograf.iter_store` for
+  CAMELS-PL's catchments (`catchments build`, ADR-037), which 0.11.0 and 0.12.0 left as
+  they were for that segment.
+
+### Fixed
+
+- **Tests: the fixture `live` of `tests/unit/test_api_public.py` restores the server's
+  cache itself.** It set `app.state.live` with `monkeypatch.setattr`; Starlette's `State`
+  keeps its attributes outside the instance `__dict__`, and pytest 9.2.0 undoes such a
+  patch by deleting the attribute, so every later test of the server's cache failed with
+  `AttributeError: ... has no attribute 'live'` (Nogat `candidate-21`, run 48759448156:
+  8 errors). The fixture now saves the cache served and puts it back; it passes under
+  pytest 9.1.1 (the lock's) and 9.2.0.
+
 ## [3.9.6] - 2026-12-11
 
 ### Fixed

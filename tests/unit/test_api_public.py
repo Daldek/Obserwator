@@ -94,15 +94,17 @@ def public(client, monkeypatch):
 
 
 @pytest.fixture
-def live(monkeypatch):
-    """The server's cache on the test's clock [s], each refresh run in the request's thread."""
+def live():
+    """The server's cache on the test's clock [s], each refresh run in the request's thread.
+
+    Set and restored by hand, not by ``monkeypatch.setattr``: Starlette's ``State`` keeps its
+    attributes outside ``__dict__``, and pytest 9.2 undoes such a patch by deleting ``live``.
+    """
     clock = [0.0]
-    monkeypatch.setattr(
-        app.state,
-        "live",
-        LiveCache(clock=lambda: clock[0], start=lambda job: job()),
-    )
-    return clock
+    served = app.state.live
+    app.state.live = LiveCache(clock=lambda: clock[0], start=lambda job: job())
+    yield clock
+    app.state.live = served
 
 
 @pytest.fixture
