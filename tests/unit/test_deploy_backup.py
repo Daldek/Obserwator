@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -42,7 +43,8 @@ def roots(fixture_roots, tmp_path):
     return tmp_path
 
 
-def _backup(roots, *args):
+def _call(roots, *args):
+    """The command line and environment of a backup of ``roots``."""
     env = {
         **os.environ,
         "OBSERWATOR": str(PROGRAM),
@@ -63,6 +65,11 @@ def _backup(roots, *args):
         # The host's free space is no input: only a test of the refusal gives a threshold
         *(() if "--min-free-percent" in args else ("--min-free-percent", "0")),
     ]
+    return command, env
+
+
+def _backup(roots, *args):
+    command, env = _call(roots, *args)
     return subprocess.run(command, env=env, capture_output=True, text=True, check=False)
 
 
@@ -222,3 +229,35 @@ def test_a_root_without_its_marker_is_never_backed_up(roots):
     assert done.returncode == 2
     assert "is it mounted" in done.stderr
     assert not list((roots / "target").iterdir())
+
+
+@posix_tools
+def test_a_backup_copies_once_the_job_holding_the_jobs_lock_has_ended(roots):
+    # ADR-030 erratum of 2026-12-11: the backup copied the roots while the jobs wrote
+    # them; it now waits for the jobs' lock a night, an evening or a weekly step holds.
+    fcntl = pytest.importorskip("fcntl")
+    lock = roots / "state" / "obserwator" / "jobs.lock"
+    lock.parent.mkdir(parents=True)
+    out = roots / "backup.txt"
+    command, env = _call(roots, "--mode", "weekly", "--date", "2026-11-08")
+    with lock.open("a") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        lock.write_text("night (pid 1) since 2026-11-08T01:30:00+01:00\n", "utf-8")
+        with out.open("w") as stream:
+            backup = subprocess.Popen(
+                command, env=env, stdout=stream, stderr=subprocess.STDOUT
+            )
+        try:
+            deadline = time.monotonic() + 60
+            while "backup waits for it" not in out.read_text("utf-8"):
+                assert backup.poll() is None, out.read_text("utf-8")
+                assert time.monotonic() < deadline, out.read_text("utf-8")
+                time.sleep(0.02)
+            copied = list((roots / "target" / "obserwator" / "weekly").iterdir())
+        finally:
+            fcntl.flock(held, fcntl.LOCK_UN)
+    assert backup.wait(timeout=120) == 0, out.read_text("utf-8")
+    assert copied == []
+    assert "last taken by: night (pid 1)" in out.read_text("utf-8")
+    assert _snapshot(roots, "weekly", "2026-11-08").is_dir()
+    assert lock.read_text("utf-8").startswith("backup (pid ")

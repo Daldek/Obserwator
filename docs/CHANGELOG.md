@@ -4,6 +4,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Fixed
+
+- **The scheduled jobs after a boot run in order, one at a time (`deploy/`; ADR-030
+  erratum of 2026-12-11).** A boot starts at once every run whose time passed while the
+  machine was off (`Persistent=true`): after the power cut of 2026-12-11 (02:40 to
+  08:20) the night, the evening, the poll and, after a Saturday, the weekly run and the
+  backup would run side by side, the backup copying the roots the jobs write. The units
+  of the evening, the weekly run and the backup now name those before them in `After=`,
+  so runs queued together start in the order night, evening, weekly run, backup, the
+  poll beside them; and `obserwator-jobs.sh` and `obserwator-backup.sh` share the lock
+  `<state_dir>/obserwator/jobs.lock`. The night, the evening and the backup hold it for
+  their whole run and wait for it without a time limit, their log naming the run that
+  took it last; the weekly run takes it around each step only and lets a night, an
+  evening or a backup that waits go first (through `jobs.queue` beside it), so they
+  wait for one weekly step at most. `current`, a run with `--check` and one with the new
+  `--no-lock` (a run by hand, such as a backfill of `weekly --provider FMI`) take no
+  lock. Deployment: copy both scripts with `install` (a run going on keeps the script it
+  started with), install the units of the evening, the weekly run and the backup (the
+  backup's `ReadWritePaths=` names `<state_dir>/obserwator`, where the lock lies) and
+  run `systemctl --user daemon-reload`; an operator's own job joins with a drop-in
+  (USAGE.md „Timers”).
+
+- **A job waits for the network.** Each job of `obserwator-jobs.sh` first waits until
+  the host of its first dataset resolves (`getent hosts` every 10 seconds, up to 10
+  minutes), then runs whether it did or not: on 2026-12-11 the poll of 08:21 asked
+  before name resolution worked, and every source failed.
+
+- **A poll that never reached its source no longer counts (`current poll`).** The poll
+  marks a source before it asks, so the failed poll of 08:21 kept the one of 08:33 from
+  asking for an hour (`poll_skipped`). A request that got no answer — its name not
+  resolved, the connection refused, reset or closed before an answer, or the connecting
+  timed out — now takes the mark back, and the next poll asks at once; an answer of any
+  status and a timeout once connected count as before. The GUI's own live fetches (one
+  try a minute) are unchanged.
+
+- **The evening stores December's telemetry after a January off.** The evening synced
+  the telemetry of the year before only in January, and December's zip comes about 12
+  January, so a machine off through January never stored it. It now syncs the year
+  before in every month: a stored zip is `current` by its year's listing (one request),
+  and the hourly series are still built of the zips a sync stored only.
+
 ## [3.9.5] - 2026-12-10
 
 ### Fixed

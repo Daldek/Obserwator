@@ -1,5 +1,5 @@
 # Obserwator's evening: IMGW-PIB's monthly telemetry zip of the current year
-# (and of the year before in January), the hourly series of each month whose zip it
+# and of the year before, the hourly series of each month whose zip it
 # stored (ADR-031), the listing check of ČHMÚ's validated hourly year of the
 # stations in CHMU_HOURLY_STATIONS, PIG-PIB's points and readings, then PIG-PIB's
 # harvests by watermark and their hourly series (ADR-035, ADR-041).
@@ -10,6 +10,9 @@
 [Unit]
 Description=Obserwator evening: telemetry, PIG-PIB's readings and harvests
 Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#timers
+# Runs a boot finds due start in the order night, evening, weekly, backup; the jobs'
+# lock of obserwator-jobs.sh keeps them apart at any time (USAGE "Timers").
+After=obserwator-night.service
 
 [Service]
 Type=oneshot

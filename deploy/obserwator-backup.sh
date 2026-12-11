@@ -32,7 +32,14 @@
 # directories beyond the retention under <target>/obserwator/{weekly,monthly}/,
 # never following a link.
 #
-# Environment: OBSERWATOR (the program, default: obserwator on PATH).
+# The jobs' lock (obserwator-jobs.sh; ADR-030 erratum of 2026-12-11): the backup holds
+# <state_dir>/obserwator/jobs.lock for its whole run, so it copies no root a night, an
+# evening or a weekly step writes, waiting for it without a time limit, and from before
+# it waits it holds jobs.queue beside it shared, so the weekly run lets it go first.
+# Where they cannot be opened it says so and copies without them.
+#
+# Environment: OBSERWATOR (the program, default: obserwator on PATH),
+# OBSERWATOR_STATE_DIR (default: `obserwator config show`'s state_dir).
 # Exit: 0 done, 1 failed (a copy, the restore test), 2 wrong call or roots,
 # 3 a full refused for free space, 4 another backup of the target runs.
 set -euo pipefail
@@ -58,15 +65,43 @@ cleanup() {
 }
 trap cleanup EXIT
 
+state_dir() {
+  if [[ -n ${OBSERWATOR_STATE_DIR:-} ]]; then
+    printf '%s\n' "$OBSERWATOR_STATE_DIR"
+  else
+    "$OBSERWATOR" config show --json |
+      python3 -c 'import json, sys; print(json.load(sys.stdin)["keys"]["state_dir"]["value"])'
+  fi
+}
+
 resolve_log_dir() {
+  local state
   if [[ -n $log_dir ]]; then
     printf '%s\n' "$log_dir"
-  elif [[ -n ${OBSERWATOR_STATE_DIR:-} ]]; then
-    printf '%s\n' "$OBSERWATOR_STATE_DIR/obserwator/logs"
   else
-    "$OBSERWATOR" config show --json | python3 -c \
-      'import json, sys; print(json.load(sys.stdin)["keys"]["state_dir"]["value"] + "/obserwator/logs")'
+    state=$(state_dir) && printf '%s\n' "$state/obserwator/logs"
   fi
+}
+
+# The jobs' lock (the header): jobs.queue shared, then jobs.lock, both held to the end;
+# the backup writes itself in jobs.lock, as obserwator-jobs.sh's jobs do.
+hold_jobs() {
+  local dir since=$SECONDS line=""
+  if ! { dir="$(state_dir)/obserwator" && mkdir -p "$dir" &&
+    exec 7>>"$dir/jobs.queue" 8>>"$dir/jobs.lock" && flock -s 7; } 2>/dev/null; then
+    say "the jobs' lock cannot be taken: the backup copies without it" >&2
+    return 0
+  fi
+  if ! flock -n 8; then
+    read -r line <"$dir/jobs.lock" || true
+    say "jobs.lock is held or waited for (last taken by: ${line:-unknown}): backup waits for it"
+    if ! flock 8; then
+      say "jobs.lock could not be waited for: the backup copies without it" >&2
+      return 0
+    fi
+    say "jobs.lock taken after $((SECONDS - since)) s"
+  fi
+  printf 'backup (pid %s) since %s\n' "$$" "$(date -Is)" >"$dir/jobs.lock" || true
 }
 
 # One app record of nogat-log/1 in <log dir>/app-<UTC day>.jsonl, as Obserwator's
@@ -289,6 +324,7 @@ done
 
 exec 9>"$base/.backup.lock"
 flock -n 9 || { say "another backup of $target runs" >&2; exit 4; }
+hold_jobs
 
 # Snapshots left by an interrupted run are the script's own: removed whole.
 find "$base/weekly" "$base/monthly" -mindepth 1 -maxdepth 1 -type d -name '*.incomplete' \
