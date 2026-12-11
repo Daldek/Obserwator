@@ -82,6 +82,23 @@ def wait_drawn(page: Any, codes: list[str]) -> None:
     assert page.evaluate(_DRAWN) == sorted(codes)
 
 
+def wait_source(page: Any, codes: list[str]) -> dict[str, str]:
+    """
+    Wait until the stations' source holds exactly these codes; their images by code.
+
+    The map sets its source in an effect run after the page paints, so a while after the
+    list shows the stations (on a slow machine longer than the checks between them).
+    """
+    for _ in range(150):
+        icons: dict[str, str] = page.evaluate(_ICONS)
+        if sorted(icons) == sorted(codes):
+            return icons
+        page.wait_for_timeout(100)
+    icons = page.evaluate(_ICONS)
+    assert sorted(icons) == sorted(codes)
+    return icons
+
+
 def card(page: Any, section: str) -> Any:
     """A section's card of the station panel, opened."""
     item = page.locator(f'.acc-item[data-section="{section}"]')
@@ -117,8 +134,7 @@ def test_morskie_keeps_the_sea_platforms_drawn_as_sea_coloured_squares(
     # the map's source holds every platform, drawn by kind, a hollow centre without
     # series or profiles, and by the class of the source (Copernicus Marine, a state
     # service: solid); those in its view are drawn
-    icons = page.evaluate(_ICONS)
-    assert sorted(icons) == platforms
+    icons = wait_source(page, platforms)
     assert set(icons.values()) <= {"st-sea-0-state", "st-sea-1-state"}
     assert (icons[DROGDEN], icons[METER], icons[NO_DATA]) == (
         "st-sea-1-state",
