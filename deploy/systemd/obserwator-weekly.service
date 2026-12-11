@@ -9,6 +9,9 @@
 [Unit]
 Description=Obserwator weekly: SMHI, Syke and FMI and their daily series
 Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#timers
+# Runs a boot finds due start in the order night, evening, weekly, backup; the jobs'
+# lock of obserwator-jobs.sh keeps them apart at any time (USAGE "Timers").
+After=obserwator-night.service obserwator-evening.service
 
 [Service]
 Type=oneshot

@@ -1,6 +1,7 @@
 # Obserwator's backup: a weekly snapshot of both roots linked to the one before,
 # the first of each month a full copy with its restore test (obserwator-backup.sh).
-# Writes the target and its records to Obserwator's log directory; the roots are read.
+# Writes the target, its records to Obserwator's log directory and the jobs' lock
+# beside it (<state_dir>/obserwator/jobs.lock, jobs.queue); the roots are read.
 # A template of Obserwator's deployment guide (docs/USAGE.md "Backups"; Nogat plan
 # 2026-11-16-operational-series, step A4): replace every @NAME@ and copy it to
 # ~/.config/systemd/user/.
@@ -8,6 +9,9 @@
 [Unit]
 Description=Obserwator backup: weekly snapshot or monthly full copy of the raw and data roots
 Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#backups
+# Runs a boot finds due start in the order night, evening, weekly, backup; the jobs'
+# lock of obserwator-jobs.sh keeps them apart at any time (USAGE "Timers").
+After=obserwator-night.service obserwator-evening.service obserwator-weekly.service
 
 [Service]
 Type=oneshot
@@ -23,7 +27,7 @@ SystemCallArchitectures=native
 PrivateTmp=yes
 ProtectHome=read-only
 ProtectSystem=strict
-ReadWritePaths=@BACKUP_TARGET@ @STATE_DIR@/obserwator/logs
+ReadWritePaths=@BACKUP_TARGET@ @STATE_DIR@/obserwator
 # A user unit cannot apply these; a system unit names the account it runs as:
 #User=obserwator
 #Group=obserwator

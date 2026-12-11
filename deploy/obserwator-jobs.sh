@@ -3,22 +3,22 @@
 # "The timers"): the user systemd units of deploy/systemd/ and the docker-compose
 # service `jobs` run this script; docs/USAGE.md "Timers" describes it.
 #
-# Usage: obserwator-jobs.sh evening [--check]
-#        obserwator-jobs.sh night [--start YYYY-MM-DD] [--check]
+# Usage: obserwator-jobs.sh evening [--check] [--no-lock]
+#        obserwator-jobs.sh night [--start YYYY-MM-DD] [--check] [--no-lock]
 #        obserwator-jobs.sh current [--check]
-#        obserwator-jobs.sh weekly [--provider SMHI|SYKE|FMI] [--check]
+#        obserwator-jobs.sh weekly [--provider SMHI|SYKE|FMI] [--check] [--no-lock]
 #
-#   evening    22:00 local: IMGW-PIB's monthly telemetry of the current year (and
-#              of the year before in January), the hourly series of each month
-#              whose zip it stored, the listing check of ČHMÚ's validated hourly
-#              year, then PIG-PIB's points and readings (on Mondays also its
-#              chemistry and watch list), its station catalog while the points
-#              are held and its readings series when either got a new version
-#              (ADR-035), then PIG-PIB's harvests from the watermarks its raw root
-#              holds, of pl.pig.groundwater_operational (mwp_auto table 2) over 10
-#              minutes and of pl.pig.groundwater_logger (table 1, ADR-041) over 5,
-#              then the hourly series of each from the first day of the rows of
-#              the captures its harvest stored (ADR-031, ADR-035 W11).
+#   evening    22:00 local: IMGW-PIB's monthly telemetry of the current year and of
+#              the year before, the hourly series of each month whose zip it
+#              stored, the listing check of ČHMÚ's validated hourly year, then
+#              PIG-PIB's points and readings (on Mondays also its chemistry and
+#              watch list), its station catalog while the points are held and its
+#              readings series when either got a new version (ADR-035), then
+#              PIG-PIB's harvests from the watermarks its raw root holds, of
+#              pl.pig.groundwater_operational (mwp_auto table 2) over 10 minutes and
+#              of pl.pig.groundwater_logger (table 1, ADR-041) over 5, then the
+#              hourly series of each from the first day of the rows of the captures
+#              its harvest stored (ADR-031, ADR-035 W11).
 #   night      00:30 UTC, once the UTC day has closed and ČHMÚ has published it:
 #              the harvests of pl.imgw.hydro_operational over 150 minutes and of
 #              cz.chmu.hydro_recent over 75, for the UTC days since their last
@@ -37,12 +37,27 @@
 #              back), in place of the day after the last whole harvest.
 #   --provider weekly only: that provider's part alone.
 #   --check    pass --check to every command: plans only, nothing written, no
-#              harvest recorded, nothing built by the telemetry nor PIG-PIB's
-#              hourly series by the evening (their builds follow what a sync stored).
+#              harvest recorded, no lock taken, nothing built by the telemetry nor
+#              PIG-PIB's hourly series by the evening (their builds follow what a
+#              sync stored).
+#   --no-lock  an operator's run by hand, e.g. a backfill of `weekly --provider FMI`:
+#              it neither takes the jobs' lock nor waits for it (below).
 #
 # A harvest spreads its requests from its start over its minutes (`--pace-until`
 # of the local time then, 23:59 at the latest), so a late or caught-up run keeps
 # its spacing.
+#
+# After a boot (ADR-030 erratum of 2026-12-11) every run missed while the machine was
+# off starts at once (Persistent=true). The units' After= start them in the order
+# night, evening, weekly, backup, and `current` alongside. Each job first waits until
+# the host of its first dataset resolves (HOSTS: getent hosts every 10 s, up to 10
+# minutes); still unresolved, it says so and runs, its requests failing as they would.
+# The jobs' lock keeps them apart at any time: the night and the evening hold
+# <state_dir>/obserwator/jobs.lock for their whole run, as obserwator-backup.sh does,
+# each waiting for it without a time limit, and from before they wait they hold
+# jobs.queue beside it shared; the weekly run takes jobs.lock around each step only and
+# lets such a job go first, so a night, an evening or a backup waits for one weekly
+# step at most. `current` takes no lock, nor does a run with --check or --no-lock.
 #
 # Environment:
 #   OBSERWATOR            the program (default: obserwator on PATH)
@@ -51,7 +66,9 @@
 #                         last whole harvest is kept in
 #                         <state_dir>/obserwator/timers/<dataset>.harvested, the
 #                         night's gaps of ČHMÚ's day files in
-#                         <state_dir>/obserwator/timers/cz.chmu.hydro_recent.gaps.json
+#                         <state_dir>/obserwator/timers/cz.chmu.hydro_recent.gaps.json,
+#                         the jobs' lock in <state_dir>/obserwator/jobs.lock (each job
+#                         that takes it writes itself in it) and jobs.queue
 #   CHMU_HOURLY_STATIONS  evening: comma-separated WIGOS ids whose validated
 #                         hourly year is checked (cz.chmu.hydro_hourly needs
 #                         stations); unset or empty: the check is skipped
@@ -114,11 +131,27 @@ WEEKLY=(
   "FMI data fi.fmi.daily_archive"
   "FMI series fi.fmi.meteo_daily"
 )
+# --- the network (2026-12-11): each job's host, the host of its first dataset, which
+# it waits for (the header); tests/unit/test_deploy_jobs.py keeps them equal to the
+# registry. Each: job (the weekly run: its provider), dataset, host ---
+HOSTS=(
+  "evening pl.imgw.hydro_telemetry danepubliczne.imgw.pl"
+  "night pl.imgw.hydro_operational hydro-back.imgw.pl"
+  "current pl.imgw.hydro_current danepubliczne.imgw.pl"
+  "SMHI se.smhi.meteo_stations opendata-download-metobs.smhi.se"
+  "SYKE fi.syke.sites rajapinnat.ymparisto.fi"
+  "FMI fi.fmi.meteo_stations opendata.fmi.fi"
+)
+# How long a job waits for its host to resolve [s], asking every 10 s.
+NETWORK_WAIT=600
 # ------------------------------------------------------------------------------
 
 OBSERWATOR=${OBSERWATOR:-obserwator}
 status=0
 check=()
+# The jobs' lock (the header): the file descriptors of jobs.queue and jobs.lock, none
+# when the run takes no lock, and the path of jobs.lock.
+queue="" lock="" lock_file=""
 
 say() { printf 'obserwator-jobs: %s\n' "$*"; }
 usage() { sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
@@ -168,6 +201,96 @@ pace_until() {
   at=$(date -d "@$(($(date +%s) + $1 * 60))" +%F\ %H:%M)
   if [[ ${at% *} == "$(date +%F)" ]]; then printf '%s\n' "${at#* }"; else echo 23:59; fi
 }
+
+# Wait until the host of the job given (HOSTS) resolves: a boot's catch-up starts
+# before the network (2026-12-11: every request of the poll at 08:21 failed with
+# "Temporary failure in name resolution"). Still unresolved, the job runs all the same.
+network() {
+  local entry owner address host="" waited=0
+  command -v getent >/dev/null || { say "network: no getent, not waited for"; return 0; }
+  for entry in "${HOSTS[@]}"; do
+    read -r owner _ address <<<"$entry"
+    [[ $owner == "$1" ]] && host=$address
+  done
+  until getent hosts "$host" >/dev/null; do
+    if ((waited >= NETWORK_WAIT)); then
+      say "network: $host does not resolve after $waited s; the $job runs all the same"
+      return 1
+    fi
+    ((waited > 0)) || say "network: $host does not resolve; waiting up to $NETWORK_WAIT s"
+    sleep 10
+    waited=$((waited + 10))
+  done
+  ((waited == 0)) || say "network: $host resolves after $waited s"
+}
+
+# Open the jobs' lock (the header): jobs.queue and jobs.lock of <state_dir>/obserwator,
+# their descriptors in `queue` and `lock`; none when they cannot be opened, and the job
+# runs without the lock.
+locks() {
+  local dir
+  if command -v flock >/dev/null && dir="$(state_dir)/obserwator" && mkdir -p "$dir" &&
+    exec {queue}>>"$dir/jobs.queue" {lock}>>"$dir/jobs.lock"; then
+    lock_file=$dir/jobs.lock
+  else
+    queue="" lock=""
+    say "the jobs' lock cannot be opened: the $job runs without it"
+  fi
+}
+
+# Who took jobs.lock last, as it wrote itself in it (mark), told by a job that waits.
+taker() {
+  local line=""
+  read -r line 2>/dev/null <"$lock_file"
+  printf '%s\n' "${line:-unknown}"
+}
+
+mark() { printf '%s (pid %s) since %s\n' "$job" "$$" "$(date -Is)" 2>/dev/null >"$lock_file"; }
+
+waits() { say "jobs.lock is held or waited for (last taken by: $(taker)): $job waits for it"; }
+
+# The night's and the evening's hold: jobs.queue shared, then jobs.lock, both for the
+# whole run (the header); the wait for jobs.lock has no time limit.
+hold() {
+  local since=$SECONDS
+  [[ -n $lock ]] && flock -s "$queue" || return 0
+  if ! flock -n "$lock"; then
+    waits
+    flock "$lock" || return 0
+    say "jobs.lock taken after $((SECONDS - since)) s"
+  fi
+  mark
+}
+
+# The weekly run's turn for one step: jobs.lock once no night, evening or backup holds
+# or waits for it (each holds jobs.queue shared meanwhile); `untake` gives it back.
+turn() {
+  local since=$SECONDS told=""
+  [[ -n $lock ]] || return 0
+  while :; do
+    if ! flock -n "$queue"; then
+      [[ -n $told ]] || waits
+      told=1
+      flock "$queue" || return 0
+    fi
+    flock -u "$queue"
+    if ! flock -n "$lock"; then
+      [[ -n $told ]] || waits
+      told=1
+      flock "$lock" || return 0
+    fi
+    # One that came meanwhile goes first.
+    if flock -n "$queue"; then
+      flock -u "$queue"
+      break
+    fi
+    flock -u "$lock"
+  done
+  [[ -z $told ]] || say "jobs.lock taken after $((SECONDS - since)) s"
+  mark
+}
+
+untake() { [[ -z $lock ]] || flock -u "$lock"; }
 
 evening() {
   local entry dataset minutes series index out first raw
@@ -392,15 +515,15 @@ for line in sys.stdin:
 }
 
 telemetry() {
-  local year month years out stored
+  local year out stored
   year=$(date +%Y)
-  month=$(date +%m)
-  years=$year
-  # December's zip is published about 12 January, in the folder of its year.
-  [[ $month == 01 ]] && years="$((year - 1)),$year"
+  # The year before too, every month (2026-12-11): December's zip is published about
+  # 12 January, in the folder of its year, and a machine off through January would
+  # never store it. A zip stored already is `current` by the year's listing (one
+  # request), never downloaded again.
   out=$(mktemp) || { say "no temporary file"; return 1; }
-  step "$OBSERWATOR" store sync --datasets pl.imgw.hydro_telemetry --years "$years" \
-    --json "${check[@]}" >"$out"
+  step "$OBSERWATOR" store sync --datasets pl.imgw.hydro_telemetry \
+    --years "$((year - 1)),$year" --json "${check[@]}" >"$out"
   cat "$out"
   # The hourly series of each month whose zip was stored (ADR-031): its telemetry
   # replaces hydro-back's hours of the month.
@@ -468,24 +591,30 @@ weekly_providers() {
 # The national services (ADR-048 D7), the provider given or each in turn: its station
 # lists, each in a call of its own; its catalog from them; the datasets its daily
 # series read, one a call, each a plain `store sync` that a later run resumes where it
-# stopped (a stored file stays current); then its daily series.
+# stopped (a stored file stays current); then its daily series. Each step takes its
+# turn of the jobs' lock (turn), so a night, an evening or a backup waits for one step
+# at most.
 weekly() {
   local only=$1 entry provider owner role kind dataset
   while read -r provider; do
     [[ -z $only || $provider == "$only" ]] || continue
     for role in stations catalog data series; do
       if [[ $role == catalog ]]; then
+        turn
         step "$OBSERWATOR" store catalog --provider "$provider" "${check[@]}"
+        untake
         continue
       fi
       for entry in "${WEEKLY[@]}"; do
         read -r owner kind dataset <<<"$entry"
         [[ $owner == "$provider" && $kind == "$role" ]] || continue
+        turn
         if [[ $role == series ]]; then
           step "$OBSERWATOR" series build --dataset "$dataset" "${check[@]}"
         else
           step "$OBSERWATOR" store sync --datasets "$dataset" "${check[@]}"
         fi
+        untake
       done
     done
   done < <(weekly_providers)
@@ -496,9 +625,11 @@ job=$1
 shift
 start=""
 provider=""
+nolock=""
 while (($#)); do
   case $1 in
   --check) check=(--check) ;;
+  --no-lock) nolock=1 ;;
   --start)
     if [[ $job != night || $# -lt 2 ]] || ! valid_day "$2"; then usage; fi
     start=$2
@@ -515,12 +646,25 @@ while (($#)); do
   esac
   shift
 done
+[[ $job =~ ^(evening|night|current|weekly)$ ]] || usage
+
+# The network, then the jobs' lock (the header): the night's and the evening's for the
+# whole run, the weekly run's around each step; none for the poll, a check or a run
+# by hand (--no-lock).
+if [[ $job == weekly ]]; then
+  network "${provider:-$(weekly_providers | sed -n 1p)}"
+else
+  network "$job"
+fi
+if [[ $job != current && -z $nolock ]] && ((${#check[@]} == 0)); then
+  locks
+  [[ $job == weekly ]] || hold
+fi
 
 case $job in
 evening) evening ;;
 night) night "$start" ;;
 current) current ;;
 weekly) weekly "$provider" ;;
-*) usage ;;
 esac
 exit "$status"

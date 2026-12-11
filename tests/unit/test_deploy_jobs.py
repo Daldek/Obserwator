@@ -7,6 +7,9 @@ series it builds (ADR-031); the evening builds the months whose zips the stub's
 envelope says it stored, PIG-PIB's catalog and readings series (ADR-035) and the hourly
 series of PIG-PIB's harvests; each harvest is paced over its minutes from its start;
 the weekly run takes the national services of Sweden and Finland in turn (ADR-048 D7).
+After a boot (ADR-030 erratum of 2026-12-11) each job waits for its host to resolve
+(a stub of ``getent``), the jobs' lock keeps them apart, and the units start them in
+their order.
 """
 
 import json
@@ -15,12 +18,14 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
-from obserwator.datasets import CAPTURE_SCOPE, datasets
+from obserwator.datasets import CAPTURE_SCOPE, datasets, get_dataset, get_provider
 from obserwator.messages import message
 from obserwator.store.writer import _scratch_beside
 
@@ -29,12 +34,22 @@ JOBS = DEPLOY / "obserwator-jobs.sh"
 PROGRAM = Path(sys.executable).with_name("obserwator")
 
 posix_tools = pytest.mark.skipif(
-    sys.platform != "linux" or not shutil.which("bash"),
-    reason="the deployment scripts need Linux with bash",
+    sys.platform != "linux" or not all(shutil.which(t) for t in ("bash", "flock")),
+    reason="the deployment scripts need Linux with bash and flock",
 )
+# The program's stub: each call logged; a call matching STUB_HOLD waits until the file
+# STUB_GATE exists, after it created STUB_GATE.reached.
 STUB = """\
 #!/bin/sh
 printf '%s\\n' "$*" >> "$STUB_LOG"
+if [ -n "$STUB_HOLD" ]; then
+  case "$*" in
+  *"$STUB_HOLD"*)
+    : > "$STUB_GATE.reached"
+    while [ ! -e "$STUB_GATE" ]; do sleep 0.05; done
+    ;;
+  esac
+fi
 if [ "$1 $2 $3" = "store sync --datasets" ] && [ -f "$STUB_OUT/$4.json" ]; then
   cat "$STUB_OUT/$4.json"
 fi
@@ -42,6 +57,17 @@ if [ -n "$STUB_FAIL" ]; then
   case "$*" in *"$STUB_FAIL"*) exit "$STUB_CODE" ;; esac
 fi
 exit 0
+"""
+# getent's stub: each call logged; the first GETENT_DOWN calls resolve nothing.
+GETENT = """\
+#!/bin/sh
+printf '%s\\n' "$*" >> "$GETENT_LOG"
+[ "$(wc -l < "$GETENT_LOG")" -gt "$GETENT_DOWN" ]
+"""
+# sleep's stub for the network's waits: logged, over at once.
+SLEEP = """\
+#!/bin/sh
+printf '%s\\n' "$*" >> "$SLEEP_LOG"
 """
 
 
@@ -91,49 +117,80 @@ def test_the_night_seals_every_served_capture_dataset_once():
     assert set(harvested) | set(sealed) == served
 
 
-def _job(tmp_path, job, *args, fail="", code=10, weekday=None, now=None):
-    stub = tmp_path / "obserwator"
-    if not stub.exists():
-        stub.write_text(STUB, "utf-8")
-        stub.chmod(0o755)
-    log = tmp_path / "calls.txt"
-    log.unlink(missing_ok=True)
-    env = {
-        **os.environ,
-        "OBSERWATOR": str(stub),
-        "OBSERWATOR_STATE_DIR": str(tmp_path / "state"),
-        "OBSERWATOR_RAW_ROOT": str(tmp_path / "raw"),
-        "STUB_LOG": str(log),
-        "STUB_FAIL": fail,
-        "STUB_CODE": str(code),
-        "STUB_OUT": str(tmp_path / "out"),
-    }
+def _tool(directory, name, text):
+    path = directory / name
+    path.write_text(text, "utf-8")
+    path.chmod(0o755)
+
+
+def _environment(
+    tmp_path, *, fail="", code=10, weekday=None, now=None, down=0, hold=""
+):
+    """
+    The environment of a run: the program's stub, and stubs of getent (resolving after
+    ``down`` calls), of sleep (with ``down``) and of date (with ``weekday`` or ``now``)
+    first on PATH.
+    """
+    if not (tmp_path / "obserwator").exists():
+        _tool(tmp_path, "obserwator", STUB)
+    tools = tmp_path / "bin"
+    tools.mkdir(exist_ok=True)
+    _tool(tools, "getent", GETENT)
+    for name in ("date", "sleep"):
+        (tools / name).unlink(missing_ok=True)
+    if down:
+        _tool(tools, "sleep", SLEEP)
     if weekday is not None or now is not None:
         # `date +%u` answers the day of the week asked for; with `now`, the clock
-        # (`+%s`) and the local day (`+%F`) are that local time; any other call is
-        # date's.
+        # (`+%s`), the local day (`+%F`) and the year (`+%Y`) are that local time;
+        # any other call is date's.
         real = shutil.which("date")
         lines = ["#!/bin/sh"]
         if weekday is not None:
             lines.append(f'[ "$1" = +%u ] && {{ echo {weekday}; exit 0; }}')
         if now is not None:
-            lines.append(f'case "$1" in +%s | +%F) exec {real} -d "{now}" "$1" ;; esac')
+            lines.append(
+                f'case "$1" in +%s | +%F | +%Y) exec {real} -d "{now}" "$1" ;; esac'
+            )
         lines.append(f'exec {real} "$@"')
-        bin_dir = tmp_path / "bin"
-        bin_dir.mkdir(exist_ok=True)
-        shim = bin_dir / "date"
-        shim.write_text("\n".join(lines) + "\n", "utf-8")
-        shim.chmod(0o755)
-        env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+        _tool(tools, "date", "\n".join(lines) + "\n")
+    return {
+        **os.environ,
+        "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
+        "OBSERWATOR": str(tmp_path / "obserwator"),
+        "OBSERWATOR_STATE_DIR": str(tmp_path / "state"),
+        "OBSERWATOR_RAW_ROOT": str(tmp_path / "raw"),
+        "STUB_LOG": str(tmp_path / "calls.txt"),
+        "STUB_FAIL": fail,
+        "STUB_CODE": str(code),
+        "STUB_OUT": str(tmp_path / "out"),
+        "STUB_HOLD": hold,
+        "STUB_GATE": str(tmp_path / "gate"),
+        "GETENT_LOG": str(tmp_path / "getent.txt"),
+        "GETENT_DOWN": str(down),
+        "SLEEP_LOG": str(tmp_path / "sleep.txt"),
+    }
+
+
+def _lines(path):
+    return path.read_text("utf-8").splitlines() if path.exists() else []
+
+
+def _job(tmp_path, job, *args, fail="", code=10, weekday=None, now=None, down=0):
+    for log in ("calls.txt", "getent.txt", "sleep.txt"):
+        (tmp_path / log).unlink(missing_ok=True)
+    env = _environment(
+        tmp_path, fail=fail, code=code, weekday=weekday, now=now, down=down
+    )
     done = subprocess.run(
         ["bash", str(JOBS), job, *args],
         env=env,
         capture_output=True,
         text=True,
         check=False,
+        timeout=60,
     )
-    calls = log.read_text("utf-8").splitlines() if log.exists() else []
-    return done, calls
+    return done, _lines(tmp_path / "calls.txt")
 
 
 def _answers(tmp_path, datasets, items):
@@ -545,6 +602,21 @@ def test_the_evening_builds_the_hourly_series_of_each_month_it_stored(tmp_path):
     assert not [call for call in calls if call.startswith("series build")]
 
 
+@posix_tools
+@pytest.mark.parametrize("now", ["2027-01-20 22:00", "2027-03-02 22:00"])
+def test_the_evening_asks_the_telemetry_of_this_year_and_of_the_year_before(
+    tmp_path, now
+):
+    # December's zip comes about 12 January, in the folder of its year: an evening of
+    # any month asks for it, so a machine off through January still stores it; the
+    # zips stored already are current by the year's listing.
+    done, calls = _job(tmp_path, "evening", now=now)
+    assert done.returncode == 0, done.stdout
+    assert calls[0] == (
+        "store sync --datasets pl.imgw.hydro_telemetry --years 2026,2027 --json"
+    )
+
+
 STATIONS = "pl.pig.groundwater_stations"
 READINGS = "pl.pig.groundwater_readings"
 MONDAYS = "pl.pig.groundwater_chemistry,pl.pig.groundwater_watchlist"
@@ -734,6 +806,167 @@ def test_a_wrong_weekly_call_runs_nothing(tmp_path, args):
     assert done.returncode == 64 and not calls
 
 
+# --- after a boot (ADR-030 erratum of 2026-12-11) -------------------------------
+
+# The night's calls: its two harvests, the sealing and the two hourly series, the
+# first and the last of them.
+NIGHT_CALLS = 5
+NIGHT_FIRST = "store sync --datasets pl.imgw.hydro_operational "
+NIGHT_LAST = "series build --dataset cz.chmu.hydro_subdaily "
+# The evening's first dataset.
+TELEMETRY = "pl.imgw.hydro_telemetry"
+
+
+def _host(key):
+    descriptor = get_dataset(key)
+    base = descriptor.base_url or get_provider(descriptor.provider).base_url
+    return urlsplit(base + descriptor.server_dir).hostname
+
+
+def test_each_job_waits_for_the_host_of_its_first_dataset():
+    # A host the registry no longer names would hold each run for ten minutes.
+    text = JOBS.read_text("utf-8")
+    hosts = {owner: (key, host) for owner, key, host in _entries(text, "HOSTS")}
+    weekly = _entries(text, "WEEKLY")
+    first = {
+        "evening": TELEMETRY,
+        "night": _entries(text, "HARVESTS")[0][0],
+        "current": get_provider("IMGW").adapter.polled[0].dataset,
+        **{p: next(key for o, _, key in weekly if o == p) for p in NATIONAL},
+    }
+    assert {owner: key for owner, (key, _) in hosts.items()} == first
+    assert {host for _, host in hosts.values()} == {
+        "danepubliczne.imgw.pl",
+        "hydro-back.imgw.pl",
+        "opendata-download-metobs.smhi.se",
+        "rajapinnat.ymparisto.fi",
+        "opendata.fmi.fi",
+    }
+    assert all(host == _host(key) for key, host in hosts.values())
+
+
+@posix_tools
+def test_a_job_waits_until_its_host_resolves_and_then_runs_either_way(tmp_path):
+    # 2026-12-11, 08:21: the poll a boot started asked before name resolution worked,
+    # and every request failed. It now asks getent every 10 s first.
+    done, calls = _job(tmp_path, "current", down=3)
+    assert done.returncode == 0, done.stdout
+    assert _lines(tmp_path / "getent.txt") == ["hosts danepubliczne.imgw.pl"] * 4
+    assert _lines(tmp_path / "sleep.txt") == ["10"] * 3
+    assert "danepubliczne.imgw.pl resolves after 30 s" in done.stdout
+    assert calls == ["current poll"]
+    # Unresolved for 10 minutes: it says so and runs, its requests failing as they would.
+    done, calls = _job(tmp_path, "weekly", "--provider", "SYKE", down=1000)
+    assert done.returncode == 0, done.stdout
+    assert _lines(tmp_path / "getent.txt") == ["hosts rajapinnat.ymparisto.fi"] * 61
+    assert len(_lines(tmp_path / "sleep.txt")) == 60
+    assert "rajapinnat.ymparisto.fi does not resolve after 600 s" in done.stdout
+    assert calls == WEEKLY_CALLS["SYKE"]
+
+
+@pytest.fixture
+def started(tmp_path):
+    """Runs started in the background; at the end the stub's gate opens, and any left is
+    killed."""
+    runs = []
+    yield runs
+    (tmp_path / "gate").touch()
+    for run in runs:
+        try:
+            run.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            run.kill()
+            run.wait()
+
+
+def _start(tmp_path, started, job, *args, hold=""):
+    """A run in the background, its output in ``<job>.txt``."""
+    with (tmp_path / f"{job}.txt").open("w") as out:
+        run = subprocess.Popen(
+            ["bash", str(JOBS), job, *args],
+            env=_environment(tmp_path, hold=hold),
+            stdout=out,
+            stderr=subprocess.STDOUT,
+        )
+    started.append(run)
+    return run
+
+
+def _until(ready):
+    deadline = time.monotonic() + 30
+    while not ready():
+        assert time.monotonic() < deadline, "not ready within 30 s"
+        time.sleep(0.02)
+
+
+def _said(tmp_path, job, text):
+    _until(lambda: text in (tmp_path / f"{job}.txt").read_text("utf-8"))
+
+
+@posix_tools
+def test_a_job_due_while_another_runs_waits_and_then_runs_whole(tmp_path, started):
+    # 2026-12-11: the boot after a power cut started the night, the evening and the
+    # weekly run at once. An evening due while the night runs waits for the jobs'
+    # lock and asks nothing before the night has ended.
+    night = _start(tmp_path, started, "night", hold="pl.imgw.hydro_operational")
+    _until((tmp_path / "gate.reached").exists)
+    evening = _start(tmp_path, started, "evening")
+    _said(tmp_path, "evening", "evening waits for it")
+    asked = _lines(tmp_path / "calls.txt")
+    (tmp_path / "gate").touch()
+    assert night.wait(timeout=60) == 0
+    assert evening.wait(timeout=60) == 0
+
+    calls = _lines(tmp_path / "calls.txt")
+    assert len(asked) == 1 and asked[0].startswith(NIGHT_FIRST)
+    assert calls[NIGHT_CALLS - 1].startswith(NIGHT_LAST)
+    assert calls[NIGHT_CALLS].split()[:4] == ["store", "sync", "--datasets", TELEMETRY]
+    assert "last taken by: night (pid " in (tmp_path / "evening.txt").read_text("utf-8")
+
+
+@posix_tools
+def test_the_weekly_run_lets_a_waiting_night_go_before_its_next_step(tmp_path, started):
+    # A weekly run (hours; days for a first backfill) holds the jobs' lock around each
+    # step only: a night due meanwhile waits for the step that runs, never the run.
+    fmi = WEEKLY_CALLS["FMI"]
+    weekly = _start(tmp_path, started, "weekly", "--provider", "FMI", hold=fmi[0])
+    _until((tmp_path / "gate.reached").exists)
+    night = _start(tmp_path, started, "night")
+    _said(tmp_path, "night", "night waits for it")
+    (tmp_path / "gate").touch()
+    assert night.wait(timeout=60) == 0
+    assert weekly.wait(timeout=60) == 0
+
+    calls = _lines(tmp_path / "calls.txt")
+    assert calls[0] == fmi[0]
+    assert calls[1].startswith(NIGHT_FIRST)
+    assert calls[NIGHT_CALLS].startswith(NIGHT_LAST)
+    assert calls[NIGHT_CALLS + 1 :] == fmi[1:]
+
+
+@posix_tools
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("current",),
+        ("night", "--check"),
+        ("evening", "--no-lock"),
+        ("weekly", "--provider", "FMI", "--no-lock"),
+    ],
+)
+def test_the_poll_a_check_and_a_run_by_hand_take_no_lock(tmp_path, args):
+    # A backfill by hand (`weekly --provider FMI --no-lock`) runs beside the timers'
+    # jobs and keeps none waiting; a plan and the hourly poll never wait.
+    fcntl = pytest.importorskip("fcntl")
+    lock = tmp_path / "state" / "obserwator" / "jobs.lock"
+    lock.parent.mkdir(parents=True)
+    with lock.open("a") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        done, calls = _job(tmp_path, *args)
+    assert done.returncode == 0, done.stdout
+    assert calls and "jobs.lock" not in done.stdout
+
+
 # --- the units ------------------------------------------------------------------
 
 
@@ -789,3 +1022,23 @@ def test_a_unit_writing_the_data_root_may_write_the_builds_scratch_beside_it(tmp
             writers.append(unit.name)
             assert f"-{_scratch_beside(data)}" in line.split(), unit.name
     assert writers
+
+
+def test_the_units_start_the_runs_a_boot_finds_due_in_their_order():
+    # 2026-12-11: after a power cut every run due started at once. Started together, the
+    # night goes first (its sources reach back the least), then the evening, the weekly
+    # run and the backup; the hourly poll runs beside them.
+    order = ("night", "evening", "weekly", "backup")
+    after = {}
+    for unit in sorted((DEPLOY / "systemd").glob("*.service")):
+        lines = re.findall(r"^After=(.*)$", unit.read_text("utf-8"), re.MULTILINE)
+        after[unit.stem.removeprefix("obserwator-")] = {
+            name for line in lines for name in line.split()
+        }
+    assert after == {
+        "current": set(),
+        **{
+            name: {f"obserwator-{before}.service" for before in order[:index]}
+            for index, name in enumerate(order)
+        },
+    }

@@ -527,6 +527,61 @@ def test_a_source_answering_no_success_is_failed_but_kept_one_not_answering_keep
     assert [f.path for f in report.files] == [a.path for a in report.answers if a.path]
 
 
+def test_a_poll_whose_names_did_not_resolve_lets_the_next_poll_ask_at_once(clock):
+    # 2026-12-11: after a power cut the poll of 08:21 ran before name resolution
+    # worked; every source failed, and the poll of 08:33 was skipped for an hour.
+    clock(at(1, 15))
+    with respx.mock(assert_all_mocked=True) as router:
+        serve(router)
+        poll_current()
+    clock(at(8, 21))
+    unresolved = httpx.ConnectError("[Errno -3] Temporary failure in name resolution")
+    with respx.mock(assert_all_mocked=True) as router:
+        serve(router, {source.dataset: unresolved for source in SOURCES})
+        down = poll_current()
+    plan = poll_plan()
+    clock(at(8, 33))
+    with respx.mock(assert_all_mocked=True) as router:
+        routes = serve(router)
+        again = poll_current()
+
+    assert [a.status for a in down.answers] == ["failed"] * len(SOURCES)
+    assert [action.status for action in plan] == ["unverifiable"] * len(SOURCES)
+    assert [(a.status, a.polled_at) for a in again.answers] == [
+        ("captured", "2026-11-21T08:33:00.000000Z")
+    ] * len(SOURCES)
+    assert all(route.call_count == 1 for route in routes.values())
+
+
+def test_an_answer_or_a_timeout_once_connected_counts_as_a_poll_no_connection_does_not(
+    clock,
+):
+    clock(at(10, 15))
+    failing = {
+        HYDRO: 503,
+        METEO: httpx.ReadTimeout("timed out"),
+        SYNOP: httpx.ConnectError("connection refused"),
+        "pl.imgw.warnings_hydro_current": httpx.ReadError("connection reset by peer"),
+        "pl.imgw.warnings_meteo_current": httpx.ConnectTimeout("timed out"),
+    }
+    with respx.mock(assert_all_mocked=True) as router:
+        serve(router, failing)
+        poll_current()
+    clock(at(10, 16))
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as router:
+        serve(router)
+        again = poll_current()
+
+    assert {a.dataset: a.status for a in again.answers} == {
+        HYDRO: "skipped",
+        METEO: "skipped",
+        SYNOP: "captured",
+        "pl.imgw.warnings_hydro_current": "captured",
+        "pl.imgw.warnings_meteo_current": "captured",
+        STATES: "skipped",
+    }
+
+
 def test_a_cancelled_poll_asks_no_further_source_and_leaves_them_due(clock):
     clock(at(10, 15))
 
