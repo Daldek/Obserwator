@@ -84,7 +84,8 @@ services:
     volumes:
       - ${OBSERWATOR_RAW_ROOT:-../data/obserwator-raw}:/srv/obserwator-raw
       - ${OBSERWATOR_ROOT:-../data/obserwator}:/srv/obserwator
-      # The capture spool, the capture lock and the harvests' days, as the app's logs
+      # The capture spool, the capture lock, the jobs' lock and the harvests' days, as
+      # the app's logs
       - ${NOGAT_STATE_DIR:-../state}/obserwator:/state/obserwator
       # --pace-until and the year of the telemetry are local time: the host's zone
       - /etc/localtime:/etc/localtime:ro
