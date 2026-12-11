@@ -68,13 +68,14 @@ _SOURCE = """async () => {
   const data = await map.getSource('stations').getData();
   return Object.fromEntries(data.features.map((f) => [f.properties.code, f.properties]));
 }"""
-# The symbols on screen with their evaluated opacity, size and drawing order
+# The symbols on screen with their evaluated opacity, size and drawing order, and the
+# source's fading they were drawn from
 _SYMBOLS = """() => {
   const map = document.querySelector('.map').maplibre;
   return Object.fromEntries(map.queryRenderedFeatures({ layers: ['stations'] }).map((f) => [
     f.properties.code,
     { opacity: f.layer.paint['icon-opacity'], size: f.layer.layout['icon-size'],
-      order: f.layer.layout['symbol-sort-key'] },
+      order: f.layer.layout['symbol-sort-key'], dim: f.properties.dim },
   ]));
 }"""
 # Show the whole of Poland and Czechia, where the map keeps no bounds
@@ -122,6 +123,27 @@ def wait_source(page: Any, codes: set[str]) -> dict[str, dict[str, Any]]:
         page.wait_for_timeout(100)
     assert set(source(page)) == codes
     return source(page)
+
+
+def wait_symbols(page: Any, codes: set[str]) -> dict[str, dict[str, float]]:
+    """
+    Wait until the map draws exactly these codes as its stations' source holds them.
+
+    MapLibre's worker tiles a new source a frame or more after the map sets it, and the
+    source keeps the same codes when only their fading changes: until then the symbols on
+    screen are those of before.
+    """
+    for _ in range(150):
+        held = {code: s["dim"] for code, s in source(page).items()}
+        found: dict[str, dict[str, float]] = page.evaluate(_SYMBOLS)
+        if set(held) == codes and {code: s["dim"] for code, s in found.items()} == held:
+            return found
+        page.wait_for_timeout(100)
+    held = {code: s["dim"] for code, s in source(page).items()}
+    found = page.evaluate(_SYMBOLS)
+    assert set(held) == codes
+    assert {code: s["dim"] for code, s in found.items()} == held
+    return found
 
 
 def listed(page: Any) -> list[str]:
@@ -352,11 +374,7 @@ def test_the_featured_providers_stations_lie_on_top_and_the_others_fade_until_sh
     legend = page.locator("nogat-map-legend")
 
     def symbols() -> dict[str, dict[str, float]]:
-        wait_source(page, chmu | imgw)
-        page.wait_for_timeout(300)  # the next frame draws the new source
-        found: dict[str, dict[str, float]] = page.evaluate(_SYMBOLS)
-        assert set(found) == chmu | imgw
-        return found
+        return wait_symbols(page, chmu | imgw)
 
     faded = symbols()
     full = {faded[code]["size"] for code in chmu}
