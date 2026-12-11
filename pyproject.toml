@@ -120,11 +120,12 @@ Repository = "https://github.com/Daldek/Obserwator"
 Issues = "https://github.com/Daldek/Obserwator/issues"
 
 [tool.uv.sources]
-# Kartograf 0.10.1, the tag of Nogat's release set v0.7.1 (only its GUI changed: `terms.html`,
-# kit 1.4.2, the Open Graph tags); its CAMELS-PL sidecars carry the release's full citation as
-# line L since 0.10.0 (its ADR-062 erratum 2, Nogat ECO-100;
-# `kartograf.testing.build_camels_store`); within the range of the extra.
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.10.1" }
+# Kartograf 0.12.0, the tag of Nogat's release set v0.8.0 (the group `sea` and the state
+# territories of ADR-066/067; `store_root` and `iter_store` of CAMELS-PL's segment as in
+# 0.10.x); its CAMELS-PL sidecars carry the release's full citation as line L since 0.10.0
+# (its ADR-062 erratum 2, Nogat ECO-100; `kartograf.testing.build_camels_store`); within
+# the range of the extra.
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.12.0" }
 
 [tool.hatch.version]
 path = "src/obserwator/_version.py"
