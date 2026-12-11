@@ -4,6 +4,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.9.8] - 2026-12-11
+
+### Fixed
+
+- **Tests: the browser test of „Morskie” waits for the map's source.**
+  `test_morskie_keeps_the_sea_platforms_drawn_as_sea_coloured_squares` of
+  `tests/e2e/test_sea.py` read the map's stations' source once, as soon as the list showed
+  the eight platforms. The map sets its source in an effect that runs after the page
+  paints, so on a slower machine the read still found the stations shown before
+  „Morskie” (Nogat `candidate-22`, run 48816477089: macOS, Python 3.12 and 3.15). The
+  test now waits, up to 15 s, until the source holds exactly the platforms, as
+  `tests/e2e/test_instance.py` waits for its own; the GUI does not change.
+
 ## [3.9.7] - 2026-12-11
 
 ### Changed
