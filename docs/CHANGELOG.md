@@ -4,6 +4,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Fixed
+
+- **Tests: the browser test of the featured provider waits for the map to draw its
+  source.** `test_the_featured_providers_stations_lie_on_top_and_the_others_fade_until_shown`
+  of `tests/e2e/test_instance.py` waited for the stations' source, then a fixed 300 ms for
+  the next frame, and read the symbols on screen once. MapLibre's worker tiles a new source
+  a frame or more after the map sets it, and after „Pokaż pozostałych dostawców” the source
+  keeps the same stations with another fading, so on a slower machine the read could still
+  find the symbols of before. The test now waits, up to 15 s, until the map draws every
+  station of the source with the source's fading; the GUI does not change.
+
 ## [3.9.8] - 2026-12-11
 
 ### Fixed
