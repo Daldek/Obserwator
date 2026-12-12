@@ -49,6 +49,8 @@ knmi          KNMI's station files of cdn.knmi.nl (CC BY 4.0, ADR-052): drafts o
 meteofrance   Météo-France's basic climatological data of its S3 bucket (Licence
               Ouverte 2.0, ADR-052): drafts of its lines until the author decides
               them (`provisional`)
+meteolux      MeteoLux's Findel file of data.public.lu (CC0 1.0, ADR-052): drafts of
+              its lines until the author decides them (`provisional`)
 ============  ================================================================
 
 A verbatim copy of a provider file carries the source lines (IMGW-PIB ``S``,
@@ -171,6 +173,7 @@ ORIGINS: tuple[Origin, ...] = (
     "sgu",
     "knmi",
     "meteofrance",
+    "meteolux",
 )
 """Every origin of the packaged providers and borders, in the order of their lines."""
 
@@ -219,6 +222,8 @@ _KNMI = str(message("legal.knmi_attribution"))
 _KNMIP = str(message("legal.knmi_processed_attribution"))
 _MF = str(message("legal.meteofrance_attribution"))
 _MFP = str(message("legal.meteofrance_processed_attribution"))
+_ML = str(message("legal.meteolux_attribution"))
+_MLP = str(message("legal.meteolux_processed_attribution"))
 # PIG-PIB's P8 notice of the class "other", after its lines (always Polish).
 _WN = localize(message("datasets.source_notice_pig"), "pl")
 # CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-100): L in the form of the table, its
@@ -307,12 +312,13 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     # ADR-052's providers: drafts of their lines (as ADR-050 D10), no terms line.
     "knmi": ((_KNMI,), (_KNMIP,), ()),
     "meteofrance": ((_MF,), (_MFP,), ()),
+    "meteolux": ((_ML,), (_MLP,), ()),
 }
 # The origins whose lines are drafts: the provider's terms, and so the wording they
 # require, are not known yet (ADR-034), or the author has not decided its lines (ADR-050
 # D10). No server serves the data of such an origin.
 _PROVISIONAL: frozenset[Origin] = frozenset(
-    {"gdanskiewody", "dmi", "shmu", "sgu", "knmi", "meteofrance"}
+    {"gdanskiewody", "dmi", "shmu", "sgu", "knmi", "meteofrance", "meteolux"}
 )
 # The origin of the data of each packaged border.
 _BORDER_ORIGINS: dict[str, Origin] = {POLAND: "gugik", CZECHIA: "cuzk"}

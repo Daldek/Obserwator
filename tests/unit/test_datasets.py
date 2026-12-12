@@ -282,6 +282,8 @@ _METEOFRANCE_KEYS = [
     "fr.meteofrance.hourly_archive",
     "fr.meteofrance.six_minute_archive",
 ]
+# MeteoLux's API stations and Findel's daily file (ADR-052).
+_METEOLUX_KEYS = ["lu.meteolux.meteo_stations", "lu.meteolux.findel_daily_archive"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -330,6 +332,7 @@ def test_datasets_kind_filter():
         *_SHMU_KEYS,
         *_KNMI_KEYS,
         *_METEOFRANCE_KEYS,
+        *_METEOLUX_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -380,6 +383,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SGU_KEYS
         + _KNMI_KEYS
         + _METEOFRANCE_KEYS
+        + _METEOLUX_KEYS
     )
 
 
@@ -530,6 +534,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
             "six_minutes",
             "country",
         ),
+        "lu.meteolux.findel_daily_archive": ("operational", "day", "station"),
     }
     listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

@@ -80,6 +80,7 @@ def test_only_gdanskie_wody_needs_a_key_and_the_registry_names_its_variables():
         "SGU": None,
         "KNMI": None,
         "METEOFRANCE": None,
+        "METEOLUX": None,
     }
     report = environment_report()
     assert [
@@ -115,6 +116,7 @@ def test_only_gdanskie_wody_needs_a_key_and_the_registry_names_its_variables():
         "SGU": None,
         "KNMI": None,
         "METEOFRANCE": None,
+        "METEOLUX": None,
     }
 
 

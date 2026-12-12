@@ -1484,4 +1484,18 @@ MESSAGES = {
         "Météo-France — a département's 6-minute precipitation of a period (BASE/MIN)",
         "Météo-France — opad 6-minutowy departamentu z okresu (BASE/MIN)",
     ),
+    "provider_notice_meteolux": Text(
+        "MeteoLux publishes its data under CC0 1.0; Obserwator stores them and serves "
+        "none until the author decides their lines (ADR-052).",
+        "MeteoLux publikuje dane na licencji CC0 1.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-052).",
+    ),
+    "title_meteolux_meteo_stations": Text(
+        "MeteoLux — the stations of its API's high-value data set",
+        "MeteoLux — stacje z zestawu danych o wysokiej wartości jego API",
+    ),
+    "title_meteolux_findel_daily_archive": Text(
+        "MeteoLux — Findel's daily values from 1947",
+        "MeteoLux — wartości dobowe stacji Findel od 1947 roku",
+    ),
 }

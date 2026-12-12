@@ -190,7 +190,8 @@ _SCALARS = (str, int, float, bool, type(None))
 # DMI's station collections (ADR-050); SHMÚ's ``shmu``: its facts of SHMÚ's layer of
 # climatological stations (ADR-050); SGU's ``sgu``: its facts of a well (ADR-050);
 # KNMI's ``knmi``: its days of the page of daily data (ADR-052); Météo-France's
-# ``meteofrance``: its facts of the station list (ADR-052).
+# ``meteofrance``: its facts of the station list (ADR-052); MeteoLux's ``meteolux``: a
+# station's identifiers (ADR-052).
 _NESTED = {
     "thresholds": 2,
     "hydrogeology": 1,
@@ -204,6 +205,7 @@ _NESTED = {
     "sgu": 1,
     "knmi": 1,
     "meteofrance": 1,
+    "meteolux": 1,
 }
 """The station properties that are objects, with the depth of their objects."""
 # The calendar month of a version of a sub-daily series: the directory of its versions

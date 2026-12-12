@@ -86,6 +86,18 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   serves it and an instance cannot turn it on; no series. Intake note
   `docs/providers/meteofrance.md`.
 
+- **Provider `METEOLUX`: Luxembourg's Findel daily file, downloaded and versioned only
+  (ADR-052, proposed).** MeteoLux's file of data.public.lu (CC0 1.0, no key) as
+  provider `METEOLUX` (country `LU`, key prefix `lu.meteolux`, codes `METEOLUX-<wmo>`):
+  the station answer `lu.meteolux.meteo_stations` (`metapi.ana.lu/api/v1/hvd/stations`,
+  one station; refused when it holds fewer than its `totalItemCount`) and
+  `lu.meteolux.findel_daily_archive` (Findel's daily values from 1947-01-01, every day
+  in order); check scope `release`: one HEAD of the stable address, which redirects to
+  the month's upload (`ETag`, `Last-Modified`, `Content-Length`). The catalog
+  `lu.meteolux.stations` (`meteo_kind` `synop`, `border_check` unchecked). Its lines
+  are drafts (`provisional`): no server serves it and an instance cannot turn it on; no
+  series. Intake note `docs/providers/meteolux.md`.
+
 ### Changed
 
 - **The agent guide points to `datasets providers` and `datasets list` instead of a row

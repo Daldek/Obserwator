@@ -223,6 +223,16 @@ _METEOFRANCE_ATTRIBUTION = (
     f"{_DRAFT}"
 )
 _METEOFRANCE_PROCESSED = "Dane Météo-France zostały przetworzone"
+# MeteoLux (ADR-052): the meteorological service of Luxembourg's Administration de la
+# navigation aérienne, CC0 1.0 as data.public.lu publishes its Findel file.
+_METEOLUX_SHORT = "MeteoLux"
+_METEOLUX_NAME = "MeteoLux, Administration de la navigation aérienne"
+_METEOLUX_ATTRIBUTION = (
+    f"Źródło danych: {_METEOLUX_NAME} ({_METEOLUX_SHORT}), https://www.meteolux.lu, "
+    "licencja CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+    f"{_DRAFT}"
+)
+_METEOLUX_PROCESSED = "Dane MeteoLux zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -346,4 +356,9 @@ MESSAGES = {
     "meteofrance_processed_attribution": Text(
         _METEOFRANCE_PROCESSED, _METEOFRANCE_PROCESSED
     ),
+    # MeteoLux's names and draft lines (ADR-052, as ADR-050 D10): no terms line.
+    "meteolux_name": Text(_METEOLUX_NAME, _METEOLUX_NAME),
+    "meteolux_short_name": Text(_METEOLUX_SHORT, _METEOLUX_SHORT),
+    "meteolux_attribution": Text(_METEOLUX_ATTRIBUTION, _METEOLUX_ATTRIBUTION),
+    "meteolux_processed_attribution": Text(_METEOLUX_PROCESSED, _METEOLUX_PROCESSED),
 }

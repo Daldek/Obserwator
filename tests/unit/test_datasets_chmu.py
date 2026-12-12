@@ -204,6 +204,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SGU",
             "KNMI",
             "METEOFRANCE",
+            "METEOLUX",
         ]
 
 
@@ -307,6 +308,8 @@ def test_registry_invariants_across_providers():
         "KNMI": {"www.knmi.nl", "www.daggegevens.knmi.nl", "cdn.knmi.nl"},
         # ADR-052: the host of the S3 bucket, as KNMI's CDN.
         "METEOFRANCE": {"meteofrance.s3.sbg.io.cloud.ovh.net"},
+        # ADR-052: the API's host and data.public.lu's host of the uploads.
+        "METEOLUX": {"metapi.ana.lu", "download.data.public.lu"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -708,6 +711,9 @@ def _every_file() -> list[ArchiveFile]:
             )
             assert record is not None
             files.append(record)
+        elif item.provider == "METEOLUX":
+            # The one file of Findel's whole record (ADR-052).
+            files += archive_files(item.key)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":
             # A station's file per folder, and the monthly files from 2001.
             years = [item.first_year or 1966, 1995, 2000, 2001, 2024]

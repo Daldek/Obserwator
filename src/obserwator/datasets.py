@@ -1533,6 +1533,25 @@ def _meteofrance_files(
     )
 
 
+# MeteoLux (ADR-052): Luxembourg's meteorological service, the Findel file of
+# data.public.lu without a key, CC0 1.0 as published; its lines are drafts until the
+# author decides them (as ADR-050 D10). A server path begins with its host (as KNMI's):
+# the stations of its API's high-value data set and the daily file of Findel, whose
+# stable address redirects to the upload of the month. A station is its WMO index
+# (``METEOLUX-<wmo>``, D2).
+_METEOLUX = "METEOLUX"
+METEOLUX_STATIONS_FILE = "stations.json"
+"""The one file of MeteoLux's station list: the API's answer."""
+_METEOLUX_CODE = r"METEOLUX-[0-9]{5}"
+_METEOLUX_LICENSE = License(
+    "CC0-1.0",
+    message("legal.meteolux_attribution"),
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    "https://data.public.lu/fr/datasets/"
+    "daily-meteorological-parameters-luxembourg-findel-airport-wmo-id-06590/",
+)
+
+
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
         key="pl.imgw.hydro_daily",
@@ -3359,6 +3378,48 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         2000,
         message("datasets.title_meteofrance_six_minute_archive"),
     ),
+    # MeteoLux (ADR-052): the API's stations, then Findel's daily file from 1947.
+    DatasetDescriptor(
+        key="lu.meteolux.meteo_stations",
+        slug="meteolux_meteo_stations",
+        kind="meteo",
+        title=message("datasets.title_meteolux_meteo_stations"),
+        server_dir="metapi.ana.lu/api/v1/hvd",
+        parser="parse_meteolux_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        # The API answers HEAD with 405: the answer is downloaded and its bytes compared.
+        update_signal="none",
+        license=_METEOLUX_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_METEOLUX,
+    ),
+    DatasetDescriptor(
+        key="lu.meteolux.findel_daily_archive",
+        slug="meteolux_findel_daily_archive",
+        kind="meteo",
+        title=message("datasets.title_meteolux_findel_daily_archive"),
+        server_dir=(
+            "download.data.public.lu/resources/"
+            "daily-meteorological-parameters-luxembourg-findel-airport-wmo-id-06590"
+        ),
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_METEOLUX_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_METEOLUX,
+        archive_scope="station",
+        # Rewritten every month with the last month's days (D5).
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3760,6 +3821,21 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_meteofrance"),
         station_code_pattern=rf"^{_METEOFRANCE_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _METEOFRANCE),
+    ),
+    # MeteoLux (ADR-052): Luxembourg's Findel file without a key, CC0 1.0; a server path
+    # begins with the host. Its lines are drafts until the author decides them.
+    ProviderDescriptor(
+        id=_METEOLUX,
+        short_name=message("legal.meteolux_short_name"),
+        name=message("legal.meteolux_name"),
+        country="LU",
+        key_prefix="lu.meteolux",
+        base_url="https://",
+        license=_METEOLUX_LICENSE,
+        processed_attribution=message("legal.meteolux_processed_attribution"),
+        notice=message("datasets.provider_notice_meteolux"),
+        station_code_pattern=rf"^{_METEOLUX_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _METEOLUX),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4550,6 +4626,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "nl.knmi.script_stations": (KNMI_POSITIONS_FILE,),
         # Météo-France's station list in the bucket (ADR-052).
         "fr.meteofrance.meteo_stations": (METEOFRANCE_STATIONS_FILE,),
+        # MeteoLux's answer of its API's stations (ADR-052).
+        "lu.meteolux.meteo_stations": (METEOLUX_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).
