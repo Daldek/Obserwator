@@ -66,10 +66,19 @@ PRIVATE_BY_DEFAULT = {
     "pl.imgw.meteo_operational",
     "pl.imgw.meteo_states_current",
     "pl.gdanskiewody.measurements",
+    "lt.lhmt.hydro_daily_archive",
+    "lt.lhmt.meteo_hourly_archive",
+    "lt.lgt.groundwater_levels",
+    "lv.lvgmc.hydro_hourly_archive",
+    "lv.lvgmc.meteo_hourly_archive",
+    "ee.kaur.meteo_daily_archive",
+    "ee.kaur.hydro_hourly_archive",
 }
 """
-hydro.imgw.pl and its backend, whose regulamin allows private use only (D5), and
-Gdańskie Wody, whose terms are not known yet (ADR-034).
+hydro.imgw.pl and its backend, whose regulamin allows private use only (D5),
+Gdańskie Wody, whose terms are not known yet (ADR-034), and the operational sources of
+LHMT, LGT, LVĢMC and Keskkonnaagentuur, whose lines and serving are not decided yet
+(the base default, ADR-049).
 """
 
 
