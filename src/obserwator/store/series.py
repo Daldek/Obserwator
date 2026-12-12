@@ -2132,10 +2132,13 @@ def build_series(
     # Per-station files (ČHMÚ, ADR-003 D10; the synop archives of IMGW-PIB,
     # ADR-022; Gdańskie Wody's month files, ADR-034 D8): known periods of every
     # station, of a month file the days its answers hold. A release's ZIP (CAMELS-PL,
-    # ADR-036) holds every gauge's whole record and names no period: each gauge's
-    # period is the days from its first to its last record, as of a file of no station.
+    # ADR-036) and the one file of a station source a series is built from (LGT's
+    # export, ADR-049) hold every station's whole record and name no period: each
+    # station's period is the days from its first to its last record, as of a file of
+    # no station.
     per_station = descriptor.archive_scope != "country" or any(
-        get_dataset(key).time_unit == "release" for key in descriptor.inputs or ()
+        get_dataset(key).time_unit in ("release", "station_list")
+        for key in descriptor.inputs or ()
     )
     by_records = descriptor.inputs is not None
     spans: dict[str, list[tuple[date, date]]] = defaultdict(list)

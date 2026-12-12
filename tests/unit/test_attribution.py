@@ -244,19 +244,25 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
         str(message("legal.lhmt_attribution")),
         str(message("legal.lhmt_processed_attribution")),
     )
-    assert (*STANDARD, "gdanskiewody", "lhmt") == ORIGINS
+    lgt = (
+        str(message("legal.lgt_attribution")),
+        str(message("legal.lgt_processed_attribution")),
+    )
+    assert (*STANDARD, "gdanskiewody", "lhmt", "lgt") == ORIGINS
     # Its text, its processed line, then P8's notice (in Polish, as the lines), each
     # after every line of the standard; its terms line after RD, RH and RK. LHMT's
-    # drafts follow (ADR-049), no terms line.
+    # drafts follow, then LGT's (ADR-049), no terms line.
     assert every.attribution == (
         *standard.attribution,
         draft,
         processed,
         notice,
         *lhmt,
+        *lgt,
     )
-    assert provisional("gdanskiewody") and provisional("lhmt")
+    assert provisional("gdanskiewody") and provisional("lhmt") and provisional("lgt")
     assert attribution("lhmt", processed=False) == Attribution(lhmt[:1], ())
+    assert attribution("lgt") == Attribution(lgt, ())
     assert every.terms_notice == (*standard.terms_notice, terms)
     assert attribution("gdanskiewody", processed=False) == Attribution(
         (draft, notice), (terms,)

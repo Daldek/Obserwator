@@ -189,6 +189,19 @@ _LHMT_ATTRIBUTION = (
     "do czasu przyjęcia w Nogat DEV §20)"
 )
 _LHMT_PROCESSED = "Dane LHMT zostały przetworzone"
+# LGT (ADR-049): drafts of its line and its processed line (Nogat DEV §20 holds no row
+# of it yet, the author decides its lines later), naming the survey, the data set's page
+# on data.gov.lt and the licence as published there (CC BY 4.0).
+# `obserwator.attribution.provisional` marks them, and no server serves the data they
+# come with. No terms line (the line names the licence), no short form.
+_LGT_SHORT = "LGT"
+_LGT_NAME = "Lietuvos geologijos tarnyba prie Aplinkos ministerijos"
+_LGT_ATTRIBUTION = (
+    f"Źródło danych: {_LGT_NAME} ({_LGT_SHORT}), https://data.gov.lt/datasets/1338/, "
+    "licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) (brzmienie "
+    "robocze do czasu przyjęcia w Nogat DEV §20)"
+)
+_LGT_PROCESSED = "Dane LGT zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -291,4 +304,10 @@ MESSAGES = {
     "lhmt_short_name": Text(_LHMT_SHORT, _LHMT_SHORT),
     "lhmt_attribution": Text(_LHMT_ATTRIBUTION, _LHMT_ATTRIBUTION),
     "lhmt_processed_attribution": Text(_LHMT_PROCESSED, _LHMT_PROCESSED),
+    # LGT's names, then the drafts of its line and processed line (ADR-049): no terms
+    # line, no short form.
+    "lgt_name": Text(_LGT_NAME, _LGT_NAME),
+    "lgt_short_name": Text(_LGT_SHORT, _LGT_SHORT),
+    "lgt_attribution": Text(_LGT_ATTRIBUTION, _LGT_ATTRIBUTION),
+    "lgt_processed_attribution": Text(_LGT_PROCESSED, _LGT_PROCESSED),
 }

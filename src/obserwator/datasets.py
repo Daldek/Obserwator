@@ -1325,6 +1325,32 @@ _LHMT_HYDRO_DAILY_NOTES = {
     "H": message("datasets.note_lhmt_hydro_daily_h"),
     "Q": message("datasets.note_lhmt_hydro_daily_q"),
 }
+# LGT (ADR-049): the Lithuanian Geological Survey's groundwater level measurements on
+# data.gov.lt (its data set 1338), under CC BY 4.0, through the portal's Spinta API
+# without a key. The whole CSV export of the model is one file, kept gzip-compressed
+# below the model's namespace on the API's host (a server path begins with the host, as
+# LHMT's): the station source and the one input of the daily series. A station is a
+# point, a borehole (``LGT-<tasko_id>``: ``LGT-35997``).
+_LGT = "LGT"
+_LGT_DIR = "get.data.gov.lt/datasets/gov/lgt/valstybinio_pozeminio_vlm_duomenys"
+_LGT_LEVELS = "lt.lgt.groundwater_levels"
+LGT_EXPORT_FILE = "PozeminioVandensLygis.csv.gz"
+"""The one file of ``lt.lgt.groundwater_levels``: the CSV export of the model."""
+_LGT_CODE = r"LGT-[1-9][0-9]{0,5}"
+_LGT_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.lgt_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://data.gov.lt/datasets/1338/",
+)
+# The quantities of a reading: the depth below the ground (lygis_cm in cm, in m), the
+# level above sea level and the water temperature.
+_LGT_GROUNDWATER = {"depth_to_water": "m", "H_asl": "m", "T": "degC"}
+_LGT_DAILY_NOTES = {
+    "depth_to_water": message("datasets.note_lgt_groundwater_daily_depth"),
+    "H_asl": message("datasets.note_lgt_groundwater_daily_h_asl"),
+    "T": message("datasets.note_lgt_groundwater_daily_t"),
+}
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -3079,6 +3105,48 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         archive_scope="station_day",
         tier="operational",
     ),
+    # LGT (ADR-049): the CSV export of the measurements, the station source of the
+    # points, and the daily series built from it. Operational: LGT documents no quality
+    # control (temperatures of −1822.3 °C and 59.2 °C are published as they are).
+    DatasetDescriptor(
+        key=_LGT_LEVELS,
+        slug="lgt_groundwater_levels",
+        kind="groundwater",
+        title=message("datasets.title_lgt_groundwater_levels"),
+        server_dir=_LGT_DIR,
+        parser="parse_lgt_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_LGT_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LGT,
+        tier="operational",
+    ),
+    # A point's days of the export (ADR-049). LGT gives no flags, so no source_flag.
+    DatasetDescriptor(
+        key="lt.lgt.groundwater_daily",
+        slug="lgt_groundwater_daily",
+        kind="groundwater",
+        title=message("datasets.title_lgt_groundwater_daily"),
+        server_dir=None,
+        parser=None,
+        variables=dict(_LGT_GROUNDWATER),
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_LGT_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LGT,
+        variable_notes=dict(_LGT_DAILY_NOTES),
+        tier="operational",
+        inputs=(_LGT_LEVELS,),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3416,6 +3484,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_lhmt"),
         station_code_pattern=rf"^{_LHMT_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _LHMT),
+    ),
+    # LGT (ADR-049): Lithuania's state groundwater monitoring, its level measurements
+    # open on data.gov.lt under CC BY 4.0; a server path begins with the API's host. Its
+    # lines are drafts and no server serves it (ADR-034's mechanism).
+    ProviderDescriptor(
+        id=_LGT,
+        short_name=message("legal.lgt_short_name"),
+        name=message("legal.lgt_name"),
+        country="LT",
+        key_prefix="lt.lgt",
+        base_url="https://",
+        license=_LGT_LICENSE,
+        processed_attribution=message("legal.lgt_processed_attribution"),
+        notice=message("datasets.provider_notice_lgt"),
+        station_code_pattern=rf"^{_LGT_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _LGT),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4198,6 +4282,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         # stations (ADR-049).
         _LHMT_HYDRO_STATIONS: LHMT_HYDRO_FILES,
         _LHMT_METEO_STATIONS: LHMT_METEO_FILES,
+        # LGT's CSV export of its measurements, whose rows name its points (ADR-049).
+        _LGT_LEVELS: (LGT_EXPORT_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

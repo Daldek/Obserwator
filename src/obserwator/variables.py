@@ -170,6 +170,8 @@ _FMI_DAILY = "fi.fmi.daily_archive"
 # in a meteorological station's day of hourly observations.
 _LHMT_HYDRO_MONTHS = "lt.lhmt.hydro_daily_archive"
 _LHMT_METEO_DAYS = "lt.lhmt.meteo_hourly_archive"
+# LGT (ADR-049): a column of its CSV export of the groundwater level measurements.
+_LGT_LEVELS = "lt.lgt.groundwater_levels"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -336,6 +338,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CMEMS": (("TEMP", _CMEMS),),
             "SMHI": (("4", _SMHI_HYDRO_DAILY),),
             "SYKE": (("T", _SYKE_TEMPERATURE),),
+            "LGT": (("temperatura", _LGT_LEVELS),),
         },
     ),
     *_statistics(
@@ -386,6 +389,7 @@ _REGISTRY: tuple[Variable, ...] = (
                 ("HT", _CHMU_GROUNDWATER_WEEKLY),
             ),
             "GDANSKIEWODY": (("water", _GDANSKIEWODY),),
+            "LGT": (("lygis_abs", _LGT_LEVELS),),
         },
     ),
     _variable(
@@ -413,7 +417,9 @@ _REGISTRY: tuple[Variable, ...] = (
             "PIG": (
                 ("GLEBOKOSC_ZWIERCIADLA", _PIG_READINGS),
                 ("VALUE", _PIG_OPERATIONAL),
-            )
+            ),
+            # LGT's lygis_cm is in cm: its daily series divides it by 100 (ADR-049).
+            "LGT": (("lygis_cm", _LGT_LEVELS),),
         },
     ),
     # --- meteorology ----------------------------------------------------------------

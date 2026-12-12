@@ -53,9 +53,9 @@ MESSAGES = {
     ),
     "station_sources": Text(
         "Station sources (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.",
+        "`pl.imgw.*_details`, `*.platforms`, `*.sites`, `*_levels`): `store sync` alone.",
         "Źródła stacji (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` osobno.",
+        "`pl.imgw.*_details`, `*.platforms`, `*.sites`, `*_levels`): `store sync` osobno.",
     ),
     # Braces of a key pattern are doubled: the text is a format string.
     "captures": Text(
@@ -237,7 +237,7 @@ MESSAGES = {
     ),
     "provider_drafts": Text(
         "draft attribution lines",
-        "szkice linii atrybucji",
+        "szkic linii",
     ),
     "flags_lists": Text(
         "- Lists ({lists}): comma-separated values (`--months 1,2`) or a repeated "

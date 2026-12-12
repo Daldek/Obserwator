@@ -263,6 +263,8 @@ _LHMT_HYDRO_KEYS = [
     "lt.lhmt.hydro_daily",
 ]
 _LHMT_METEO_KEYS = ["lt.lhmt.meteo_stations", "lt.lhmt.meteo_hourly_archive"]
+# LGT's CSV export, a station source, and its daily series (ADR-049).
+_LGT_KEYS = ["lt.lgt.groundwater_levels", "lt.lgt.groundwater_daily"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -355,6 +357,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _FMI_KEYS
         + _LHMT_HYDRO_KEYS
         + _LHMT_METEO_KEYS
+        + _LGT_KEYS
     )
 
 
@@ -494,6 +497,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "lt.lhmt.hydro_daily_archive": ("operational", "day", "station_month"),
         "lt.lhmt.hydro_daily": ("operational", "day", "station_month"),
         "lt.lhmt.meteo_hourly_archive": ("operational", "hour", "station_day"),
+        # ADR-049: LGT documents no quality control (its data as published).
+        "lt.lgt.groundwater_levels": ("operational", "station_list", "country"),
+        "lt.lgt.groundwater_daily": ("operational", "day", "country"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

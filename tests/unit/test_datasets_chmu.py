@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi, _lhmt = (
+    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi, _lhmt, _lgt = (
         providers()
     )
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
@@ -202,6 +202,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SYKE",
             "FMI",
             "LHMT",
+            "LGT",
         ]
 
 
@@ -297,6 +298,8 @@ def test_registry_invariants_across_providers():
         "FMI": {"opendata.fmi.fi"},
         # ADR-049: the API's host, as FMI's.
         "LHMT": {"api.meteo.lt"},
+        # ADR-049: the portal API's host, as LHMT's.
+        "LGT": {"get.data.gov.lt"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")

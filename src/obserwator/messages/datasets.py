@@ -1433,4 +1433,45 @@ MESSAGES = {
         "LHMT — a station's UTC day of hourly meteorological observations",
         "LHMT — doba UTC godzinowych obserwacji meteorologicznych stacji",
     ),
+    "provider_notice_lgt": Text(
+        "The CC BY 4.0 licence, under which data.gov.lt publishes LGT's data, permits "
+        "copying, changes and commercial use provided that LGT is named as the source, "
+        "the licence is given and changes are stated. How Obserwator attributes and "
+        "serves the data is not decided yet: no server serves them.",
+        "Licencja CC BY 4.0, na której data.gov.lt publikuje dane LGT, dopuszcza "
+        "kopiowanie, zmiany i użycie komercyjne pod warunkiem podania LGT jako źródła, "
+        "podania licencji i zaznaczenia zmian. Sposób atrybucji i udostępniania danych "
+        "w Obserwatorze nie jest jeszcze ustalony: żaden serwer ich nie udostępnia.",
+    ),
+    "title_lgt_groundwater_levels": Text(
+        "LGT — groundwater level measurements of the state monitoring (CSV export, its "
+        "points)",
+        "LGT — pomiary poziomu wód podziemnych monitoringu państwowego (eksport CSV, "
+        "jego punkty)",
+    ),
+    "title_lgt_groundwater_daily": Text(
+        "LGT — daily groundwater data (depth to water, level, water temperature)",
+        "LGT — dane o wodach podziemnych dobowe (głębokość do zwierciadła, poziom, "
+        "temperatura wody)",
+    ),
+    "note_lgt_groundwater_daily_depth": Text(
+        "Depth from the ground surface to the groundwater table in metres (lygis_cm, "
+        "published in cm, divided by 100), positive below the ground and negative "
+        "above it; the day's reading of the point's sensor at the date LGT gives (data)",
+        "Głębokość od powierzchni terenu do zwierciadła wody podziemnej w metrach "
+        "(lygis_cm, publikowane w cm, podzielone przez 100), dodatnia poniżej terenu, "
+        "ujemna nad nim; odczyt dobowy czujnika punktu z datą podaną przez LGT (data)",
+    ),
+    "note_lgt_groundwater_daily_h_asl": Text(
+        "Groundwater level in the borehole in metres above sea level as published "
+        "(lygis_abs: the point's ground elevation abs_aukstis minus the depth); LGT "
+        "names no height system",
+        "Poziom wody podziemnej w otworze w metrach n.p.m., jak opublikowano "
+        "(lygis_abs: rzędna terenu punktu abs_aukstis minus głębokość); LGT nie podaje "
+        "układu wysokości",
+    ),
+    "note_lgt_groundwater_daily_t": Text(
+        "Water temperature in °C as published (temperatura), without validation",
+        "Temperatura wody w °C, jak opublikowano (temperatura), bez walidacji",
+    ),
 }
