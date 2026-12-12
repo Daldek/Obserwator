@@ -1270,6 +1270,201 @@ _FMI_METEO_DAILY_NOTES = {
     "Tmax": message("datasets.note_fmi_meteo_daily_tmax"),
 }
 
+# DMI (ADR-050): the Danish Meteorological Institute's open data API v2 without a key,
+# under CC BY 4.0 as published; its lines are drafts until the author decides them
+# (D10). Each answer is kept gzip-compressed below its service's path on its host (a
+# server path begins with the host, as FMI's). A station is a service's ``stationId``
+# (``DMI-M<stationId>`` of metObs, ``DMI-S<stationId>`` of oceanObs, D2).
+_DMI = "DMI"
+_DMI_API = "opendataapi.dmi.dk/v2"
+DMI_STATIONS_FILE = "station-items.json.gz"
+"""The one file of each of DMI's station lists: its service's ``collections/station/items``."""
+_DMI_CODE = r"DMI-[MS][0-9]{5,7}"
+_DMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.dmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.dmi.dk/friedata/dokumentation/terms-of-use",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_DMI_JSON = "dmi-json/1"
+_DMI_VOLATILE = ("timeStamp",)
+
+
+def _dmi_station_list(
+    key: str, kind: Kind, service: str, title: Message
+) -> DatasetDescriptor:
+    """A station collection of DMI's ``metObs`` or ``oceanObs`` (ADR-050 D3)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}",
+        parser="parse_dmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
+
+def _dmi_years(
+    key: str, kind: Kind, service: str, first_year: int, title: Message
+) -> DatasetDescriptor:
+    """
+    A station's calendar year of one parameter of DMI's service (ADR-050 D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    DMI's observations are raw values it rewrites in place (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}/observation",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
+
+# SHMÚ (ADR-050): the Slovak Hydrometeorological Institute's open data server without
+# registration, under CC BY 4.0 as its README says; its lines are drafts until the
+# author decides them (D10). A server path begins with its host (as DMI's): the network
+# of climatological stations is a layer of its ArcGIS server, the daily values a file
+# a month for the whole country of opendata.shmu.sk. A station is its climatological
+# indicative (``SHMU-<ind_kli>``, D2).
+_SHMU = "SHMU"
+SHMU_STATIONS_FILE = "stations.json"
+"""The one file of SHMÚ's station list: the answer of its ArcGIS layer's query."""
+_SHMU_CODE = r"SHMU-[0-9]{5}"
+_SHMU_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.shmu_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://opendata.shmu.sk/README.txt",
+)
+
+# SGU (ADR-050): the Geological Survey of Sweden's observed groundwater levels, an OGC
+# API – Features without a key, under CC0 1.0 as its collections' licence link says;
+# its lines are drafts until the author decides them (D10). Each answer is kept
+# gzip-compressed below its collection's path on the API's host (as DMI's). A station
+# is a well's ``platsbeteckning`` (``SGU-<platsbeteckning>``, D2).
+_SGU = "SGU"
+_SGU_API = "api.sgu.se/oppnadata/grundvattennivaer-observerade/ogc/features/v1"
+SGU_STATIONS_FILE = "items.json.gz"
+"""The one file of SGU's station list: the collection ``stationer``'s items."""
+_SGU_CODE = r"SGU-[0-9A-Z]{1,5}[_-][0-9]{1,3}(-[A-Z])?"
+_SGU_LICENSE = License(
+    "CC0-1.0",
+    message("legal.sgu_attribution"),
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    f"https://{_SGU_API}/collections?f=json",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_SGU_JSON = "sgu-json/1"
+_SGU_VOLATILE = ("timeStamp",)
+
+# EA (ADR-053): the Environment Agency's Hydrology and real-time flood-monitoring APIs
+# of environment.data.gov.uk without a key, under the Open Government Licence v3.0 as
+# every answer names it; its lines are drafts until the author decides them (as
+# ADR-050 D10). A server path begins with the host (as DMI's). A station of the
+# Hydrology API is ``EA-H<16 hexadecimal digits of its GUID>[_<suffix>]``, one of the
+# flood-monitoring API ``EA-F<stationReference>`` (D2).
+_EA = "EA"
+EA_STATIONS_FILE = "stations.json.gz"
+"""The one file of each of EA's station lists: its service's ``id/stations``."""
+_EA_CODE = r"EA-(?:H[0-9a-f]{16}(?:_[A-Za-z0-9_-]{1,14})?|F[A-Za-z0-9_-]{1,31})"
+_EA_LICENSE = License(
+    "OGL-UK-3.0",
+    message("legal.ea_attribution"),
+    "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "https://environment.data.gov.uk/flood-monitoring/doc/reference",
+)
+# The Hydrology API answers each station's measures in another order every time: the
+# content form sorts every list of every station, so an unchanged list makes no new
+# version (`obserwator.store.content.CONTENT_FORMS["ea-json/1"]`).
+_EA_JSON = "ea-json/1"
+_EA_MEASURES = "environment.data.gov.uk/hydrology/id/measures"
+
+
+def _ea_station_list(key: str, service: str, title: Message) -> DatasetDescriptor:
+    """A station list of EA's Hydrology or flood-monitoring API (ADR-053 D3)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"ea_{key.rsplit('.', 1)[1]}",
+        kind="hydro",
+        title=title,
+        server_dir=f"environment.data.gov.uk/{service}/id",
+        parser="parse_ea_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_EA_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_EA,
+        content_form=_EA_JSON,
+    )
+
+
+def _ea_series(
+    key: str,
+    kind: Kind,
+    time_unit: Literal["day", "fifteen_minutes"],
+    first_year: int | None,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A Hydrology series' readings of a period: its record before 2025 or a year (D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6).
+    Operational: EA checks the values in place, months after they come (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"ea_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=_EA_MEASURES,
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_EA_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_EA,
+        archive_scope="station_year",
+        tier="operational",
+    )
+
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
@@ -2918,6 +3113,177 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=("fi.fmi.daily_archive",),
     ),
+    # DMI (ADR-050): each service's station collection, then a station's calendar year
+    # of one parameter, every station the collections name, closed ones too. metObs
+    # answers from 1953 (its earliest observations found), oceanObs from 1889.
+    _dmi_station_list(
+        "dk.dmi.meteo_stations",
+        "meteo",
+        "metObs",
+        message("datasets.title_dmi_meteo_stations"),
+    ),
+    _dmi_station_list(
+        "dk.dmi.ocean_stations",
+        "sea",
+        "oceanObs",
+        message("datasets.title_dmi_ocean_stations"),
+    ),
+    _dmi_years(
+        "dk.dmi.meteo_archive",
+        "meteo",
+        "metObs",
+        1953,
+        message("datasets.title_dmi_meteo_archive"),
+    ),
+    _dmi_years(
+        "dk.dmi.ocean_archive",
+        "sea",
+        "oceanObs",
+        1889,
+        message("datasets.title_dmi_ocean_archive"),
+    ),
+    # SHMÚ (ADR-050): the network of climatological stations (its ArcGIS layer), then
+    # a month of the daily values of every one of them, as published from 2025-01.
+    DatasetDescriptor(
+        key="sk.shmu.climate_stations",
+        slug="shmu_climate_stations",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_stations"),
+        server_dir=(
+            "arcgis.shmu.sk/arcgis/rest/services/public/SietKlimatologickychStanic"
+            "/MapServer/0"
+        ),
+        parser="parse_shmu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+    ),
+    DatasetDescriptor(
+        key="sk.shmu.climate_daily_archive",
+        slug="shmu_climate_daily_archive",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_daily_archive"),
+        server_dir="opendata.shmu.sk/meteorology/climate/recent/data/daily",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=2025,
+        update_signal="http",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+        tier="operational",
+    ),
+    # SGU (ADR-050): the collection of the wells, closed ones too, then a well's whole
+    # record of levels, one answer each.
+    DatasetDescriptor(
+        key="se.sgu.groundwater_stations",
+        slug="sgu_groundwater_stations",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_stations"),
+        server_dir=f"{_SGU_API}/collections/stationer",
+        parser="parse_sgu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
+    DatasetDescriptor(
+        key="se.sgu.groundwater_levels",
+        slug="sgu_groundwater_levels",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_levels"),
+        server_dir=f"{_SGU_API}/collections/nivaer",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        archive_scope="station",
+        tier="operational",
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
+    # EA (ADR-053): each API's station list, a Hydrology series' daily readings (its
+    # record before 2025, then a year; the gauging stations', then the rain gauges'),
+    # a year of its 15-minute readings (level from 1919, rainfall from 1962: the
+    # earliest of 2026-12-12), then a day's raw readings of the flood-monitoring API.
+    _ea_station_list(
+        "gb.ea.hydrology_stations",
+        "hydrology",
+        message("datasets.title_ea_hydrology_stations"),
+    ),
+    _ea_station_list(
+        "gb.ea.flood_stations",
+        "flood-monitoring",
+        message("datasets.title_ea_flood_stations"),
+    ),
+    _ea_series(
+        "gb.ea.hydro_daily_archive",
+        "hydro",
+        "day",
+        None,
+        message("datasets.title_ea_hydro_daily_archive"),
+    ),
+    _ea_series(
+        "gb.ea.rain_daily_archive",
+        "meteo",
+        "day",
+        None,
+        message("datasets.title_ea_rain_daily_archive"),
+    ),
+    _ea_series(
+        "gb.ea.hydro_quarter_archive",
+        "hydro",
+        "fifteen_minutes",
+        1919,
+        message("datasets.title_ea_hydro_quarter_archive"),
+    ),
+    _ea_series(
+        "gb.ea.rain_quarter_archive",
+        "meteo",
+        "fifteen_minutes",
+        1962,
+        message("datasets.title_ea_rain_quarter_archive"),
+    ),
+    DatasetDescriptor(
+        key="gb.ea.flood_archive",
+        slug="ea_flood_archive",
+        kind="hydro",
+        title=message("datasets.title_ea_flood_archive"),
+        server_dir="environment.data.gov.uk/flood-monitoring/archive",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="calendar",
+        first_year=2025,
+        update_signal="http",
+        license=_EA_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_EA,
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3239,6 +3605,70 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_fmi"),
         station_code_pattern=rf"^{_FMI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _FMI),
+    ),
+    # DMI (ADR-050): Denmark's weather observations and tide gauges, its API open
+    # without a key under CC BY 4.0; a server path begins with the API's host. Its lines
+    # are drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_DMI,
+        short_name=message("legal.dmi_short_name"),
+        name=message("legal.dmi_name"),
+        country="DK",
+        key_prefix="dk.dmi",
+        base_url="https://",
+        license=_DMI_LICENSE,
+        processed_attribution=message("legal.dmi_processed_attribution"),
+        notice=message("datasets.provider_notice_dmi"),
+        station_code_pattern=rf"^{_DMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _DMI),
+    ),
+    # SHMÚ (ADR-050): Slovakia's climatological stations, its open data server without
+    # registration under CC BY 4.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_SHMU,
+        short_name=message("legal.shmu_short_name"),
+        name=message("legal.shmu_name"),
+        country="SK",
+        key_prefix="sk.shmu",
+        base_url="https://",
+        license=_SHMU_LICENSE,
+        processed_attribution=message("legal.shmu_processed_attribution"),
+        notice=message("datasets.provider_notice_shmu"),
+        station_code_pattern=rf"^{_SHMU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SHMU),
+    ),
+    # SGU (ADR-050): Sweden's groundwater levels, its API open without a key under CC0
+    # 1.0; a server path begins with the API's host. Its lines are drafts until the
+    # author decides them (D10).
+    ProviderDescriptor(
+        id=_SGU,
+        short_name=message("legal.sgu_short_name"),
+        name=message("legal.sgu_name"),
+        country="SE",
+        key_prefix="se.sgu",
+        base_url="https://",
+        license=_SGU_LICENSE,
+        processed_attribution=message("legal.sgu_processed_attribution"),
+        notice=message("datasets.provider_notice_sgu"),
+        station_code_pattern=rf"^{_SGU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
+    ),
+    # EA (ADR-053): England's Environment Agency, its two APIs open without a key under
+    # the Open Government Licence v3.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (as ADR-050 D10).
+    ProviderDescriptor(
+        id=_EA,
+        short_name=message("legal.ea_short_name"),
+        name=message("legal.ea_name"),
+        country="GB",
+        key_prefix="gb.ea",
+        base_url="https://",
+        license=_EA_LICENSE,
+        processed_attribution=message("legal.ea_processed_attribution"),
+        notice=message("datasets.provider_notice_ea"),
+        station_code_pattern=rf"^{_EA_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _EA),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4017,6 +4447,16 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
         # FMI's station list, the answer of fmi::ef::stations (ADR-048).
         _FMI_STATIONS: (FMI_STATIONS_FILE,),
+        # DMI's station collections of metObs and oceanObs (ADR-050).
+        "dk.dmi.meteo_stations": (DMI_STATIONS_FILE,),
+        "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
+        # SHMÚ's station list, the answer of its ArcGIS layer (ADR-050).
+        "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
+        # SGU's collection of the wells (ADR-050).
+        "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
+        # EA's station lists of its Hydrology and flood-monitoring APIs (ADR-053).
+        "gb.ea.hydrology_stations": (EA_STATIONS_FILE,),
+        "gb.ea.flood_stations": (EA_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

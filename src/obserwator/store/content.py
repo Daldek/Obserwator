@@ -50,7 +50,13 @@ class ContentForm:
         the times of the answers nor the paging changes it; ``station-rows`` a JSON
         document whose ``station`` array lists stations (SMHI's parameter lists,
         ADR-048), serialized by JCS without the volatile fields of each station, so a
-        station's new observation alone changes nothing.
+        station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
+        stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050), unpacked, then as
+        ``json-jcs``, so the time of the answer alone changes nothing; ``gzip-items``
+        an answer stored gzip-compressed whose ``items`` array lists stations (EA's
+        station lists, ADR-053), unpacked, every array of each item sorted by the JCS
+        text of its values and the items by their JCS text, then as ``json-jcs``, so
+        neither the order of the stations nor that of their measures changes it.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
         each row (of its attributes for ``pig-rows``) or of each station
@@ -58,7 +64,14 @@ class ContentForm:
     """
 
     id: str
-    method: Literal["json-jcs", "pig-rows", "odata-rows", "station-rows"]
+    method: Literal[
+        "json-jcs",
+        "pig-rows",
+        "odata-rows",
+        "station-rows",
+        "gzip-json-jcs",
+        "gzip-items",
+    ]
     volatile_fields: tuple[str, ...]
 
 
@@ -70,6 +83,9 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
+        "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "ea-json/1": ContentForm("ea-json/1", "gzip-items", ()),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -157,6 +173,14 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
             raise ObserwatorDataError(
                 message("content.station_list_not_readable", reason=str(exc))
             ) from exc
+    if content_form.method in ("gzip-json-jcs", "gzip-items"):
+        # The answer is stored gzip-compressed, as the adapter hands it to the writer.
+        try:
+            data = gzip.decompress(data)
+        except (OSError, EOFError, zlib.error) as exc:
+            raise ObserwatorDataError(
+                message("content.answer_not_readable", reason=str(exc))
+            ) from exc
     document = _parse(data)
     if not isinstance(document, dict):
         raise ObserwatorDataError(message("content.root_value_json_document_not"))
@@ -177,6 +201,9 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         for key in content_form.volatile_fields:
             document.pop(key, None)
     try:
+        items = document.get("items")
+        if content_form.method == "gzip-items" and isinstance(items, list):
+            document["items"] = _sorted_items(items)
         canonical = _serialize(document).encode("utf-8")
     except UnicodeEncodeError as exc:
         raise ObserwatorDataError(
@@ -187,6 +214,25 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
             message("content.json_document_nested_too_deeply")
         ) from exc
     return hashlib.sha256(canonical).hexdigest()
+
+
+def _sorted_items(items: list[object]) -> list[object]:
+    """
+    The ``items`` of ``gzip-items``, each item's arrays and the items sorted.
+
+    An item's array by the JCS text of its values, then the items by their JCS text
+    (EA's station lists, ADR-053).
+    """
+    rows: list[tuple[str, object]] = []
+    for item in items:
+        if isinstance(item, dict):
+            item = {
+                key: sorted(value, key=_serialize) if isinstance(value, list) else value
+                for key, value in item.items()
+            }
+        rows.append((_serialize(item), item))
+    rows.sort(key=lambda row: row[0])
+    return [item for _, item in rows]
 
 
 def _pig_rows(data: bytes, form: ContentForm) -> bytes:

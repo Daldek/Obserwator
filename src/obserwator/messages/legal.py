@@ -176,6 +176,46 @@ _FMI_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _FMI_PROCESSED = "Dane FMI zostały przetworzone"
+# The providers of ADR-050 (Denmark, Sweden's groundwater, Slovakia): their lines are
+# drafts until the author decides them (the author's decision of 2026-12-12: only the
+# downloads and their versions now). `obserwator.attribution.provisional` marks them,
+# and no server serves the data they come with until they are replaced.
+_DRAFT = " (brzmienie robocze do czasu przyjęcia linii dostawcy)"
+# DMI (ADR-050): Danmarks Meteorologiske Institut, CC BY 4.0 as its terms say.
+_DMI_SHORT = "DMI"
+_DMI_NAME = "Danmarks Meteorologiske Institut"
+_DMI_ATTRIBUTION = (
+    f"Źródło danych: {_DMI_NAME} ({_DMI_SHORT}), https://opendataapi.dmi.dk, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_DMI_PROCESSED = "Dane DMI zostały przetworzone"
+# SHMÚ (ADR-050): Slovenský hydrometeorologický ústav, CC BY 4.0 as its README says.
+_SHMU_SHORT = "SHMÚ"
+_SHMU_NAME = "Slovenský hydrometeorologický ústav"
+_SHMU_ATTRIBUTION = (
+    f"Źródło danych: {_SHMU_NAME} ({_SHMU_SHORT}), https://opendata.shmu.sk, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_SHMU_PROCESSED = "Dane SHMÚ zostały przetworzone"
+# SGU (ADR-050): Sveriges geologiska undersökning, CC0 1.0 as its API's licence link says.
+_SGU_SHORT = "SGU"
+_SGU_NAME = "Sveriges geologiska undersökning"
+_SGU_ATTRIBUTION = (
+    f"Źródło danych: {_SGU_NAME} ({_SGU_SHORT}), https://api.sgu.se, licencja CC0 1.0 "
+    f"(https://creativecommons.org/publicdomain/zero/1.0/){_DRAFT}"
+)
+_SGU_PROCESSED = "Dane SGU zostały przetworzone"
+# EA (ADR-053): the Environment Agency (England), the Open Government Licence v3.0 as
+# every answer of its APIs names it; a draft until the author decides its lines, as
+# ADR-050's (the author's decision of 2026-12-12).
+_EA_SHORT = "EA"
+_EA_NAME = "Environment Agency"
+_EA_ATTRIBUTION = (
+    f"Źródło danych: {_EA_NAME} ({_EA_SHORT}), https://environment.data.gov.uk, "
+    "licencja Open Government Licence v3.0 "
+    f"(https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/){_DRAFT}"
+)
+_EA_PROCESSED = "Dane EA zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -272,4 +312,24 @@ MESSAGES = {
     "fmi_short_name": Text(_FMI_SHORT, _FMI_SHORT),
     "fmi_attribution": Text(_FMI_ATTRIBUTION, _FMI_ATTRIBUTION),
     "fmi_processed_attribution": Text(_FMI_PROCESSED, _FMI_PROCESSED),
+    # DMI's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "dmi_name": Text(_DMI_NAME, _DMI_NAME),
+    "dmi_short_name": Text(_DMI_SHORT, _DMI_SHORT),
+    "dmi_attribution": Text(_DMI_ATTRIBUTION, _DMI_ATTRIBUTION),
+    "dmi_processed_attribution": Text(_DMI_PROCESSED, _DMI_PROCESSED),
+    # SHMÚ's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "shmu_name": Text(_SHMU_NAME, _SHMU_NAME),
+    "shmu_short_name": Text(_SHMU_SHORT, _SHMU_SHORT),
+    "shmu_attribution": Text(_SHMU_ATTRIBUTION, _SHMU_ATTRIBUTION),
+    "shmu_processed_attribution": Text(_SHMU_PROCESSED, _SHMU_PROCESSED),
+    # SGU's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "sgu_name": Text(_SGU_NAME, _SGU_NAME),
+    "sgu_short_name": Text(_SGU_SHORT, _SGU_SHORT),
+    "sgu_attribution": Text(_SGU_ATTRIBUTION, _SGU_ATTRIBUTION),
+    "sgu_processed_attribution": Text(_SGU_PROCESSED, _SGU_PROCESSED),
+    # EA's names and draft lines (ADR-053, as ADR-050 D10): no terms line.
+    "ea_name": Text(_EA_NAME, _EA_NAME),
+    "ea_short_name": Text(_EA_SHORT, _EA_SHORT),
+    "ea_attribution": Text(_EA_ATTRIBUTION, _EA_ATTRIBUTION),
+    "ea_processed_attribution": Text(_EA_PROCESSED, _EA_PROCESSED),
 }

@@ -215,9 +215,9 @@ def test_listing_without_dated_metadata_is_a_data_error(router):
 
 async def test_unknown_provider_is_a_validation_error_without_requests(router):
     with pytest.raises(ObserwatorValidationError) as error:
-        find_stations(provider="SHMU")
+        find_stations(provider="ARSO")
     with pytest.raises(ObserwatorValidationError):
-        await find_stations_async(provider="SHMU")
+        await find_stations_async(provider="ARSO")
 
     assert error.value.details["option"] == "provider"
     assert not router.calls
