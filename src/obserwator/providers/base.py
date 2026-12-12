@@ -1167,8 +1167,9 @@ class ProviderAdapter(Protocol):
             station of the stored lists.
         years : frozenset of int or None, optional
             Of a dataset of a station's calendar years (``station_year``: Syke's,
-            FMI's), months (``station_month``) or UTC days (``station_day``: LHMT's,
-            ADR-049), the selected years; None for every year. ``store check|sync``
+            FMI's), months (``station_month``: Keskkonnaagentuur's hourly months, of
+            those years) or UTC days (``station_day``: LHMT's, ADR-049), the selected
+            years; None for every year. ``store check|sync``
             refuse years for any other dataset checked by ``periods``.
 
         Returns

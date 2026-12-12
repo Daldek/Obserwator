@@ -1,4 +1,4 @@
-"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI, Syke, FMI, LHMT, LGT and LVĢMC source files, series files and normalized measurements.
+"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI, Syke, FMI, LHMT, LGT, LVĢMC and Keskkonnaagentuur source files, series files and normalized measurements.
 
 Examples
 --------
@@ -33,6 +33,10 @@ from obserwator._parsing.hydro import (
     parse_monthly_csv,
     parse_semi_annual_csv,
     parse_zip_file,
+)
+from obserwator._parsing.kaur import (
+    parse_kaur_hydro_stations,
+    parse_kaur_meteo_stations,
 )
 from obserwator._parsing.lgt import parse_lgt_stations
 from obserwator._parsing.lhmt import parse_lhmt_stations
@@ -69,6 +73,8 @@ __all__ = [
     "parse_lhmt_stations",
     "parse_lgt_stations",
     "parse_lvgmc_stations",
+    "parse_kaur_meteo_stations",
+    "parse_kaur_hydro_stations",
     "parse_series_export",
     "normalize_archive",
 ]

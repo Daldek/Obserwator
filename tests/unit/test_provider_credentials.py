@@ -78,6 +78,7 @@ def test_only_gdanskie_wody_needs_a_key_and_the_registry_names_its_variables():
         "LHMT": None,
         "LGT": None,
         "LVGMC": None,
+        "KAUR": None,
     }
     report = environment_report()
     assert [
@@ -111,6 +112,7 @@ def test_only_gdanskie_wody_needs_a_key_and_the_registry_names_its_variables():
         "LHMT": None,
         "LGT": None,
         "LVGMC": None,
+        "KAUR": None,
     }
 
 

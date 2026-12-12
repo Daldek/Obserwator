@@ -1094,8 +1094,9 @@ def _periods_request(
     one of SMHI's a station's whole record of a parameter, so its datasets take no
     years; each one of Syke's a site's calendar year (``station_year``), selected by
     ``years``, as LHMT's month and day files are by the years they fall in
-    (``station_month``, ``station_day``, ADR-049). No dataset takes months and none has
-    offline candidates.
+    (``station_month``, ``station_day``, ADR-049) and each one of Keskkonnaagentuur's
+    hourly series, a station's calendar month (``station_month``, ADR-049), by the
+    months of those years. No dataset takes months and none has offline candidates.
 
     Returns
     -------
@@ -1127,7 +1128,8 @@ def _periods_request(
                 details={"option": "years", "value": descriptor.key},
             )
         if months is not None:
-            # Of month files (LHMT's), years chooses the months: every one of a year.
+            # Of month files (LHMT's, LVĢMC's, Keskkonnaagentuur's), years chooses
+            # the months: every one of a year.
             raise ObserwatorValidationError(
                 message(
                     "datasets.option_months_station_month",
@@ -1483,6 +1485,18 @@ def check_store(
     every UTC day from a station's first full day to the day before yesterday, a
     complete day (``years`` selects among them); a stored month or day is kept once
     (LHMT publishes a closed year once and has no change signal).
+
+    Keskkonnaagentuur's daily years (``ee.kaur.meteo_daily_archive``, check scope
+    ``periods``, ADR-049) are named by its stored meteorological station list: every
+    calendar year an observation period of one of its five daily elements touches, not
+    before 1991 (``years`` selects among them); kept once and refreshed as FMI's years,
+    without a request (KAUR has no change signal). Its hourly months
+    (``ee.kaur.hydro_hourly_archive``) are named by its stored hydrological station
+    list: every calendar month from January 2012 to the current one of every station it
+    lists (``years`` selects the months of those years, ``months`` is refused); a month
+    of a year that ended more than 400 days ago is kept once, the current and the
+    previous month are ``current`` for 20 hours, the others for 28 days, then ``newer``
+    without a request.
 
     Parameters
     ----------

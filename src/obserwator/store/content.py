@@ -35,7 +35,7 @@ class ContentForm:
     ----------
     id : str
         Identifier written as ``content_form``, e.g. ``"chmu-json/1"``.
-    method : {"json-jcs", "pig-rows", "odata-rows", "station-rows", "answers"}
+    method : {"json-jcs", "pig-rows", "odata-rows", "station-rows", "answers", "distinct-rows"}
         Canonicalization: ``json-jcs`` a JSON document without the volatile fields,
         serialized by RFC 8785 (JCS); ``pig-rows`` the rows of a capture of ArcGIS
         query pages (PIG-PIB, ADR-035): every feature of every answer 200 with
@@ -55,7 +55,13 @@ class ContentForm:
         each answer's address, status and JSON body without the volatile fields of the
         body's top level, sorted by address, without the times of the answers, of a
         gzip-compressed JSON document (a list as answered) the document, serialized
-        by JCS, so a sync whose answers only came later makes no new version.
+        by JCS, so a sync whose answers only came later makes no new version;
+        ``distinct-rows`` the distinct rows of a gzip-compressed JSON array of objects
+        (Keskkonnaagentuur's hydrological station list, ADR-049: the station columns of
+        every series and hour of a window of days): each row without the volatile
+        fields, serialized by JCS, a row repeated kept once, sorted by its JCS text and
+        serialized as one array, so neither the window's hours nor how many rows repeat
+        a station changes it.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
         each row (of its attributes for ``pig-rows``) or of each station
@@ -63,7 +69,9 @@ class ContentForm:
     """
 
     id: str
-    method: Literal["json-jcs", "pig-rows", "odata-rows", "station-rows", "answers"]
+    method: Literal[
+        "json-jcs", "pig-rows", "odata-rows", "station-rows", "answers", "distinct-rows"
+    ]
     volatile_fields: tuple[str, ...]
 
 
@@ -76,6 +84,9 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "lhmt-json/1": ContentForm("lhmt-json/1", "answers", ()),
+        "kaur-json/1": ContentForm(
+            "kaur-json/1", "distinct-rows", ("timeline_ts_utc", "timeline_ts_local")
+        ),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -157,6 +168,8 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         return hashlib.sha256(_odata_rows(data, content_form)).hexdigest()
     if content_form.method == "answers":
         return hashlib.sha256(_answers(data, content_form)).hexdigest()
+    if content_form.method == "distinct-rows":
+        return hashlib.sha256(_distinct_rows(data, content_form)).hexdigest()
     if content_form.method == "station-rows":
         # The list is stored gzip-compressed, as the adapter hands it to the writer.
         try:
@@ -370,6 +383,45 @@ def _odata_rows(data: bytes, form: ContentForm) -> bytes:
     rows.sort()
     try:
         return ("[" + ",".join(rows) + "]").encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ObserwatorDataError(
+            message("content.json_string_contains_unpaired_utf")
+        ) from exc
+
+
+def _distinct_rows(data: bytes, form: ContentForm) -> bytes:
+    """
+    The canonical rows of a gzip-compressed JSON array of objects (``distinct-rows``).
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no gzip-compressed JSON array of objects.
+    """
+    try:
+        text = gzip.decompress(data)
+    except (OSError, EOFError, zlib.error) as exc:
+        raise ObserwatorDataError(
+            message("content.station_list_not_readable", reason=str(exc))
+        ) from exc
+    document = _parse(text)
+    if not isinstance(document, list):
+        raise ObserwatorDataError(message("content.root_value_not_array"))
+    rows: set[str] = set()
+    for row in document:
+        if not isinstance(row, dict):
+            raise ObserwatorDataError(message("content.array_row_not_object"))
+        rows.add(
+            _serialize(
+                {
+                    key: value
+                    for key, value in row.items()
+                    if key not in form.volatile_fields
+                }
+            )
+        )
+    try:
+        return ("[" + ",".join(sorted(rows)) + "]").encode("utf-8")
     except UnicodeEncodeError as exc:
         raise ObserwatorDataError(
             message("content.json_string_contains_unpaired_utf")

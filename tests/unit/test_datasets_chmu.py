@@ -202,6 +202,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "LHMT",
             "LGT",
             "LVGMC",
+            "KAUR",
         ]
 
 
@@ -301,6 +302,7 @@ def test_registry_invariants_across_providers():
         "LGT": {"get.data.gov.lt"},
         # ADR-049: the portal's host, as LGT's.
         "LVGMC": {"data.gov.lv"},
+        "KAUR": {"keskkonnaandmed.envir.ee"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -375,6 +377,8 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         # ADR-049: LHMT's lists and ranges without the times of the answers.
         "lt.lhmt.hydro_stations",
         "lt.lhmt.meteo_stations",
+        # ADR-049: the distinct rows of KAUR's hydrological station list (kaur-json/1).
+        "ee.kaur.hydro_stations",
     ]
 
 
@@ -677,10 +681,16 @@ def _every_file() -> list[ArchiveFile]:
             )
             assert month is not None
             files.append(month)
-        elif item.provider == "FMI":
-            # A station's year, named by the stored station list (ADR-048).
-            path = f"{item.server_dir}/100971/1829.xml.gz"
-            year = get_provider("FMI").adapter.archive_from_path(item, path)
+        elif item.provider in ("FMI", "KAUR"):
+            # A station's year or month, named by the stored station list (ADR-048,
+            # ADR-049).
+            station = {
+                "fi.fmi.daily_archive": "100971/1829.xml.gz",
+                "ee.kaur.meteo_daily_archive": "AJVORU01/1991.json.gz",
+                "ee.kaur.hydro_hourly_archive": "41061/2012-01.json.gz",
+            }[item.key]
+            path = f"{item.server_dir}/{station}"
+            year = get_provider(item.provider).adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":

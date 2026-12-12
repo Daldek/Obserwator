@@ -1530,4 +1530,95 @@ MESSAGES = {
         "LVĢMC — miesiąc godzinowych agregatów meteorologicznych stacji (archiwum "
         "ostatnich 365 dni)",
     ),
+    "provider_notice_kaur": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that Keskkonnaagentuur is named as the source, the licence is given and "
+        "changes are stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania Keskkonnaagentuur jako źródła, podania licencji i "
+        "zaznaczenia zmian.",
+    ),
+    "title_kaur_meteo_stations": Text(
+        "KAUR — list of the weather stations",
+        "KAUR — lista stacji meteorologicznych",
+    ),
+    "title_kaur_meteo_daily_archive": Text(
+        "KAUR — a station's year of daily weather observations",
+        "KAUR — rok dobowych obserwacji meteorologicznych stacji",
+    ),
+    "title_kaur_meteo_daily": Text(
+        "KAUR — daily meteorological data",
+        "KAUR — dane meteorologiczne dobowe",
+    ),
+    "note_kaur_meteo_daily_tmean": Text(
+        "Daily mean air temperature (DTA08) of the day KAUR labels (its UTC day of "
+        "measurement), the mean of 8 measurements",
+        "Średnia dobowa temperatura powietrza (DTA08) dnia wskazanego przez KAUR "
+        "(doba pomiaru w UTC), średnia z 8 pomiarów",
+    ),
+    "note_kaur_meteo_daily_tmin": Text(
+        "Daily minimum air temperature (DTAN) of the day KAUR labels (its UTC day of "
+        "measurement); the bounds of that day are undocumented",
+        "Minimalna dobowa temperatura powietrza (DTAN) dnia wskazanego przez KAUR "
+        "(doba pomiaru w UTC); granice tej doby są nieudokumentowane",
+    ),
+    "note_kaur_meteo_daily_tmax": Text(
+        "Daily maximum air temperature (DTAX) of the day KAUR labels (its UTC day of "
+        "measurement); the bounds of that day are undocumented",
+        "Maksymalna dobowa temperatura powietrza (DTAX) dnia wskazanego przez KAUR "
+        "(doba pomiaru w UTC); granice tej doby są nieudokumentowane",
+    ),
+    "note_kaur_meteo_daily_p": Text(
+        "Daily precipitation sum (DPREC) of the day KAUR labels (its UTC day of "
+        "measurement); whether that day runs 00–24 or 06–06 UTC is undocumented; a "
+        "negative sum is missing",
+        "Dobowa suma opadu (DPREC) dnia wskazanego przez KAUR (doba pomiaru w UTC); "
+        "czy ta doba trwa 00–24 czy 06–06 UTC, jest nieudokumentowane; ujemna suma "
+        "jest brakiem danych",
+    ),
+    "note_kaur_meteo_daily_snow_cover": Text(
+        "Snow depth (DSND) measured at 06:00 UTC of the day KAUR labels (08:00 "
+        "Estonian time, 09:00 in summer); a negative depth is missing",
+        "Wysokość pokrywy śnieżnej (DSND) zmierzona o 06:00 UTC dnia wskazanego przez "
+        "KAUR (08:00 czasu estońskiego, latem 09:00); ujemna wysokość jest brakiem "
+        "danych",
+    ),
+    "title_kaur_hydro_stations": Text(
+        "KAUR — list of the hydrological stations",
+        "KAUR — lista stacji hydrologicznych",
+    ),
+    "title_kaur_hydro_hourly_archive": Text(
+        "KAUR — a station's month of hourly hydrological series",
+        "KAUR — miesiąc godzinowych serii hydrologicznych stacji",
+    ),
+    "title_kaur_hydro_subdaily": Text(
+        "KAUR — hourly hydrological data (H, Q, T)",
+        "KAUR — dane hydrologiczne godzinowe (H, Q, T)",
+    ),
+    "note_kaur_hydro_h": Text(
+        "Hourly mean water level (WL avg) at the hour KAUR labels (timeline_ts_utc, "
+        "UTC; whether the label is the start or the end of the hour is undocumented), "
+        "in cm above the gauge zero, −500 cm EH2000 at the coastal stations",
+        "Średni godzinowy stan wody (WL avg) o godzinie wskazanej przez KAUR "
+        "(timeline_ts_utc, UTC; czy to początek, czy koniec godziny, jest "
+        "nieudokumentowane), w cm nad zerem wodowskazu, na stacjach przybrzeżnych "
+        "−500 cm EH2000",
+    ),
+    "note_kaur_hydro_q": Text(
+        "Hourly mean discharge (Äravool avg), computed from the rating curve, at the "
+        "hour KAUR labels (timeline_ts_utc, UTC; whether the label is the start or the "
+        "end of the hour is undocumented); a level station has none",
+        "Średni godzinowy przepływ (Äravool avg), obliczony z krzywej natężenia "
+        "przepływu, o godzinie wskazanej przez KAUR (timeline_ts_utc, UTC; czy to "
+        "początek, czy koniec godziny, jest nieudokumentowane); stacja wodowskazowa "
+        "go nie ma",
+    ),
+    "note_kaur_hydro_t": Text(
+        "Hourly mean water temperature (WT avg) at the hour KAUR labels "
+        "(timeline_ts_utc, UTC; whether the label is the start or the end of the hour "
+        "is undocumented)",
+        "Średnia godzinowa temperatura wody (WT avg) o godzinie wskazanej przez KAUR "
+        "(timeline_ts_utc, UTC; czy to początek, czy koniec godziny, jest "
+        "nieudokumentowane)",
+    ),
 }

@@ -149,6 +149,8 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
             ],
             # LVĢMC's hourly mean water level (ADR-049).
             "LVGMC": [{"code": "LIMEN", "datasets": ["lv.lvgmc.hydro_hourly_archive"]}],
+            # ADR-049: KAUR's hourly mean water level, a series of its months.
+            "KAUR": [{"code": "WL avg", "datasets": ["ee.kaur.hydro_hourly_archive"]}],
         },
     }
     # No CF standard name fits a water temperature, and UCUM has no okta.

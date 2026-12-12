@@ -216,6 +216,18 @@ _LVGMC_ATTRIBUTION = (
     "przyjęcia w Nogat DEV §20)"
 )
 _LVGMC_PROCESSED = "Dane LVĢMC zostały przetworzone"
+# Keskkonnaagentuur (ADR-049): drafts of its line and processed line until Nogat DEV §20
+# adopts them (the author's decision of 2026-12-12: lines and serving decided later),
+# the agency's name as its statute gives it. No terms line (the line names the licence)
+# and no short form.
+_KAUR_SHORT = "Keskkonnaagentuur"
+_KAUR_NAME = "Keskkonnaagentuur"
+_KAUR_ATTRIBUTION = (
+    f"Źródło danych: {_KAUR_NAME} (KAUR), https://keskkonnaandmed.envir.ee, licencja "
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) (brzmienie robocze do "
+    "czasu przyjęcia w Nogat DEV §20)"
+)
+_KAUR_PROCESSED = "Dane KAUR zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -330,4 +342,10 @@ MESSAGES = {
     "lvgmc_short_name": Text(_LVGMC_SHORT, _LVGMC_SHORT),
     "lvgmc_attribution": Text(_LVGMC_ATTRIBUTION, _LVGMC_ATTRIBUTION),
     "lvgmc_processed_attribution": Text(_LVGMC_PROCESSED, _LVGMC_PROCESSED),
+    # Keskkonnaagentuur's names and the drafts of its line and processed line (ADR-049):
+    # provisional until Nogat DEV §20 adopts them; no terms line, no short form.
+    "kaur_name": Text(_KAUR_NAME, _KAUR_NAME),
+    "kaur_short_name": Text(_KAUR_SHORT, _KAUR_SHORT),
+    "kaur_attribution": Text(_KAUR_ATTRIBUTION, _KAUR_ATTRIBUTION),
+    "kaur_processed_attribution": Text(_KAUR_PROCESSED, _KAUR_PROCESSED),
 }

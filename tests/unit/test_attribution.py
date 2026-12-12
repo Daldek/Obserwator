@@ -229,7 +229,7 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
     )
 
 
-def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
+def test_the_drafts_follow_the_lines_and_the_terms_of_the_standard():
     standard = attribution(*STANDARD)
     draft, processed, notice = (
         str(message("legal.gdanskiewody_attribution")),
@@ -237,6 +237,10 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
         str(message("datasets.source_notice_gdanskiewody", lang="pl")),
     )
     terms = str(message("legal.gdanskiewody_terms"))
+    kaur, kaur_processed = (
+        str(message("legal.kaur_attribution")),
+        str(message("legal.kaur_processed_attribution")),
+    )
 
     every = attribution(*ORIGINS)
 
@@ -252,10 +256,11 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
         str(message("legal.lvgmc_attribution")),
         str(message("legal.lvgmc_processed_attribution")),
     )
-    assert (*STANDARD, "gdanskiewody", "lhmt", "lgt", "lvgmc") == ORIGINS
-    # Its text, its processed line, then P8's notice (in Polish, as the lines), each
-    # after every line of the standard; its terms line after RD, RH and RK. LHMT's
-    # drafts follow, then LGT's and LVĢMC's (ADR-049), no terms line.
+    assert (*STANDARD, "gdanskiewody", "lhmt", "lgt", "lvgmc", "kaur") == ORIGINS
+    # Gdańskie Wody's text, its processed line, then P8's notice (in Polish, as the
+    # lines), each after every line of the standard; its terms line after RD, RH and
+    # RK. LHMT's drafts follow, then LGT's, LVĢMC's and Keskkonnaagentuur's (ADR-049),
+    # with no terms line.
     assert every.attribution == (
         *standard.attribution,
         draft,
@@ -264,9 +269,12 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
         *lhmt,
         *lgt,
         *lvgmc,
+        kaur,
+        kaur_processed,
     )
     assert all(
-        provisional(origin) for origin in ("gdanskiewody", "lhmt", "lgt", "lvgmc")
+        provisional(origin)
+        for origin in ("gdanskiewody", "lhmt", "lgt", "lvgmc", "kaur")
     )
     assert attribution("lhmt", processed=False) == Attribution(lhmt[:1], ())
     assert attribution("lgt") == Attribution(lgt, ())
@@ -275,6 +283,7 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
     assert attribution("gdanskiewody", processed=False) == Attribution(
         (draft, notice), (terms,)
     )
+    assert attribution("kaur", processed=False) == Attribution((kaur,))
 
 
 def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs():

@@ -47,6 +47,9 @@ lgt           LGT's groundwater measurements of get.data.gov.lt (CC BY 4.0, ADR-
 lvgmc         LVĢMC's hydrometeorological observations of data.gov.lv (CC0 1.0,
               ADR-049): drafts of its line and processed line until the author decides
               them (`provisional`); no terms line
+kaur          Keskkonnaagentuur's open data of keskkonnaandmed.envir.ee (CC BY 4.0,
+              ADR-049): drafts of its line and processed line until Nogat DEV §20
+              adopts them (`provisional`); no terms line
 ============  ================================================================
 
 A verbatim copy of a provider file carries the source lines (IMGW-PIB ``S``,
@@ -89,8 +92,9 @@ the data do not come from a national hydro-meteorological service (and, in the
 provider's words, that they are unverified where it says so). It is no line of DEV
 §20, yet every product with the provider's data carries it beside them, so a file keeps
 the distinction after it leaves the GUI. Gdańskie Wody's lines are drafts until its
-terms are known, LHMT's, LGT's and LVĢMC's until the author decides them
-(`provisional`, ADR-034, ADR-049): no server serves their data.
+terms are known, LHMT's, LGT's and LVĢMC's until the author decides them,
+Keskkonnaagentuur's until Nogat DEV §20 adopts them (`provisional`, ADR-034, ADR-049):
+no server serves their data.
 
 CAMELS-PL's L is the citation that the data description of the release its data come
 from asks for (Nogat DEV §20, ECO-100): its authors, year, title, version and DOI, which
@@ -168,6 +172,7 @@ ORIGINS: tuple[Origin, ...] = (
     "lhmt",
     "lgt",
     "lvgmc",
+    "kaur",
 )
 """Every origin of the packaged providers and borders, in the order of their lines."""
 
@@ -213,6 +218,10 @@ _LGP = str(message("legal.lgt_processed_attribution"))
 # LVĢMC (ADR-049): drafts of its line and its processed line, after LGT's.
 _LV = str(message("legal.lvgmc_attribution"))
 _LVP = str(message("legal.lvgmc_processed_attribution"))
+# Keskkonnaagentuur (ADR-049): drafts of its line and its processed line, until Nogat
+# DEV §20 adopts them (the author decides its lines and serving later).
+_KA = str(message("legal.kaur_attribution"))
+_KAP = str(message("legal.kaur_processed_attribution"))
 # PIG-PIB's P8 notice of the class "other", after its lines (always Polish).
 _WN = localize(message("datasets.source_notice_pig"), "pl")
 # CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-100): L in the form of the table, its
@@ -297,12 +306,15 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     "lhmt": ((_LT,), (_LTP,), ()),
     "lgt": ((_LG,), (_LGP,), ()),
     "lvgmc": ((_LV,), (_LVP,), ()),
+    "kaur": ((_KA,), (_KAP,), ()),
 }
 # The origins whose lines are drafts: the provider's terms, and so the wording they
 # require, are not known yet (ADR-034), or the author has not decided the lines of
-# terms that are known (LHMT, LGT, LVĢMC, ADR-049). No server serves the data of such
-# an origin.
-_PROVISIONAL: frozenset[Origin] = frozenset({"gdanskiewody", "lhmt", "lgt", "lvgmc"})
+# terms that are known (LHMT, LGT, LVĢMC, ADR-049) or the standard has not adopted them
+# yet (Keskkonnaagentuur, ADR-049). No server serves the data of such an origin.
+_PROVISIONAL: frozenset[Origin] = frozenset(
+    {"gdanskiewody", "lhmt", "lgt", "lvgmc", "kaur"}
+)
 # The origin of the data of each packaged border.
 _BORDER_ORIGINS: dict[str, Origin] = {POLAND: "gugik", CZECHIA: "cuzk"}
 # The origins of the providers fed by files, in the order the deployment declares them
@@ -364,15 +376,16 @@ def origins() -> tuple[Origin, ...]:
 
 def provisional(origin: Origin, /) -> bool:
     """
-    Whether the lines of an origin are drafts: its provider's terms are not known yet.
+    Whether the lines of an origin are drafts: their wording is not settled yet.
 
     Gdańskie Wody's regulamin is shown only to a signed-in user (ADR-034, the providers
     plan's question 1): its line, processed line and terms line are drafts until the
     terms give their wording. LHMT's terms are known (CC BY-SA 4.0 and its own, ADR-049)
     but its lines are not decided yet: its line and processed line are drafts too, as
-    LGT's (CC BY 4.0) and LVĢMC's (CC0 1.0) are (ADR-049). Their data are stored and
-    read by the CLI and the library with these drafts, and no server serves them
-    (`obserwator.instance`).
+    LGT's (CC BY 4.0) and LVĢMC's (CC0 1.0) are (ADR-049), and Keskkonnaagentuur's
+    line and processed line are drafts until Nogat DEV §20 adopts them (ADR-049: its
+    lines and serving are decided later). Their data are stored and read by the CLI and
+    the library with these drafts, and no server serves them (`obserwator.instance`).
 
     Parameters
     ----------
@@ -422,10 +435,10 @@ def _attribution_order() -> tuple[str, ...]:
     them (order 11), FMI's F and FP follow Syke's (order 12), a filled W takes the
     place of the table's W, a filled L that of the
     table's L (`_key`). Gdańskie Wody's drafts follow (Nogat's
-    table of provider lines holds no row of it yet), then LHMT's, LGT's and LVĢMC's
-    drafts (none either, ADR-049), then the lines of the providers fed
-    by files, in the order they were declared (`declare_origin`): of each its text, its
-    processed line, then P8's notice of its class, each line once.
+    table of provider lines holds no row of it yet), then LHMT's, LGT's, LVĢMC's and
+    Keskkonnaagentuur's drafts (none either, ADR-049), then the lines of the providers
+    fed by files, in the order they were declared (`declare_origin`): of each its text,
+    its processed line, then P8's notice of its class, each line once.
     """
     borders = _border_lines()
     after = tuple(
@@ -435,6 +448,7 @@ def _attribution_order() -> tuple[str, ...]:
             _LINES["lhmt"],
             _LINES["lgt"],
             _LINES["lvgmc"],
+            _LINES["kaur"],
             *_DECLARED.values(),
         )
         for line in (*source[:1], *extra, *source[1:])

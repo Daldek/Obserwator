@@ -176,6 +176,10 @@ _LGT_LEVELS = "lt.lgt.groundwater_levels"
 # archive and of the meteorological archive of hourly aggregates.
 _LVGMC_HYDRO_HOURS = "lv.lvgmc.hydro_hourly_archive"
 _LVGMC_METEO_HOURS = "lv.lvgmc.meteo_hourly_archive"
+# Keskkonnaagentuur (ADR-049): an element's code in a station's year of daily values; a
+# series' name (``aegrida_nimi``) in a hydrological station's month of hourly values.
+_KAUR_DAILY = "ee.kaur.meteo_daily_archive"
+_KAUR_HOURLY = "ee.kaur.hydro_hourly_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -295,6 +299,7 @@ _REGISTRY: tuple[Variable, ...] = (
             # ADR-049: LVĢMC's hourly mean water level; the sea gauges' SEHL (the sea
             # level of the hour's last 15 minutes) is no H.
             "LVGMC": (("LIMEN", _LVGMC_HYDRO_HOURS),),
+            "KAUR": (("WL avg", _KAUR_HOURLY),),
         },
     ),
     _variable(
@@ -320,6 +325,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "SMHI": (("1", _SMHI_HYDRO_DAILY), ("2", _SMHI_HYDRO_QUARTER)),
             "SYKE": (("Q", _SYKE_DISCHARGE),),
             "LHMT": (("waterDischarge", _LHMT_HYDRO_MONTHS),),
+            "KAUR": (("Äravool avg", _KAUR_HOURLY),),
         },
     ),
     _variable(
@@ -349,6 +355,7 @@ _REGISTRY: tuple[Variable, ...] = (
             # ADR-049: LVĢMC's hourly mean water temperature near the bottom, of the
             # sea gauges too.
             "LVGMC": (("WTEMD", _LVGMC_HYDRO_HOURS), ("SEDUT", _LVGMC_HYDRO_HOURS)),
+            "KAUR": (("WT avg", _KAUR_HOURLY),),
         },
     ),
     *_statistics(
@@ -464,6 +471,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("maximum_temperature_mean", _FORCINGS),),
             "SMHI": (("20", _SMHI_DAYS),),
             "FMI": (("tmax", _FMI_DAILY),),
+            "KAUR": (("DTAX", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -479,6 +487,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("minimum_temperature_mean", _FORCINGS),),
             "SMHI": (("19", _SMHI_DAYS),),
             "FMI": (("tmin", _FMI_DAILY),),
+            "KAUR": (("DTAN", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -494,6 +503,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("temperature_mean", _EOBS),),
             "SMHI": (("2", _SMHI_DAYS),),
             "FMI": (("tday", _FMI_DAILY),),
+            "KAUR": (("DTA08", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -527,6 +537,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "FMI": (("rrday", _FMI_DAILY),),
             "LHMT": (("precipitation", _LHMT_METEO_DAYS),),
             "LVGMC": (("HPRAB", _LVGMC_METEO_HOURS),),
+            "KAUR": (("DPREC", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -561,6 +572,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "FMI": (("snow", _FMI_DAILY),),
             "LHMT": (("snowDepth", _LHMT_METEO_DAYS),),
             "LVGMC": (("HSNOW", _LVGMC_METEO_HOURS),),
+            "KAUR": (("DSND", _KAUR_DAILY),),
         },
     ),
     _variable(

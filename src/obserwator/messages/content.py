@@ -51,4 +51,12 @@ MESSAGES = {
         "a row of an ArcGIS page is not a JSON object",
         "wiersz strony ArcGIS nie jest obiektem JSON",
     ),
+    "root_value_not_array": Text(
+        "the root value of the JSON document is not an array of rows",
+        "wartość główna dokumentu JSON nie jest tablicą wierszy",
+    ),
+    "array_row_not_object": Text(
+        "a row of the JSON array is not an object",
+        "wiersz tablicy JSON nie jest obiektem",
+    ),
 }
