@@ -40,8 +40,8 @@ from obserwator._parsing.meteo import (
     parse_meteo_precip_daily,
     parse_meteo_synop_daily,
 )
-from obserwator._parsing.sgu import parse_sgu_stations
 from obserwator._parsing.rws import parse_rws_stations
+from obserwator._parsing.sgu import parse_sgu_stations
 from obserwator._parsing.shmu import parse_shmu_stations
 from obserwator._parsing.smhi import parse_smhi_stations
 from obserwator._parsing.stations import parse_stations_csv
