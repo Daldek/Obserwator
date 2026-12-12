@@ -43,6 +43,18 @@ MESSAGES = {
         "the station list is no gzip-compressed file: {reason}",
         "lista stacji nie jest plikiem skompresowanym gzip: {reason}",
     ),
+    "answer_not_readable": Text(
+        "the answer is no gzip-compressed file: {reason}",
+        "odpowiedź nie jest plikiem skompresowanym gzip: {reason}",
+    ),
+    "zip_not_readable": Text(
+        "the file is no readable ZIP archive: {reason}",
+        "plik nie jest czytelnym archiwum ZIP: {reason}",
+    ),
+    "file_not_gzip": Text(
+        "the file is no whole gzip-compressed file: {reason}",
+        "plik nie jest kompletnym plikiem skompresowanym gzip: {reason}",
+    ),
     "capture_not_readable": Text(
         "the capture is no gzip-compressed JSON Lines of answers: {reason}",
         "zapis nie jest skompresowanym gzip plikiem JSON Lines odpowiedzi: {reason}",

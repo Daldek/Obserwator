@@ -6,7 +6,7 @@ import os
 import re
 import sys
 from collections import defaultdict
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
@@ -1675,6 +1675,13 @@ def check_store(
     publication = scope == "publication"
     released = scope == "release"
     periods = scope == "periods"
+    # A provider whose requests name the library is named by the check's HEADs too
+    # (KNMI's and Météo-France's folders, ADR-052).
+    identify = listed or publication or released or periods
+    identify = identify or any(
+        get_provider(descriptor.provider).adapter.identifies
+        for descriptor in descriptors
+    )
     made = 0
 
     def count(_request: httpx.Request) -> None:
@@ -1684,7 +1691,7 @@ def check_store(
     with httpx.Client(
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
-        headers=_IDENTIFY if listed or publication or released or periods else None,
+        headers=_IDENTIFY if identify else None,
         event_hooks={"request": [count]},
     ) as client:
         if sources:
@@ -1794,6 +1801,19 @@ def check_store(
     return result
 
 
+def _meets_years(archive: ArchiveFile, selected: Collection[int]) -> bool:
+    """
+    Whether a listed file's period meets a selected year; True without years or period.
+
+    A folder of the selected years holds files of those years only (IMGW-PIB's,
+    Copernicus Marine's), so this keeps every one of them.
+    """
+    if not selected or archive.period_start is None or archive.period_end is None:
+        return True
+    first, last = archive.period_start.year, archive.period_end.year
+    return any(first <= year <= last for year in selected)
+
+
 def _check_folders(
     client: httpx.Client,
     root: Path,
@@ -1818,7 +1838,9 @@ def _check_folders(
     ``unverifiable`` action, one whose index cannot be read a
     ``check_failed`` action; a requested station without an archive in the
     folders read is an ``unverifiable`` action unless a monthly file of the
-    whole country was found.
+    whole country was found. A folder holding files of many periods (KNMI's
+    hourly decades, ADR-052) gives only those whose period meets a selected
+    year (`_meets_years`).
     """
     selected = parse_years(years, option="years") if years is not None else []
     chosen = set(parse_months(months, option="months")) if months is not None else None
@@ -1868,7 +1890,7 @@ def _check_folders(
                 continue
             for name in sorted(names):
                 archive = _archive_from_path(descriptor.key, f"{directory}/{name}")
-                if archive is None:
+                if archive is None or not _meets_years(archive, selected):
                     continue
                 station = adapter.archive_station(archive)
                 if station is not None:
