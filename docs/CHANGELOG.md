@@ -21,6 +21,15 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `extra.capture.harvest` (`start`, `end`, `whole`; of `cz.chmu.hydro_recent` also its
   `gaps`: `missing`, `short`, `asked_again`) into the sidecar of the version of its
   answers, so the raw root keeps what `<state_dir>/obserwator/timers/` held.
+- **ČHMÚ's per-station datasets without `--stations`: every station of the listing**
+  (ADR-056 D9; the author's decision of 2026-12-13). `store check|sync` of
+  `cz.chmu.hydro_hourly`, `cz.chmu.hydro_daily` and the groundwater datasets without
+  stations take every station whose files the listing of the dataset's directory names
+  (one listing request), `--years` or `--last-years` selecting among their files; an
+  unreadable listing is one `check_failed` action (`stations_listing_failed`).
+  `cz.chmu.meteo_daily` (a directory per element group) and a plain write still need
+  `--stations`. Archiwista syncs `cz.chmu.hydro_hourly` on the 1st of each month
+  (`--last-years 2`) and its whole history once (12,360 files, 5.9 GB on 2026-12-13).
 
 ### Changed
 
@@ -39,8 +48,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   directory times, as the backup copies to a CIFS share) and `current`. Its modes
   `evening`, `night` and `weekly`, their units and the stamps and `gaps.json` in
   `<state_dir>/obserwator/timers/` are removed: the downloads are Archiwista's jobs
-  (docs/USAGE.md „Timers” lists their calls, the evening's check of ČHMÚ's validated
-  hourly year now a monthly `check` job from May to December). The compose service
+  (docs/USAGE.md „Timers” lists their calls; the evening's check of ČHMÚ's validated
+  hourly year gives way to the monthly sync of every station). The compose service
   `jobs` runs `current` only (the image has no rsync). Deployment (USAGE „Timers”, „From
   3.9.8 or earlier”): disable `obserwator-night`, `obserwator-evening` and
   `obserwator-weekly`, create `<data_dir>/backup/obserwator-spool`, install
