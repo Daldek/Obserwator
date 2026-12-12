@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems, *_ = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -185,7 +185,7 @@ def test_provider_lookup_by_id_or_key_prefix():
     assert get_provider("cz.chmu") is get_provider("CHMU")
     assert get_provider("pl.imgw") is get_provider("IMGW")
     assert get_provider("xx.cmems") is get_provider("CMEMS")
-    for unknown in ("ČHMÚ", "chmu", "sk.shmu", None):
+    for unknown in ("ČHMÚ", "chmu", "si.arso", None):
         with pytest.raises(ObserwatorValidationError) as error:
             get_provider(unknown)
         assert error.value.details["option"] == "provider"
@@ -199,6 +199,11 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SMHI",
             "SYKE",
             "FMI",
+            "DMI",
+            "SHMU",
+            "SGU",
+            "HUBEAU",
+            "RMI",
         ]
 
 
@@ -292,6 +297,16 @@ def test_registry_invariants_across_providers():
         "SYKE": {"rajapinnat.ymparisto.fi"},
         # ADR-048: the WFS's host, as SMHI's and Syke's.
         "FMI": {"opendata.fmi.fi"},
+        # ADR-050: the API's host, as FMI's.
+        "DMI": {"opendataapi.dmi.dk"},
+        # ADR-050: the hosts of its open data server and of its ArcGIS server.
+        "SHMU": {"opendata.shmu.sk", "arcgis.shmu.sk"},
+        # ADR-050: the API's host, as DMI's.
+        "SGU": {"api.sgu.se"},
+        # ADR-054: the APIs' host, as DMI's.
+        "HUBEAU": {"hubeau.eaufrance.fr"},
+        # ADR-054: the WFS's host, as FMI's.
+        "RMI": {"opendata.meteo.be"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -363,6 +378,24 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "se.smhi.hydro_stations",
         # ADR-048: the rows of Syke's tables (syke-json/1).
         "fi.syke.sites",
+        # ADR-050: DMI's answers without the time they were made (dmi-json/1).
+        "dk.dmi.meteo_stations",
+        "dk.dmi.ocean_stations",
+        "dk.dmi.meteo_archive",
+        "dk.dmi.ocean_archive",
+        # ADR-050: SGU's answers without the time they were made (sgu-json/1).
+        "se.sgu.groundwater_stations",
+        "se.sgu.groundwater_levels",
+        # ADR-054: Hub'Eau's answers without the version of the API (hubeau-json/1).
+        "fr.hubeau.hydro_stations",
+        "fr.hubeau.hydro_elab_archive",
+        # ADR-054: RMI's answers without their time and the ids of their features
+        # (rmi-json/1).
+        "be.rmi.aws_stations",
+        "be.rmi.synop_stations",
+        "be.rmi.aws_daily_archive",
+        "be.rmi.aws_hourly_archive",
+        "be.rmi.synop_archive",
     ]
 
 
@@ -492,7 +525,7 @@ def test_chmu_descriptors_follow_the_spec_table():
         "listing"
     }
     with pytest.raises(ObserwatorValidationError) as error:
-        datasets(provider="SHMU")
+        datasets(provider="ARSO")
     assert error.value.details["option"] == "provider"
 
 
@@ -596,7 +629,7 @@ def test_station_lists_of_each_provider():
     assert (hydro.year, hydro.year_type, hydro.station_code) == (None, "none", None)
     assert station_source_files() == station_source_files(provider="pl.imgw")
     with pytest.raises(ObserwatorValidationError):
-        station_source_files(provider="SHMU")
+        station_source_files(provider="ARSO")
 
 
 def _named_by_listing(item: DatasetDescriptor) -> bool:
@@ -650,6 +683,32 @@ def _every_file() -> list[ArchiveFile]:
             # A station's year, named by the stored station list (ADR-048).
             path = f"{item.server_dir}/100971/1829.xml.gz"
             year = get_provider("FMI").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
+        elif item.provider == "DMI":
+            # A station's year of one parameter, named by the stored list (ADR-050).
+            parameter = "temp_dry" if item.kind == "meteo" else "sealev_dvr"
+            path = f"{item.server_dir}/06180/2025/{parameter}.json.gz"
+            year = get_provider("DMI").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
+        elif item.provider == "SGU":
+            # A well's whole record, named by the stored list (ADR-050).
+            for well in ("13_2", "EFD-314-K"):
+                path = f"{item.server_dir}/{well}.json.gz"
+                record = get_provider("SGU").adapter.archive_from_path(item, path)
+                assert record is not None
+                files.append(record)
+        elif item.provider == "HUBEAU":
+            # A station's year, named by the stored list (ADR-054).
+            path = f"{item.server_dir}/Y251002001/2024.json.gz"
+            year = get_provider("HUBEAU").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
+        elif item.provider == "RMI":
+            # A station's year of a layer, named by the stored list (ADR-054).
+            path = f"{item.server_dir}/6447/2025.json.gz"
+            year = get_provider("RMI").adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":

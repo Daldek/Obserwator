@@ -1270,6 +1270,228 @@ _FMI_METEO_DAILY_NOTES = {
     "Tmax": message("datasets.note_fmi_meteo_daily_tmax"),
 }
 
+# DMI (ADR-050): the Danish Meteorological Institute's open data API v2 without a key,
+# under CC BY 4.0 as published; its lines are drafts until the author decides them
+# (D10). Each answer is kept gzip-compressed below its service's path on its host (a
+# server path begins with the host, as FMI's). A station is a service's ``stationId``
+# (``DMI-M<stationId>`` of metObs, ``DMI-S<stationId>`` of oceanObs, D2).
+_DMI = "DMI"
+_DMI_API = "opendataapi.dmi.dk/v2"
+DMI_STATIONS_FILE = "station-items.json.gz"
+"""The one file of each of DMI's station lists: its service's ``collections/station/items``."""
+_DMI_CODE = r"DMI-[MS][0-9]{5,7}"
+_DMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.dmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.dmi.dk/friedata/dokumentation/terms-of-use",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_DMI_JSON = "dmi-json/1"
+_DMI_VOLATILE = ("timeStamp",)
+
+
+def _dmi_station_list(
+    key: str, kind: Kind, service: str, title: Message
+) -> DatasetDescriptor:
+    """A station collection of DMI's ``metObs`` or ``oceanObs`` (ADR-050 D3)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}",
+        parser="parse_dmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
+
+def _dmi_years(
+    key: str, kind: Kind, service: str, first_year: int, title: Message
+) -> DatasetDescriptor:
+    """
+    A station's calendar year of one parameter of DMI's service (ADR-050 D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    DMI's observations are raw values it rewrites in place (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}/observation",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
+
+# SHMÚ (ADR-050): the Slovak Hydrometeorological Institute's open data server without
+# registration, under CC BY 4.0 as its README says; its lines are drafts until the
+# author decides them (D10). A server path begins with its host (as DMI's): the network
+# of climatological stations is a layer of its ArcGIS server, the daily values a file
+# a month for the whole country of opendata.shmu.sk. A station is its climatological
+# indicative (``SHMU-<ind_kli>``, D2).
+_SHMU = "SHMU"
+SHMU_STATIONS_FILE = "stations.json"
+"""The one file of SHMÚ's station list: the answer of its ArcGIS layer's query."""
+_SHMU_CODE = r"SHMU-[0-9]{5}"
+_SHMU_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.shmu_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://opendata.shmu.sk/README.txt",
+)
+
+# SGU (ADR-050): the Geological Survey of Sweden's observed groundwater levels, an OGC
+# API – Features without a key, under CC0 1.0 as its collections' licence link says;
+# its lines are drafts until the author decides them (D10). Each answer is kept
+# gzip-compressed below its collection's path on the API's host (as DMI's). A station
+# is a well's ``platsbeteckning`` (``SGU-<platsbeteckning>``, D2).
+_SGU = "SGU"
+_SGU_API = "api.sgu.se/oppnadata/grundvattennivaer-observerade/ogc/features/v1"
+SGU_STATIONS_FILE = "items.json.gz"
+"""The one file of SGU's station list: the collection ``stationer``'s items."""
+_SGU_CODE = r"SGU-[0-9A-Z]{1,5}[_-][0-9]{1,3}(-[A-Z])?"
+_SGU_LICENSE = License(
+    "CC0-1.0",
+    message("legal.sgu_attribution"),
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    f"https://{_SGU_API}/collections?f=json",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_SGU_JSON = "sgu-json/1"
+_SGU_VOLATILE = ("timeStamp",)
+
+# Hub'Eau (ADR-054): the water data APIs of the French state (OFB, BRGM and the Service
+# Central Vigicrues) without a key, under the Licence Ouverte (Etalab 2.0); its lines are
+# drafts until the author decides them (D10). Each answer is kept gzip-compressed below
+# its API's path on its host (a server path begins with the host, as DMI's). A station
+# is Hub'Eau's code of it (``HUBEAU-<code_station>``, D2).
+_HUBEAU = "HUBEAU"
+_HUBEAU_HYDRO = "hubeau.eaufrance.fr/api/v2/hydrometrie"
+HUBEAU_HYDRO_STATIONS_FILE = "station-list.json.gz"
+"""The one file of Hub'Eau's hydrometric station list: ``referentiel/stations``."""
+_HUBEAU_CODE = r"HUBEAU-[A-Z0-9]{8}[0-9]{2}"
+_HUBEAU_LICENSE = License(
+    "etalab-2.0",
+    message("legal.hubeau_attribution"),
+    "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+    "https://hubeau.eaufrance.fr/page/conditions-generales",
+)
+# Every answer names the version of the API that made it (``api_version``): the content
+# form leaves it out, so an answer asked again without a change makes no new version.
+_HUBEAU_JSON = "hubeau-json/1"
+_HUBEAU_VOLATILE = ("api_version",)
+
+# RMI (ADR-054): the Royal Meteorological Institute of Belgium's open data WFS without a
+# key, under CC BY 4.0 as its dataset records say; its lines are drafts until the author
+# decides them (as ADR-050's, D10). Each answer is kept gzip-compressed below its layer's
+# path on the host (a server path begins with the host, as DMI's). A station is a
+# workspace's ``code`` (``RMI-A<code>`` of the automatic weather stations of ``aws``,
+# ``RMI-S<code>`` of the synoptic stations of ``synop``).
+_RMI = "RMI"
+_RMI_OWS = "opendata.meteo.be/service/ows"
+RMI_AWS_STATIONS_FILE = "aws_station.json.gz"
+"""RMI's list of automatic weather stations: the answer of ``aws:aws_station``."""
+RMI_SYNOP_STATIONS_FILE = "synop_station.json.gz"
+"""RMI's list of synoptic stations: the answer of ``synop:synop_station``."""
+_RMI_CODE = r"RMI-[AS][0-9]{4,8}"
+_RMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.rmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://opendata.meteo.be/geonetwork/srv/api/records/RMI_DATASET_AWS_10MIN",
+)
+# Every answer names the time it was made (``timeStamp``), and GeoServer gives each row
+# of a data layer another ``id`` in every answer: the content form leaves both out, so
+# an answer asked again without a change makes no new version.
+_RMI_JSON = "rmi-json/1"
+_RMI_VOLATILE = ("timeStamp", "id")
+
+
+def _rmi_station_list(key: str, workspace: str, title: Message) -> DatasetDescriptor:
+    """A station list of RMI's workspace ``aws`` or ``synop`` (ADR-054)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"rmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=f"{_RMI_OWS}/{workspace}",
+        parser="parse_rmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_RMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_RMI,
+        content_form=_RMI_JSON,
+        volatile_fields=_RMI_VOLATILE,
+    )
+
+
+def _rmi_years(
+    key: str,
+    layer: str,
+    time_unit: Literal["hour", "day", "term"],
+    first_year: int,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A station's calendar year of one of RMI's data layers (ADR-054).
+
+    Stored only (no parser, no variables): no series reads them yet. Operational: rows
+    RMI has not validated and values it may still correct.
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"rmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=f"{_RMI_OWS}/{layer}",
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_RMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_RMI,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_RMI_JSON,
+        volatile_fields=_RMI_VOLATILE,
+    )
+
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
@@ -2918,6 +3140,190 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=("fi.fmi.daily_archive",),
     ),
+    # DMI (ADR-050): each service's station collection, then a station's calendar year
+    # of one parameter, every station the collections name, closed ones too. metObs
+    # answers from 1953 (its earliest observations found), oceanObs from 1889.
+    _dmi_station_list(
+        "dk.dmi.meteo_stations",
+        "meteo",
+        "metObs",
+        message("datasets.title_dmi_meteo_stations"),
+    ),
+    _dmi_station_list(
+        "dk.dmi.ocean_stations",
+        "sea",
+        "oceanObs",
+        message("datasets.title_dmi_ocean_stations"),
+    ),
+    _dmi_years(
+        "dk.dmi.meteo_archive",
+        "meteo",
+        "metObs",
+        1953,
+        message("datasets.title_dmi_meteo_archive"),
+    ),
+    _dmi_years(
+        "dk.dmi.ocean_archive",
+        "sea",
+        "oceanObs",
+        1889,
+        message("datasets.title_dmi_ocean_archive"),
+    ),
+    # SHMÚ (ADR-050): the network of climatological stations (its ArcGIS layer), then
+    # a month of the daily values of every one of them, as published from 2025-01.
+    DatasetDescriptor(
+        key="sk.shmu.climate_stations",
+        slug="shmu_climate_stations",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_stations"),
+        server_dir=(
+            "arcgis.shmu.sk/arcgis/rest/services/public/SietKlimatologickychStanic"
+            "/MapServer/0"
+        ),
+        parser="parse_shmu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+    ),
+    DatasetDescriptor(
+        key="sk.shmu.climate_daily_archive",
+        slug="shmu_climate_daily_archive",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_daily_archive"),
+        server_dir="opendata.shmu.sk/meteorology/climate/recent/data/daily",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=2025,
+        update_signal="http",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+        tier="operational",
+    ),
+    # SGU (ADR-050): the collection of the wells, closed ones too, then a well's whole
+    # record of levels, one answer each.
+    DatasetDescriptor(
+        key="se.sgu.groundwater_stations",
+        slug="sgu_groundwater_stations",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_stations"),
+        server_dir=f"{_SGU_API}/collections/stationer",
+        parser="parse_sgu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
+    DatasetDescriptor(
+        key="se.sgu.groundwater_levels",
+        slug="sgu_groundwater_levels",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_levels"),
+        server_dir=f"{_SGU_API}/collections/nivaer",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        archive_scope="station",
+        tier="operational",
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
+    # Hub'Eau (ADR-054): the hydrometric station list, then a station's calendar year
+    # of its elaborated values (obs_elab, from 1900), every station the list names.
+    DatasetDescriptor(
+        key="fr.hubeau.hydro_stations",
+        slug="hubeau_hydro_stations",
+        kind="hydro",
+        title=message("datasets.title_hubeau_hydro_stations"),
+        server_dir=f"{_HUBEAU_HYDRO}/referentiel",
+        parser="parse_hubeau_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_HUBEAU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_HUBEAU,
+        content_form=_HUBEAU_JSON,
+        volatile_fields=_HUBEAU_VOLATILE,
+    ),
+    DatasetDescriptor(
+        key="fr.hubeau.hydro_elab_archive",
+        slug="hubeau_hydro_elab_archive",
+        kind="hydro",
+        title=message("datasets.title_hubeau_hydro_elab_archive"),
+        server_dir=f"{_HUBEAU_HYDRO}/obs_elab",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=1900,
+        update_signal="none",
+        license=_HUBEAU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_HUBEAU,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_HUBEAU_JSON,
+        volatile_fields=_HUBEAU_VOLATILE,
+    ),
+    # RMI (ADR-054): the lists of the automatic weather stations and of the synoptic
+    # ones, then a station's calendar year of the days, of the hours and of the synoptic
+    # observations, every station the lists name, closed ones too. The AWS layers answer
+    # from 2000 (their earliest rows), synop_data from 1952.
+    _rmi_station_list(
+        "be.rmi.aws_stations", "aws", message("datasets.title_rmi_aws_stations")
+    ),
+    _rmi_station_list(
+        "be.rmi.synop_stations", "synop", message("datasets.title_rmi_synop_stations")
+    ),
+    _rmi_years(
+        "be.rmi.aws_daily_archive",
+        "aws/aws_1day",
+        "day",
+        2000,
+        message("datasets.title_rmi_aws_daily_archive"),
+    ),
+    _rmi_years(
+        "be.rmi.aws_hourly_archive",
+        "aws/aws_1hour",
+        "hour",
+        2000,
+        message("datasets.title_rmi_aws_hourly_archive"),
+    ),
+    _rmi_years(
+        "be.rmi.synop_archive",
+        "synop/synop_data",
+        "term",
+        1952,
+        message("datasets.title_rmi_synop_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3239,6 +3645,86 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_fmi"),
         station_code_pattern=rf"^{_FMI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _FMI),
+    ),
+    # DMI (ADR-050): Denmark's weather observations and tide gauges, its API open
+    # without a key under CC BY 4.0; a server path begins with the API's host. Its lines
+    # are drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_DMI,
+        short_name=message("legal.dmi_short_name"),
+        name=message("legal.dmi_name"),
+        country="DK",
+        key_prefix="dk.dmi",
+        base_url="https://",
+        license=_DMI_LICENSE,
+        processed_attribution=message("legal.dmi_processed_attribution"),
+        notice=message("datasets.provider_notice_dmi"),
+        station_code_pattern=rf"^{_DMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _DMI),
+    ),
+    # SHMÚ (ADR-050): Slovakia's climatological stations, its open data server without
+    # registration under CC BY 4.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_SHMU,
+        short_name=message("legal.shmu_short_name"),
+        name=message("legal.shmu_name"),
+        country="SK",
+        key_prefix="sk.shmu",
+        base_url="https://",
+        license=_SHMU_LICENSE,
+        processed_attribution=message("legal.shmu_processed_attribution"),
+        notice=message("datasets.provider_notice_shmu"),
+        station_code_pattern=rf"^{_SHMU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SHMU),
+    ),
+    # SGU (ADR-050): Sweden's groundwater levels, its API open without a key under CC0
+    # 1.0; a server path begins with the API's host. Its lines are drafts until the
+    # author decides them (D10).
+    ProviderDescriptor(
+        id=_SGU,
+        short_name=message("legal.sgu_short_name"),
+        name=message("legal.sgu_name"),
+        country="SE",
+        key_prefix="se.sgu",
+        base_url="https://",
+        license=_SGU_LICENSE,
+        processed_attribution=message("legal.sgu_processed_attribution"),
+        notice=message("datasets.provider_notice_sgu"),
+        station_code_pattern=rf"^{_SGU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
+    ),
+    # Hub'Eau (ADR-054): France's hydrometric stations, its APIs open without a key
+    # under the Licence Ouverte; a server path begins with the host. Its lines are
+    # drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_HUBEAU,
+        short_name=message("legal.hubeau_short_name"),
+        name=message("legal.hubeau_name"),
+        country="FR",
+        key_prefix="fr.hubeau",
+        base_url="https://",
+        license=_HUBEAU_LICENSE,
+        processed_attribution=message("legal.hubeau_processed_attribution"),
+        notice=message("datasets.provider_notice_hubeau"),
+        station_code_pattern=rf"^{_HUBEAU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _HUBEAU),
+    ),
+    # RMI (ADR-054): Belgium's automatic and synoptic weather stations, its WFS open
+    # without a key under CC BY 4.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (as ADR-050's, D10).
+    ProviderDescriptor(
+        id=_RMI,
+        short_name=message("legal.rmi_short_name"),
+        name=message("legal.rmi_name"),
+        country="BE",
+        key_prefix="be.rmi",
+        base_url="https://",
+        license=_RMI_LICENSE,
+        processed_attribution=message("legal.rmi_processed_attribution"),
+        notice=message("datasets.provider_notice_rmi"),
+        station_code_pattern=rf"^{_RMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _RMI),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4017,6 +4503,19 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
         # FMI's station list, the answer of fmi::ef::stations (ADR-048).
         _FMI_STATIONS: (FMI_STATIONS_FILE,),
+        # DMI's station collections of metObs and oceanObs (ADR-050).
+        "dk.dmi.meteo_stations": (DMI_STATIONS_FILE,),
+        "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
+        # SHMÚ's station list, the answer of its ArcGIS layer (ADR-050).
+        "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
+        # SGU's collection of the wells (ADR-050).
+        "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
+        # Hub'Eau's hydrometric station list, ``referentiel/stations`` (ADR-054).
+        "fr.hubeau.hydro_stations": (HUBEAU_HYDRO_STATIONS_FILE,),
+        # RMI's lists of the automatic weather stations and of the synoptic ones
+        # (ADR-054).
+        "be.rmi.aws_stations": (RMI_AWS_STATIONS_FILE,),
+        "be.rmi.synop_stations": (RMI_SYNOP_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

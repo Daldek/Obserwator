@@ -40,7 +40,7 @@ from obserwator.commands import (
     format_command,
     validate_command,
 )
-from obserwator.datasets import CAPTURE_SCOPE, datasets, providers
+from obserwator.datasets import datasets, providers
 from obserwator.messages import Lang, message
 from obserwator.output import OutputReport
 from obserwator.store.export import _deliver, _Lines, _target
@@ -67,6 +67,10 @@ _COUNTRIES: Mapping[str, str] = {
     "CZ": "agent_guide.country_czechia",
     "SE": "agent_guide.country_sweden",
     "FI": "agent_guide.country_finland",
+    "DK": "agent_guide.country_denmark",
+    "SK": "agent_guide.country_slovakia",
+    "FR": "agent_guide.country_france",
+    "BE": "agent_guide.country_belgium",
     # A source of no single country (ADR-043's ``xx``: Copernicus Marine, ADR-047).
     "XX": "agent_guide.country_none",
 }
@@ -83,20 +87,10 @@ _MARKS: Mapping[str, str] = {
     "local": "agent_guide.mark_local",
 }
 _HEADERS: Mapping[str, tuple[str, ...]] = {
-    "providers": (
-        "agent_guide.header_provider",
-        "agent_guide.header_keys",
-        "agent_guide.header_station_code",
-        "agent_guide.header_license",
-    ),
     "statuses": (
         "agent_guide.header_status",
         "agent_guide.header_exit_code",
         "agent_guide.header_meaning",
-    ),
-    "datasets": (
-        "agent_guide.header_provider",
-        "agent_guide.header_keys",
     ),
 }
 # Meaning of each envelope status (spec 2026-10-17 §13.6).
@@ -276,46 +270,27 @@ def _principles(lang: Lang) -> str:
 
 def _providers(lang: Lang) -> str:
     """
-    A table of the providers: their keys, station codes and license, a row each.
+    Where the providers are described, and the few that are served or final.
 
-    Where they apply, the license cell adds the variable of its API key
-    (`ProviderDescriptor.credential`), that it is off by default
-    (`ProviderAdapter.served_by_default`) and that its attribution lines are drafts
-    (`obserwator.attribution.provisional`). A license is linked once: a later
-    provider under it names it alone (DOC-1.7: the budget).
+    The guide names no provider's keys, codes or license: ``datasets providers`` and
+    ``datasets list`` give them, and a row each would outgrow the budget with every
+    new provider (DOC-1.7). It names only the providers served by default
+    (`ProviderAdapter.served_by_default`) and those whose attribution lines are final
+    (not `obserwator.attribution.provisional`): a new provider comes in off by
+    default with draft lines, so the two lists grow only when one is promoted.
     """
-    rows = []
-    linked: set[str] = set()
-    for owner in providers():
-        label = _code(owner.id)
-        if owner.short_name != owner.id:
-            label += f" ({owner.short_name})"
-        license_ = owner.license.id
-        if license_ not in linked:
-            linked.add(license_)
-            license_ = f"[{license_}]({owner.license.url})"
-        notes = []
-        if owner.credential is not None:
-            notes.append(
-                message(
-                    "agent_guide.provider_key",
-                    lang=lang,
-                    variable=_code(owner.credential.variable),
-                )
-            )
-        if not owner.adapter.served_by_default:
-            notes.append(message("agent_guide.provider_off", lang=lang))
-        if any(provisional(origin) for origin in owner.adapter.origins):
-            notes.append(message("agent_guide.provider_drafts", lang=lang))
-        rows.append(
-            (
-                f"{label}, {message(_COUNTRIES[owner.country], lang=lang)}",
-                _code(f"{owner.key_prefix}.*"),
-                _code(owner.station_code_pattern),
-                "; ".join((license_, ", ".join(notes))) if notes else license_,
-            )
-        )
-    return _table(_header("providers", lang), rows)
+    served = [owner.id for owner in providers() if owner.adapter.served_by_default]
+    final = [
+        owner.id
+        for owner in providers()
+        if not any(provisional(origin) for origin in owner.adapter.origins)
+    ]
+    return message(
+        "agent_guide.providers",
+        lang=lang,
+        served=", ".join(map(_code, served)),
+        final=", ".join(map(_code, final)),
+    )
 
 
 def _statuses(document: Mapping[str, Any], lang: Lang) -> str:
@@ -354,36 +329,21 @@ def _folded(keys: Iterable[str]) -> str:
 
 def _datasets(lang: Lang) -> str:
     """
-    The measurement datasets of the store, a row of keys per provider; the others as lines.
+    The datasets the store keeps apart from the measurements, as lines.
 
-    A provider's row folds its keys by their prefix (``pl.imgw.{a,b}``) and the
-    variables are left to ``datasets list``, which the template names: every national
-    provider adds datasets, and a row each would outgrow the guide's budget (DOC-1.7).
-    The station sources of the catalogs (ADR-015) and the captures of current data
-    (ADR-030) are one line each naming their keys by their pattern, and the datasets
-    outside the store fold by their prefix.
+    The measurement datasets are left to ``datasets list``, which the template names:
+    every new provider adds some, and naming them would outgrow the guide's budget
+    (DOC-1.7). The station sources of the catalogs (ADR-015) and the captures of
+    current data (ADR-030) are one line each naming their keys by their pattern, and
+    the datasets outside the store fold by their prefix.
     """
-    held: dict[str, list[str]] = {}
-    for descriptor in datasets():
-        if (
-            descriptor.in_store
-            and descriptor.time_unit != "station_list"
-            and descriptor.archive_scope != CAPTURE_SCOPE
-        ):
-            held.setdefault(descriptor.provider, []).append(descriptor.key)
-    rows = [
-        (_code(owner.id), _folded(held[owner.id]))
-        for owner in providers()
-        if owner.id in held
-    ]
     outside = _folded(
         descriptor.key for descriptor in datasets() if not descriptor.in_store
     )
     station_sources = message("agent_guide.station_sources", lang=lang)
     captures = message("agent_guide.captures", lang=lang)
     outside_store = message("agent_guide.outside_store", lang=lang)
-    table = _table(_header("datasets", lang), rows)
-    return f"{table}\n\n{station_sources}\n\n{captures}\n\n{outside_store} {outside}."
+    return f"{station_sources}\n\n{captures}\n\n{outside_store} {outside}."
 
 
 def _notes(schema: Mapping[str, Any], lang: Lang) -> str:

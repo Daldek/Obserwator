@@ -6,6 +6,104 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **Provider `DMI`: Denmark's weather observations and tide gauges, downloaded and
+  versioned only (ADR-050, proposed).** The Danish Meteorological Institute's open data
+  API v2 (`metObs`, `oceanObs`; CC BY 4.0 as published, no key) as provider `DMI`
+  (country `DK`, key prefix `dk.dmi`, codes `DMI-M<stationId>` and `DMI-S<stationId>`):
+  the station lists `dk.dmi.meteo_stations` and `dk.dmi.ocean_stations` (every version
+  of every station, closed ones too) and the raw years `dk.dmi.meteo_archive` and
+  `dk.dmi.ocean_archive` (a station's calendar year of one of 9 weather or 3 sea
+  parameters, one answer kept gzip-compressed; check scope `periods`: kept once 400
+  days after the year's end, else asked again after 28 days), paced at 2 s; the catalog
+  `dk.dmi.stations` (kinds `meteo` and `sea`, `owner`, `border_check` unchecked). A new
+  content form `dmi-json/1` (method `gzip-json-jcs`) leaves out each answer's
+  `timeStamp`, so an answer asked again unchanged makes no new version. Its lines are
+  drafts (`provisional`): no server serves it and an instance cannot turn it on; no
+  series is built yet. Intake note `docs/providers/dmi.md`.
+
+- **Provider `SHMU`: Slovakia's climatological stations, downloaded and versioned only
+  (ADR-050, proposed).** The Slovak Hydrometeorological Institute's open data server
+  (`opendata.shmu.sk`; CC BY 4.0 by its `README.txt`, no registration) as provider
+  `SHMU` (country `SK`, key prefix `sk.shmu`, codes `SHMU-<ind_kli>`): the station list
+  `sk.shmu.climate_stations` (the answer of its ArcGIS layer of 102 climatological
+  stations, kept as it came) and `sk.shmu.climate_daily_archive` (a calendar month of
+  the daily values of every station, the file `kli-inter - <YYYY-MM>.json` kept as
+  published, from 2025-01; check scope `country`: the months of `--years` that have
+  begun, by the listing of their folder and HEAD, `ETag` and `Last-Modified`); the
+  catalog `sk.shmu.stations` (`meteo_kind` `climate`, `border_check` unchecked). Its
+  lines are drafts (`provisional`): no server serves it and an instance cannot turn it
+  on; no series (its days of 21–21 h and 7–7 h local mean solar time are the author's
+  choice). Slovakia joins the countries of `AGENTS.md`. Intake note
+  `docs/providers/shmu.md`.
+
+- **Provider `SGU`: Sweden's groundwater levels, downloaded and versioned only (ADR-050,
+  proposed).** The Geological Survey of Sweden's OGC API – Features of observed
+  groundwater levels (`api.sgu.se`; CC0 1.0 as published, no key) as provider `SGU`
+  (country `SE`, key prefix `se.sgu`, codes `SGU-<platsbeteckning>`): the station list
+  `se.sgu.groundwater_stations` (the collection `stationer`, 1,568 wells, closed ones
+  too) and `se.sgu.groundwater_levels` (a well's whole record of `nivaer`, one answer
+  asked by a filter of its `platsbeteckning` and kept gzip-compressed; an answer of
+  50,000 rows, the server's cap, or of fewer than it matched is refused as cut; check
+  scope `periods`: a closed well's file kept once, an open well's asked again after 28
+  days); the catalog `se.sgu.stations` (kind `groundwater`, bores, `border_check`
+  unchecked). A new content form `sgu-json/1` (method `gzip-json-jcs`) leaves out each
+  answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
+  an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
+
+- **Provider `HUBEAU`: France's hydrometric stations and their elaborated values,
+  downloaded and versioned only (ADR-054, proposed).** Hub'Eau's API `Hydrométrie` v2
+  (`hubeau.eaufrance.fr`; Licence Ouverte / Etalab 2.0, no key) as provider `HUBEAU`
+  (country `FR`, key prefix `fr.hubeau`, codes `HUBEAU-<code_station>`): the station
+  list `fr.hubeau.hydro_stations` (6,574 stations in one answer, closed ones too) and
+  `fr.hubeau.hydro_elab_archive` (a station's calendar year of its daily and monthly
+  elaborated values, `obs_elab`, from 1900, one answer kept gzip-compressed), paced at
+  2 s; an answer that may be cut is refused. Check scope `periods` with Hub'Eau's change
+  scan: a version records its values' statuses and the latest time Hub'Eau integrated
+  one (`date_prod`); a year that has ended whose values are all validated is kept, every
+  other stored year is asked of one scan per 100 stations (`date_debut_prod`, page by
+  page) and downloaded again only when a value of it was integrated since. A new
+  content form `hubeau-json/1` (method `gzip-json-jcs`, volatile `api_version`). The
+  catalog `fr.hubeau.stations` (`active` = `en_service`, river, `owner` null,
+  `border_check` unchecked). Its lines are drafts (`provisional`): no server serves it
+  and an instance cannot turn it on; no series yet. France joins the countries of
+  `llms.txt`. Intake note `docs/providers/hubeau.md`.
+
+- **Provider `RMI`: Belgium's automatic and synoptic weather stations, downloaded and
+  versioned only (ADR-054, proposed).** The Royal Meteorological Institute of Belgium's
+  open data WFS (`opendata.meteo.be`, GeoServer WFS 2.0; CC BY 4.0 by its dataset
+  records, no key) as provider `RMI` (country `BE`, key prefix `be.rmi`, codes
+  `RMI-A<code>` of `aws:aws_station` and `RMI-S<code>` of `synop:synop_station`): the
+  station lists `be.rmi.aws_stations` and `be.rmi.synop_stations` (every version of
+  every station, closed ones too) and a station's calendar year of `aws:aws_1day`
+  (`be.rmi.aws_daily_archive`), `aws:aws_1hour` (`be.rmi.aws_hourly_archive`), both
+  from 2000, or `synop:synop_data` (`be.rmi.synop_archive`, from 1952), one answer
+  kept gzip-compressed, at the default 5 s; a refused query (HTTP 400) is a
+  `data_error` with RMI's `ExceptionText`, an answer that may be cut is refused. Check
+  scope `periods`: a year is kept once 400 days after its end, an AWS year also once a
+  version asked after its end holds no value RMI has not validated
+  (`extra.rmi.unvalidated`), else it is asked again after 28 days. A new content form
+  `rmi-json/1` of a new method `gzip-geojson-features`: without each answer's
+  `timeStamp` and the ids GeoServer makes up for its rows, the rows sorted, so an
+  unchanged answer makes no new version. The catalog `be.rmi.stations` (both lists,
+  `border_check` unchecked). Its lines are drafts (`provisional`): no server serves it
+  and an instance cannot turn it on; no series, no 10-minute layer. Belgium joins the
+  countries of `llms.txt`. Intake note `docs/providers/rmi.md`.
+
+### Changed
+
+- **The agent guide points to `datasets providers` and `datasets list` instead of a row
+  per provider (DOC-1.7).** `AGENTS.md` (`commands guide --format agents`) had a table of
+  the providers (keys, station code, license, off by default, draft lines) and a table of
+  each provider's store datasets, so every provider made it longer; a twelfth provider
+  (SGU) would take it to 16,469 B in English and 16,560 B in Polish, past its budget of
+  16 KiB. Both tables are gone: one paragraph names the fields of `datasets providers
+  --json` (`key_prefix`, `station_code_pattern`, `license`, `credential`) and `datasets
+  list --provider <id> --json`, and lists only the providers served by default and those
+  whose attribution lines are final. A new provider comes in off by default with draft
+  lines, so the guide no longer grows with the providers.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its

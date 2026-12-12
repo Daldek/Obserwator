@@ -38,6 +38,16 @@ gugik         the state border of Poland from PRG of GUGiK (ADR-018)
 cuzk          the state border of Czechia from RÚIAN of ČÚZK (CC BY 4.0, ADR-018)
 gdanskiewody  Gdańskie Wody's measurements of pomiary.gdanskiewody.pl (ADR-034):
               drafts of its lines while its terms are unknown (`provisional`)
+dmi           DMI's metObs and oceanObs of opendataapi.dmi.dk (CC BY 4.0, ADR-050):
+              drafts of its lines until the author decides them (`provisional`)
+shmu          SHMÚ's climatological stations of opendata.shmu.sk (CC BY 4.0,
+              ADR-050): drafts of its lines until the author decides them
+sgu           SGU's observed groundwater levels of api.sgu.se (CC0 1.0, ADR-050):
+              drafts of its lines until the author decides them
+hubeau        Hub'Eau's hydrometric stations of hubeau.eaufrance.fr (Licence Ouverte,
+              ADR-054): drafts of its lines until the author decides them
+rmi           RMI's AWS and SYNOP stations of opendata.meteo.be (CC BY 4.0,
+              ADR-054): drafts of its lines until the author decides them
 ============  ================================================================
 
 A verbatim copy of a provider file carries the source lines (IMGW-PIB ``S``,
@@ -155,6 +165,11 @@ ORIGINS: tuple[Origin, ...] = (
     "gugik",
     "cuzk",
     "gdanskiewody",
+    "dmi",
+    "shmu",
+    "sgu",
+    "hubeau",
+    "rmi",
 )
 """Every origin of the packaged providers and borders, in the order of their lines."""
 
@@ -191,6 +206,20 @@ _GW = str(message("legal.gdanskiewody_attribution"))
 _GWP = str(message("legal.gdanskiewody_processed_attribution"))
 _GWN = localize(message("datasets.source_notice_gdanskiewody"), "pl")
 _RG = str(message("legal.gdanskiewody_terms"))
+# ADR-050's providers (D10): drafts of their lines until the author decides them, after
+# Gdańskie Wody's, in the order of `ORIGINS`.
+_DMI = str(message("legal.dmi_attribution"))
+_DMIP = str(message("legal.dmi_processed_attribution"))
+_SHMU = str(message("legal.shmu_attribution"))
+_SHMUP = str(message("legal.shmu_processed_attribution"))
+_SGU = str(message("legal.sgu_attribution"))
+_SGUP = str(message("legal.sgu_processed_attribution"))
+# ADR-054's providers (D10): drafts of their lines, after ADR-050's.
+_HUBEAU = str(message("legal.hubeau_attribution"))
+_HUBEAUP = str(message("legal.hubeau_processed_attribution"))
+# ADR-054's RMI: drafts of its lines until the author decides them, as ADR-050's.
+_RMI = str(message("legal.rmi_attribution"))
+_RMIP = str(message("legal.rmi_processed_attribution"))
 # PIG-PIB's P8 notice of the class "other", after its lines (always Polish).
 _WN = localize(message("datasets.source_notice_pig"), "pl")
 # CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-100): L in the form of the table, its
@@ -272,10 +301,21 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     "fmi": ((_F,), (_FP,), ()),
     # P8's notice is carried with the data, verbatim or processed, after the lines.
     "gdanskiewody": ((_GW, _GWN), (_GWP,), (_RG,)),
+    # ADR-050's providers: drafts of their lines (D10), no terms line.
+    "dmi": ((_DMI,), (_DMIP,), ()),
+    "shmu": ((_SHMU,), (_SHMUP,), ()),
+    "sgu": ((_SGU,), (_SGUP,), ()),
+    # ADR-054's providers: drafts of their lines (D10), no terms line.
+    "hubeau": ((_HUBEAU,), (_HUBEAUP,), ()),
+    # ADR-054's RMI: drafts of its lines, as ADR-050's providers', no terms line.
+    "rmi": ((_RMI,), (_RMIP,), ()),
 }
 # The origins whose lines are drafts: the provider's terms, and so the wording they
-# require, are not known yet (ADR-034). No server serves the data of such an origin.
-_PROVISIONAL: frozenset[Origin] = frozenset({"gdanskiewody"})
+# require, are not known yet (ADR-034), or the author has not decided its lines (ADR-050
+# and ADR-054 D10). No server serves the data of such an origin.
+_PROVISIONAL: frozenset[Origin] = frozenset(
+    {"gdanskiewody", "dmi", "shmu", "sgu", "hubeau", "rmi"}
+)
 # The origin of the data of each packaged border.
 _BORDER_ORIGINS: dict[str, Origin] = {POLAND: "gugik", CZECHIA: "cuzk"}
 # The origins of the providers fed by files, in the order the deployment declares them
@@ -391,15 +431,17 @@ def _attribution_order() -> tuple[str, ...]:
     the geodata), SMHI's H and HP follow CM (order 10, ECO-109), Syke's Y and YP follow
     them (order 11), FMI's F and FP follow Syke's (order 12), a filled W takes the
     place of the table's W, a filled L that of the
-    table's L (`_key`). Gdańskie Wody's drafts follow (Nogat's
-    table of provider lines holds no row of it yet), then the lines of the providers fed
-    by files, in the order they were declared (`declare_origin`): of each its text, its
-    processed line, then P8's notice of its class, each line once.
+    table's L (`_key`). The drafts follow (`provisional`: Nogat's table of provider
+    lines holds no row of them yet), Gdańskie Wody's first, then those of ADR-050's
+    and ADR-054's providers in the order of `ORIGINS`, then the lines of the
+    providers fed by files, in the order they were declared (`declare_origin`): of
+    each its text, its processed line, then P8's notice of its class, each line once.
     """
     borders = _border_lines()
+    drafts = (_LINES[origin] for origin in ORIGINS if origin in _PROVISIONAL)
     after = tuple(
         line
-        for source, extra, _ in (_LINES["gdanskiewody"], *_DECLARED.values())
+        for source, extra, _ in (*drafts, *_DECLARED.values())
         for line in (*source[:1], *extra, *source[1:])
     )
     return tuple(

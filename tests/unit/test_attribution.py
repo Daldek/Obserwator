@@ -239,11 +239,19 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
     terms = str(message("legal.gdanskiewody_terms"))
 
     every = attribution(*ORIGINS)
+    later = attribution(*ORIGINS[ORIGINS.index("gdanskiewody") + 1 :])
 
-    assert (*STANDARD, "gdanskiewody") == ORIGINS
+    assert (*STANDARD, "gdanskiewody", "dmi", "shmu", "sgu", "hubeau", "rmi") == ORIGINS
     # Its text, its processed line, then P8's notice (in Polish, as the lines), each
-    # after every line of the standard; its terms line after RD, RH and RK.
-    assert every.attribution == (*standard.attribution, draft, processed, notice)
+    # after every line of the standard and before the drafts of ADR-050's and ADR-054's
+    # providers; its terms line after RD, RH and RK.
+    assert every.attribution == (
+        *standard.attribution,
+        draft,
+        processed,
+        notice,
+        *later.attribution,
+    )
     assert every.terms_notice == (*standard.terms_notice, terms)
     assert attribution("gdanskiewody", processed=False) == Attribution(
         (draft, notice), (terms,)

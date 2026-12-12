@@ -1390,4 +1390,94 @@ MESSAGES = {
         "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
         "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
     ),
+    "provider_notice_dmi": Text(
+        "DMI publishes its data under CC BY 4.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "DMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_dmi_meteo_stations": Text(
+        "DMI — list of the weather stations (metObs)",
+        "DMI — lista stacji meteorologicznych (metObs)",
+    ),
+    "title_dmi_ocean_stations": Text(
+        "DMI — list of the tide gauges (oceanObs)",
+        "DMI — lista mareografów (oceanObs)",
+    ),
+    "title_dmi_meteo_archive": Text(
+        "DMI — a station's year of one weather parameter (metObs)",
+        "DMI — rok jednego parametru meteorologicznego stacji (metObs)",
+    ),
+    "title_dmi_ocean_archive": Text(
+        "DMI — a tide gauge's year of one parameter (oceanObs)",
+        "DMI — rok jednego parametru mareografu (oceanObs)",
+    ),
+    "provider_notice_shmu": Text(
+        "SHMÚ publishes its data under CC BY 4.0; Obserwator stores them and serves "
+        "none until the author decides their lines (ADR-050).",
+        "SHMÚ publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_shmu_climate_stations": Text(
+        "SHMÚ — list of the climatological stations",
+        "SHMÚ — lista stacji klimatologicznych",
+    ),
+    "title_shmu_climate_daily_archive": Text(
+        "SHMÚ — a month of the daily values of every climatological station",
+        "SHMÚ — miesiąc wartości dobowych wszystkich stacji klimatologicznych",
+    ),
+    "provider_notice_sgu": Text(
+        "SGU publishes its data under CC0 1.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "SGU publikuje dane na licencji CC0 1.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_sgu_groundwater_stations": Text(
+        "SGU — list of the groundwater wells",
+        "SGU — lista studni wód podziemnych",
+    ),
+    "title_sgu_groundwater_levels": Text(
+        "SGU — a well's whole record of groundwater levels",
+        "SGU — pełny zapis poziomów wód podziemnych studni",
+    ),
+    "provider_notice_hubeau": Text(
+        "Hub'Eau publishes its data under the Licence Ouverte (Etalab 2.0); Obserwator "
+        "stores them and serves none until the author decides their lines (ADR-054).",
+        "Hub'Eau publikuje dane na licencji Licence Ouverte (Etalab 2.0); Obserwator je "
+        "zapisuje i nie udostępnia ich do czasu decyzji autora o liniach (ADR-054).",
+    ),
+    "title_hubeau_hydro_stations": Text(
+        "Hub'Eau — list of the hydrometric stations (Hydrométrie)",
+        "Hub'Eau — lista stacji hydrometrycznych (Hydrométrie)",
+    ),
+    "title_hubeau_hydro_elab_archive": Text(
+        "Hub'Eau — a station's year of daily and monthly elaborated values (obs_elab)",
+        "Hub'Eau — rok dobowych i miesięcznych wartości opracowanych stacji (obs_elab)",
+    ),
+    "provider_notice_rmi": Text(
+        "RMI publishes its data under CC BY 4.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-054).",
+        "RMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-054).",
+    ),
+    "title_rmi_aws_stations": Text(
+        "RMI — list of the automatic weather stations (AWS)",
+        "RMI — lista automatycznych stacji meteorologicznych (AWS)",
+    ),
+    "title_rmi_synop_stations": Text(
+        "RMI — list of the synoptic stations (SYNOP)",
+        "RMI — lista stacji synoptycznych (SYNOP)",
+    ),
+    "title_rmi_aws_daily_archive": Text(
+        "RMI — a station's year of daily values (AWS)",
+        "RMI — rok wartości dobowych stacji (AWS)",
+    ),
+    "title_rmi_aws_hourly_archive": Text(
+        "RMI — a station's year of hourly values (AWS)",
+        "RMI — rok wartości godzinnych stacji (AWS)",
+    ),
+    "title_rmi_synop_archive": Text(
+        "RMI — a station's year of synoptic observations (SYNOP)",
+        "RMI — rok obserwacji synoptycznych stacji (SYNOP)",
+    ),
 }
