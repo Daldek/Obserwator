@@ -177,6 +177,13 @@ It keeps them from the 31st day back on and drops the oldest at an unknown hour,
 its count is compared with the rows captured of the stored days from the 30th day
 before the harvest's UTC day on.
 """
+_WEEKLY = timedelta(days=6)
+"""
+How long the chemistry and the watch list stay current after their last ask (ADR-056 D7).
+
+They change about yearly, so the evening's daily call asks them once a week: six days
+keep the weekday of the asks while the evening runs within minutes of its time.
+"""
 _WATERMARK = re.compile(r"OBJECTID > ([0-9]+)")
 _STATION = "mwp_auto"
 """The one „station” of the harvest's requests: a refused page ends the run."""
@@ -496,6 +503,9 @@ class PigAdapter(ProviderAdapter):
     source_class: Literal["state", "other"] = "state"
     source_notice: Message | None = message("datasets.source_notice_pig")
     current_sources: Mapping[Kind, str] = MappingProxyType({"groundwater": OPERATIONAL})
+    ask_every: Mapping[str, timedelta] = MappingProxyType(
+        {CHEMISTRY: _WEEKLY, WATCHLIST: _WEEKLY}
+    )
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """``public``: CC BY 4.0 by dane.gov.pl's dataset 170 (W10, ADR-041 L3)."""

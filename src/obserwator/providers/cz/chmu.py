@@ -1360,7 +1360,7 @@ class ChmuAdapter(ProviderAdapter):
         /,
         *,
         on_notice: NoticeHook,
-    ) -> None:
+    ) -> Mapping[str, object]:
         """
         The day files ČHMÚ has not published, those ending early, those asked again.
 
@@ -1371,29 +1371,47 @@ class ChmuAdapter(ProviderAdapter):
         ends early (``day_files_short``, with its last time), both warnings; the
         files the listing asked again that were asked are ``day_files_asked_again``
         (info). Each names its count and its stations by UTC day, and comes only when
-        it names any.
+        it names any. The same lists are returned as the record's ``gaps`` (ADR-056
+        D2): ``missing``, ``short`` (with ``last``, UTC, None for no time) and
+        ``asked_again``, each in the order of the requests.
         """
         if descriptor.key not in self.harvested:
-            return
+            return {}
         missing: list[tuple[date, str]] = []
         short: list[tuple[date, str]] = []
         again: list[tuple[date, str]] = []
+        gaps: dict[str, list[dict[str, str | None]]] = {
+            "missing": [],
+            "short": [],
+            "asked_again": [],
+        }
         for outcome in outcomes:
             file = outcome.request.follow
             if not isinstance(file, _DayFile):
                 continue
+            day = file.day.isoformat()
             if file.again and outcome.attempts:
                 again.append((file.day, file.station))
+                gaps["asked_again"].append({"station": file.station, "day": day})
             if outcome.status != "answered":
                 continue
             if outcome.http_status in _NOT_PUBLISHED:
                 missing.append((file.day, file.station))
+                gaps["missing"].append({"station": file.station, "day": day})
             elif file.answered and (
                 file.last is None
                 or file.last < datetime.combine(file.day, time(), UTC) + _FULL_DAY
             ):
                 short.append(
                     (file.day, f"{file.station} {_last_text(file.day, file.last)}")
+                )
+                last = (
+                    None
+                    if file.last is None
+                    else file.last.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+                )
+                gaps["short"].append(
+                    {"station": file.station, "day": day, "last": last}
                 )
         if missing:
             on_notice(
@@ -1435,6 +1453,7 @@ class ChmuAdapter(ProviderAdapter):
                     ),
                 )
             )
+        return {"gaps": gaps}
 
     def live_tail(
         self, code: str, /, *, hours: int, timeout: float

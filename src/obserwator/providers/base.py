@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol
@@ -256,9 +256,10 @@ class ProviderAdapter(Protocol):
     current values for ``current read``), `polled` (no source of the hourly poll),
     `harvested` and `watermarked` (no harvest), `live_source` (no live tail),
     `credential` (none), `capture` (the capture spool), `staged` (no interim
-    capture), `large`, `restricted`, `model_output`, `dated`, `kept_once` and `joins`
-    (none), `publication_default` (``private``), `server_name`, `groups`, `identifies`,
-    `border_unchecked`, `optional_sources`, `dataset_origin`, `dataset_origins`,
+    capture), `large`, `restricted`, `model_output`, `dated`, `kept_once`,
+    `ask_every` and `joins` (none), `publication_default` (``private``),
+    `server_name`, `groups`, `identifies`, `border_unchecked`, `optional_sources`,
+    `dataset_origin`, `dataset_origins`,
     `station_origins`, `indexed`, `index_files`, `station_key`, `archive_station`,
     `download`, `folders`, `folder_names`, `listed_station`, `listing`, `month_files`,
     `settled`, `held_period`, `station_file`, `optional_action`, `location_files`,
@@ -404,6 +405,13 @@ class ProviderAdapter(Protocol):
         the server's signal, so a check plans no download of it (Copernicus Marine's
         records, rewritten every month, ADR-047; ``store sync --force`` asks again);
         empty by default.
+    ask_every : Mapping of str to datetime.timedelta
+        Datasets of the scope ``publication`` that change seldom, each with the least
+        time between two asks of its file: a check plans no download of a stored one
+        whose last ask (its current version, or the newest observation of it, the
+        source's same content seen again) is more recent, so a daily run asks it once
+        in that time (PIG-PIB's chemistry and watch list, six days: once a week,
+        ADR-056 D7; ``store sync --force`` asks again); empty by default.
     use_records : bool
         Whether a server keeps the instance's records of use of the provider's data:
         a count per dataset and UTC day of the series, files and analyses it served,
@@ -445,6 +453,7 @@ class ProviderAdapter(Protocol):
     model_output: frozenset[str] = frozenset()
     dated: frozenset[str] = frozenset()
     kept_once: frozenset[str] = frozenset()
+    ask_every: Mapping[str, timedelta] = MappingProxyType({})
     use_records: bool = False
     joins: str | None = None
 
@@ -1884,12 +1893,15 @@ class ProviderAdapter(Protocol):
         /,
         *,
         on_notice: NoticeHook,
-    ) -> None:
+    ) -> Mapping[str, object]:
         """
         Tell what the answers of a harvest show beyond its failures (ADR-030 D9).
 
         `obserwator.captures.harvest` calls it once the run is over, before its
         ``harvest_done`` notice; the envelope's status and the report do not change.
+        What it returns joins the harvest's record in the sidecar of the version that
+        holds the run's answers (``extra.capture.harvest``, ADR-056 D2), so the raw
+        root keeps it with the answers.
 
         Parameters
         ----------
@@ -1902,15 +1914,17 @@ class ProviderAdapter(Protocol):
 
         Returns
         -------
-        None
-            Nothing by default. ČHMÚ's adapter tells of ``cz.chmu.hydro_recent``, per
+        Mapping of str to object
+            Empty by default. ČHMÚ's adapter tells of ``cz.chmu.hydro_recent``, per
             station and UTC day, the day files ČHMÚ has not published
             (``day_files_missing``, a 404), those ending before 23:00 UTC of their day
             (``day_files_short``) and those its listing asked again
             (``day_files_asked_again``, info; Nogat plan
-            ``2026-12-09-chmu-recent-gaps.md``, D1 and D2).
+            ``2026-12-09-chmu-recent-gaps.md``, D1 and D2), and returns the same as
+            ``gaps``: ``missing`` and ``asked_again`` (each ``station`` and ``day``)
+            and ``short`` (each also its ``last`` time, UTC, or None).
         """
-        return None
+        return {}
 
     def live_tail(
         self, code: str, /, *, hours: int, timeout: float

@@ -379,12 +379,15 @@ async def test_store_sync_of_a_server_without_writes_matches_spec_example(
         "plan",
         "datasets",
         "years",
+        "last_years",
         "months",
         "stations",
         "release",
         "start",
         "end",
         "pace_until",
+        "pace_minutes",
+        "dns_wait_minutes",
         "check",
     ]
     assert given["properties"]["root"]["description"].endswith(

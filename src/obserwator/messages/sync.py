@@ -70,10 +70,10 @@ MESSAGES = {
         "Katalog pliku planu nie istnieje: {parent}",
     ),
     "give_plan_selectors_datasets_years": Text(
-        "Give a plan or the selectors datasets/years/months/stations/start/end/"
-        "pace_until/release, not both",
-        "Podaj plan albo selektory datasets/years/months/stations/start/end/"
-        "pace_until/release, nie oba naraz",
+        "Give a plan or the selectors datasets/years/last_years/months/stations/"
+        "start/end/pace_until/pace_minutes/release, not both",
+        "Podaj plan albo selektory datasets/years/last_years/months/stations/"
+        "start/end/pace_until/pace_minutes/release, nie oba naraz",
     ),
     "without_plan_parameter_datasets_required": Text(
         "Without a plan the parameter datasets is required",
@@ -226,28 +226,66 @@ MESSAGES = {
         "udostępnić tylko {provider} (na wniosek)",
     ),
     "pace_until_not_harvested": Text(
-        "pace_until harvests one dataset of pl.imgw.hydro_operational, "
+        "{option} harvests one dataset of pl.imgw.hydro_operational, "
         "cz.chmu.hydro_recent, pl.pig.groundwater_operational and "
         "pl.pig.groundwater_logger in a call; given {keys}",
-        "pace_until pobiera jeden zbiór spośród pl.imgw.hydro_operational, "
+        "{option} pobiera jeden zbiór spośród pl.imgw.hydro_operational, "
         "cz.chmu.hydro_recent, pl.pig.groundwater_operational i "
         "pl.pig.groundwater_logger na wywołanie; podano {keys}",
     ),
+    "pace_exclusive": Text(
+        "Give pace_until (a local time) or pace_minutes (a duration), not both",
+        "Podaj pace_until (czas lokalny) albo pace_minutes (czas trwania), nie oba",
+    ),
+    "minutes_invalid": Text(
+        "Invalid {option} {value!r}: expected a whole number of minutes from 0 to "
+        "{maximum}",
+        "Niepoprawne {option} {value!r}: oczekiwano całkowitej liczby minut od 0 do "
+        "{maximum}",
+    ),
+    "pace_to_time": Text("until {until}", "do {until}"),
+    "pace_over_minutes": Text("over {minutes} minutes", "w ciągu {minutes} minut"),
     "harvest_planned": Text(
         "{dataset}: its source is asked for the UTC days {start} to {end} "
-        "({stations}), spread until {until}, before its spool is sealed with today's "
-        "day",
+        "({stations}), spread {pace}, before its spool is sealed with today's day",
         "{dataset}: źródło jest pytane o doby UTC od {start} do {end} ({stations}) z "
-        "odstępami do {until}, zanim bufor zostanie zamknięty razem z dobą "
-        "dzisiejszą",
+        "odstępami {pace}, zanim bufor zostanie zamknięty razem z dobą dzisiejszą",
     ),
     "harvest_watermark_planned": Text(
         "{dataset}: its source is asked for every row after the last OBJECTID the raw "
-        "root holds, whatever days they cover, spread until {until}, before its spool "
-        "is sealed with today's day",
+        "root holds, whatever days they cover, spread {pace}, before its spool is "
+        "sealed with today's day",
         "{dataset}: źródło jest pytane o każdy wiersz po ostatnim OBJECTID zapisanym "
-        "w surowym magazynie, niezależnie od dób, których dotyczy, z odstępami do "
-        "{until}, zanim bufor zostanie zamknięty razem z dobą dzisiejszą",
+        "w surowym magazynie, niezależnie od dób, których dotyczy, z odstępami "
+        "{pace}, zanim bufor zostanie zamknięty razem z dobą dzisiejszą",
+    ),
+    "harvest_resumed_beyond_reach": Text(
+        "{dataset}: the last whole harvest the raw root records ends on {last}, more "
+        "than {days} days back; the days before {earliest} are beyond the source's "
+        "reach and are not asked",
+        "{dataset}: ostatni pełny pobór zapisany w surowym magazynie kończy się "
+        "{last}, ponad {days} dni wstecz; doby przed {earliest} są poza zasięgiem "
+        "źródła i nie są pobierane",
+    ),
+    "last_years_exclusive": Text(
+        "Give years or last_years, not both",
+        "Podaj years albo last_years, nie oba",
+    ),
+    "last_years_invalid": Text(
+        "Invalid last_years {value!r}: expected a whole number of years from 1 to "
+        "{maximum}",
+        "Niepoprawne last_years {value!r}: oczekiwano całkowitej liczby lat od 1 do "
+        "{maximum}",
+    ),
+    "dns_resolved": Text(
+        "{host} resolves after {seconds} s of waiting",
+        "{host} jest rozwiązywany po {seconds} s oczekiwania",
+    ),
+    "dns_unresolved": Text(
+        "{host} does not resolve after {minutes} min of waiting; the run goes on and "
+        "its requests to it fail",
+        "{host} nie jest rozwiązywany po {minutes} min oczekiwania; przebieg trwa "
+        "dalej, a jego zapytania tam kończą się błędem",
     ),
     "option_not_for_watermark": Text(
         "The option {option} does not apply to {dataset}: its harvest asks for every "
