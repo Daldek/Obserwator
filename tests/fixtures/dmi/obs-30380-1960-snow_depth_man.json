@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[],"timeStamp":"2026-12-12T07:37:32Z","numberReturned":0,"links":[{"href":"https://opendataapi.dmi.dk/v2/metObs/collections/observation/items?stationId=30380&parameterId=snow_depth_man&datetime=1960-01-01T00:00:00Z/1960-12-31T23:59:59Z&limit=300000","rel":"self","type":"application/geo+json","title":"This document"}]}

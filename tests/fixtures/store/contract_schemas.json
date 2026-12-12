@@ -589,6 +589,10 @@
                           "se.smhi.hydro_stations",
                           "fi.syke.sites",
                           "fi.fmi.meteo_stations",
+                          "dk.dmi.meteo_stations",
+                          "dk.dmi.ocean_stations",
+                          "sk.shmu.climate_stations",
+                          "se.sgu.groundwater_stations",
                           null
                         ]
                       },

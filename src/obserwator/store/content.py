@@ -50,7 +50,9 @@ class ContentForm:
         the times of the answers nor the paging changes it; ``station-rows`` a JSON
         document whose ``station`` array lists stations (SMHI's parameter lists,
         ADR-048), serialized by JCS without the volatile fields of each station, so a
-        station's new observation alone changes nothing.
+        station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
+        stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050), unpacked, then as
+        ``json-jcs``, so the time of the answer alone changes nothing.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
         each row (of its attributes for ``pig-rows``) or of each station
@@ -58,7 +60,9 @@ class ContentForm:
     """
 
     id: str
-    method: Literal["json-jcs", "pig-rows", "odata-rows", "station-rows"]
+    method: Literal[
+        "json-jcs", "pig-rows", "odata-rows", "station-rows", "gzip-json-jcs"
+    ]
     volatile_fields: tuple[str, ...]
 
 
@@ -70,6 +74,8 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
+        "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -156,6 +162,14 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         except (OSError, EOFError, zlib.error) as exc:
             raise ObserwatorDataError(
                 message("content.station_list_not_readable", reason=str(exc))
+            ) from exc
+    if content_form.method == "gzip-json-jcs":
+        # The answer is stored gzip-compressed, as the adapter hands it to the writer.
+        try:
+            data = gzip.decompress(data)
+        except (OSError, EOFError, zlib.error) as exc:
+            raise ObserwatorDataError(
+                message("content.answer_not_readable", reason=str(exc))
             ) from exc
     document = _parse(data)
     if not isinstance(document, dict):

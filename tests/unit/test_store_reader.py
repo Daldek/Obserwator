@@ -1025,9 +1025,9 @@ def test_valid_sidecar_of_an_unknown_dataset_is_an_unknown_entry(root, offline):
     unknown = {
         **CHMU_META,
         **CONTENT,
-        "dataset": "sk.shmu.hydro_daily",
-        "country": "SK",
-        "provider": "SHMU",
+        "dataset": "si.arso.hydro_daily",
+        "country": "SI",
+        "provider": "ARSO",
         "request": {**CHMU_META["request"], "server_path": server_path},
     }
     (version / f"{stem}.json.meta.json").write_text(
