@@ -186,7 +186,10 @@ _SCALARS = (str, int, float, bool, type(None))
 # Copernicus Marine's ``platform``: its description and an object of its levels (ADR-047);
 # SMHI's ``smhi``: its owner and its other facts of SMHI's lists (ADR-048); Syke's
 # ``syke``: its sites by quantity and its height systems among its facts (ADR-048);
-# FMI's ``fmi``: its networks by id among its facts (ADR-048).
+# FMI's ``fmi``: its networks by id among its facts (ADR-048); DMI's ``dmi``: its facts of
+# DMI's station collections (ADR-050); SHMÚ's ``shmu``: its facts of SHMÚ's layer of
+# climatological stations (ADR-050); SGU's ``sgu``: its facts of a well (ADR-050);
+# EA's ``ea``: its facts of EA's station lists (ADR-053).
 _NESTED = {
     "thresholds": 2,
     "hydrogeology": 1,
@@ -195,6 +198,10 @@ _NESTED = {
     "smhi": 1,
     "syke": 2,
     "fmi": 2,
+    "dmi": 1,
+    "shmu": 1,
+    "sgu": 1,
+    "ea": 1,
 }
 """The station properties that are objects, with the depth of their objects."""
 # The calendar month of a version of a sub-daily series: the directory of its versions

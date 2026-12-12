@@ -1,0 +1,240 @@
+{
+ "@context": "http://environment.data.gov.uk/flood-monitoring/meta/context.jsonld",
+ "meta": {
+  "publisher": "Environment Agency",
+  "licence": "http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "documentation": "http://environment.data.gov.uk/flood-monitoring/doc/reference",
+  "version": "0.9",
+  "comment": "Status: Beta service",
+  "hasFormat": [
+   "http://environment.data.gov.uk/flood-monitoring/id/stations.csv",
+   "http://environment.data.gov.uk/flood-monitoring/id/stations.rdf",
+   "http://environment.data.gov.uk/flood-monitoring/id/stations.ttl",
+   "http://environment.data.gov.uk/flood-monitoring/id/stations.html"
+  ]
+ },
+ "items": [
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E22862",
+   "RLOIid": "6146",
+   "catchmentName": "Essex",
+   "dateOpened": "1979-10-02",
+   "easting": 567000,
+   "gridReference": "TL 67095 19364",
+   "label": "Felsted",
+   "lat": 51.847313,
+   "long": 0.423072,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E22862-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E22862-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 219300,
+   "notation": "E22862",
+   "riverName": "River Chelmer",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/E22862/stageScale",
+   "stationReference": "E22862",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Felsted",
+   "wiskiID": "037020"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/L2105",
+   "RLOIid": [
+    "10485",
+    "8121"
+   ],
+   "catchmentName": "Swale, Ure, Nidd and Upper Ouse",
+   "dateOpened": [
+    "2000-08-14",
+    "2026-11-30"
+   ],
+   "easting": [
+    434430,
+    434789
+   ],
+   "label": [
+    "Knaresborough",
+    "Knaresborough Temporary"
+   ],
+   "lat": [
+    54.008443,
+    54.009303
+   ],
+   "long": [
+    -1.47066,
+    -1.476127
+   ],
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/L2105-level-1-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "1",
+     "unitName": "m"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/L2105-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    }
+   ],
+   "northing": [
+    457067,
+    457160
+   ],
+   "notation": "L2105",
+   "riverName": "River Nidd",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/L2105/stageScale",
+   "stationReference": "L2105",
+   "status": [
+    "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+    "http://environment.data.gov.uk/flood-monitoring/def/core/statusSuspended"
+   ],
+   "town": [
+    "Knaresborough",
+    "Knaresborough Temporary"
+   ],
+   "wiskiID": "L2105"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E21326",
+   "easting": 512050,
+   "gridReference": "TL120824",
+   "label": "Rainfall station",
+   "lat": 52.428551,
+   "long": -0.353448,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E21326-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+     "parameter": "rainfall",
+     "parameterName": "Rainfall",
+     "period": 900,
+     "qualifier": "Tipping Bucket Raingauge",
+     "unitName": "mm"
+    }
+   ],
+   "northing": 282450,
+   "notation": "E21326",
+   "stationReference": "E21326"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E70039",
+   "RLOIid": "6282",
+   "catchmentName": "England - East Coast",
+   "dateOpened": "2012-01-19",
+   "easting": 654780,
+   "gridReference": "TM 5478 9274",
+   "label": "Lowestoft",
+   "lat": 52.473075,
+   "long": 1.750085,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E70039-level-tidal_level-Mean-15_min-mAOD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Tidal Level",
+     "unitName": "mAOD"
+    }
+   ],
+   "northing": 292741,
+   "notation": "E70039",
+   "riverName": "Tide",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/E70039/stageScale",
+   "stationReference": "E70039",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Lowestoft"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/SJ28_34",
+   "gridReference": "SJ2889",
+   "label": "Bidston Hill",
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/SJ28_34-level-groundwater-i-1_h-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 3600,
+     "qualifier": "Groundwater",
+     "unitName": "m"
+    }
+   ],
+   "notation": "SJ28_34",
+   "stationReference": "SJ28_34"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/H_obs.upstream",
+   "easting": 525991,
+   "gridReference": "TF2599124025",
+   "label": "ElementNotMappedToAnOutstation",
+   "lat": 52.79907072178228,
+   "long": -0.1326939169022957,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/H_obs.upstream-level-stage-i-15_min-mAOD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mAOD"
+    }
+   ],
+   "northing": 324025,
+   "notation": "H_obs.upstream",
+   "stationReference": "H_obs.upstream"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E9030",
+   "gridReference": "TQ3910",
+   "label": "HOUNDEAN BOTTOM GWL",
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E9030-level-groundwater-i-15_min-mAOD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Groundwater",
+     "unitName": "mAOD"
+    }
+   ],
+   "notation": "E9030",
+   "stationReference": "E9030"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/067027_TG_127",
+   "RLOIid": "4173",
+   "catchmentName": "Dee",
+   "dateOpened": "1993-01-01",
+   "easting": 341800,
+   "label": "Ironbridge",
+   "lat": 53.134133,
+   "long": -2.871357,
+   "northing": 360020,
+   "notation": "067027_TG_127",
+   "riverName": "River Dee",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/067027_TG_127/stageScale",
+   "stationReference": "067027_TG 127",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusukcmf",
+   "town": "Aldford",
+   "wiskiID": "DEE067027"
+  }
+ ]
+}
