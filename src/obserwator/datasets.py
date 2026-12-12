@@ -1439,6 +1439,7 @@ def _rws_years(key: str, quantity: str, title: Message) -> DatasetDescriptor:
         content_form=_RWS_JSON,
     )
 
+
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
         key="pl.imgw.hydro_daily",
