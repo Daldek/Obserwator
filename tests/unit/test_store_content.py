@@ -1,5 +1,6 @@
 """Canonical content ``content_sha256`` (spec 2026-10-18 §3.1, ADR-003 D17)."""
 
+import gzip
 import hashlib
 import json
 import struct
@@ -47,6 +48,9 @@ def test_released_form_is_frozen():
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
+        "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "rws-json/1": ContentForm("rws-json/1", "gzip-json-jcs", ()),
     }
     assert released == CONTENT_FORMS
 
@@ -211,4 +215,24 @@ def test_unknown_form_is_a_validation_error():
         "pig-json/1",
         "syke-json/1",
         "smhi-json/1",
+        "dmi-json/1",
+        "sgu-json/1",
+        "rws-json/1",
     ]
+
+
+def test_a_gzip_answer_differing_only_by_its_time_has_the_same_content():
+    # DMI's GeoJSON answers name the time they were made (ADR-050).
+    answer = {"type": "FeatureCollection", "features": [{"id": "a"}], "timeStamp": "1"}
+
+    def stored(document):
+        return gzip.compress(json.dumps(document).encode(), mtime=0)
+
+    base = content_sha256(stored(answer), form="dmi-json/1")
+
+    assert (
+        content_sha256(stored({**answer, "timeStamp": "2"}), form="dmi-json/1") == base
+    )
+    assert content_sha256(stored({**answer, "features": []}), form="dmi-json/1") != base
+    with pytest.raises(ObserwatorDataError):
+        content_sha256(json.dumps(answer).encode(), form="dmi-json/1")
