@@ -38,6 +38,19 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   choice). Slovakia joins the countries of `AGENTS.md`. Intake note
   `docs/providers/shmu.md`.
 
+### Changed
+
+- **The agent guide points to `datasets providers` and `datasets list` instead of a row
+  per provider (DOC-1.7).** `AGENTS.md` (`commands guide --format agents`) had a table of
+  the providers (keys, station code, license, off by default, draft lines) and a table of
+  each provider's store datasets, so every provider made it longer; a twelfth provider
+  (SGU) would take it to 16,469 B in English and 16,560 B in Polish, past its budget of
+  16 KiB. Both tables are gone: one paragraph names the fields of `datasets providers
+  --json` (`key_prefix`, `station_code_pattern`, `license`, `credential`) and `datasets
+  list --provider <id> --json`, and lists only the providers served by default and those
+  whose attribution lines are final. A new provider comes in off by default with draft
+  lines, so the guide no longer grows with the providers.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its
