@@ -1,0 +1,1 @@
+{"help": "https://data.gov.lv/dati/api/3/action/help_show?name=datastore_search_sql", "success": true, "result": {"sql": "SELECT 1 AS \"x\" FROM \"a90de53b-e8b6-4cda-97c4-ecb86fbafc2d\" LIMIT 32001", "records_truncated": true, "records": [{"x": 1}, {"x": 1}, {"x": 1}], "fields": [{"id": "x", "type": "int4"}]}}

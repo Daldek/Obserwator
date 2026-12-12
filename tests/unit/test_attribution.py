@@ -248,10 +248,14 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
         str(message("legal.lgt_attribution")),
         str(message("legal.lgt_processed_attribution")),
     )
-    assert (*STANDARD, "gdanskiewody", "lhmt", "lgt") == ORIGINS
+    lvgmc = (
+        str(message("legal.lvgmc_attribution")),
+        str(message("legal.lvgmc_processed_attribution")),
+    )
+    assert (*STANDARD, "gdanskiewody", "lhmt", "lgt", "lvgmc") == ORIGINS
     # Its text, its processed line, then P8's notice (in Polish, as the lines), each
     # after every line of the standard; its terms line after RD, RH and RK. LHMT's
-    # drafts follow, then LGT's (ADR-049), no terms line.
+    # drafts follow, then LGT's and LVĢMC's (ADR-049), no terms line.
     assert every.attribution == (
         *standard.attribution,
         draft,
@@ -259,10 +263,14 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
         notice,
         *lhmt,
         *lgt,
+        *lvgmc,
     )
-    assert provisional("gdanskiewody") and provisional("lhmt") and provisional("lgt")
+    assert all(
+        provisional(origin) for origin in ("gdanskiewody", "lhmt", "lgt", "lvgmc")
+    )
     assert attribution("lhmt", processed=False) == Attribution(lhmt[:1], ())
     assert attribution("lgt") == Attribution(lgt, ())
+    assert attribution("lvgmc", processed=False) == Attribution(lvgmc[:1], ())
     assert every.terms_notice == (*standard.terms_notice, terms)
     assert attribution("gdanskiewody", processed=False) == Attribution(
         (draft, notice), (terms,)

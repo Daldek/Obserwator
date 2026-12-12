@@ -1351,6 +1351,51 @@ _LGT_DAILY_NOTES = {
     "H_asl": message("datasets.note_lgt_groundwater_daily_h_asl"),
     "T": message("datasets.note_lgt_groundwater_daily_t"),
 }
+# LVĢMC (ADR-049): the Latvian Environment, Geology and Meteorology Centre's
+# hydrometeorological observations, the CKAN package hidrometeorologiskie-noverojumi of
+# data.gov.lv, without a key, under CC0 1.0. Each answer is kept gzip-compressed below
+# the package's path on the portal's host (a server path begins with the host, as
+# LGT's): a family's station list and parameter list by their file names, a station's
+# month of an archive table below the table's resource
+# (``resource/<id>/<STATION_ID>/<YYYY-MM>.json.gz``), its URL the query's. A station is
+# LVĢMC's identifier (``LVGMC-<STATION_ID>``: ``LVGMC-HD073991``, ``LVGMC-RIGASLU``).
+_LVGMC = "LVGMC"
+_LVGMC_PACKAGE = "data.gov.lv/dati/dataset/40d80be5-0c09-47c4-80f3-fad4bec19f33"
+_LVGMC_HYDRO_STATIONS = "lv.lvgmc.hydro_stations"
+_LVGMC_METEO_STATIONS = "lv.lvgmc.meteo_stations"
+_LVGMC_HYDRO_HOURS = "lv.lvgmc.hydro_hourly_archive"
+LVGMC_HYDRO_FILES = ("hidro_stacijas.csv.gz", "hidro_parametri.csv.gz")
+"""The files of ``lv.lvgmc.hydro_stations``: the station list, then the parameters."""
+LVGMC_METEO_FILES = ("meteo_stacijas.csv.gz", "meteo_parametri.csv.gz")
+"""The files of ``lv.lvgmc.meteo_stations``: the station list, then the parameters."""
+_LVGMC_CODE = r"LVGMC-[A-Z][A-Z0-9]{3,7}"
+_LVGMC_LICENSE = License(
+    "CC0-1.0",
+    message("legal.lvgmc_attribution"),
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    "https://data.gov.lv/dati/dataset/hidrometeorologiskie-noverojumi",
+)
+# The quantities of a hydrological station's hours that a variable holds (LIMEN, WTEMD,
+# the sea gauges' SEDUT; their SEHL stays in the raw files), and those of a
+# meteorological station's hourly aggregates (the hour's lowest and highest air
+# temperature, the gusts' direction, the visibility and the hour's most cloud cover stay
+# in the raw files).
+_LVGMC_HYDRO = {"H": "cm", "T": "degC"}
+_LVGMC_METEO = {
+    "Tair": "degC",
+    "P": "mm",
+    "snow_cover": "cm",
+    "humidity": "%",
+    "pressure_sea": "hPa",
+    "wind_speed": "m/s",
+    "wind_gust": "m/s",
+    "wind_direction": "deg",
+}
+# The hourly series' variables: each hour at its UTC start (ADR-049).
+_LVGMC_HYDRO_SUBDAILY_NOTES = {
+    "H": message("datasets.note_lvgmc_hydro_subdaily_h"),
+    "T": message("datasets.note_lvgmc_hydro_subdaily_t"),
+}
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -3147,6 +3192,111 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=(_LGT_LEVELS,),
     ),
+    # LVĢMC (ADR-049): each family's station and parameter lists, then a station's
+    # months of the archive of the last 365 days that the stored list names.
+    # Operational: the newest values had LVĢMC's basic checks only, a month's values
+    # may change until the 20th of the next month (its description), and nothing in an
+    # answer tells checked values from unchecked ones.
+    DatasetDescriptor(
+        key=_LVGMC_HYDRO_STATIONS,
+        slug="lvgmc_hydro_stations",
+        kind="hydro",
+        title=message("datasets.title_lvgmc_hydro_stations"),
+        server_dir=_LVGMC_PACKAGE,
+        parser="parse_lvgmc_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_LVGMC_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LVGMC,
+    ),
+    # A station's calendar month of the hydrological archive, stored only (``parser``
+    # None): the hourly series is built from them. No first year: the window moves
+    # every day.
+    DatasetDescriptor(
+        key=_LVGMC_HYDRO_HOURS,
+        slug="lvgmc_hydro_hourly_archive",
+        kind="hydro",
+        title=message("datasets.title_lvgmc_hydro_hourly_archive"),
+        server_dir=f"{_LVGMC_PACKAGE}/resource/a90de53b-e8b6-4cda-97c4-ecb86fbafc2d",
+        parser=None,
+        variables=dict(_LVGMC_HYDRO),
+        time_unit="hour",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_LVGMC_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LVGMC,
+        archive_scope="station_month",
+        tier="operational",
+    ),
+    # The hourly series of the months, one version per month (ADR-031): each hour at
+    # its UTC start. LVĢMC gives no flags, so no source_flag.
+    DatasetDescriptor(
+        key="lv.lvgmc.hydro_subdaily",
+        slug="lvgmc_hydro_subdaily",
+        kind="hydro",
+        title=message("datasets.title_lvgmc_hydro_subdaily"),
+        server_dir=None,
+        parser=None,
+        variables=dict(_LVGMC_HYDRO),
+        time_unit="hour",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_LVGMC_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LVGMC,
+        archive_scope="station_month",
+        variable_notes=dict(_LVGMC_HYDRO_SUBDAILY_NOTES),
+        tier="operational",
+        inputs=(_LVGMC_HYDRO_HOURS,),
+    ),
+    DatasetDescriptor(
+        key=_LVGMC_METEO_STATIONS,
+        slug="lvgmc_meteo_stations",
+        kind="meteo",
+        title=message("datasets.title_lvgmc_meteo_stations"),
+        server_dir=_LVGMC_PACKAGE,
+        parser="parse_lvgmc_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_LVGMC_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LVGMC,
+    ),
+    # A station's calendar month of the hourly aggregates, stored only: no series reads
+    # them yet. The values of the observation time (meteo_arhiva_dati_fakt) stay out.
+    DatasetDescriptor(
+        key="lv.lvgmc.meteo_hourly_archive",
+        slug="lvgmc_meteo_hourly_archive",
+        kind="meteo",
+        title=message("datasets.title_lvgmc_meteo_hourly_archive"),
+        server_dir=f"{_LVGMC_PACKAGE}/resource/ecc62e27-2071-483c-bca9-5e53d979faa8",
+        parser=None,
+        variables=dict(_LVGMC_METEO),
+        time_unit="hour",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_LVGMC_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LVGMC,
+        archive_scope="station_month",
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3500,6 +3650,23 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_lgt"),
         station_code_pattern=rf"^{_LGT_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _LGT),
+    ),
+    # LVĢMC (ADR-049): Latvia's hydrological and meteorological observations, the
+    # archive of the last 365 days open on data.gov.lv under CC0 1.0; a server path
+    # begins with the portal's host. Its lines are drafts and no server serves it
+    # (ADR-034's mechanism).
+    ProviderDescriptor(
+        id=_LVGMC,
+        short_name=message("legal.lvgmc_short_name"),
+        name=message("legal.lvgmc_name"),
+        country="LV",
+        key_prefix="lv.lvgmc",
+        base_url="https://",
+        license=_LVGMC_LICENSE,
+        processed_attribution=message("legal.lvgmc_processed_attribution"),
+        notice=message("datasets.provider_notice_lvgmc"),
+        station_code_pattern=rf"^{_LVGMC_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _LVGMC),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4284,6 +4451,9 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _LHMT_METEO_STATIONS: LHMT_METEO_FILES,
         # LGT's CSV export of its measurements, whose rows name its points (ADR-049).
         _LGT_LEVELS: (LGT_EXPORT_FILE,),
+        # LVĢMC's station list of each family, then its parameter list (ADR-049).
+        _LVGMC_HYDRO_STATIONS: LVGMC_HYDRO_FILES,
+        _LVGMC_METEO_STATIONS: LVGMC_METEO_FILES,
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

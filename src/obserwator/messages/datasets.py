@@ -1474,4 +1474,60 @@ MESSAGES = {
         "Water temperature in °C as published (temperatura), without validation",
         "Temperatura wody w °C, jak opublikowano (temperatura), bez walidacji",
     ),
+    "provider_notice_lvgmc": Text(
+        "LVĢMC publishes the data on data.gov.lv under CC0 1.0, a dedication to the "
+        "public domain: copying, changes and commercial use need no condition. How "
+        "Obserwator attributes and serves the data is not decided yet: no server "
+        "serves them.",
+        "LVĢMC publikuje dane w data.gov.lv na licencji CC0 1.0, przekazaniu do "
+        "domeny publicznej: kopiowanie, zmiany i użycie komercyjne nie wymagają "
+        "żadnego warunku. Sposób atrybucji i udostępniania danych w Obserwatorze nie "
+        "jest jeszcze ustalony: żaden serwer ich nie udostępnia.",
+    ),
+    "title_lvgmc_hydro_stations": Text(
+        "LVĢMC — list of the hydrological stations and of their parameters",
+        "LVĢMC — lista stacji hydrologicznych i ich parametrów",
+    ),
+    "title_lvgmc_hydro_hourly_archive": Text(
+        "LVĢMC — a station's month of hourly water levels and water temperatures "
+        "(the archive of the last 365 days)",
+        "LVĢMC — miesiąc godzinowych stanów i temperatur wody stacji (archiwum "
+        "ostatnich 365 dni)",
+    ),
+    "title_lvgmc_hydro_subdaily": Text(
+        "LVĢMC — hourly hydrological series (H, T) of the archive of the last 365 "
+        "days: operational data, a month checked until the 20th of the next",
+        "LVĢMC — godzinowe serie hydrologiczne (H, T) z archiwum ostatnich 365 dni: "
+        "dane operacyjne, miesiąc sprawdzany do 20. dnia następnego",
+    ),
+    "note_lvgmc_hydro_subdaily_h": Text(
+        'Water level (LIMEN), the hour\'s mean in cm above the gauge zero ("0") of '
+        "the hydrological station, to which LVĢMC adds the zero's height for "
+        "LAS-2000,5; each value at the UTC start of its hour (LVĢMC labels the hour's "
+        "end). The sea gauges' sea level (SEHL, the mean of the hour's last 15 "
+        "minutes) is not in the series",
+        "Stan wody (LIMEN), średnia z godziny w cm nad zerem („0”) wodowskazu stacji "
+        "hydrologicznej, do którego LVĢMC dodaje wysokość zera dla LAS-2000,5; każda "
+        "wartość w początku swojej godziny UTC (LVĢMC oznacza koniec godziny). "
+        "Poziomu morza wodowskazów morskich (SEHL, średnia z ostatnich 15 minut "
+        "godziny) seria nie zawiera",
+    ),
+    "note_lvgmc_hydro_subdaily_t": Text(
+        "Water temperature near the bottom (WTEMD; at the sea gauges the sea "
+        "temperature SEDUT), the hour's mean in °C; each value at the UTC start of its "
+        "hour (LVĢMC labels the hour's end)",
+        "Temperatura wody przy dnie (WTEMD; na wodowskazach morskich temperatura "
+        "morza SEDUT), średnia z godziny w °C; każda wartość w początku swojej "
+        "godziny UTC (LVĢMC oznacza koniec godziny)",
+    ),
+    "title_lvgmc_meteo_stations": Text(
+        "LVĢMC — list of the meteorological stations and of their parameters",
+        "LVĢMC — lista stacji meteorologicznych i ich parametrów",
+    ),
+    "title_lvgmc_meteo_hourly_archive": Text(
+        "LVĢMC — a station's month of hourly meteorological aggregates (the archive "
+        "of the last 365 days)",
+        "LVĢMC — miesiąc godzinowych agregatów meteorologicznych stacji (archiwum "
+        "ostatnich 365 dni)",
+    ),
 }

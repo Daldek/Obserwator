@@ -1,0 +1,5 @@
+﻿ABBREVIATION,EN_DESCRIPTION,LV_DESCRIPTION,SCALE,LOWER_LIMIT,UPPER_LIMIT,MEASUREMENT_UNIT
+"LIMEN","Water level, real, hourly average","Ūdens līmenis, faktiskais, stundas vidējais","1","-300","2000","cm"
+"SEDUT","Sea temperature, depth, hourly average","Jūras temp. piedibens slānī, stundas vidējā","0.1","-1","30","°C"
+"SEHL","Sea level, last hour 15 minutes mean values","Jūras līmenis, stundas pēdējo 15 minūšu vidējais","1","375","735","cm"
+"WTEMD","Water temperature, depth, hourly average","Ūdens temperatūra piedibens slānī, st. vidējā","0.1","0","32","°C"

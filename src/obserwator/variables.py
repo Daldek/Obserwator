@@ -172,6 +172,10 @@ _LHMT_HYDRO_MONTHS = "lt.lhmt.hydro_daily_archive"
 _LHMT_METEO_DAYS = "lt.lhmt.meteo_hourly_archive"
 # LGT (ADR-049): a column of its CSV export of the groundwater level measurements.
 _LGT_LEVELS = "lt.lgt.groundwater_levels"
+# LVĢMC (ADR-049): a quantity's ABBREVIATION in a station's month of the hydrological
+# archive and of the meteorological archive of hourly aggregates.
+_LVGMC_HYDRO_HOURS = "lv.lvgmc.hydro_hourly_archive"
+_LVGMC_METEO_HOURS = "lv.lvgmc.meteo_hourly_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -288,6 +292,9 @@ _REGISTRY: tuple[Variable, ...] = (
             "SMHI": (("3", _SMHI_HYDRO_DAILY),),
             "SYKE": (("W", _SYKE_LEVEL),),
             "LHMT": (("waterLevel", _LHMT_HYDRO_MONTHS),),
+            # ADR-049: LVĢMC's hourly mean water level; the sea gauges' SEHL (the sea
+            # level of the hour's last 15 minutes) is no H.
+            "LVGMC": (("LIMEN", _LVGMC_HYDRO_HOURS),),
         },
     ),
     _variable(
@@ -339,6 +346,9 @@ _REGISTRY: tuple[Variable, ...] = (
             "SMHI": (("4", _SMHI_HYDRO_DAILY),),
             "SYKE": (("T", _SYKE_TEMPERATURE),),
             "LGT": (("temperatura", _LGT_LEVELS),),
+            # ADR-049: LVĢMC's hourly mean water temperature near the bottom, of the
+            # sea gauges too.
+            "LVGMC": (("WTEMD", _LVGMC_HYDRO_HOURS), ("SEDUT", _LVGMC_HYDRO_HOURS)),
         },
     ),
     *_statistics(
@@ -436,6 +446,9 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("temp", _GDANSKIEWODY),),
             "SMHI": (("1", _SMHI_HOURS),),
             "LHMT": (("airTemperature", _LHMT_METEO_DAYS),),
+            # ADR-049: LVĢMC's hourly mean (its hour's lowest and highest are no Tmin or
+            # Tmax, which are a day's).
+            "LVGMC": (("HTDRY", _LVGMC_METEO_HOURS),),
         },
     ),
     _variable(
@@ -513,6 +526,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "SMHI": (("5", _SMHI_DAYS), ("7", _SMHI_HOURS)),
             "FMI": (("rrday", _FMI_DAILY),),
             "LHMT": (("precipitation", _LHMT_METEO_DAYS),),
+            "LVGMC": (("HPRAB", _LVGMC_METEO_HOURS),),
         },
     ),
     _variable(
@@ -546,6 +560,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "SMHI": (("8", _SMHI_DAYS),),
             "FMI": (("snow", _FMI_DAILY),),
             "LHMT": (("snowDepth", _LHMT_METEO_DAYS),),
+            "LVGMC": (("HSNOW", _LVGMC_METEO_HOURS),),
         },
     ),
     _variable(
@@ -652,6 +667,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("wind_speed_mean", _FORCINGS),),
             "SMHI": (("4", _SMHI_HOURS),),
             "LHMT": (("windSpeed", _LHMT_METEO_DAYS),),
+            "LVGMC": (("HWNDS", _LVGMC_METEO_HOURS),),
         },
     ),
     _variable(
@@ -667,6 +683,8 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
             "SMHI": (("3", _SMHI_HOURS),),
             "LHMT": (("windDirection", _LHMT_METEO_DAYS),),
+            # ADR-049: LVĢMC's hourly mean direction (the gusts' HWDMX is none).
+            "LVGMC": (("HWDAV", _LVGMC_METEO_HOURS),),
         },
     ),
     # ADR-048 D4: SMHI's and FMI's gusts; FMI's code comes with its adapter.
@@ -680,6 +698,7 @@ _REGISTRY: tuple[Variable, ...] = (
         providers={
             "SMHI": (("21", _SMHI_HOURS),),
             "LHMT": (("windGust", _LHMT_METEO_DAYS),),
+            "LVGMC": (("HWSMX", _LVGMC_METEO_HOURS),),
         },
     ),
     _variable(
@@ -708,6 +727,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("relative_humidity_mean", _FORCINGS),),
             "SMHI": (("6", _SMHI_HOURS),),
             "LHMT": (("relativeHumidity", _LHMT_METEO_DAYS),),
+            "LVGMC": (("HRLH", _LVGMC_METEO_HOURS),),
         },
     ),
     # ADR-048 D4: SMHI's dew point.
@@ -744,6 +764,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("sea_level_air_pressure_mean", _EOBS),),
             "SMHI": (("9", _SMHI_HOURS),),
             "LHMT": (("seaLevelPressure", _LHMT_METEO_DAYS),),
+            "LVGMC": (("HPRSL", _LVGMC_METEO_HOURS),),
         },
     ),
     _variable(

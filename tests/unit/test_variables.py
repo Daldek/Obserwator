@@ -147,6 +147,8 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
             "LHMT": [
                 {"code": "waterLevel", "datasets": ["lt.lhmt.hydro_daily_archive"]}
             ],
+            # LVĢMC's hourly mean water level (ADR-049).
+            "LVGMC": [{"code": "LIMEN", "datasets": ["lv.lvgmc.hydro_hourly_archive"]}],
         },
     }
     # No CF standard name fits a water temperature, and UCUM has no okta.
@@ -182,6 +184,8 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
             "LHMT": [
                 {"code": "windGust", "datasets": ["lt.lhmt.meteo_hourly_archive"]}
             ],
+            # ADR-049: LVĢMC's highest gust of the hour.
+            "LVGMC": [{"code": "HWSMX", "datasets": ["lv.lvgmc.meteo_hourly_archive"]}],
         },
     }
     assert rows["dew_point"] == {

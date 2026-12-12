@@ -61,9 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi, _lhmt, _lgt = (
-        providers()
-    )
+    imgw, chmu, gdanskiewody, pig, camels, cmems, *_ = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -203,6 +201,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "FMI",
             "LHMT",
             "LGT",
+            "LVGMC",
         ]
 
 
@@ -300,6 +299,8 @@ def test_registry_invariants_across_providers():
         "LHMT": {"api.meteo.lt"},
         # ADR-049: the portal API's host, as LHMT's.
         "LGT": {"get.data.gov.lt"},
+        # ADR-049: the portal's host, as LGT's.
+        "LVGMC": {"data.gov.lv"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -669,6 +670,13 @@ def _every_file() -> list[ArchiveFile]:
             )
             assert period is not None
             files.append(period)
+        elif item.provider == "LVGMC":
+            # A station's month, named by the stored station list (ADR-049).
+            month = get_provider("LVGMC").adapter.archive_from_path(
+                item, f"{item.server_dir}/HD073902/2026-11.json.gz"
+            )
+            assert month is not None
+            files.append(month)
         elif item.provider == "FMI":
             # A station's year, named by the stored station list (ADR-048).
             path = f"{item.server_dir}/100971/1829.xml.gz"

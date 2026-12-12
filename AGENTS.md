@@ -21,6 +21,7 @@ For archive and current data of the providers' stations, local copies and PMAXTP
 |`FMI`, Finland|`fi.fmi.*`|`^FMI-[1-9][0-9]{0,6}$`|CC-BY-4.0; off by default (servers, `stations find`)|
 |`LHMT`, Lithuania|`lt.lhmt.*`|`^LHMT-[a-z0-9][a-z0-9-]{0,31}$`|[CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/); off by default (servers, `stations find`), draft attribution lines|
 |`LGT`, Lithuania|`lt.lgt.*`|`^LGT-[1-9][0-9]{0,5}$`|CC-BY-4.0; off by default (servers, `stations find`), draft attribution lines|
+|`LVGMC` (LVĢMC), Latvia|`lv.lvgmc.*`|`^LVGMC-[A-Z][A-Z0-9]{3,7}$`|[CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/); off by default (servers, `stations find`), draft attribution lines|
 
 ## Rules: check → run → read
 
@@ -73,6 +74,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`FMI`|`fi.fmi.{daily_archive,meteo_daily}`|
 |`LHMT`|`lt.lhmt.{hydro_daily_archive,hydro_daily,meteo_hourly_archive}`|
 |`LGT`|`lt.lgt.groundwater_daily`|
+|`LVGMC`|`lv.lvgmc.{hydro_hourly_archive,hydro_subdaily,meteo_hourly_archive}`|
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`, `*.sites`, `*_levels`): `store sync` alone.
 

@@ -202,6 +202,20 @@ _LGT_ATTRIBUTION = (
     "robocze do czasu przyjęcia w Nogat DEV §20)"
 )
 _LGT_PROCESSED = "Dane LGT zostały przetworzone"
+# LVĢMC (ADR-049): drafts of its line and its processed line (Nogat DEV §20 holds no row
+# of it yet, the author decides its lines later), naming the centre, the data set's page
+# on data.gov.lv and the licence as published there (CC0 1.0, which asks for no
+# attribution). `obserwator.attribution.provisional` marks them, and no server serves
+# the data they come with. No terms line (the line names the licence), no short form.
+_LVGMC_SHORT = "LVĢMC"
+_LVGMC_NAME = "Latvijas Vides, ģeoloģijas un meteoroloģijas centrs"
+_LVGMC_ATTRIBUTION = (
+    f"Źródło danych: {_LVGMC_NAME} ({_LVGMC_SHORT}), "
+    "https://data.gov.lv/dati/dataset/hidrometeorologiskie-noverojumi, licencja CC0 1.0 "
+    "(https://creativecommons.org/publicdomain/zero/1.0/) (brzmienie robocze do czasu "
+    "przyjęcia w Nogat DEV §20)"
+)
+_LVGMC_PROCESSED = "Dane LVĢMC zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -310,4 +324,10 @@ MESSAGES = {
     "lgt_short_name": Text(_LGT_SHORT, _LGT_SHORT),
     "lgt_attribution": Text(_LGT_ATTRIBUTION, _LGT_ATTRIBUTION),
     "lgt_processed_attribution": Text(_LGT_PROCESSED, _LGT_PROCESSED),
+    # LVĢMC's names, then the drafts of its line and processed line (ADR-049): no terms
+    # line, no short form.
+    "lvgmc_name": Text(_LVGMC_NAME, _LVGMC_NAME),
+    "lvgmc_short_name": Text(_LVGMC_SHORT, _LVGMC_SHORT),
+    "lvgmc_attribution": Text(_LVGMC_ATTRIBUTION, _LVGMC_ATTRIBUTION),
+    "lvgmc_processed_attribution": Text(_LVGMC_PROCESSED, _LVGMC_PROCESSED),
 }

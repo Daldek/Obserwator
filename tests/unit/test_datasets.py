@@ -265,6 +265,14 @@ _LHMT_HYDRO_KEYS = [
 _LHMT_METEO_KEYS = ["lt.lhmt.meteo_stations", "lt.lhmt.meteo_hourly_archive"]
 # LGT's CSV export, a station source, and its daily series (ADR-049).
 _LGT_KEYS = ["lt.lgt.groundwater_levels", "lt.lgt.groundwater_daily"]
+# LVĢMC's station sources, a station's months of the archive and the hourly series of
+# the hydrological ones (ADR-049).
+_LVGMC_HYDRO_KEYS = [
+    "lv.lvgmc.hydro_stations",
+    "lv.lvgmc.hydro_hourly_archive",
+    "lv.lvgmc.hydro_subdaily",
+]
+_LVGMC_METEO_KEYS = ["lv.lvgmc.meteo_stations", "lv.lvgmc.meteo_hourly_archive"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -309,6 +317,7 @@ def test_datasets_kind_filter():
         *_SMHI_METEO_KEYS,
         *_FMI_KEYS,
         *_LHMT_METEO_KEYS,
+        *_LVGMC_METEO_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -326,6 +335,7 @@ def test_datasets_kind_filter():
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
         *_LHMT_HYDRO_KEYS,
+        *_LVGMC_HYDRO_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -358,6 +368,8 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _LHMT_HYDRO_KEYS
         + _LHMT_METEO_KEYS
         + _LGT_KEYS
+        + _LVGMC_HYDRO_KEYS
+        + _LVGMC_METEO_KEYS
     )
 
 
@@ -500,8 +512,13 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         # ADR-049: LGT documents no quality control (its data as published).
         "lt.lgt.groundwater_levels": ("operational", "station_list", "country"),
         "lt.lgt.groundwater_daily": ("operational", "day", "country"),
+        # ADR-049: LVĢMC's newest values had its basic checks only, a month's may
+        # change until the 20th of the next month.
+        "lv.lvgmc.hydro_hourly_archive": ("operational", "hour", "station_month"),
+        "lv.lvgmc.hydro_subdaily": ("operational", "hour", "station_month"),
+        "lv.lvgmc.meteo_hourly_archive": ("operational", "hour", "station_month"),
     }
-    listed = run_command("datasets list", options={"limit": 100}).to_json()
+    listed = run_command("datasets list", options={"limit": 200}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
         (d.key, d.tier) for d in served
     ]

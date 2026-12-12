@@ -118,6 +118,8 @@ def test_without_the_section_only_the_providers_off_by_default_are_left_out(
         "LHMT": "off",
         # ADR-049: LGT's lines are drafts too.
         "LGT": "off",
+        # ADR-049: LVĢMC's lines are drafts too.
+        "LVGMC": "off",
     }
     assert instance.complete and instance.served == ("IMGW", "CHMU", "PIG", "CAMELS")
     assert (instance.featured, instance.area, instance.pmaxtp) == (None, None, True)
@@ -165,6 +167,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "FMI": "off",
         "LHMT": "off",
         "LGT": "off",
+        "LVGMC": "off",
     }
     # Hidden is served: every provider served by default still is.
     assert instance.declared and instance.complete
@@ -192,6 +195,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "FMI": "off",
         "LHMT": "off",
         "LGT": "off",
+        "LVGMC": "off",
     }
     assert report["area"]["mode"] == "clip" and report["area"]["vertices"] == 5
     assert report["logo"]["media_type"] == "image/svg+xml"
@@ -217,6 +221,7 @@ def test_a_bare_section_serves_everything_from_the_whole_extent(tmp_path, monkey
         "FMI": "off",
         "LHMT": "off",
         "LGT": "off",
+        "LVGMC": "off",
     }
     assert instance.complete
     assert (instance.start_view, instance.area, instance.pmaxtp) == ("all", None, True)
@@ -288,7 +293,7 @@ def test_a_wrong_section_is_refused_naming_its_field(
 
 
 @pytest.mark.parametrize("state", ["visible", "hidden"])
-@pytest.mark.parametrize("provider", ["GDANSKIEWODY", "LHMT", "LGT"])
+@pytest.mark.parametrize("provider", ["GDANSKIEWODY", "LHMT", "LGT", "LVGMC"])
 def test_a_provider_whose_terms_are_unknown_is_never_served(
     tmp_path, monkeypatch, state, provider
 ):
