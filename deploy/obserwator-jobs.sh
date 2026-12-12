@@ -41,10 +41,14 @@
 #      Copernicus Marine's catalog and its series and profiles from 1 January of the
 #      year before (ADR-047); then `analyses build`;
 #   4. the capture spool's daily copy, a backup, not a store (D5):
-#      `rsync -a <state_dir>/obserwator/captures/ <SPOOL_TARGET>/`, nothing deleted;
-#   5. with PUSH_TARGET only, the push of the data root (R3):
-#      `rsync -aH --exclude=/.incoming/ <data root>/ <PUSH_TARGET>/`, nothing deleted
-#      (the data root is append-only).
+#      `rsync -a --no-perms --omit-dir-times <state_dir>/obserwator/captures/
+#      <SPOOL_TARGET>/`, nothing deleted;
+#   5. with PUSH_TARGET only, the push of the data root (R3): `rsync -aH --no-perms
+#      --omit-dir-times --exclude=/.incoming/ <data root>/ <PUSH_TARGET>/`, nothing
+#      deleted (the data root is append-only). Neither keeps permissions nor
+#      directory times: a CIFS share fixes them by its mount options, as
+#      obserwator-backup.sh's copies, and a mode differing from the source's would
+#      copy every file again.
 #
 # After a boot (ADR-030 erratum of 2026-12-11) a run missed while the machine was off
 # starts at once (Persistent=true). `current` first waits until the host of its first
@@ -327,7 +331,7 @@ spool() {
     say "check: would copy $captures/ to $target/"
     return
   fi
-  step rsync -a "$captures/" "$target/"
+  step rsync -a --no-perms --omit-dir-times "$captures/" "$target/"
 }
 
 # The push of the data root (R3), with PUSH_TARGET only.
@@ -342,7 +346,7 @@ push() {
     say "check: would push $root/ to $PUSH_TARGET/"
     return
   fi
-  step rsync -aH --exclude=/.incoming/ "$root/" "$PUSH_TARGET/"
+  step rsync -aH --no-perms --omit-dir-times --exclude=/.incoming/ "$root/" "$PUSH_TARGET/"
 }
 
 build() {

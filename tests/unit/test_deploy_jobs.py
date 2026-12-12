@@ -381,11 +381,17 @@ def test_the_spool_is_copied_beside_the_data_dir_or_to_spool_target(tmp_path):
     done, _ = _job(tmp_path, "build")
     assert done.returncode == 0, done.stdout
     backup = tmp_path / "data" / "backup" / "obserwator-spool"
-    assert _lines(tmp_path / "rsync.txt") == [f"-a {spool}/ {backup}/"]
+    # Permissions and directory times are not kept: a CIFS share fixes them by its
+    # mount options, as obserwator-backup.sh's copies (no file copied again for them).
+    assert _lines(tmp_path / "rsync.txt") == [
+        f"-a --no-perms --omit-dir-times {spool}/ {backup}/"
+    ]
     target = tmp_path / "elsewhere"
     done, _ = _job(tmp_path, "build", SPOOL_TARGET=str(target))
     assert done.returncode == 0, done.stdout
-    assert _lines(tmp_path / "rsync.txt") == [f"-a {spool}/ {target}/"]
+    assert _lines(tmp_path / "rsync.txt") == [
+        f"-a --no-perms --omit-dir-times {spool}/ {target}/"
+    ]
 
 
 @posix_tools
@@ -400,12 +406,12 @@ def test_the_data_root_is_pushed_only_to_push_target(tmp_path):
     assert done.returncode == 0, done.stdout
     root = tmp_path / "data" / "obserwator"
     assert _lines(tmp_path / "rsync.txt") == [
-        f"-aH --exclude=/.incoming/ {root}/ {target}/"
+        f"-aH --no-perms --omit-dir-times --exclude=/.incoming/ {root}/ {target}/"
     ]
     root = tmp_path / "root"
     done, _ = _job(tmp_path, "build", PUSH_TARGET=target, OBSERWATOR_ROOT=str(root))
     assert _lines(tmp_path / "rsync.txt") == [
-        f"-aH --exclude=/.incoming/ {root}/ {target}/"
+        f"-aH --no-perms --omit-dir-times --exclude=/.incoming/ {root}/ {target}/"
     ]
 
 
@@ -443,9 +449,9 @@ def test_a_failed_step_stops_no_other_and_the_first_failure_gives_the_exit(tmp_p
     )
     assert done.returncode == 4
     assert calls == _build(weekly=True)
-    assert [line.split()[1] for line in _lines(tmp_path / "rsync.txt")] == [
+    assert [line.split()[-2] for line in _lines(tmp_path / "rsync.txt")] == [
         f"{spool}/",
-        "--exclude=/.incoming/",
+        f"{tmp_path / 'data' / 'obserwator'}/",
     ]
     # A failed series of the weekly part alike.
     done, calls = _job(

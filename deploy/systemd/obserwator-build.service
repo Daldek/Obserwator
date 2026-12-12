@@ -23,15 +23,17 @@ ExecStart=@DEPLOY_DIR@/obserwator-jobs.sh build
 # Confinement (Nogat install contract, rule 10, units). PrivateTmp, ProtectHome,
 # ProtectSystem and ReadWritePaths need unprivileged user namespaces in a user unit
 # (present on Debian 13 with systemd 257); every path of ReadWritePaths must exist, but
-# "-" skips the builds' scratch when missing (the builds then use the private /tmp) and
-# the push target when there is none.
+# "-" skips the builds' scratch when missing (the builds then use the private /tmp),
+# the spool's copy (create <data_dir>/backup/obserwator-spool before the first build;
+# without it only the copy fails, the builds run) and the push target when there is
+# none.
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 SystemCallArchitectures=native
 PrivateTmp=yes
 ProtectHome=read-only
 ProtectSystem=strict
-ReadWritePaths=@DATA_ROOT@ -@DATA_ROOT@-scratch @STATE_DIR@/obserwator @DATA_DIR@/backup/obserwator-spool -@DATA_DIR@/obserwator
+ReadWritePaths=@DATA_ROOT@ -@DATA_ROOT@-scratch @STATE_DIR@/obserwator -@DATA_DIR@/backup/obserwator-spool -@DATA_DIR@/obserwator
 # A user unit cannot apply these; a system unit names the account it runs as:
 #User=obserwator
 #Group=obserwator

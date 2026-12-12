@@ -62,11 +62,12 @@ services:
       app:
         condition: service_healthy
 
-  # The scheduled jobs (docs/USAGE.md "Timers"; Nogat plan
-  # 2026-12-12-archiwista-download-schedule, D5, D6). No daemon: the host's timers run
-  # `docker compose --profile jobs run --rm jobs build|current`. The roots are the
-  # host's OBSERWATOR_RAW_ROOT and OBSERWATOR_ROOT, owned by OBSERWATOR_UID (default
-  # 1000, the image's appuser).
+  # The poll of current data (docs/USAGE.md "Timers"; Nogat plan
+  # 2026-12-12-archiwista-download-schedule, D5). No daemon: the host's timer runs
+  # `docker compose --profile jobs run --rm jobs current`. The image has no rsync, so
+  # `build` (its spool's copy and push) runs from the host's install, not here. The
+  # roots are the host's OBSERWATOR_RAW_ROOT and OBSERWATOR_ROOT, owned by
+  # OBSERWATOR_UID (default 1000, the image's appuser).
   jobs:
     build:
       context: ..
