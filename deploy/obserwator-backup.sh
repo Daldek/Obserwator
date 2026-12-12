@@ -33,9 +33,9 @@
 # never following a link.
 #
 # The jobs' lock (obserwator-jobs.sh; ADR-030 erratum of 2026-12-11): the backup holds
-# <state_dir>/obserwator/jobs.lock for its whole run, so it copies no root a night, an
-# evening or a weekly step writes, waiting for it without a time limit, and from before
-# it waits it holds jobs.queue beside it shared, so the weekly run lets it go first.
+# <state_dir>/obserwator/jobs.lock for its whole run, so it copies no root a build
+# writes, waiting for it without a time limit, and from before it waits it holds
+# jobs.queue beside it shared, as a build does.
 # Where they cannot be opened it says so and copies without them.
 #
 # Environment: OBSERWATOR (the program, default: obserwator on PATH),

@@ -1,7 +1,7 @@
 # Starts obserwator-backup.service (docs/USAGE.md "Backups"; Nogat plan
 # 2026-11-16-operational-series, step A4). Persistent=true: a run missed while
 # the machine was off happens at the next boot. The month's first run is the full
-# copy; the first run of all belongs before the first night.
+# copy; the first run of all belongs before the first build.
 
 [Unit]
 Description=Obserwator backup on Saturdays at 23:30 local time
