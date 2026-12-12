@@ -906,6 +906,7 @@ def test_provider_is_validated_and_key_prefix_names_it(store):
             "SHMU",
             "SGU",
             "HUBEAU",
+            "RMI",
         ]
     sync_sources(store)
     with respx.mock(assert_all_mocked=True):

@@ -594,6 +594,8 @@
                           "sk.shmu.climate_stations",
                           "se.sgu.groundwater_stations",
                           "fr.hubeau.hydro_stations",
+                          "be.rmi.aws_stations",
+                          "be.rmi.synop_stations",
                           null
                         ]
                       },

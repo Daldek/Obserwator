@@ -1408,6 +1408,90 @@ _HUBEAU_LICENSE = License(
 _HUBEAU_JSON = "hubeau-json/1"
 _HUBEAU_VOLATILE = ("api_version",)
 
+# RMI (ADR-054): the Royal Meteorological Institute of Belgium's open data WFS without a
+# key, under CC BY 4.0 as its dataset records say; its lines are drafts until the author
+# decides them (as ADR-050's, D10). Each answer is kept gzip-compressed below its layer's
+# path on the host (a server path begins with the host, as DMI's). A station is a
+# workspace's ``code`` (``RMI-A<code>`` of the automatic weather stations of ``aws``,
+# ``RMI-S<code>`` of the synoptic stations of ``synop``).
+_RMI = "RMI"
+_RMI_OWS = "opendata.meteo.be/service/ows"
+RMI_AWS_STATIONS_FILE = "aws_station.json.gz"
+"""RMI's list of automatic weather stations: the answer of ``aws:aws_station``."""
+RMI_SYNOP_STATIONS_FILE = "synop_station.json.gz"
+"""RMI's list of synoptic stations: the answer of ``synop:synop_station``."""
+_RMI_CODE = r"RMI-[AS][0-9]{4,8}"
+_RMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.rmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://opendata.meteo.be/geonetwork/srv/api/records/RMI_DATASET_AWS_10MIN",
+)
+# Every answer names the time it was made (``timeStamp``), and GeoServer gives each row
+# of a data layer another ``id`` in every answer: the content form leaves both out, so
+# an answer asked again without a change makes no new version.
+_RMI_JSON = "rmi-json/1"
+_RMI_VOLATILE = ("timeStamp", "id")
+
+
+def _rmi_station_list(key: str, workspace: str, title: Message) -> DatasetDescriptor:
+    """A station list of RMI's workspace ``aws`` or ``synop`` (ADR-054)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"rmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=f"{_RMI_OWS}/{workspace}",
+        parser="parse_rmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_RMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_RMI,
+        content_form=_RMI_JSON,
+        volatile_fields=_RMI_VOLATILE,
+    )
+
+
+def _rmi_years(
+    key: str,
+    layer: str,
+    time_unit: Literal["hour", "day", "term"],
+    first_year: int,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A station's calendar year of one of RMI's data layers (ADR-054).
+
+    Stored only (no parser, no variables): no series reads them yet. Operational: rows
+    RMI has not validated and values it may still correct.
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"rmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=f"{_RMI_OWS}/{layer}",
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_RMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_RMI,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_RMI_JSON,
+        volatile_fields=_RMI_VOLATILE,
+    )
+
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
@@ -3209,6 +3293,37 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         content_form=_HUBEAU_JSON,
         volatile_fields=_HUBEAU_VOLATILE,
     ),
+    # RMI (ADR-054): the lists of the automatic weather stations and of the synoptic
+    # ones, then a station's calendar year of the days, of the hours and of the synoptic
+    # observations, every station the lists name, closed ones too. The AWS layers answer
+    # from 2000 (their earliest rows), synop_data from 1952.
+    _rmi_station_list(
+        "be.rmi.aws_stations", "aws", message("datasets.title_rmi_aws_stations")
+    ),
+    _rmi_station_list(
+        "be.rmi.synop_stations", "synop", message("datasets.title_rmi_synop_stations")
+    ),
+    _rmi_years(
+        "be.rmi.aws_daily_archive",
+        "aws/aws_1day",
+        "day",
+        2000,
+        message("datasets.title_rmi_aws_daily_archive"),
+    ),
+    _rmi_years(
+        "be.rmi.aws_hourly_archive",
+        "aws/aws_1hour",
+        "hour",
+        2000,
+        message("datasets.title_rmi_aws_hourly_archive"),
+    ),
+    _rmi_years(
+        "be.rmi.synop_archive",
+        "synop/synop_data",
+        "term",
+        1952,
+        message("datasets.title_rmi_synop_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3594,6 +3709,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_hubeau"),
         station_code_pattern=rf"^{_HUBEAU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _HUBEAU),
+    ),
+    # RMI (ADR-054): Belgium's automatic and synoptic weather stations, its WFS open
+    # without a key under CC BY 4.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (as ADR-050's, D10).
+    ProviderDescriptor(
+        id=_RMI,
+        short_name=message("legal.rmi_short_name"),
+        name=message("legal.rmi_name"),
+        country="BE",
+        key_prefix="be.rmi",
+        base_url="https://",
+        license=_RMI_LICENSE,
+        processed_attribution=message("legal.rmi_processed_attribution"),
+        notice=message("datasets.provider_notice_rmi"),
+        station_code_pattern=rf"^{_RMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _RMI),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4381,6 +4512,10 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
         # Hub'Eau's hydrometric station list, ``referentiel/stations`` (ADR-054).
         "fr.hubeau.hydro_stations": (HUBEAU_HYDRO_STATIONS_FILE,),
+        # RMI's lists of the automatic weather stations and of the synoptic ones
+        # (ADR-054).
+        "be.rmi.aws_stations": (RMI_AWS_STATIONS_FILE,),
+        "be.rmi.synop_stations": (RMI_SYNOP_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

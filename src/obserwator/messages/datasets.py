@@ -1454,4 +1454,30 @@ MESSAGES = {
         "Hub'Eau — a station's year of daily and monthly elaborated values (obs_elab)",
         "Hub'Eau — rok dobowych i miesięcznych wartości opracowanych stacji (obs_elab)",
     ),
+    "provider_notice_rmi": Text(
+        "RMI publishes its data under CC BY 4.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-054).",
+        "RMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-054).",
+    ),
+    "title_rmi_aws_stations": Text(
+        "RMI — list of the automatic weather stations (AWS)",
+        "RMI — lista automatycznych stacji meteorologicznych (AWS)",
+    ),
+    "title_rmi_synop_stations": Text(
+        "RMI — list of the synoptic stations (SYNOP)",
+        "RMI — lista stacji synoptycznych (SYNOP)",
+    ),
+    "title_rmi_aws_daily_archive": Text(
+        "RMI — a station's year of daily values (AWS)",
+        "RMI — rok wartości dobowych stacji (AWS)",
+    ),
+    "title_rmi_aws_hourly_archive": Text(
+        "RMI — a station's year of hourly values (AWS)",
+        "RMI — rok wartości godzinnych stacji (AWS)",
+    ),
+    "title_rmi_synop_archive": Text(
+        "RMI — a station's year of synoptic observations (SYNOP)",
+        "RMI — rok obserwacji synoptycznych stacji (SYNOP)",
+    ),
 }

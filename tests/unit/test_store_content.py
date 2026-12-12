@@ -53,6 +53,9 @@ def test_released_form_is_frozen():
         "hubeau-json/1": ContentForm(
             "hubeau-json/1", "gzip-json-jcs", ("api_version",)
         ),
+        "rmi-json/1": ContentForm(
+            "rmi-json/1", "gzip-geojson-features", ("timeStamp", "id")
+        ),
     }
     assert released == CONTENT_FORMS
 
@@ -220,6 +223,7 @@ def test_unknown_form_is_a_validation_error():
         "dmi-json/1",
         "sgu-json/1",
         "hubeau-json/1",
+        "rmi-json/1",
     ]
 
 
@@ -238,3 +242,39 @@ def test_a_gzip_answer_differing_only_by_its_time_has_the_same_content():
     assert content_sha256(stored({**answer, "features": []}), form="dmi-json/1") != base
     with pytest.raises(ObserwatorDataError):
         content_sha256(json.dumps(answer).encode(), form="dmi-json/1")
+
+
+def test_a_wfs_answer_differing_only_by_its_time_and_row_ids_has_the_same_content():
+    # RMI's GeoServer names the time of each answer and makes up other ids for its rows
+    # in every answer (ADR-054).
+    def row(fid, value):
+        return {"type": "Feature", "id": fid, "properties": {"code": 6447, "t": value}}
+
+    def stored(document):
+        return gzip.compress(json.dumps(document).encode(), mtime=0)
+
+    answer = {
+        "type": "FeatureCollection",
+        "features": [row("aws_1day.fid--a_1", 3.0), row("aws_1day.fid--a_2", 4.5)],
+        "numberMatched": 2,
+        "timeStamp": "2026-12-12T10:47:43.194Z",
+    }
+    again = {
+        **answer,
+        "features": [row("aws_1day.fid--b_-7", 3.0), row("aws_1day.fid--b_-8", 4.5)],
+        "timeStamp": "2026-12-12T10:47:47.659Z",
+    }
+    changed = {**answer, "features": [answer["features"][0], row("x", 4.6)]}
+
+    base = content_sha256(stored(answer), form="rmi-json/1")
+
+    assert content_sha256(stored(again), form="rmi-json/1") == base
+    # The rows in another order are the same rows.
+    reordered = {**again, "features": again["features"][::-1]}
+    assert content_sha256(stored(reordered), form="rmi-json/1") == base
+    assert content_sha256(stored(changed), form="rmi-json/1") != base
+    counted = {**answer, "numberMatched": 3}
+    assert content_sha256(stored(counted), form="rmi-json/1") != base
+    for wrong in (json.dumps(answer).encode(), stored({**answer, "features": ["x"]})):
+        with pytest.raises(ObserwatorDataError):
+            content_sha256(wrong, form="rmi-json/1")

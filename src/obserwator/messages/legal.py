@@ -216,6 +216,15 @@ _HUBEAU_ATTRIBUTION = (
     f"(https://www.etalab.gouv.fr/licence-ouverte-open-licence){_DRAFT}"
 )
 _HUBEAU_PROCESSED = "Dane Hub'Eau zostały przetworzone"
+# RMI (ADR-054): the Royal Meteorological Institute of Belgium, CC BY 4.0 as its dataset
+# records say; its lines are drafts as those of ADR-050's providers.
+_RMI_SHORT = "RMI"
+_RMI_NAME = "Royal Meteorological Institute of Belgium"
+_RMI_ATTRIBUTION = (
+    f"Źródło danych: {_RMI_NAME} ({_RMI_SHORT}), https://opendata.meteo.be, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_RMI_PROCESSED = "Dane RMI zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -332,4 +341,9 @@ MESSAGES = {
     "hubeau_short_name": Text(_HUBEAU_SHORT, _HUBEAU_SHORT),
     "hubeau_attribution": Text(_HUBEAU_ATTRIBUTION, _HUBEAU_ATTRIBUTION),
     "hubeau_processed_attribution": Text(_HUBEAU_PROCESSED, _HUBEAU_PROCESSED),
+    # RMI's names and draft lines (ADR-054): no terms line, no short form.
+    "rmi_name": Text(_RMI_NAME, _RMI_NAME),
+    "rmi_short_name": Text(_RMI_SHORT, _RMI_SHORT),
+    "rmi_attribution": Text(_RMI_ATTRIBUTION, _RMI_ATTRIBUTION),
+    "rmi_processed_attribution": Text(_RMI_PROCESSED, _RMI_PROCESSED),
 }

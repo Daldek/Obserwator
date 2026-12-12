@@ -203,6 +203,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SHMU",
             "SGU",
             "HUBEAU",
+            "RMI",
         ]
 
 
@@ -304,6 +305,8 @@ def test_registry_invariants_across_providers():
         "SGU": {"api.sgu.se"},
         # ADR-054: the APIs' host, as DMI's.
         "HUBEAU": {"hubeau.eaufrance.fr"},
+        # ADR-054: the WFS's host, as FMI's.
+        "RMI": {"opendata.meteo.be"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -386,6 +389,13 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         # ADR-054: Hub'Eau's answers without the version of the API (hubeau-json/1).
         "fr.hubeau.hydro_stations",
         "fr.hubeau.hydro_elab_archive",
+        # ADR-054: RMI's answers without their time and the ids of their features
+        # (rmi-json/1).
+        "be.rmi.aws_stations",
+        "be.rmi.synop_stations",
+        "be.rmi.aws_daily_archive",
+        "be.rmi.aws_hourly_archive",
+        "be.rmi.synop_archive",
     ]
 
 
@@ -693,6 +703,12 @@ def _every_file() -> list[ArchiveFile]:
             # A station's year, named by the stored list (ADR-054).
             path = f"{item.server_dir}/Y251002001/2024.json.gz"
             year = get_provider("HUBEAU").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
+        elif item.provider == "RMI":
+            # A station's year of a layer, named by the stored list (ADR-054).
+            path = f"{item.server_dir}/6447/2025.json.gz"
+            year = get_provider("RMI").adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":

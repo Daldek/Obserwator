@@ -270,6 +270,15 @@ _SGU_KEYS = ["se.sgu.groundwater_stations", "se.sgu.groundwater_levels"]
 # Hub'Eau's hydrometric station list and a station's years of elaborated values
 # (ADR-054).
 _HUBEAU_KEYS = ["fr.hubeau.hydro_stations", "fr.hubeau.hydro_elab_archive"]
+# RMI's station lists and a station's years of the days, hours and synoptic
+# observations (ADR-054), all meteorological.
+_RMI_KEYS = [
+    "be.rmi.aws_stations",
+    "be.rmi.synop_stations",
+    "be.rmi.aws_daily_archive",
+    "be.rmi.aws_hourly_archive",
+    "be.rmi.synop_archive",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -316,6 +325,7 @@ def test_datasets_kind_filter():
         "dk.dmi.meteo_stations",
         "dk.dmi.meteo_archive",
         *_SHMU_KEYS,
+        *_RMI_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -366,6 +376,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SHMU_KEYS
         + _SGU_KEYS
         + _HUBEAU_KEYS
+        + _RMI_KEYS
     )
 
 
@@ -449,7 +460,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # question 5), its list verified. ADR-050 D5: DMI's years are operational (raw
     # values rewritten in place), its lists verified; SHMÚ's months are operational
     # (its recent files, no statement of their control), its list verified. ADR-054
-    # D5: Hub'Eau's years are operational (raw to validated values), its list verified.
+    # D5: Hub'Eau's years are operational (raw to validated values), its list verified;
+    # RMI's years are operational (rows awaiting validation, values corrected), its
+    # lists verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -509,6 +522,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
         "se.sgu.groundwater_levels": ("operational", "term", "station"),
         "fr.hubeau.hydro_elab_archive": ("operational", "day", "station_year"),
+        "be.rmi.aws_daily_archive": ("operational", "day", "station_year"),
+        "be.rmi.aws_hourly_archive": ("operational", "hour", "station_year"),
+        "be.rmi.synop_archive": ("operational", "term", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

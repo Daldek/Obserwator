@@ -71,11 +71,14 @@ PRIVATE_BY_DEFAULT = {
     "sk.shmu.climate_daily_archive",
     "se.sgu.groundwater_levels",
     "fr.hubeau.hydro_elab_archive",
+    "be.rmi.aws_daily_archive",
+    "be.rmi.aws_hourly_archive",
+    "be.rmi.synop_archive",
 }
 """
 hydro.imgw.pl and its backend, whose regulamin allows private use only (D5), and
-Gdańskie Wody, whose terms are not known yet (ADR-034), and DMI, SHMÚ, SGU and Hub'Eau,
-whose lines the author has not decided (ADR-050 and ADR-054 D10).
+Gdańskie Wody, whose terms are not known yet (ADR-034), and DMI, SHMÚ, SGU, Hub'Eau
+and RMI, whose lines the author has not decided (ADR-050 and ADR-054 D10).
 """
 
 

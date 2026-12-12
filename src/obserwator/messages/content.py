@@ -55,4 +55,8 @@ MESSAGES = {
         "a row of an ArcGIS page is not a JSON object",
         "wiersz strony ArcGIS nie jest obiektem JSON",
     ),
+    "feature_not_object": Text(
+        "a feature of the GeoJSON collection is not a JSON object",
+        "obiekt kolekcji GeoJSON nie jest obiektem JSON",
+    ),
 }

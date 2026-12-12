@@ -70,6 +70,27 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   and an instance cannot turn it on; no series yet. France joins the countries of
   `llms.txt`. Intake note `docs/providers/hubeau.md`.
 
+- **Provider `RMI`: Belgium's automatic and synoptic weather stations, downloaded and
+  versioned only (ADR-054, proposed).** The Royal Meteorological Institute of Belgium's
+  open data WFS (`opendata.meteo.be`, GeoServer WFS 2.0; CC BY 4.0 by its dataset
+  records, no key) as provider `RMI` (country `BE`, key prefix `be.rmi`, codes
+  `RMI-A<code>` of `aws:aws_station` and `RMI-S<code>` of `synop:synop_station`): the
+  station lists `be.rmi.aws_stations` and `be.rmi.synop_stations` (every version of
+  every station, closed ones too) and a station's calendar year of `aws:aws_1day`
+  (`be.rmi.aws_daily_archive`), `aws:aws_1hour` (`be.rmi.aws_hourly_archive`), both
+  from 2000, or `synop:synop_data` (`be.rmi.synop_archive`, from 1952), one answer
+  kept gzip-compressed, at the default 5 s; a refused query (HTTP 400) is a
+  `data_error` with RMI's `ExceptionText`, an answer that may be cut is refused. Check
+  scope `periods`: a year is kept once 400 days after its end, an AWS year also once a
+  version asked after its end holds no value RMI has not validated
+  (`extra.rmi.unvalidated`), else it is asked again after 28 days. A new content form
+  `rmi-json/1` of a new method `gzip-geojson-features`: without each answer's
+  `timeStamp` and the ids GeoServer makes up for its rows, the rows sorted, so an
+  unchanged answer makes no new version. The catalog `be.rmi.stations` (both lists,
+  `border_check` unchecked). Its lines are drafts (`provisional`): no server serves it
+  and an instance cannot turn it on; no series, no 10-minute layer. Belgium joins the
+  countries of `llms.txt`. Intake note `docs/providers/rmi.md`.
+
 ### Changed
 
 - **The agent guide points to `datasets providers` and `datasets list` instead of a row
