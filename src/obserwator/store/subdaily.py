@@ -3,9 +3,10 @@ The hourly series of the tiers: one version per calendar month (ADR-031).
 
 A sub-daily series (`obserwator.datasets.monthly_series`: ``pl.imgw.hydro_subdaily``,
 ``cz.chmu.hydro_subdaily``, Gdańskie Wody's ``pl.gdanskiewody.hydro_hourly`` and
-``pl.gdanskiewody.meteo_hourly`` and PIG-PIB's ``pl.pig.groundwater_subdaily`` and
-``pl.pig.groundwater_logger_subdaily``) has no files of its own. The version of a
-month M,
+``pl.gdanskiewody.meteo_hourly``, PIG-PIB's ``pl.pig.groundwater_subdaily`` and
+``pl.pig.groundwater_logger_subdaily``, LVĢMC's ``lv.lvgmc.hydro_subdaily`` and
+Keskkonnaagentuur's ``ee.kaur.hydro_subdaily``, ADR-049) has no files of its own. The
+version of a month M,
 ``series/versions/<slug>/<YYYY-MM>/<label>_<sha8>/``, holds the full hours (UTC) of
 the datasets of its ``inputs`` (highest tier first) in M, read from the current
 versions of the raw root (the plan's D9):

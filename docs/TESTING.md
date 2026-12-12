@@ -144,6 +144,7 @@ tests/
 │   ├── test_store_staging.py                           # PIG-PIB's interim capture S0 (ADR-035): store import --staging of runs written as S0 and the probe wrote them, and of a cut of the real staging (fixtures/pig_staging)
 │   ├── test_parsing_cmems.py, test_provider_cmems.py   # Copernicus Marine (ADR-047): the NetCDF reader, the platform list and S3's listing; the adapter's folders, records, hours, current read and catalog
 │   ├── test_store_sync_cmems.py, test_profiles.py      # Copernicus Marine: store check|sync by S3's listing and HEAD on a fake clock, records kept once; the profiles' build, slots and profiles read
+│   ├── test_{parsing,store_sync,series}_{lhmt,lgt,lvgmc,kaur}.py, test_provider_{lhmt,lgt,kaur}.py   # LHMT, LGT, LVĢMC, Keskkonnaagentuur (ADR-049): parsers on trimmed recorded answers, adapters, store check|sync of the files their stored lists name on a fake clock, their daily and hourly series
 │   ├── test_use_records.py                             # The records of use (licence 2.6, ADR-047): what each answer counts, the file per UTC day, both servers' counts
 │   ├── test_store_*.py, test_series_export.py          # store: writer, sync, series, catalog, pmaxtp, reader, export, content, captures, harvests
 │   ├── test_series_subdaily.py, test_store_reader_subdaily.py   # hourly series (ADR-031): builder on October 2026, months, precedence; readers, exports, REST
