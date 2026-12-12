@@ -1127,8 +1127,15 @@ def _periods_request(
                 details={"option": "years", "value": descriptor.key},
             )
         if months is not None:
+            # Of month files (LHMT's), years chooses the months: every one of a year.
             raise ObserwatorValidationError(
                 message(
+                    "datasets.option_months_station_month",
+                    key=descriptor.key,
+                    short_name=short_name,
+                )
+                if descriptor.archive_scope == "station_month"
+                else message(
                     "datasets.option_months_does_not_apply",
                     key=descriptor.key,
                     short_name=short_name,

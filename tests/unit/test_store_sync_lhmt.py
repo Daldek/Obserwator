@@ -239,10 +239,11 @@ def test_the_months_need_the_stored_ranges(raw):
     }
 
 
-def test_months_do_not_apply(raw):
+def test_months_do_not_apply_years_choose_the_month_files(raw):
     with pytest.raises(ObserwatorValidationError) as caught:
         check_store(raw, datasets=[MONTHS], months=[1])
 
+    assert "years chooses its LHMT month files" in str(caught.value)
     assert caught.value.details["option"] == "months"
 
 
