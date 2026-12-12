@@ -1,4 +1,4 @@
-"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI, Syke and FMI source files, series files and normalized measurements.
+"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI, Syke, FMI, DMI, SHMÚ, SGU and RWS source files, series files and normalized measurements.
 
 Examples
 --------
@@ -22,6 +22,7 @@ from obserwator._parsing.chmu import (
 )
 from obserwator._parsing.cmems import parse_cmems_platforms
 from obserwator._parsing.common import IMGW_ENCODING
+from obserwator._parsing.dmi import parse_dmi_stations
 from obserwator._parsing.files import parse_series_export
 from obserwator._parsing.fmi import parse_fmi_stations
 from obserwator._parsing.gdanskiewody import (
@@ -39,6 +40,9 @@ from obserwator._parsing.meteo import (
     parse_meteo_precip_daily,
     parse_meteo_synop_daily,
 )
+from obserwator._parsing.sgu import parse_sgu_stations
+from obserwator._parsing.rws import parse_rws_stations
+from obserwator._parsing.shmu import parse_shmu_stations
 from obserwator._parsing.smhi import parse_smhi_stations
 from obserwator._parsing.stations import parse_stations_csv
 from obserwator._parsing.syke import parse_syke_stations
@@ -63,6 +67,10 @@ __all__ = [
     "parse_smhi_stations",
     "parse_syke_stations",
     "parse_fmi_stations",
+    "parse_dmi_stations",
+    "parse_shmu_stations",
+    "parse_sgu_stations",
+    "parse_rws_stations",
     "parse_series_export",
     "normalize_archive",
 ]

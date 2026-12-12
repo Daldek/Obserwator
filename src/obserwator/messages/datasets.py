@@ -1390,4 +1390,76 @@ MESSAGES = {
         "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
         "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
     ),
+    "provider_notice_dmi": Text(
+        "DMI publishes its data under CC BY 4.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "DMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_dmi_meteo_stations": Text(
+        "DMI — list of the weather stations (metObs)",
+        "DMI — lista stacji meteorologicznych (metObs)",
+    ),
+    "title_dmi_ocean_stations": Text(
+        "DMI — list of the tide gauges (oceanObs)",
+        "DMI — lista mareografów (oceanObs)",
+    ),
+    "title_dmi_meteo_archive": Text(
+        "DMI — a station's year of one weather parameter (metObs)",
+        "DMI — rok jednego parametru meteorologicznego stacji (metObs)",
+    ),
+    "title_dmi_ocean_archive": Text(
+        "DMI — a tide gauge's year of one parameter (oceanObs)",
+        "DMI — rok jednego parametru mareografu (oceanObs)",
+    ),
+    "provider_notice_shmu": Text(
+        "SHMÚ publishes its data under CC BY 4.0; Obserwator stores them and serves "
+        "none until the author decides their lines (ADR-050).",
+        "SHMÚ publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_shmu_climate_stations": Text(
+        "SHMÚ — list of the climatological stations",
+        "SHMÚ — lista stacji klimatologicznych",
+    ),
+    "title_shmu_climate_daily_archive": Text(
+        "SHMÚ — a month of the daily values of every climatological station",
+        "SHMÚ — miesiąc wartości dobowych wszystkich stacji klimatologicznych",
+    ),
+    "provider_notice_sgu": Text(
+        "SGU publishes its data under CC0 1.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "SGU publikuje dane na licencji CC0 1.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_sgu_groundwater_stations": Text(
+        "SGU — list of the groundwater wells",
+        "SGU — lista studni wód podziemnych",
+    ),
+    "title_sgu_groundwater_levels": Text(
+        "SGU — a well's whole record of groundwater levels",
+        "SGU — pełny zapis poziomów wód podziemnych studni",
+    ),
+    "provider_notice_rws": Text(
+        "RWS publishes its data in the public domain (CC0); Obserwator stores them and "
+        "serves none until the author decides their lines (ADR-055).",
+        "RWS publikuje dane jako domenę publiczną (CC0); Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-055).",
+    ),
+    "title_rws_hydro_stations": Text(
+        "RWS — catalogue of the locations and quantities (WaterWebservices)",
+        "RWS — katalog lokalizacji i wielkości (WaterWebservices)",
+    ),
+    "title_rws_counts": Text(
+        "RWS — a location's numbers of water-level and discharge values by year",
+        "RWS — liczby wartości stanu wody i przepływu lokalizacji w latach",
+    ),
+    "title_rws_level_archive": Text(
+        "RWS — a location's year of water level against NAP",
+        "RWS — rok stanu wody lokalizacji względem NAP",
+    ),
+    "title_rws_discharge_archive": Text(
+        "RWS — a location's year of discharge",
+        "RWS — rok przepływu lokalizacji",
+    ),
 }

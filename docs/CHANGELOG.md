@@ -6,6 +6,87 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **Provider `DMI`: Denmark's weather observations and tide gauges, downloaded and
+  versioned only (ADR-050, proposed).** The Danish Meteorological Institute's open data
+  API v2 (`metObs`, `oceanObs`; CC BY 4.0 as published, no key) as provider `DMI`
+  (country `DK`, key prefix `dk.dmi`, codes `DMI-M<stationId>` and `DMI-S<stationId>`):
+  the station lists `dk.dmi.meteo_stations` and `dk.dmi.ocean_stations` (every version
+  of every station, closed ones too) and the raw years `dk.dmi.meteo_archive` and
+  `dk.dmi.ocean_archive` (a station's calendar year of one of 9 weather or 3 sea
+  parameters, one answer kept gzip-compressed; check scope `periods`: kept once 400
+  days after the year's end, else asked again after 28 days), paced at 2 s; the catalog
+  `dk.dmi.stations` (kinds `meteo` and `sea`, `owner`, `border_check` unchecked). A new
+  content form `dmi-json/1` (method `gzip-json-jcs`) leaves out each answer's
+  `timeStamp`, so an answer asked again unchanged makes no new version. Its lines are
+  drafts (`provisional`): no server serves it and an instance cannot turn it on; no
+  series is built yet. Intake note `docs/providers/dmi.md`.
+
+- **Provider `SHMU`: Slovakia's climatological stations, downloaded and versioned only
+  (ADR-050, proposed).** The Slovak Hydrometeorological Institute's open data server
+  (`opendata.shmu.sk`; CC BY 4.0 by its `README.txt`, no registration) as provider
+  `SHMU` (country `SK`, key prefix `sk.shmu`, codes `SHMU-<ind_kli>`): the station list
+  `sk.shmu.climate_stations` (the answer of its ArcGIS layer of 102 climatological
+  stations, kept as it came) and `sk.shmu.climate_daily_archive` (a calendar month of
+  the daily values of every station, the file `kli-inter - <YYYY-MM>.json` kept as
+  published, from 2025-01; check scope `country`: the months of `--years` that have
+  begun, by the listing of their folder and HEAD, `ETag` and `Last-Modified`); the
+  catalog `sk.shmu.stations` (`meteo_kind` `climate`, `border_check` unchecked). Its
+  lines are drafts (`provisional`): no server serves it and an instance cannot turn it
+  on; no series (its days of 21–21 h and 7–7 h local mean solar time are the author's
+  choice). Slovakia joins the countries of `AGENTS.md`. Intake note
+  `docs/providers/shmu.md`.
+
+- **Provider `SGU`: Sweden's groundwater levels, downloaded and versioned only (ADR-050,
+  proposed).** The Geological Survey of Sweden's OGC API – Features of observed
+  groundwater levels (`api.sgu.se`; CC0 1.0 as published, no key) as provider `SGU`
+  (country `SE`, key prefix `se.sgu`, codes `SGU-<platsbeteckning>`): the station list
+  `se.sgu.groundwater_stations` (the collection `stationer`, 1,568 wells, closed ones
+  too) and `se.sgu.groundwater_levels` (a well's whole record of `nivaer`, one answer
+  asked by a filter of its `platsbeteckning` and kept gzip-compressed; an answer of
+  50,000 rows, the server's cap, or of fewer than it matched is refused as cut; check
+  scope `periods`: a closed well's file kept once, an open well's asked again after 28
+  days); the catalog `se.sgu.stations` (kind `groundwater`, bores, `border_check`
+  unchecked). A new content form `sgu-json/1` (method `gzip-json-jcs`) leaves out each
+  answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
+  an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
+
+- **Provider `RWS`: the Netherlands' water level and discharge, downloaded and versioned
+  only (ADR-055, proposed).** Rijkswaterstaat's WaterWebservices 2.0
+  (`ddapi20-waterwebservices.rijkswaterstaat.nl`, POST JSON, no key; CC0 1.0 as
+  published) as provider `RWS` (country `NL`, key prefix `nl.rws`, codes `RWS-<code>`:
+  the location's `Code` with `_` for its dots, a long one cut with a hash): the station
+  source `nl.rws.hydro_stations` (the catalogue), `nl.rws.counts` (a location's numbers
+  of values by year and series of water level and discharge) and the raw years
+  `nl.rws.level_archive` (water level in cm against NAP) and `nl.rws.discharge_archive`
+  (discharge), every series RWS gives of a location's calendar year, kept
+  gzip-compressed; check scope `periods`: the stored counts name the years, a version
+  is current for 28 days, then a recent year is asked again and an older one only when
+  RWS's count of its values by series moved; an older year of `Definitief` values is
+  kept once. A year is asked after its counts by month in requests of at most 150,000
+  values (RWS documents 160,000); a month above that, an answer of 160,000 values or
+  answers holding fewer values than counted are refused as possibly cut. A new content
+  form `rws-json/1` (method `gzip-json-jcs`) makes an unchanged answer no new version.
+  The catalog `nl.rws.stations` (kind `hydro`, `active` from the stored counts,
+  `border_check` unchecked). Its lines are drafts (`provisional`): no server serves it
+  and an instance cannot turn it on; no series (overlapping series, cm against NAP; the
+  author's choice). The Netherlands join the countries of `AGENTS.md`. Intake note
+  `docs/providers/rws.md`.
+
+### Changed
+
+- **The agent guide points to `datasets providers` and `datasets list` instead of a row
+  per provider (DOC-1.7).** `AGENTS.md` (`commands guide --format agents`) had a table of
+  the providers (keys, station code, license, off by default, draft lines) and a table of
+  each provider's store datasets, so every provider made it longer; a twelfth provider
+  (SGU) would take it to 16,469 B in English and 16,560 B in Polish, past its budget of
+  16 KiB. Both tables are gone: one paragraph names the fields of `datasets providers
+  --json` (`key_prefix`, `station_code_pattern`, `license`, `credential`) and `datasets
+  list --provider <id> --json`, and lists only the providers served by default and those
+  whose attribution lines are final. A new provider comes in off by default with draft
+  lines, so the guide no longer grows with the providers.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its
