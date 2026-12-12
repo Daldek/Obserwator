@@ -592,6 +592,7 @@
                           "dk.dmi.meteo_stations",
                           "dk.dmi.ocean_stations",
                           "sk.shmu.climate_stations",
+                          "fr.hubeau.hydro_stations",
                           null
                         ]
                       },

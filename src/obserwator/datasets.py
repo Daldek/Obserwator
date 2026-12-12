@@ -1366,6 +1366,27 @@ _SHMU_LICENSE = License(
     "https://opendata.shmu.sk/README.txt",
 )
 
+# Hub'Eau (ADR-054): the water data APIs of the French state (OFB, BRGM and the Service
+# Central Vigicrues) without a key, under the Licence Ouverte (Etalab 2.0); its lines are
+# drafts until the author decides them (D10). Each answer is kept gzip-compressed below
+# its API's path on its host (a server path begins with the host, as DMI's). A station
+# is Hub'Eau's code of it (``HUBEAU-<code_station>``, D2).
+_HUBEAU = "HUBEAU"
+_HUBEAU_HYDRO = "hubeau.eaufrance.fr/api/v2/hydrometrie"
+HUBEAU_HYDRO_STATIONS_FILE = "station-list.json.gz"
+"""The one file of Hub'Eau's hydrometric station list: ``referentiel/stations``."""
+_HUBEAU_CODE = r"HUBEAU-[A-Z0-9]{8}[0-9]{2}"
+_HUBEAU_LICENSE = License(
+    "etalab-2.0",
+    message("legal.hubeau_attribution"),
+    "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+    "https://hubeau.eaufrance.fr/page/conditions-generales",
+)
+# Every answer names the version of the API that made it (``api_version``): the content
+# form leaves it out, so an answer asked again without a change makes no new version.
+_HUBEAU_JSON = "hubeau-json/1"
+_HUBEAU_VOLATILE = ("api_version",)
+
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
@@ -3083,6 +3104,48 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         provider=_SHMU,
         tier="operational",
     ),
+    # Hub'Eau (ADR-054): the hydrometric station list, then a station's calendar year
+    # of its elaborated values (obs_elab, from 1900), every station the list names.
+    DatasetDescriptor(
+        key="fr.hubeau.hydro_stations",
+        slug="hubeau_hydro_stations",
+        kind="hydro",
+        title=message("datasets.title_hubeau_hydro_stations"),
+        server_dir=f"{_HUBEAU_HYDRO}/referentiel",
+        parser="parse_hubeau_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_HUBEAU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_HUBEAU,
+        content_form=_HUBEAU_JSON,
+        volatile_fields=_HUBEAU_VOLATILE,
+    ),
+    DatasetDescriptor(
+        key="fr.hubeau.hydro_elab_archive",
+        slug="hubeau_hydro_elab_archive",
+        kind="hydro",
+        title=message("datasets.title_hubeau_hydro_elab_archive"),
+        server_dir=f"{_HUBEAU_HYDRO}/obs_elab",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=1900,
+        update_signal="none",
+        license=_HUBEAU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_HUBEAU,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_HUBEAU_JSON,
+        volatile_fields=_HUBEAU_VOLATILE,
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3436,6 +3499,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_shmu"),
         station_code_pattern=rf"^{_SHMU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SHMU),
+    ),
+    # Hub'Eau (ADR-054): France's hydrometric stations, its APIs open without a key
+    # under the Licence Ouverte; a server path begins with the host. Its lines are
+    # drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_HUBEAU,
+        short_name=message("legal.hubeau_short_name"),
+        name=message("legal.hubeau_name"),
+        country="FR",
+        key_prefix="fr.hubeau",
+        base_url="https://",
+        license=_HUBEAU_LICENSE,
+        processed_attribution=message("legal.hubeau_processed_attribution"),
+        notice=message("datasets.provider_notice_hubeau"),
+        station_code_pattern=rf"^{_HUBEAU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _HUBEAU),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4219,6 +4298,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
         # SHMÚ's station list, the answer of its ArcGIS layer (ADR-050).
         "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
+        # Hub'Eau's hydrometric station list, ``referentiel/stations`` (ADR-054).
+        "fr.hubeau.hydro_stations": (HUBEAU_HYDRO_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

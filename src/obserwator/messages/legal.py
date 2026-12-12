@@ -197,6 +197,17 @@ _SHMU_ATTRIBUTION = (
     f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
 )
 _SHMU_PROCESSED = "Dane SHMÚ zostały przetworzone"
+# Hub'Eau (ADR-054): the water data APIs of the French state, run by the OFB, the BRGM
+# and the Service Central Vigicrues, under the Licence Ouverte (Etalab 2.0) as its terms
+# say. A draft until the author decides the lines (D10).
+_HUBEAU_SHORT = "Hub'Eau"
+_HUBEAU_NAME = "Hub'Eau"
+_HUBEAU_ATTRIBUTION = (
+    f"Źródło danych: {_HUBEAU_NAME} (OFB, BRGM, Service Central Vigicrues), "
+    "https://hubeau.eaufrance.fr, licencja Licence Ouverte Etalab 2.0 "
+    f"(https://www.etalab.gouv.fr/licence-ouverte-open-licence){_DRAFT}"
+)
+_HUBEAU_PROCESSED = "Dane Hub'Eau zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -303,4 +314,9 @@ MESSAGES = {
     "shmu_short_name": Text(_SHMU_SHORT, _SHMU_SHORT),
     "shmu_attribution": Text(_SHMU_ATTRIBUTION, _SHMU_ATTRIBUTION),
     "shmu_processed_attribution": Text(_SHMU_PROCESSED, _SHMU_PROCESSED),
+    # Hub'Eau's names and draft lines (ADR-054 D10): no terms line, no short form.
+    "hubeau_name": Text(_HUBEAU_NAME, _HUBEAU_NAME),
+    "hubeau_short_name": Text(_HUBEAU_SHORT, _HUBEAU_SHORT),
+    "hubeau_attribution": Text(_HUBEAU_ATTRIBUTION, _HUBEAU_ATTRIBUTION),
+    "hubeau_processed_attribution": Text(_HUBEAU_PROCESSED, _HUBEAU_PROCESSED),
 }

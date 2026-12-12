@@ -265,6 +265,9 @@ _DMI_KEYS = [
 ]
 # SHMÚ's station list and a month of the daily values of every station (ADR-050).
 _SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
+# Hub'Eau's hydrometric station list and a station's years of elaborated values
+# (ADR-054).
+_HUBEAU_KEYS = ["fr.hubeau.hydro_stations", "fr.hubeau.hydro_elab_archive"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -327,6 +330,7 @@ def test_datasets_kind_filter():
         *_CAMELS_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
+        *_HUBEAU_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -358,6 +362,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _FMI_KEYS
         + _DMI_KEYS
         + _SHMU_KEYS
+        + _HUBEAU_KEYS
     )
 
 
@@ -440,7 +445,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # years and its daily series are operational (no flags, no revision policy:
     # question 5), its list verified. ADR-050 D5: DMI's years are operational (raw
     # values rewritten in place), its lists verified; SHMÚ's months are operational
-    # (its recent files, no statement of their control), its list verified.
+    # (its recent files, no statement of their control), its list verified. ADR-054
+    # D5: Hub'Eau's years are operational (raw to validated values), its list verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -498,6 +504,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "dk.dmi.meteo_archive": ("operational", "term", "station_year"),
         "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
         "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
+        "fr.hubeau.hydro_elab_archive": ("operational", "day", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

@@ -1426,4 +1426,18 @@ MESSAGES = {
         "SHMÚ — a month of the daily values of every climatological station",
         "SHMÚ — miesiąc wartości dobowych wszystkich stacji klimatologicznych",
     ),
+    "provider_notice_hubeau": Text(
+        "Hub'Eau publishes its data under the Licence Ouverte (Etalab 2.0); Obserwator "
+        "stores them and serves none until the author decides their lines (ADR-054).",
+        "Hub'Eau publikuje dane na licencji Licence Ouverte (Etalab 2.0); Obserwator je "
+        "zapisuje i nie udostępnia ich do czasu decyzji autora o liniach (ADR-054).",
+    ),
+    "title_hubeau_hydro_stations": Text(
+        "Hub'Eau — list of the hydrometric stations (Hydrométrie)",
+        "Hub'Eau — lista stacji hydrometrycznych (Hydrométrie)",
+    ),
+    "title_hubeau_hydro_elab_archive": Text(
+        "Hub'Eau — a station's year of daily and monthly elaborated values (obs_elab)",
+        "Hub'Eau — rok dobowych i miesięcznych wartości opracowanych stacji (obs_elab)",
+    ),
 }

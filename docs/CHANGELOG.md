@@ -38,6 +38,24 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   choice). Slovakia joins the countries of `AGENTS.md`. Intake note
   `docs/providers/shmu.md`.
 
+- **Provider `HUBEAU`: France's hydrometric stations and their elaborated values,
+  downloaded and versioned only (ADR-054, proposed).** Hub'Eau's API `Hydrométrie` v2
+  (`hubeau.eaufrance.fr`; Licence Ouverte / Etalab 2.0, no key) as provider `HUBEAU`
+  (country `FR`, key prefix `fr.hubeau`, codes `HUBEAU-<code_station>`): the station
+  list `fr.hubeau.hydro_stations` (6,574 stations in one answer, closed ones too) and
+  `fr.hubeau.hydro_elab_archive` (a station's calendar year of its daily and monthly
+  elaborated values, `obs_elab`, from 1900, one answer kept gzip-compressed), paced at
+  2 s; an answer that may be cut is refused. Check scope `periods` with Hub'Eau's change
+  scan: a version records its values' statuses and the latest time Hub'Eau integrated
+  one (`date_prod`); a year that has ended whose values are all validated is kept, every
+  other stored year is asked of one scan per 100 stations (`date_debut_prod`, page by
+  page) and downloaded again only when a value of it was integrated since. A new
+  content form `hubeau-json/1` (method `gzip-json-jcs`, volatile `api_version`). The
+  catalog `fr.hubeau.stations` (`active` = `en_service`, river, `owner` null,
+  `border_check` unchecked). Its lines are drafts (`provisional`): no server serves it
+  and an instance cannot turn it on; no series yet. France joins the countries of
+  `AGENTS.md`. Intake note `docs/providers/hubeau.md`.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its

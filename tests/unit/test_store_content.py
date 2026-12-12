@@ -49,6 +49,9 @@ def test_released_form_is_frozen():
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "hubeau-json/1": ContentForm(
+            "hubeau-json/1", "gzip-json-jcs", ("api_version",)
+        ),
     }
     assert released == CONTENT_FORMS
 
@@ -214,6 +217,7 @@ def test_unknown_form_is_a_validation_error():
         "syke-json/1",
         "smhi-json/1",
         "dmi-json/1",
+        "hubeau-json/1",
     ]
 
 

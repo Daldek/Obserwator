@@ -69,11 +69,12 @@ PRIVATE_BY_DEFAULT = {
     "dk.dmi.meteo_archive",
     "dk.dmi.ocean_archive",
     "sk.shmu.climate_daily_archive",
+    "fr.hubeau.hydro_elab_archive",
 }
 """
 hydro.imgw.pl and its backend, whose regulamin allows private use only (D5), and
-Gdańskie Wody, whose terms are not known yet (ADR-034), and DMI and SHMÚ, whose lines
-the author has not decided (ADR-050 D10).
+Gdańskie Wody, whose terms are not known yet (ADR-034), and DMI, SHMÚ and Hub'Eau, whose
+lines the author has not decided (ADR-050 and ADR-054 D10).
 """
 
 
