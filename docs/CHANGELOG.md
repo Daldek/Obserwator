@@ -6,6 +6,42 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **Every scheduled download is one `store sync` call** (Nogat plan
+  `2026-12-12-archiwista-download-schedule.md`, step O1, ADR-056): Archiwista runs them as
+  its own jobs from its schedule. New options: `--pace-minutes N` (a harvest spread over N
+  minutes from its start, the deadline may fall on the next day; excludes
+  `--pace-until`), `--dns-wait-minutes N` of `store check` and `store sync` (wait up to N
+  minutes for the hosts of the sources to resolve, asking every 10 s, then run either way;
+  notices `dns_resolved`, `dns_unresolved`) and `--last-years N` (this year and the ones
+  before, in place of `--years`). One call may name a provider's station lists beside its
+  datasets of one kind: the lists first.
+- **A harvest records itself beside its answers.** A harvest of every station writes
+  `extra.capture.harvest` (`start`, `end`, `whole`; of `cz.chmu.hydro_recent` also its
+  `gaps`: `missing`, `short`, `asked_again`) into the sidecar of the version of its
+  answers, so the raw root keeps what `<state_dir>/obserwator/timers/` held.
+
+### Changed
+
+- **A harvest without `--start` asks the days since the last whole harvest** the raw root
+  records (at most 40 days back, warning `harvest_reach` when the record lies further),
+  not the last closed day alone; without a record it asks the last closed day as before.
+- **PIG-PIB's chemistry and watch list are asked once a week**: a stored one is `current`
+  without a request for six days after its last ask (`ProviderAdapter.ask_every`);
+  `--force` asks again.
+- **`deploy/obserwator-jobs.sh` keeps only the computing host's jobs**: `build` (timer
+  `obserwator-build` at 06:30 and 23:45 local and Saturdays 12:00: the hourly series,
+  PIG-PIB's series and catalog, on weekends the national services', Copernicus Marine's
+  and the analyses; then the capture spool's copy to `<data_dir>/backup/obserwator-spool`
+  and, with `PUSH_TARGET`, the push of the data root) and `current`. Its modes `evening`,
+  `night` and `weekly`, their units and the stamps and `gaps.json` in
+  `<state_dir>/obserwator/timers/` are removed: the downloads are Archiwista's jobs
+  (docs/USAGE.md „Timers” lists their calls). Deployment: disable `obserwator-night`,
+  `obserwator-evening` and `obserwator-weekly`, install `obserwator-build`; the first
+  harvest after the upgrade asks the last closed day, an earlier gap is one call with
+  `--start`.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its
