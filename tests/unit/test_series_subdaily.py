@@ -771,6 +771,8 @@ def test_the_hourly_series_are_built_by_series_build_never_synced_or_downloaded(
         # ADR-047: Copernicus Marine's hourly series of its tide gauges and moorings.
         "xx.cmems.tide_gauge_hourly",
         "xx.cmems.mooring_hourly",
+        # ADR-049: LVĢMC's hourly hydrological series.
+        "lv.lvgmc.hydro_subdaily",
         # ADR-049: Keskkonnaagentuur's hourly hydrological series.
         "ee.kaur.hydro_subdaily",
     }
