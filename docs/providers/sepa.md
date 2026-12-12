@@ -21,6 +21,10 @@ The provider intake of Nogat's plan `docs/plans/2026-11-20-hydromet-providers.md
 
 On 2026-12-12 between 11:52 and 11:55 UTC into the scratch raw root `/data/nmt/obserwator-scratch-west/kiwis/raw` (`store sync`, then a second plain sync and a forced one; 10 requests, 10 credits): `gb.sepa.lists` stored `series.json.gz` (1,176 series, 43,126 bytes), `stations.json.gz` (777 stations, 24,098 bytes) and `sources.json.gz` (1,098 series, 9,727 bytes); `gb.sepa.hydro_daily_archive` stored Perth's (`SEPA-10048`, `51458010`) 2024 (366 values, 2,078 bytes) and 2025 (365 values, 2,060 bytes), none provisional. The second sync reported both years `unchanged` without a request (current for 28 days), the forced one `unchanged` after asking them again (18 s apart); the second list sync kept the stations and sources (`unchanged`) and made a new version of the series list, two flow series' coverage having moved to `2026-12-12T08:59:59.999Z` in the minute between. `store catalog --provider SEPA` built 777 stations (394 hydro, 303 meteo, 58 groundwater, 22 sea; 617 active, 1 without a position).
 
+## The author's decisions
+
+- 2026-12-12: the backfill runs continuously, not in night windows, as an entry of Archiwista's schedule on Magazyn („Pobieranie ciagle, przez harmonogram Archiwisty”), after the release that brings SEPA (not the release of 2026-12-13, „Nie w tym wydaniu”): about 8.4 days at 18 s, then a check every 28 days.
+
 ## Open questions
 
 1. The lines (DEV §20) and serving: the author's, later (ADR-051 D10). SEPA asks a web product to register.
