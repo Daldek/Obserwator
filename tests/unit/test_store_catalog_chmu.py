@@ -904,6 +904,7 @@ def test_provider_is_validated_and_key_prefix_names_it(store):
             "FMI",
             "DMI",
             "SHMU",
+            "SGU",
             "RWS",
         ]
     sync_sources(store)

@@ -117,6 +117,7 @@ def test_without_the_section_only_the_providers_off_by_default_are_left_out(
         # ADR-050: off while its lines are drafts.
         "DMI": "off",
         "SHMU": "off",
+        "SGU": "off",
         "RWS": "off",
     }
     assert instance.complete and instance.served == ("IMGW", "CHMU", "PIG", "CAMELS")
@@ -165,6 +166,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "FMI": "off",
         "DMI": "off",
         "SHMU": "off",
+        "SGU": "off",
         "RWS": "off",
     }
     # Hidden is served: every provider served by default still is.
@@ -193,6 +195,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "FMI": "off",
         "DMI": "off",
         "SHMU": "off",
+        "SGU": "off",
         "RWS": "off",
     }
     assert report["area"]["mode"] == "clip" and report["area"]["vertices"] == 5
@@ -219,6 +222,7 @@ def test_a_bare_section_serves_everything_from_the_whole_extent(tmp_path, monkey
         "FMI": "off",
         "DMI": "off",
         "SHMU": "off",
+        "SGU": "off",
         "RWS": "off",
     }
     assert instance.complete

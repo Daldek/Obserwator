@@ -8,20 +8,7 @@ Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP serv
 
 For archive and current data of the providers' stations, local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install: `pip install obserwator[cli]` (`[mcp]`: MCP server, `[store]`: Parquet series).
 
-|Provider|Keys|Station code|License|
-|---|---|---|---|
-|`IMGW` (IMGW-PIB), Poland|`pl.imgw.*`|`^[0-9]{9}$`|[IMGW-PIB](https://danepubliczne.imgw.pl/regulations)|
-|`CHMU` (ČHMÚ), Czechia|`cz.chmu.*`|`^0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}$`|[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)|
-|`GDANSKIEWODY` (Gdańskie Wody), Poland|`pl.gdanskiewody.*`|`^GDANSKIEWODY-[1-9][0-9]{0,2}$`|[gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup); API key from `OBSERWATOR_GDANSKIE_WODY_API_KEY`, off by default (servers, `stations find`), draft attribution lines|
-|`PIG` (PIG-PIB), Poland|`pl.pig.*`|`^[1-9][0-9]{0,5}$`|CC-BY-4.0|
-|`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
-|`CMEMS` (Copernicus Marine), no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default (servers, `stations find`)|
-|`SMHI`, Sweden|`se.smhi.*`|`^SMHI-[MH][1-9][0-9]{0,7}$`|CC-BY-4.0; off by default (servers, `stations find`)|
-|`SYKE` (Syke), Finland|`fi.syke.*`|`^SYKE-[0-9A-Z]{1,10}$`|CC-BY-4.0; off by default (servers, `stations find`)|
-|`FMI`, Finland|`fi.fmi.*`|`^FMI-[1-9][0-9]{0,6}$`|CC-BY-4.0; off by default (servers, `stations find`)|
-|`DMI`, Denmark|`dk.dmi.*`|`^DMI-[MS][0-9]{5,7}$`|CC-BY-4.0; off by default (servers, `stations find`), draft attribution lines|
-|`SHMU` (SHMÚ), Slovakia|`sk.shmu.*`|`^SHMU-[0-9]{5}$`|CC-BY-4.0; off by default (servers, `stations find`), draft attribution lines|
-|`RWS`, the Netherlands|`nl.rws.*`|`^RWS-[a-z0-9][a-z0-9_-]{0,31}$`|[CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/); off by default (servers, `stations find`), draft attribution lines|
+Providers: `datasets providers --json` gives each one's `id`, `country`, `key_prefix`, `station_code_pattern`, `license` and API key variable (`credential`); `datasets list --provider <id> --json` its datasets. Served by default (servers; `stations find` without `provider`): `IMGW`, `CHMU`, `PIG`, `CAMELS`; the others only when an instance turns them on or `provider` names them. Final attribution lines: `IMGW`, `CHMU`, `PIG`, `CAMELS`, `CMEMS`, `SMHI`, `SYKE`, `FMI`; the others' are drafts, which no server serves.
 
 ## Rules: check → run → read
 
@@ -59,22 +46,7 @@ An error has a code of a closed registry, one in every interface; `details.optio
 
 ## Datasets
 
-A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets by provider (variables, units and first years: `datasets list`):
-
-|Provider|Keys|
-|---|---|
-|`IMGW`|`pl.imgw.{hydro_daily,hydro_monthly,hydro_semiannual,meteo_climate_daily,meteo_precip_daily,meteo_synop_daily,pmaxtp,hydro_telemetry,hydro_subdaily}`|
-|`CHMU`|`cz.chmu.{hydro_daily,meteo_daily,groundwater_daily,groundwater_weekly,groundwater_recent,groundwater_characteristic,hydro_hourly,hydro_subdaily}`|
-|`GDANSKIEWODY`|`pl.gdanskiewody.{measurements,hydro_hourly,meteo_hourly,hydro_daily,meteo_daily}`|
-|`PIG`|`pl.pig.{groundwater_readings,groundwater_chemistry,groundwater_watchlist,groundwater_subdaily,groundwater_logger_subdaily}`|
-|`CAMELS`|`pl.camels.{release,forcing_eobs_daily,forcing_g2dc_daily,simulations_daily}`|
-|`CMEMS`|`xx.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
-|`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent,meteo_daily,hydro_daily_archive,hydro_quarter_archive,hydro_daily}`|
-|`SYKE`|`fi.syke.{level_daily,discharge_daily,temperature_daily,hydro_daily}`|
-|`FMI`|`fi.fmi.{daily_archive,meteo_daily}`|
-|`DMI`|`dk.dmi.{meteo_archive,ocean_archive}`|
-|`SHMU`|`sk.shmu.climate_daily_archive`|
-|`RWS`|`nl.rws.{counts,level_archive,discharge_archive}`|
+A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets with their variables, units and first years: `datasets list --provider <id> --json`; the measurements are those not named below.
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.
 

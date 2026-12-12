@@ -37,7 +37,7 @@ Błąd ma kod z zamkniętego rejestru, wspólny dla interfejsów; `details.optio
 
 ## Zbiory danych
 
-Klucz zbioru: `<kraj>.<dostawca>.<zbiór>`; slug (`imgw_hydro_daily`) i alias (`hydro/dobowe`) tylko na wejściu. Zbiory magazynu według dostawców (zmienne, jednostki i pierwsze lata: `datasets list`):
+Klucz zbioru: `<kraj>.<dostawca>.<zbiór>`; slug (`imgw_hydro_daily`) i alias (`hydro/dobowe`) tylko na wejściu. Zbiory magazynu ze zmiennymi, jednostkami i pierwszymi latami: `datasets list --provider <id> --json`; pomiary to te, których nie wymieniono niżej.
 
 <!-- obserwator:datasets -->
 

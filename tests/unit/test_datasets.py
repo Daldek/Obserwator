@@ -265,6 +265,8 @@ _DMI_KEYS = [
 ]
 # SHMÚ's station list and a month of the daily values of every station (ADR-050).
 _SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
+# SGU's list of the wells and a well's whole record of levels (ADR-050).
+_SGU_KEYS = ["se.sgu.groundwater_stations", "se.sgu.groundwater_levels"]
 # RWS's catalogue, a location's counts and its years of water level and discharge
 # (ADR-055).
 _RWS_KEYS = [
@@ -367,6 +369,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _FMI_KEYS
         + _DMI_KEYS
         + _SHMU_KEYS
+        + _SGU_KEYS
         + _RWS_KEYS
     )
 
@@ -510,6 +513,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "dk.dmi.meteo_archive": ("operational", "term", "station_year"),
         "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
         "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
+        "se.sgu.groundwater_levels": ("operational", "term", "station"),
         "nl.rws.counts": ("operational", "statistics", "station"),
         "nl.rws.level_archive": ("operational", "term", "station_year"),
         "nl.rws.discharge_archive": ("operational", "term", "station_year"),

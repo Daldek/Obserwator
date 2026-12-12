@@ -146,9 +146,10 @@ def test_catalog_has_44_commands_and_datasets_providers_lists_every_provider():
         "FMI",
         "DMI",
         "SHMU",
+        "SGU",
         "RWS",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 12)
+    assert (listed.result, listed.page.total) == (providers(), 13)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -193,6 +194,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "FMI",
             "DMI",
             "SHMU",
+            "SGU",
             "RWS",
         ]
         assert "default" not in provider
@@ -210,6 +212,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "FMI",
             "DMI",
             "SHMU",
+            "SGU",
             "RWS",
         ],
         "IMGW",

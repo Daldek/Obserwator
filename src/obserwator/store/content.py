@@ -51,6 +51,8 @@ class ContentForm:
         document whose ``station`` array lists stations (SMHI's parameter lists,
         ADR-048), serialized by JCS without the volatile fields of each station, so a
         station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
+        stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050), unpacked, then as
+        ``json-jcs``, so the time of the answer alone changes nothing.
         stored gzip-compressed (DMI's GeoJSON, ADR-050; RWS's answers, ADR-055),
         unpacked, then as ``json-jcs``, so the time of the answer alone changes
         nothing.
@@ -76,6 +78,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
         # RWS's answers carry no time of their own (ADR-055).
         "rws-json/1": ContentForm("rws-json/1", "gzip-json-jcs", ()),
     }
