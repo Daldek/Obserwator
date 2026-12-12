@@ -1426,4 +1426,26 @@ MESSAGES = {
         "SHMÚ — a month of the daily values of every climatological station",
         "SHMÚ — miesiąc wartości dobowych wszystkich stacji klimatologicznych",
     ),
+    "provider_notice_rws": Text(
+        "RWS publishes its data in the public domain (CC0); Obserwator stores them and "
+        "serves none until the author decides their lines (ADR-055).",
+        "RWS publikuje dane jako domenę publiczną (CC0); Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-055).",
+    ),
+    "title_rws_hydro_stations": Text(
+        "RWS — catalogue of the locations and quantities (WaterWebservices)",
+        "RWS — katalog lokalizacji i wielkości (WaterWebservices)",
+    ),
+    "title_rws_counts": Text(
+        "RWS — a location's numbers of water-level and discharge values by year",
+        "RWS — liczby wartości stanu wody i przepływu lokalizacji w latach",
+    ),
+    "title_rws_level_archive": Text(
+        "RWS — a location's year of water level against NAP",
+        "RWS — rok stanu wody lokalizacji względem NAP",
+    ),
+    "title_rws_discharge_archive": Text(
+        "RWS — a location's year of discharge",
+        "RWS — rok przepływu lokalizacji",
+    ),
 }

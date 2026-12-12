@@ -197,6 +197,14 @@ _SHMU_ATTRIBUTION = (
     f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
 )
 _SHMU_PROCESSED = "Dane SHMÚ zostały przetworzone"
+# RWS (ADR-055): Rijkswaterstaat, CC0 1.0 (public domain) as Waterinfo's terms say.
+_RWS_SHORT = "RWS"
+_RWS_NAME = "Rijkswaterstaat"
+_RWS_ATTRIBUTION = (
+    f"Źródło danych: {_RWS_NAME} ({_RWS_SHORT}), https://waterinfo.rws.nl, CC0 1.0 "
+    f"(https://creativecommons.org/publicdomain/zero/1.0/){_DRAFT}"
+)
+_RWS_PROCESSED = "Dane RWS zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -303,4 +311,9 @@ MESSAGES = {
     "shmu_short_name": Text(_SHMU_SHORT, _SHMU_SHORT),
     "shmu_attribution": Text(_SHMU_ATTRIBUTION, _SHMU_ATTRIBUTION),
     "shmu_processed_attribution": Text(_SHMU_PROCESSED, _SHMU_PROCESSED),
+    # RWS's names and draft lines (ADR-055 D10): no terms line, no short form.
+    "rws_name": Text(_RWS_NAME, _RWS_NAME),
+    "rws_short_name": Text(_RWS_SHORT, _RWS_SHORT),
+    "rws_attribution": Text(_RWS_ATTRIBUTION, _RWS_ATTRIBUTION),
+    "rws_processed_attribution": Text(_RWS_PROCESSED, _RWS_PROCESSED),
 }

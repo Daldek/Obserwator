@@ -94,6 +94,7 @@ def test_store_info_lists_the_providers_of_the_registry(tmp_path):
             "FMI",
             "DMI",
             "SHMU",
+            "RWS",
         ]
 
 
@@ -151,6 +152,7 @@ def test_scan_names_the_provider_of_each_entry_and_filters_by_provider(tmp_path)
         "FMI",
         "DMI",
         "SHMU",
+        "RWS",
     ]
 
 

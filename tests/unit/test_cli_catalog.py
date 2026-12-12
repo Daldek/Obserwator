@@ -721,6 +721,7 @@ def test_cli_without_json_prints_the_main_fields_of_a_document(
         ["FMI", "FI"],
         ["DMI", "DK"],
         ["SHMU", "SK"],
+        ["RWS", "NL"],
     ]
 
 

@@ -1366,6 +1366,57 @@ _SHMU_LICENSE = License(
     "https://opendata.shmu.sk/README.txt",
 )
 
+# RWS (ADR-055): Rijkswaterstaat's WaterWebservices 2.0 (the DDL API) without a key,
+# public domain (CC0) as Waterinfo's terms say; its lines are drafts until the author
+# decides them (D10). Every request is a POST of a JSON body to one of the API's
+# operations: a server path begins with the API's host and the operation, then names
+# the file the body asks for (D3). A station is a location of RWS's catalogue
+# (``RWS-<Code>``, D2). Each answer is kept gzip-compressed (2.3 MB the catalogue,
+# 15 MB a year of 10-minute levels as answered).
+_RWS = "RWS"
+_RWS_API = "ddapi20-waterwebservices.rijkswaterstaat.nl"
+RWS_STATIONS_FILE = "OphalenCatalogus.json.gz"
+"""The one file of RWS's station list: the answer of ``OphalenCatalogus``."""
+_RWS_CODE = r"RWS-[a-z0-9][a-z0-9_-]{0,31}"
+_RWS_LICENSE = License(
+    "CC0-1.0",
+    message("legal.rws_attribution"),
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    "https://waterinfo-extra.rws.nl/monitoring/gebruik-data/",
+)
+# Its answers carry no time of their own: the form unpacks the stored gzip and
+# compares the JSON in JCS, so an answer asked again unchanged makes no new version.
+_RWS_JSON = "rws-json/1"
+
+
+def _rws_years(key: str, quantity: str, title: Message) -> DatasetDescriptor:
+    """
+    A location's calendar year of one quantity of RWS (ADR-055 D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6).
+    Operational: RWS's recent values are uncontrolled and controlled in place (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"rws_{key.rsplit('.', 1)[1]}",
+        kind="hydro",
+        title=title,
+        server_dir=f"{_RWS_API}/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen/{quantity}",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="calendar",
+        first_year=1700,
+        update_signal="none",
+        license=_RWS_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_RWS,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_RWS_JSON,
+    )
+
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
@@ -3083,6 +3134,53 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         provider=_SHMU,
         tier="operational",
     ),
+    # RWS (ADR-055): the catalogue, then a location's counts of values by year (its
+    # years' change signal), then a location's calendar year of water level against NAP
+    # or of discharge, every location the catalogue links to the quantity.
+    DatasetDescriptor(
+        key="nl.rws.hydro_stations",
+        slug="rws_hydro_stations",
+        kind="hydro",
+        title=message("datasets.title_rws_hydro_stations"),
+        server_dir=f"{_RWS_API}/METADATASERVICES",
+        parser="parse_rws_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_RWS_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_RWS,
+        content_form=_RWS_JSON,
+    ),
+    DatasetDescriptor(
+        key="nl.rws.counts",
+        slug="rws_counts",
+        kind="hydro",
+        title=message("datasets.title_rws_counts"),
+        server_dir=f"{_RWS_API}/ONLINEWAARNEMINGENSERVICES/OphalenAantalWaarnemingen",
+        parser=None,
+        variables={},
+        time_unit="statistics",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_RWS_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_RWS,
+        archive_scope="station",
+        tier="operational",
+        content_form=_RWS_JSON,
+    ),
+    _rws_years(
+        "nl.rws.level_archive", "WATHTE", message("datasets.title_rws_level_archive")
+    ),
+    _rws_years(
+        "nl.rws.discharge_archive", "Q", message("datasets.title_rws_discharge_archive")
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3436,6 +3534,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_shmu"),
         station_code_pattern=rf"^{_SHMU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SHMU),
+    ),
+    # RWS (ADR-055): the water level and discharge of the Netherlands' national
+    # waters, its API open without a key; a server path begins with the API's host.
+    # Its lines are drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_RWS,
+        short_name=message("legal.rws_short_name"),
+        name=message("legal.rws_name"),
+        country="NL",
+        key_prefix="nl.rws",
+        base_url="https://",
+        license=_RWS_LICENSE,
+        processed_attribution=message("legal.rws_processed_attribution"),
+        notice=message("datasets.provider_notice_rws"),
+        station_code_pattern=rf"^{_RWS_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _RWS),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4219,6 +4333,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
         # SHMÚ's station list, the answer of its ArcGIS layer (ADR-050).
         "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
+        # RWS's catalogue, the answer of OphalenCatalogus (ADR-055).
+        "nl.rws.hydro_stations": (RWS_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

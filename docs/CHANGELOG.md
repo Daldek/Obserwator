@@ -38,6 +38,28 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   choice). Slovakia joins the countries of `AGENTS.md`. Intake note
   `docs/providers/shmu.md`.
 
+- **Provider `RWS`: the Netherlands' water level and discharge, downloaded and versioned
+  only (ADR-055, proposed).** Rijkswaterstaat's WaterWebservices 2.0
+  (`ddapi20-waterwebservices.rijkswaterstaat.nl`, POST JSON, no key; CC0 1.0 as
+  published) as provider `RWS` (country `NL`, key prefix `nl.rws`, codes `RWS-<code>`:
+  the location's `Code` with `_` for its dots, a long one cut with a hash): the station
+  source `nl.rws.hydro_stations` (the catalogue), `nl.rws.counts` (a location's numbers
+  of values by year and series of water level and discharge) and the raw years
+  `nl.rws.level_archive` (water level in cm against NAP) and `nl.rws.discharge_archive`
+  (discharge), every series RWS gives of a location's calendar year, kept
+  gzip-compressed; check scope `periods`: the stored counts name the years, a version
+  is current for 28 days, then a recent year is asked again and an older one only when
+  RWS's count of its values by series moved; an older year of `Definitief` values is
+  kept once. A year is asked after its counts by month in requests of at most 150,000
+  values (RWS documents 160,000); a month above that, an answer of 160,000 values or
+  answers holding fewer values than counted are refused as possibly cut. A new content
+  form `rws-json/1` (method `gzip-json-jcs`) makes an unchanged answer no new version.
+  The catalog `nl.rws.stations` (kind `hydro`, `active` from the stored counts,
+  `border_check` unchecked). Its lines are drafts (`provisional`): no server serves it
+  and an instance cannot turn it on; no series (overlapping series, cm against NAP; the
+  author's choice). The Netherlands join the countries of `AGENTS.md`. Intake note
+  `docs/providers/rws.md`.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its

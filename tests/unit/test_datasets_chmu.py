@@ -201,6 +201,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "FMI",
             "DMI",
             "SHMU",
+            "RWS",
         ]
 
 
@@ -298,6 +299,8 @@ def test_registry_invariants_across_providers():
         "DMI": {"opendataapi.dmi.dk"},
         # ADR-050: the hosts of its open data server and of its ArcGIS server.
         "SHMU": {"opendata.shmu.sk", "arcgis.shmu.sk"},
+        # ADR-055: the API's host, as DMI's.
+        "RWS": {"ddapi20-waterwebservices.rijkswaterstaat.nl"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -374,6 +377,11 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "dk.dmi.ocean_stations",
         "dk.dmi.meteo_archive",
         "dk.dmi.ocean_archive",
+        # ADR-055: RWS's answers, kept gzip-compressed (rws-json/1).
+        "nl.rws.hydro_stations",
+        "nl.rws.counts",
+        "nl.rws.level_archive",
+        "nl.rws.discharge_archive",
     ]
 
 
@@ -670,6 +678,15 @@ def _every_file() -> list[ArchiveFile]:
             year = get_provider("DMI").adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
+        elif item.provider == "RWS":
+            # A location's counts or year, named by the stored catalogue (ADR-055).
+            name = "lobith.bovenrijn.tolkamer"
+            path = f"{item.server_dir}/{name}" + (
+                ".json.gz" if item.archive_scope == "station" else "/2024.json.gz"
+            )
+            found = get_provider("RWS").adapter.archive_from_path(item, path)
+            assert found is not None
+            files.append(found)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":
             # A station's file per folder, and the monthly files from 2001.
             years = [item.first_year or 1966, 1995, 2000, 2001, 2024]

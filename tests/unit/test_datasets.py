@@ -265,6 +265,14 @@ _DMI_KEYS = [
 ]
 # SHMÚ's station list and a month of the daily values of every station (ADR-050).
 _SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
+# RWS's catalogue, a location's counts and its years of water level and discharge
+# (ADR-055).
+_RWS_KEYS = [
+    "nl.rws.hydro_stations",
+    "nl.rws.counts",
+    "nl.rws.level_archive",
+    "nl.rws.discharge_archive",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -327,6 +335,7 @@ def test_datasets_kind_filter():
         *_CAMELS_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
+        *_RWS_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -358,6 +367,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _FMI_KEYS
         + _DMI_KEYS
         + _SHMU_KEYS
+        + _RWS_KEYS
     )
 
 
@@ -440,7 +450,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # years and its daily series are operational (no flags, no revision policy:
     # question 5), its list verified. ADR-050 D5: DMI's years are operational (raw
     # values rewritten in place), its lists verified; SHMÚ's months are operational
-    # (its recent files, no statement of their control), its list verified.
+    # (its recent files, no statement of their control), its list verified. ADR-055
+    # D5: RWS's counts and years are operational (values controlled in place), its
+    # catalogue verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -498,8 +510,11 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "dk.dmi.meteo_archive": ("operational", "term", "station_year"),
         "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
         "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
+        "nl.rws.counts": ("operational", "statistics", "station"),
+        "nl.rws.level_archive": ("operational", "term", "station_year"),
+        "nl.rws.discharge_archive": ("operational", "term", "station_year"),
     }
-    listed = run_command("datasets list", options={"limit": 100}).to_json()
+    listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
         (d.key, d.tier) for d in served
     ]
