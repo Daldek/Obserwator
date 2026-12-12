@@ -42,6 +42,8 @@ dmi           DMI's metObs and oceanObs of opendataapi.dmi.dk (CC BY 4.0, ADR-05
               drafts of its lines until the author decides them (`provisional`)
 shmu          SHMÚ's climatological stations of opendata.shmu.sk (CC BY 4.0,
               ADR-050): drafts of its lines until the author decides them
+sgu           SGU's observed groundwater levels of api.sgu.se (CC0 1.0, ADR-050):
+              drafts of its lines until the author decides them
 hubeau        Hub'Eau's hydrometric stations of hubeau.eaufrance.fr (Licence Ouverte,
               ADR-054): drafts of its lines until the author decides them
 ============  ================================================================
@@ -163,6 +165,7 @@ ORIGINS: tuple[Origin, ...] = (
     "gdanskiewody",
     "dmi",
     "shmu",
+    "sgu",
     "hubeau",
 )
 """Every origin of the packaged providers and borders, in the order of their lines."""
@@ -206,6 +209,8 @@ _DMI = str(message("legal.dmi_attribution"))
 _DMIP = str(message("legal.dmi_processed_attribution"))
 _SHMU = str(message("legal.shmu_attribution"))
 _SHMUP = str(message("legal.shmu_processed_attribution"))
+_SGU = str(message("legal.sgu_attribution"))
+_SGUP = str(message("legal.sgu_processed_attribution"))
 # ADR-054's providers (D10): drafts of their lines, after ADR-050's.
 _HUBEAU = str(message("legal.hubeau_attribution"))
 _HUBEAUP = str(message("legal.hubeau_processed_attribution"))
@@ -293,13 +298,16 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     # ADR-050's providers: drafts of their lines (D10), no terms line.
     "dmi": ((_DMI,), (_DMIP,), ()),
     "shmu": ((_SHMU,), (_SHMUP,), ()),
+    "sgu": ((_SGU,), (_SGUP,), ()),
     # ADR-054's providers: drafts of their lines (D10), no terms line.
     "hubeau": ((_HUBEAU,), (_HUBEAUP,), ()),
 }
 # The origins whose lines are drafts: the provider's terms, and so the wording they
 # require, are not known yet (ADR-034), or the author has not decided its lines (ADR-050
 # and ADR-054 D10). No server serves the data of such an origin.
-_PROVISIONAL: frozenset[Origin] = frozenset({"gdanskiewody", "dmi", "shmu", "hubeau"})
+_PROVISIONAL: frozenset[Origin] = frozenset(
+    {"gdanskiewody", "dmi", "shmu", "sgu", "hubeau"}
+)
 # The origin of the data of each packaged border.
 _BORDER_ORIGINS: dict[str, Origin] = {POLAND: "gugik", CZECHIA: "cuzk"}
 # The origins of the providers fed by files, in the order the deployment declares them

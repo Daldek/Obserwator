@@ -1366,6 +1366,27 @@ _SHMU_LICENSE = License(
     "https://opendata.shmu.sk/README.txt",
 )
 
+# SGU (ADR-050): the Geological Survey of Sweden's observed groundwater levels, an OGC
+# API – Features without a key, under CC0 1.0 as its collections' licence link says;
+# its lines are drafts until the author decides them (D10). Each answer is kept
+# gzip-compressed below its collection's path on the API's host (as DMI's). A station
+# is a well's ``platsbeteckning`` (``SGU-<platsbeteckning>``, D2).
+_SGU = "SGU"
+_SGU_API = "api.sgu.se/oppnadata/grundvattennivaer-observerade/ogc/features/v1"
+SGU_STATIONS_FILE = "items.json.gz"
+"""The one file of SGU's station list: the collection ``stationer``'s items."""
+_SGU_CODE = r"SGU-[0-9A-Z]{1,5}[_-][0-9]{1,3}(-[A-Z])?"
+_SGU_LICENSE = License(
+    "CC0-1.0",
+    message("legal.sgu_attribution"),
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    f"https://{_SGU_API}/collections?f=json",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_SGU_JSON = "sgu-json/1"
+_SGU_VOLATILE = ("timeStamp",)
+
 # Hub'Eau (ADR-054): the water data APIs of the French state (OFB, BRGM and the Service
 # Central Vigicrues) without a key, under the Licence Ouverte (Etalab 2.0); its lines are
 # drafts until the author decides them (D10). Each answer is kept gzip-compressed below
@@ -3104,6 +3125,48 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         provider=_SHMU,
         tier="operational",
     ),
+    # SGU (ADR-050): the collection of the wells, closed ones too, then a well's whole
+    # record of levels, one answer each.
+    DatasetDescriptor(
+        key="se.sgu.groundwater_stations",
+        slug="sgu_groundwater_stations",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_stations"),
+        server_dir=f"{_SGU_API}/collections/stationer",
+        parser="parse_sgu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
+    DatasetDescriptor(
+        key="se.sgu.groundwater_levels",
+        slug="sgu_groundwater_levels",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_levels"),
+        server_dir=f"{_SGU_API}/collections/nivaer",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        archive_scope="station",
+        tier="operational",
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
     # Hub'Eau (ADR-054): the hydrometric station list, then a station's calendar year
     # of its elaborated values (obs_elab, from 1900), every station the list names.
     DatasetDescriptor(
@@ -3499,6 +3562,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_shmu"),
         station_code_pattern=rf"^{_SHMU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SHMU),
+    ),
+    # SGU (ADR-050): Sweden's groundwater levels, its API open without a key under CC0
+    # 1.0; a server path begins with the API's host. Its lines are drafts until the
+    # author decides them (D10).
+    ProviderDescriptor(
+        id=_SGU,
+        short_name=message("legal.sgu_short_name"),
+        name=message("legal.sgu_name"),
+        country="SE",
+        key_prefix="se.sgu",
+        base_url="https://",
+        license=_SGU_LICENSE,
+        processed_attribution=message("legal.sgu_processed_attribution"),
+        notice=message("datasets.provider_notice_sgu"),
+        station_code_pattern=rf"^{_SGU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
     ),
     # Hub'Eau (ADR-054): France's hydrometric stations, its APIs open without a key
     # under the Licence Ouverte; a server path begins with the host. Its lines are
@@ -4298,6 +4377,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
         # SHMÚ's station list, the answer of its ArcGIS layer (ADR-050).
         "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
+        # SGU's collection of the wells (ADR-050).
+        "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
         # Hub'Eau's hydrometric station list, ``referentiel/stations`` (ADR-054).
         "fr.hubeau.hydro_stations": (HUBEAU_HYDRO_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).

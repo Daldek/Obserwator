@@ -51,9 +51,9 @@ class ContentForm:
         document whose ``station`` array lists stations (SMHI's parameter lists,
         ADR-048), serialized by JCS without the volatile fields of each station, so a
         station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
-        stored gzip-compressed (DMI's GeoJSON, ADR-050; Hub'Eau's JSON, ADR-054),
-        unpacked, then as ``json-jcs``, so the time of the answer (or the version of
-        the API that made it) alone changes nothing.
+        stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050; Hub'Eau's JSON,
+        ADR-054), unpacked, then as ``json-jcs``, so the time of the answer (or the
+        version of the API that made it) alone changes nothing.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
         each row (of its attributes for ``pig-rows``) or of each station
@@ -76,6 +76,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
         "hubeau-json/1": ContentForm(
             "hubeau-json/1", "gzip-json-jcs", ("api_version",)
         ),

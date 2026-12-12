@@ -38,6 +38,20 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   choice). Slovakia joins the countries of `AGENTS.md`. Intake note
   `docs/providers/shmu.md`.
 
+- **Provider `SGU`: Sweden's groundwater levels, downloaded and versioned only (ADR-050,
+  proposed).** The Geological Survey of Sweden's OGC API – Features of observed
+  groundwater levels (`api.sgu.se`; CC0 1.0 as published, no key) as provider `SGU`
+  (country `SE`, key prefix `se.sgu`, codes `SGU-<platsbeteckning>`): the station list
+  `se.sgu.groundwater_stations` (the collection `stationer`, 1,568 wells, closed ones
+  too) and `se.sgu.groundwater_levels` (a well's whole record of `nivaer`, one answer
+  asked by a filter of its `platsbeteckning` and kept gzip-compressed; an answer of
+  50,000 rows, the server's cap, or of fewer than it matched is refused as cut; check
+  scope `periods`: a closed well's file kept once, an open well's asked again after 28
+  days); the catalog `se.sgu.stations` (kind `groundwater`, bores, `border_check`
+  unchecked). A new content form `sgu-json/1` (method `gzip-json-jcs`) leaves out each
+  answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
+  an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
+
 - **Provider `HUBEAU`: France's hydrometric stations and their elaborated values,
   downloaded and versioned only (ADR-054, proposed).** Hub'Eau's API `Hydrométrie` v2
   (`hubeau.eaufrance.fr`; Licence Ouverte / Etalab 2.0, no key) as provider `HUBEAU`
@@ -54,7 +68,20 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   catalog `fr.hubeau.stations` (`active` = `en_service`, river, `owner` null,
   `border_check` unchecked). Its lines are drafts (`provisional`): no server serves it
   and an instance cannot turn it on; no series yet. France joins the countries of
-  `AGENTS.md`. Intake note `docs/providers/hubeau.md`.
+  `llms.txt`. Intake note `docs/providers/hubeau.md`.
+
+### Changed
+
+- **The agent guide points to `datasets providers` and `datasets list` instead of a row
+  per provider (DOC-1.7).** `AGENTS.md` (`commands guide --format agents`) had a table of
+  the providers (keys, station code, license, off by default, draft lines) and a table of
+  each provider's store datasets, so every provider made it longer; a twelfth provider
+  (SGU) would take it to 16,469 B in English and 16,560 B in Polish, past its budget of
+  16 KiB. Both tables are gone: one paragraph names the fields of `datasets providers
+  --json` (`key_prefix`, `station_code_pattern`, `license`, `credential`) and `datasets
+  list --provider <id> --json`, and lists only the providers served by default and those
+  whose attribution lines are final. A new provider comes in off by default with draft
+  lines, so the guide no longer grows with the providers.
 
 ### Fixed
 
