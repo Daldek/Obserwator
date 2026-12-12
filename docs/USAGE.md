@@ -1539,6 +1539,7 @@ Since ADR-056 (Nogat plan `2026-12-12-archiwista-download-schedule.md`) every sc
 | weekly, Syke | after SMHI | `store sync --datasets fi.syke.sites,fi.syke.level_daily,fi.syke.discharge_daily,fi.syke.temperature_daily --dns-wait-minutes 10` |
 | weekly, FMI | after Syke | `store sync --datasets fi.fmi.meteo_stations,fi.fmi.daily_archive --dns-wait-minutes 10` |
 | monthly, Copernicus Marine | the 4th, 21:00 | `store sync --datasets xx.cmems.platforms,xx.cmems.monthly --last-years 2 --dns-wait-minutes 10` |
+| monthly, ČHMÚ's validated hourly year (a `check` job: plans, downloads nothing) | the 1st of May to December, 22:30 (`*-05..12-01 22:30:00 Europe/Warsaw`) | `store sync --check --datasets cz.chmu.hydro_hourly --stations <WIGOS ids, e.g. 0-203-1-001000,0-203-1-001100> --last-years 2 --dns-wait-minutes 10` (as `store check`: one listing of `historical/data/hourly/` tells whether last year's validated hours are out, about May; then a person downloads them with the same call without `--check`) |
 
 A run cut short resumes on the next: a plain `store sync` asks only what is still `missing` or moved, a harvest asks again from its last whole one. `--dns-wait-minutes` lets a run a boot starts before the network wait for its hosts (every 10 s, then it runs either way). A gap older than the last whole harvest is one call by hand with `--start` (at most 40 days back).
 
@@ -1547,7 +1548,22 @@ A run cut short resumes on the next: a plain `store sync` asks only what is stil
 - `obserwator-jobs.sh build` (`obserwator-build.timer`: 06:30 and 23:45 local and Saturdays 12:00, after each window of the downloads; plan D6): the hourly series of the last 45 days (`pl.imgw.hydro_subdaily`, `cz.chmu.hydro_subdaily`), PIG-PIB's readings series, its catalog and its hourly series from the first day of the rows of its captures of the last 7 days; on Saturdays and Sundays (or with `--weekly`) the national services' catalogs and daily series, Copernicus Marine's catalog and series from 1 January of the year before, then `analyses build`; then the capture spool's copy (`rsync -a` to `SPOOL_TARGET`, by default `<data_dir>/backup/obserwator-spool`) and, with `PUSH_TARGET` set, the push of the data root (`rsync -aH`, without `.incoming`). Every build is incremental: a download still running leaves its older versions and the next build takes the rest. It holds the jobs' lock (`<state_dir>/obserwator/jobs.lock`) for its whole run, so the backup never copies a root it writes.
 - `obserwator-jobs.sh current` (`obserwator-current.timer`, hourly at :15): `obserwator current poll`, after waiting up to 10 minutes for its host. The captures of current data stay in the spool of this host (plan D5); no job seals them, `store sync --datasets <capture datasets>` by hand still does.
 
-`--check` passes `--check` to every command and copies nothing; `--no-lock` is an operator's build by hand. After a boot a missed run starts at once (`Persistent=true`). **From 3.9.8 or earlier:** stop and disable `obserwator-night`, `obserwator-evening` and `obserwator-weekly` (their downloads become Archiwista's jobs), install and enable `obserwator-build.timer` (placeholders `@OBSERWATOR@`, `@DEPLOY_DIR@`, `@DATA_ROOT@`, `@STATE_DIR@`, `@DATA_DIR@`); `<state_dir>/obserwator/timers/` is no longer read. With Docker the timers call the compose service `jobs` (`docker compose --profile jobs run --rm jobs build|current`).
+`--check` passes `--check` to every command and copies nothing; `--no-lock` is an operator's build by hand. After a boot a missed run starts at once (`Persistent=true`). With Docker the compose service `jobs` covers `current` only (`docker compose --profile jobs run --rm jobs current`): the image has no rsync, so `build` runs from the host's install.
+
+**From 3.9.8 or earlier**, once, in this order:
+
+1. On the computing host: stop and disable `obserwator-night`, `obserwator-evening` and `obserwator-weekly` (their downloads become Archiwista's jobs); create the spool's copy, `mkdir -p <data_dir>/backup/obserwator-spool` (the unit's `ReadWritePaths=` names it with `-`: without it only the copy fails); install `obserwator-build.{service,timer}` (placeholders `@OBSERWATOR@`, `@DEPLOY_DIR@`, `@DATA_ROOT@`, `@STATE_DIR@`, `@DATA_DIR@`) and enable `obserwator-build.timer`.
+2. The harvests' days: nothing reads `<state_dir>/obserwator/timers/<dataset>.harvested` any more, and a raw root without a record of a whole harvest asks the last closed day alone. So, once, for each harvest whose stamp's next day lies before today (UTC; a stamp of yesterday needs nothing), run the call below, as a one-off `download` job in Archiwista (plan D8) or by hand with `--root <raw root>` before Archiwista's schedule takes over; it records itself and the schedule goes on from it (a day more than 40 days back is refused: give the earliest one its error names):
+
+```bash
+s=<state_dir>/obserwator/timers
+obserwator store sync --datasets pl.imgw.hydro_operational --pace-minutes 150 --dns-wait-minutes 10 \
+  --start "$(date -u -d "$(cat "$s/pl.imgw.hydro_operational.harvested") + 1 day" +%F)"
+obserwator store sync --datasets cz.chmu.hydro_recent --pace-minutes 75 --dns-wait-minutes 10 \
+  --start "$(date -u -d "$(cat "$s/cz.chmu.hydro_recent.harvested") + 1 day" +%F)"
+```
+
+3. A daily check that read `<state_dir>/obserwator/timers/cz.chmu.hydro_recent.gaps.json` reads `extra.capture.harvest.gaps` of the newest version of `cz.chmu.hydro_recent` instead (`missing`, `short` with `last`, `asked_again`), or the notices of Archiwista's job.
 
 ### Backups
 

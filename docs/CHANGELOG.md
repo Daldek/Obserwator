@@ -28,19 +28,24 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   records (at most 40 days back, warning `harvest_reach` when the record lies further),
   not the last closed day alone; without a record it asks the last closed day as before.
 - **PIG-PIB's chemistry and watch list are asked once a week**: a stored one is `current`
-  without a request for six days after its last ask (`ProviderAdapter.ask_every`);
-  `--force` asks again.
+  without a request for six days after its last ask (`ProviderAdapter.ask_every`), and
+  every ask records an observation, also one that finds the same bytes and signal, so
+  the daily call asks them every seventh evening; `--force` asks again.
 - **`deploy/obserwator-jobs.sh` keeps only the computing host's jobs**: `build` (timer
   `obserwator-build` at 06:30 and 23:45 local and Saturdays 12:00: the hourly series,
   PIG-PIB's series and catalog, on weekends the national services', Copernicus Marine's
   and the analyses; then the capture spool's copy to `<data_dir>/backup/obserwator-spool`
-  and, with `PUSH_TARGET`, the push of the data root) and `current`. Its modes `evening`,
-  `night` and `weekly`, their units and the stamps and `gaps.json` in
+  and, with `PUSH_TARGET`, the push of the data root, both without permissions or
+  directory times, as the backup copies to a CIFS share) and `current`. Its modes
+  `evening`, `night` and `weekly`, their units and the stamps and `gaps.json` in
   `<state_dir>/obserwator/timers/` are removed: the downloads are Archiwista's jobs
-  (docs/USAGE.md „Timers” lists their calls). Deployment: disable `obserwator-night`,
-  `obserwator-evening` and `obserwator-weekly`, install `obserwator-build`; the first
-  harvest after the upgrade asks the last closed day, an earlier gap is one call with
-  `--start`.
+  (docs/USAGE.md „Timers” lists their calls, the evening's check of ČHMÚ's validated
+  hourly year now a monthly `check` job from May to December). The compose service
+  `jobs` runs `current` only (the image has no rsync). Deployment (USAGE „Timers”, „From
+  3.9.8 or earlier”): disable `obserwator-night`, `obserwator-evening` and
+  `obserwator-weekly`, create `<data_dir>/backup/obserwator-spool`, install
+  `obserwator-build`, and run once per harvest the `--start` call from its old stamp
+  given there.
 
 ### Fixed
 
