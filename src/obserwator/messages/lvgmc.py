@@ -100,10 +100,6 @@ MESSAGES = {
         "the hour labelled {moment} does not begin in the month {month} asked",
         "godzina oznaczona {moment} nie zaczyna się w zapytanym miesiącu {month}",
     ),
-    "given_twice": Text(
-        "{code} of the hour labelled {moment} is given twice",
-        "{code} godziny oznaczonej {moment} występuje dwukrotnie",
-    ),
     "no_list": Text(
         "The raw root {root} holds no station list of {dataset}: it names the stations "
         "and so the month files",

@@ -475,6 +475,26 @@ def test_a_month_leaving_the_window_is_kept_as_stored(raw, portal, clock):
     assert portal.asked == []
 
 
+def test_a_month_that_repeats_an_hour_is_stored_as_answered(raw, portal):
+    store_hydro(raw, portal, ("HD073902",))
+
+    def repeating(identifier, year, month, *, kind):
+        document = json.loads(month_answer(identifier, year, month, kind=kind))
+        rows = document["result"]["records"]
+        rows.insert(1, {**rows[0], "VALUE": rows[0]["VALUE"] + 5})
+        return json.dumps(document).encode()
+
+    serve_months(portal, "HD073902", answer=repeating)
+
+    report = sync_store(raw, datasets=[MONTHS], years=[2025])
+
+    (item,) = report.items
+    assert item.status == "new"
+    assert gzip.decompress(item.version.read_bytes()) == repeating(
+        "HD073902", 2025, 12, kind="hydro"
+    )
+
+
 def test_a_cut_or_refused_answer_is_not_stored(raw, portal):
     store_hydro(raw, portal)
 

@@ -27,9 +27,11 @@ from 01:00 of its first day to 00:00 of the next month's first day (`hours`).
 
 CKAN answers at most 32,000 rows to one query and marks a cut answer
 ``records_truncated``: such an answer is refused, as is an answer of another query, of
-another station or of an hour outside the month. Every answer is kept gzip-compressed
-(`packed`). Parsing is strict: bytes that are not the form raise `ObserwatorDataError`
-naming the file.
+another station or of an hour outside the month. A row that repeats a code's hour is
+kept as the source gave it (a raw file keeps the answer): `hours` gives such an hour
+once when the repeats agree and no value when they differ. Every answer is kept
+gzip-compressed (`packed`). Parsing is strict: bytes that are not the form raise
+`ObserwatorDataError` naming the file.
 """
 
 from __future__ import annotations
@@ -724,7 +726,8 @@ def read_month(
     ObserwatorDataError
         If the bytes are no success of CKAN, the answer is cut at CKAN's 32,000 rows
         (``records_truncated``), is of another query, of another station or of an hour
-        outside the month, gives a code's hour twice, or a value is not of its form.
+        outside the month, or a value is not of its form. A row repeating a code's hour
+        is no error: every row is given (`hours` settles the repeats).
     """
     sql = month_sql(kind, station, year, month)
     result = _result(_document(content, filename), sql, filename)
@@ -734,7 +737,6 @@ def read_month(
     first = datetime(year, month, 1, tzinfo=UTC)
     following = datetime(*_next_month(year, month), 1, tzinfo=UTC)
     readings: list[Reading] = []
-    seen: set[tuple[str, datetime]] = set()
     for index, item in enumerate(records):
         where = f"records[{index}]"
         if not isinstance(item, Mapping):
@@ -769,11 +771,6 @@ def read_month(
                     month=f"{year:04d}-{month:02d}",
                 ),
             )
-        if (code, end) in seen:
-            raise _fail(
-                filename, where, message("lvgmc.given_twice", code=code, moment=text)
-            )
-        seen.add((code, end))
         readings.append(Reading(code, end, value))
     return tuple(readings)
 
@@ -795,15 +792,20 @@ def hours(
     Returns
     -------
     dict of str to list
-        Per variable, its ``(start of the hour, value)`` points in time order; None a
-        value the table leaves empty.
+        Per variable, its ``(start of the hour, value)`` points in time order, each hour
+        once; None a value the table leaves empty, and an hour whose rows repeat it
+        with different values (the same value repeated is that value).
     """
-    found: dict[str, list[tuple[datetime, float | None]]] = {}
+    found: dict[str, dict[datetime, float | None]] = {}
+    differing: set[tuple[str, datetime]] = set()
     for reading in readings:
         variable = codes.get(reading.code)
-        if variable is not None:
-            found.setdefault(variable, []).append((reading.start, reading.value))
-    return {
-        variable: sorted(points, key=lambda point: point[0])
-        for variable, points in found.items()
-    }
+        if variable is None:
+            continue
+        points = found.setdefault(variable, {})
+        if reading.start in points and points[reading.start] != reading.value:
+            differing.add((variable, reading.start))
+        points.setdefault(reading.start, reading.value)
+    for variable, moment in differing:
+        found[variable][moment] = None
+    return {variable: sorted(points.items()) for variable, points in found.items()}

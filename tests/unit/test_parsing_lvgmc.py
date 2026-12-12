@@ -306,6 +306,29 @@ def test_a_month_of_hourly_aggregates_reads_every_code():
     assert sorted(points) == sorted(source_codes("LVGMC", METEO_MONTHS).values())
 
 
+def repeated(document, value):
+    """Zeļķi's first row given once more, with ``value`` (the source repeating an hour)."""
+    first = document["result"]["records"][0]
+    document["result"]["records"].insert(1, {**first, "VALUE": value})
+
+
+def test_a_repeated_hour_is_kept_and_given_once_or_without_a_value():
+    same = read(answer("hidro-HD073902-2026-11.json", lambda d: repeated(d, 142)))
+    other = read(answer("hidro-HD073902-2026-11.json", lambda d: repeated(d, 150)))
+    codes = source_codes("LVGMC", HYDRO_MONTHS)
+
+    # Every row is read: the file keeps the source's answer.
+    assert len(same) == len(other) == 145
+    first = datetime(2026, 11, 1, tzinfo=UTC)
+    # The same value repeated is that value, once; values that differ are no value.
+    assert hours(same, codes)["H"][:2] == [
+        (first, 142.0),
+        (datetime(2026, 11, 1, 1, tzinfo=UTC), 143.0),
+    ]
+    assert hours(other, codes)["H"][0] == (first, None)
+    assert len(hours(other, codes)["H"]) == 72
+
+
 def test_a_stored_month_reads_as_the_answer_and_a_null_is_no_value():
     def empty(document):
         document["result"]["records"][0]["VALUE"] = None
@@ -346,12 +369,6 @@ def test_an_answer_cut_at_ckans_rows_is_refused():
                 DATETIME="2026-11-01T00:00:00"
             ),
             "labelled 2026-11-01T00:00:00 does not begin in the month 2026-11",
-        ),
-        (
-            lambda document: document["result"]["records"][1].update(
-                DATETIME="2026-11-01T01:00:00"
-            ),
-            "LIMEN of the hour labelled 2026-11-01T01:00:00 is given twice",
         ),
         (
             lambda document: document["result"]["records"][0].update(VALUE="142"),

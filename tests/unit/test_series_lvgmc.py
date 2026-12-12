@@ -125,6 +125,24 @@ def test_the_series_holds_each_value_at_the_start_of_its_hour(raw, data):
     assert (index["month"], index["tiers"]) == ("2026-11", ["operational"])
 
 
+def test_a_repeated_hour_is_one_value_or_none_when_its_values_differ(raw, data):
+    document = json.loads(fixture("hidro-HD073902-2026-11.json"))
+    rows = document["result"]["records"]
+    limen = rows[0]
+    wtemd = next(row for row in rows if row["ABBREVIATION"] == "WTEMD")
+    # The source repeats LIMEN's first hour with its value, WTEMD's with another.
+    rows += [dict(limen), {**wtemd, "VALUE": wtemd["VALUE"] + 1}]
+    store(raw, "HD073902", 2026, 11, json.dumps(document).encode())
+
+    report = build_series(data, raw_root=raw, dataset=SERIES)
+
+    (month,) = report.months
+    rows_ = rows_of(month.version, "LVGMC-HD073902")
+    first = datetime(2026, 11, 1, tzinfo=UTC)
+    assert values(rows_, "H")[first] == 142.0 and len(values(rows_, "H")) == 72
+    assert first not in values(rows_, "T") and len(values(rows_, "T")) == 71
+
+
 def test_only_the_hydrological_months_are_read():
     station_list = ADAPTER.station_file(
         get_dataset("lv.lvgmc.hydro_stations"), "hidro_stacijas.csv.gz"
