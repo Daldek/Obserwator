@@ -1674,7 +1674,10 @@ def _content_unchanged(
         return None
     current = reference.version.version
     seen = (response.url, response.etag, response.last_modified, len(response.data))
-    if seen == (
+    # A dataset asked once per interval records every ask, its signal unchanged or
+    # not: its newest observation is the last ask a check counts from (ADR-056 D7).
+    asked_seldom = descriptor.key in get_provider(descriptor.provider).adapter.ask_every
+    if not asked_seldom and seen == (
         reference.url,
         reference.etag,
         reference.last_modified,
