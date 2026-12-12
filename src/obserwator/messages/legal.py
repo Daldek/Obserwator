@@ -197,6 +197,14 @@ _SHMU_ATTRIBUTION = (
     f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
 )
 _SHMU_PROCESSED = "Dane SHMÚ zostały przetworzone"
+# SGU (ADR-050): Sveriges geologiska undersökning, CC0 1.0 as its API's licence link says.
+_SGU_SHORT = "SGU"
+_SGU_NAME = "Sveriges geologiska undersökning"
+_SGU_ATTRIBUTION = (
+    f"Źródło danych: {_SGU_NAME} ({_SGU_SHORT}), https://api.sgu.se, licencja CC0 1.0 "
+    f"(https://creativecommons.org/publicdomain/zero/1.0/){_DRAFT}"
+)
+_SGU_PROCESSED = "Dane SGU zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -303,4 +311,9 @@ MESSAGES = {
     "shmu_short_name": Text(_SHMU_SHORT, _SHMU_SHORT),
     "shmu_attribution": Text(_SHMU_ATTRIBUTION, _SHMU_ATTRIBUTION),
     "shmu_processed_attribution": Text(_SHMU_PROCESSED, _SHMU_PROCESSED),
+    # SGU's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "sgu_name": Text(_SGU_NAME, _SGU_NAME),
+    "sgu_short_name": Text(_SGU_SHORT, _SGU_SHORT),
+    "sgu_attribution": Text(_SGU_ATTRIBUTION, _SGU_ATTRIBUTION),
+    "sgu_processed_attribution": Text(_SGU_PROCESSED, _SGU_PROCESSED),
 }

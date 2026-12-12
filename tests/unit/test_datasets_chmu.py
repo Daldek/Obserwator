@@ -201,6 +201,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "FMI",
             "DMI",
             "SHMU",
+            "SGU",
         ]
 
 
@@ -298,6 +299,8 @@ def test_registry_invariants_across_providers():
         "DMI": {"opendataapi.dmi.dk"},
         # ADR-050: the hosts of its open data server and of its ArcGIS server.
         "SHMU": {"opendata.shmu.sk", "arcgis.shmu.sk"},
+        # ADR-050: the API's host, as DMI's.
+        "SGU": {"api.sgu.se"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -374,6 +377,9 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "dk.dmi.ocean_stations",
         "dk.dmi.meteo_archive",
         "dk.dmi.ocean_archive",
+        # ADR-050: SGU's answers without the time they were made (sgu-json/1).
+        "se.sgu.groundwater_stations",
+        "se.sgu.groundwater_levels",
     ]
 
 
@@ -670,6 +676,13 @@ def _every_file() -> list[ArchiveFile]:
             year = get_provider("DMI").adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
+        elif item.provider == "SGU":
+            # A well's whole record, named by the stored list (ADR-050).
+            for well in ("13_2", "EFD-314-K"):
+                path = f"{item.server_dir}/{well}.json.gz"
+                record = get_provider("SGU").adapter.archive_from_path(item, path)
+                assert record is not None
+                files.append(record)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":
             # A station's file per folder, and the monthly files from 2001.
             years = [item.first_year or 1966, 1995, 2000, 2001, 2024]

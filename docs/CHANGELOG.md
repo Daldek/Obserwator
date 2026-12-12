@@ -38,6 +38,20 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   choice). Slovakia joins the countries of `AGENTS.md`. Intake note
   `docs/providers/shmu.md`.
 
+- **Provider `SGU`: Sweden's groundwater levels, downloaded and versioned only (ADR-050,
+  proposed).** The Geological Survey of Sweden's OGC API – Features of observed
+  groundwater levels (`api.sgu.se`; CC0 1.0 as published, no key) as provider `SGU`
+  (country `SE`, key prefix `se.sgu`, codes `SGU-<platsbeteckning>`): the station list
+  `se.sgu.groundwater_stations` (the collection `stationer`, 1,568 wells, closed ones
+  too) and `se.sgu.groundwater_levels` (a well's whole record of `nivaer`, one answer
+  asked by a filter of its `platsbeteckning` and kept gzip-compressed; an answer of
+  50,000 rows, the server's cap, or of fewer than it matched is refused as cut; check
+  scope `periods`: a closed well's file kept once, an open well's asked again after 28
+  days); the catalog `se.sgu.stations` (kind `groundwater`, bores, `border_check`
+  unchecked). A new content form `sgu-json/1` (method `gzip-json-jcs`) leaves out each
+  answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
+  an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
+
 ### Changed
 
 - **The agent guide points to `datasets providers` and `datasets list` instead of a row

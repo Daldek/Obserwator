@@ -1426,4 +1426,18 @@ MESSAGES = {
         "SHMÚ — a month of the daily values of every climatological station",
         "SHMÚ — miesiąc wartości dobowych wszystkich stacji klimatologicznych",
     ),
+    "provider_notice_sgu": Text(
+        "SGU publishes its data under CC0 1.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "SGU publikuje dane na licencji CC0 1.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_sgu_groundwater_stations": Text(
+        "SGU — list of the groundwater wells",
+        "SGU — lista studni wód podziemnych",
+    ),
+    "title_sgu_groundwater_levels": Text(
+        "SGU — a well's whole record of groundwater levels",
+        "SGU — pełny zapis poziomów wód podziemnych studni",
+    ),
 }

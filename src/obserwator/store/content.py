@@ -51,7 +51,7 @@ class ContentForm:
         document whose ``station`` array lists stations (SMHI's parameter lists,
         ADR-048), serialized by JCS without the volatile fields of each station, so a
         station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
-        stored gzip-compressed (DMI's GeoJSON, ADR-050), unpacked, then as
+        stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050), unpacked, then as
         ``json-jcs``, so the time of the answer alone changes nothing.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
@@ -75,6 +75,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""

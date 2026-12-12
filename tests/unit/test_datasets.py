@@ -265,6 +265,8 @@ _DMI_KEYS = [
 ]
 # SHMÚ's station list and a month of the daily values of every station (ADR-050).
 _SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
+# SGU's list of the wells and a well's whole record of levels (ADR-050).
+_SGU_KEYS = ["se.sgu.groundwater_stations", "se.sgu.groundwater_levels"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -358,6 +360,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _FMI_KEYS
         + _DMI_KEYS
         + _SHMU_KEYS
+        + _SGU_KEYS
     )
 
 
@@ -498,8 +501,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "dk.dmi.meteo_archive": ("operational", "term", "station_year"),
         "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
         "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
+        "se.sgu.groundwater_levels": ("operational", "term", "station"),
     }
-    listed = run_command("datasets list", options={"limit": 100}).to_json()
+    listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
         (d.key, d.tier) for d in served
     ]
