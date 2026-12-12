@@ -6,6 +6,13 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Changed
+
+- **CI: the gate job may run 45 minutes instead of 30.** The Windows job on Python 3.12
+  took 23 to 29 minutes on the branches of new sources and was stopped at 30 on three of
+  them; 45 leaves room for further sources and still stops a hung test (the author's
+  decision of 2026-12-12).
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its
