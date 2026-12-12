@@ -255,6 +255,13 @@ _SYKE_KEYS = [
 # FMI's station list, a station's years of daily values and their daily series
 # (ADR-048).
 _FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive", "fi.fmi.meteo_daily"]
+# Keskkonnaagentuur's meteorological station list, a station's years of daily values
+# and their daily series (ADR-049).
+_KAUR_KEYS = [
+    "ee.kaur.meteo_stations",
+    "ee.kaur.meteo_daily_archive",
+    "ee.kaur.meteo_daily",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -298,6 +305,7 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.meteo_daily",
         *_SMHI_METEO_KEYS,
         *_FMI_KEYS,
+        *_KAUR_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -343,6 +351,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SMHI_KEYS
         + _SYKE_KEYS
         + _FMI_KEYS
+        + _KAUR_KEYS
     )
 
 
@@ -478,6 +487,10 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.hydro_daily": ("operational", "day", "station_year"),
         "fi.fmi.daily_archive": ("operational", "day", "station_year"),
         "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
+        # Keskkonnaagentuur's years and series: operational (days the next morning,
+        # no flags; ADR-049), its list verified.
+        "ee.kaur.meteo_daily_archive": ("operational", "day", "station_year"),
+        "ee.kaur.meteo_daily": ("operational", "day", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

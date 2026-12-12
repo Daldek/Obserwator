@@ -229,7 +229,7 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
     )
 
 
-def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
+def test_the_drafts_follow_the_lines_and_the_terms_of_the_standard():
     standard = attribution(*STANDARD)
     draft, processed, notice = (
         str(message("legal.gdanskiewody_attribution")),
@@ -237,17 +237,31 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
         str(message("datasets.source_notice_gdanskiewody", lang="pl")),
     )
     terms = str(message("legal.gdanskiewody_terms"))
+    kaur, kaur_processed = (
+        str(message("legal.kaur_attribution")),
+        str(message("legal.kaur_processed_attribution")),
+    )
 
     every = attribution(*ORIGINS)
 
-    assert (*STANDARD, "gdanskiewody") == ORIGINS
-    # Its text, its processed line, then P8's notice (in Polish, as the lines), each
-    # after every line of the standard; its terms line after RD, RH and RK.
-    assert every.attribution == (*standard.attribution, draft, processed, notice)
+    assert (*STANDARD, "gdanskiewody", "kaur") == ORIGINS
+    # Gdańskie Wody's text, its processed line, then P8's notice (in Polish, as the
+    # lines), each after every line of the standard; its terms line after RD, RH and
+    # RK. Keskkonnaagentuur's drafts follow them (ADR-049), with no terms line.
+    assert every.attribution == (
+        *standard.attribution,
+        draft,
+        processed,
+        notice,
+        kaur,
+        kaur_processed,
+    )
     assert every.terms_notice == (*standard.terms_notice, terms)
     assert attribution("gdanskiewody", processed=False) == Attribution(
         (draft, notice), (terms,)
     )
+    assert attribution("kaur", processed=False) == Attribution((kaur,))
+    assert all(provisional(origin) for origin in ("gdanskiewody", "kaur"))
 
 
 def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs():

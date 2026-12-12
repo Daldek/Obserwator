@@ -176,6 +176,18 @@ _FMI_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _FMI_PROCESSED = "Dane FMI zostały przetworzone"
+# Keskkonnaagentuur (ADR-049): drafts of its line and processed line until Nogat DEV §20
+# adopts them (the author's decision of 2026-12-12: lines and serving decided later),
+# the agency's name as its statute gives it. No terms line (the line names the licence)
+# and no short form.
+_KAUR_SHORT = "Keskkonnaagentuur"
+_KAUR_NAME = "Keskkonnaagentuur"
+_KAUR_ATTRIBUTION = (
+    f"Źródło danych: {_KAUR_NAME} (KAUR), https://keskkonnaandmed.envir.ee, licencja "
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) (brzmienie robocze do "
+    "czasu przyjęcia w Nogat DEV §20)"
+)
+_KAUR_PROCESSED = "Dane KAUR zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -272,4 +284,10 @@ MESSAGES = {
     "fmi_short_name": Text(_FMI_SHORT, _FMI_SHORT),
     "fmi_attribution": Text(_FMI_ATTRIBUTION, _FMI_ATTRIBUTION),
     "fmi_processed_attribution": Text(_FMI_PROCESSED, _FMI_PROCESSED),
+    # Keskkonnaagentuur's names and the drafts of its line and processed line (ADR-049):
+    # provisional until Nogat DEV §20 adopts them; no terms line, no short form.
+    "kaur_name": Text(_KAUR_NAME, _KAUR_NAME),
+    "kaur_short_name": Text(_KAUR_SHORT, _KAUR_SHORT),
+    "kaur_attribution": Text(_KAUR_ATTRIBUTION, _KAUR_ATTRIBUTION),
+    "kaur_processed_attribution": Text(_KAUR_PROCESSED, _KAUR_PROCESSED),
 }

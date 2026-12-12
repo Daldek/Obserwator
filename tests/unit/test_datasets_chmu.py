@@ -61,7 +61,9 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
+    (imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi, _kaur) = (
+        providers()
+    )
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -199,6 +201,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SMHI",
             "SYKE",
             "FMI",
+            "KAUR",
         ]
 
 
@@ -292,6 +295,8 @@ def test_registry_invariants_across_providers():
         "SYKE": {"rajapinnat.ymparisto.fi"},
         # ADR-048: the WFS's host, as SMHI's and Syke's.
         "FMI": {"opendata.fmi.fi"},
+        # ADR-049: the API's host, as FMI's.
+        "KAUR": {"keskkonnaandmed.envir.ee"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -646,10 +651,15 @@ def _every_file() -> list[ArchiveFile]:
                 _indexed_file(item, "Kłodzko/Źródłowe/1991-1992/Klodzko1991-1992.xls"),
                 _indexed_file(item, "Promieniowanie słoneczne_zakres danych.xlsx"),
             ]
-        elif item.provider == "FMI":
-            # A station's year, named by the stored station list (ADR-048).
-            path = f"{item.server_dir}/100971/1829.xml.gz"
-            year = get_provider("FMI").adapter.archive_from_path(item, path)
+        elif item.provider in ("FMI", "KAUR"):
+            # A station's year, named by the stored station list (ADR-048, ADR-049).
+            station = (
+                "100971/1829.xml.gz" if item.provider == "FMI" else "AJVORU01/1991"
+            )
+            path = f"{item.server_dir}/{station}"
+            if item.provider == "KAUR":
+                path += ".json.gz"
+            year = get_provider(item.provider).adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":

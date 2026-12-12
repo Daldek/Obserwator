@@ -166,6 +166,8 @@ _SYKE_DISCHARGE = "fi.syke.discharge_daily"
 _SYKE_TEMPERATURE = "fi.syke.temperature_daily"
 # FMI (ADR-048 D4): a parameter's name in a station's year of daily values.
 _FMI_DAILY = "fi.fmi.daily_archive"
+# Keskkonnaagentuur (ADR-049): an element's code in a station's year of daily values.
+_KAUR_DAILY = "ee.kaur.meteo_daily_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -438,6 +440,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("maximum_temperature_mean", _FORCINGS),),
             "SMHI": (("20", _SMHI_DAYS),),
             "FMI": (("tmax", _FMI_DAILY),),
+            "KAUR": (("DTAX", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -453,6 +456,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("minimum_temperature_mean", _FORCINGS),),
             "SMHI": (("19", _SMHI_DAYS),),
             "FMI": (("tmin", _FMI_DAILY),),
+            "KAUR": (("DTAN", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -468,6 +472,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("temperature_mean", _EOBS),),
             "SMHI": (("2", _SMHI_DAYS),),
             "FMI": (("tday", _FMI_DAILY),),
+            "KAUR": (("DTA08", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -499,6 +504,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("precipitation_mean", _FORCINGS),),
             "SMHI": (("5", _SMHI_DAYS), ("7", _SMHI_HOURS)),
             "FMI": (("rrday", _FMI_DAILY),),
+            "KAUR": (("DPREC", _KAUR_DAILY),),
         },
     ),
     _variable(
@@ -531,6 +537,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("SCE", _CHMU_METEO_DAILY),),
             "SMHI": (("8", _SMHI_DAYS),),
             "FMI": (("snow", _FMI_DAILY),),
+            "KAUR": (("DSND", _KAUR_DAILY),),
         },
     ),
     _variable(

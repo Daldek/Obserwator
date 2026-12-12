@@ -1390,4 +1390,57 @@ MESSAGES = {
         "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
         "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
     ),
+    "provider_notice_kaur": Text(
+        "The CC BY 4.0 licence permits copying, changes and commercial use provided "
+        "that Keskkonnaagentuur is named as the source, the licence is given and "
+        "changes are stated.",
+        "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania Keskkonnaagentuur jako źródła, podania licencji i "
+        "zaznaczenia zmian.",
+    ),
+    "title_kaur_meteo_stations": Text(
+        "KAUR — list of the weather stations",
+        "KAUR — lista stacji meteorologicznych",
+    ),
+    "title_kaur_meteo_daily_archive": Text(
+        "KAUR — a station's year of daily weather observations",
+        "KAUR — rok dobowych obserwacji meteorologicznych stacji",
+    ),
+    "title_kaur_meteo_daily": Text(
+        "KAUR — daily meteorological data",
+        "KAUR — dane meteorologiczne dobowe",
+    ),
+    "note_kaur_meteo_daily_tmean": Text(
+        "Daily mean air temperature (DTA08) of the day KAUR labels (its UTC day of "
+        "measurement), the mean of 8 measurements",
+        "Średnia dobowa temperatura powietrza (DTA08) dnia wskazanego przez KAUR "
+        "(doba pomiaru w UTC), średnia z 8 pomiarów",
+    ),
+    "note_kaur_meteo_daily_tmin": Text(
+        "Daily minimum air temperature (DTAN) of the day KAUR labels (its UTC day of "
+        "measurement); the bounds of that day are undocumented",
+        "Minimalna dobowa temperatura powietrza (DTAN) dnia wskazanego przez KAUR "
+        "(doba pomiaru w UTC); granice tej doby są nieudokumentowane",
+    ),
+    "note_kaur_meteo_daily_tmax": Text(
+        "Daily maximum air temperature (DTAX) of the day KAUR labels (its UTC day of "
+        "measurement); the bounds of that day are undocumented",
+        "Maksymalna dobowa temperatura powietrza (DTAX) dnia wskazanego przez KAUR "
+        "(doba pomiaru w UTC); granice tej doby są nieudokumentowane",
+    ),
+    "note_kaur_meteo_daily_p": Text(
+        "Daily precipitation sum (DPREC) of the day KAUR labels (its UTC day of "
+        "measurement); whether that day runs 00–24 or 06–06 UTC is undocumented; a "
+        "negative sum is missing",
+        "Dobowa suma opadu (DPREC) dnia wskazanego przez KAUR (doba pomiaru w UTC); "
+        "czy ta doba trwa 00–24 czy 06–06 UTC, jest nieudokumentowane; ujemna suma "
+        "jest brakiem danych",
+    ),
+    "note_kaur_meteo_daily_snow_cover": Text(
+        "Snow depth (DSND) measured at 06:00 UTC of the day KAUR labels (08:00 "
+        "Estonian time, 09:00 in summer); a negative depth is missing",
+        "Wysokość pokrywy śnieżnej (DSND) zmierzona o 06:00 UTC dnia wskazanego przez "
+        "KAUR (08:00 czasu estońskiego, latem 09:00); ujemna wysokość jest brakiem "
+        "danych",
+    ),
 }

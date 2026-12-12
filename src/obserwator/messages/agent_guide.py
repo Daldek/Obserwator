@@ -15,6 +15,10 @@ MESSAGES = {
         "Sweden",
         "Szwecja",
     ),
+    "country_estonia": Text(
+        "Estonia",
+        "Estonia",
+    ),
     "country_finland": Text(
         "Finland",
         "Finlandia",

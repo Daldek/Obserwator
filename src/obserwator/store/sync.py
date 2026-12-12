@@ -1463,6 +1463,12 @@ def check_store(
     others are ``current`` for 28 days, then ``newer`` without a request (FMI has no
     change signal).
 
+    Keskkonnaagentuur's daily years (``ee.kaur.meteo_daily_archive``, check scope
+    ``periods``, ADR-049) are named by its stored meteorological station list: every
+    calendar year an observation period of one of its five daily elements touches, not
+    before 1991 (``years`` selects among them); kept once and refreshed as FMI's years,
+    without a request (KAUR has no change signal).
+
     Parameters
     ----------
     root : str, os.PathLike or StoreHandle
