@@ -1391,12 +1391,19 @@ _SGU_VOLATILE = ("timeStamp",)
 # Central Vigicrues) without a key, under the Licence Ouverte (Etalab 2.0); its lines are
 # drafts until the author decides them (D10). Each answer is kept gzip-compressed below
 # its API's path on its host (a server path begins with the host, as DMI's). A station
-# is Hub'Eau's code of it (``HUBEAU-<code_station>``, D2).
+# is Hub'Eau's code of it (``HUBEAU-<code_station>``, a borehole ``HUBEAU-<bss_id>``,
+# D2).
 _HUBEAU = "HUBEAU"
 _HUBEAU_HYDRO = "hubeau.eaufrance.fr/api/v2/hydrometrie"
+_HUBEAU_PIEZO = "hubeau.eaufrance.fr/api/v1/niveaux_nappes"
 HUBEAU_HYDRO_STATIONS_FILE = "station-list.json.gz"
 """The one file of Hub'Eau's hydrometric station list: ``referentiel/stations``."""
-_HUBEAU_CODE = r"HUBEAU-[A-Z0-9]{8}[0-9]{2}"
+HUBEAU_GROUNDWATER_STATIONS_FILES = (
+    "departments-01-49.json.gz",
+    "departments-50-976.json.gz",
+)
+"""The two files of Hub'Eau's borehole list, ``stations`` by département (D3)."""
+_HUBEAU_CODE = r"HUBEAU-([A-Z0-9]{8}[0-9]{2}|BSS[0-9]{3}[A-Z]{4})"
 _HUBEAU_LICENSE = License(
     "etalab-2.0",
     message("legal.hubeau_attribution"),
@@ -3293,6 +3300,49 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         content_form=_HUBEAU_JSON,
         volatile_fields=_HUBEAU_VOLATILE,
     ),
+    # Hub'Eau's Piézométrie (ADR-054 D11): the borehole list in two answers by
+    # département, then a borehole's calendar year of its groundwater levels
+    # (chroniques, the earliest of 1829), every borehole the list names.
+    DatasetDescriptor(
+        key="fr.hubeau.groundwater_stations",
+        slug="hubeau_groundwater_stations",
+        kind="groundwater",
+        title=message("datasets.title_hubeau_groundwater_stations"),
+        server_dir=f"{_HUBEAU_PIEZO}/stations",
+        parser="parse_hubeau_groundwater_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_HUBEAU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_HUBEAU,
+        content_form=_HUBEAU_JSON,
+        volatile_fields=_HUBEAU_VOLATILE,
+    ),
+    DatasetDescriptor(
+        key="fr.hubeau.groundwater_archive",
+        slug="hubeau_groundwater_archive",
+        kind="groundwater",
+        title=message("datasets.title_hubeau_groundwater_archive"),
+        server_dir=f"{_HUBEAU_PIEZO}/chroniques",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=1829,
+        update_signal="none",
+        license=_HUBEAU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_HUBEAU,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_HUBEAU_JSON,
+        volatile_fields=_HUBEAU_VOLATILE,
+    ),
     # RMI (ADR-054): the lists of the automatic weather stations and of the synoptic
     # ones, then a station's calendar year of the days, of the hours and of the synoptic
     # observations, every station the lists name, closed ones too. The AWS layers answer
@@ -3694,9 +3744,9 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         station_code_pattern=rf"^{_SGU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
     ),
-    # Hub'Eau (ADR-054): France's hydrometric stations, its APIs open without a key
-    # under the Licence Ouverte; a server path begins with the host. Its lines are
-    # drafts until the author decides them (D10).
+    # Hub'Eau (ADR-054): France's hydrometric stations and boreholes, its APIs open
+    # without a key under the Licence Ouverte; a server path begins with the host. Its
+    # lines are drafts until the author decides them (D10).
     ProviderDescriptor(
         id=_HUBEAU,
         short_name=message("legal.hubeau_short_name"),
@@ -4512,6 +4562,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
         # Hub'Eau's hydrometric station list, ``referentiel/stations`` (ADR-054).
         "fr.hubeau.hydro_stations": (HUBEAU_HYDRO_STATIONS_FILE,),
+        # Hub'Eau's borehole list, ``stations`` in two answers by département (ADR-054).
+        "fr.hubeau.groundwater_stations": HUBEAU_GROUNDWATER_STATIONS_FILES,
         # RMI's lists of the automatic weather stations and of the synoptic ones
         # (ADR-054).
         "be.rmi.aws_stations": (RMI_AWS_STATIONS_FILE,),

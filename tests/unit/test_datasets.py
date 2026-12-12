@@ -267,9 +267,14 @@ _DMI_KEYS = [
 _SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
 # SGU's list of the wells and a well's whole record of levels (ADR-050).
 _SGU_KEYS = ["se.sgu.groundwater_stations", "se.sgu.groundwater_levels"]
-# Hub'Eau's hydrometric station list and a station's years of elaborated values
-# (ADR-054).
-_HUBEAU_KEYS = ["fr.hubeau.hydro_stations", "fr.hubeau.hydro_elab_archive"]
+# Hub'Eau's hydrometric station list and a station's years of elaborated values, then
+# its borehole list and a borehole's years of groundwater levels (ADR-054).
+_HUBEAU_HYDRO_KEYS = ["fr.hubeau.hydro_stations", "fr.hubeau.hydro_elab_archive"]
+_HUBEAU_KEYS = [
+    *_HUBEAU_HYDRO_KEYS,
+    "fr.hubeau.groundwater_stations",
+    "fr.hubeau.groundwater_archive",
+]
 # RMI's station lists and a station's years of the days, hours and synoptic
 # observations (ADR-054), all meteorological.
 _RMI_KEYS = [
@@ -342,7 +347,7 @@ def test_datasets_kind_filter():
         *_CAMELS_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
-        *_HUBEAU_KEYS,
+        *_HUBEAU_HYDRO_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -522,6 +527,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
         "se.sgu.groundwater_levels": ("operational", "term", "station"),
         "fr.hubeau.hydro_elab_archive": ("operational", "day", "station_year"),
+        "fr.hubeau.groundwater_archive": ("operational", "day", "station_year"),
         "be.rmi.aws_daily_archive": ("operational", "day", "station_year"),
         "be.rmi.aws_hourly_archive": ("operational", "hour", "station_year"),
         "be.rmi.synop_archive": ("operational", "term", "station_year"),

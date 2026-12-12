@@ -8,7 +8,12 @@ at Bédarieux (in service since 1980). ``elab-*``: a station's year of elaborate
 (the Orb's 2024, 1,512 values, two of them validated; the Neuergraben's 2013, 1,508
 pre-validated). ``changes-Y251002001-A052034001.json``: the change scan of two stations
 from 2026-11-01 (291 values of the Orb's 2026). ``refused-grandeur.json``: Hub'Eau's
-refusal of two quantities in one query.
+refusal of two quantities in one query. ``groundwater-*``: boreholes cut from both
+answers of the borehole list of ``Piézométrie`` (7,998 and 15,414 boreholes): Béon
+(unnamed, 2014 to 2016), Auzances (from 2007) and Carrebous (2010 to 2020); Flaucourt
+and Saint-Pierre of Réunion. ``chronicle-*``: a borehole's year of levels
+(Saint-Pierre's 2024, 364 values controlled to the second level; Flaucourt's 2026 to 10
+December, raw and controlled; Carrebous' 2020, 8 values).
 """
 
 import gzip
@@ -21,13 +26,19 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from obserwator._parsing.hubeau import (
+    CONTROLLED,
+    DEPARTMENTS,
     PAGE_LIMIT,
     changes_url,
+    chronicle_url,
     elab_url,
+    groundwater_stations_url,
     hydro_stations_url,
     packed,
     read_changes,
+    read_chronicle,
     read_elab,
+    read_groundwater_stations,
     read_hydro_stations,
     read_refusal,
     station_code,
@@ -35,7 +46,10 @@ from obserwator._parsing.hubeau import (
 )
 from obserwator.datasets import get_provider
 from obserwator.exceptions import ObserwatorDataError
-from obserwator.parsers import parse_hubeau_stations
+from obserwator.parsers import (
+    parse_hubeau_groundwater_stations,
+    parse_hubeau_stations,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "hubeau"
 
@@ -65,11 +79,19 @@ def test_a_code_is_the_station_code_of_hubeau():
 
     assert station_code("Y251002001") == "HUBEAU-Y251002001"
     assert station_of("HUBEAU-Y251002001") == ("hydro", "Y251002001")
+    assert station_of("HUBEAU-BSS002PJXA") == ("groundwater", "BSS002PJXA")
     assert pattern.fullmatch("HUBEAU-1011000101")
+    assert pattern.fullmatch("HUBEAU-BSS002PJXA")
     assert [
         station_of(code)
-        for code in ("HUBEAU-Y2510020", "HUBEAU-Y2510020AB", "DMI-M06180")
-    ] == [None, None, None]
+        for code in (
+            "HUBEAU-Y2510020",
+            "HUBEAU-Y2510020AB",
+            "HUBEAU-BSS02PJXA",
+            "HUBEAU-BSS002PJX1",
+            "DMI-M06180",
+        )
+    ] == [None] * 5
 
 
 def test_the_list_gives_every_station_closed_ones_too():
@@ -190,3 +212,103 @@ def test_a_refusal_gives_hubeaus_message_and_its_fields():
 
     assert text.startswith("Invalid sites request; grandeur_hydro_elab: ")
     assert read_refusal(b"<html>") is None
+
+
+# --------------------------------------------------------------------------
+# Piézométrie
+# --------------------------------------------------------------------------
+
+
+def test_the_borehole_list_is_two_answers_of_every_departement_once():
+    groups = list(DEPARTMENTS.values())
+    every = [code for group in groups for code in group]
+    first = parse_qs(urlsplit(groundwater_stations_url("01-49")).query)
+
+    # Hub'Eau takes at most 100 départements a query and pages to 20,000 boreholes.
+    assert all(len(group) <= 100 for group in groups)
+    assert len(every) == len(set(every))
+    assert {"2A", "2B", "01", "95", "974"} <= set(every) and "20" not in every
+    assert first["code_departement"] == [",".join(DEPARTMENTS["01-49"])]
+    assert first["size"] == [str(PAGE_LIMIT)]
+
+
+def test_a_borehole_list_gives_its_codes_dates_and_a_name():
+    stations = {
+        item.code: item
+        for name in ("groundwater-01-49.json", "groundwater-50-976.json")
+        for item in read_groundwater_stations(fixture(name), filename=name)
+    }
+    entries = parse_hubeau_groundwater_stations(
+        packed(fixture("groundwater-50-976.json"))
+    )
+
+    pierre = stations["BSS002PJXA"]
+    assert (pierre.code_bss, pierre.department) == ("12288X0089/PIEZO.", "974")
+    assert (pierre.first.isoformat(), pierre.last.isoformat()) == (
+        "1996-11-13",
+        "2026-12-02",
+    )
+    # Without its own name, its commune and older code; ADES's -999 is no altitude.
+    unnamed = stations["BSS001TULG"]
+    assert unnamed.name == "Béon (07011X0117/RN00)"
+    assert unnamed.altitude_m is None
+    assert [(entry.kind, entry.station_code) for entry in entries] == [
+        ("groundwater", "HUBEAU-BSS000ECSU"),
+        ("groundwater", "HUBEAU-BSS002PJXA"),
+    ]
+
+
+def test_a_borehole_list_cut_or_without_a_bss_code_is_refused():
+    document = json.loads(fixture("groundwater-01-49.json"))
+    cut = {**document, "count": document["count"] + 1}
+    other = {**document, "data": [{**document["data"][0], "bss_id": "07011X0117"}]}
+
+    for wrong in (cut, other):
+        with pytest.raises(ObserwatorDataError):
+            read_groundwater_stations(json.dumps(wrong).encode(), filename="list")
+
+
+def test_a_boreholes_year_is_asked_to_the_next_new_year_and_records_its_statuses():
+    asked = parse_qs(urlsplit(chronicle_url("BSS002PJXA", 2024)).query)
+    controlled = read_chronicle(
+        fixture("chronicle-BSS002PJXA-2024.json.gz"),
+        code="BSS002PJXA",
+        year=2024,
+        filename="x",
+    )
+    current = read_chronicle(
+        fixture("chronicle-BSS000ECSU-2026.json.gz"),
+        code="BSS000ECSU",
+        year=2026,
+        filename="x",
+    )
+    empty = read_chronicle(answer([]), code="BSS002PJXA", year=2023, filename="x")
+
+    # date_fin_mesure ends at 0 h of its day: the year's 31 December is asked too.
+    assert (asked["date_debut_mesure"], asked["date_fin_mesure"]) == (
+        ["2024-01-01"],
+        ["2025-01-01"],
+    )
+    assert (controlled.records, controlled.last.isoformat()) == (364, "2024-12-31")
+    assert (controlled.statuses, controlled.controlled) == ((CONTROLLED,), True)
+    assert current.statuses == (
+        "Donnée brute",
+        "Donnée contrôlée niveau 1",
+        CONTROLLED,
+    )
+    assert (current.last.isoformat(), current.controlled) == ("2026-12-10", False)
+    assert (empty.records, empty.statuses, empty.controlled) == (0, (), False)
+
+
+def test_a_boreholes_year_takes_the_next_new_year_only_of_its_own_borehole():
+    rows = json.loads(fixture("chronicle-BSS003JPXE-2020.json.gz"))["data"]
+
+    def read(**changes):
+        content = answer([{**rows[0], **changes}])
+        return read_chronicle(content, code="BSS003JPXE", year=2020, filename="x")
+
+    # A value stamped at 0 h on 1 January comes in the answer of the year before.
+    assert read(date_mesure="2021-01-01").last.isoformat() == "2021-01-01"
+    for wrong in ({"date_mesure": "2021-01-02"}, {"bss_id": "BSS002PJXA"}):
+        with pytest.raises(ObserwatorDataError):
+            read(**wrong)

@@ -17,7 +17,13 @@ gzip-compressed (`packed`, ADR-054 D3):
   `read_elab`): the daily mean, highest and lowest discharge and the daily highest level
   (``QmnJ``, ``QIXnJ``, ``QINnJ``, ``HIXnJ``) and their monthly counterparts, each with
   its status (``code_statut``), qualification, method and the time Hub'Eau integrated it
-  (``date_prod``).
+  (``date_prod``);
+- the borehole list of the API ``Piézométrie`` v1 (`groundwater_stations_url`,
+  `read_groundwater_stations`), in two answers by département (`DEPARTMENTS`): every
+  borehole of ADES, closed ones too;
+- a borehole's calendar year of its groundwater levels (``chroniques``,
+  `chronicle_url`, `read_chronicle`): a value a day, each with its status (``statut``),
+  qualification and method.
 
 The change scan (`changes_url`, `read_changes`) asks ``obs_elab`` for the values Hub'Eau
 integrated since a time (``date_debut_prod``, inclusive) of up to `SCAN_CODES` stations,
@@ -44,23 +50,33 @@ from obserwator.messages import message
 from obserwator.models import StationListEntry
 
 __all__ = [
+    "CONTROLLED",
+    "DEPARTMENTS",
     "HOST",
     "HYDRO_API",
     "PAGE_LIMIT",
+    "PIEZO_API",
     "PROVIDER",
     "SCAN_CODES",
     "STATION_LIMIT",
     "VALIDATED",
     "Change",
+    "Chronicle",
     "Elab",
     "Family",
+    "GroundwaterStation",
     "HydroStation",
     "changes_url",
+    "chronicle_url",
     "elab_url",
+    "groundwater_stations_url",
     "packed",
+    "parse_hubeau_groundwater_stations",
     "parse_hubeau_stations",
     "read_changes",
+    "read_chronicle",
     "read_elab",
+    "read_groundwater_stations",
     "read_hydro_stations",
     "read_refusal",
     "station_code",
@@ -84,11 +100,38 @@ SCAN_CODES: Final = 100
 VALIDATED: Final = 16
 """The ``code_statut`` of a validated value (``Donnée validée``)."""
 Family = Literal["hydro", "groundwater"]
+PIEZO_API: Final = "https://hubeau.eaufrance.fr/api/v1/niveaux_nappes"
+"""The address of the API ``Piézométrie`` v1."""
+CONTROLLED: Final = "Donnée contrôlée niveau 2"
+"""The ``statut`` of a groundwater level the BRGM controlled to its second level."""
+DEPARTMENTS: Final[Mapping[str, tuple[str, ...]]] = {
+    "01-49": (
+        *(f"{number:02d}" for number in range(1, 20)),
+        "2A",
+        "2B",
+        *(f"{number:02d}" for number in range(21, 50)),
+    ),
+    "50-976": (
+        *(f"{number:02d}" for number in range(50, 96)),
+        *(str(number) for number in range(971, 977)),
+    ),
+}
+"""
+The départements of each answer of the borehole list, by the name of its file.
+
+``stations`` refuses a page beyond ``page × size`` = `PAGE_LIMIT` and takes at most 100
+départements: 7,998 and 15,414 boreholes on 2026-12-12, each in one page.
+"""
 
 _GZIP: Final = b"\x1f\x8b"
 _HYDRO_CODE = re.compile(r"[A-Z0-9]{8}[0-9]{2}")
 """A hydrometric station: its site's code of 8 characters and two digits."""
-_CODE = re.compile(rf"^{PROVIDER}-(?P<hydro>[A-Z0-9]{{8}}[0-9]{{2}})$")
+_BSS_ID = re.compile(r"BSS[0-9]{3}[A-Z]{4}")
+"""A borehole: its BSS code of ADES (``bss_id``)."""
+_CODE = re.compile(
+    rf"^{PROVIDER}-(?:(?P<hydro>{_HYDRO_CODE.pattern})"
+    rf"|(?P<groundwater>{_BSS_ID.pattern}))$"
+)
 
 
 def station_code(code: str, /) -> str:
@@ -98,7 +141,8 @@ def station_code(code: str, /) -> str:
     Parameters
     ----------
     code : str
-        A hydrometric station's ``code_station`` (10 characters, e.g. ``Y251002001``).
+        A hydrometric station's ``code_station`` (10 characters, e.g. ``Y251002001``)
+        or a borehole's ``bss_id`` (e.g. ``BSS002PJXA``).
 
     Returns
     -------
@@ -113,7 +157,9 @@ def station_of(code: str, /) -> tuple[Family, str] | None:
     match = _CODE.fullmatch(code) if isinstance(code, str) else None
     if match is None:
         return None
-    return "hydro", match["hydro"]
+    if match["hydro"] is not None:
+        return "hydro", match["hydro"]
+    return "groundwater", match["groundwater"]
 
 
 def hydro_stations_url() -> str:
@@ -165,6 +211,43 @@ def changes_url(
     query["fields"] = "code_station,date_obs_elab,date_prod"
     query["size"] = str(PAGE_LIMIT)
     return f"{HYDRO_API}/obs_elab?" + urlencode(query, safe=",:")
+
+
+def groundwater_stations_url(group: str, /) -> str:
+    """
+    The address of an answer of the borehole list of ``Piézométrie``.
+
+    The boreholes of a group of départements (`DEPARTMENTS`, by its name), closed ones
+    too, in one page of at most `PAGE_LIMIT`.
+    """
+    return f"{PIEZO_API}/stations?" + urlencode(
+        {
+            "code_departement": ",".join(DEPARTMENTS[group]),
+            "format": "json",
+            "size": str(PAGE_LIMIT),
+        },
+        safe=",",
+    )
+
+
+def chronicle_url(code: str, year: int, /) -> str:
+    """
+    The address of a borehole's calendar year of groundwater levels (``chroniques``).
+
+    ``date_debut_mesure`` includes its day; ``date_fin_mesure`` ends at 0 h of its
+    day, a value stamped at that very time included, so the year is asked to 1 January
+    of the next: a value stamped at 0 h on 1 January comes in both years. Sorted by
+    day, one page of at most `PAGE_LIMIT`.
+    """
+    return f"{PIEZO_API}/chroniques?" + urlencode(
+        {
+            "bss_id": code,
+            "date_debut_mesure": f"{year:04d}-01-01",
+            "date_fin_mesure": f"{year + 1:04d}-01-01",
+            "size": str(PAGE_LIMIT),
+            "sort": "asc",
+        }
+    )
 
 
 def packed(data: bytes, /) -> bytes:
@@ -620,3 +703,273 @@ def read_changes(content: bytes, /, *, filename: str) -> Change:
     return Change(
         count, tuple(values), following if isinstance(following, str) else None
     )
+
+
+# --------------------------------------------------------------------------
+# Boreholes and their years of groundwater levels (Piézométrie)
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class GroundwaterStation:
+    """
+    A borehole of the list of ``Piézométrie`` (``stations``).
+
+    Attributes
+    ----------
+    code : str
+        Its ``bss_id``, the BSS code of ADES (``BSS`` and 7 characters).
+    code_bss : str or None
+        ``code_bss``, its older national code (``07011X0117/RN00``).
+    name : str
+        ``libelle_pe``, else its commune with ``code_bss``, else the code.
+    commune, commune_code : str or None
+        ``nom_commune`` and ``code_commune_insee``.
+    department : str or None
+        ``code_departement``.
+    latitude, longitude : float or None
+        Its position (``y``, ``x``, WGS84); None without one.
+    first, last : datetime.date or None
+        ``date_debut_mesure`` and ``date_fin_mesure``: its first and latest
+        measurement; None without any.
+    measurements : int or None
+        ``nb_mesures_piezo``.
+    altitude_m : float or None
+        ``altitude_station`` (m); None for none or ADES's -999.
+    depth_m : float or None
+        ``profondeur_investigation`` (m).
+    aquifers : tuple of str
+        ``codes_bdlisa``, the hydrogeological entities of BDLISA.
+    updated : str or None
+        ``date_maj`` as Hub'Eau gives it (``Fri Jun 28 07:31:38 CEST 2024``): the time
+        its description changed, not its measurements.
+    """
+
+    code: str
+    code_bss: str | None
+    name: str
+    commune: str | None
+    commune_code: str | None
+    department: str | None
+    latitude: float | None
+    longitude: float | None
+    first: date | None
+    last: date | None
+    measurements: int | None
+    altitude_m: float | None
+    depth_m: float | None
+    aquifers: tuple[str, ...]
+    updated: str | None
+
+
+def _altitude(value: object) -> float | None:
+    """``altitude_station``, a text: its number; None for none or ADES's -999."""
+    try:
+        number = float(str(value)) if isinstance(value, str | int | float) else None
+    except ValueError:
+        return None
+    return None if number is None or number <= -999 else number
+
+
+def read_groundwater_stations(
+    content: bytes, /, *, filename: str
+) -> tuple[GroundwaterStation, ...]:
+    """
+    The boreholes of an answer of the list of ``Piézométrie``, ordered by code.
+
+    Parameters
+    ----------
+    content : bytes
+        An answer of `groundwater_stations_url`, as it came or as stored (gzip).
+    filename : str
+        Its name or address, for errors.
+
+    Returns
+    -------
+    tuple of GroundwaterStation
+        One per ``bss_id``.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no answer of one page, a borehole has no BSS code or one
+        repeated, or the answer names no borehole.
+    """
+    stations: dict[str, GroundwaterStation] = {}
+    for index, row in enumerate(_page(content, filename, limit=PAGE_LIMIT)):
+        where = f"data[{index}]"
+        code = row.get("bss_id")
+        if not isinstance(code, str) or not _BSS_ID.fullmatch(code):
+            raise _fail(filename, where, message("hubeau.bad_borehole", value=code))
+        if code in stations:
+            raise _fail(filename, where, message("hubeau.repeated_code", value=code))
+        code_bss = _text(row.get("code_bss"))
+        commune = _text(row.get("nom_commune"))
+        measurements = row.get("nb_mesures_piezo")
+        aquifers = row.get("codes_bdlisa")
+        stations[code] = GroundwaterStation(
+            code=code,
+            code_bss=code_bss,
+            name=_text(row.get("libelle_pe"))
+            or (f"{commune} ({code_bss})" if commune and code_bss else None)
+            or code_bss
+            or code,
+            commune=commune,
+            commune_code=_text(row.get("code_commune_insee")),
+            department=_text(row.get("code_departement")),
+            latitude=_number(row.get("y")),
+            longitude=_number(row.get("x")),
+            first=_day(row.get("date_debut_mesure"), filename, where),
+            last=_day(row.get("date_fin_mesure"), filename, where),
+            measurements=(
+                measurements
+                if isinstance(measurements, int) and not isinstance(measurements, bool)
+                else None
+            ),
+            altitude_m=_altitude(row.get("altitude_station")),
+            depth_m=_number(row.get("profondeur_investigation")),
+            aquifers=tuple(
+                item for item in aquifers or () if isinstance(item, str) and item
+            )
+            if isinstance(aquifers, list)
+            else (),
+            updated=_text(row.get("date_maj")),
+        )
+    if not stations:
+        raise _fail(filename, "data", message("hubeau.no_stations"))
+    return tuple(stations[code] for code in sorted(stations))
+
+
+def parse_hubeau_groundwater_stations(
+    content: bytes, *, filename: str = "stations.json"
+) -> list[StationListEntry]:
+    """
+    Hub'Eau's boreholes of an answer of the list of ``Piézométrie``.
+
+    Every borehole the answer names, closed ones too, at its position (WGS84), as a
+    groundwater station; no border checks them (France's is not packaged, ADR-054).
+
+    Parameters
+    ----------
+    content : bytes
+        The answer as Hub'Eau gives it, or as ``store sync`` keeps it (gzip).
+    filename : str, optional
+        Its name or address, for errors.
+
+    Returns
+    -------
+    list of StationListEntry
+        One entry per borehole, ordered by code: kind ``groundwater``, provider
+        ``HUBEAU``.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no borehole list (`read_groundwater_stations`).
+
+    Examples
+    --------
+    >>> from obserwator.parsers import parse_hubeau_groundwater_stations
+    >>> stations = parse_hubeau_groundwater_stations(content, filename="stations.json")
+    >>> stations[0].kind
+    'groundwater'
+    """
+    return [
+        StationListEntry(
+            kind="groundwater",
+            station_code=station_code(station.code),
+            name=station.name,
+            latitude=station.latitude,
+            longitude=station.longitude,
+            provider=PROVIDER,
+        )
+        for station in read_groundwater_stations(content, filename=filename)
+    ]
+
+
+@dataclass(frozen=True)
+class Chronicle:
+    """
+    What a borehole's year of groundwater levels holds (`read_chronicle`).
+
+    Attributes
+    ----------
+    records : int
+        The number of values; 0 for a year without any.
+    statuses : tuple of str or None
+        The distinct ``statut`` of its values, sorted, None first for values without
+        one (`CONTROLLED`: controlled to the second level).
+    last : datetime.date or None
+        The latest day it holds; None without values.
+    """
+
+    records: int
+    statuses: tuple[str | None, ...]
+    last: date | None
+
+    @property
+    def controlled(self) -> bool:
+        """Whether it holds values and every one of them is `CONTROLLED`."""
+        return self.statuses == (CONTROLLED,)
+
+
+def read_chronicle(
+    content: bytes, /, *, code: str, year: int, filename: str
+) -> Chronicle:
+    """
+    Check an answer of `chronicle_url`: a borehole's calendar year of levels.
+
+    Parameters
+    ----------
+    content : bytes
+        The answer, as it came or as stored (gzip).
+    code : str
+        The borehole asked (``bss_id``).
+    year : int
+        The calendar year asked; a value of 1 January of the next year is of it too
+        (`chronicle_url`).
+    filename : str
+        Its name or address, for errors.
+
+    Returns
+    -------
+    Chronicle
+        Its number of values, their statuses and its latest day.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no answer of one page (`_page`), or a value is of another
+        borehole or year, has a level that is no number or a status that is no text.
+    """
+    statuses: set[str | None] = set()
+    last: date | None = None
+    records = _page(content, filename, limit=PAGE_LIMIT)
+    boundary = date(year + 1, 1, 1)
+    for index, row in enumerate(records):
+        where = f"data[{index}]"
+        if row.get("bss_id") != code:
+            raise _fail(
+                filename,
+                where,
+                message("hubeau.other_station", found=row.get("bss_id"), asked=code),
+            )
+        day = _day(row.get("date_mesure"), filename, where)
+        if day is None or (day.year != year and day != boundary):
+            raise _fail(
+                filename,
+                where,
+                message("hubeau.other_year", value=row.get("date_mesure"), year=year),
+            )
+        value = row.get("niveau_nappe_eau")
+        if value is not None and _number(value) is None:
+            raise _fail(filename, where, message("hubeau.bad_value", value=value))
+        status = row.get("statut")
+        if status is not None and not isinstance(status, str):
+            raise _fail(filename, where, message("hubeau.bad_status", value=status))
+        statuses.add(status)
+        last = day if last is None or day > last else last
+    ordered = tuple(
+        sorted(statuses, key=lambda status: (status is not None, status or ""))
+    )
+    return Chronicle(len(records), ordered, last)

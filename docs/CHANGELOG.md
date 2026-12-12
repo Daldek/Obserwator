@@ -70,6 +70,20 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   and an instance cannot turn it on; no series yet. France joins the countries of
   `llms.txt`. Intake note `docs/providers/hubeau.md`.
 
+- **`HUBEAU`: France's boreholes and their groundwater levels (Piézométrie), downloaded
+  and versioned only (ADR-054 D11, proposed).** Hub'Eau's API `Piézométrie` v1 (BRGM's
+  ADES; same terms, no key): the borehole list `fr.hubeau.groundwater_stations` in two
+  answers by département (23,412 boreholes, closed ones too; `page × size` is capped at
+  20,000) and `fr.hubeau.groundwater_archive` (a borehole's calendar year of
+  `chroniques`, from 1829, one answer kept gzip-compressed, asked to 1 January of the
+  next year), codes `HUBEAU-<bss_id>`; an answer that may be cut, or a value of another
+  borehole or year, is refused. Check scope `periods`: a year more than 400 days past,
+  or ended with every value controlled to the second level, is kept once; a younger one
+  is asked again after 28 days (the list's `date_maj` is no change signal of the
+  levels). The catalog `fr.hubeau.stations` holds the boreholes after the hydrometric
+  stations (kind `groundwater`, `groundwater_kind` `bore`, `active` when measured within
+  a year of the list's latest). Off by default, draft lines, no series.
+
 - **Provider `RMI`: Belgium's automatic and synoptic weather stations, downloaded and
   versioned only (ADR-054, proposed).** The Royal Meteorological Institute of Belgium's
   open data WFS (`opendata.meteo.be`, GeoServer WFS 2.0; CC BY 4.0 by its dataset

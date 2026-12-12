@@ -1454,6 +1454,14 @@ MESSAGES = {
         "Hub'Eau — a station's year of daily and monthly elaborated values (obs_elab)",
         "Hub'Eau — rok dobowych i miesięcznych wartości opracowanych stacji (obs_elab)",
     ),
+    "title_hubeau_groundwater_stations": Text(
+        "Hub'Eau — list of the boreholes (Piézométrie), by département",
+        "Hub'Eau — lista otworów (Piézométrie) według departamentów",
+    ),
+    "title_hubeau_groundwater_archive": Text(
+        "Hub'Eau — a borehole's year of daily groundwater levels (chroniques)",
+        "Hub'Eau — rok dobowych poziomów wód podziemnych otworu (chroniques)",
+    ),
     "provider_notice_rmi": Text(
         "RMI publishes its data under CC BY 4.0; Obserwator stores them and serves none "
         "until the author decides their lines (ADR-054).",

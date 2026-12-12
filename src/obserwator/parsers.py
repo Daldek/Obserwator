@@ -29,7 +29,10 @@ from obserwator._parsing.gdanskiewody import (
     parse_gdanskiewody_month,
     parse_gdanskiewody_stations,
 )
-from obserwator._parsing.hubeau import parse_hubeau_stations
+from obserwator._parsing.hubeau import (
+    parse_hubeau_groundwater_stations,
+    parse_hubeau_stations,
+)
 from obserwator._parsing.hydro import (
     parse_daily_csv,
     parse_monthly_csv,
@@ -72,6 +75,7 @@ __all__ = [
     "parse_shmu_stations",
     "parse_sgu_stations",
     "parse_hubeau_stations",
+    "parse_hubeau_groundwater_stations",
     "parse_rmi_stations",
     "parse_series_export",
     "normalize_archive",

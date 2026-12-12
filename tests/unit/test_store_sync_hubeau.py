@@ -9,8 +9,12 @@ of every station, from the year it opened (not before 1900) to the year it close
 the current one; a file without a version is ``missing`` without a request, a year that
 has ended whose values are all validated is kept once, every other stored year is asked
 of Hub'Eau's change scan: one request (page by page) of the values up to 100 stations
-had integrated since their versions' latest ``date_prod``. Every request waits 2 s after
-the one before (the fake clock moves only when the pacer sleeps).
+had integrated since their versions' latest ``date_prod``. The borehole list
+``fr.hubeau.groundwater_stations`` is a station source of two answers by département; a
+borehole's years (D11) run from its first measurement to its latest, a year more than
+400 days past or ended with every value controlled to the second level is kept, a
+younger one asked again after 28 days. Every request waits 2 s after the one before (the
+fake clock moves only when the pacer sleeps).
 
 Hub'Eau is served by respx from the answers recorded on 2026-12-12 (`tests.unit.
 test_parsing_hubeau`) and a fake of its change scan; any request no route answers fails
@@ -29,7 +33,14 @@ import pytest
 import respx
 
 from obserwator import export_stations, fetch
-from obserwator._parsing.hubeau import HYDRO_API, hydro_stations_url
+from obserwator._parsing.hubeau import (
+    CONTROLLED,
+    DEPARTMENTS,
+    HYDRO_API,
+    PIEZO_API,
+    groundwater_stations_url,
+    hydro_stations_url,
+)
 from obserwator.exceptions import ObserwatorStoreError
 from obserwator.providers.fr import hubeau as adapter
 from obserwator.store import build_catalog, init_store, writer
@@ -49,6 +60,14 @@ NEUERGRABEN = "HUBEAU-A052034001"
 """The Neuergraben at Boofzheim: from 2005-04-07 to 2015-06-22."""
 RHINE = "HUBEAU-A021005050"
 """The Rhine at Basel: in service, opened on 1899-12-31."""
+BOREHOLES = "fr.hubeau.groundwater_stations"
+LEVELS = "fr.hubeau.groundwater_archive"
+SAINT_PIERRE = "HUBEAU-BSS002PJXA"
+"""Ravine Blanche at Saint-Pierre (Réunion): measured from 1996-11-13 to 2026-12-02."""
+FLAUCOURT = "HUBEAU-BSS000ECSU"
+"""Flaucourt (Somme): measured from 2014-12-22 to 2026-12-03."""
+CARREBOUS = "HUBEAU-BSS003JPXE"
+"""Carrebous at Puissalicon (Hérault): measured from 2010-07-27 to 2020-01-08."""
 
 
 @pytest.fixture(autouse=True)
@@ -145,6 +164,26 @@ def hubeau(clock):
         fake.stations = router.get(url__eq=hydro_stations_url()).mock(
             return_value=httpx.Response(200, content=fixture("hydro-stations.json"))
         )
+        fake.boreholes = {
+            group: router.get(url__eq=groundwater_stations_url(group)).mock(
+                return_value=httpx.Response(
+                    200, content=fixture(f"groundwater-{group}.json")
+                )
+            )
+            for group in DEPARTMENTS
+        }
+        fake.chronicles = {}
+        fake.levels = []
+
+        def chronicle(request):
+            fake.levels.append((fetch._clock().now(), request))
+            params = dict(request.url.params)
+            key = (params["bss_id"], int(params["date_debut_mesure"][:4]))
+            return httpx.Response(200, content=fake.chronicles[key])
+
+        router.get(url__startswith=f"{PIEZO_API}/chroniques").mock(
+            side_effect=chronicle
+        )
         yield fake
 
 
@@ -218,12 +257,13 @@ def test_the_list_is_one_answer_kept_gzip_and_another_api_version_makes_no_versi
     assert [item.status for item in again.items] == ["unchanged"]
 
 
-def test_the_years_need_the_stored_list(raw):
+@pytest.mark.parametrize(("years", "source"), [(ELAB, STATIONS), (LEVELS, BOREHOLES)])
+def test_the_years_need_the_stored_list(raw, years, source):
     with pytest.raises(ObserwatorStoreError) as error:
-        check_store(raw, datasets=[ELAB])
+        check_store(raw, datasets=[years])
 
     assert error.value.details["reason"] == "missing_source"
-    assert error.value.details["datasets"] == [STATIONS]
+    assert error.value.details["datasets"] == [source]
 
 
 # --------------------------------------------------------------------------
@@ -528,6 +568,7 @@ def test_the_catalog_holds_every_station_and_follows_both_schemas(
     tmp_path, raw, hubeau
 ):
     store_list(raw)
+    sync_store(raw, datasets=[BOREHOLES])
     data = tmp_path / "data"
 
     build_catalog(data, raw_root=raw, provider="HUBEAU")
@@ -535,12 +576,34 @@ def test_the_catalog_holds_every_station_and_follows_both_schemas(
     (path,) = data.glob("stations/versions/*/*/stations.geojson")
     document = json.loads(path.read_text("utf-8"))
     features = {feature["id"]: feature for feature in document["features"]}
+    # The stations, then the boreholes of both answers of the borehole list.
     assert list(features) == [
         "HUBEAU-1011000101",
         RHINE,
         NEUERGRABEN,
         ORB,
+        FLAUCOURT,
+        "HUBEAU-BSS001RWBC",
+        "HUBEAU-BSS001TULG",
+        SAINT_PIERRE,
+        CARREBOUS,
     ]
+    borehole = features[SAINT_PIERRE]["properties"]
+    assert (borehole["kind"], borehole["groundwater_kind"], borehole["active"]) == (
+        "groundwater",
+        "bore",
+        True,
+    )
+    assert borehole["name"] == "Forage Ravine Blanche (Saint-Pierre - 974)"
+    assert borehole["hubeau"]["code_bss"] == "12288X0089/PIEZO."
+    assert borehole["location_source"] == BOREHOLES
+    # Its latest measurement more than a year before the list's latest: not active.
+    assert features[CARREBOUS]["properties"]["active"] is False
+    # Without a name, its commune and older code; ADES's altitude -999 is none.
+    unnamed = features["HUBEAU-BSS001TULG"]["properties"]
+    assert unnamed["name"] == "Béon (07011X0117/RN00)"
+    assert unnamed["hubeau"]["altitude_m"] is None
+    assert "groundwater_kind" not in features[ORB]["properties"]
     closed = features[NEUERGRABEN]["properties"]
     assert (closed["kind"], closed["active"], closed["owner"]) == ("hydro", False, None)
     assert (closed["established_year"], closed["hubeau"]["closed"]) == (
@@ -566,3 +629,122 @@ def test_no_server_serves_hubeau_while_its_lines_are_drafts(
     error = refused("instance.providers.HUBEAU")
 
     assert (error.details["value"], error.details["reason"]) == (state, "terms_unknown")
+
+
+# --------------------------------------------------------------------------
+# The boreholes and their years of groundwater levels (D11)
+# --------------------------------------------------------------------------
+
+
+def store_boreholes(raw):
+    report = sync_store(raw, datasets=[BOREHOLES])
+    assert [item.status for item in report.items] == ["new", "new"]
+
+
+def test_the_borehole_list_is_two_answers_kept_gzip(raw, hubeau):
+    first = sync_store(raw, datasets=[BOREHOLES])
+    later = json.loads(fixture("groundwater-50-976.json"))
+    later["api_version"] = "1.4.4"
+    hubeau.boreholes["50-976"].mock(
+        return_value=httpx.Response(200, content=json.dumps(later).encode())
+    )
+    again = sync_store(raw, datasets=[BOREHOLES], force=True)
+
+    assert [item.slot for item in first.items] == [
+        f"archive:{BOREHOLES}:departments-01-49.json.gz",
+        f"archive:{BOREHOLES}:departments-50-976.json.gz",
+    ]
+    assert [gzip.decompress(item.version.read_bytes()) for item in first.items] == [
+        fixture("groundwater-01-49.json"),
+        fixture("groundwater-50-976.json"),
+    ]
+    # Another version of the API alone makes no version.
+    assert [item.status for item in again.items] == ["unchanged", "unchanged"]
+
+
+def test_a_boreholes_years_run_from_its_first_measurement_to_its_latest(raw, hubeau):
+    store_boreholes(raw)
+
+    plan = check_store(
+        raw, datasets=[LEVELS], stations=[CARREBOUS, FLAUCOURT, "HUBEAU-BSS999ZZZZ"]
+    )
+
+    years = {}
+    for item in plan.items:
+        years.setdefault(item.archive.station_code, []).append(item.archive.year)
+    assert years == {
+        FLAUCOURT: list(range(2014, 2027)),
+        CARREBOUS: list(range(2010, 2021)),
+    }
+    assert {item.status for item in plan.items} == {"missing"}
+    assert plan.items[0].archive.server_path == (
+        "hubeau.eaufrance.fr/api/v1/niveaux_nappes/chroniques/BSS000ECSU/2014.json.gz"
+    )
+    assert [action.detail.split(":")[0] for action in plan.actions] == [
+        "HUBEAU-BSS999ZZZZ"
+    ]
+    assert hubeau.levels == []
+
+
+def test_a_boreholes_year_is_kept_once_settled_or_controlled_else_asked_monthly(
+    raw, hubeau
+):
+    store_boreholes(raw)
+    years = {
+        (SAINT_PIERRE, 2024): fixture("chronicle-BSS002PJXA-2024.json.gz"),
+        (FLAUCOURT, 2026): fixture("chronicle-BSS000ECSU-2026.json.gz"),
+        (CARREBOUS, 2020): fixture("chronicle-BSS003JPXE-2020.json.gz"),
+    }
+    # A year that has ended with values not controlled to the second level.
+    document = json.loads(years[(FLAUCOURT, 2026)])
+    for row in document["data"]:
+        row["date_mesure"] = row["date_mesure"].replace("2026", "2025")
+    years[(FLAUCOURT, 2025)] = json.dumps(document).encode()
+    for (code, year), content in years.items():
+        hubeau.chronicles[(code.removeprefix("HUBEAU-"), year)] = content
+
+    def each(run):
+        return {
+            (code, year): run(raw, datasets=[LEVELS], stations=[code], years=[year])
+            for code, year in years
+        }
+
+    stored = each(sync_store)
+    asked = len(hubeau.levels)
+    fresh = each(check_store)
+    fetch._clock().sleep(28 * 86400)
+    later = each(check_store)
+
+    assert {
+        slot: [item.status for item in report.items] for slot, report in stored.items()
+    } == {slot: ["new"] for slot in years}
+    ((item),) = stored[(SAINT_PIERRE, 2024)].items
+    meta = sidecar(item.version)
+    assert meta["extra"]["hubeau"] == {
+        "statuses": [CONTROLLED],
+        "last": "2024-12-31",
+        "records": 364,
+    }
+    assert meta["tier"] == "operational" and meta["publication"] == "private"
+    params = dict(hubeau.levels[0][1].url.params)
+    assert (params["bss_id"], params["date_debut_mesure"]) == (
+        "BSS002PJXA",
+        "2024-01-01",
+    )
+    assert params["date_fin_mesure"] == "2025-01-01"
+    assert paced(hubeau.levels)
+    assert {item.status for report in fresh.values() for item in report.items} == {
+        "current"
+    }
+    # No check asks a borehole's year: 28 days on, only the years not yet kept are
+    # newer (Carrebous' 2020 is more than 400 days past; Saint-Pierre's 2024 has
+    # ended with every value controlled to the second level).
+    assert len(hubeau.levels) == asked
+    assert {
+        slot: [item.status for item in report.items] for slot, report in later.items()
+    } == {
+        (SAINT_PIERRE, 2024): ["current"],
+        (FLAUCOURT, 2026): ["newer"],
+        (CARREBOUS, 2020): ["current"],
+        (FLAUCOURT, 2025): ["newer"],
+    }

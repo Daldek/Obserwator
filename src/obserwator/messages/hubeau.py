@@ -30,6 +30,10 @@ MESSAGES = {
         "a station without its code of 10 characters ({value!r})",
         "stacja bez kodu z 10 znaków ({value!r})",
     ),
+    "bad_borehole": Text(
+        "a borehole without its BSS code (bss_id) of the form BSS000AAAA ({value!r})",
+        "otwór bez kodu BSS (bss_id) w postaci BSS000AAAA ({value!r})",
+    ),
     "repeated_code": Text(
         "the station {value} is listed twice",
         "stacja {value} występuje dwukrotnie",

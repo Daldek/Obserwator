@@ -71,6 +71,7 @@ PRIVATE_BY_DEFAULT = {
     "sk.shmu.climate_daily_archive",
     "se.sgu.groundwater_levels",
     "fr.hubeau.hydro_elab_archive",
+    "fr.hubeau.groundwater_archive",
     "be.rmi.aws_daily_archive",
     "be.rmi.aws_hourly_archive",
     "be.rmi.synop_archive",

@@ -2,9 +2,10 @@
 Hub'Eau, the water data APIs of the French state (provider ``HUBEAU``, ADR-054).
 
 Its APIs of hubeau.eaufrance.fr without a key (`obserwator._parsing.hubeau`): the
-hydrometric stations of ``Hydrométrie`` v2 and their elaborated values. A station is
-Hub'Eau's code of it (``HUBEAU-<code_station>``, D2). Obserwator keeps, one answer per
-file, gzip-compressed (ADR-054 D3):
+hydrometric stations of ``Hydrométrie`` v2 and their elaborated values, the boreholes
+of ``Piézométrie`` v1 and their groundwater levels. A station is Hub'Eau's code of it
+(``HUBEAU-<code_station>``, a borehole ``HUBEAU-<bss_id>``, D2). Obserwator keeps, one
+answer per file, gzip-compressed (ADR-054 D3):
 
 - ``fr.hubeau.hydro_stations``: the station list of ``referentiel/stations``, every
   station, closed ones too (``station-list.json.gz``): the catalog's source, which names
@@ -12,7 +13,12 @@ file, gzip-compressed (ADR-054 D3):
 - ``fr.hubeau.hydro_elab_archive``: a station's calendar year of its elaborated values
   (``obs_elab``: the daily and monthly discharge and level Hub'Eau derives from the
   measurements), ``obs_elab/<code_station>/<YYYY>.json.gz`` below the API's path on its
-  host.
+  host;
+- ``fr.hubeau.groundwater_stations``: the borehole list of ``Piézométrie``
+  (``stations``), every borehole of ADES, closed ones too, in two answers by
+  département (``departments-01-49.json.gz``, ``departments-50-976.json.gz``);
+- ``fr.hubeau.groundwater_archive``: a borehole's calendar year of its groundwater
+  levels (``chroniques``), ``chroniques/<bss_id>/<YYYY>.json.gz``.
 
 No series is built from them yet (ADR-054 D6): the files are stored and versioned.
 
@@ -29,7 +35,11 @@ and a year is ``newer`` when its scan holds a value of it integrated after the l
 ``date_prod`` its version holds (or more values integrated at that time than the
 version holds), else ``current``. Every request of a check or a sync waits for the
 provider's floor of 2 s after the one before (`min_spacing`), asks gzip and names
-``obserwator/<version>``. A query Hub'Eau refuses (HTTP 400) is a ``data_error``
+``obserwator/<version>``. A borehole's years (D11) run from its first measurement to its
+latest by the stored borehole list; a year whose last day is more than 400 days past is
+kept once, and so is a year that has ended whose values are all controlled to the
+second level; a younger one is current for 28 days, then asked again (``Piézométrie``
+offers no change signal). A query Hub'Eau refuses (HTTP 400) is a ``data_error``
 carrying its message.
 
 The catalog holds every station of the list, closed ones too, at its position,
@@ -53,24 +63,33 @@ import httpx
 
 from obserwator import fetch as _fetch
 from obserwator._parsing.hubeau import (
+    CONTROLLED,
+    DEPARTMENTS,
     HOST,
     PROVIDER,
     SCAN_CODES,
     VALIDATED,
+    GroundwaterStation,
     HydroStation,
     changes_url,
+    chronicle_url,
     elab_url,
+    groundwater_stations_url,
     hydro_stations_url,
     packed,
+    parse_hubeau_groundwater_stations,
     parse_hubeau_stations,
     read_changes,
+    read_chronicle,
     read_elab,
+    read_groundwater_stations,
     read_hydro_stations,
     read_refusal,
     station_code,
     station_of,
 )
 from obserwator.datasets import (
+    HUBEAU_GROUNDWATER_STATIONS_FILES,
     HUBEAU_HYDRO_STATIONS_FILE,
     ArchiveFile,
     DatasetDescriptor,
@@ -114,6 +133,8 @@ if TYPE_CHECKING:
 __all__ = [
     "ADAPTER",
     "ELAB",
+    "GROUNDWATER",
+    "GROUNDWATER_STATIONS",
     "HYDRO_STATIONS",
     "HubeauAdapter",
 ]
@@ -122,8 +143,20 @@ HYDRO_STATIONS = "fr.hubeau.hydro_stations"
 """The station list of ``Hydrométrie`` (a station source)."""
 ELAB = "fr.hubeau.hydro_elab_archive"
 """A hydrometric station's calendar year of its elaborated values."""
+GROUNDWATER_STATIONS = "fr.hubeau.groundwater_stations"
+"""The borehole list of ``Piézométrie`` (a station source of two files)."""
+GROUNDWATER = "fr.hubeau.groundwater_archive"
+"""A borehole's calendar year of its groundwater levels."""
 _HYDRO_DIR = f"{HOST}/api/v2/hydrometrie"
+_PIEZO_DIR = f"{HOST}/api/v1/niveaux_nappes"
 _YEAR_PATH = re.compile(r"^(?P<code>[A-Z0-9]{8}[0-9]{2})/(?P<year>[0-9]{4})\.json\.gz$")
+_BOREHOLE_PATH = re.compile(
+    r"^(?P<code>BSS[0-9]{3}[A-Z]{4})/(?P<year>[0-9]{4})\.json\.gz$"
+)
+_GROUPS: Mapping[str, str] = dict(
+    zip(HUBEAU_GROUNDWATER_STATIONS_FILES, DEPARTMENTS, strict=True)
+)
+"""The group of départements (`DEPARTMENTS`) of each file of the borehole list."""
 # A version without a value says nothing of the times of integration: a scan looks
 # from a day before it was asked (ADR-054 D7).
 _EMPTY_MARGIN = timedelta(days=1)
@@ -131,6 +164,13 @@ _EMPTY_MARGIN = timedelta(days=1)
 # part: a scan looks from its very second. An older one, from the second after it, so
 # a whole station Hub'Eau integrated again at once is not asked anew at every check.
 _PARTIAL = timedelta(days=1)
+# A borehole's year is asked again monthly; once its last day is 400 days past, or it
+# has ended with every value controlled to the second level, it is kept (D11).
+_FRESH = timedelta(days=28)
+_SETTLED = timedelta(days=400)
+# A borehole is active when its latest measurement is less than a year older than the
+# latest of every borehole of the stored list (the list says nothing of it, D11).
+_ACTIVE = timedelta(days=365)
 _HEADERS: Mapping[str, str] = {**_GZIP, **_IDENTIFY}
 """Every request's headers: gzip, naming the library."""
 _PROPERTIES = (
@@ -155,6 +195,8 @@ _PROPERTIES = (
     "hubeau",
 )
 """The properties of a station of the catalog, in order (``owner``, ``hubeau``: ADR-054)."""
+_BOREHOLE_PROPERTIES = (*_PROPERTIES[:-1], "groundwater_kind", "hubeau")
+"""The properties of a borehole of the catalog: a station's and ``groundwater_kind``."""
 
 # Every request of a check or a sync of Hub'Eau's files goes through it (ADR-054 D7).
 _PACER = _Pacer()
@@ -217,6 +259,90 @@ def _stored_hydro(raw: Path) -> tuple[HydroStation, ...]:
             ),
         )
     return read_hydro_stations(version.file.read_bytes(), filename=version.relative)
+
+
+def _group_file(name: str) -> ArchiveFile:
+    """A file of the borehole list of ``Piézométrie``: a group of départements."""
+    return ArchiveFile(
+        GROUNDWATER_STATIONS,
+        f"{_PIEZO_DIR}/stations/{name}",
+        groundwater_stations_url(_GROUPS[name]),
+        None,
+        None,
+        None,
+        "none",
+        None,
+        None,
+    )
+
+
+def _chronicle_file(code: str, year: int) -> ArchiveFile:
+    """A borehole's calendar year of its groundwater levels."""
+    return ArchiveFile(
+        GROUNDWATER,
+        f"{_PIEZO_DIR}/chroniques/{code}/{year:04d}.json.gz",
+        chronicle_url(code, year),
+        year,
+        None,
+        None,
+        "calendar",
+        date(year, 1, 1),
+        date(year, 12, 31),
+        station_code(code),
+    )
+
+
+def _stored_groundwater(raw: Path) -> tuple[GroundwaterStation, ...]:
+    """
+    The boreholes of both files of the list the raw root holds, ordered by code.
+
+    Raises
+    ------
+    ObserwatorStoreError
+        ``not_found`` (``details.reason`` ``missing_source``) when a file of the list is
+        not stored, with the ``store sync`` that stores it.
+    ObserwatorDataError
+        If a stored file cannot be read.
+    """
+    from obserwator.store.series import _current_version
+
+    found: list[GroundwaterStation] = []
+    for name in _GROUPS:
+        version = _current_version(raw, _group_file(name))
+        if version is None:
+            raise ObserwatorStoreError(
+                message(
+                    "hubeau.no_station_list", root=raw, dataset=GROUNDWATER_STATIONS
+                ),
+                code="not_found",
+                details={
+                    "reason": "missing_source",
+                    "datasets": [GROUNDWATER_STATIONS],
+                },
+                hint=message(
+                    "catalog.hint_sync_sources",
+                    root=raw,
+                    datasets=GROUNDWATER_STATIONS,
+                ),
+            )
+        found.extend(
+            read_groundwater_stations(
+                version.file.read_bytes(), filename=version.relative
+            )
+        )
+    return tuple(sorted(found, key=lambda station: station.code))
+
+
+def _controlled(meta: Mapping[str, Any]) -> bool:
+    """
+    Whether a borehole's version holds values all controlled to the second level.
+
+    By its record ``extra.hubeau.statuses`` (D11); False without a readable one.
+    """
+    extra = meta.get("extra")
+    kept = extra.get("hubeau") if isinstance(extra, Mapping) else None
+    statuses = kept.get("statuses") if isinstance(kept, Mapping) else None
+    return statuses == [CONTROLLED]
 
 
 def _years(
@@ -360,7 +486,7 @@ class HubeauAdapter(ProviderAdapter):
     border_unchecked = True
     identifies = True
     station_sources = (HYDRO_STATIONS, HYDRO_STATIONS, HYDRO_STATIONS, HYDRO_STATIONS)
-    kinds: tuple[Kind, ...] = ("hydro",)
+    kinds: tuple[Kind, ...] = ("hydro", "groundwater")
     # Every stored file is gzip-compressed (a list's answer, a year's).
     archive_suffixes = (".gz",)
     sidecar_station = True
@@ -416,7 +542,18 @@ class HubeauAdapter(ProviderAdapter):
     def archive_from_path(
         self, descriptor: DatasetDescriptor, server_path: str, /
     ) -> ArchiveFile | None:
-        """``…/obs_elab/<code_station>/<YYYY>.json.gz``: a station's year."""
+        """
+        A year's file of a station or a borehole, by its path.
+
+        A station's ``…/obs_elab/<code_station>/<YYYY>.json.gz``, a borehole's
+        ``…/chroniques/<bss_id>/<YYYY>.json.gz``.
+        """
+        if descriptor.key == GROUNDWATER:
+            prefix = f"{_PIEZO_DIR}/chroniques/"
+            match = _BOREHOLE_PATH.fullmatch(server_path.removeprefix(prefix))
+            if not server_path.startswith(prefix) or match is None:
+                return None
+            return _chronicle_file(match["code"], int(match["year"]))
         if descriptor.key != ELAB:
             return None
         prefix = f"{_HYDRO_DIR}/obs_elab/"
@@ -426,7 +563,7 @@ class HubeauAdapter(ProviderAdapter):
         return _elab_file(match["code"], int(match["year"]))
 
     def check_scope(self, descriptor: DatasetDescriptor, /) -> CheckScope:
-        """``periods``: named by the stored station list, kept or scanned for changes."""
+        """``periods``: named by the stored lists, kept, scanned or asked again."""
         return "periods"
 
     def period_files(
@@ -451,6 +588,8 @@ class HubeauAdapter(ProviderAdapter):
         for `period_status`, which scans up to 100 stations in one request. A station
         the list does not name is one ``store sync`` action (``unverifiable``).
 
+        A borehole's years are named by the stored borehole list (`_borehole_files`).
+
         Raises
         ------
         ObserwatorStoreError
@@ -458,6 +597,8 @@ class HubeauAdapter(ProviderAdapter):
         ObserwatorDataError
             If the stored list cannot be read.
         """
+        if descriptor.key == GROUNDWATER:
+            return self._borehole_files(descriptor, raw, stations=stations, years=years)
         from obserwator.store.series import _current_version
         from obserwator.store.types import PlanAction
 
@@ -511,6 +652,74 @@ class HubeauAdapter(ProviderAdapter):
         )
         return tuple(named), frozenset(held), actions
 
+    def _borehole_files(
+        self,
+        descriptor: DatasetDescriptor,
+        raw: Path,
+        /,
+        *,
+        stations: Iterable[str] | None,
+        years: frozenset[int] | None,
+    ) -> tuple[tuple[ArchiveFile, ...], frozenset[str], tuple[PlanAction, ...]]:
+        """
+        Each year of each borehole, by the stored borehole list (ADR-054 D11).
+
+        Every borehole both files of the list name, closed ones too, each with every
+        calendar year from its first measurement (not before the dataset's first) to
+        its latest (``date_debut_mesure``, ``date_fin_mesure``; of ``years`` only
+        those), ordered by borehole and year; a borehole without measurements has
+        none. A year whose last day, or the borehole's latest measurement if earlier,
+        is more than 400 days past is kept once, and so is a year that has ended whose
+        stored version holds values all controlled to the second level
+        (``extra.hubeau.statuses``). A borehole the list does not name is one ``store
+        sync`` action (``unverifiable``).
+        """
+        from obserwator.store.series import _current_version
+        from obserwator.store.types import PlanAction
+
+        today = _fetch._clock().now().astimezone(UTC).date()
+        settled = today - _SETTLED
+        first_year = descriptor.first_year or 0
+        wanted = None if stations is None else set(stations)
+        named: list[ArchiveFile] = []
+        held: set[str] = set()
+        listed: set[str] = set()
+        for station in _stored_groundwater(raw):
+            code = station_code(station.code)
+            if wanted is not None and code not in wanted:
+                continue
+            listed.add(code)
+            if station.first is None or station.last is None:
+                continue
+            for year in _years(station.first, station.last, first_year, today):
+                if years is not None and year not in years:
+                    continue
+                archive = _chronicle_file(station.code, year)
+                named.append(archive)
+                last = min(date(year, 12, 31), station.last)
+                if last < settled:
+                    held.add(archive.server_path)
+                    continue
+                if year >= today.year:
+                    continue
+                try:
+                    version = _current_version(raw, archive)
+                except ObserwatorDataError:
+                    # Its check names the unreadable version.
+                    continue
+                if version is not None and _controlled(version.meta):
+                    held.add(archive.server_path)
+        actions = tuple(
+            PlanAction(
+                "store sync",
+                "unverifiable",
+                message("hubeau.station_not_listed", code=code, key=descriptor.key),
+            )
+            for code in sorted(wanted or ())
+            if code not in listed
+        )
+        return tuple(named), frozenset(held), actions
+
     def period_status(
         self,
         archive: ArchiveFile,
@@ -531,6 +740,10 @@ class HubeauAdapter(ProviderAdapter):
         it was integrated after the latest ``date_prod`` its version holds, or more of
         them at that time (`_changed`), else ``current``.
 
+        A borehole's year (``Piézométrie`` offers no change signal: its list's
+        ``date_maj`` is the time its description changed) is ``current`` while its
+        version is younger than 28 days, then ``newer``, without a request (D11).
+
         Raises
         ------
         httpx.HTTPError
@@ -539,8 +752,11 @@ class HubeauAdapter(ProviderAdapter):
             If Hub'Eau refuses the scan, an answer cannot be read, or the pages do not
             hold the values their count says.
         """
+        if archive.dataset == GROUNDWATER:
+            downloaded = datetime.fromisoformat(str(meta["downloaded_at"]))
+            return "current" if now - downloaded < _FRESH else "newer"
         found = station_of(archive.station_code or "")
-        if found is None or archive.year is None:
+        if found is None or found[0] != "hydro" or archive.year is None:
             raise ValueError(f"{archive.server_path}: no year of a Hub'Eau station")
         record = _held(meta)
         part = _part(archive.year, now.astimezone(UTC).year)
@@ -655,14 +871,16 @@ class HubeauAdapter(ProviderAdapter):
         cancel: Callable[[], bool] | None,
     ) -> DownloadResult:
         """
-        One paced GET of the station list or a station's year, kept gzip-compressed.
+        One paced GET of a list's file or a year, kept gzip-compressed.
 
-        The list must name at least one station in one page (`read_hydro_stations`); a
-        year must be one page of the values of the station and year asked
-        (`read_elab`), an empty one for a year without any; nothing else is written. A
-        year's version records the statuses of its values, the latest ``date_prod``
-        and how many values carry it (``extra.hubeau``, `period_files`,
-        `period_status`).
+        The list must name at least one station in one page (`read_hydro_stations`),
+        a file of the borehole list at least one borehole (`read_groundwater_stations`);
+        a year must be one page of the values of the station and year asked
+        (`read_elab`, `read_chronicle`), an empty one for a year without any; nothing
+        else is written. A station's version records the statuses of its values, the
+        latest ``date_prod`` and how many values carry it, a borehole's the statuses of
+        its values, its latest day and its number of values (``extra.hubeau``,
+        `period_files`, `period_status`).
 
         Raises
         ------
@@ -676,12 +894,40 @@ class HubeauAdapter(ProviderAdapter):
         """
         assert client is not None
         extra: dict[str, object] | None = None
+        found = station_of(archive.station_code or "")
         if archive.dataset == HYDRO_STATIONS:
             response = self._ask(client, archive.url, cancel)
             read_hydro_stations(response.content, filename=archive.url)
+        elif archive.dataset == GROUNDWATER_STATIONS:
+            response = self._ask(client, archive.url, cancel)
+            read_groundwater_stations(response.content, filename=archive.url)
+        elif (
+            archive.dataset == GROUNDWATER
+            and archive.year is not None
+            and found is not None
+            and found[0] == "groundwater"
+        ):
+            response = self._ask(client, archive.url, cancel)
+            chronicle = read_chronicle(
+                response.content,
+                code=found[1],
+                year=archive.year,
+                filename=archive.url,
+            )
+            extra = {
+                "hubeau": {
+                    "statuses": list(chronicle.statuses),
+                    "last": _day(chronicle.last),
+                    "records": chronicle.records,
+                }
+            }
         else:
-            found = station_of(archive.station_code or "")
-            if archive.dataset != ELAB or archive.year is None or found is None:
+            if (
+                archive.dataset != ELAB
+                or archive.year is None
+                or found is None
+                or found[0] != "hydro"
+            ):
                 raise ObserwatorDataError(
                     message("hubeau.other_file", url=archive.url),
                     details={"url": archive.url},
@@ -745,7 +991,14 @@ class HubeauAdapter(ProviderAdapter):
     def station_file(
         self, descriptor: DatasetDescriptor, name: str, /
     ) -> ArchiveFile | None:
-        """The station list, ``station-list.json.gz``; None for another file."""
+        """
+        A file of a list; None for another file.
+
+        The station list, ``station-list.json.gz``, or a file of the borehole list,
+        ``departments-<group>.json.gz``.
+        """
+        if descriptor.key == GROUNDWATER_STATIONS and name in _GROUPS:
+            return _group_file(name)
         if descriptor.key != HYDRO_STATIONS or name != HUBEAU_HYDRO_STATIONS_FILE:
             return None
         return _stations_file(descriptor.key)
@@ -753,20 +1006,25 @@ class HubeauAdapter(ProviderAdapter):
     def parse_station_list(
         self, content: bytes, /, *, kind: Kind, filename: str
     ) -> list[StationListEntry]:
-        """The hydrometric stations of the list; none of another kind."""
+        """The stations of a list of the kind asked; none of another kind."""
+        if kind == "groundwater":
+            return parse_hubeau_groundwater_stations(content, filename=filename)
         if kind != "hydro":
             return []
         return parse_hubeau_stations(content, filename=filename)
 
     def live_urls(self, kind: Kind, /) -> list[str]:
-        """The station list of the kind's API."""
+        """The station list of the kind's API (both answers of the borehole list)."""
+        if kind == "groundwater":
+            return [groundwater_stations_url(group) for group in DEPARTMENTS]
         return [hydro_stations_url()] if kind == "hydro" else []
 
     def live_stations(self, kind: Kind, /, *, timeout: float) -> list[StationListEntry]:
         """
         The stations of the kind's list, asked now.
 
-        One GET (``Hydrométrie``: 6,574 stations, 1 MB of JSON on 2026-12-12).
+        One GET (``Hydrométrie``: 6,574 stations, 1 MB of JSON on 2026-12-12), two of
+        the borehole list (23,412 boreholes, 20 MB of JSON).
         """
         found: list[StationListEntry] = []
         for url in self.live_urls(kind):
@@ -795,23 +1053,31 @@ class HubeauAdapter(ProviderAdapter):
     # --- the station catalog -----------------------------------------------------------
 
     def catalog_sources(self, raw: Path, /) -> list[tuple[str, ArchiveFile | None]]:
-        """The station list of ``Hydrométrie``."""
+        """The station list of ``Hydrométrie`` and both files of the borehole list."""
+        groundwater = get_dataset(GROUNDWATER_STATIONS)
         return [
             (
                 "hubeau_hydro_stations",
                 self.station_file(
                     get_dataset(HYDRO_STATIONS), HUBEAU_HYDRO_STATIONS_FILE
                 ),
-            )
+            ),
+            *(
+                (
+                    f"hubeau_groundwater_stations_{group}",
+                    self.station_file(groundwater, name),
+                )
+                for name, group in _GROUPS.items()
+            ),
         ]
 
     def source_datasets(self) -> list[str]:
         """The datasets of the sources of `catalog_sources`."""
-        return [HYDRO_STATIONS]
+        return [HYDRO_STATIONS, *(GROUNDWATER_STATIONS for _ in _GROUPS)]
 
     def build_catalog(self, build: CatalogBuild, /) -> CatalogReport:
         """
-        The catalog of every station of the stored list.
+        The catalog of every station of the stored list and every borehole.
 
         Closed stations included, ordered by code (kind ``hydro``) at their position
         (WGS84); ``active`` is ``en_service``, ``established_year`` the year it opened,
@@ -819,10 +1085,17 @@ class HubeauAdapter(ProviderAdapter):
         operator). ``hubeau`` holds its site, type, department, river code, the days it
         opened and closed, the time of its last update and the altitude of its gauge's
         zero with Sandre's code of its system (the zero is not read as
-        ``gauge_zero_m``: which datum a code is, is the author's choice). No border
-        checks a location (France's is not packaged, ADR-054 D9): a point outside
-        WGS84's range or at 0°, 0° is no location; `CatalogBuild.publish` marks every
-        station ``"border_check": "unchecked"``.
+        ``gauge_zero_m``: which datum a code is, is the author's choice). The boreholes
+        of both files of the borehole list follow, ordered by code (kind
+        ``groundwater``, ``groundwater_kind`` ``bore``): ``active`` when its latest
+        measurement is less than 365 days older than the latest of every borehole
+        (the list has no field of it, ADR-054 D11), ``established_year`` the year of
+        its first; ``hubeau`` holds its codes, commune, department, first and latest
+        measurement, number of measurements, altitude, depth, BDLISA entities and the
+        time its description changed. No border checks a location (France's is not
+        packaged, ADR-054 D9): a point outside WGS84's range or at 0°, 0° is no
+        location; `CatalogBuild.publish` marks every station ``"border_check":
+        "unchecked"``.
         """
         owner = build.provider
         if (report := build.stopped()) is not None:
@@ -833,6 +1106,7 @@ class HubeauAdapter(ProviderAdapter):
         used: dict[str, int] = {}
         without = 0
         records: list[dict[str, Any]] = []
+        boreholes: list[GroundwaterStation] = []
         for (source, _), key in zip(
             self.catalog_sources(build.raw), self.source_datasets(), strict=True
         ):
@@ -840,6 +1114,12 @@ class HubeauAdapter(ProviderAdapter):
             build.progress(
                 1, "done", message("catalog.source_read", server_path=record["file"])
             )
+            if key == GROUNDWATER_STATIONS:
+                found = read_groundwater_stations(data, filename=record["file"])
+                record["count"] = len(found)
+                records.append(record)
+                boreholes.extend(found)
+                continue
             stations = read_hydro_stations(data, filename=record["file"])
             record["count"] = len(stations)
             records.append(record)
@@ -852,6 +1132,19 @@ class HubeauAdapter(ProviderAdapter):
                 else:
                     used[location] = used.get(location, 0) + 1
                 features.append(feature)
+        latest = max(
+            (borehole.last for borehole in boreholes if borehole.last is not None),
+            default=None,
+        )
+        for borehole in sorted(boreholes, key=lambda borehole: borehole.code):
+            if (report := build.stopped()) is not None:
+                return report
+            feature, location = _borehole_feature(borehole, latest, rejections)
+            if location is None:
+                without += 1
+            else:
+                used[location] = used.get(location, 0) + 1
+            features.append(feature)
         lines = _catalog_lines(owner, used)
         document = {"type": "FeatureCollection", "features": features, **lines.fields()}
         build.progress(6, "done", message("catalog.catalog_built", count=len(features)))
@@ -957,6 +1250,64 @@ def _hydro_feature(
         "id": code,
         "geometry": geometry,
         "properties": {name: properties[name] for name in _PROPERTIES},
+    }
+    return feature, location_source
+
+
+def _borehole_feature(
+    station: GroundwaterStation, latest: date | None, rejections: list[str]
+) -> tuple[dict[str, Any], str | None]:
+    """A borehole of the catalog and the source of its location (ADR-054 D11)."""
+    code = station_code(station.code)
+    candidates: list[_Candidate] = []
+    if station.longitude is not None and station.latitude is not None:
+        candidates.append((GROUNDWATER_STATIONS, station.longitude, station.latitude))
+    located = _locate(code, candidates, border=None, rejections=rejections)
+    geometry, location_source, uncertainty, reason = _placement(located, candidates)
+    properties: dict[str, Any] = {
+        "station_code": code,
+        "kind": "groundwater",
+        "meteo_kind": None,
+        "name": station.name,
+        "river": None,
+        "hydrographic_code": None,
+        "river_order": None,
+        "location_source": location_source,
+        "location_uncertainty_m": uncertainty,
+        "location_missing_reason": reason,
+        "active": (
+            station.last is not None
+            and latest is not None
+            and latest - station.last < _ACTIVE
+        ),
+        "established_year": station.first.year if station.first else None,
+        "gauge_zero_m": None,
+        "gauge_zero_datum": None,
+        "river_km": None,
+        "catchment_area_km2": None,
+        "elevation_m": None,
+        "owner": None,
+        "groundwater_kind": "bore",
+        "hubeau": {
+            "bss_id": station.code,
+            "code_bss": station.code_bss,
+            "commune": station.commune,
+            "commune_code": station.commune_code,
+            "department": station.department,
+            "first": _day(station.first),
+            "last": _day(station.last),
+            "measurements": station.measurements,
+            "altitude_m": station.altitude_m,
+            "depth_m": station.depth_m,
+            "aquifers": ",".join(station.aquifers) or None,
+            "updated": station.updated,
+        },
+    }
+    feature = {
+        "type": "Feature",
+        "id": code,
+        "geometry": geometry,
+        "properties": {name: properties[name] for name in _BOREHOLE_PROPERTIES},
     }
     return feature, location_source
 

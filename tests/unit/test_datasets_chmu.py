@@ -389,6 +389,8 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         # ADR-054: Hub'Eau's answers without the version of the API (hubeau-json/1).
         "fr.hubeau.hydro_stations",
         "fr.hubeau.hydro_elab_archive",
+        "fr.hubeau.groundwater_stations",
+        "fr.hubeau.groundwater_archive",
         # ADR-054: RMI's answers without their time and the ids of their features
         # (rmi-json/1).
         "be.rmi.aws_stations",
@@ -700,8 +702,9 @@ def _every_file() -> list[ArchiveFile]:
                 assert record is not None
                 files.append(record)
         elif item.provider == "HUBEAU":
-            # A station's year, named by the stored list (ADR-054).
-            path = f"{item.server_dir}/Y251002001/2024.json.gz"
+            # A station's or a borehole's year, named by the stored lists (ADR-054).
+            code = "BSS002PJXA" if item.kind == "groundwater" else "Y251002001"
+            path = f"{item.server_dir}/{code}/2024.json.gz"
             year = get_provider("HUBEAU").adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
