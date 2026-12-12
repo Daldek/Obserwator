@@ -179,14 +179,15 @@ def test_a_floor_of_2_s_spaces_the_requests_at_2_s_where_the_spread_allows(
 
 def test_the_default_floor_is_5_s_and_no_provider_paces_below_it():
     # ADR-030 D9's 5 s stays the default; ADR-048 D7 lets a provider declare a
-    # lower floor: Syke alone, at 2 s (the author's pacing of 2026-12-08).
+    # lower floor: Syke at 2 s (the author's pacing of 2026-12-08) and
+    # Keskkonnaagentuur at 3 s (no published limit, ADR-049).
     assert MIN_SPACING == 5.0
     assert PacedSession().min_spacing == MIN_SPACING
     floors = {item.id: item.adapter.min_spacing for item in providers()}
     assert {"IMGW", "CHMU", "PIG", "GDANSKIEWODY", "CMEMS"} <= floors.keys()
     assert {
         provider: floor for provider, floor in floors.items() if floor < MIN_SPACING
-    } == {"SYKE": 2.0}
+    } == {"SYKE": 2.0, "KAUR": 3.0}
 
 
 @pytest.mark.parametrize(
