@@ -111,6 +111,10 @@ MESSAGES = {
         "station {code}: {error}",
         "stacja {code}: {error}",
     ),
+    "stations_listing_failed": Text(
+        "{key}: {error} (without the listing no station's files can be named)",
+        "{key}: {error} (bez listingu nie można wskazać plików żadnej stacji)",
+    ),
     "skipped_sync_from_plan": Text(
         "{server_path}: {error}; skipped while syncing from the plan",
         "{server_path}: {error}; pominięto przy synchronizacji z planu",

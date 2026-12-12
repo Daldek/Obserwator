@@ -325,6 +325,9 @@ def _station_targets(
     codes: tuple[str, ...],
     candidates: tuple[ArchiveFile, ...] | None,
     listings: Mapping[str, _Listing],
+    *,
+    every: bool = False,
+    years: frozenset[int] | None = None,
 ) -> tuple[list[_Target], list[PlanAction]]:
     """
     Requested files of each station by the listings, or one action per station.
@@ -349,6 +352,12 @@ def _station_targets(
         of the stations.
     listings : Mapping of str to _Listing
         Listing of every directory of `_directories`.
+    every : bool, optional
+        Every station whose files the listing names, in place of ``codes``
+        (``stations`` not given, ADR-056 D9): its files of ``years`` when given,
+        else all; an unusable listing is one ``check_failed`` action of the dataset.
+    years : frozenset of int or None, optional
+        With ``every``: the years of the files taken.
 
     Returns
     -------
@@ -371,10 +380,10 @@ def _station_targets(
             if station is None:
                 continue
             known = True
-            if station not in wanted:
+            if not every and station not in wanted:
                 continue
             archive = _archive_from_path(descriptor.key, f"{directory}/{name}")
-            if archive is not None:
+            if archive is not None and (years is None or archive.year in years):
                 listed[station][archive.server_path] = (archive, entry)
         if not known:
             failures[directory] = message(
@@ -388,6 +397,18 @@ def _station_targets(
         requested[archive.station_code or ""].append(archive)
     targets: list[_Target] = []
     actions: list[PlanAction] = []
+    if every:
+        codes = tuple(sorted(listed))
+        actions.extend(
+            PlanAction(
+                _SYNC,
+                "check_failed",
+                message(
+                    "sync.stations_listing_failed", key=descriptor.key, error=error
+                ),
+            )
+            for error in failures.values()
+        )
     for code in codes:
         files = listed.get(code, {})
         if candidates is None:
@@ -562,6 +583,8 @@ def _check_listed(
     codes: tuple[str, ...],
     candidates: Mapping[str, tuple[ArchiveFile, ...] | None],
     *,
+    every: bool = False,
+    years: frozenset[int] | None = None,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
@@ -579,6 +602,8 @@ def _check_listed(
         Per-station datasets of the request.
     codes : tuple of str
         Requested station codes, sorted.
+    every, years : bool, frozenset of int or None
+        Every station the listings name, of those years (`_station_targets`).
     candidates : Mapping of str to tuple of ArchiveFile or None
         Offline candidates of each dataset; None takes the listed years.
     on_progress, on_notice : hook or None
@@ -623,7 +648,12 @@ def _check_listed(
     actions: list[PlanAction] = []
     for descriptor in ordered:
         found, stations = _station_targets(
-            descriptor, codes, candidates[descriptor.key], listings
+            descriptor,
+            codes,
+            candidates[descriptor.key],
+            listings,
+            every=every,
+            years=years,
         )
         targets.extend(found)
         actions.extend(stations)
@@ -1282,6 +1312,10 @@ def _country_archives(
     return list(result.values())
 
 
+_LISTED_SCOPES = ("station_year", "station_month", "station")
+"""The per-station scopes whose files one listing of the dataset's directory names."""
+
+
 def _station_request(
     descriptors: list[DatasetDescriptor],
     years: YearsArg | None,
@@ -1291,19 +1325,38 @@ def _station_request(
     """
     Station codes and offline candidates of a per-station request (ČHMÚ).
 
+    Without ``stations`` (ADR-056 D9) the request is of every station whose files
+    the listing of the dataset's directory names: no codes and no candidates, and
+    ``years`` (checked here, its files' years filtered by the check) selects among
+    them. A dataset whose files lie in a directory per element group
+    (``station_element``: ``cz.chmu.meteo_daily``) still needs ``stations``.
+
     Returns
     -------
     tuple of (tuple of str, dict)
         Sorted unique station codes and, per dataset key, the candidates of
-        `archive_files` or None when the years come from the listing
-        (station × year and station × month files without ``years``).
+        `archive_files` or None when the stations or the years come from the
+        listing (station × year and station × month files without ``years``, every
+        file without ``stations``).
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If ``stations`` is missing for a dataset of the scope ``station_element``,
+        ``months`` is given, a code does not follow the provider's grammar, or
+        ``years`` is given for a station's whole history (``station``) or reaches
+        before the dataset's first year.
     """
     keys = ", ".join(descriptor.key for descriptor in descriptors)
     if stations is None:
-        raise ObserwatorValidationError(
-            message("sync.datasets_need_option_stations_station", keys=keys),
-            details={"option": "stations", "value": None},
-        )
+        spread = [d.key for d in descriptors if d.archive_scope not in _LISTED_SCOPES]
+        if spread:
+            raise ObserwatorValidationError(
+                message(
+                    "sync.datasets_need_option_stations_station", keys=", ".join(spread)
+                ),
+                details={"option": "stations", "value": None},
+            )
     if months is not None:
         refusal = (
             message("sync.option_months_station_month", keys=keys)
@@ -1313,6 +1366,21 @@ def _station_request(
         raise ObserwatorValidationError(
             refusal, details={"option": "months", "value": None}
         )
+    if stations is None:
+        if years is not None:
+            selected = parse_years(years, option="years")
+            for descriptor in descriptors:
+                if descriptor.archive_scope == "station":
+                    raise ObserwatorValidationError(
+                        message(
+                            "datasets.files_dataset_cover_whole_history",
+                            short_name=get_provider(descriptor.provider).short_name,
+                            key=descriptor.key,
+                        ),
+                        details={"option": "years", "value": descriptor.key},
+                    )
+                _minimum_year(selected, descriptor)
+        return (), dict.fromkeys(descriptor.key for descriptor in descriptors)
     codes: tuple[str, ...] = ()
     provided: Iterable[str] = stations
     candidates: dict[str, tuple[ArchiveFile, ...] | None] = {}
@@ -1882,7 +1950,9 @@ def check_store(
         month files of Gdańskie Wody (None: every month); yearly archives are
         returned once regardless of this filter. Rejected for ČHMÚ datasets.
     stations : Iterable[str] or None, optional
-        Station codes: ČHMÚ WIGOS identifiers, required for ČHMÚ datasets;
+        Station codes: ČHMÚ WIGOS identifiers (None: every station whose files
+        the listing of the dataset's directory names, ADR-056 D9; required for
+        ``cz.chmu.meteo_daily``, whose files lie in a directory per element group);
         nine-digit IMGW-PIB codes selecting the synop station archives whose
         number is a code's last three digits (None: every station of the
         folder index); rejected for the other IMGW-PIB datasets; Gdańskie Wody
@@ -2197,6 +2267,12 @@ def check_store(
                 descriptors,
                 codes,
                 candidates,
+                every=stations is None,
+                years=(
+                    frozenset(parse_years(years))
+                    if stations is None and years is not None
+                    else None
+                ),
                 on_progress=on_progress,
                 on_notice=on_notice,
                 cancel=cancel,
@@ -3922,6 +3998,15 @@ def _plain_archives(
                 keys=", ".join(descriptor.key for descriptor in descriptors),
             ),
             details={"option": "datasets", "reason": "store_only_dataset"},
+        )
+    if stations is None and _scope(descriptors[0]) == "stations":
+        # A plain write reads no listing, so it cannot name every station's files.
+        raise ObserwatorValidationError(
+            message(
+                "sync.datasets_need_option_stations_station",
+                keys=", ".join(descriptor.key for descriptor in descriptors),
+            ),
+            details={"option": "stations", "value": None},
         )
     if not candidates:
         return archives

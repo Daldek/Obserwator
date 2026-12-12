@@ -325,7 +325,9 @@ REJECTED = [
         },
         "stations",
     ),
-    ("store check", {"root": ROOT, "datasets": [HYDRO]}, "stations"),
+    # Without stations every station of the listing (ADR-056 D9), but not of a
+    # dataset whose files lie in a directory per element group.
+    ("store check", {"root": ROOT, "datasets": [METEO]}, "stations"),
     (
         "store check",
         {
@@ -356,7 +358,7 @@ REJECTED = [
         {"root": ROOT, "plan": "/tmp/plan.json", "stations": [S1]},
         "stations",
     ),
-    ("store sync", {"root": ROOT, "datasets": [HYDRO]}, "stations"),
+    ("store sync", {"root": ROOT, "datasets": [METEO]}, "stations"),
 ]
 
 

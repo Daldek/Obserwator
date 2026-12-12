@@ -1503,7 +1503,9 @@ def test_imgw_19_k1_chmu_writes_are_planned_alike_without_writing(
 
 # ČHMÚ selections refused before any request: the option and value of the error.
 REFUSED = [
-    ("store check", {"datasets": [HYDRO], "years": "2024"}, "stations", None),
+    # Without stations only a dataset one listing names takes every station
+    # (ADR-056 D9): meteo_daily's files lie in a directory per element group.
+    ("store check", {"datasets": [METEO], "years": "2024"}, "stations", None),
     (
         "store check",
         {"datasets": [HYDRO, DAILY], "stations": [S1], "years": "2024"},
