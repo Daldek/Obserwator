@@ -202,6 +202,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "DMI",
             "SHMU",
             "SGU",
+            "KNMI",
         ]
 
 
@@ -301,6 +302,8 @@ def test_registry_invariants_across_providers():
         "SHMU": {"opendata.shmu.sk", "arcgis.shmu.sk"},
         # ADR-050: the API's host, as DMI's.
         "SGU": {"api.sgu.se"},
+        # ADR-052: the hosts of its pages, its scripted route and its CDN.
+        "KNMI": {"www.knmi.nl", "www.daggegevens.knmi.nl", "cdn.knmi.nl"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -380,6 +383,9 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         # ADR-050: SGU's answers without the time they were made (sgu-json/1).
         "se.sgu.groundwater_stations",
         "se.sgu.groundwater_levels",
+        # ADR-052: KNMI's ZIPs by their members' texts (knmi-zip/1).
+        "nl.knmi.daily_archive",
+        "nl.knmi.hourly_archive",
     ]
 
 
@@ -683,6 +689,18 @@ def _every_file() -> list[ArchiveFile]:
                 record = get_provider("SGU").adapter.archive_from_path(item, path)
                 assert record is not None
                 files.append(record)
+        elif item.provider == "KNMI":
+            # A station's file, named by the page of the data's links (ADR-052).
+            name = (
+                "etmgeg_260.zip"
+                if item.time_unit == "day"
+                else "uurgeg_260_2021-2030.zip"
+            )
+            record = get_provider("KNMI").adapter.archive_from_path(
+                item, f"{item.server_dir}/{name}"
+            )
+            assert record is not None
+            files.append(record)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":
             # A station's file per folder, and the monthly files from 2001.
             years = [item.first_year or 1966, 1995, 2000, 2001, 2024]

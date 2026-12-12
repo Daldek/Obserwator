@@ -65,6 +65,21 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   whose attribution lines are final. A new provider comes in off by default with draft
   lines, so the guide no longer grows with the providers.
 
+- **Provider `KNMI`: the Netherlands' climatological station files, downloaded and
+  versioned only (ADR-052, proposed).** KNMI's static files on its CDN (CC BY 4.0, no
+  key) as provider `KNMI` (country `NL`, key prefix `nl.knmi`, codes `KNMI-<stn>`): the
+  station tables `nl.knmi.climate_stations` (the page of the daily data) and
+  `nl.knmi.script_stations` (the scripted route's positions), a station's whole daily
+  record `nl.knmi.daily_archive` (`etmgeg_<stn>.zip`) and its hourly decades
+  `nl.knmi.hourly_archive` (`uurgeg_<stn>_<decade>.zip`, from 1951); check scope
+  `folders`: the files the pages link, by HEAD (`ETag`, `Last-Modified`), the hourly
+  decades of `--years`. A new content form `knmi-zip/1` (method `zip-members`) makes a
+  daily rewrite of an unchanged text no new version. The catalog `nl.knmi.stations`
+  (`meteo_kind` `synop`, `border_check` unchecked). Its lines are drafts
+  (`provisional`): no server serves it; no series. A check by folders now names the
+  library in its requests for every provider that identifies. Intake note
+  `docs/providers/knmi.md`.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its

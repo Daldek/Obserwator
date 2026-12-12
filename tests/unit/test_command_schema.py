@@ -149,6 +149,7 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
                 "DMI",
                 "SHMU",
                 "SGU",
+                "KNMI",
             ]
         },
         "bbox": {

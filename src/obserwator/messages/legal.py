@@ -205,6 +205,15 @@ _SGU_ATTRIBUTION = (
     f"(https://creativecommons.org/publicdomain/zero/1.0/){_DRAFT}"
 )
 _SGU_PROCESSED = "Dane SGU zostały przetworzone"
+# KNMI (ADR-052): Koninklijk Nederlands Meteorologisch Instituut, CC BY 4.0 by its open
+# data's terms.
+_KNMI_SHORT = "KNMI"
+_KNMI_NAME = "Koninklijk Nederlands Meteorologisch Instituut"
+_KNMI_ATTRIBUTION = (
+    f"Źródło danych: {_KNMI_NAME} ({_KNMI_SHORT}), https://www.knmi.nl, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_KNMI_PROCESSED = "Dane KNMI zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -316,4 +325,9 @@ MESSAGES = {
     "sgu_short_name": Text(_SGU_SHORT, _SGU_SHORT),
     "sgu_attribution": Text(_SGU_ATTRIBUTION, _SGU_ATTRIBUTION),
     "sgu_processed_attribution": Text(_SGU_PROCESSED, _SGU_PROCESSED),
+    # KNMI's names and draft lines (ADR-052, as ADR-050 D10): no terms line.
+    "knmi_name": Text(_KNMI_NAME, _KNMI_NAME),
+    "knmi_short_name": Text(_KNMI_SHORT, _KNMI_SHORT),
+    "knmi_attribution": Text(_KNMI_ATTRIBUTION, _KNMI_ATTRIBUTION),
+    "knmi_processed_attribution": Text(_KNMI_PROCESSED, _KNMI_PROCESSED),
 }

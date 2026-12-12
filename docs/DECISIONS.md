@@ -2179,3 +2179,43 @@ Additive under ECO-085: three providers, eight datasets, two content forms; `loc
 1. VanDa (`vandah.miljoeportal.dk/api`): on 2026-12-12 `GET /stations` and `/water-levels` answered **401** (`invalid_client`, an OAuth2 client failure of the gateway) without a key, while the plan's check of 2026-12-08 listed 3,356 stations anonymously; its wiki says „Required Roles: None” for `GET /stations`. No answer was recorded, so no parser: it waits for anonymous access or an account (as Gdańskie Wody did).
 2. SGU: a well of more than 50,000 rows (a logger every 4 h for 23 years) would be refused as cut; paging by `startIndex` waits for one.
 3. SHMÚ's files are of `recent/`: whether SHMÚ moves older months elsewhere (a `historical/` beside it) and whether it rewrites a published month is not known; the store keeps every version it saw.
+
+## ADR-052: The Netherlands, France and Luxembourg's bulk files: downloads and versions first
+
+**Date:** 2026-12-12  
+**Status:** Proposed (the author's decision of 2026-12-12: only sources with free, anonymous access, only the mechanisms that download and version them now, their licences' lines, attribution and serving later; branch `feature/sources-bulk-west`, not merged)  
+**Standard:** Nogat DEV-17.4, ECO-085; builds on ADR-029, ADR-034 (draft lines), ADR-047 (folders by S3's listing), ADR-050
+
+### Context
+
+The desk research of 2026-12-12 (`/data/nmt/agent-tmp/sources-2026-12-12/`) ranks KNMI's static station zips first and Météo-France's anonymous S3 bucket second among the bulk files with real HTTP validators; MeteoLux's Findel file is a one-file addition. Intake notes: `docs/providers/knmi.md` (landed), Météo-France and MeteoLux below (see Remaining work).
+
+### Decisions
+
+| ID | Decision | Rejected |
+|---|---|---|
+| D1 | **Providers as ADR-050's**: one per institution, class `state`, `served_by_default` False, sources `private`. Landed: `KNMI` (`nl.knmi`, kind `meteo`). Planned: `METEOFRANCE` (`fr.meteofrance`), `METEOLUX` (`lu.meteolux`). | One provider for the three countries. |
+| D2 | **Codes.** `KNMI-<stn>` (three digits, `^KNMI-[0-9]{3}$`); `METEOFRANCE-<NUM_POSTE>` (eight digits, leading zeros of the list restored); `METEOLUX-<WMO>` (`METEOLUX-06590`). | WIGOS ids (the files name the national numbers). |
+| D3 | **Files kept as published.** KNMI: the page of the daily data (`daggegevens.html`, the station table), the scripted route's answer of one day of every station (`positions.txt`, the positions), `etmgeg_<stn>.zip` (whole record) and `uurgeg_<stn>_<decade>.zip` (from 1951), each checked as a whole ZIP of its one text (CRC; a cut download is refused). | Parsing into rows before storing. |
+| D5 | **Tier `operational`**: KNMI rewrites its files daily before validation ends. | `verified`. |
+| D6 | **No series in this step**: KNMI's units of 0.1 with codes (-1 for < 0.05) and hourly `HH` 1–24 ending hours need the author's day and code conventions. | A series on guessed conventions. |
+| D7 | **Check scope `folders`** for KNMI: the CDN lists no directory (403), so `folder_names` reads the links of the page of the dataset's data (paced at the default floor of 5 s; www.knmi.nl blocked one of three fast requests), then each file by HEAD (`ETag`, `Last-Modified`). The hourly decades are those whose period meets `--years`: `store.sync._check_folders` keeps a listed file only when its period meets a selected year (a folder of one year's files, IMGW-PIB's and Copernicus Marine's, is unchanged). The check's HEADs name the library for every provider that `identifies` (they did not for `folders`). The content form `knmi-zip/1` (method `zip-members`: each member's name and SHA-256) makes a daily rewrite of an unchanged text no new version. | Asking every file each day by GET; a second listing convention. |
+| D9 | **Borders**: none packaged for NL, FR, LU: every station `border_check` unchecked. | — |
+| D10 | **Lines are drafts** (`attribution.provisional`): licence as published (KNMI CC BY 4.0), draft source and processed lines; an instance naming the provider `visible` or `hidden` is refused (`terms_unknown`). | DEV §20 lines now. |
+
+### Consequences
+
+Additive under ECO-085: one provider, four datasets, one content form; `location_source` of both copies of `contract_schemas.json` gains `nl.knmi.script_stations`; Netherlands, France and Luxembourg join the country names of the guides; `AGENTS.md` and `llms.txt` regenerated.
+
+### Remaining work (not committed on 2026-12-12)
+
+Météo-France and MeteoLux were written but not yet tested or committed when the budget ended; the files lie, uncommitted, in `/home/claude-agent/workspace/wt/obserwator-bulk-wip-fr-lu/` (paths relative to the repository: `src/obserwator/_parsing/{meteofrance,meteolux}.py`, `src/obserwator/providers/{fr,lu}/`, `src/obserwator/messages/{meteofrance,meteolux}.py`, `tests/unit/test_{parsing_meteofrance,store_sync_meteofrance,store_sync_meteolux}.py`, `tests/fixtures/{meteofrance,meteolux}/`). Still to do: their registry entries (datasets, providers, `_STATION_FILES`, attribution origins `meteofrance`/`meteolux`, legal and dataset messages, `providers/__init__`, `parsers.py`, `_NESTED`, `location_source`), the content form `meteofrance-gzip/1` (method `gzip-bytes`: the SHA-256 of the unpacked text, read a megabyte at a time), the expectation tests, smoke and intake notes. Their design, checked live on 2026-12-12:
+
+- **Météo-France** (`meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/`): `fr.meteofrance.stations` (`POSTES/POSTES_MF.csv`, 14,751 stations, 1,586,632 bytes, single-part `ETag`), `daily_archive` (`QUOT`, 626 objects, 1,815,542,792 bytes), `hourly_archive` (`HOR`, 1,462, 14,819,402,437) and `six_minute_archive` (`MIN`, 420, 8,284,103,092; same mechanism, declared, no backfill); check scope `folders` by S3's `ListObjectsV2` (every page; a cut page without its `NextContinuationToken` refused), files of the years and, with `--stations`, of the stations' départements, each by HEAD. Refresh observed: `latest` files rewritten daily (QUOT 210 files 61 MB, HOR 105 files 1.11 GB, MIN 105 files 0.98 GB), `previous` monthly (QUOT 212 files 1.62 GB, HOR 2.79 GB, MIN 2.31 GB: 6.7 GB a month; all `previous` written 2026-12-01/02). The content form drops a rewrite whose text did not change; any changed value stores the whole file again.
+- **MeteoLux**: `lu.meteolux.stations` (`metapi.ana.lu/api/v1/hvd/stations`, one station, `totalItemCount` checked) and `lu.meteolux.findel_daily_archive` (the stable address `data.public.lu/fr/datasets/r/a67bd8c0-…` → 302 to the month's upload, 795,042 bytes, `ETag` = MD5, 29,189 consecutive days 1947-01-01 to 2026-11-30), check scope `release` (HEAD without a listing).
+
+### Open questions
+
+1. KNMI: do the CDN zips outlive the announced end of the scripted route? The catalog's positions come from that route.
+2. Météo-France: keep every version of a monthly `previous` file (≈ 6.7 GB a month if all change) and of the daily `latest` files (≈ 2.15 GB a day for QUOT+HOR+MIN, 61 MB for QUOT alone), or only QUOT, or parse and keep changed rows?
+3. Météo-France: the period names move each January (`latest-2025-2026` → `latest-2026-2027`): new slots; the old ones stay stored, unasked.

@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import io
 import json
 import math
+import zipfile
 import zlib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -52,7 +54,10 @@ class ContentForm:
         ADR-048), serialized by JCS without the volatile fields of each station, so a
         station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
         stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050), unpacked, then as
-        ``json-jcs``, so the time of the answer alone changes nothing.
+        ``json-jcs``, so the time of the answer alone changes nothing; ``zip-members``
+        a ZIP archive (KNMI's station files, ADR-052) as the names of its members and
+        the SHA-256 of each member's bytes, so neither the times of the members nor
+        the compression changes it.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
         each row (of its attributes for ``pig-rows``) or of each station
@@ -61,7 +66,12 @@ class ContentForm:
 
     id: str
     method: Literal[
-        "json-jcs", "pig-rows", "odata-rows", "station-rows", "gzip-json-jcs"
+        "json-jcs",
+        "pig-rows",
+        "odata-rows",
+        "station-rows",
+        "gzip-json-jcs",
+        "zip-members",
     ]
     volatile_fields: tuple[str, ...]
 
@@ -76,6 +86,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
         "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "knmi-zip/1": ContentForm("knmi-zip/1", "zip-members", ()),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -155,6 +166,8 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         return hashlib.sha256(_pig_rows(data, content_form)).hexdigest()
     if content_form.method == "odata-rows":
         return hashlib.sha256(_odata_rows(data, content_form)).hexdigest()
+    if content_form.method == "zip-members":
+        return hashlib.sha256(_zip_members(data)).hexdigest()
     if content_form.method == "station-rows":
         # The list is stored gzip-compressed, as the adapter hands it to the writer.
         try:
@@ -312,6 +325,35 @@ def _odata_rows(data: bytes, form: ContentForm) -> bytes:
         raise ObserwatorDataError(
             message("content.json_string_contains_unpaired_utf")
         ) from exc
+
+
+def _zip_members(data: bytes) -> bytes:
+    """
+    The canonical members of a ZIP archive (``zip-members``).
+
+    A JCS array of ``{"name", "sha256"}`` objects, one per member sorted by name, each
+    member's bytes hashed while read (CRC checked): neither a member's time nor its
+    compression changes it.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no ZIP archive or a member cannot be read whole.
+    """
+    members: list[dict[str, object]] = []
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for info in sorted(archive.infolist(), key=lambda item: item.filename):
+                digest = hashlib.sha256()
+                with archive.open(info) as member:
+                    while chunk := member.read(1 << 20):
+                        digest.update(chunk)
+                members.append({"name": info.filename, "sha256": digest.hexdigest()})
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError, EOFError) as exc:
+        raise ObserwatorDataError(
+            message("content.zip_not_readable", reason=str(exc))
+        ) from exc
+    return _serialize(members).encode("utf-8")
 
 
 def _parse(data: bytes) -> object:

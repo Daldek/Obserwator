@@ -188,7 +188,8 @@ _SCALARS = (str, int, float, bool, type(None))
 # ``syke``: its sites by quantity and its height systems among its facts (ADR-048);
 # FMI's ``fmi``: its networks by id among its facts (ADR-048); DMI's ``dmi``: its facts of
 # DMI's station collections (ADR-050); SHMÚ's ``shmu``: its facts of SHMÚ's layer of
-# climatological stations (ADR-050); SGU's ``sgu``: its facts of a well (ADR-050).
+# climatological stations (ADR-050); SGU's ``sgu``: its facts of a well (ADR-050);
+# KNMI's ``knmi``: its days of the page of daily data (ADR-052).
 _NESTED = {
     "thresholds": 2,
     "hydrogeology": 1,
@@ -200,6 +201,7 @@ _NESTED = {
     "dmi": 1,
     "shmu": 1,
     "sgu": 1,
+    "knmi": 1,
 }
 """The station properties that are objects, with the depth of their objects."""
 # The calendar month of a version of a sub-daily series: the directory of its versions

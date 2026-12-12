@@ -50,6 +50,7 @@ def test_released_form_is_frozen():
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
         "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "knmi-zip/1": ContentForm("knmi-zip/1", "zip-members", ()),
     }
     assert released == CONTENT_FORMS
 
@@ -216,6 +217,7 @@ def test_unknown_form_is_a_validation_error():
         "smhi-json/1",
         "dmi-json/1",
         "sgu-json/1",
+        "knmi-zip/1",
     ]
 
 

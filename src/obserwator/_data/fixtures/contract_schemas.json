@@ -593,6 +593,7 @@
                           "dk.dmi.ocean_stations",
                           "sk.shmu.climate_stations",
                           "se.sgu.groundwater_stations",
+                          "nl.knmi.script_stations",
                           null
                         ]
                       },

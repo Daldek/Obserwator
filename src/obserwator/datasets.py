@@ -1388,6 +1388,90 @@ _SGU_JSON = "sgu-json/1"
 _SGU_VOLATILE = ("timeStamp",)
 
 
+# KNMI (ADR-052): the Royal Netherlands Meteorological Institute's station files without
+# a key, CC BY 4.0 by its open data's terms; its lines are drafts until the author
+# decides them (as ADR-050 D10). A server path begins with its host (as DMI's): the
+# daily and hourly files of a station on its CDN, named by the links of the pages of
+# the daily and the hourly data; the station table of the page of the daily data and
+# that of its scripted route (the positions). A station is its number
+# (``KNMI-<stn>``, D2).
+_KNMI = "KNMI"
+KNMI_STATIONS_FILE = "daggegevens.html"
+"""The one file of KNMI's station list: the page of its daily data."""
+KNMI_POSITIONS_FILE = "positions.txt"
+"""The one file of KNMI's station positions: an answer of its scripted route."""
+_KNMI_CODE = r"KNMI-[0-9]{3}"
+_KNMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.knmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://developer.dataplatform.knmi.nl/fair-use",
+)
+# Every station file is a ZIP written anew each day, whose member's time changes the
+# bytes: the content form reads the members' names and texts only, so a file rewritten
+# without a change makes no new version.
+_KNMI_ZIP = "knmi-zip/1"
+
+
+def _knmi_station_list(
+    key: str, server_dir: str, title: Message, parser: str | None
+) -> DatasetDescriptor:
+    """A station table of KNMI: of its page of daily data or of its scripted route."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"knmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=server_dir,
+        parser=parser,
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_KNMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_KNMI,
+    )
+
+
+def _knmi_files(
+    key: str,
+    server_dir: str,
+    time_unit: Literal["day", "hour"],
+    first_year: int | None,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A station's file of KNMI's CDN: its whole daily record or an hourly decade (D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    the files hold the latest days before KNMI's validation ends and are rewritten in
+    place (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"knmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=server_dir,
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="none" if first_year is None else "calendar",
+        first_year=first_year,
+        update_signal="http",
+        license=_KNMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_KNMI,
+        archive_scope="station",
+        tier="operational",
+        content_form=_KNMI_ZIP,
+    )
+
+
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
         key="pl.imgw.hydro_daily",
@@ -3146,6 +3230,34 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         content_form=_SGU_JSON,
         volatile_fields=_SGU_VOLATILE,
     ),
+    # KNMI (ADR-052): the station table of the page of the daily data and that of the
+    # scripted route, then a station's daily record and its hourly decades.
+    _knmi_station_list(
+        "nl.knmi.climate_stations",
+        "www.knmi.nl/nederland-nu/klimatologie",
+        message("datasets.title_knmi_climate_stations"),
+        "parse_knmi_stations",
+    ),
+    _knmi_station_list(
+        "nl.knmi.script_stations",
+        "www.daggegevens.knmi.nl/klimatologie/daggegevens",
+        message("datasets.title_knmi_script_stations"),
+        None,
+    ),
+    _knmi_files(
+        "nl.knmi.daily_archive",
+        "cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/daggegevens",
+        "day",
+        None,
+        message("datasets.title_knmi_daily_archive"),
+    ),
+    _knmi_files(
+        "nl.knmi.hourly_archive",
+        "cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens",
+        "hour",
+        1951,
+        message("datasets.title_knmi_hourly_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3515,6 +3627,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_sgu"),
         station_code_pattern=rf"^{_SGU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
+    ),
+    # KNMI (ADR-052): the Netherlands' climatological station files without a key,
+    # CC BY 4.0; a server path begins with the host. Its lines are drafts until the
+    # author decides them.
+    ProviderDescriptor(
+        id=_KNMI,
+        short_name=message("legal.knmi_short_name"),
+        name=message("legal.knmi_name"),
+        country="NL",
+        key_prefix="nl.knmi",
+        base_url="https://",
+        license=_KNMI_LICENSE,
+        processed_attribution=message("legal.knmi_processed_attribution"),
+        notice=message("datasets.provider_notice_knmi"),
+        station_code_pattern=rf"^{_KNMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _KNMI),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4300,6 +4428,9 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
         # SGU's collection of the wells (ADR-050).
         "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
+        # KNMI's station tables: its page of daily data, its scripted route (ADR-052).
+        "nl.knmi.climate_stations": (KNMI_STATIONS_FILE,),
+        "nl.knmi.script_stations": (KNMI_POSITIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

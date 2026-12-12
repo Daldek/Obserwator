@@ -69,6 +69,9 @@ _COUNTRIES: Mapping[str, str] = {
     "FI": "agent_guide.country_finland",
     "DK": "agent_guide.country_denmark",
     "SK": "agent_guide.country_slovakia",
+    "NL": "agent_guide.country_netherlands",
+    "FR": "agent_guide.country_france",
+    "LU": "agent_guide.country_luxembourg",
     # A source of no single country (ADR-043's ``xx``: Copernicus Marine, ADR-047).
     "XX": "agent_guide.country_none",
 }

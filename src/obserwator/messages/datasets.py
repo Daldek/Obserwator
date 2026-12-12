@@ -1440,4 +1440,26 @@ MESSAGES = {
         "SGU — a well's whole record of groundwater levels",
         "SGU — pełny zapis poziomów wód podziemnych studni",
     ),
+    "provider_notice_knmi": Text(
+        "KNMI publishes its data under CC BY 4.0; Obserwator stores them and serves "
+        "none until the author decides their lines (ADR-052).",
+        "KNMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-052).",
+    ),
+    "title_knmi_climate_stations": Text(
+        "KNMI — the station table of the page of the daily data",
+        "KNMI — tabela stacji ze strony danych dobowych",
+    ),
+    "title_knmi_script_stations": Text(
+        "KNMI — the station table of the scripted route (positions)",
+        "KNMI — tabela stacji z trasy skryptowej (położenia)",
+    ),
+    "title_knmi_daily_archive": Text(
+        "KNMI — a station's daily values of its whole record (etmgeg)",
+        "KNMI — wartości dobowe stacji z całego okresu (etmgeg)",
+    ),
+    "title_knmi_hourly_archive": Text(
+        "KNMI — a station's hourly values of a decade (uurgeg)",
+        "KNMI — wartości godzinowe stacji z dekady lat (uurgeg)",
+    ),
 }
