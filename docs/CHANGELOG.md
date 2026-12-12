@@ -6,6 +6,23 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **Provider `DMI`: Denmark's weather observations and tide gauges, downloaded and
+  versioned only (ADR-050, proposed).** The Danish Meteorological Institute's open data
+  API v2 (`metObs`, `oceanObs`; CC BY 4.0 as published, no key) as provider `DMI`
+  (country `DK`, key prefix `dk.dmi`, codes `DMI-M<stationId>` and `DMI-S<stationId>`):
+  the station lists `dk.dmi.meteo_stations` and `dk.dmi.ocean_stations` (every version
+  of every station, closed ones too) and the raw years `dk.dmi.meteo_archive` and
+  `dk.dmi.ocean_archive` (a station's calendar year of one of 9 weather or 3 sea
+  parameters, one answer kept gzip-compressed; check scope `periods`: kept once 400
+  days after the year's end, else asked again after 28 days), paced at 2 s; the catalog
+  `dk.dmi.stations` (kinds `meteo` and `sea`, `owner`, `border_check` unchecked). A new
+  content form `dmi-json/1` (method `gzip-json-jcs`) leaves out each answer's
+  `timeStamp`, so an answer asked again unchanged makes no new version. Its lines are
+  drafts (`provisional`): no server serves it and an instance cannot turn it on; no
+  series is built yet. Intake note `docs/providers/dmi.md`.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its

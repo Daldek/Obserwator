@@ -1270,6 +1270,84 @@ _FMI_METEO_DAILY_NOTES = {
     "Tmax": message("datasets.note_fmi_meteo_daily_tmax"),
 }
 
+# DMI (ADR-050): the Danish Meteorological Institute's open data API v2 without a key,
+# under CC BY 4.0 as published; its lines are drafts until the author decides them
+# (D10). Each answer is kept gzip-compressed below its service's path on its host (a
+# server path begins with the host, as FMI's). A station is a service's ``stationId``
+# (``DMI-M<stationId>`` of metObs, ``DMI-S<stationId>`` of oceanObs, D2).
+_DMI = "DMI"
+_DMI_API = "opendataapi.dmi.dk/v2"
+DMI_STATIONS_FILE = "station-items.json.gz"
+"""The one file of each of DMI's station lists: its service's ``collections/station/items``."""
+_DMI_CODE = r"DMI-[MS][0-9]{5,7}"
+_DMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.dmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.dmi.dk/friedata/dokumentation/terms-of-use",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_DMI_JSON = "dmi-json/1"
+_DMI_VOLATILE = ("timeStamp",)
+
+
+def _dmi_station_list(
+    key: str, kind: Kind, service: str, title: Message
+) -> DatasetDescriptor:
+    """A station collection of DMI's ``metObs`` or ``oceanObs`` (ADR-050 D3)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}",
+        parser="parse_dmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
+
+def _dmi_years(
+    key: str, kind: Kind, service: str, first_year: int, title: Message
+) -> DatasetDescriptor:
+    """
+    A station's calendar year of one parameter of DMI's service (ADR-050 D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    DMI's observations are raw values it rewrites in place (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}/observation",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
@@ -2918,6 +2996,35 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=("fi.fmi.daily_archive",),
     ),
+    # DMI (ADR-050): each service's station collection, then a station's calendar year
+    # of one parameter, every station the collections name, closed ones too. metObs
+    # answers from 1953 (its earliest observations found), oceanObs from 1889.
+    _dmi_station_list(
+        "dk.dmi.meteo_stations",
+        "meteo",
+        "metObs",
+        message("datasets.title_dmi_meteo_stations"),
+    ),
+    _dmi_station_list(
+        "dk.dmi.ocean_stations",
+        "sea",
+        "oceanObs",
+        message("datasets.title_dmi_ocean_stations"),
+    ),
+    _dmi_years(
+        "dk.dmi.meteo_archive",
+        "meteo",
+        "metObs",
+        1953,
+        message("datasets.title_dmi_meteo_archive"),
+    ),
+    _dmi_years(
+        "dk.dmi.ocean_archive",
+        "sea",
+        "oceanObs",
+        1889,
+        message("datasets.title_dmi_ocean_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3239,6 +3346,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_fmi"),
         station_code_pattern=rf"^{_FMI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _FMI),
+    ),
+    # DMI (ADR-050): Denmark's weather observations and tide gauges, its API open
+    # without a key under CC BY 4.0; a server path begins with the API's host. Its lines
+    # are drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_DMI,
+        short_name=message("legal.dmi_short_name"),
+        name=message("legal.dmi_name"),
+        country="DK",
+        key_prefix="dk.dmi",
+        base_url="https://",
+        license=_DMI_LICENSE,
+        processed_attribution=message("legal.dmi_processed_attribution"),
+        notice=message("datasets.provider_notice_dmi"),
+        station_code_pattern=rf"^{_DMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _DMI),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4017,6 +4140,9 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
         # FMI's station list, the answer of fmi::ef::stations (ADR-048).
         _FMI_STATIONS: (FMI_STATIONS_FILE,),
+        # DMI's station collections of metObs and oceanObs (ADR-050).
+        "dk.dmi.meteo_stations": (DMI_STATIONS_FILE,),
+        "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

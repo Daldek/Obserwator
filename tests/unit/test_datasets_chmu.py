@@ -61,7 +61,7 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems, *_ = providers()
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -199,6 +199,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SMHI",
             "SYKE",
             "FMI",
+            "DMI",
         ]
 
 
@@ -292,6 +293,8 @@ def test_registry_invariants_across_providers():
         "SYKE": {"rajapinnat.ymparisto.fi"},
         # ADR-048: the WFS's host, as SMHI's and Syke's.
         "FMI": {"opendata.fmi.fi"},
+        # ADR-050: the API's host, as FMI's.
+        "DMI": {"opendataapi.dmi.dk"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -363,6 +366,11 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "se.smhi.hydro_stations",
         # ADR-048: the rows of Syke's tables (syke-json/1).
         "fi.syke.sites",
+        # ADR-050: DMI's answers without the time they were made (dmi-json/1).
+        "dk.dmi.meteo_stations",
+        "dk.dmi.ocean_stations",
+        "dk.dmi.meteo_archive",
+        "dk.dmi.ocean_archive",
     ]
 
 
@@ -650,6 +658,13 @@ def _every_file() -> list[ArchiveFile]:
             # A station's year, named by the stored station list (ADR-048).
             path = f"{item.server_dir}/100971/1829.xml.gz"
             year = get_provider("FMI").adapter.archive_from_path(item, path)
+            assert year is not None
+            files.append(year)
+        elif item.provider == "DMI":
+            # A station's year of one parameter, named by the stored list (ADR-050).
+            parameter = "temp_dry" if item.kind == "meteo" else "sealev_dvr"
+            path = f"{item.server_dir}/06180/2025/{parameter}.json.gz"
+            year = get_provider("DMI").adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":

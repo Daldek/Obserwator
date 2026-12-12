@@ -255,6 +255,14 @@ _SYKE_KEYS = [
 # FMI's station list, a station's years of daily values and their daily series
 # (ADR-048).
 _FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive", "fi.fmi.meteo_daily"]
+# DMI's station lists and a station's years of one parameter (ADR-050), metObs' then
+# oceanObs'.
+_DMI_KEYS = [
+    "dk.dmi.meteo_stations",
+    "dk.dmi.ocean_stations",
+    "dk.dmi.meteo_archive",
+    "dk.dmi.ocean_archive",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -298,6 +306,8 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.meteo_daily",
         *_SMHI_METEO_KEYS,
         *_FMI_KEYS,
+        "dk.dmi.meteo_stations",
+        "dk.dmi.meteo_archive",
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -343,6 +353,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SMHI_KEYS
         + _SYKE_KEYS
         + _FMI_KEYS
+        + _DMI_KEYS
     )
 
 
@@ -423,7 +434,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # metobs archives and lists verified; Syke's years and its daily series are
     # operational (values checked in place), its tables of the sites verified; FMI's
     # years and its daily series are operational (no flags, no revision policy:
-    # question 5), its list verified.
+    # question 5), its list verified. ADR-050 D5: DMI's years are operational (raw
+    # values rewritten in place), its lists verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -478,6 +490,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.hydro_daily": ("operational", "day", "station_year"),
         "fi.fmi.daily_archive": ("operational", "day", "station_year"),
         "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
+        "dk.dmi.meteo_archive": ("operational", "term", "station_year"),
+        "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

@@ -1390,4 +1390,26 @@ MESSAGES = {
         "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
         "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
     ),
+    "provider_notice_dmi": Text(
+        "DMI publishes its data under CC BY 4.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "DMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_dmi_meteo_stations": Text(
+        "DMI — list of the weather stations (metObs)",
+        "DMI — lista stacji meteorologicznych (metObs)",
+    ),
+    "title_dmi_ocean_stations": Text(
+        "DMI — list of the tide gauges (oceanObs)",
+        "DMI — lista mareografów (oceanObs)",
+    ),
+    "title_dmi_meteo_archive": Text(
+        "DMI — a station's year of one weather parameter (metObs)",
+        "DMI — rok jednego parametru meteorologicznego stacji (metObs)",
+    ),
+    "title_dmi_ocean_archive": Text(
+        "DMI — a tide gauge's year of one parameter (oceanObs)",
+        "DMI — rok jednego parametru mareografu (oceanObs)",
+    ),
 }
