@@ -14,7 +14,7 @@ import gzip
 import hashlib
 import json
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -171,7 +171,6 @@ def test_the_public_parser_tells_the_lists_apart_by_the_water_body():
         (b"{}", "meteo"),
         (b"not json", "hydro"),
         (b'[{"code":"Vilnius AMS","name":"x"}]', "meteo"),
-        (b'[{"code":"a-ams"},{"code":"a-ams"}]', "meteo"),
         (b'[{"code":"a-ams","coordinates":{"latitude":"54"}}]', "meteo"),
     ],
     ids=[
@@ -181,7 +180,6 @@ def test_the_public_parser_tells_the_lists_apart_by_the_water_body():
         "object",
         "no-json",
         "code",
-        "twice",
         "position",
     ],
 )
@@ -190,6 +188,20 @@ def test_bytes_of_no_list_of_the_family_are_refused(content, kind):
         read_stations(content, kind=kind, filename="hydro-stations.json")
 
     assert caught.value.details["file"] == "hydro-stations.json"
+
+
+def test_a_station_listed_again_is_one_station_of_its_first_row():
+    content = (
+        b'[{"code":"a-ams","name":"A"},{"code":"b-ams","name":"B"},'
+        b'{"code":"a-ams","name":"A"},{"code":"b-ams","name":"B2"}]'
+    )
+
+    stations = read_stations(content, kind="meteo", filename="x")
+
+    assert [(item.code, item.name) for item in stations] == [
+        ("a-ams", "A"),
+        ("b-ams", "B"),
+    ]
 
 
 def test_a_list_naming_the_water_body_of_some_stations_only_is_neither():
@@ -328,11 +340,10 @@ def test_null_or_a_quantity_left_out_is_no_value():
     [
         ("pabrades-vms", 2024, 12, None),
         ("nemajunu-vms", 2024, 11, None),
-        ("nemajunu-vms", 2024, 12, (b'"2024-12-02"', b'"2024-12-01"')),
         ("nemajunu-vms", 2024, 12, (b'"waterLevel":25', b'"waterLevel":"25"')),
         ("nemajunu-vms", 2024, 12, (b'"observations":[', b'"observations":[1,')),
     ],
-    ids=["station", "month", "twice", "text", "not-object"],
+    ids=["station", "month", "text", "not-object"],
 )
 def test_a_month_of_another_station_month_or_form_is_refused(code, year, month, change):
     content = fixture("month-nemajunu-vms-2024-12.json")
@@ -343,6 +354,40 @@ def test_a_month_of_another_station_month_or_form_is_refused(code, year, month, 
         read_month(content, code=code, year=year, month=month, filename="a.json")
 
     assert caught.value.details["file"] == "a.json"
+
+
+def test_a_day_given_again_is_kept_and_the_series_takes_it_once():
+    document = json.loads(fixture("month-nemajunu-vms-2024-12.json"))
+    rows = document["observations"]
+    # 2024-12-01 again with another discharge, 2024-12-31 again as it was.
+    document["observations"] = [*rows, {**rows[0], "waterDischarge": 999}, rows[-1]]
+    content = json.dumps(document).encode()
+
+    days = read_month(content, code="nemajunu-vms", year=2024, month=12, filename="x")
+    records = list(
+        daily_records(
+            days,
+            dataset="lt.lhmt.hydro_daily_archive",
+            station="LHMT-nemajunu-vms",
+            codes=source_codes("LHMT", "lt.lhmt.hydro_daily_archive"),
+        )
+    )
+
+    # The download keeps the answer: every row is read.
+    assert len(days) == 33
+    assert [record.date for record in records] == [
+        date(2024, 12, 1) + timedelta(days=offset) for offset in range(31)
+    ]
+    first, last = records[0].measurements, records[-1].measurements
+    # The level both rows give is kept; their discharges differ: missing.
+    assert {name: (item.value, item.flag) for name, item in first.items()} == {
+        "H": (25.0, "value"),
+        "Q": (None, "missing"),
+    }
+    assert {name: (item.value, item.flag) for name, item in last.items()} == {
+        "H": (36.0, "value"),
+        "Q": (175.0, "value"),
+    }
 
 
 def test_lhmts_answer_404_is_no_month():
@@ -428,11 +473,6 @@ def test_a_day_gives_its_hours_with_every_quantity_as_published():
         (
             "vilniaus-ams",
             date(2026, 12, 11),
-            (b'"2026-12-11 01:00:00"', b'"2026-12-11 00:00:00"'),
-        ),
-        (
-            "vilniaus-ams",
-            date(2026, 12, 11),
             (b'"2026-12-11 01:00:00"', b'"2026-12-11T01:00:00"'),
         ),
         (
@@ -441,7 +481,7 @@ def test_a_day_gives_its_hours_with_every_quantity_as_published():
             (b'"conditionCode":"light-snow"', b'"conditionCode":3'),
         ),
     ],
-    ids=["station", "day", "twice", "form", "code"],
+    ids=["station", "day", "form", "code"],
 )
 def test_a_day_of_another_station_day_or_form_is_refused(code, day, change):
     content = fixture("day-vilniaus-ams-2026-12-11.json")
@@ -450,3 +490,14 @@ def test_a_day_of_another_station_day_or_form_is_refused(code, day, change):
 
     with pytest.raises(ObserwatorDataError):
         read_day(content, code=code, day=day, filename="x")
+
+
+def test_an_hour_given_again_is_kept_as_answered():
+    content = fixture("day-vilniaus-ams-2026-12-11.json").replace(
+        b'"2026-12-11 01:00:00"', b'"2026-12-11 00:00:00"', 1
+    )
+
+    hours = read_day(content, code="vilniaus-ams", day=date(2026, 12, 11), filename="x")
+
+    assert len(hours) == 24
+    assert [item.time.hour for item in hours[:3]] == [0, 0, 2]

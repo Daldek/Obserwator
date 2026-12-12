@@ -6,10 +6,10 @@ keeps each family's list and the container of its stations' ranges (the list ask
 again, then each station's range in the list's order, an answer 404 kept). The months
 of daily means and the days of hourly observations take the check scope ``periods``:
 the stored ranges name every month of a hydrological station and every UTC day of a
-meteorological one from its first full day to yesterday; a file without a version is
-``missing`` without a request, a stored month is kept once, a day more than 30 days old
-too, a younger day is current for 7 days, then asked again; a month or day LHMT answers
-404 is not stored. Every request waits 5 s after the one before (the fake clock moves
+meteorological one from its first full day to the day before yesterday (a complete
+day); a file without a version is ``missing`` without a request, a stored month or day
+is kept once, never asked again; a month or day LHMT answers 404 is not stored. Every
+request waits 5 s after the one before (the fake clock moves
 only when the pacer sleeps).
 
 LHMT is served by respx from the answers recorded on 2026-12-12 (`tests.unit.
@@ -413,7 +413,7 @@ def test_a_stored_month_is_kept_once_and_a_404_one_asked_again(raw, server, cloc
 # --------------------------------------------------------------------------
 
 
-def test_the_days_run_from_the_first_full_day_to_yesterday(raw, server):
+def test_the_days_run_from_the_first_full_day_to_the_day_before_yesterday(raw, server):
     store_meteo(raw, server)
 
     oldest = check_store(raw, datasets=[DAYS], stations=[VILNIUS], years=[2016])
@@ -424,9 +424,10 @@ def test_the_days_run_from_the_first_full_day_to_yesterday(raw, server):
         date(2016, 12, 11) + timedelta(days=offset) for offset in range(21)
     ]
     # Akmenė's begins at 01:00 of 2026-12-01: its first full day is the next one, its
-    # last yesterday (2026-12-11), though its range runs to 07:00 today.
+    # last the day before yesterday (2026-12-10), the last complete one, though its
+    # range runs to 07:00 today.
     assert [item.archive.period_start for item in newest.items] == [
-        date(2026, 12, 2) + timedelta(days=offset) for offset in range(10)
+        date(2026, 12, 2) + timedelta(days=offset) for offset in range(9)
     ]
     first = newest.items[0].archive
     assert (first.station_code, first.url) == (
@@ -449,7 +450,7 @@ def test_the_days_of_every_station_are_asked_oldest_first(raw, server):
         (item.archive.period_start, item.archive.station_code) for item in plan.items
     ]
     assert days == sorted(days)
-    assert days[-2:] == [(date(2026, 12, 11), AKMENE), (date(2026, 12, 11), VILNIUS)]
+    assert days[-2:] == [(date(2026, 12, 10), AKMENE), (date(2026, 12, 10), VILNIUS)]
 
 
 def test_a_station_that_reports_no_more_ends_with_its_last_day(raw, server):
@@ -468,51 +469,28 @@ def test_a_station_that_reports_no_more_ends_with_its_last_day(raw, server):
     assert plan.items[-1].archive.period_start == date(2026, 6, 30)
 
 
-def test_a_sync_stores_each_day_and_a_young_one_is_asked_again_after_7_days(
-    raw, server, clock
-):
+def test_a_sync_stores_each_complete_day_and_keeps_it_once(raw, server, clock):
     store_meteo(raw, server)
     serve_days(server, "akmenes-ams")
 
     report = sync_store(raw, datasets=[DAYS], stations=[AKMENE])
 
-    assert [item.status for item in report.items] == ["new"] * 10
+    assert [item.status for item in report.items] == ["new"] * 9
     stored = report.items[-1].version
-    assert gzip.decompress(stored.read_bytes()).count(b"2026-12-11 ") == 24
+    assert gzip.decompress(stored.read_bytes()).count(b"2026-12-10 ") == 24
     assert sidecar(stored)["request"]["station_code"] == AKMENE
-    assert len(server.asked) == 10 and paced(server.asked)
+    assert len(server.asked) == 9 and paced(server.asked)
 
-    clock.sleep(timedelta(days=6).total_seconds())
-    fresh = check_store(raw, datasets=[DAYS], stations=[AKMENE], years=[2026])
-    clock.sleep(timedelta(days=1).total_seconds())
-    week = check_store(raw, datasets=[DAYS], stations=[AKMENE], years=[2026])
-
-    stored_days = [date(2026, 12, 2) + timedelta(days=offset) for offset in range(10)]
-    assert {
-        item.status for item in fresh.items if item.archive.period_start in stored_days
-    } == {"current"}
-    assert {
-        item.status for item in week.items if item.archive.period_start in stored_days
-    } == {"newer"}
-    # The days after the sync are new files of the station.
-    assert {
-        item.status
-        for item in week.items
-        if item.archive.period_start not in stored_days
-    } == {"missing"}
-
-
-def test_a_day_more_than_30_days_old_is_kept_once(raw, server, clock):
-    store_meteo(raw, server)
-    serve_days(server, "akmenes-ams")
-    sync_store(raw, datasets=[DAYS], stations=[AKMENE])
-
-    clock.sleep(timedelta(days=45).total_seconds())
+    # A week later the stored days are current and asked no more; the days completed
+    # since (2026-12-11 to 2026-12-17) are the only ones asked.
+    server.asked.clear()
+    clock.sleep(timedelta(days=7).total_seconds())
     plan = check_store(raw, datasets=[DAYS], stations=[AKMENE])
+    again = sync_store(raw, datasets=[DAYS], stations=[AKMENE])
 
-    statuses = {item.archive.period_start: item.status for item in plan.items}
-    # Today is 2027-01-26: the stored days of December 2026 are settled.
-    assert {statuses[date(2026, 12, 2) + timedelta(days=n)] for n in range(10)} == {
-        "current"
-    }
-    assert statuses[date(2027, 1, 25)] == "missing"
+    stored_days = [date(2026, 12, 2) + timedelta(days=offset) for offset in range(9)]
+    assert [(item.archive.period_start, item.status) for item in plan.items] == [
+        (day, "current") for day in stored_days
+    ] + [(date(2026, 12, 11) + timedelta(days=n), "missing") for n in range(7)]
+    assert [item.status for item in again.items] == ["unchanged"] * 9 + ["new"] * 7
+    assert len(server.asked) == 7

@@ -25,16 +25,18 @@ missing. The days of hourly observations are stored only (ADR-049).
 
 ``store check|sync`` name the files by the ranges the raw root holds (check scope
 ``periods``, `period_files`): every calendar month from a hydrological station's first
-day to its last; every UTC day from a meteorological station's first full day to
-yesterday, or to its last day for a station whose range ended more than two days before
-its answer (one that reports no more). ``years`` selects the months or days of those
-years. A file without a stored version is ``missing`` without a request. A stored month
-is kept once: LHMT publishes a year's daily means once, from the middle of the next
-year, so a stored range ends with a closed year. A stored day more than 30 days old is
-kept once; a younger one is current for 7 days, then asked again (LHMT offers no change
-signal: no ``ETag``, ``Cache-Control: no-cache``). A station the stored ranges do not
-give is one ``unverifiable`` action. A month or day LHMT answers 404 (no data stored for
-it) is not stored and is named again by the next check. Every request of a check or a
+day to its last; every UTC day from a meteorological station's first full day to the
+day before yesterday (a complete UTC day), or to its last day for a station whose range
+ended more than two days before its answer (one that reports no more). ``years``
+selects the months or days of those years. A file without a stored version is
+``missing`` without a request. A stored month or day is kept once: LHMT publishes a
+year's daily means once, from the middle of the next year, so a stored range ends with
+a closed year, and a day is named once it is complete (LHMT offers no change signal:
+no ``ETag``, ``Cache-Control: no-cache``; a download of the same bytes records nothing,
+so a version current for a while would be asked again on every later run). A station
+the stored ranges do not give is one ``unverifiable`` action. A month or day LHMT
+answers 404 (no data stored for it) is not stored and is named again by the next
+check. Every request of a check or a
 sync waits for the provider's floor of 5 s after the one before (`min_spacing`: LHMT
 allows 180 requests a minute and asks for at most 20,000 a day from one address, which
 it blocks without warning; one request every 5 s makes at most 17,280 a day), asks gzip
@@ -150,10 +152,9 @@ _MONTH_PATH = re.compile(
 _DAY_PATH = re.compile(
     rf"^{_CODE}/observations/(?P<day>[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}})\.json\.gz$"
 )
-# A day more than 30 days old is kept once; a younger one is current for 7 days, then
-# asked again (no change signal, ADR-049).
-_SETTLED = timedelta(days=30)
-_FRESH = timedelta(days=7)
+# A day is named once it is complete, from the day before yesterday back, and kept once
+# (ADR-049).
+_COMPLETE = timedelta(days=2)
 # A station whose range ended more than this before its answer reports no more: its
 # days end with its last one.
 _REPORTING = timedelta(days=2)
@@ -300,16 +301,16 @@ def _months(found: Range, /) -> Iterator[tuple[int, int]]:
 
 def _days(found: Range, today: date, /) -> Iterator[date]:
     """
-    Each UTC day of a meteorological station to ask, by its stored range.
+    Each complete UTC day of a meteorological station to ask, by its stored range.
 
-    From its first full day (the day of its first hour when that is 00:00) to yesterday;
-    for a station whose range ended more than two days before its answer, to its last
-    day.
+    From its first full day (the day of its first hour when that is 00:00) to the day
+    before yesterday, whose hours LHMT has all given; for a station whose range ended
+    more than two days before its answer, to its last day.
     """
     first = found.first.date()
     if found.first.time() != time():
         first += timedelta(days=1)
-    last = today - timedelta(days=1)
+    last = today - _COMPLETE
     asked = found.asked if found.asked is not None else found.last
     if asked - found.last > _REPORTING:
         last = min(last, found.last.date())
@@ -448,11 +449,11 @@ class LhmtAdapter(ProviderAdapter):
         Each month or day of each station, by the stored ranges of its family.
 
         Of a hydrological station every calendar month from the first day of its range
-        to the last, ordered by station and month, every one kept once (LHMT publishes
-        a closed year once). Of a meteorological station every UTC day from its first
-        full day to yesterday (to its last day for a station whose range ended more
-        than two days before its answer), oldest first across the stations, LHMT
-        keeping only the last ten years; a day more than 30 days old is kept once. Of
+        to the last, ordered by station and month (LHMT publishes a closed year once).
+        Of a meteorological station every UTC day from its first full day to the day
+        before yesterday, a complete day (to its last day for a station whose range
+        ended more than two days before its answer), oldest first across the stations,
+        LHMT keeping only the last ten years. Every month and day is kept once. Of
         ``years`` only those years' files. A station the stored ranges do not give (not
         listed, answered 404 or without a range) is one ``store sync`` action
         (``unverifiable``).
@@ -474,11 +475,9 @@ class LhmtAdapter(ProviderAdapter):
             )
         kind: ListKind = "hydro" if descriptor.key == HYDRO_MONTHS else "meteo"
         today = _fetch._clock().now().astimezone(UTC).date()
-        settled = today - _SETTLED
         wanted = None if stations is None else set(stations)
         months: list[tuple[str, int, int, ArchiveFile]] = []
         days: list[tuple[date, str, ArchiveFile]] = []
-        kept: set[str] = set()
         given: set[str] = set()
         for code, found in _stored_ranges(raw, kind).items():
             if found is None or (
@@ -491,14 +490,11 @@ class LhmtAdapter(ProviderAdapter):
                     if years is None or year in years:
                         archive = _month_file(code, year, month)
                         months.append((code, year, month, archive))
-                        kept.add(archive.server_path)
                 continue
             for day in _days(found, today):
                 if years is None or day.year in years:
                     archive = _day_file(code, day)
                     days.append((day, code, archive))
-                    if day < settled:
-                        kept.add(archive.server_path)
         actions = tuple(
             PlanAction(
                 "store sync",
@@ -511,7 +507,7 @@ class LhmtAdapter(ProviderAdapter):
         files = [row[-1] for row in sorted(months, key=lambda row: row[:3])] + [
             row[-1] for row in sorted(days, key=lambda row: row[:2])
         ]
-        return tuple(files), frozenset(kept), actions
+        return tuple(files), frozenset(item.server_path for item in files), actions
 
     def period_status(
         self,
@@ -523,15 +519,12 @@ class LhmtAdapter(ProviderAdapter):
         now: datetime,
     ) -> Literal["current", "newer"] | None:
         """
-        A month ``current`` (kept once); a day ``current`` for 7 days, then ``newer``.
+        ``current``: every month and day is kept once (`period_files`).
 
-        LHMT offers no change signal (no ``ETag``, ``Cache-Control: no-cache``), so a
-        day not yet settled is asked again without a check's request.
+        A check never asks it of LHMT's files, all kept once; ``store sync --force``
+        asks a file again.
         """
-        if archive.dataset == HYDRO_MONTHS:
-            return "current"
-        downloaded = datetime.fromisoformat(str(meta["downloaded_at"]))
-        return "current" if now - downloaded < _FRESH else "newer"
+        return "current"
 
     def download(
         self,
@@ -772,8 +765,9 @@ class LhmtAdapter(ProviderAdapter):
 
         A month of ``lt.lhmt.hydro_daily_archive``: one record per day of LHMT's UTC
         day as labelled, with ``H`` and ``Q``, each the day's mean as published,
-        ``null`` missing (`obserwator._parsing.lhmt.daily_records`). The answer must be
-        of the station and month its path names.
+        ``null`` missing, a day given more than once taken once, a quantity its rows
+        give differently missing (`obserwator._parsing.lhmt.daily_records`). The answer
+        must be of the station and month its path names.
 
         Raises
         ------

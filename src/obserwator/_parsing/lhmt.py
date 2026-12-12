@@ -25,7 +25,10 @@ observations through the Meteo LT API, JSON over HTTPS without a key (forms chec
 
 Every answer is kept gzip-compressed (`packed`). A month or day of which LHMT stores no
 data is HTTP 404 with ``{"error":{"code":404,"message":"Not Found"}}``; ``null`` is a
-quantity the station did not measure. Parsing is strict: bytes that are not the form
+quantity the station did not measure. A station, a day or an hour LHMT gives more than
+once is kept as answered (the store keeps the source's answer): a station is taken from
+its first row, the daily series takes a day once, a quantity its rows give differently
+missing (`daily_records`). Parsing is strict otherwise: bytes that are not the form
 raise `ObserwatorDataError` naming the file.
 """
 
@@ -360,13 +363,14 @@ def read_stations(
     Returns
     -------
     tuple of Station
-        Every station of the list.
+        Every station of the list, each code once: a code listed again is the same
+        station, taken from its first row.
 
     Raises
     ------
     ObserwatorDataError
-        If the bytes are no JSON list of stations of ``kind``, a code is no LHMT code
-        or is listed twice, or no station is listed.
+        If the bytes are no JSON list of stations of ``kind``, a code is no LHMT code,
+        or no station is listed.
     """
     document = _document(content, filename)
     if not isinstance(document, list):
@@ -377,13 +381,10 @@ def read_stations(
     )
     if not stations:
         raise _fail(filename, "JSON", message("lhmt.no_stations"))
-    codes = [station.code for station in stations]
-    twice = sorted({code for code in codes if codes.count(code) > 1})
-    if twice:
-        raise _fail(
-            filename, "code", message("lhmt.listed_twice", codes=", ".join(twice))
-        )
-    return stations
+    first: dict[str, Station] = {}
+    for station in stations:
+        first.setdefault(station.code, station)
+    return tuple(first.values())
 
 
 def parse_lhmt_stations(
@@ -677,16 +678,16 @@ def read_month(
     Returns
     -------
     tuple of DailyMean
-        The days in the answer's order; none for a month the answer gives no day of.
+        The days in the answer's order, a day given more than once as often as given
+        (`daily_records` takes it once); none for a month the answer gives no day of.
 
     Raises
     ------
     ObserwatorDataError
         If the bytes are no observations of the station asked, a day is of another
-        month or given twice, or a value is no number.
+        month, or a value is no number.
     """
     days: list[DailyMean] = []
-    seen: set[date] = set()
     for where, item in _observations(content, code, filename):
         text = item.get("observationDateUtc")
         try:
@@ -703,9 +704,6 @@ def read_month(
                 where,
                 message("lhmt.day_of_other_month", month=f"{year:04d}-{month:02d}"),
             )
-        if day in seen:
-            raise _fail(filename, where, message("lhmt.given_twice", moment=text))
-        seen.add(day)
         days.append(DailyMean(day, MappingProxyType(values)))
     return tuple(days)
 
@@ -740,26 +738,37 @@ def daily_records(
     Yields
     ------
     NormalizedRecord
-        One per day in file order, of LHMT's UTC day as labelled, with a measurement
-        of each quantity: the day's mean as published (``value``), ``null`` or a
-        quantity left out ``missing``. LHMT gives no flags, so no ``source_flag``.
+        One per day, in the order of its first row, of LHMT's UTC day as labelled, with
+        a measurement of each quantity: the day's mean as published (``value``),
+        ``null`` or a quantity left out ``missing``; of a day given more than once, the
+        value all its rows give, a quantity its rows give differently ``missing``. LHMT
+        gives no flags, so no ``source_flag``.
     """
+    rows: dict[date, list[Mapping[str, float | None]]] = {}
     for item in days:
+        rows.setdefault(item.day, []).append(item.values)
+    for day, given in rows.items():
         yield NormalizedRecord(
             station_code=station,
             dataset=dataset,
-            date=item.day,
-            hydro_year=_hydro_year(item.day),
+            date=day,
+            hydro_year=_hydro_year(day),
             period=None,
             measurements={
-                codes[name]: (
-                    Measurement(None, "missing")
-                    if value is None
-                    else Measurement(value, "value")
-                )
-                for name, value in item.values.items()
+                codes[name]: _mean({row.get(name) for row in given})
+                for name in given[0]
             },
         )
+
+
+def _mean(values: set[float | None]) -> Measurement:
+    """A quantity's mean of a day: the one value its rows give, else missing."""
+    if len(values) != 1:
+        return Measurement(None, "missing")
+    (value,) = values
+    return (
+        Measurement(None, "missing") if value is None else Measurement(value, "value")
+    )
 
 
 # --------------------------------------------------------------------------
@@ -814,16 +823,16 @@ def read_day(
     Returns
     -------
     tuple of Observation
-        The hours in the answer's order.
+        The hours in the answer's order, an hour given more than once as often as
+        given.
 
     Raises
     ------
     ObserwatorDataError
         If the bytes are no observations of the station asked, an hour is of another
-        day or given twice, or a value is not of its quantity's form.
+        day, or a value is not of its quantity's form.
     """
     hours: list[Observation] = []
-    seen: set[datetime] = set()
     for where, item in _observations(content, code, filename):
         text = item.get("observationTimeUtc")
         try:
@@ -837,8 +846,5 @@ def read_day(
             raise _fail(
                 filename, where, message("lhmt.hour_of_other_day", day=day.isoformat())
             )
-        if moment in seen:
-            raise _fail(filename, where, message("lhmt.given_twice", moment=text))
-        seen.add(moment)
         hours.append(Observation(moment, MappingProxyType(values)))
     return tuple(hours)

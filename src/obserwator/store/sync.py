@@ -1480,10 +1480,9 @@ def check_store(
     observations (``lt.lhmt.meteo_hourly_archive``, check scope ``periods``, ADR-049)
     are named by the stored ranges of the stations of ``lt.lhmt.hydro_stations`` and
     ``lt.lhmt.meteo_stations``: every month from a station's first day to its last,
-    every UTC day from a station's first full day to yesterday (``years`` selects
-    among them); a stored month is kept once (LHMT publishes a closed year once), a
-    day more than 30 days old too, a younger day is ``current`` for 7 days, then
-    ``newer`` without a request (LHMT has no change signal).
+    every UTC day from a station's first full day to the day before yesterday, a
+    complete day (``years`` selects among them); a stored month or day is kept once
+    (LHMT publishes a closed year once and has no change signal).
 
     Parameters
     ----------

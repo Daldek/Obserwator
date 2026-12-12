@@ -52,10 +52,6 @@ MESSAGES = {
         "the list names no station",
         "lista nie wymienia żadnej stacji",
     ),
-    "listed_twice": Text(
-        "the list names these stations twice: {codes}",
-        "lista wymienia dwukrotnie stacje: {codes}",
-    ),
     "other_station": Text(
         "the answer is of the station {found}, not of {code} asked",
         "odpowiedź dotyczy stacji {found}, a nie zapytanej {code}",
@@ -96,10 +92,6 @@ MESSAGES = {
     "hour_of_other_day": Text(
         "an hour is not of the UTC day {day} asked",
         "godzina nie należy do zapytanej doby UTC {day}",
-    ),
-    "given_twice": Text(
-        "{moment} is given twice",
-        "{moment} występuje dwukrotnie",
     ),
     "no_ranges": Text(
         "The raw root {root} holds no ranges of the stations of {dataset}: they name "

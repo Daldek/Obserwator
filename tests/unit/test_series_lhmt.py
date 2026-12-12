@@ -8,6 +8,7 @@ Nemajūnai's 2024-12 and Pabradė's 2017-12. Each day keeps LHMT's UTC day as la
 series has no ``source_flag``.
 """
 
+import json
 from datetime import date
 
 import pyarrow.parquet as pq
@@ -118,6 +119,23 @@ def test_the_series_holds_each_stations_days_as_lhmt_labels_them(raw, data):
     # Null is a value not measured: missing.
     assert day(pabrade[date(2017, 12, 1)], "Q") == (None, "missing")
     assert day(pabrade[date(2017, 12, 1)], "H") == (136.0, "value")
+
+
+def test_a_day_given_twice_is_one_day_its_differing_quantity_missing(raw, data):
+    # LHMT's answer is kept as it came; the series takes a repeated day once.
+    document = json.loads(fixture("month-nemajunu-vms-2024-12.json"))
+    rows = document["observations"]
+    document["observations"] = [*rows, {**rows[1], "waterLevel": 31}, rows[2]]
+    store(raw, month_file("nemajunu-vms", 2024, 12), json.dumps(document).encode())
+
+    report = build_series(data, raw_root=raw, dataset=SERIES)
+
+    assert (report.status, report.problems) == ("new", ())
+    nemajunai = rows_of(report.version, NEMAJUNAI)
+    assert len(nemajunai) == 31
+    assert day(nemajunai[date(2024, 12, 2)], "H") == (None, "missing")
+    assert day(nemajunai[date(2024, 12, 2)], "Q") == (170.0, "value")
+    assert day(nemajunai[date(2024, 12, 3)], "H") == (29.0, "value")
 
 
 def test_a_month_of_another_station_fails_the_build(raw, data):
