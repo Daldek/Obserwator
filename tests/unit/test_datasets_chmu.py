@@ -61,7 +61,9 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
+    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi, _lhmt = (
+        providers()
+    )
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -199,6 +201,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SMHI",
             "SYKE",
             "FMI",
+            "LHMT",
         ]
 
 
@@ -292,6 +295,8 @@ def test_registry_invariants_across_providers():
         "SYKE": {"rajapinnat.ymparisto.fi"},
         # ADR-048: the WFS's host, as SMHI's and Syke's.
         "FMI": {"opendata.fmi.fi"},
+        # ADR-049: the API's host, as FMI's.
+        "LHMT": {"api.meteo.lt"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -646,6 +651,18 @@ def _every_file() -> list[ArchiveFile]:
                 _indexed_file(item, "Kłodzko/Źródłowe/1991-1992/Klodzko1991-1992.xls"),
                 _indexed_file(item, "Promieniowanie słoneczne_zakres danych.xlsx"),
             ]
+        elif item.provider == "LHMT":
+            # A station's month or day, named by the stored ranges (ADR-049).
+            name = (
+                "nemajunu-vms/observations/historical/2000-01.json.gz"
+                if item.time_unit == "day"
+                else "vilniaus-ams/observations/2016-12-11.json.gz"
+            )
+            period = get_provider("LHMT").adapter.archive_from_path(
+                item, f"{item.server_dir}/{name}"
+            )
+            assert period is not None
+            files.append(period)
         elif item.provider == "FMI":
             # A station's year, named by the stored station list (ADR-048).
             path = f"{item.server_dir}/100971/1829.xml.gz"

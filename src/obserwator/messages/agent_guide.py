@@ -19,6 +19,10 @@ MESSAGES = {
         "Finland",
         "Finlandia",
     ),
+    "country_lithuania": Text(
+        "Lithuania",
+        "Litwa",
+    ),
     "country_none": Text(
         "no single country",
         "bez jednego kraju",

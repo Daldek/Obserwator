@@ -19,6 +19,7 @@ For archive and current data of the providers' stations, local copies and PMAXTP
 |`SMHI`, Sweden|`se.smhi.*`|`^SMHI-[MH][1-9][0-9]{0,7}$`|CC-BY-4.0; off by default (servers, `stations find`)|
 |`SYKE` (Syke), Finland|`fi.syke.*`|`^SYKE-[0-9A-Z]{1,10}$`|CC-BY-4.0; off by default (servers, `stations find`)|
 |`FMI`, Finland|`fi.fmi.*`|`^FMI-[1-9][0-9]{0,6}$`|CC-BY-4.0; off by default (servers, `stations find`)|
+|`LHMT`, Lithuania|`lt.lhmt.*`|`^LHMT-[a-z0-9][a-z0-9-]{0,31}$`|[CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/); off by default (servers, `stations find`), draft attribution lines|
 
 ## Rules: check → run → read
 
@@ -69,6 +70,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent,meteo_daily,hydro_daily_archive,hydro_quarter_archive,hydro_daily}`|
 |`SYKE`|`fi.syke.{level_daily,discharge_daily,temperature_daily,hydro_daily}`|
 |`FMI`|`fi.fmi.{daily_archive,meteo_daily}`|
+|`LHMT`|`lt.lhmt.{hydro_daily_archive,hydro_daily,meteo_hourly_archive}`|
 
 Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.
 

@@ -1093,7 +1093,9 @@ def _periods_request(
     The files come from the station lists the raw root holds (`_check_periods`): each
     one of SMHI's a station's whole record of a parameter, so its datasets take no
     years; each one of Syke's a site's calendar year (``station_year``), selected by
-    ``years``. No dataset takes months and none has offline candidates.
+    ``years``, as LHMT's month and day files are by the years they fall in
+    (``station_month``, ``station_day``, ADR-049). No dataset takes months and none has
+    offline candidates.
 
     Returns
     -------
@@ -1109,7 +1111,11 @@ def _periods_request(
     """
     for descriptor in descriptors:
         short_name = get_provider(descriptor.provider).short_name
-        if years is not None and descriptor.archive_scope == "station_year":
+        if years is not None and descriptor.archive_scope in (
+            "station_year",
+            "station_month",
+            "station_day",
+        ):
             parse_years(years, option="years")
         elif years is not None:
             raise ObserwatorValidationError(
@@ -1462,6 +1468,15 @@ def check_store(
     year whose last day, or the station's, is more than 400 days past is kept once, the
     others are ``current`` for 28 days, then ``newer`` without a request (FMI has no
     change signal).
+
+    LHMT's months of daily means (``lt.lhmt.hydro_daily_archive``) and days of hourly
+    observations (``lt.lhmt.meteo_hourly_archive``, check scope ``periods``, ADR-049)
+    are named by the stored ranges of the stations of ``lt.lhmt.hydro_stations`` and
+    ``lt.lhmt.meteo_stations``: every month from a station's first day to its last,
+    every UTC day from a station's first full day to yesterday (``years`` selects
+    among them); a stored month is kept once (LHMT publishes a closed year once), a
+    day more than 30 days old too, a younger day is ``current`` for 7 days, then
+    ``newer`` without a request (LHMT has no change signal).
 
     Parameters
     ----------
@@ -2282,7 +2297,8 @@ def _check_periods(
     codes : tuple of str
         Requested station codes, sorted; none for every station of the stored lists.
     years : frozenset of int or None
-        Of Syke's yearly files, the requested years; None for every year.
+        Of Syke's yearly files and LHMT's month and day files, the requested years;
+        None for every year.
     on_progress, on_notice : hook or None
         Hooks of `check_store`.
     cancel : Cancel or None

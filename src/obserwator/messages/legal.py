@@ -176,6 +176,19 @@ _FMI_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _FMI_PROCESSED = "Dane FMI zostały przetworzone"
+# LHMT (ADR-049): drafts of its line and its processed line (Nogat DEV §20 holds no row
+# of it yet, the author decides its lines later), naming the service, the API's address
+# and the licence as published (CC BY-SA 4.0; LHMT's terms, point 5, ask to name LHMT as
+# the source). `obserwator.attribution.provisional` marks them, and no server serves the
+# data they come with. No terms line (the line names the licence), no short form.
+_LHMT_SHORT = "LHMT"
+_LHMT_NAME = "Lietuvos hidrometeorologijos tarnyba prie Aplinkos ministerijos"
+_LHMT_ATTRIBUTION = (
+    f"Źródło danych: {_LHMT_NAME} ({_LHMT_SHORT}), https://api.meteo.lt, licencja "
+    "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) (brzmienie robocze "
+    "do czasu przyjęcia w Nogat DEV §20)"
+)
+_LHMT_PROCESSED = "Dane LHMT zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -272,4 +285,10 @@ MESSAGES = {
     "fmi_short_name": Text(_FMI_SHORT, _FMI_SHORT),
     "fmi_attribution": Text(_FMI_ATTRIBUTION, _FMI_ATTRIBUTION),
     "fmi_processed_attribution": Text(_FMI_PROCESSED, _FMI_PROCESSED),
+    # LHMT's names, then the drafts of its line and processed line (ADR-049): no terms
+    # line, no short form.
+    "lhmt_name": Text(_LHMT_NAME, _LHMT_NAME),
+    "lhmt_short_name": Text(_LHMT_SHORT, _LHMT_SHORT),
+    "lhmt_attribution": Text(_LHMT_ATTRIBUTION, _LHMT_ATTRIBUTION),
+    "lhmt_processed_attribution": Text(_LHMT_PROCESSED, _LHMT_PROCESSED),
 }

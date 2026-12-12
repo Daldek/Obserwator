@@ -143,6 +143,10 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
             "SMHI": [{"code": "3", "datasets": ["se.smhi.hydro_daily_archive"]}],
             # Syke's water level, its quantity W (ADR-048 D4).
             "SYKE": [{"code": "W", "datasets": ["fi.syke.level_daily"]}],
+            # LHMT's daily mean water level (ADR-049).
+            "LHMT": [
+                {"code": "waterLevel", "datasets": ["lt.lhmt.hydro_daily_archive"]}
+            ],
         },
     }
     # No CF standard name fits a water temperature, and UCUM has no okta.
@@ -173,7 +177,11 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
                     "code": "21",
                     "datasets": ["se.smhi.meteo_hourly_archive"],
                 }
-            ]
+            ],
+            # ADR-049: LHMT's highest gust of the hour.
+            "LHMT": [
+                {"code": "windGust", "datasets": ["lt.lhmt.meteo_hourly_archive"]}
+            ],
         },
     }
     assert rows["dew_point"] == {

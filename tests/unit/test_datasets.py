@@ -255,6 +255,14 @@ _SYKE_KEYS = [
 # FMI's station list, a station's years of daily values and their daily series
 # (ADR-048).
 _FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive", "fi.fmi.meteo_daily"]
+# LHMT's station sources, a station's months of daily means and their daily series,
+# a station's days of hourly observations (ADR-049).
+_LHMT_HYDRO_KEYS = [
+    "lt.lhmt.hydro_stations",
+    "lt.lhmt.hydro_daily_archive",
+    "lt.lhmt.hydro_daily",
+]
+_LHMT_METEO_KEYS = ["lt.lhmt.meteo_stations", "lt.lhmt.meteo_hourly_archive"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -298,6 +306,7 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.meteo_daily",
         *_SMHI_METEO_KEYS,
         *_FMI_KEYS,
+        *_LHMT_METEO_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -314,6 +323,7 @@ def test_datasets_kind_filter():
         *_CAMELS_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
+        *_LHMT_HYDRO_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -343,6 +353,8 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SMHI_KEYS
         + _SYKE_KEYS
         + _FMI_KEYS
+        + _LHMT_HYDRO_KEYS
+        + _LHMT_METEO_KEYS
     )
 
 
@@ -478,6 +490,10 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.hydro_daily": ("operational", "day", "station_year"),
         "fi.fmi.daily_archive": ("operational", "day", "station_year"),
         "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
+        # ADR-049: LHMT documents no quality control (its data as they are).
+        "lt.lhmt.hydro_daily_archive": ("operational", "day", "station_month"),
+        "lt.lhmt.hydro_daily": ("operational", "day", "station_month"),
+        "lt.lhmt.meteo_hourly_archive": ("operational", "hour", "station_day"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

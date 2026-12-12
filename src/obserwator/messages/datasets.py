@@ -1390,4 +1390,47 @@ MESSAGES = {
         "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
         "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
     ),
+    "provider_notice_lhmt": Text(
+        "The CC BY-SA 4.0 licence permits copying, changes and commercial use provided "
+        "that LHMT is named as the source, the licence is given, changes are stated "
+        "and adapted data are shared under the same licence; LHMT's terms also allow "
+        "lawful and defined purposes only. How Obserwator attributes and serves the "
+        "data is not decided yet: no server serves them.",
+        "Licencja CC BY-SA 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
+        "warunkiem podania LHMT jako źródła, podania licencji, zaznaczenia zmian i "
+        "udostępniania przetworzonych danych na tej samej licencji; warunki LHMT "
+        "dopuszczają też tylko cele zgodne z prawem i określone. Sposób atrybucji i "
+        "udostępniania danych w Obserwatorze nie jest jeszcze ustalony: żaden serwer "
+        "ich nie udostępnia.",
+    ),
+    "title_lhmt_hydro_stations": Text(
+        "LHMT — list of the hydrological stations and their ranges of daily means",
+        "LHMT — lista stacji hydrologicznych i zakresy ich średnich dobowych",
+    ),
+    "title_lhmt_hydro_daily_archive": Text(
+        "LHMT — a station's month of daily mean water levels and discharges",
+        "LHMT — miesiąc średnich dobowych stanów wody i przepływów stacji",
+    ),
+    "title_lhmt_hydro_daily": Text(
+        "LHMT — daily hydrological data",
+        "LHMT — dane hydrologiczne dobowe",
+    ),
+    "note_lhmt_hydro_daily_h": Text(
+        "Daily mean water level (waterLevel) of the UTC day LHMT names, in cm above "
+        "the gauge's zero, whose datum the API does not name",
+        "Średni dobowy stan wody (waterLevel) doby UTC wskazanej przez LHMT, w cm nad "
+        "zerem wodowskazu, którego poziomu odniesienia API nie podaje",
+    ),
+    "note_lhmt_hydro_daily_q": Text(
+        "Daily mean discharge (waterDischarge) of the UTC day LHMT names",
+        "Średni dobowy przepływ (waterDischarge) doby UTC wskazanej przez LHMT",
+    ),
+    "title_lhmt_meteo_stations": Text(
+        "LHMT — list of the meteorological stations and their ranges of hourly data",
+        "LHMT — lista stacji meteorologicznych i zakresy ich danych godzinowych",
+    ),
+    "title_lhmt_meteo_hourly_archive": Text(
+        "LHMT — a station's UTC day of hourly meteorological observations",
+        "LHMT — doba UTC godzinowych obserwacji meteorologicznych stacji",
+    ),
 }

@@ -114,6 +114,8 @@ def test_without_the_section_only_the_providers_off_by_default_are_left_out(
         "SMHI": "off",
         "SYKE": "off",
         "FMI": "off",
+        # ADR-049: LHMT's lines are drafts, so it is never served.
+        "LHMT": "off",
     }
     assert instance.complete and instance.served == ("IMGW", "CHMU", "PIG", "CAMELS")
     assert (instance.featured, instance.area, instance.pmaxtp) == (None, None, True)
@@ -159,6 +161,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "SMHI": "off",
         "SYKE": "off",
         "FMI": "off",
+        "LHMT": "off",
     }
     # Hidden is served: every provider served by default still is.
     assert instance.declared and instance.complete
@@ -184,6 +187,7 @@ def test_a_section_resolves_with_its_defaults_and_relative_paths(tmp_path, monke
         "SMHI": "off",
         "SYKE": "off",
         "FMI": "off",
+        "LHMT": "off",
     }
     assert report["area"]["mode"] == "clip" and report["area"]["vertices"] == 5
     assert report["logo"]["media_type"] == "image/svg+xml"
@@ -207,6 +211,7 @@ def test_a_bare_section_serves_everything_from_the_whole_extent(tmp_path, monkey
         "SMHI": "off",
         "SYKE": "off",
         "FMI": "off",
+        "LHMT": "off",
     }
     assert instance.complete
     assert (instance.start_view, instance.area, instance.pmaxtp) == ("all", None, True)
@@ -278,23 +283,25 @@ def test_a_wrong_section_is_refused_naming_its_field(
 
 
 @pytest.mark.parametrize("state", ["visible", "hidden"])
+@pytest.mark.parametrize("provider", ["GDANSKIEWODY", "LHMT"])
 def test_a_provider_whose_terms_are_unknown_is_never_served(
-    tmp_path, monkeypatch, state
+    tmp_path, monkeypatch, state, provider
 ):
+    # Gdańskie Wody's terms are unknown (ADR-034), LHMT's lines undecided (ADR-049).
     deployment(
         tmp_path,
         monkeypatch,
-        f'[obserwator.instance.providers]\nGDANSKIEWODY = "{state}"\n',
+        f'[obserwator.instance.providers]\n{provider} = "{state}"\n',
     )
 
-    error = refused("instance.providers.GDANSKIEWODY")
+    error = refused(f"instance.providers.{provider}")
 
     assert (error.details["value"], error.details["reason"]) == (state, "terms_unknown")
-    assert 'GDANSKIEWODY = "off"' in error.hint
+    assert f'{provider} = "off"' in error.hint
     problem = environment_report()["problems"][0]
     assert (problem["code"], problem["option"]) == (
         "invalid_instance",
-        "instance.providers.GDANSKIEWODY",
+        f"instance.providers.{provider}",
     )
 
 

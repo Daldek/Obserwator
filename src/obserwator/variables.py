@@ -166,6 +166,10 @@ _SYKE_DISCHARGE = "fi.syke.discharge_daily"
 _SYKE_TEMPERATURE = "fi.syke.temperature_daily"
 # FMI (ADR-048 D4): a parameter's name in a station's year of daily values.
 _FMI_DAILY = "fi.fmi.daily_archive"
+# LHMT (ADR-049): a quantity's name in a hydrological station's month of daily means and
+# in a meteorological station's day of hourly observations.
+_LHMT_HYDRO_MONTHS = "lt.lhmt.hydro_daily_archive"
+_LHMT_METEO_DAYS = "lt.lhmt.meteo_hourly_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -281,6 +285,7 @@ _REGISTRY: tuple[Variable, ...] = (
             ),
             "SMHI": (("3", _SMHI_HYDRO_DAILY),),
             "SYKE": (("W", _SYKE_LEVEL),),
+            "LHMT": (("waterLevel", _LHMT_HYDRO_MONTHS),),
         },
     ),
     _variable(
@@ -305,6 +310,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("flow", _GDANSKIEWODY),),
             "SMHI": (("1", _SMHI_HYDRO_DAILY), ("2", _SMHI_HYDRO_QUARTER)),
             "SYKE": (("Q", _SYKE_DISCHARGE),),
+            "LHMT": (("waterDischarge", _LHMT_HYDRO_MONTHS),),
         },
     ),
     _variable(
@@ -423,6 +429,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("T", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("temp", _GDANSKIEWODY),),
             "SMHI": (("1", _SMHI_HOURS),),
+            "LHMT": (("airTemperature", _LHMT_METEO_DAYS),),
         },
     ),
     _variable(
@@ -499,6 +506,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CAMELS": (("precipitation_mean", _FORCINGS),),
             "SMHI": (("5", _SMHI_DAYS), ("7", _SMHI_HOURS)),
             "FMI": (("rrday", _FMI_DAILY),),
+            "LHMT": (("precipitation", _LHMT_METEO_DAYS),),
         },
     ),
     _variable(
@@ -531,6 +539,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("SCE", _CHMU_METEO_DAILY),),
             "SMHI": (("8", _SMHI_DAYS),),
             "FMI": (("snow", _FMI_DAILY),),
+            "LHMT": (("snowDepth", _LHMT_METEO_DAYS),),
         },
     ),
     _variable(
@@ -636,6 +645,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("windlevel", _GDANSKIEWODY),),
             "CAMELS": (("wind_speed_mean", _FORCINGS),),
             "SMHI": (("4", _SMHI_HOURS),),
+            "LHMT": (("windSpeed", _LHMT_METEO_DAYS),),
         },
     ),
     _variable(
@@ -650,6 +660,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("D", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
             "SMHI": (("3", _SMHI_HOURS),),
+            "LHMT": (("windDirection", _LHMT_METEO_DAYS),),
         },
     ),
     # ADR-048 D4: SMHI's and FMI's gusts; FMI's code comes with its adapter.
@@ -660,7 +671,10 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.wind_gust"),
         standard_name="wind_speed_of_gust",
-        providers={"SMHI": (("21", _SMHI_HOURS),)},
+        providers={
+            "SMHI": (("21", _SMHI_HOURS),),
+            "LHMT": (("windGust", _LHMT_METEO_DAYS),),
+        },
     ),
     _variable(
         "vapour_pressure",
@@ -687,6 +701,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("humidity", _GDANSKIEWODY),),
             "CAMELS": (("relative_humidity_mean", _FORCINGS),),
             "SMHI": (("6", _SMHI_HOURS),),
+            "LHMT": (("relativeHumidity", _LHMT_METEO_DAYS),),
         },
     ),
     # ADR-048 D4: SMHI's dew point.
@@ -722,6 +737,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("PPPM", _IMGW_SYNOP),),
             "CAMELS": (("sea_level_air_pressure_mean", _EOBS),),
             "SMHI": (("9", _SMHI_HOURS),),
+            "LHMT": (("seaLevelPressure", _LHMT_METEO_DAYS),),
         },
     ),
     _variable(

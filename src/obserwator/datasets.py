@@ -405,8 +405,9 @@ class DatasetDescriptor:
         the whole history of one station and element, ``"station_element_month"`` one
         station, element and calendar month (Gdańskie Wody's answers of the month's
         days gathered into one file, ADR-034), ``"country_day"`` the answers of one
-        UTC day for the whole network (a capture version, ADR-030); of a series built
-        from ``inputs``, the scope of their files.
+        UTC day for the whole network (a capture version, ADR-030), ``"station_day"``
+        one station and UTC day (LHMT's hourly observations, ADR-049); of a series
+        built from ``inputs``, the scope of their files.
     variable_notes : Mapping of str to str, optional
         Convention of each variable (English catalog messages), e.g. the day of
         a sum; the series metadata keeps the English text.
@@ -495,6 +496,7 @@ class DatasetDescriptor:
         "station_element",
         "station_element_month",
         "country_day",
+        "station_day",
     ] = "country"
     variable_notes: Mapping[str, str] = field(default_factory=dict)
     measurement_fields: tuple[Literal["quality", "source_flag"], ...] = ()
@@ -1268,6 +1270,55 @@ _FMI_METEO_DAILY_NOTES = {
     "snow_cover": message("datasets.note_fmi_meteo_daily_snow_cover"),
     "Tmin": message("datasets.note_fmi_meteo_daily_tmin"),
     "Tmax": message("datasets.note_fmi_meteo_daily_tmax"),
+}
+# LHMT (ADR-049): the Lithuanian Hydrometeorological Service's Meteo LT API, without a
+# key, under CC BY-SA 4.0 and LHMT's terms of use. Each answer is kept gzip-compressed
+# below the API's path on its host (a server path begins with the host, as FMI's), its
+# URL the request's: the server path without ``.json.gz``. A station is LHMT's code
+# (``LHMT-<code>``: ``LHMT-nemajunu-vms``, ``LHMT-vilniaus-ams``).
+_LHMT = "LHMT"
+_LHMT_API = "api.meteo.lt/v1"
+_LHMT_HYDRO_STATIONS = "lt.lhmt.hydro_stations"
+_LHMT_HYDRO_MONTHS = "lt.lhmt.hydro_daily_archive"
+_LHMT_METEO_STATIONS = "lt.lhmt.meteo_stations"
+LHMT_HYDRO_FILES = ("hydro-stations.json.gz", "hydro-ranges.jsonl.gz")
+"""
+The files of ``lt.lhmt.hydro_stations``: the answer of ``hydro-stations``, then the
+container of the answer of each listed station's ``observations/historical`` (its range
+of daily means).
+"""
+LHMT_METEO_FILES = ("stations.json.gz", "meteo-ranges.jsonl.gz")
+"""
+The files of ``lt.lhmt.meteo_stations``: the answer of ``stations``, then the container
+of the answer of each listed station's ``observations`` (its range of hourly values).
+"""
+_LHMT_CODE = r"LHMT-[a-z0-9][a-z0-9-]{0,31}"
+_LHMT_FIRST_YEAR = 2000
+"""The first year of LHMT's daily means (its documentation, checked 2026-12-12)."""
+_LHMT_LICENSE = License(
+    "CC-BY-SA-4.0",
+    message("legal.lhmt_attribution"),
+    "https://creativecommons.org/licenses/by-sa/4.0/",
+    "https://api.meteo.lt/",
+)
+# The quantities of a month of daily means, and those of an hour LHMT gives that a
+# variable of the registry holds (cloud cover in %, the felt temperature and the weather
+# code stay in the raw files only).
+_LHMT_HYDRO = {"H": "cm", "Q": "m3/s"}
+_LHMT_METEO = {
+    "Tair": "degC",
+    "wind_speed": "m/s",
+    "wind_gust": "m/s",
+    "wind_direction": "deg",
+    "humidity": "%",
+    "pressure_sea": "hPa",
+    "P": "mm",
+    "snow_cover": "cm",
+}
+# The daily series' variables: each the mean of LHMT's UTC day (ADR-049).
+_LHMT_HYDRO_DAILY_NOTES = {
+    "H": message("datasets.note_lhmt_hydro_daily_h"),
+    "Q": message("datasets.note_lhmt_hydro_daily_q"),
 }
 
 
@@ -2918,6 +2969,109 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=("fi.fmi.daily_archive",),
     ),
+    # LHMT (ADR-049): each family's list with the ranges of its stations, then the
+    # files those ranges name. Operational: LHMT documents no quality control and gives
+    # its data as they are (its terms, point 3).
+    DatasetDescriptor(
+        key=_LHMT_HYDRO_STATIONS,
+        slug="lhmt_hydro_stations",
+        kind="hydro",
+        title=message("datasets.title_lhmt_hydro_stations"),
+        server_dir=_LHMT_API,
+        parser="parse_lhmt_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_LHMT_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LHMT,
+    ),
+    # A station's calendar month of daily means, stored only (``parser`` None): the
+    # daily series is built from them.
+    DatasetDescriptor(
+        key=_LHMT_HYDRO_MONTHS,
+        slug="lhmt_hydro_daily_archive",
+        kind="hydro",
+        title=message("datasets.title_lhmt_hydro_daily_archive"),
+        server_dir=f"{_LHMT_API}/hydro-stations",
+        parser=None,
+        variables=dict(_LHMT_HYDRO),
+        time_unit="day",
+        year_type="calendar",
+        first_year=_LHMT_FIRST_YEAR,
+        update_signal="none",
+        license=_LHMT_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LHMT,
+        archive_scope="station_month",
+        tier="operational",
+    ),
+    # The daily series of the months, a station's days of LHMT's UTC day (ADR-049).
+    # LHMT gives no flags, so no source_flag.
+    DatasetDescriptor(
+        key="lt.lhmt.hydro_daily",
+        slug="lhmt_hydro_daily",
+        kind="hydro",
+        title=message("datasets.title_lhmt_hydro_daily"),
+        server_dir=None,
+        parser=None,
+        variables=dict(_LHMT_HYDRO),
+        time_unit="day",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_LHMT_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LHMT,
+        archive_scope="station_month",
+        variable_notes=dict(_LHMT_HYDRO_DAILY_NOTES),
+        tier="operational",
+        inputs=(_LHMT_HYDRO_MONTHS,),
+        hec_type="PER-AVER",
+    ),
+    DatasetDescriptor(
+        key=_LHMT_METEO_STATIONS,
+        slug="lhmt_meteo_stations",
+        kind="meteo",
+        title=message("datasets.title_lhmt_meteo_stations"),
+        server_dir=_LHMT_API,
+        parser="parse_lhmt_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_LHMT_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LHMT,
+    ),
+    # A station's UTC day of hourly observations, stored only: LHMT keeps the last ten
+    # years, the store what it got (no first year: the window moves every day).
+    DatasetDescriptor(
+        key="lt.lhmt.meteo_hourly_archive",
+        slug="lhmt_meteo_hourly_archive",
+        kind="meteo",
+        title=message("datasets.title_lhmt_meteo_hourly_archive"),
+        server_dir=f"{_LHMT_API}/stations",
+        parser=None,
+        variables=dict(_LHMT_METEO),
+        time_unit="hour",
+        year_type="calendar",
+        first_year=None,
+        update_signal="none",
+        license=_LHMT_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_LHMT,
+        archive_scope="station_day",
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3239,6 +3393,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_fmi"),
         station_code_pattern=rf"^{_FMI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _FMI),
+    ),
+    # LHMT (ADR-049): Lithuania's hydrological and meteorological observations, its
+    # Meteo LT API open without a key under CC BY-SA 4.0; a server path begins with the
+    # API's host. Its lines are drafts and no server serves it (ADR-034's mechanism).
+    ProviderDescriptor(
+        id=_LHMT,
+        short_name=message("legal.lhmt_short_name"),
+        name=message("legal.lhmt_name"),
+        country="LT",
+        key_prefix="lt.lhmt",
+        base_url="https://",
+        license=_LHMT_LICENSE,
+        processed_attribution=message("legal.lhmt_processed_attribution"),
+        notice=message("datasets.provider_notice_lhmt"),
+        station_code_pattern=rf"^{_LHMT_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _LHMT),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4017,6 +4187,10 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
         # FMI's station list, the answer of fmi::ef::stations (ADR-048).
         _FMI_STATIONS: (FMI_STATIONS_FILE,),
+        # LHMT's station list of each family, then the container of the ranges of its
+        # stations (ADR-049).
+        _LHMT_HYDRO_STATIONS: LHMT_HYDRO_FILES,
+        _LHMT_METEO_STATIONS: LHMT_METEO_FILES,
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

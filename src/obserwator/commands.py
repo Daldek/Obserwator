@@ -3267,6 +3267,7 @@ def _archive_call(
             "station_year",
             "station_month",
             "station_element_month",
+            "station_day",
         ):
             options["years"] = [archive.year]
         if descriptor.archive_scope == "station_element_month":

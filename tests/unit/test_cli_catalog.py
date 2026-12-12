@@ -707,7 +707,7 @@ def test_cli_without_json_prints_the_main_fields_of_a_document(
         "problems": "—",
     }
     # The id column is as wide as the longest id.
-    assert lines[6:8] == ["providers: 9", "  id" + " " * 12 + "country  name"]
+    assert lines[6:8] == ["providers: 10", "  id" + " " * 12 + "country  name"]
     assert [line.split()[:2] for line in lines[8:]] == [
         ["IMGW", "PL"],
         ["CHMU", "CZ"],
@@ -719,6 +719,7 @@ def test_cli_without_json_prints_the_main_fields_of_a_document(
         ["SMHI", "SE"],
         ["SYKE", "FI"],
         ["FMI", "FI"],
+        ["LHMT", "LT"],
     ]
 
 
