@@ -38,7 +38,8 @@ it) is not stored and is named again by the next check. Every request of a check
 sync waits for the provider's floor of 5 s after the one before (`min_spacing`: LHMT
 allows 180 requests a minute and asks for at most 20,000 a day from one address, which
 it blocks without warning; one request every 5 s makes at most 17,280 a day), asks gzip
-and names ``obserwator/<version>``.
+and names ``obserwator/<version>``; a GET whose kept-alive connection the server closed
+as it went out is asked once more at once, on a fresh connection (`_get`).
 
 The provider is off in the servers (`served_by_default`) and its lines are drafts
 (`obserwator.attribution.provisional`, ADR-034's mechanism): its lines and what a server
@@ -163,6 +164,27 @@ _HEADERS: Mapping[str, str] = {**_GZIP, **_IDENTIFY}
 # Every request of a check or a sync of LHMT's files goes through it (LHMT's limits:
 # 180 requests a minute, at most 20,000 a day from one address, ADR-049).
 _PACER = _Pacer()
+
+
+def _get(client: httpx.Client, url: str) -> httpx.Response:
+    """
+    One GET of LHMT's (gzip, naming the library), once more after a dropped connection.
+
+    At the pace of 5 s LHMT's server (Apache) may close the connection httpx kept alive
+    as the next request goes out (``RemoteProtocolError``, "Server disconnected without
+    sending a response": 1 of 21 days in the live smoke of 2026-12-12): httpx drops that
+    connection and the GET is asked again on a fresh one, without waiting, since the
+    server answered nothing (SMHI's remedy, ADR-048). A second disconnect is raised.
+
+    Raises
+    ------
+    httpx.HTTPError
+        If the request fails.
+    """
+    try:
+        return client.get(url, headers=_HEADERS)
+    except httpx.RemoteProtocolError:
+        return client.get(url, headers=_HEADERS)
 
 
 def _list_file(kind: ListKind, /) -> ArchiveFile:
@@ -617,7 +639,7 @@ class LhmtAdapter(ProviderAdapter):
         missing: bool = False,
     ) -> httpx.Response:
         """
-        One paced GET (gzip, naming the library), its answer 200, or 404 if ``missing``.
+        One paced GET (`_get`), its answer 200, or 404 if ``missing``.
 
         Raises
         ------
@@ -626,7 +648,7 @@ class LhmtAdapter(ProviderAdapter):
         """
         self._pace(cancel)
         try:
-            response = client.get(url, headers=_HEADERS)
+            response = _get(client, url)
             _keep(response)
             if not (missing and response.status_code == _NOT_FOUND):
                 response.raise_for_status()

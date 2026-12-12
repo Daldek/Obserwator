@@ -274,6 +274,42 @@ def test_a_month_without_data_is_lhmts_answer_404_a_file_not_published():
     assert caught.value.details["status"] == 404
 
 
+def test_a_kept_alive_connection_the_server_closed_is_asked_again_once(configuration):
+    # At the pace of 5 s LHMT's Apache may close the kept-alive connection as the next
+    # request goes out (the live smoke of 2026-12-12: 1 of 21 days); httpx drops it and
+    # the GET is asked again at once on a fresh one. Two disconnects in a row are the
+    # source's failure.
+    answer = fixture("month-nemajunu-vms-2024-12.json")
+    disconnected = httpx.RemoteProtocolError(
+        "Server disconnected without sending a response."
+    )
+    outcomes = [
+        disconnected,
+        httpx.Response(200, content=answer),
+        disconnected,
+        disconnected,
+    ]
+    asked = []
+
+    def respond(request):
+        asked.append(configuration.now())
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        router.get(month_url("nemajunu-vms", 2024, 12)).mock(side_effect=respond)
+        kept = ADAPTER.download(month(), client=client, cancel=None)
+        with pytest.raises(ObserwatorConnectionError) as caught:
+            ADAPTER.download(month(), client=client, cancel=None)
+
+    assert kept.data == packed(answer)
+    assert caught.value.code == "source_unavailable"
+    # Each second GET at once; the next download after the floor of 5 s.
+    assert [(moment - NOW).total_seconds() for moment in asked] == [0, 0, 5, 5]
+
+
 def test_a_server_error_is_the_sources_failure():
     with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
         router.get(month_url("nemajunu-vms", 2024, 12)).respond(503, content=b"busy")
