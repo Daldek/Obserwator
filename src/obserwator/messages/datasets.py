@@ -1440,4 +1440,31 @@ MESSAGES = {
         "SGU — a well's whole record of groundwater levels",
         "SGU — pełny zapis poziomów wód podziemnych studni",
     ),
+    # ADR-051: the providers on KiWIS.
+    "provider_notice_sepa": Text(
+        "SEPA publishes its data under the Open Government Licence; Obserwator stores "
+        "them and serves none until the author decides their lines (ADR-051).",
+        "SEPA publikuje dane na licencji Open Government Licence; Obserwator je "
+        "zapisuje i nie udostępnia ich do czasu decyzji autora o liniach (ADR-051).",
+    ),
+    "title_sepa_lists": Text(
+        "SEPA — the lists of its daily series and stations (KiWIS)",
+        "SEPA — listy szeregów dobowych i stacji (KiWIS)",
+    ),
+    "title_sepa_hydro_daily_archive": Text(
+        "SEPA — a station's year of daily mean level or flow",
+        "SEPA — rok średnich dobowych stanu lub przepływu stacji",
+    ),
+    "title_sepa_groundwater_daily_archive": Text(
+        "SEPA — a station's year of daily mean groundwater level",
+        "SEPA — rok średnich dobowych poziomu wód podziemnych stacji",
+    ),
+    "title_sepa_sea_daily_archive": Text(
+        "SEPA — a tide gauge's year of daily mean tidal level",
+        "SEPA — rok średnich dobowych poziomu morza mareografu",
+    ),
+    "title_sepa_meteo_daily_archive": Text(
+        "SEPA — a rain gauge's year of daily rainfall totals",
+        "SEPA — rok dobowych sum opadu deszczomierza",
+    ),
 }

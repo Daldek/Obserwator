@@ -52,6 +52,37 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
   an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
 
+- **Providers on KISTERS KiWIS, one adapter configured per provider (ADR-051,
+  proposed).** `obserwator._parsing.kiwis` reads KiWIS's station and series lists,
+  a series' values with their quality codes and its change log, and refuses KiWIS's
+  error documents and any answer that may be cut (rows other than its `rows`, as many
+  as the service's value limit, outside the year asked or out of order);
+  `obserwator.providers.kiwis.KiwisAdapter` keeps a provider's lists and a station's
+  calendar years of its daily series by a `KiwisConfig`. Check scope `periods`: a year
+  is current for 28 days, then asked again while it is open (ended under 31 days ago,
+  or holding a provisional quality code) or when the series' change log (of a derived
+  series its source's) names a change reaching it or a day beside it. A new content
+  form `kiwis-json/1` (method `gzip-jcs`) compares whole answers, arrays included, so an
+  answer asked again unchanged makes no new version. The United Kingdom joins the
+  countries of `llms.txt`, and the station sources of `AGENTS.md` gain the pattern
+  `*.lists`.
+
+- **Provider `SEPA`: Scotland's daily hydrometry, downloaded and versioned only
+  (ADR-051, proposed).** The Scottish Environment Protection Agency's time series data
+  service (`timeseries.sepa.org.uk`, KiWIS; Open Government Licence as published, no
+  key) as provider `SEPA` (country `GB`, key prefix `gb.sepa`, codes
+  `SEPA-<station_no>`): the station source `gb.sepa.lists` (1,176 kept daily series
+  with their coverage, 777 stations, and the 1,098 15-minute and hourly series whose
+  change logs stand for the derived daily means) and the years
+  `gb.sepa.hydro_daily_archive` (level and flow, from 1920),
+  `gb.sepa.groundwater_daily_archive`, `gb.sepa.sea_daily_archive` (tide) and
+  `gb.sepa.meteo_daily_archive` (daily rainfall totals), a calendar year in UTC per
+  request; the catalog `gb.sepa.stations` (`border_check` unchecked). Every request
+  sends SEPA's `Referer` allocation header and waits 18 s, so a day of requests stays
+  within SEPA's 5,000 credits. Its lines are drafts (`provisional`): no server serves
+  it and an instance cannot turn it on; no series. Intake note
+  `docs/providers/sepa.md`.
+
 ### Changed
 
 - **The agent guide points to `datasets providers` and `datasets list` instead of a row

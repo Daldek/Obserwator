@@ -52,7 +52,11 @@ class ContentForm:
         ADR-048), serialized by JCS without the volatile fields of each station, so a
         station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
         stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050), unpacked, then as
-        ``json-jcs``, so the time of the answer alone changes nothing.
+        ``json-jcs``, so the time of the answer alone changes nothing; ``gzip-jcs`` an
+        answer stored gzip-compressed (KiWIS's tables and values, ADR-051), unpacked
+        and serialized whole by JCS, whatever its top-level value (KiWIS answers
+        arrays) and without volatile fields, so neither its spacing, its keys' order
+        nor the spelling of its numbers changes it.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
         each row (of its attributes for ``pig-rows``) or of each station
@@ -61,7 +65,12 @@ class ContentForm:
 
     id: str
     method: Literal[
-        "json-jcs", "pig-rows", "odata-rows", "station-rows", "gzip-json-jcs"
+        "json-jcs",
+        "pig-rows",
+        "odata-rows",
+        "station-rows",
+        "gzip-json-jcs",
+        "gzip-jcs",
     ]
     volatile_fields: tuple[str, ...]
 
@@ -76,6 +85,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
         "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "kiwis-json/1": ContentForm("kiwis-json/1", "gzip-jcs", ()),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -135,7 +145,8 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         If the bytes do not meet the form: invalid UTF-8, invalid JSON, a
         repeated key in any object, ``NaN`` or ``Infinity``, a number beyond
         the double range, text after the top-level value, a top-level value
-        that is not an object, or an unpaired surrogate in a string.
+        that is not an object (but for ``gzip-jcs``, which takes any value), bytes
+        of a ``gzip-*`` form that are no gzip, or an unpaired surrogate in a string.
     """
     content_form = CONTENT_FORMS.get(form) if isinstance(form, str) else None
     if content_form is None:
@@ -163,7 +174,7 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
             raise ObserwatorDataError(
                 message("content.station_list_not_readable", reason=str(exc))
             ) from exc
-    if content_form.method == "gzip-json-jcs":
+    if content_form.method in ("gzip-json-jcs", "gzip-jcs"):
         # The answer is stored gzip-compressed, as the adapter hands it to the writer.
         try:
             data = gzip.decompress(data)
@@ -171,6 +182,9 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
             raise ObserwatorDataError(
                 message("content.answer_not_readable", reason=str(exc))
             ) from exc
+    if content_form.method == "gzip-jcs":
+        # The whole answer, an array or an object, without anything removed.
+        return hashlib.sha256(_canonical_json(_parse(data))).hexdigest()
     document = _parse(data)
     if not isinstance(document, dict):
         raise ObserwatorDataError(message("content.root_value_json_document_not"))
@@ -190,8 +204,20 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
     else:
         for key in content_form.volatile_fields:
             document.pop(key, None)
+    return hashlib.sha256(_canonical_json(document)).hexdigest()
+
+
+def _canonical_json(document: object) -> bytes:
+    """
+    The JCS bytes of a parsed document.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If a string holds an unpaired surrogate or the document nests too deeply.
+    """
     try:
-        canonical = _serialize(document).encode("utf-8")
+        return _serialize(document).encode("utf-8")
     except UnicodeEncodeError as exc:
         raise ObserwatorDataError(
             message("content.json_string_contains_unpaired_utf")
@@ -200,7 +226,6 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         raise ObserwatorDataError(
             message("content.json_document_nested_too_deeply")
         ) from exc
-    return hashlib.sha256(canonical).hexdigest()
 
 
 def _pig_rows(data: bytes, form: ContentForm) -> bytes:

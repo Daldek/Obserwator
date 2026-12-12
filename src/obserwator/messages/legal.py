@@ -205,6 +205,17 @@ _SGU_ATTRIBUTION = (
     f"(https://creativecommons.org/publicdomain/zero/1.0/){_DRAFT}"
 )
 _SGU_PROCESSED = "Dane SGU zostały przetworzone"
+# The providers of ADR-051 on KiWIS: drafts until the author decides them, as ADR-050's.
+# SEPA: the Scottish Environment Protection Agency, the Open Government Licence as its
+# documentation says („If you make use of these data please acknowledge SEPA”).
+_SEPA_SHORT = "SEPA"
+_SEPA_NAME = "Scottish Environment Protection Agency"
+_SEPA_ATTRIBUTION = (
+    f"Źródło danych: {_SEPA_NAME} ({_SEPA_SHORT}), https://timeseries.sepa.org.uk, "
+    "licencja Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/"
+    f"open-government-licence/version/3/){_DRAFT}"
+)
+_SEPA_PROCESSED = "Dane SEPA zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -316,4 +327,9 @@ MESSAGES = {
     "sgu_short_name": Text(_SGU_SHORT, _SGU_SHORT),
     "sgu_attribution": Text(_SGU_ATTRIBUTION, _SGU_ATTRIBUTION),
     "sgu_processed_attribution": Text(_SGU_PROCESSED, _SGU_PROCESSED),
+    # SEPA's names and draft lines (ADR-051 D10): no terms line yet.
+    "sepa_name": Text(_SEPA_NAME, _SEPA_NAME),
+    "sepa_short_name": Text(_SEPA_SHORT, _SEPA_SHORT),
+    "sepa_attribution": Text(_SEPA_ATTRIBUTION, _SEPA_ATTRIBUTION),
+    "sepa_processed_attribution": Text(_SEPA_PROCESSED, _SEPA_PROCESSED),
 }

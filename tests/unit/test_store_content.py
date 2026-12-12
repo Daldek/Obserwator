@@ -50,6 +50,7 @@ def test_released_form_is_frozen():
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
         "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "kiwis-json/1": ContentForm("kiwis-json/1", "gzip-jcs", ()),
     }
     assert released == CONTENT_FORMS
 
@@ -216,6 +217,7 @@ def test_unknown_form_is_a_validation_error():
         "smhi-json/1",
         "dmi-json/1",
         "sgu-json/1",
+        "kiwis-json/1",
     ]
 
 
@@ -234,3 +236,24 @@ def test_a_gzip_answer_differing_only_by_its_time_has_the_same_content():
     assert content_sha256(stored({**answer, "features": []}), form="dmi-json/1") != base
     with pytest.raises(ObserwatorDataError):
         content_sha256(json.dumps(answer).encode(), form="dmi-json/1")
+
+
+def test_a_gzip_kiwis_array_differing_only_by_its_spelling_has_the_same_content():
+    # KiWIS answers top-level arrays (ADR-051): its spacing, its keys' order and the
+    # spelling of its numbers change nothing, a value does.
+    table = [["ts_id", "rows"], ["51458010", {"a": 1.0, "b": 2}]]
+    spelled = b'[ ["ts_id","rows"] , ["51458010", {"b": 2, "a": 1.00}] ]'
+
+    def stored(data):
+        return gzip.compress(data, mtime=0)
+
+    base = content_sha256(stored(json.dumps(table).encode()), form="kiwis-json/1")
+
+    assert content_sha256(stored(spelled), form="kiwis-json/1") == base
+    changed = [["ts_id", "rows"], ["51458010", {"a": 1.5, "b": 2}]]
+    assert (
+        content_sha256(stored(json.dumps(changed).encode()), form="kiwis-json/1")
+        != base
+    )
+    with pytest.raises(ObserwatorDataError):
+        content_sha256(json.dumps(table).encode(), form="kiwis-json/1")

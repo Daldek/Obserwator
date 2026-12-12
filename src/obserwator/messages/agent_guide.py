@@ -27,6 +27,10 @@ MESSAGES = {
         "Slovakia",
         "Słowacja",
     ),
+    "country_united_kingdom": Text(
+        "United Kingdom",
+        "Wielka Brytania",
+    ),
     "country_none": Text(
         "no single country",
         "bez jednego kraju",
@@ -57,9 +61,9 @@ MESSAGES = {
     ),
     "station_sources": Text(
         "Station sources (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.",
+        "`pl.imgw.*_details`, `*.platforms`, `*.sites`, `*.lists`): `store sync` alone.",
         "Źródła stacji (`*_stations`, `*_now`, `*.station_list`, "
-        "`pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` osobno.",
+        "`pl.imgw.*_details`, `*.platforms`, `*.sites`, `*.lists`): `store sync` osobno.",
     ),
     # Braces of a key pattern are doubled: the text is a format string.
     "captures": Text(

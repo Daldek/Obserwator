@@ -48,7 +48,7 @@ An error has a code of a closed registry, one in every interface; `details.optio
 
 A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets with their variables, units and first years: `datasets list --provider <id> --json`; the measurements are those not named below.
 
-Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`, `*.sites`): `store sync` alone.
+Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `*.platforms`, `*.sites`, `*.lists`): `store sync` alone.
 
 Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_recent,meteo_current}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 

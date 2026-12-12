@@ -1386,6 +1386,97 @@ _SGU_LICENSE = License(
 # out, so an answer asked again without a change makes no new version.
 _SGU_JSON = "sgu-json/1"
 _SGU_VOLATILE = ("timeStamp",)
+# KiWIS (ADR-051): KISTERS's query services of WISKI, one adapter configured per
+# provider (`obserwator.providers.kiwis`). A server path begins with the service's host,
+# the path of its servlet and its datasource (as DMI's begin with the host). A provider's
+# station source is the answers of three requests: its series kept (with their
+# coverage), its stations and, where a kept series is derived, the series whose change
+# log stands for it; a station's calendar year of a daily series is
+# ``<station_no>/<ts_id>/<YYYY>.json.gz`` below its dataset's directory. Every answer is
+# kept gzip-compressed and compared by the content form ``kiwis-json/1``.
+KIWIS_SERIES_FILE = "series.json.gz"
+"""The series a KiWIS provider's datasets keep, with their coverage (getTimeseriesList)."""
+KIWIS_STATIONS_FILE = "stations.json.gz"
+"""The stations of a KiWIS provider (getStationList)."""
+KIWIS_SOURCES_FILE = "sources.json.gz"
+"""The series whose change logs stand for a KiWIS provider's derived series."""
+_KIWIS_JSON = "kiwis-json/1"
+
+
+def _kiwis_station_list(
+    key: str, provider: str, server_dir: str, terms: License, title: Message
+) -> DatasetDescriptor:
+    """The station source of a KiWIS provider: its series, stations and sources (D3)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"{provider.lower()}_{key.rsplit('.', 1)[1]}",
+        kind="hydro",
+        title=title,
+        server_dir=server_dir,
+        parser=None,
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=terms,
+        legacy_alias=None,
+        in_store=True,
+        provider=provider,
+        content_form=_KIWIS_JSON,
+    )
+
+
+def _kiwis_years(
+    key: str,
+    provider: str,
+    kind: Kind,
+    server_dir: str,
+    first_year: int,
+    terms: License,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A station's calendar year of a daily series of a KiWIS provider (ADR-051 D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    the values carry quality codes, the newest of them unchecked and revised later (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"{provider.lower()}_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{server_dir}/{key.rsplit('.', 1)[1]}",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=terms,
+        legacy_alias=None,
+        in_store=True,
+        provider=provider,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_KIWIS_JSON,
+    )
+
+
+# SEPA (ADR-051): the Scottish Environment Protection Agency's KiWIS without a key,
+# under the Open Government Licence as its documentation says; its lines are drafts
+# until the author decides them (D10). A station is its ``station_no``.
+_SEPA = "SEPA"
+_SEPA_KIWIS = "timeseries.sepa.org.uk/KiWIS/KiWIS/datasource-0"
+_SEPA_CODE = r"SEPA-[0-9A-Za-z][0-9A-Za-z_-]{0,31}"
+_SEPA_LICENSE = License(
+    "OGL-UK-3.0",
+    message("legal.sepa_attribution"),
+    "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "https://timeseriesdoc.sepa.org.uk/api-documentation/before-you-start/"
+    "what-controls-there-are-on-access/",
+)
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -3146,6 +3237,53 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         content_form=_SGU_JSON,
         volatile_fields=_SGU_VOLATILE,
     ),
+    # SEPA (ADR-051): its station source (its lists: ``gb.sepa.stations`` is the key of
+    # its catalog), then a station's calendar year of a daily series by kind: level and
+    # flow means (from 1920), groundwater level means (from 1981), tidal level means
+    # (from 1991) and rainfall totals (from 1961).
+    _kiwis_station_list(
+        "gb.sepa.lists",
+        _SEPA,
+        _SEPA_KIWIS,
+        _SEPA_LICENSE,
+        message("datasets.title_sepa_lists"),
+    ),
+    _kiwis_years(
+        "gb.sepa.hydro_daily_archive",
+        _SEPA,
+        "hydro",
+        _SEPA_KIWIS,
+        1920,
+        _SEPA_LICENSE,
+        message("datasets.title_sepa_hydro_daily_archive"),
+    ),
+    _kiwis_years(
+        "gb.sepa.groundwater_daily_archive",
+        _SEPA,
+        "groundwater",
+        _SEPA_KIWIS,
+        1981,
+        _SEPA_LICENSE,
+        message("datasets.title_sepa_groundwater_daily_archive"),
+    ),
+    _kiwis_years(
+        "gb.sepa.sea_daily_archive",
+        _SEPA,
+        "sea",
+        _SEPA_KIWIS,
+        1991,
+        _SEPA_LICENSE,
+        message("datasets.title_sepa_sea_daily_archive"),
+    ),
+    _kiwis_years(
+        "gb.sepa.meteo_daily_archive",
+        _SEPA,
+        "meteo",
+        _SEPA_KIWIS,
+        1961,
+        _SEPA_LICENSE,
+        message("datasets.title_sepa_meteo_daily_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3515,6 +3653,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_sgu"),
         station_code_pattern=rf"^{_SGU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
+    ),
+    # SEPA (ADR-051): Scotland's hydrometry, its KiWIS without a key under the Open
+    # Government Licence; a server path begins with the host. Its lines are drafts
+    # until the author decides them (D10).
+    ProviderDescriptor(
+        id=_SEPA,
+        short_name=message("legal.sepa_short_name"),
+        name=message("legal.sepa_name"),
+        country="GB",
+        key_prefix="gb.sepa",
+        base_url="https://",
+        license=_SEPA_LICENSE,
+        processed_attribution=message("legal.sepa_processed_attribution"),
+        notice=message("datasets.provider_notice_sepa"),
+        station_code_pattern=rf"^{_SEPA_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SEPA),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4300,6 +4454,14 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
         # SGU's collection of the wells (ADR-050).
         "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
+        # The station sources of the KiWIS providers (ADR-051): the series kept with
+        # their coverage first (it names the stations' kinds), then the stations and,
+        # of SEPA, the series whose change logs stand for its derived ones.
+        "gb.sepa.lists": (
+            KIWIS_SERIES_FILE,
+            KIWIS_STATIONS_FILE,
+            KIWIS_SOURCES_FILE,
+        ),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).
