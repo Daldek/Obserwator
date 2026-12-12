@@ -420,6 +420,7 @@ def test_an_hourly_series_gives_its_hours_in_utc_or_in_utc_plus_one(root):
                     "cz.chmu.hydro_subdaily",
                     "se.smhi.hydro_daily",
                     "fi.syke.hydro_daily",
+                    "lt.lhmt.hydro_daily",
                 ],
             },
         ),
