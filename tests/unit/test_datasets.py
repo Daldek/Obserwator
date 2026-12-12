@@ -255,6 +255,33 @@ _SYKE_KEYS = [
 # FMI's station list, a station's years of daily values and their daily series
 # (ADR-048).
 _FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive", "fi.fmi.meteo_daily"]
+# DMI's station lists and a station's years of one parameter (ADR-050), metObs' then
+# oceanObs'.
+_DMI_KEYS = [
+    "dk.dmi.meteo_stations",
+    "dk.dmi.ocean_stations",
+    "dk.dmi.meteo_archive",
+    "dk.dmi.ocean_archive",
+]
+# SHMÚ's station list and a month of the daily values of every station (ADR-050).
+_SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
+# SGU's list of the wells and a well's whole record of levels (ADR-050).
+_SGU_KEYS = ["se.sgu.groundwater_stations", "se.sgu.groundwater_levels"]
+# KNMI's station tables, a station's daily record and hourly decades (ADR-052).
+_KNMI_KEYS = [
+    "nl.knmi.climate_stations",
+    "nl.knmi.script_stations",
+    "nl.knmi.daily_archive",
+    "nl.knmi.hourly_archive",
+]
+# Météo-France's station list and a département's daily, hourly and 6-minute values
+# of a period (ADR-052).
+_METEOFRANCE_KEYS = [
+    "fr.meteofrance.meteo_stations",
+    "fr.meteofrance.daily_archive",
+    "fr.meteofrance.hourly_archive",
+    "fr.meteofrance.six_minute_archive",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -298,6 +325,11 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.meteo_daily",
         *_SMHI_METEO_KEYS,
         *_FMI_KEYS,
+        "dk.dmi.meteo_stations",
+        "dk.dmi.meteo_archive",
+        *_SHMU_KEYS,
+        *_KNMI_KEYS,
+        *_METEOFRANCE_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -343,6 +375,11 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SMHI_KEYS
         + _SYKE_KEYS
         + _FMI_KEYS
+        + _DMI_KEYS
+        + _SHMU_KEYS
+        + _SGU_KEYS
+        + _KNMI_KEYS
+        + _METEOFRANCE_KEYS
     )
 
 
@@ -423,7 +460,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # metobs archives and lists verified; Syke's years and its daily series are
     # operational (values checked in place), its tables of the sites verified; FMI's
     # years and its daily series are operational (no flags, no revision policy:
-    # question 5), its list verified.
+    # question 5), its list verified. ADR-050 D5: DMI's years are operational (raw
+    # values rewritten in place), its lists verified; SHMÚ's months are operational
+    # (its recent files, no statement of their control), its list verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -478,8 +517,21 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.hydro_daily": ("operational", "day", "station_year"),
         "fi.fmi.daily_archive": ("operational", "day", "station_year"),
         "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
+        "dk.dmi.meteo_archive": ("operational", "term", "station_year"),
+        "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
+        "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
+        "se.sgu.groundwater_levels": ("operational", "term", "station"),
+        "nl.knmi.daily_archive": ("operational", "day", "station"),
+        "nl.knmi.hourly_archive": ("operational", "hour", "station"),
+        "fr.meteofrance.daily_archive": ("operational", "day", "country"),
+        "fr.meteofrance.hourly_archive": ("operational", "hour", "country"),
+        "fr.meteofrance.six_minute_archive": (
+            "operational",
+            "six_minutes",
+            "country",
+        ),
     }
-    listed = run_command("datasets list", options={"limit": 100}).to_json()
+    listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
         (d.key, d.tier) for d in served
     ]

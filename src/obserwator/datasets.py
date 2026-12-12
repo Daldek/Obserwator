@@ -371,8 +371,9 @@ class DatasetDescriptor:
     time_unit : str
         Time resolution of a record: ``"day"``, ``"week"`` (a weekly reading at its
         own date, ADR-032), ``"month"``, ``"half_year"``, ``"term"`` (the
-        observation times), ``"hour"``, ``"ten_minutes"`` or ``"fifteen_minutes"``
-        (SMHI's quarter-hour discharge archive, ADR-048 D3); ``"profile"``, hourly
+        observation times), ``"hour"``, ``"ten_minutes"``, ``"fifteen_minutes"``
+        (SMHI's quarter-hour discharge archive, ADR-048 D3) or ``"six_minutes"``
+        (Météo-France's 6-minute precipitation files, ADR-052); ``"profile"``, hourly
         values at the depths of a profile, built from ``inputs`` into
         ``obserwator-profile/1`` documents, one version per month (Copernicus
         Marine's moorings and ADCPs, ADR-047); or the auxiliary source type:
@@ -473,6 +474,7 @@ class DatasetDescriptor:
         "hour",
         "ten_minutes",
         "fifteen_minutes",
+        "six_minutes",
         "profile",
         "station_list",
         "cell",
@@ -1269,6 +1271,266 @@ _FMI_METEO_DAILY_NOTES = {
     "Tmin": message("datasets.note_fmi_meteo_daily_tmin"),
     "Tmax": message("datasets.note_fmi_meteo_daily_tmax"),
 }
+
+# DMI (ADR-050): the Danish Meteorological Institute's open data API v2 without a key,
+# under CC BY 4.0 as published; its lines are drafts until the author decides them
+# (D10). Each answer is kept gzip-compressed below its service's path on its host (a
+# server path begins with the host, as FMI's). A station is a service's ``stationId``
+# (``DMI-M<stationId>`` of metObs, ``DMI-S<stationId>`` of oceanObs, D2).
+_DMI = "DMI"
+_DMI_API = "opendataapi.dmi.dk/v2"
+DMI_STATIONS_FILE = "station-items.json.gz"
+"""The one file of each of DMI's station lists: its service's ``collections/station/items``."""
+_DMI_CODE = r"DMI-[MS][0-9]{5,7}"
+_DMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.dmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.dmi.dk/friedata/dokumentation/terms-of-use",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_DMI_JSON = "dmi-json/1"
+_DMI_VOLATILE = ("timeStamp",)
+
+
+def _dmi_station_list(
+    key: str, kind: Kind, service: str, title: Message
+) -> DatasetDescriptor:
+    """A station collection of DMI's ``metObs`` or ``oceanObs`` (ADR-050 D3)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}",
+        parser="parse_dmi_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
+
+def _dmi_years(
+    key: str, kind: Kind, service: str, first_year: int, title: Message
+) -> DatasetDescriptor:
+    """
+    A station's calendar year of one parameter of DMI's service (ADR-050 D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    DMI's observations are raw values it rewrites in place (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"dmi_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=f"{_DMI_API}/{service}/observation",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_DMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_DMI,
+        archive_scope="station_year",
+        tier="operational",
+        content_form=_DMI_JSON,
+        volatile_fields=_DMI_VOLATILE,
+    )
+
+
+# SHMÚ (ADR-050): the Slovak Hydrometeorological Institute's open data server without
+# registration, under CC BY 4.0 as its README says; its lines are drafts until the
+# author decides them (D10). A server path begins with its host (as DMI's): the network
+# of climatological stations is a layer of its ArcGIS server, the daily values a file
+# a month for the whole country of opendata.shmu.sk. A station is its climatological
+# indicative (``SHMU-<ind_kli>``, D2).
+_SHMU = "SHMU"
+SHMU_STATIONS_FILE = "stations.json"
+"""The one file of SHMÚ's station list: the answer of its ArcGIS layer's query."""
+_SHMU_CODE = r"SHMU-[0-9]{5}"
+_SHMU_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.shmu_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://opendata.shmu.sk/README.txt",
+)
+
+# SGU (ADR-050): the Geological Survey of Sweden's observed groundwater levels, an OGC
+# API – Features without a key, under CC0 1.0 as its collections' licence link says;
+# its lines are drafts until the author decides them (D10). Each answer is kept
+# gzip-compressed below its collection's path on the API's host (as DMI's). A station
+# is a well's ``platsbeteckning`` (``SGU-<platsbeteckning>``, D2).
+_SGU = "SGU"
+_SGU_API = "api.sgu.se/oppnadata/grundvattennivaer-observerade/ogc/features/v1"
+SGU_STATIONS_FILE = "items.json.gz"
+"""The one file of SGU's station list: the collection ``stationer``'s items."""
+_SGU_CODE = r"SGU-[0-9A-Z]{1,5}[_-][0-9]{1,3}(-[A-Z])?"
+_SGU_LICENSE = License(
+    "CC0-1.0",
+    message("legal.sgu_attribution"),
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    f"https://{_SGU_API}/collections?f=json",
+)
+# Every answer names the time it was made (``timeStamp``): the content form leaves it
+# out, so an answer asked again without a change makes no new version.
+_SGU_JSON = "sgu-json/1"
+_SGU_VOLATILE = ("timeStamp",)
+
+
+# KNMI (ADR-052): the Royal Netherlands Meteorological Institute's station files without
+# a key, CC BY 4.0 by its open data's terms; its lines are drafts until the author
+# decides them (as ADR-050 D10). A server path begins with its host (as DMI's): the
+# daily and hourly files of a station on its CDN, named by the links of the pages of
+# the daily and the hourly data; the station table of the page of the daily data and
+# that of its scripted route (the positions). A station is its number
+# (``KNMI-<stn>``, D2).
+_KNMI = "KNMI"
+KNMI_STATIONS_FILE = "daggegevens.html"
+"""The one file of KNMI's station list: the page of its daily data."""
+KNMI_POSITIONS_FILE = "positions.txt"
+"""The one file of KNMI's station positions: an answer of its scripted route."""
+_KNMI_CODE = r"KNMI-[0-9]{3}"
+_KNMI_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.knmi_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://developer.dataplatform.knmi.nl/fair-use",
+)
+# Every station file is a ZIP written anew each day, whose member's time changes the
+# bytes: the content form reads the members' names and texts only, so a file rewritten
+# without a change makes no new version.
+_KNMI_ZIP = "knmi-zip/1"
+
+
+def _knmi_station_list(
+    key: str, server_dir: str, title: Message, parser: str | None
+) -> DatasetDescriptor:
+    """A station table of KNMI: of its page of daily data or of its scripted route."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"knmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=server_dir,
+        parser=parser,
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_KNMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_KNMI,
+    )
+
+
+def _knmi_files(
+    key: str,
+    server_dir: str,
+    time_unit: Literal["day", "hour"],
+    first_year: int | None,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A station's file of KNMI's CDN: its whole daily record or an hourly decade (D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    the files hold the latest days before KNMI's validation ends and are rewritten in
+    place (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"knmi_{key.rsplit('.', 1)[1]}",
+        kind="meteo",
+        title=title,
+        server_dir=server_dir,
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="none" if first_year is None else "calendar",
+        first_year=first_year,
+        update_signal="http",
+        license=_KNMI_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_KNMI,
+        archive_scope="station",
+        tier="operational",
+        content_form=_KNMI_ZIP,
+    )
+
+
+# Météo-France (ADR-052): its basic climatological data without an account in the
+# anonymous S3 bucket ``meteofrance`` of OVH, Licence Ouverte 2.0 (Etalab) by its open
+# data's terms; its lines are drafts until the author decides them (as ADR-050 D10). A
+# server path begins with the bucket's host (as KNMI's): the station list ``POSTES_MF.csv``
+# and a département's gzip-compressed CSV of a period in ``BASE/QUOT``, ``HOR`` or
+# ``MIN``, named by S3's listing of the folder. A station is its number
+# (``METEOFRANCE-<NUM_POSTE>``, D2).
+_METEOFRANCE = "METEOFRANCE"
+_METEOFRANCE_BASE = "meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE"
+METEOFRANCE_STATIONS_FILE = "POSTES_MF.csv"
+"""The one file of Météo-France's station list."""
+_METEOFRANCE_CODE = r"METEOFRANCE-[0-9]{8}"
+_METEOFRANCE_LICENSE = License(
+    "etalab-2.0",
+    message("legal.meteofrance_attribution"),
+    "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    "https://meteo.data.gouv.fr/",
+)
+# The ``latest`` files are written again every day and the ``previous`` ones every
+# month, each time with a new gzip header: the content form reads the unpacked text
+# only, so a file written again without a change makes no new version.
+_METEOFRANCE_GZIP = "meteofrance-gzip/1"
+
+
+def _meteofrance_files(
+    name: str,
+    folder: str,
+    time_unit: Literal["day", "hour", "six_minutes"],
+    first_year: int,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A département's file of values of a period in a folder of ``BASE`` (D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    the ``latest`` files hold the last days before Météo-France's checks end and are
+    written again in place (D5).
+    """
+    return DatasetDescriptor(
+        key=f"fr.meteofrance.{name}",
+        slug=f"meteofrance_{name}",
+        kind="meteo",
+        title=title,
+        server_dir=f"{_METEOFRANCE_BASE}/{folder}",
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="http",
+        license=_METEOFRANCE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_METEOFRANCE,
+        tier="operational",
+        content_form=_METEOFRANCE_GZIP,
+    )
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -2918,6 +3180,185 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=("fi.fmi.daily_archive",),
     ),
+    # DMI (ADR-050): each service's station collection, then a station's calendar year
+    # of one parameter, every station the collections name, closed ones too. metObs
+    # answers from 1953 (its earliest observations found), oceanObs from 1889.
+    _dmi_station_list(
+        "dk.dmi.meteo_stations",
+        "meteo",
+        "metObs",
+        message("datasets.title_dmi_meteo_stations"),
+    ),
+    _dmi_station_list(
+        "dk.dmi.ocean_stations",
+        "sea",
+        "oceanObs",
+        message("datasets.title_dmi_ocean_stations"),
+    ),
+    _dmi_years(
+        "dk.dmi.meteo_archive",
+        "meteo",
+        "metObs",
+        1953,
+        message("datasets.title_dmi_meteo_archive"),
+    ),
+    _dmi_years(
+        "dk.dmi.ocean_archive",
+        "sea",
+        "oceanObs",
+        1889,
+        message("datasets.title_dmi_ocean_archive"),
+    ),
+    # SHMÚ (ADR-050): the network of climatological stations (its ArcGIS layer), then
+    # a month of the daily values of every one of them, as published from 2025-01.
+    DatasetDescriptor(
+        key="sk.shmu.climate_stations",
+        slug="shmu_climate_stations",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_stations"),
+        server_dir=(
+            "arcgis.shmu.sk/arcgis/rest/services/public/SietKlimatologickychStanic"
+            "/MapServer/0"
+        ),
+        parser="parse_shmu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+    ),
+    DatasetDescriptor(
+        key="sk.shmu.climate_daily_archive",
+        slug="shmu_climate_daily_archive",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_daily_archive"),
+        server_dir="opendata.shmu.sk/meteorology/climate/recent/data/daily",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=2025,
+        update_signal="http",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+        tier="operational",
+    ),
+    # SGU (ADR-050): the collection of the wells, closed ones too, then a well's whole
+    # record of levels, one answer each.
+    DatasetDescriptor(
+        key="se.sgu.groundwater_stations",
+        slug="sgu_groundwater_stations",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_stations"),
+        server_dir=f"{_SGU_API}/collections/stationer",
+        parser="parse_sgu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
+    DatasetDescriptor(
+        key="se.sgu.groundwater_levels",
+        slug="sgu_groundwater_levels",
+        kind="groundwater",
+        title=message("datasets.title_sgu_groundwater_levels"),
+        server_dir=f"{_SGU_API}/collections/nivaer",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SGU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SGU,
+        archive_scope="station",
+        tier="operational",
+        content_form=_SGU_JSON,
+        volatile_fields=_SGU_VOLATILE,
+    ),
+    # KNMI (ADR-052): the station table of the page of the daily data and that of the
+    # scripted route, then a station's daily record and its hourly decades.
+    _knmi_station_list(
+        "nl.knmi.climate_stations",
+        "www.knmi.nl/nederland-nu/klimatologie",
+        message("datasets.title_knmi_climate_stations"),
+        "parse_knmi_stations",
+    ),
+    _knmi_station_list(
+        "nl.knmi.script_stations",
+        "www.daggegevens.knmi.nl/klimatologie/daggegevens",
+        message("datasets.title_knmi_script_stations"),
+        None,
+    ),
+    _knmi_files(
+        "nl.knmi.daily_archive",
+        "cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/daggegevens",
+        "day",
+        None,
+        message("datasets.title_knmi_daily_archive"),
+    ),
+    _knmi_files(
+        "nl.knmi.hourly_archive",
+        "cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens",
+        "hour",
+        1951,
+        message("datasets.title_knmi_hourly_archive"),
+    ),
+    # Météo-France (ADR-052): its station list, then a département's daily, hourly and
+    # 6-minute values of a period.
+    DatasetDescriptor(
+        key="fr.meteofrance.meteo_stations",
+        slug="meteofrance_meteo_stations",
+        kind="meteo",
+        title=message("datasets.title_meteofrance_meteo_stations"),
+        server_dir=f"{_METEOFRANCE_BASE}/POSTES",
+        parser="parse_meteofrance_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_METEOFRANCE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_METEOFRANCE,
+    ),
+    _meteofrance_files(
+        "daily_archive",
+        "QUOT",
+        "day",
+        1786,
+        message("datasets.title_meteofrance_daily_archive"),
+    ),
+    _meteofrance_files(
+        "hourly_archive",
+        "HOR",
+        "hour",
+        1770,
+        message("datasets.title_meteofrance_hourly_archive"),
+    ),
+    _meteofrance_files(
+        "six_minute_archive",
+        "MIN",
+        "six_minutes",
+        2000,
+        message("datasets.title_meteofrance_six_minute_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3239,6 +3680,86 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_fmi"),
         station_code_pattern=rf"^{_FMI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _FMI),
+    ),
+    # DMI (ADR-050): Denmark's weather observations and tide gauges, its API open
+    # without a key under CC BY 4.0; a server path begins with the API's host. Its lines
+    # are drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_DMI,
+        short_name=message("legal.dmi_short_name"),
+        name=message("legal.dmi_name"),
+        country="DK",
+        key_prefix="dk.dmi",
+        base_url="https://",
+        license=_DMI_LICENSE,
+        processed_attribution=message("legal.dmi_processed_attribution"),
+        notice=message("datasets.provider_notice_dmi"),
+        station_code_pattern=rf"^{_DMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _DMI),
+    ),
+    # SHMÚ (ADR-050): Slovakia's climatological stations, its open data server without
+    # registration under CC BY 4.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_SHMU,
+        short_name=message("legal.shmu_short_name"),
+        name=message("legal.shmu_name"),
+        country="SK",
+        key_prefix="sk.shmu",
+        base_url="https://",
+        license=_SHMU_LICENSE,
+        processed_attribution=message("legal.shmu_processed_attribution"),
+        notice=message("datasets.provider_notice_shmu"),
+        station_code_pattern=rf"^{_SHMU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SHMU),
+    ),
+    # SGU (ADR-050): Sweden's groundwater levels, its API open without a key under CC0
+    # 1.0; a server path begins with the API's host. Its lines are drafts until the
+    # author decides them (D10).
+    ProviderDescriptor(
+        id=_SGU,
+        short_name=message("legal.sgu_short_name"),
+        name=message("legal.sgu_name"),
+        country="SE",
+        key_prefix="se.sgu",
+        base_url="https://",
+        license=_SGU_LICENSE,
+        processed_attribution=message("legal.sgu_processed_attribution"),
+        notice=message("datasets.provider_notice_sgu"),
+        station_code_pattern=rf"^{_SGU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
+    ),
+    # KNMI (ADR-052): the Netherlands' climatological station files without a key,
+    # CC BY 4.0; a server path begins with the host. Its lines are drafts until the
+    # author decides them.
+    ProviderDescriptor(
+        id=_KNMI,
+        short_name=message("legal.knmi_short_name"),
+        name=message("legal.knmi_name"),
+        country="NL",
+        key_prefix="nl.knmi",
+        base_url="https://",
+        license=_KNMI_LICENSE,
+        processed_attribution=message("legal.knmi_processed_attribution"),
+        notice=message("datasets.provider_notice_knmi"),
+        station_code_pattern=rf"^{_KNMI_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _KNMI),
+    ),
+    # Météo-France (ADR-052): France's basic climatological data without an account,
+    # Licence Ouverte 2.0; a server path begins with the bucket's host. Its lines are
+    # drafts until the author decides them.
+    ProviderDescriptor(
+        id=_METEOFRANCE,
+        short_name=message("legal.meteofrance_short_name"),
+        name=message("legal.meteofrance_name"),
+        country="FR",
+        key_prefix="fr.meteofrance",
+        base_url="https://",
+        license=_METEOFRANCE_LICENSE,
+        processed_attribution=message("legal.meteofrance_processed_attribution"),
+        notice=message("datasets.provider_notice_meteofrance"),
+        station_code_pattern=rf"^{_METEOFRANCE_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _METEOFRANCE),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4017,6 +4538,18 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
         # FMI's station list, the answer of fmi::ef::stations (ADR-048).
         _FMI_STATIONS: (FMI_STATIONS_FILE,),
+        # DMI's station collections of metObs and oceanObs (ADR-050).
+        "dk.dmi.meteo_stations": (DMI_STATIONS_FILE,),
+        "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
+        # SHMÚ's station list, the answer of its ArcGIS layer (ADR-050).
+        "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
+        # SGU's collection of the wells (ADR-050).
+        "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
+        # KNMI's station tables: its page of daily data, its scripted route (ADR-052).
+        "nl.knmi.climate_stations": (KNMI_STATIONS_FILE,),
+        "nl.knmi.script_stations": (KNMI_POSITIONS_FILE,),
+        # Météo-France's station list in the bucket (ADR-052).
+        "fr.meteofrance.meteo_stations": (METEOFRANCE_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

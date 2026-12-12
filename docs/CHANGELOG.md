@@ -6,6 +6,99 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **Provider `DMI`: Denmark's weather observations and tide gauges, downloaded and
+  versioned only (ADR-050, proposed).** The Danish Meteorological Institute's open data
+  API v2 (`metObs`, `oceanObs`; CC BY 4.0 as published, no key) as provider `DMI`
+  (country `DK`, key prefix `dk.dmi`, codes `DMI-M<stationId>` and `DMI-S<stationId>`):
+  the station lists `dk.dmi.meteo_stations` and `dk.dmi.ocean_stations` (every version
+  of every station, closed ones too) and the raw years `dk.dmi.meteo_archive` and
+  `dk.dmi.ocean_archive` (a station's calendar year of one of 9 weather or 3 sea
+  parameters, one answer kept gzip-compressed; check scope `periods`: kept once 400
+  days after the year's end, else asked again after 28 days), paced at 2 s; the catalog
+  `dk.dmi.stations` (kinds `meteo` and `sea`, `owner`, `border_check` unchecked). A new
+  content form `dmi-json/1` (method `gzip-json-jcs`) leaves out each answer's
+  `timeStamp`, so an answer asked again unchanged makes no new version. Its lines are
+  drafts (`provisional`): no server serves it and an instance cannot turn it on; no
+  series is built yet. Intake note `docs/providers/dmi.md`.
+
+- **Provider `SHMU`: Slovakia's climatological stations, downloaded and versioned only
+  (ADR-050, proposed).** The Slovak Hydrometeorological Institute's open data server
+  (`opendata.shmu.sk`; CC BY 4.0 by its `README.txt`, no registration) as provider
+  `SHMU` (country `SK`, key prefix `sk.shmu`, codes `SHMU-<ind_kli>`): the station list
+  `sk.shmu.climate_stations` (the answer of its ArcGIS layer of 102 climatological
+  stations, kept as it came) and `sk.shmu.climate_daily_archive` (a calendar month of
+  the daily values of every station, the file `kli-inter - <YYYY-MM>.json` kept as
+  published, from 2025-01; check scope `country`: the months of `--years` that have
+  begun, by the listing of their folder and HEAD, `ETag` and `Last-Modified`); the
+  catalog `sk.shmu.stations` (`meteo_kind` `climate`, `border_check` unchecked). Its
+  lines are drafts (`provisional`): no server serves it and an instance cannot turn it
+  on; no series (its days of 21–21 h and 7–7 h local mean solar time are the author's
+  choice). Slovakia joins the countries of `AGENTS.md`. Intake note
+  `docs/providers/shmu.md`.
+
+- **Provider `SGU`: Sweden's groundwater levels, downloaded and versioned only (ADR-050,
+  proposed).** The Geological Survey of Sweden's OGC API – Features of observed
+  groundwater levels (`api.sgu.se`; CC0 1.0 as published, no key) as provider `SGU`
+  (country `SE`, key prefix `se.sgu`, codes `SGU-<platsbeteckning>`): the station list
+  `se.sgu.groundwater_stations` (the collection `stationer`, 1,568 wells, closed ones
+  too) and `se.sgu.groundwater_levels` (a well's whole record of `nivaer`, one answer
+  asked by a filter of its `platsbeteckning` and kept gzip-compressed; an answer of
+  50,000 rows, the server's cap, or of fewer than it matched is refused as cut; check
+  scope `periods`: a closed well's file kept once, an open well's asked again after 28
+  days); the catalog `se.sgu.stations` (kind `groundwater`, bores, `border_check`
+  unchecked). A new content form `sgu-json/1` (method `gzip-json-jcs`) leaves out each
+  answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
+  an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
+
+- **Provider `KNMI`: the Netherlands' climatological station files, downloaded and
+  versioned only (ADR-052, proposed).** KNMI's static files on its CDN (CC BY 4.0, no
+  key) as provider `KNMI` (country `NL`, key prefix `nl.knmi`, codes `KNMI-<stn>`): the
+  station tables `nl.knmi.climate_stations` (the page of the daily data) and
+  `nl.knmi.script_stations` (the scripted route's positions), a station's whole daily
+  record `nl.knmi.daily_archive` (`etmgeg_<stn>.zip`) and its hourly decades
+  `nl.knmi.hourly_archive` (`uurgeg_<stn>_<decade>.zip`, from 1951); check scope
+  `folders`: the files the pages link, by HEAD (`ETag`, `Last-Modified`), the hourly
+  decades of `--years`. A new content form `knmi-zip/1` (method `zip-members`) makes a
+  daily rewrite of an unchanged text no new version. The catalog `nl.knmi.stations`
+  (`meteo_kind` `synop`, `border_check` unchecked). Its lines are drafts
+  (`provisional`): no server serves it; no series. A check by folders now names the
+  library in its requests for every provider that identifies. Intake note
+  `docs/providers/knmi.md`.
+
+- **Provider `METEOFRANCE`: France's basic climatological data, downloaded and
+  versioned only (ADR-052, proposed).** Météo-France's files in the anonymous S3 bucket
+  `meteofrance` of OVH (Licence Ouverte 2.0, no account) as provider `METEOFRANCE`
+  (country `FR`, key prefix `fr.meteofrance`, codes `METEOFRANCE-<NUM_POSTE>`): the
+  station list `fr.meteofrance.meteo_stations` (`POSTES_MF.csv`, 14,751 stations) and a
+  département's gzip-compressed CSV of a period in `BASE/QUOT`
+  (`fr.meteofrance.daily_archive`), `BASE/HOR` (`fr.meteofrance.hourly_archive`) and
+  `BASE/MIN` (`fr.meteofrance.six_minute_archive`, the new time unit `six_minutes`);
+  check scope `folders` by S3's `ListObjectsV2` (every page; a page cut without the
+  token of the next is refused): the files whose period meets `--years` and, with
+  `--stations`, of the stations' départements, each by HEAD (`ETag`,
+  `Last-Modified`). A new content form `meteofrance-gzip/1` (method `gzip-text`: the
+  SHA-256 of the unpacked bytes) makes the daily rewrite of a `latest` file and the
+  monthly rewrite of a `previous` one no new version unless the text changed. The
+  catalog `fr.meteofrance.stations` (`meteo_kind` `synop` for a synoptic station, else
+  `climate`; `border_check` unchecked). Its lines are drafts (`provisional`): no server
+  serves it and an instance cannot turn it on; no series. Intake note
+  `docs/providers/meteofrance.md`.
+
+### Changed
+
+- **The agent guide points to `datasets providers` and `datasets list` instead of a row
+  per provider (DOC-1.7).** `AGENTS.md` (`commands guide --format agents`) had a table of
+  the providers (keys, station code, license, off by default, draft lines) and a table of
+  each provider's store datasets, so every provider made it longer; a twelfth provider
+  (SGU) would take it to 16,469 B in English and 16,560 B in Polish, past its budget of
+  16 KiB. Both tables are gone: one paragraph names the fields of `datasets providers
+  --json` (`key_prefix`, `station_code_pattern`, `license`, `credential`) and `datasets
+  list --provider <id> --json`, and lists only the providers served by default and those
+  whose attribution lines are final. A new provider comes in off by default with draft
+  lines, so the guide no longer grows with the providers.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its

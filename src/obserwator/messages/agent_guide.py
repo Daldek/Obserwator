@@ -19,6 +19,26 @@ MESSAGES = {
         "Finland",
         "Finlandia",
     ),
+    "country_denmark": Text(
+        "Denmark",
+        "Dania",
+    ),
+    "country_slovakia": Text(
+        "Slovakia",
+        "Słowacja",
+    ),
+    "country_netherlands": Text(
+        "Netherlands",
+        "Niderlandy",
+    ),
+    "country_france": Text(
+        "France",
+        "Francja",
+    ),
+    "country_luxembourg": Text(
+        "Luxembourg",
+        "Luksemburg",
+    ),
     "country_none": Text(
         "no single country",
         "bez jednego kraju",
@@ -77,22 +97,6 @@ MESSAGES = {
     "header_meaning": Text(
         "Meaning",
         "Znaczenie",
-    ),
-    "header_provider": Text(
-        "Provider",
-        "Dostawca",
-    ),
-    "header_keys": Text(
-        "Keys",
-        "Klucze",
-    ),
-    "header_station_code": Text(
-        "Station code",
-        "Kod stacji",
-    ),
-    "header_license": Text(
-        "License",
-        "Licencja",
     ),
     "status_ok": Text(
         "no failures",
@@ -223,17 +227,19 @@ MESSAGES = {
         "Komendy katalogu wspólnego dla wszystkich interfejsów: {commands} (grupy: "
         "{groups}).",
     ),
-    "provider_key": Text(
-        "API key from {variable}",
-        "klucz API z {variable}",
-    ),
-    "provider_off": Text(
-        "off by default (servers, `stations find`)",
-        "domyślnie wyłączony (serwery, `stations find`)",
-    ),
-    "provider_drafts": Text(
-        "draft attribution lines",
-        "szkice linii atrybucji",
+    "providers": Text(
+        "Providers: `datasets providers --json` gives each one's `id`, `country`, "
+        "`key_prefix`, `station_code_pattern`, `license` and API key variable "
+        "(`credential`); `datasets list --provider <id> --json` its datasets. Served by "
+        "default (servers; `stations find` without `provider`): {served}; the others "
+        "only when an instance turns them on or `provider` names them. Final "
+        "attribution lines: {final}; the others' are drafts, which no server serves.",
+        "Dostawcy: `datasets providers --json` podaje dla każdego `id`, `country`, "
+        "`key_prefix`, `station_code_pattern`, `license` i zmienną klucza API "
+        "(`credential`); `datasets list --provider <id> --json` jego zbiory. Domyślnie "
+        "serwowani (serwery; `stations find` bez `provider`): {served}; pozostali tylko "
+        "gdy włączy ich instancja albo wskaże ich `provider`. Ostateczne linie "
+        "atrybucji: {final}; u pozostałych to szkice, których żaden serwer nie serwuje.",
     ),
     "flags_lists": Text(
         "- Lists ({lists}): comma-separated values (`--months 1,2`) or a repeated "

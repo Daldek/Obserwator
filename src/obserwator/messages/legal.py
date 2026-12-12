@@ -176,6 +176,53 @@ _FMI_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _FMI_PROCESSED = "Dane FMI zostały przetworzone"
+# The providers of ADR-050 (Denmark, Sweden's groundwater, Slovakia): their lines are
+# drafts until the author decides them (the author's decision of 2026-12-12: only the
+# downloads and their versions now). `obserwator.attribution.provisional` marks them,
+# and no server serves the data they come with until they are replaced.
+_DRAFT = " (brzmienie robocze do czasu przyjęcia linii dostawcy)"
+# DMI (ADR-050): Danmarks Meteorologiske Institut, CC BY 4.0 as its terms say.
+_DMI_SHORT = "DMI"
+_DMI_NAME = "Danmarks Meteorologiske Institut"
+_DMI_ATTRIBUTION = (
+    f"Źródło danych: {_DMI_NAME} ({_DMI_SHORT}), https://opendataapi.dmi.dk, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_DMI_PROCESSED = "Dane DMI zostały przetworzone"
+# SHMÚ (ADR-050): Slovenský hydrometeorologický ústav, CC BY 4.0 as its README says.
+_SHMU_SHORT = "SHMÚ"
+_SHMU_NAME = "Slovenský hydrometeorologický ústav"
+_SHMU_ATTRIBUTION = (
+    f"Źródło danych: {_SHMU_NAME} ({_SHMU_SHORT}), https://opendata.shmu.sk, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_SHMU_PROCESSED = "Dane SHMÚ zostały przetworzone"
+# SGU (ADR-050): Sveriges geologiska undersökning, CC0 1.0 as its API's licence link says.
+_SGU_SHORT = "SGU"
+_SGU_NAME = "Sveriges geologiska undersökning"
+_SGU_ATTRIBUTION = (
+    f"Źródło danych: {_SGU_NAME} ({_SGU_SHORT}), https://api.sgu.se, licencja CC0 1.0 "
+    f"(https://creativecommons.org/publicdomain/zero/1.0/){_DRAFT}"
+)
+_SGU_PROCESSED = "Dane SGU zostały przetworzone"
+# KNMI (ADR-052): Koninklijk Nederlands Meteorologisch Instituut, CC BY 4.0 by its open
+# data's terms.
+_KNMI_SHORT = "KNMI"
+_KNMI_NAME = "Koninklijk Nederlands Meteorologisch Instituut"
+_KNMI_ATTRIBUTION = (
+    f"Źródło danych: {_KNMI_NAME} ({_KNMI_SHORT}), https://www.knmi.nl, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_KNMI_PROCESSED = "Dane KNMI zostały przetworzone"
+# Météo-France (ADR-052): Licence Ouverte 2.0 (Etalab) by its open data's terms.
+_METEOFRANCE_SHORT = "Météo-France"
+_METEOFRANCE_NAME = "Météo-France"
+_METEOFRANCE_ATTRIBUTION = (
+    f"Źródło danych: {_METEOFRANCE_NAME}, https://meteo.data.gouv.fr, licencja "
+    "Licence Ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence/)"
+    f"{_DRAFT}"
+)
+_METEOFRANCE_PROCESSED = "Dane Météo-France zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -272,4 +319,31 @@ MESSAGES = {
     "fmi_short_name": Text(_FMI_SHORT, _FMI_SHORT),
     "fmi_attribution": Text(_FMI_ATTRIBUTION, _FMI_ATTRIBUTION),
     "fmi_processed_attribution": Text(_FMI_PROCESSED, _FMI_PROCESSED),
+    # DMI's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "dmi_name": Text(_DMI_NAME, _DMI_NAME),
+    "dmi_short_name": Text(_DMI_SHORT, _DMI_SHORT),
+    "dmi_attribution": Text(_DMI_ATTRIBUTION, _DMI_ATTRIBUTION),
+    "dmi_processed_attribution": Text(_DMI_PROCESSED, _DMI_PROCESSED),
+    # SHMÚ's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "shmu_name": Text(_SHMU_NAME, _SHMU_NAME),
+    "shmu_short_name": Text(_SHMU_SHORT, _SHMU_SHORT),
+    "shmu_attribution": Text(_SHMU_ATTRIBUTION, _SHMU_ATTRIBUTION),
+    "shmu_processed_attribution": Text(_SHMU_PROCESSED, _SHMU_PROCESSED),
+    # SGU's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "sgu_name": Text(_SGU_NAME, _SGU_NAME),
+    "sgu_short_name": Text(_SGU_SHORT, _SGU_SHORT),
+    "sgu_attribution": Text(_SGU_ATTRIBUTION, _SGU_ATTRIBUTION),
+    "sgu_processed_attribution": Text(_SGU_PROCESSED, _SGU_PROCESSED),
+    # KNMI's names and draft lines (ADR-052, as ADR-050 D10): no terms line.
+    "knmi_name": Text(_KNMI_NAME, _KNMI_NAME),
+    "knmi_short_name": Text(_KNMI_SHORT, _KNMI_SHORT),
+    "knmi_attribution": Text(_KNMI_ATTRIBUTION, _KNMI_ATTRIBUTION),
+    "knmi_processed_attribution": Text(_KNMI_PROCESSED, _KNMI_PROCESSED),
+    # Météo-France's names and draft lines (ADR-052, as ADR-050 D10): no terms line.
+    "meteofrance_name": Text(_METEOFRANCE_NAME, _METEOFRANCE_NAME),
+    "meteofrance_short_name": Text(_METEOFRANCE_SHORT, _METEOFRANCE_SHORT),
+    "meteofrance_attribution": Text(_METEOFRANCE_ATTRIBUTION, _METEOFRANCE_ATTRIBUTION),
+    "meteofrance_processed_attribution": Text(
+        _METEOFRANCE_PROCESSED, _METEOFRANCE_PROCESSED
+    ),
 }

@@ -1390,4 +1390,98 @@ MESSAGES = {
         "Maksymalna temperatura powietrza (tmax) od 18:00 UTC dnia D−1 do 18:00 UTC "
         "dnia D wskazanego przez FMI (20–20 czasu fińskiego, latem 21–21)",
     ),
+    "provider_notice_dmi": Text(
+        "DMI publishes its data under CC BY 4.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "DMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_dmi_meteo_stations": Text(
+        "DMI — list of the weather stations (metObs)",
+        "DMI — lista stacji meteorologicznych (metObs)",
+    ),
+    "title_dmi_ocean_stations": Text(
+        "DMI — list of the tide gauges (oceanObs)",
+        "DMI — lista mareografów (oceanObs)",
+    ),
+    "title_dmi_meteo_archive": Text(
+        "DMI — a station's year of one weather parameter (metObs)",
+        "DMI — rok jednego parametru meteorologicznego stacji (metObs)",
+    ),
+    "title_dmi_ocean_archive": Text(
+        "DMI — a tide gauge's year of one parameter (oceanObs)",
+        "DMI — rok jednego parametru mareografu (oceanObs)",
+    ),
+    "provider_notice_shmu": Text(
+        "SHMÚ publishes its data under CC BY 4.0; Obserwator stores them and serves "
+        "none until the author decides their lines (ADR-050).",
+        "SHMÚ publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_shmu_climate_stations": Text(
+        "SHMÚ — list of the climatological stations",
+        "SHMÚ — lista stacji klimatologicznych",
+    ),
+    "title_shmu_climate_daily_archive": Text(
+        "SHMÚ — a month of the daily values of every climatological station",
+        "SHMÚ — miesiąc wartości dobowych wszystkich stacji klimatologicznych",
+    ),
+    "provider_notice_sgu": Text(
+        "SGU publishes its data under CC0 1.0; Obserwator stores them and serves none "
+        "until the author decides their lines (ADR-050).",
+        "SGU publikuje dane na licencji CC0 1.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_sgu_groundwater_stations": Text(
+        "SGU — list of the groundwater wells",
+        "SGU — lista studni wód podziemnych",
+    ),
+    "title_sgu_groundwater_levels": Text(
+        "SGU — a well's whole record of groundwater levels",
+        "SGU — pełny zapis poziomów wód podziemnych studni",
+    ),
+    "provider_notice_knmi": Text(
+        "KNMI publishes its data under CC BY 4.0; Obserwator stores them and serves "
+        "none until the author decides their lines (ADR-052).",
+        "KNMI publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-052).",
+    ),
+    "title_knmi_climate_stations": Text(
+        "KNMI — the station table of the page of the daily data",
+        "KNMI — tabela stacji ze strony danych dobowych",
+    ),
+    "title_knmi_script_stations": Text(
+        "KNMI — the station table of the scripted route (positions)",
+        "KNMI — tabela stacji z trasy skryptowej (położenia)",
+    ),
+    "title_knmi_daily_archive": Text(
+        "KNMI — a station's daily values of its whole record (etmgeg)",
+        "KNMI — wartości dobowe stacji z całego okresu (etmgeg)",
+    ),
+    "title_knmi_hourly_archive": Text(
+        "KNMI — a station's hourly values of a decade (uurgeg)",
+        "KNMI — wartości godzinowe stacji z dekady lat (uurgeg)",
+    ),
+    "provider_notice_meteofrance": Text(
+        "Météo-France publishes its data under the Licence Ouverte 2.0; Obserwator "
+        "stores them and serves none until the author decides their lines (ADR-052).",
+        "Météo-France publikuje dane na licencji Licence Ouverte 2.0; Obserwator je "
+        "zapisuje i nie udostępnia ich do czasu decyzji autora o liniach (ADR-052).",
+    ),
+    "title_meteofrance_meteo_stations": Text(
+        "Météo-France — the list of the stations (POSTES_MF.csv)",
+        "Météo-France — lista stacji (POSTES_MF.csv)",
+    ),
+    "title_meteofrance_daily_archive": Text(
+        "Météo-France — a département's daily values of a period (BASE/QUOT)",
+        "Météo-France — wartości dobowe departamentu z okresu (BASE/QUOT)",
+    ),
+    "title_meteofrance_hourly_archive": Text(
+        "Météo-France — a département's hourly values of a period (BASE/HOR)",
+        "Météo-France — wartości godzinowe departamentu z okresu (BASE/HOR)",
+    ),
+    "title_meteofrance_six_minute_archive": Text(
+        "Météo-France — a département's 6-minute precipitation of a period (BASE/MIN)",
+        "Météo-France — opad 6-minutowy departamentu z okresu (BASE/MIN)",
+    ),
 }

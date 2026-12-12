@@ -59,7 +59,11 @@ STORED_KEYS = [
         "statistics",
         "ten_minutes",
         "fifteen_minutes",
+        # Météo-France's 6-minute precipitation (ADR-052).
+        "six_minutes",
         "hour",
+        # DMI's years of one parameter, observations at their own times (ADR-050).
+        "term",
         "snapshot",
         "release",
     )
@@ -144,6 +148,11 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
                 "SMHI",
                 "SYKE",
                 "FMI",
+                "DMI",
+                "SHMU",
+                "SGU",
+                "KNMI",
+                "METEOFRANCE",
             ]
         },
         "bbox": {
