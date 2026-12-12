@@ -43,6 +43,10 @@ MESSAGES = {
         "the station list is no gzip-compressed file: {reason}",
         "lista stacji nie jest plikiem skompresowanym gzip: {reason}",
     ),
+    "answer_not_readable": Text(
+        "the answer is no gzip-compressed file: {reason}",
+        "odpowiedź nie jest plikiem skompresowanym gzip: {reason}",
+    ),
     "capture_not_readable": Text(
         "the capture is no gzip-compressed JSON Lines of answers: {reason}",
         "zapis nie jest skompresowanym gzip plikiem JSON Lines odpowiedzi: {reason}",
@@ -50,5 +54,9 @@ MESSAGES = {
     "page_row_not_object": Text(
         "a row of an ArcGIS page is not a JSON object",
         "wiersz strony ArcGIS nie jest obiektem JSON",
+    ),
+    "feature_not_object": Text(
+        "a feature of the GeoJSON collection is not a JSON object",
+        "obiekt kolekcji GeoJSON nie jest obiektem JSON",
     ),
 }

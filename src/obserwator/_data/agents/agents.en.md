@@ -37,7 +37,7 @@ An error has a code of a closed registry, one in every interface; `details.optio
 
 ## Datasets
 
-A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets by provider (variables, units and first years: `datasets list`):
+A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`) or legacy alias (`hydro/dobowe`) is input only. Store datasets with their variables, units and first years: `datasets list --provider <id> --json`; the measurements are those not named below.
 
 <!-- obserwator:datasets -->
 

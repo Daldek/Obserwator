@@ -35,7 +35,7 @@ class ContentForm:
     ----------
     id : str
         Identifier written as ``content_form``, e.g. ``"chmu-json/1"``.
-    method : {"json-jcs", "pig-rows", "odata-rows", "station-rows"}
+    method : {"json-jcs", "pig-rows", "odata-rows", "station-rows", "gzip-json-jcs", "gzip-geojson-features"}
         Canonicalization: ``json-jcs`` a JSON document without the volatile fields,
         serialized by RFC 8785 (JCS); ``pig-rows`` the rows of a capture of ArcGIS
         query pages (PIG-PIB, ADR-035): every feature of every answer 200 with
@@ -50,15 +50,31 @@ class ContentForm:
         the times of the answers nor the paging changes it; ``station-rows`` a JSON
         document whose ``station`` array lists stations (SMHI's parameter lists,
         ADR-048), serialized by JCS without the volatile fields of each station, so a
-        station's new observation alone changes nothing.
+        station's new observation alone changes nothing; ``gzip-json-jcs`` an answer
+        stored gzip-compressed (DMI's and SGU's GeoJSON, ADR-050; Hub'Eau's JSON,
+        ADR-054), unpacked, then as ``json-jcs``, so the time of the answer (or the
+        version of the API that made it) alone changes nothing;
+        ``gzip-geojson-features`` a GeoJSON feature collection stored gzip-compressed
+        (RMI's WFS answers, ADR-054), unpacked, without the volatile fields of the
+        collection and of each feature, its features sorted by their JCS text and the
+        whole serialized by JCS, so neither the time of the answer nor the identifiers
+        the server makes up for the features of each answer change it.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
-        each row (of its attributes for ``pig-rows``) or of each station
-        (``station-rows``); other nested fields are never removed.
+        each row (of its attributes for ``pig-rows``), of each station
+        (``station-rows``) or of the collection and of each of its features
+        (``gzip-geojson-features``); other nested fields are never removed.
     """
 
     id: str
-    method: Literal["json-jcs", "pig-rows", "odata-rows", "station-rows"]
+    method: Literal[
+        "json-jcs",
+        "pig-rows",
+        "odata-rows",
+        "station-rows",
+        "gzip-json-jcs",
+        "gzip-geojson-features",
+    ]
     volatile_fields: tuple[str, ...]
 
 
@@ -70,6 +86,14 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
+        "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "hubeau-json/1": ContentForm(
+            "hubeau-json/1", "gzip-json-jcs", ("api_version",)
+        ),
+        "rmi-json/1": ContentForm(
+            "rmi-json/1", "gzip-geojson-features", ("timeStamp", "id")
+        ),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -157,6 +181,14 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
             raise ObserwatorDataError(
                 message("content.station_list_not_readable", reason=str(exc))
             ) from exc
+    if content_form.method in ("gzip-json-jcs", "gzip-geojson-features"):
+        # The answer is stored gzip-compressed, as the adapter hands it to the writer.
+        try:
+            data = gzip.decompress(data)
+        except (OSError, EOFError, zlib.error) as exc:
+            raise ObserwatorDataError(
+                message("content.answer_not_readable", reason=str(exc))
+            ) from exc
     document = _parse(data)
     if not isinstance(document, dict):
         raise ObserwatorDataError(message("content.root_value_json_document_not"))
@@ -177,6 +209,8 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         for key in content_form.volatile_fields:
             document.pop(key, None)
     try:
+        if content_form.method == "gzip-geojson-features":
+            _sort_features(document, content_form.volatile_fields)
         canonical = _serialize(document).encode("utf-8")
     except UnicodeEncodeError as exc:
         raise ObserwatorDataError(
@@ -187,6 +221,40 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
             message("content.json_document_nested_too_deeply")
         ) from exc
     return hashlib.sha256(canonical).hexdigest()
+
+
+class _Canonical(str):
+    """A value's JCS text, serialized before the document that holds it."""
+
+    __slots__ = ()
+
+
+def _sort_features(document: dict[str, object], volatile: tuple[str, ...]) -> None:
+    """
+    Put a collection's features without their volatile fields in the order of their JCS.
+
+    ``gzip-geojson-features``: each feature is serialized once, and its text stands in
+    the document's (`_Canonical`).
+
+    Raises
+    ------
+    ObserwatorDataError
+        If a feature is no JSON object.
+    """
+    features = document.get("features")
+    if not isinstance(features, list):
+        return
+    texts: list[str] = []
+    for feature in features:
+        if not isinstance(feature, dict):
+            raise ObserwatorDataError(message("content.feature_not_object"))
+        texts.append(
+            _serialize(
+                {key: value for key, value in feature.items() if key not in volatile}
+            )
+        )
+    texts.sort()
+    document["features"] = [_Canonical(text) for text in texts]
 
 
 def _pig_rows(data: bytes, form: ContentForm) -> bytes:
@@ -370,6 +438,8 @@ def _serialize(value: object) -> str:
         return "false"
     if isinstance(value, float):
         return _number(value)
+    if isinstance(value, _Canonical):
+        return value
     if isinstance(value, str):
         # ensure_ascii=False escapes exactly as JCS: \" \\ \b \f \n \r \t and
         # other U+0000-U+001F as lowercase \u00xx; everything else is literal.
