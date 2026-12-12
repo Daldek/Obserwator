@@ -26,6 +26,7 @@ follow a fake clock on 2026-12-12 12:00 UTC.
 
 import gzip
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 
@@ -45,7 +46,7 @@ from obserwator.providers.ee import kaur as adapter
 from obserwator.store import init_store, writer
 from obserwator.store.sync import check_store, sync_store
 from tests.unit.test_paced import FakeClock
-from tests.unit.test_parsing_kaur import fixture
+from tests.unit.test_parsing_kaur import fixture, repeated
 
 NOW = datetime(2026, 12, 12, 12, tzinfo=UTC)
 METEO_STATIONS = "ee.kaur.meteo_stations"
@@ -596,3 +597,23 @@ def test_settled_months_are_kept_the_last_two_asked_after_20_hours_others_28_day
     clock.sleep(timedelta(days=28).total_seconds())
     # 2024 ended more than 400 days ago: kept once; the younger months asked again.
     assert stale() == [(year, month) for year in (2025, 2026) for month in range(1, 13)]
+
+
+def test_a_year_and_a_month_repeating_a_row_are_stored_as_published(raw, server):
+    # The live smoke of 2026-12-12: 2026-09-10's DPREC of Võru came twice, byte for
+    # byte, and the years 2026 were refused.
+    store_list(raw, server)
+    year = repeated("f_kliima_paev-AJVORU01-2024.json")
+    serve(server, daily_url("AJVORU01", 2024), year)
+    store_hydro_list(raw, server)
+    month = repeated("f_hydroseire-41061-2026-11.json")
+    serve(server, hourly_url(41061, 2026, 11), month)
+
+    years = sync_store(raw, datasets=[DAILY], stations=[VORU], years=[2024])
+    plan = check_store(raw, datasets=[HOURLY], stations=[AHJA], years=[2026])
+    november = [item for item in plan.items if item.archive.month == 11]
+    months = sync_store(raw, plan=replace(plan, items=tuple(november)))
+
+    assert [item.status for item in (*years.items, *months.items)] == ["new", "new"]
+    assert gzip.decompress(years.items[0].version.read_bytes()) == year
+    assert gzip.decompress(months.items[0].version.read_bytes()) == month

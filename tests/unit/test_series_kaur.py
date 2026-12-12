@@ -23,7 +23,7 @@ from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.fetch import DownloadResult
 from obserwator.providers.ee.kaur import ADAPTER
 from obserwator.store import build_series, init_store, write_archive
-from tests.unit.test_parsing_kaur import fixture
+from tests.unit.test_parsing_kaur import answer, fixture, repeated, rows
 
 METEO_STATIONS = get_dataset("ee.kaur.meteo_stations")
 DAILY = get_dataset("ee.kaur.meteo_daily_archive")
@@ -266,3 +266,64 @@ def test_the_hourly_series_holds_the_months_means_at_the_hours_kaur_labels(raw, 
     assert sorted(json.loads(october.version.read_text("utf-8"))["stations"]) == [AHJA]
     again = build_series(data, raw_root=raw, dataset=HYDRO_SUBDAILY)
     assert {month.status for month in again.months} == {"unchanged"}
+
+
+# --------------------------------------------------------------------------
+# Rows that repeat a day or an hour
+# --------------------------------------------------------------------------
+
+
+def test_a_repeated_day_counts_once_and_rows_that_disagree_leave_it_missing(raw, data):
+    # The second row (DPREC of 2024-01-02) repeated byte for byte, as KAUR gave
+    # 2026-09-10's; DTAX of 2024-01-01 in two rows of one publication that differ.
+    given = json.loads(repeated("f_kliima_paev-AJVORU01-2024.json"))
+    dtax = next(
+        row
+        for row in given
+        if (row["element_kood"], row["kuu"], row["paev"]) == ("DTAX", 1, 1)
+    )
+    given.append({**dtax, "vaartus": -6.0})
+    store(raw, year_file("AJVORU01", 2024), answer(given))
+    notices = []
+
+    report = build_series(
+        data, raw_root=raw, dataset=METEO_DAILY, on_notice=notices.append
+    )
+
+    assert report.status == "new"
+    voru = rows_of(report.version, VORU)
+    assert day(voru[date(2024, 1, 2)], "P") == (0.0, "value")
+    assert day(voru[date(2024, 1, 1)], "Tmax") == (None, "missing")
+    assert day(voru[date(2024, 1, 1)], "Tmin") == (-15.7, "value")
+    (warning,) = [notice for notice in notices if notice.code == "value_conflict"]
+    assert warning.level == "warning"
+    assert f"{VORU} 2024-01-01 DTAX" in warning.message
+    assert warning.message.startswith(f"{METEO_DAILY}: 1 ")
+
+
+def test_a_repeated_hour_counts_once_and_rows_that_disagree_leave_it_missing(raw, data):
+    # Q at 01:00 repeated byte for byte; T at 00:00 in two rows that differ.
+    given = json.loads(repeated("f_hydroseire-41061-2026-11.json"))
+    (temperature,) = [
+        row
+        for row in rows("f_hydroseire-41061-2026-11.json")
+        if (row["aegrida_nimi"], row["timeline_ts_utc"])
+        == ("WT avg", "2026-11-01T00:00:00")
+    ]
+    given.append({**temperature, "vaartus": 7.9})
+    store(raw, month_file(41061, 2026, 11), answer(given))
+    notices = []
+
+    report = build_series(
+        data, raw_root=raw, dataset=HYDRO_SUBDAILY, on_notice=notices.append
+    )
+
+    (november,) = report.months
+    first = datetime(2026, 11, 1, tzinfo=UTC)
+    ahja = rows_of(november.version, AHJA)
+    assert day(ahja[first + timedelta(hours=1)], "Q") == (6.263, "value")
+    assert ahja[first]["T_flag"] != "value" and ahja[first]["T_value"] is None
+    assert day(ahja[first], "H") == (54.7, "value")
+    (warning,) = [notice for notice in notices if notice.code == "value_conflict"]
+    assert f"{AHJA} 2026-11-01T00:00:00 WT avg" in warning.message
+    assert warning.message.startswith("2026-11: 1 ")

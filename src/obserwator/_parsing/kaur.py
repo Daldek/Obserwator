@@ -829,11 +829,49 @@ def _integer(row: Mapping[str, object], field: str) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def _published(value: object) -> datetime | None:
+    """``avaandmed_ts``, a row's time of publication (UTC without a zone); else None."""
+    moment = _moment(value)
+    if moment is None or moment.tzinfo is not None:
+        return moment
+    return moment.replace(tzinfo=UTC)
+
+
+def _agreed(
+    given: Sequence[tuple[datetime | None, float | None]],
+) -> tuple[float | None, bool]:
+    """
+    The value of the rows that give one day's element or one hour's series (ADR-049).
+
+    Their value when they agree (a row repeated byte for byte); when they differ, the
+    value of those published last (the latest ``avaandmed_ts``) if those agree; else
+    None, and False: the value is missing.
+    """
+    values = {value for _, value in given}
+    latest = max((published for published, _ in given if published), default=None)
+    if len(values) > 1 and latest is not None:
+        values = {value for published, value in given if published == latest}
+    if len(values) == 1:
+        return values.pop(), True
+    return None, False
+
+
 def read_daily(
-    content: bytes, /, *, source: str, year: int, filename: str
+    content: bytes,
+    /,
+    *,
+    source: str,
+    year: int,
+    filename: str,
+    conflicts: list[str] | None = None,
 ) -> tuple[Day, ...]:
     """
     The days of a meteorological station's calendar year, as KAUR answered them.
+
+    KAUR may give a day's element in more than one row (2026-09-10's ``DPREC`` of
+    Võru and Narva came twice, byte for byte, on 2026-12-12): the element has one
+    value, that of its rows if they agree, else that of the rows published last
+    (``avaandmed_ts``) if those agree, else None (missing), named in ``conflicts``.
 
     Parameters
     ----------
@@ -845,6 +883,9 @@ def read_daily(
         The year asked: every row's must be it.
     filename : str
         Its name or address, for errors.
+    conflicts : list of str or None, optional
+        Receives ``<YYYY-MM-DD> <element>`` of each element of a day whose rows
+        disagree, left None.
 
     Returns
     -------
@@ -855,10 +896,9 @@ def read_daily(
     ------
     ObserwatorDataError
         If the bytes are no rows of the view, a row is of another station, year or
-        element than asked, names no day, has a value that is no number, or repeats
-        a day's element.
+        element than asked, names no day or has a value that is no number.
     """
-    days: dict[date, dict[str, float | None]] = {}
+    rows: dict[date, dict[str, list[tuple[datetime | None, float | None]]]] = {}
     for index, row in enumerate(_rows(content, filename)):
         where = f"[{index}]"
         found = row.get("jaam_kood")
@@ -887,18 +927,18 @@ def read_daily(
             day = date(year, month or 0, number or 0)
         except ValueError as exc:
             raise _fail(filename, where, message("kaur.bad_day")) from exc
-        values = days.setdefault(day, {})
-        if element in values:
-            raise _fail(
-                filename,
-                where,
-                message("kaur.repeated", what=f"{day.isoformat()} {element}"),
-            )
-        values[element] = _value(row, filename, where)
-    return tuple(
-        Day(day, MappingProxyType(dict(sorted(days[day].items()))))
-        for day in sorted(days)
-    )
+        rows.setdefault(day, {}).setdefault(element, []).append(
+            (_published(row.get("avaandmed_ts")), _value(row, filename, where))
+        )
+    days: list[Day] = []
+    for day in sorted(rows):
+        values: dict[str, float | None] = {}
+        for element, given in sorted(rows[day].items()):
+            values[element], agreed = _agreed(given)
+            if not agreed and conflicts is not None:
+                conflicts.append(f"{day.isoformat()} {element}")
+        days.append(Day(day, MappingProxyType(values)))
+    return tuple(days)
 
 
 # Precipitation and snow depth are never negative: such a value is no observation.
@@ -967,10 +1007,20 @@ def daily_records(
 
 
 def read_hourly(
-    content: bytes, /, *, year: int, month: int, filename: str
+    content: bytes,
+    /,
+    *,
+    year: int,
+    month: int,
+    filename: str,
+    conflicts: list[str] | None = None,
 ) -> Mapping[str, tuple[tuple[datetime, float | None], ...]]:
     """
     The hours of a hydrological station's month, by series, as KAUR answered them.
+
+    An hour a series gives in more than one row has one value: that of its rows if
+    they agree, else None (missing), named in ``conflicts`` (the rows asked carry no
+    time of publication to choose by).
 
     Parameters
     ----------
@@ -980,6 +1030,9 @@ def read_hourly(
         The month asked: every hour must be in it.
     filename : str
         Its name or address, for errors.
+    conflicts : list of str or None, optional
+        Receives ``<YYYY-MM-DDTHH:MM:SS> <series>`` of each hour of a series whose rows
+        disagree, left None.
 
     Returns
     -------
@@ -992,11 +1045,11 @@ def read_hourly(
     ------
     ObserwatorDataError
         If the bytes are no rows of the view, a row has no series or time, a time is
-        no full hour of the month, a value is no number, or a series repeats an hour.
+        no full hour of the month or a value is no number.
     """
     start = datetime(year, month, 1, tzinfo=UTC)
     end = datetime.combine(_next_month(year, month), datetime.min.time(), tzinfo=UTC)
-    series: dict[str, dict[datetime, float | None]] = {}
+    series: dict[str, dict[datetime, list[tuple[datetime | None, float | None]]]] = {}
     for index, row in enumerate(_rows(content, filename)):
         where = f"[{index}]"
         name = _text(row, "aegrida_nimi", filename, where)
@@ -1012,17 +1065,19 @@ def read_hourly(
                 where,
                 message("kaur.other_hour", year=year, month=f"{month:02d}"),
             )
-        points = series.setdefault(name, {})
-        if moment in points:
-            raise _fail(
-                filename,
-                where,
-                message("kaur.repeated", what=f"{_hour(moment)} {name}"),
-            )
-        points[moment] = _value(row, filename, where)
-    return MappingProxyType(
-        {name: tuple(sorted(points.items())) for name, points in sorted(series.items())}
-    )
+        series.setdefault(name, {}).setdefault(moment, []).append(
+            (None, _value(row, filename, where))
+        )
+    found: dict[str, tuple[tuple[datetime, float | None], ...]] = {}
+    for name in sorted(series):
+        points: list[tuple[datetime, float | None]] = []
+        for moment, given in sorted(series[name].items()):
+            value, agreed = _agreed(given)
+            if not agreed and conflicts is not None:
+                conflicts.append(f"{_hour(moment)} {name}")
+            points.append((moment, value))
+        found[name] = tuple(points)
+    return MappingProxyType(found)
 
 
 def hourly_points(
@@ -1033,6 +1088,7 @@ def hourly_points(
     month: int,
     codes: Mapping[str, str],
     filename: str,
+    conflicts: list[str] | None = None,
 ) -> Iterator[tuple[str, list[tuple[object, object]]]]:
     """
     The hourly means of a month by variable: the points a sub-daily series takes.
@@ -1048,19 +1104,26 @@ def hourly_points(
         ``max``) stay in the stored file only.
     filename : str
         Its name or address, for errors.
+    conflicts : list of str or None, optional
+        Receives the hours of the series read whose rows disagree (`read_hourly`).
 
     Yields
     ------
     tuple of (str, list)
         A variable and its ``(time, value)`` points: the UTC hour its label names
-        (ISO 8601 with its zone) and the value, None for null.
+        (ISO 8601 with its zone) and the value, None for null or rows that disagree.
 
     Raises
     ------
     ObserwatorDataError
         If the file cannot be read (`read_hourly`).
     """
-    series = read_hourly(content, year=year, month=month, filename=filename)
+    found: list[str] = []
+    series = read_hourly(
+        content, year=year, month=month, filename=filename, conflicts=found
+    )
+    if conflicts is not None:
+        conflicts.extend(item for item in found if item.split(" ", 1)[1] in codes)
     for name, variable in codes.items():
         points = series.get(name)
         if points:

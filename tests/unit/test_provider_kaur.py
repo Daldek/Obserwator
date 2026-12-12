@@ -43,7 +43,7 @@ from obserwator.providers.ee import kaur as adapter
 from obserwator.providers.ee.kaur import ADAPTER
 from obserwator.store import build_catalog, init_store, read_station_list, write_archive
 from tests.unit.test_paced import FakeClock
-from tests.unit.test_parsing_kaur import fixture
+from tests.unit.test_parsing_kaur import fixture, repeated
 
 METEO_STATIONS = get_dataset("ee.kaur.meteo_stations")
 DAILY = get_dataset("ee.kaur.meteo_daily_archive")
@@ -396,6 +396,32 @@ def test_a_month_is_kept_gzip_compressed_once_read():
 
     assert route.calls.last.request.headers["prefer"] == "count=exact"
     assert (kept.data, kept.url) == (packed(answer), hourly_url(41061, 2026, 11))
+
+
+@pytest.mark.parametrize(
+    ("name", "url", "archive"),
+    [
+        (
+            "f_kliima_paev-AJVORU01-2024.json",
+            daily_url("AJVORU01", 2024),
+            lambda: year(),
+        ),
+        (
+            "f_hydroseire-41061-2026-11.json",
+            hourly_url(41061, 2026, 11),
+            lambda: month_file(),
+        ),
+    ],
+    ids=["year", "month"],
+)
+def test_an_answer_repeating_a_row_is_kept_as_published(name, url, archive):
+    # 2026-12-12: KAUR gave 2026-09-10's DPREC of Võru and Narva twice, byte for byte.
+    answer = repeated(name)
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        router.get(url).respond(content=answer, headers=whole(answer))
+        kept = ADAPTER.download(archive(), client=client, cancel=None)
+
+    assert gzip.decompress(kept.data) == answer
 
 
 def test_a_month_without_values_is_kept_empty():

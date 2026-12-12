@@ -69,6 +69,13 @@ def answer(items):
     return ("[" + ", \n ".join(json.dumps(item) for item in items) + "]").encode()
 
 
+def repeated(name, line=1):
+    """A recorded answer with one row given twice, byte for byte, as KAUR does."""
+    lines = fixture(name).split(b"\n")
+    lines.insert(line, lines[line])
+    return b"\n".join(lines)
+
+
 # --------------------------------------------------------------------------
 # Codes and addresses
 # --------------------------------------------------------------------------
@@ -367,11 +374,43 @@ def test_a_row_of_another_station_year_element_or_day_is_refused(change, problem
     assert caught.value.details["file"] == "y"
 
 
-def test_a_day_given_twice_is_refused():
-    (first, *_) = rows("f_kliima_paev-AJVORU01-2024.json")
+def test_a_day_given_twice_keeps_the_value_its_rows_or_the_latest_agree_on():
+    # KAUR gave 2026-09-10's DPREC of Võru and Narva twice, byte for byte.
+    content = repeated("f_kliima_paev-AJVORU01-2024.json")
+    assert len(json.loads(content)) == len(rows("f_kliima_paev-AJVORU01-2024.json")) + 1
+    found: list[str] = []
 
-    with pytest.raises(ObserwatorDataError, match="twice"):
-        read_daily(answer([first, first]), source="AJVORU01", year=2024, filename="x")
+    days = read_daily(
+        content, source="AJVORU01", year=2024, filename="x", conflicts=found
+    )
+
+    assert days == read_daily(
+        fixture("f_kliima_paev-AJVORU01-2024.json"),
+        source="AJVORU01",
+        year=2024,
+        filename="x",
+    )
+    assert found == []
+    # Rows that differ: those published last decide (DPREC of 2024-01-01 is 0.00).
+    (first, *_) = rows("f_kliima_paev-AJVORU01-2024.json")
+    later = {**first, "vaartus": 0.4, "avaandmed_ts": "2024-05-10T08:00:00+00:00"}
+    earlier = {**first, "vaartus": 0.4, "avaandmed_ts": "2024-01-02T03:01:00+00:00"}
+    for given, value in (([first, later], 0.4), ([earlier, first], 0.0)):
+        (day,) = read_daily(
+            answer(given), source="AJVORU01", year=2024, filename="x", conflicts=found
+        )
+        assert dict(day.values) == {"DPREC": value}
+    assert found == []
+    # Rows of one publication that differ leave the element missing, and name it.
+    (day,) = read_daily(
+        answer([first, {**first, "vaartus": 0.4}, first]),
+        source="AJVORU01",
+        year=2024,
+        filename="x",
+        conflicts=found,
+    )
+    assert dict(day.values) == {"DPREC": None}
+    assert found == ["2024-01-01 DPREC"]
 
 
 # --------------------------------------------------------------------------
@@ -449,11 +488,47 @@ def test_a_row_of_another_month_or_no_full_hour_is_refused(change, problem):
     assert caught.value.details["file"] == "y"
 
 
-def test_an_hour_given_twice_is_refused():
-    (first, *_) = rows("f_hydroseire-41803-2026-11.json")
+def test_an_hour_given_twice_keeps_the_value_its_rows_agree_on_else_none():
+    found: list[str] = []
 
-    with pytest.raises(ObserwatorDataError, match="twice"):
-        read_hourly(answer([first, first]), year=2026, month=11, filename="x")
+    series = read_hourly(
+        repeated("f_hydroseire-41803-2026-11.json"),
+        year=2026,
+        month=11,
+        filename="x",
+        conflicts=found,
+    )
+
+    assert series == read_hourly(
+        fixture("f_hydroseire-41803-2026-11.json"), year=2026, month=11, filename="x"
+    )
+    assert found == []
+    # The rows carry no time of publication: rows that differ leave the hour missing.
+    (first, *_) = rows("f_hydroseire-41803-2026-11.json")
+    series = read_hourly(
+        answer([first, {**first, "vaartus": 521.3}]),
+        year=2026,
+        month=11,
+        filename="x",
+        conflicts=found,
+    )
+    assert dict(series) == {"WL avg": ((FIRST_DAY[0], None),)}
+    assert found == ["2026-11-01T00:00:00 WL avg"]
+    # The points name only the conflicts of the series read.
+    minimum = {**first, "aegrida_nimi": "WL min"}
+    conflicts: list[str] = []
+    points = dict(
+        hourly_points(
+            answer([first, minimum, {**minimum, "vaartus": 1.0}]),
+            year=2026,
+            month=11,
+            codes={"WL avg": "H"},
+            filename="x",
+            conflicts=conflicts,
+        )
+    )
+    assert points == {"H": [("2026-11-01T00:00:00+00:00", 521.21)]}
+    assert conflicts == []
 
 
 def test_the_hourly_points_are_the_means_of_the_registrys_codes():

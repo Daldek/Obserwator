@@ -40,9 +40,12 @@ MESSAGES = {
         "the row names no day (kuu, paev)",
         "wiersz nie wskazuje dnia (kuu, paev)",
     ),
-    "repeated": Text(
-        "{what} is given twice",
-        "{what} występuje dwukrotnie",
+    "conflicting": Text(
+        "{label}: {count} values Keskkonnaagentuur gives in rows that disagree (no "
+        "later publication settles them) are missing: {items}",
+        "{label}: {count} wartości, które Keskkonnaagentuur podaje w niezgodnych "
+        "wierszach (żadna późniejsza publikacja ich nie rozstrzyga), to braki danych: "
+        "{items}",
     ),
     "other_hour": Text(
         "a time is no full hour of {year}-{month} (timeline_ts_utc)",

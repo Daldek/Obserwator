@@ -844,8 +844,10 @@ class KaurAdapter(ProviderAdapter):
         A year of ``ee.kaur.meteo_daily_archive``: one record per day KAUR labels, with
         ``Tmean``, ``Tmin``, ``Tmax``, ``P`` and ``snow_cover``
         (`obserwator._parsing.kaur.daily_records`): null, an element the day lacks and
-        a negative sum or depth ``missing``. The answer must be of the station and year
-        its path names.
+        a negative sum or depth ``missing``; an element a day gives in rows that
+        disagree, the value of those published last, else ``missing``
+        (`obserwator._parsing.kaur.read_daily`), kept in ``context.state`` for
+        `series_read`. The answer must be of the station and year its path names.
 
         Raises
         ------
@@ -861,9 +863,15 @@ class KaurAdapter(ProviderAdapter):
             raise ObserwatorValidationError(
                 message("parsing.no_parser_archive", dataset=archive.server_path)
             )
+        found: list[str] = []
         days = read_daily(
-            data, source=source, year=archive.year, filename=archive.server_path
+            data,
+            source=source,
+            year=archive.year,
+            filename=archive.server_path,
+            conflicts=found,
         )
+        _note_conflicts(context, station_code(source), found)
         return daily_records(
             days,
             dataset=archive.dataset,
@@ -891,7 +899,8 @@ class KaurAdapter(ProviderAdapter):
         registry's codes of the dataset), each point the hour KAUR labels
         (``timeline_ts_utc``, UTC, ISO 8601 with its zone) and its value, None for
         null. The minima and maxima stay in the stored file; a series the month lacks
-        (the discharge of a level station) gives no points.
+        (the discharge of a level station) gives no points; an hour a series gives in
+        rows that disagree is None, kept in ``context.state`` for `series_read`.
 
         Raises
         ------
@@ -910,16 +919,54 @@ class KaurAdapter(ProviderAdapter):
         ):
             return super().hourly_points(archive, data, context=context)
         code = station_code(number)
-        return (
-            (code, variable, points)
-            for variable, points in month_means(
+        found: list[str] = []
+        means = list(
+            month_means(
                 data,
                 year=archive.year,
                 month=archive.month,
                 codes=source_codes(PROVIDER, HOURLY),
                 filename=archive.server_path,
+                conflicts=found,
             )
         )
+        _note_conflicts(context, code, found)
+        return iter([(code, variable, points) for variable, points in means])
+
+    def series_read(self, context: SeriesContext, label: str, /) -> None:
+        """
+        Tell the values left missing because the rows giving them disagree (ADR-049).
+
+        One ``value_conflict`` warning a build (a series, a month of the hourly one)
+        naming them: a day's element whose rows differ also among those published last
+        (``avaandmed_ts``), an hour's series whose rows differ.
+        """
+        from obserwator.store.types import Notice
+
+        found: list[str] = sorted(context.state.get(_CONFLICTS, ()))
+        if not found or context.on_notice is None:
+            return
+        named = ", ".join(found[:_NAMED]) + (" …" if len(found) > _NAMED else "")
+        context.on_notice(
+            Notice(
+                "warning",
+                "value_conflict",
+                message("kaur.conflicting", label=label, count=len(found), items=named),
+            )
+        )
+
+
+_CONFLICTS = "kaur_conflicts"
+"""The key of `SeriesContext.state` that keeps a build's values whose rows disagree."""
+_NAMED = 10
+"""How many of them a warning names."""
+
+
+def _note_conflicts(context: SeriesContext | None, code: str, found: list[str]) -> None:
+    """Keep a file's values whose rows disagree, with their station, for `series_read`."""
+    if found and context is not None:
+        noted: list[str] = context.state.setdefault(_CONFLICTS, [])
+        noted.extend(f"{code} {item}" for item in found)
 
 
 ADAPTER = KaurAdapter()
