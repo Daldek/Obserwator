@@ -755,11 +755,12 @@ MESSAGES = {
         "dniem dzisiejszym",
     ),
     "store_rule_sources": Text(
-        "station lists and station metadata alone or with the datasets of one kind, "
-        "never with captures; years, last_years, months and stations select the "
-        "datasets",
+        "station lists and station metadata alone or with the datasets of one kind "
+        "of their own provider, never with captures; years, last_years, months and "
+        "stations select the datasets",
         "listy i metadane stacji osobno albo ze zbiorami jednego rodzaju, nigdy z "
-        "zapisami; years, last_years, months i stations wybierają zbiory",
+        "zapisami ani ze zbiorami innego dostawcy; years, last_years, months i "
+        "stations wybierają zbiory",
     ),
     "store_sync_start_help": Text(
         "Capture datasets: the first closed UTC day of the spool sealed and, with "

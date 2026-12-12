@@ -149,11 +149,11 @@ MESSAGES = {
     ),
     "station_sources_alone": Text(
         "Station sources (station lists and station metadata, *_stations, *_now and "
-        "pl.imgw.*_details) are synchronized in a call of their own, without "
-        "measurement datasets",
+        "pl.imgw.*_details) are synchronized in a call of their own or beside the "
+        "measurement datasets of their own provider, never beside another provider's",
         "Źródła stacji (listy i metadane stacji, *_stations, *_now i "
-        "pl.imgw.*_details) synchronizuje osobne wywołanie, bez zbiorów "
-        "pomiarowych",
+        "pl.imgw.*_details) synchronizuje osobne wywołanie albo wywołanie ze "
+        "zbiorami pomiarowymi ich własnego dostawcy, nigdy innego dostawcy",
     ),
     "option_not_for_station_sources": Text(
         "The option {option} does not apply to station sources: each is one file of "

@@ -16,7 +16,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   minutes for the hosts of the sources to resolve, asking every 10 s, then run either way;
   notices `dns_resolved`, `dns_unresolved`) and `--last-years N` (this year and the ones
   before, in place of `--years`). One call may name a provider's station lists beside its
-  datasets of one kind: the lists first.
+  own datasets of one kind, the lists first; another provider's datasets stay refused.
 - **A harvest records itself beside its answers.** A harvest of every station writes
   `extra.capture.harvest` (`start`, `end`, `whole`; of `cz.chmu.hydro_recent` also its
   `gaps`: `missing`, `short`, `asked_again`) into the sidecar of the version of its

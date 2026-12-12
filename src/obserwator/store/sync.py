@@ -718,13 +718,31 @@ def _mixed(datasets: Iterable[str]) -> tuple[list[str], list[str]] | None:
     lists just stored. None for a call naming only one kind (or a text, which
     `_source_descriptors` refuses); capture datasets are refused beside any other
     before (`_capture_descriptors`).
+
+    Raises
+    ------
+    ObserwatorValidationError
+        ``station_sources_alone`` (option ``datasets``) when the station sources and
+        the datasets are not all of one provider: only a provider's own datasets go
+        beside its station sources, and this refusal comes before any of the
+        datasets' selectors is checked.
     """
     if isinstance(datasets, str):
         return None
     named = {dataset: get_dataset(dataset) for dataset in dict.fromkeys(datasets)}
     sources = [key for key, item in named.items() if item.time_unit == "station_list"]
     others = [key for key, item in named.items() if item.time_unit != "station_list"]
-    return (sources, others) if sources and others else None
+    if not (sources and others):
+        return None
+    if len({item.provider for item in named.values()}) > 1:
+        raise ObserwatorValidationError(
+            message("sync.station_sources_alone"),
+            details={
+                "option": "datasets",
+                "value": [item.key for item in named.values()],
+            },
+        )
+    return sources, others
 
 
 def _capture_descriptors(datasets: Iterable[str]) -> list[DatasetDescriptor] | None:
