@@ -594,6 +594,7 @@
                           "sk.shmu.climate_stations",
                           "se.sgu.groundwater_stations",
                           "gb.sepa.lists",
+                          "be.spw.lists",
                           null
                         ]
                       },

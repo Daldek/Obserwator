@@ -1467,4 +1467,23 @@ MESSAGES = {
         "SEPA — a rain gauge's year of daily rainfall totals",
         "SEPA — rok dobowych sum opadu deszczomierza",
     ),
+    "provider_notice_spw": Text(
+        "SPW's terms forbid passing its data on without its written consent; "
+        "Obserwator stores them and serves none until the author decides (ADR-051).",
+        "Warunki SPW zabraniają przekazywania danych bez jego pisemnej zgody; "
+        "Obserwator je zapisuje i nie udostępnia ich do czasu decyzji autora "
+        "(ADR-051).",
+    ),
+    "title_spw_lists": Text(
+        "SPW — the lists of its daily series and stations (KiWIS)",
+        "SPW — listy szeregów dobowych i stacji (KiWIS)",
+    ),
+    "title_spw_hydro_daily_archive": Text(
+        "SPW — a station's year of daily mean level or discharge",
+        "SPW — rok średnich dobowych stanu lub przepływu stacji",
+    ),
+    "title_spw_meteo_daily_archive": Text(
+        "SPW — a rain gauge's year of daily rainfall totals",
+        "SPW — rok dobowych sum opadu deszczomierza",
+    ),
 }

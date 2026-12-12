@@ -216,6 +216,17 @@ _SEPA_ATTRIBUTION = (
     f"open-government-licence/version/3/){_DRAFT}"
 )
 _SEPA_PROCESSED = "Dane SEPA zostały przetworzone"
+# SPW: the Service public de Wallonie, its terms of use (CGU) asking „Sources des
+# données : Service public de Wallonie” and forbidding passing the data on without its
+# written consent, the author's question (ADR-051 D10).
+_SPW_SHORT = "SPW"
+_SPW_NAME = "Service public de Wallonie"
+_SPW_ATTRIBUTION = (
+    f"Źródło danych: {_SPW_NAME} ({_SPW_SHORT}), https://hydrometrie.wallonie.be, "
+    "warunki korzystania SPW (https://hydrometrie.wallonie.be/mentions-legales.html)"
+    f"{_DRAFT}"
+)
+_SPW_PROCESSED = "Dane SPW zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -327,9 +338,13 @@ MESSAGES = {
     "sgu_short_name": Text(_SGU_SHORT, _SGU_SHORT),
     "sgu_attribution": Text(_SGU_ATTRIBUTION, _SGU_ATTRIBUTION),
     "sgu_processed_attribution": Text(_SGU_PROCESSED, _SGU_PROCESSED),
-    # SEPA's names and draft lines (ADR-051 D10): no terms line yet.
+    # SEPA's and SPW's names and draft lines (ADR-051 D10): no terms line yet.
     "sepa_name": Text(_SEPA_NAME, _SEPA_NAME),
     "sepa_short_name": Text(_SEPA_SHORT, _SEPA_SHORT),
     "sepa_attribution": Text(_SEPA_ATTRIBUTION, _SEPA_ATTRIBUTION),
     "sepa_processed_attribution": Text(_SEPA_PROCESSED, _SEPA_PROCESSED),
+    "spw_name": Text(_SPW_NAME, _SPW_NAME),
+    "spw_short_name": Text(_SPW_SHORT, _SPW_SHORT),
+    "spw_attribution": Text(_SPW_ATTRIBUTION, _SPW_ATTRIBUTION),
+    "spw_processed_attribution": Text(_SPW_PROCESSED, _SPW_PROCESSED),
 }

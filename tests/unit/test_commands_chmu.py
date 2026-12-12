@@ -148,8 +148,9 @@ def test_catalog_has_44_commands_and_datasets_providers_lists_every_provider():
         "SHMU",
         "SGU",
         "SEPA",
+        "SPW",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 13)
+    assert (listed.result, listed.page.total) == (providers(), 14)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -196,6 +197,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "SHMU",
             "SGU",
             "SEPA",
+            "SPW",
         ]
         assert "default" not in provider
     catalog = _options("store catalog")["provider"]
@@ -214,6 +216,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "SHMU",
             "SGU",
             "SEPA",
+            "SPW",
         ],
         "IMGW",
     )

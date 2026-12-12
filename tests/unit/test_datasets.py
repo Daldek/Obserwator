@@ -267,7 +267,7 @@ _DMI_KEYS = [
 _SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
 # SGU's list of the wells and a well's whole record of levels (ADR-050).
 _SGU_KEYS = ["se.sgu.groundwater_stations", "se.sgu.groundwater_levels"]
-# The station source and the daily series' calendar years of SEPA (ADR-051).
+# The station sources and the daily series' calendar years of SEPA and SPW (ADR-051).
 _SEPA_KEYS = [
     "gb.sepa.lists",
     "gb.sepa.hydro_daily_archive",
@@ -275,6 +275,7 @@ _SEPA_KEYS = [
     "gb.sepa.sea_daily_archive",
     "gb.sepa.meteo_daily_archive",
 ]
+_SPW_KEYS = ["be.spw.lists", "be.spw.hydro_daily_archive", "be.spw.meteo_daily_archive"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -322,6 +323,7 @@ def test_datasets_kind_filter():
         "dk.dmi.meteo_archive",
         *_SHMU_KEYS,
         "gb.sepa.meteo_daily_archive",
+        "be.spw.meteo_daily_archive",
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -340,6 +342,8 @@ def test_datasets_kind_filter():
         *_SYKE_KEYS,
         "gb.sepa.lists",
         "gb.sepa.hydro_daily_archive",
+        "be.spw.lists",
+        "be.spw.hydro_daily_archive",
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -373,6 +377,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SHMU_KEYS
         + _SGU_KEYS
         + _SEPA_KEYS
+        + _SPW_KEYS
     )
 
 
@@ -518,6 +523,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "gb.sepa.groundwater_daily_archive": ("operational", "day", "station_year"),
         "gb.sepa.sea_daily_archive": ("operational", "day", "station_year"),
         "gb.sepa.meteo_daily_archive": ("operational", "day", "station_year"),
+        "be.spw.hydro_daily_archive": ("operational", "day", "station_year"),
+        "be.spw.meteo_daily_archive": ("operational", "day", "station_year"),
     }
     listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

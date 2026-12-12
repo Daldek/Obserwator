@@ -1,19 +1,20 @@
 """
-check_store, sync_store and the catalog of SEPA's files (ADR-051), the first
-configuration of `obserwator.providers.kiwis.KiwisAdapter`.
+check_store, sync_store and the catalogs of the providers on KiWIS (ADR-051): SEPA and
+SPW, two configurations of `obserwator.providers.kiwis.KiwisAdapter`.
 
-The station source ``gb.sepa.lists`` is the answers of SEPA's series list, its station
-list and the list of the series whose change logs stand for its derived daily means;
-each is kept gzip-compressed and compared by ``kiwis-json/1``. A daily dataset takes the
-check scope ``periods``: the stored series list names one file per kept series and
-calendar year; a file without a version is ``missing`` without a request. A stored year
-is current for 28 days; after that a year that ended under 31 days ago, or holds a
-provisional code, is asked again, and a settled one only when the series' change log
-(of a derived series its source's) names a change that reaches the year or a day beside
-it. SEPA's requests wait 18 s (its 5,000 credits a day; the fake clock moves only when
-the pacer sleeps).
+A provider's station source (``gb.sepa.lists``, ``be.spw.lists``) is the answers of its
+series list, its station list and, of SEPA, whose daily means are derived, the list of
+the series whose change logs stand for them; each is kept gzip-compressed and compared
+by ``kiwis-json/1``. A daily dataset takes the check scope ``periods``: the stored
+series list names one file per kept series and calendar year; a file without a version
+is ``missing`` without a request. A stored year is current for 28 days; after that a
+year that ended under 31 days ago, or holds a provisional code, is asked again, and a
+settled one only when the series' change log (of a derived series its source's) names
+a change that reaches the year or a day beside it. SEPA's requests wait 18 s (its
+5,000 credits a day), SPW's the default 5 s (the fake clock moves only when a pacer
+sleeps).
 
-The service is served by respx from the answers recorded on 2026-12-12
+The services are served by respx from the answers recorded on 2026-12-12
 (`tests.unit.test_parsing_kiwis`) and years made from them: any request no route
 answers fails the test. The clock of the run and the writer's ``downloaded_at`` follow
 a fake clock on 2026-12-12 12:00 UTC.
@@ -40,6 +41,7 @@ from obserwator._parsing.kiwis import (
 from obserwator.datasets import archive_files
 from obserwator.exceptions import ObserwatorStoreError, ObserwatorValidationError
 from obserwator.fetch import MIN_SPACING, _Pacer
+from obserwator.providers.be import spw
 from obserwator.providers.gb import sepa
 from obserwator.providers.kiwis import spacing
 from obserwator.store import build_catalog, init_store, writer
@@ -54,8 +56,12 @@ NOW = datetime(2026, 12, 12, 12, tzinfo=UTC)
 SEPA_LISTS = "gb.sepa.lists"
 SEPA_HYDRO = "gb.sepa.hydro_daily_archive"
 SEPA_METEO = "gb.sepa.meteo_daily_archive"
+SPW_LISTS = "be.spw.lists"
+SPW_HYDRO = "be.spw.hydro_daily_archive"
 PERTH = "SEPA-10048"
 """Perth's daily mean level (51458010, from 1991), derived from its 15m.Cmd (51453010)."""
+BRAINE = "SPW-L7840"
+"""Braine l'Alleud's daily mean level (192205010) and flow, from 2013."""
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +73,7 @@ def clock(tmp_path, monkeypatch):
     monkeypatch.setenv("NOGAT_CONFIG", str(config))
     fake = FakeClock(NOW)
     monkeypatch.setattr(fetch, "_clock", lambda: fake)
-    for adapter in (sepa.ADAPTER,):
+    for adapter in (sepa.ADAPTER, spw.ADAPTER):
         # A pacer and change logs of the test's own, so no other test counts.
         monkeypatch.setattr(adapter, "_pacer", _Pacer())
         monkeypatch.setattr(adapter, "_targets", {})
@@ -110,8 +116,8 @@ def serve(router, url, content, status=200):
 
 
 def serve_lists(router, provider):
-    """The recorded lists of SEPA (three)."""
-    config = sepa.CONFIG
+    """The recorded lists of SEPA (three) or SPW (two)."""
+    config = sepa.CONFIG if provider == "sepa" else spw.CONFIG
     service = config.service
     serve(
         router, series_url(service, config.shortnames), fixture(provider, "series.json")
@@ -127,7 +133,7 @@ def serve_lists(router, provider):
 
 def store_lists(raw, router, provider):
     serve_lists(router, provider)
-    key = SEPA_LISTS
+    key = SEPA_LISTS if provider == "sepa" else SPW_LISTS
     report = sync_store(raw, datasets=[key])
     assert {item.status for item in report.items} == {"new"}
     router.routes.clear()
@@ -167,6 +173,26 @@ def sidecar(version):
     return json.loads(Path(f"{version}.meta.json").read_text(encoding="utf-8"))
 
 
+def braine_level(codes):
+    """A 2025 of Braine l'Alleud's level, a value of each code from 1 January."""
+    path = "DCENN/L7840/H/Day.Mean"
+    return year_of("192205010", "L7840", path, 2025, codes, "T00:00:00.000+01:00")
+
+
+def serve_braine(router, level):
+    """Braine l'Alleud's 2025: its level as given, its flow checked (code 40)."""
+    flow = year_of(
+        "288797010",
+        "L7840",
+        "DCENN/L7840/Q/Day.Mean",
+        2025,
+        [40],
+        "T00:00:00.000+01:00",
+    )
+    serve(router, values_url(spw.SERVICE, "192205010", 2025), level)
+    serve(router, values_url(spw.SERVICE, "288797010", 2025), flow)
+
+
 def serve_perth(router, years):
     """Perth's 2025 as recorded, its other years made."""
     for year in years:
@@ -188,7 +214,19 @@ def test_the_floor_keeps_a_day_of_requests_within_the_daily_credits():
     assert spacing(1_000) == 90.0
     # Never below the default floor, and the default without a quota.
     assert spacing(1_000_000) == spacing(None) == MIN_SPACING
-    assert sepa.ADAPTER.min_spacing == 18.0
+    assert (sepa.ADAPTER.min_spacing, spw.ADAPTER.min_spacing) == (18.0, MIN_SPACING)
+
+
+def test_sepa_keeps_a_sources_list_spw_logs_its_own_changes():
+    assert sepa.CONFIG.files == (
+        "series.json.gz",
+        "stations.json.gz",
+        "sources.json.gz",
+    )
+    assert spw.CONFIG.files == ("series.json.gz", "stations.json.gz")
+    assert set(sepa.ADAPTER.kinds) == {"hydro", "meteo", "groundwater", "sea"}
+    assert set(spw.ADAPTER.kinds) == {"hydro", "meteo"}
+    assert not sepa.ADAPTER.served_by_default and not spw.ADAPTER.served_by_default
 
 
 def test_a_years_files_are_named_by_the_stored_list_not_by_the_registry():
@@ -236,6 +274,39 @@ def test_sepas_lists_are_kept_gzip_paced_and_a_respelled_answer_makes_no_version
     assert request.headers["user-agent"].startswith("obserwator/")
     assert len(asked) == 3 and paced(asked, 18.0)
     assert [item.status for item in again.items] == ["unchanged"] * 3
+
+
+def test_spws_lists_are_two_answers_without_a_referer(raw, server):
+    serve_lists(server, "spw")
+
+    report = sync_store(raw, datasets=[SPW_LISTS])
+
+    assert [item.slot for item in report.items] == [
+        f"archive:{SPW_LISTS}:series.json.gz",
+        f"archive:{SPW_LISTS}:stations.json.gz",
+    ]
+    assert {item.status for item in report.items} == {"new"}
+    assert "referer" not in server.asked[0][1].headers
+    assert paced(server.asked, MIN_SPACING)
+
+
+def test_an_empty_or_refused_list_is_not_stored(raw, server):
+    config = spw.CONFIG
+    serve(server, series_url(config.service, config.shortnames), b"[]")
+    serve(
+        server,
+        stations_url(config.service),
+        b'{"type":"error","code":"InternalError","message":"busy"}',
+        status=500,
+    )
+
+    report = sync_store(raw, datasets=[SPW_LISTS])
+
+    assert [(item.status, item.version) for item in report.items] == [
+        ("failed", None),
+        ("failed", None),
+    ]
+    assert "InternalError: busy" in report.items[1].error
 
 
 def test_the_years_need_the_stored_lists(raw, server):
@@ -288,6 +359,20 @@ def test_a_check_names_each_year_of_each_kept_series_missing_without_a_request(
     )
     assert first.url == values_url(sepa.SERVICE, "51458010", 1991)
     assert {item.status for item in plan.items} == {"missing"}
+    assert server.asked == []
+
+
+def test_spw_keeps_its_levels_and_flows_and_leaves_out_other_series(raw, server):
+    store_lists(raw, server, "spw")
+
+    plan = check_store(raw, datasets=[SPW_HYDRO], stations=[BRAINE, "SPW-L5860"])
+
+    assert {item.archive.param for item in plan.items} == {"192205010", "288797010"}
+    assert len(plan.items) == 2 * 14
+    # Theux's temperature and battery are no dataset's: it is one action.
+    assert [
+        (action.status, action.detail.split(":")[0]) for action in plan.actions
+    ] == [("unverifiable", "SPW-L5860")]
     assert server.asked == []
 
 
@@ -445,6 +530,59 @@ def test_a_rain_gauge_without_a_source_asks_its_own_log(raw, server, clock):
     assert paced(server.asked, 18.0)
 
 
+def test_a_year_of_provisional_codes_stays_open_without_a_request(raw, server, clock):
+    store_lists(raw, server, "spw")
+    serve_braine(server, fixture("spw", "values-192205010-2025.json"))
+    sync = {"datasets": [SPW_HYDRO], "stations": [BRAINE], "years": [2025]}
+    report = sync_store(raw, **sync)
+    server.routes.clear()
+    server.asked.clear()
+    # Its flow's year holds checked codes alone: its own log is asked.
+    serve(server, changes_url(spw.SERVICE, "288797010", NOW), log_of())
+
+    clock.sleep(timedelta(days=28).total_seconds())
+    plan = check_store(raw, **sync)
+
+    assert sidecar(report.items[0].version)["extra"]["spw"] == {
+        "values": 365,
+        "provisional": 362,
+    }
+    assert [(item.archive.param, item.status) for item in plan.items] == [
+        ("192205010", "newer"),
+        ("288797010", "current"),
+    ]
+    assert [str(request.url) for _, request in server.asked] == [
+        changes_url(spw.SERVICE, "288797010", NOW)
+    ]
+
+
+def test_a_year_ended_under_31_days_ago_stays_open_then_its_log_decides(
+    raw, server, clock
+):
+    clock.moment = datetime(2026, 1, 2, 12, tzinfo=UTC)
+    store_lists(raw, server, "spw")
+    serve_braine(server, braine_level([40, 40]))
+    sync = {"datasets": [SPW_HYDRO], "stations": [BRAINE], "years": [2025]}
+    sync_store(raw, **sync)
+    synced = clock.moment.replace(minute=0, second=0, microsecond=0)
+    server.routes.clear()
+    server.asked.clear()
+    level_log = changes_url(spw.SERVICE, "192205010", synced)
+    serve(server, level_log, fixture("spw", "changes-192205010.json"))
+    serve(server, changes_url(spw.SERVICE, "288797010", synced), log_of())
+
+    clock.sleep(timedelta(days=28).total_seconds())
+    open_year = check_store(raw, **sync)
+    assert server.asked == []
+    clock.sleep(timedelta(days=3).total_seconds())
+    settled = check_store(raw, **sync)
+
+    assert {item.status for item in open_year.items} == {"newer"}
+    # The recorded log's changes are of October 2026 on: none reaches 2025.
+    assert {item.status for item in settled.items} == {"current"}
+    assert str(server.asked[0][1].url) == level_log and len(server.asked) == 2
+
+
 # --------------------------------------------------------------------------
 # The catalogs and the servers
 # --------------------------------------------------------------------------
@@ -492,7 +630,29 @@ def test_sepas_catalog_holds_every_station_with_a_kept_series(tmp_path, raw, ser
     assert schema_errors(exported, "obserwator-stations-export-1") == []
 
 
-@pytest.mark.parametrize("provider", ["SEPA"])
+def test_spws_catalog_holds_its_stations_closed_and_valueless_ones_too(
+    tmp_path, raw, server
+):
+    store_lists(raw, server, "spw")
+    data = tmp_path / "data"
+
+    build_catalog(data, raw_root=raw, provider="SPW")
+
+    (path,) = data.glob("stations/versions/*/*/stations.geojson")
+    document = json.loads(path.read_text("utf-8"))
+    features = {feature["id"]: feature for feature in document["features"]}
+    assert list(features) == ["SPW-1043", BRAINE, "SPW-L8920"]
+    braine = features[BRAINE]["properties"]
+    assert (braine["river"], braine["spw"]["parameters"]) == ("Hain", "H,Q")
+    riconvert = features["SPW-L8920"]["properties"]
+    assert (riconvert["established_year"], riconvert["active"]) == (None, False)
+    assert features["SPW-L8920"]["geometry"] is not None
+    assert contract_errors(document, "stations.geojson") == []
+    exported = json.loads("".join(export_stations(data)))
+    assert schema_errors(exported, "obserwator-stations-export-1") == []
+
+
+@pytest.mark.parametrize("provider", ["SEPA", "SPW"])
 @pytest.mark.parametrize("state", ["visible", "hidden"])
 def test_no_server_serves_a_kiwis_provider_while_its_lines_are_drafts(
     tmp_path, monkeypatch, provider, state

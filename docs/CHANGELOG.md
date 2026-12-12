@@ -63,9 +63,9 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   or holding a provisional quality code) or when the series' change log (of a derived
   series its source's) names a change reaching it or a day beside it. A new content
   form `kiwis-json/1` (method `gzip-jcs`) compares whole answers, arrays included, so an
-  answer asked again unchanged makes no new version. The United Kingdom joins the
-  countries of `llms.txt`, and the station sources of `AGENTS.md` gain the pattern
-  `*.lists`.
+  answer asked again unchanged makes no new version. The United Kingdom and Belgium
+  join the countries of `llms.txt`, and the station sources of `AGENTS.md` gain the
+  pattern `*.lists`.
 
 - **Provider `SEPA`: Scotland's daily hydrometry, downloaded and versioned only
   (ADR-051, proposed).** The Scottish Environment Protection Agency's time series data
@@ -82,6 +82,18 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   within SEPA's 5,000 credits. Its lines are drafts (`provisional`): no server serves
   it and an instance cannot turn it on; no series. Intake note
   `docs/providers/sepa.md`.
+
+- **Provider `SPW`: Wallonia's daily hydrometry, downloaded and versioned only
+  (ADR-051, proposed).** The Service public de Wallonie's „L'hydrométrie en Wallonie”
+  (`hydrometrie.wallonie.be`, KiWIS, no key) as provider `SPW` (country `BE`, key
+  prefix `be.spw`, codes `SPW-<station_no>`): the station source `be.spw.lists` (703
+  kept daily series, 530 stations) and the years `be.spw.hydro_daily_archive` (level
+  and discharge, from 1929) and `be.spw.meteo_daily_archive` (daily rainfall totals,
+  from 2002), a calendar year in UTC+1 per request, each series checked by its own
+  change log; the catalog `be.spw.stations`. SPW's conditions forbid passing the data
+  to a third party or publishing them through a web service without its prior written
+  consent: its lines are drafts, no server serves it and an instance cannot turn it
+  on; no series. Intake note `docs/providers/spw.md`.
 
 ### Changed
 

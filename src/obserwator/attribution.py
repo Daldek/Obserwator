@@ -46,6 +46,9 @@ sgu           SGU's observed groundwater levels of api.sgu.se (CC0 1.0, ADR-050)
               drafts of its lines until the author decides them
 sepa          SEPA's daily series of its KiWIS, timeseries.sepa.org.uk (OGL, ADR-051):
               drafts of its lines until the author decides them (`provisional`)
+spw           SPW's daily series of its KiWIS, hydrometrie.wallonie.be (terms that
+              forbid passing the data on without consent, ADR-051): drafts of its
+              lines until the author decides them (`provisional`)
 ============  ================================================================
 
 A verbatim copy of a provider file carries the source lines (IMGW-PIB ``S``,
@@ -167,6 +170,7 @@ ORIGINS: tuple[Origin, ...] = (
     "shmu",
     "sgu",
     "sepa",
+    "spw",
 )
 """Every origin of the packaged providers and borders, in the order of their lines."""
 
@@ -211,9 +215,11 @@ _SHMU = str(message("legal.shmu_attribution"))
 _SHMUP = str(message("legal.shmu_processed_attribution"))
 _SGU = str(message("legal.sgu_attribution"))
 _SGUP = str(message("legal.sgu_processed_attribution"))
-# ADR-051's provider on KiWIS (D10): drafts of its lines, after ADR-050's.
+# ADR-051's providers on KiWIS (D10): drafts of their lines, after ADR-050's.
 _SEPA = str(message("legal.sepa_attribution"))
 _SEPAP = str(message("legal.sepa_processed_attribution"))
+_SPW = str(message("legal.spw_attribution"))
+_SPWP = str(message("legal.spw_processed_attribution"))
 # PIG-PIB's P8 notice of the class "other", after its lines (always Polish).
 _WN = localize(message("datasets.source_notice_pig"), "pl")
 # CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-100): L in the form of the table, its
@@ -299,14 +305,15 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     "dmi": ((_DMI,), (_DMIP,), ()),
     "shmu": ((_SHMU,), (_SHMUP,), ()),
     "sgu": ((_SGU,), (_SGUP,), ()),
-    # ADR-051's provider on KiWIS: drafts of its lines (D10), no terms line yet.
+    # ADR-051's providers on KiWIS: drafts of their lines (D10), no terms line yet.
     "sepa": ((_SEPA,), (_SEPAP,), ()),
+    "spw": ((_SPW,), (_SPWP,), ()),
 }
 # The origins whose lines are drafts: the provider's terms, and so the wording they
 # require, are not known yet (ADR-034), or the author has not decided its lines (ADR-050
 # D10, ADR-051 D10). No server serves the data of such an origin.
 _PROVISIONAL: frozenset[Origin] = frozenset(
-    {"gdanskiewody", "dmi", "shmu", "sgu", "sepa"}
+    {"gdanskiewody", "dmi", "shmu", "sgu", "sepa", "spw"}
 )
 # The origin of the data of each packaged border.
 _BORDER_ORIGINS: dict[str, Origin] = {POLAND: "gugik", CZECHIA: "cuzk"}

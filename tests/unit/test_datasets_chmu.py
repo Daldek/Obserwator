@@ -203,6 +203,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SHMU",
             "SGU",
             "SEPA",
+            "SPW",
         ]
 
 
@@ -302,8 +303,9 @@ def test_registry_invariants_across_providers():
         "SHMU": {"opendata.shmu.sk", "arcgis.shmu.sk"},
         # ADR-050: the API's host, as DMI's.
         "SGU": {"api.sgu.se"},
-        # ADR-051: the host of its KiWIS, as DMI's.
+        # ADR-051: the hosts of their KiWIS, as DMI's.
         "SEPA": {"timeseries.sepa.org.uk"},
+        "SPW": {"hydrometrie.wallonie.be"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -389,6 +391,9 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "gb.sepa.groundwater_daily_archive",
         "gb.sepa.sea_daily_archive",
         "gb.sepa.meteo_daily_archive",
+        "be.spw.lists",
+        "be.spw.hydro_daily_archive",
+        "be.spw.meteo_daily_archive",
     ]
 
 
@@ -692,11 +697,12 @@ def _every_file() -> list[ArchiveFile]:
                 record = get_provider("SGU").adapter.archive_from_path(item, path)
                 assert record is not None
                 files.append(record)
-        elif item.provider == "SEPA":
+        elif item.provider in ("SEPA", "SPW"):
             # A station's calendar year of a daily series, named by the stored series
             # list (ADR-051).
-            path = f"{item.server_dir}/10048/51458010/2025.json.gz"
-            year = get_provider("SEPA").adapter.archive_from_path(item, path)
+            station = "10048" if item.provider == "SEPA" else "L7840"
+            path = f"{item.server_dir}/{station}/51458010/2025.json.gz"
+            year = get_provider(item.provider).adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":

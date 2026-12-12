@@ -241,7 +241,7 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
     every = attribution(*ORIGINS)
     later = attribution(*ORIGINS[ORIGINS.index("gdanskiewody") + 1 :])
 
-    assert (*STANDARD, "gdanskiewody", "dmi", "shmu", "sgu", "sepa") == ORIGINS
+    assert (*STANDARD, "gdanskiewody", "dmi", "shmu", "sgu", "sepa", "spw") == ORIGINS
     # Its text, its processed line, then P8's notice (in Polish, as the lines), each
     # after every line of the standard and before the drafts of ADR-050's and ADR-051's
     # providers; its terms line after RD, RH and RK.

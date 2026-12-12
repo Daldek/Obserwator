@@ -1477,6 +1477,17 @@ _SEPA_LICENSE = License(
     "https://timeseriesdoc.sepa.org.uk/api-documentation/before-you-start/"
     "what-controls-there-are-on-access/",
 )
+# SPW (ADR-051): the Service public de Wallonie's hydrometry KiWIS without a key; its
+# terms of use (CGU) forbid passing the data on without SPW's written consent, which
+# the author decides later, so its lines are drafts and nothing serves it (D10).
+_SPW = "SPW"
+_SPW_KIWIS = "hydrometrie.wallonie.be/services/KiWIS/KiWIS/datasource-0"
+_SPW_CODE = r"SPW-[0-9A-Za-z][0-9A-Za-z_-]{0,31}"
+_SPW_LICENSE = License(
+    "SPW-CGU",
+    message("legal.spw_attribution"),
+    "https://hydrometrie.wallonie.be/mentions-legales.html",
+)
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -3284,6 +3295,34 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         _SEPA_LICENSE,
         message("datasets.title_sepa_meteo_daily_archive"),
     ),
+    # SPW (ADR-051): its station source (its lists), then a station's calendar year of a
+    # daily series by kind: level and discharge means (from 1929), rainfall totals (from
+    # 2002).
+    _kiwis_station_list(
+        "be.spw.lists",
+        _SPW,
+        _SPW_KIWIS,
+        _SPW_LICENSE,
+        message("datasets.title_spw_lists"),
+    ),
+    _kiwis_years(
+        "be.spw.hydro_daily_archive",
+        _SPW,
+        "hydro",
+        _SPW_KIWIS,
+        1929,
+        _SPW_LICENSE,
+        message("datasets.title_spw_hydro_daily_archive"),
+    ),
+    _kiwis_years(
+        "be.spw.meteo_daily_archive",
+        _SPW,
+        "meteo",
+        _SPW_KIWIS,
+        2002,
+        _SPW_LICENSE,
+        message("datasets.title_spw_meteo_daily_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3669,6 +3708,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_sepa"),
         station_code_pattern=rf"^{_SEPA_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SEPA),
+    ),
+    # SPW (ADR-051): Wallonia's hydrometry, its KiWIS without a key under terms that
+    # forbid passing the data on without consent; a server path begins with the host.
+    # Its lines are drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_SPW,
+        short_name=message("legal.spw_short_name"),
+        name=message("legal.spw_name"),
+        country="BE",
+        key_prefix="be.spw",
+        base_url="https://",
+        license=_SPW_LICENSE,
+        processed_attribution=message("legal.spw_processed_attribution"),
+        notice=message("datasets.provider_notice_spw"),
+        station_code_pattern=rf"^{_SPW_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SPW),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4462,6 +4517,7 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
             KIWIS_STATIONS_FILE,
             KIWIS_SOURCES_FILE,
         ),
+        "be.spw.lists": (KIWIS_SERIES_FILE, KIWIS_STATIONS_FILE),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

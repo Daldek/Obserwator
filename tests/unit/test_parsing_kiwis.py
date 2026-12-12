@@ -9,6 +9,13 @@ eight stations (Shielsknowe without a position); ``sources.json``, the 15-minute
 hourly series whose change logs stand for the daily means; ``values-51458010-2025``,
 Perth's 2025 (365 rows, every one checked); ``changes-51453010``, the optimized change
 log of Perth's ``15m.Cmd`` since 2026-11-01 (one interval).
+
+SPW (``tests/fixtures/spw``): ``series.json``, six daily means and totals of four
+stations (Theux's temperature and battery, which no dataset keeps); ``stations.json``,
+six stations (``DREALHF_E240041101``, a French station, and ``Wallonie``, a region,
+both without a position); ``values-192205010-2025``, Braine l'Alleud's level in 2025
+(365 rows, 362 of the raw code 200); ``changes-192205010``, its own change log
+(46 intervals).
 """
 
 import json
@@ -40,10 +47,12 @@ from obserwator._parsing.kiwis import (
 )
 from obserwator.datasets import get_provider
 from obserwator.exceptions import ObserwatorDataError
+from obserwator.providers.be import spw
 from obserwator.providers.gb import sepa
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 SEPA = sepa.SERVICE
+SPW = spw.SERVICE
 REFUSAL = (
     b'{"type":"error","code":"DatasourceError",'
     b'"message":"Timeseries ID or path not found."}'
@@ -91,7 +100,7 @@ def stations_table(*rows):
 
 @pytest.mark.parametrize(
     ("service", "number"),
-    [(SEPA, "10048"), (SEPA, "N4a_b-1")],
+    [(SEPA, "10048"), (SPW, "L7840"), (SPW, "DREALHF_E240041101")],
 )
 def test_a_code_is_the_providers_id_and_the_station_number(service, number):
     code = station_code(service, number)
@@ -111,10 +120,16 @@ def test_a_code_of_another_provider_or_form_names_no_station():
 
 def test_a_year_is_asked_in_the_providers_zone_with_its_codes_and_metadata():
     sepa_year = query(values_url(SEPA, "51458010", 2025))
+    spw_year = query(values_url(SPW, "192205010", 2025))
 
     assert (sepa_year["from"], sepa_year["to"]) == (
         "2025-01-01T00:00:00Z",
         "2025-12-31T23:59:59Z",
+    )
+    # SPW's days begin at local midnight: the bounds of Belgium's standard time.
+    assert (spw_year["from"], spw_year["to"]) == (
+        "2025-01-01T00:00:00+01:00",
+        "2025-12-31T23:59:59+01:00",
     )
     assert sepa_year["returnfields"] == "Timestamp,Value,Quality Code"
     assert (sepa_year["metadata"], sepa_year["md_returnfields"]) == (
@@ -127,7 +142,7 @@ def test_a_year_is_asked_in_the_providers_zone_with_its_codes_and_metadata():
 def test_a_change_log_is_asked_merged_since_a_time_in_utc():
     since = datetime(2026, 11, 1, 1, tzinfo=timezone(timedelta(hours=1)))
 
-    asked = query(changes_url(SEPA, "51453010", since))
+    asked = query(changes_url(SPW, "192205010", since))
 
     assert asked["request"] == "getTimeseriesChanges"
     assert (asked["changedsince"], asked["optimizechanges"]) == (
@@ -153,6 +168,12 @@ def test_the_station_lists_give_every_station_ordered_by_number():
     sepa_stations = read_stations(
         fixture("sepa", "stations.json"), service=SEPA, filename="stations"
     )
+    spw_stations = {
+        item.station_no: item
+        for item in read_stations(
+            fixture("spw", "stations.json"), service=SPW, filename="stations"
+        )
+    }
 
     assert [item.station_no for item in sepa_stations] == sorted(
         ["10048", "115206", "115225", "116009", "14458", "14903", "337108", "506155"]
@@ -167,6 +188,9 @@ def test_the_station_lists_give_every_station_ordered_by_number():
         56.41191473,
         -3.434206313,
     )
+    assert spw_stations["L7840"].river == "Hain"
+    french = spw_stations["DREALHF_E240041101"]
+    assert (french.latitude, french.longitude) == (None, None)
 
 
 def test_the_series_lists_give_each_series_with_its_coverage():
@@ -176,8 +200,11 @@ def test_the_series_lists_give_each_series_with_its_coverage():
             fixture("sepa", "series.json"), service=SEPA, filename="series"
         )
     }
+    spw_series = read_series(
+        fixture("spw", "series.json"), service=SPW, filename="series"
+    )
 
-    assert len(sepa_series) == 9
+    assert len(sepa_series) == 9 and len(spw_series) == 6
     level = sepa_series["51458010"]
     assert (level.station_no, level.path, level.parameter, level.spacing) == (
         "10048",
@@ -188,6 +215,13 @@ def test_the_series_lists_give_each_series_with_its_coverage():
     assert level.first == datetime(1991, 8, 28, 9, tzinfo=UTC)
     # Langholm Bridge's flow names no values.
     assert (sepa_series["62510010"].first, sepa_series["62510010"].last) == (None, None)
+    assert {item.parameter for item in spw_series} == {
+        "BatVolt",
+        "T",
+        "H",
+        "Q",
+        "Precip",
+    }
 
 
 def test_the_sources_list_gives_the_series_whose_logs_stand_for_derived_ones():
@@ -266,9 +300,20 @@ def test_a_refusal_is_read_with_its_code_and_message():
 
 
 def test_a_year_counts_its_rows_and_those_of_a_provisional_code():
+    spw_year = read_values(
+        fixture("spw", "values-192205010-2025.json"),
+        service=SPW,
+        ts_id="192205010",
+        station_no="L7840",
+        year=2025,
+        provisional=spw.CONFIG.provisional,
+        filename="values",
+    )
+
     answer = fixture("sepa", "values-51458010-2025.json")
 
     assert perth(answer) == perth(packed(answer)) == Values(count=365, provisional=0)
+    assert (spw_year.count, spw_year.provisional) == (365, 362)
 
 
 def test_a_year_without_values_is_no_row():
@@ -386,12 +431,15 @@ def test_a_stored_year_is_its_answer_gzip_and_the_same_bytes_each_time():
 
 def test_the_change_logs_give_their_intervals():
     sepa_log = read_changes(fixture("sepa", "changes-51453010.json"), filename="log")
+    spw_log = read_changes(fixture("spw", "changes-192205010.json"), filename="log")
 
     assert sepa_log == (
         Change(
             datetime(2026, 5, 23, 9, tzinfo=UTC), datetime(2026, 12, 12, 15, tzinfo=UTC)
         ),
     )
+    assert len(spw_log) == 46
+    assert spw_log[0].start == datetime(2026, 10, 13, 23, tzinfo=UTC)
 
 
 def test_a_log_without_changes_is_none_in_either_form():
@@ -416,7 +464,7 @@ def test_an_interval_without_its_bounds_or_reversed_is_refused(row):
 
 
 def test_the_bounds_of_a_year_never_share_a_day():
-    start, end = year_bounds(SEPA, 2026)
+    start, end = year_bounds(SPW, 2026)
 
-    assert start - timedelta(seconds=1) == year_bounds(SEPA, 2025)[1]
-    assert (start.utcoffset(), end.utcoffset()) == (timedelta(0),) * 2
+    assert start - timedelta(seconds=1) == year_bounds(SPW, 2025)[1]
+    assert (start.utcoffset(), end.utcoffset()) == (timedelta(hours=1),) * 2
