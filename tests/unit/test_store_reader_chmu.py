@@ -92,6 +92,11 @@ def test_store_info_lists_the_providers_of_the_registry(tmp_path):
             "SMHI",
             "SYKE",
             "FMI",
+            "DMI",
+            "SHMU",
+            "SGU",
+            "SEPA",
+            "SPW",
         ]
 
 
@@ -136,7 +141,7 @@ def test_scan_names_the_provider_of_each_entry_and_filters_by_provider(tmp_path)
         ("catalog:pl.imgw.stations", "IMGW"),
     ]
     with pytest.raises(ObserwatorValidationError) as error:
-        iter_store(root, provider="SHMU")
+        iter_store(root, provider="ARSO")
     assert error.value.details["allowed"] == [
         "IMGW",
         "CHMU",
@@ -147,6 +152,11 @@ def test_scan_names_the_provider_of_each_entry_and_filters_by_provider(tmp_path)
         "SMHI",
         "SYKE",
         "FMI",
+        "DMI",
+        "SHMU",
+        "SGU",
+        "SEPA",
+        "SPW",
     ]
 
 
@@ -163,7 +173,7 @@ def test_provider_catalogs_lie_in_named_directories_of_the_catalog_slot(tmp_path
     assert (imgw.provider, chmu.provider) == ("IMGW", "CHMU")
     assert (chmu.meta.dataset_key, chmu.meta.provider) == ("cz.chmu.stations", "CHMU")
     with pytest.raises(ObserwatorValidationError, match="cz.chmu.stations"):
-        current_version(data, slot="catalog:sk.shmu.stations")
+        current_version(data, slot="catalog:si.arso.stations")
 
     nested = data / "stations/versions/chmu_stations"
     misplaced = nested / imgw.version.parent.name
@@ -223,7 +233,7 @@ def test_read_catalog_reads_a_version_or_the_current_catalog_of_each_provider(
     for call in (
         lambda: read_catalog(),
         lambda: read_catalog(version, root=data),
-        lambda: read_catalog(root=data, provider="SHMU"),
+        lambda: read_catalog(root=data, provider="ARSO"),
     ):
         with pytest.raises(ObserwatorValidationError):
             call()
@@ -307,7 +317,7 @@ def test_read_station_list_reads_the_stored_chmu_metadata(tmp_path):
     with pytest.raises(ObserwatorStoreError, match="pl.imgw.hydro_stations"):
         read_station_list(root, kind="hydro")
     with pytest.raises(ObserwatorValidationError):
-        read_station_list(root, kind="hydro", provider="SHMU")
+        read_station_list(root, kind="hydro", provider="ARSO")
 
 
 def test_read_archive_normalizes_chmu_versions(tmp_path):

@@ -66,10 +66,21 @@ PRIVATE_BY_DEFAULT = {
     "pl.imgw.meteo_operational",
     "pl.imgw.meteo_states_current",
     "pl.gdanskiewody.measurements",
+    "dk.dmi.meteo_archive",
+    "dk.dmi.ocean_archive",
+    "sk.shmu.climate_daily_archive",
+    "se.sgu.groundwater_levels",
+    "gb.sepa.hydro_daily_archive",
+    "gb.sepa.groundwater_daily_archive",
+    "gb.sepa.sea_daily_archive",
+    "gb.sepa.meteo_daily_archive",
+    "be.spw.hydro_daily_archive",
+    "be.spw.meteo_daily_archive",
 }
 """
 hydro.imgw.pl and its backend, whose regulamin allows private use only (D5), and
-Gdańskie Wody, whose terms are not known yet (ADR-034).
+Gdańskie Wody, whose terms are not known yet (ADR-034), and DMI, SHMÚ and SGU (ADR-050
+D10), SEPA and SPW (ADR-051 D10), whose lines the author has not decided.
 """
 
 

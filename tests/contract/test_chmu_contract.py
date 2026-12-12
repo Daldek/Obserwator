@@ -393,6 +393,11 @@ def test_imgw_15_k3_store_info_names_the_providers_and_the_scan_filters(pl_cz):
             "SMHI",
             "SYKE",
             "FMI",
+            "DMI",
+            "SHMU",
+            "SGU",
+            "SEPA",
+            "SPW",
         ]
 
     chmu = _scan(pl_cz, provider="CHMU")

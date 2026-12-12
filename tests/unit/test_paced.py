@@ -186,7 +186,11 @@ def test_the_default_floor_is_5_s_and_no_provider_paces_below_it():
     assert {"IMGW", "CHMU", "PIG", "GDANSKIEWODY", "CMEMS"} <= floors.keys()
     assert {
         provider: floor for provider, floor in floors.items() if floor < MIN_SPACING
-    } == {"SYKE": 2.0}
+    } == {"SYKE": 2.0, "DMI": 2.0}
+    # ADR-051: SEPA's 5,000 credits a day keep its floor above the default.
+    assert {
+        provider: floor for provider, floor in floors.items() if floor > MIN_SPACING
+    } == {"SEPA": 18.0}
 
 
 @pytest.mark.parametrize(
