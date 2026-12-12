@@ -1462,4 +1462,26 @@ MESSAGES = {
         "KNMI — a station's hourly values of a decade (uurgeg)",
         "KNMI — wartości godzinowe stacji z dekady lat (uurgeg)",
     ),
+    "provider_notice_meteofrance": Text(
+        "Météo-France publishes its data under the Licence Ouverte 2.0; Obserwator "
+        "stores them and serves none until the author decides their lines (ADR-052).",
+        "Météo-France publikuje dane na licencji Licence Ouverte 2.0; Obserwator je "
+        "zapisuje i nie udostępnia ich do czasu decyzji autora o liniach (ADR-052).",
+    ),
+    "title_meteofrance_meteo_stations": Text(
+        "Météo-France — the list of the stations (POSTES_MF.csv)",
+        "Météo-France — lista stacji (POSTES_MF.csv)",
+    ),
+    "title_meteofrance_daily_archive": Text(
+        "Météo-France — a département's daily values of a period (BASE/QUOT)",
+        "Météo-France — wartości dobowe departamentu z okresu (BASE/QUOT)",
+    ),
+    "title_meteofrance_hourly_archive": Text(
+        "Météo-France — a département's hourly values of a period (BASE/HOR)",
+        "Météo-France — wartości godzinowe departamentu z okresu (BASE/HOR)",
+    ),
+    "title_meteofrance_six_minute_archive": Text(
+        "Météo-France — a département's 6-minute precipitation of a period (BASE/MIN)",
+        "Météo-France — opad 6-minutowy departamentu z okresu (BASE/MIN)",
+    ),
 }

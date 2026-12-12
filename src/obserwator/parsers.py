@@ -1,4 +1,4 @@
-"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI, Syke, FMI, DMI, SHMÚ, SGU and KNMI source files, series files and normalized measurements.
+"""Public parsers for IMGW-PIB, ČHMÚ, Gdańskie Wody, Copernicus Marine, SMHI, Syke, FMI, DMI, SHMÚ, SGU, KNMI and Météo-France source files, series files and normalized measurements.
 
 Examples
 --------
@@ -41,6 +41,7 @@ from obserwator._parsing.meteo import (
     parse_meteo_precip_daily,
     parse_meteo_synop_daily,
 )
+from obserwator._parsing.meteofrance import parse_meteofrance_stations
 from obserwator._parsing.sgu import parse_sgu_stations
 from obserwator._parsing.shmu import parse_shmu_stations
 from obserwator._parsing.smhi import parse_smhi_stations
@@ -71,6 +72,7 @@ __all__ = [
     "parse_shmu_stations",
     "parse_sgu_stations",
     "parse_knmi_stations",
+    "parse_meteofrance_stations",
     "parse_series_export",
     "normalize_archive",
 ]

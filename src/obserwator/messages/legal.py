@@ -214,6 +214,15 @@ _KNMI_ATTRIBUTION = (
     f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
 )
 _KNMI_PROCESSED = "Dane KNMI zostały przetworzone"
+# Météo-France (ADR-052): Licence Ouverte 2.0 (Etalab) by its open data's terms.
+_METEOFRANCE_SHORT = "Météo-France"
+_METEOFRANCE_NAME = "Météo-France"
+_METEOFRANCE_ATTRIBUTION = (
+    f"Źródło danych: {_METEOFRANCE_NAME}, https://meteo.data.gouv.fr, licencja "
+    "Licence Ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence/)"
+    f"{_DRAFT}"
+)
+_METEOFRANCE_PROCESSED = "Dane Météo-France zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -330,4 +339,11 @@ MESSAGES = {
     "knmi_short_name": Text(_KNMI_SHORT, _KNMI_SHORT),
     "knmi_attribution": Text(_KNMI_ATTRIBUTION, _KNMI_ATTRIBUTION),
     "knmi_processed_attribution": Text(_KNMI_PROCESSED, _KNMI_PROCESSED),
+    # Météo-France's names and draft lines (ADR-052, as ADR-050 D10): no terms line.
+    "meteofrance_name": Text(_METEOFRANCE_NAME, _METEOFRANCE_NAME),
+    "meteofrance_short_name": Text(_METEOFRANCE_SHORT, _METEOFRANCE_SHORT),
+    "meteofrance_attribution": Text(_METEOFRANCE_ATTRIBUTION, _METEOFRANCE_ATTRIBUTION),
+    "meteofrance_processed_attribution": Text(
+        _METEOFRANCE_PROCESSED, _METEOFRANCE_PROCESSED
+    ),
 }

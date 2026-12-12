@@ -72,11 +72,14 @@ PRIVATE_BY_DEFAULT = {
     "se.sgu.groundwater_levels",
     "nl.knmi.daily_archive",
     "nl.knmi.hourly_archive",
+    "fr.meteofrance.daily_archive",
+    "fr.meteofrance.hourly_archive",
+    "fr.meteofrance.six_minute_archive",
 }
 """
 hydro.imgw.pl and its backend, whose regulamin allows private use only (D5), and
-Gdańskie Wody, whose terms are not known yet (ADR-034), and DMI, SHMÚ, SGU and KNMI,
-whose lines the author has not decided (ADR-050 D10, ADR-052).
+Gdańskie Wody, whose terms are not known yet (ADR-034), and DMI, SHMÚ, SGU, KNMI and
+Météo-France, whose lines the author has not decided (ADR-050 D10, ADR-052).
 """
 
 

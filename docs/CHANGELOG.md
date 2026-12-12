@@ -52,19 +52,6 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
   an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
 
-### Changed
-
-- **The agent guide points to `datasets providers` and `datasets list` instead of a row
-  per provider (DOC-1.7).** `AGENTS.md` (`commands guide --format agents`) had a table of
-  the providers (keys, station code, license, off by default, draft lines) and a table of
-  each provider's store datasets, so every provider made it longer; a twelfth provider
-  (SGU) would take it to 16,469 B in English and 16,560 B in Polish, past its budget of
-  16 KiB. Both tables are gone: one paragraph names the fields of `datasets providers
-  --json` (`key_prefix`, `station_code_pattern`, `license`, `credential`) and `datasets
-  list --provider <id> --json`, and lists only the providers served by default and those
-  whose attribution lines are final. A new provider comes in off by default with draft
-  lines, so the guide no longer grows with the providers.
-
 - **Provider `KNMI`: the Netherlands' climatological station files, downloaded and
   versioned only (ADR-052, proposed).** KNMI's static files on its CDN (CC BY 4.0, no
   key) as provider `KNMI` (country `NL`, key prefix `nl.knmi`, codes `KNMI-<stn>`): the
@@ -79,6 +66,38 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   (`provisional`): no server serves it; no series. A check by folders now names the
   library in its requests for every provider that identifies. Intake note
   `docs/providers/knmi.md`.
+
+- **Provider `METEOFRANCE`: France's basic climatological data, downloaded and
+  versioned only (ADR-052, proposed).** Météo-France's files in the anonymous S3 bucket
+  `meteofrance` of OVH (Licence Ouverte 2.0, no account) as provider `METEOFRANCE`
+  (country `FR`, key prefix `fr.meteofrance`, codes `METEOFRANCE-<NUM_POSTE>`): the
+  station list `fr.meteofrance.meteo_stations` (`POSTES_MF.csv`, 14,751 stations) and a
+  département's gzip-compressed CSV of a period in `BASE/QUOT`
+  (`fr.meteofrance.daily_archive`), `BASE/HOR` (`fr.meteofrance.hourly_archive`) and
+  `BASE/MIN` (`fr.meteofrance.six_minute_archive`, the new time unit `six_minutes`);
+  check scope `folders` by S3's `ListObjectsV2` (every page; a page cut without the
+  token of the next is refused): the files whose period meets `--years` and, with
+  `--stations`, of the stations' départements, each by HEAD (`ETag`,
+  `Last-Modified`). A new content form `meteofrance-gzip/1` (method `gzip-text`: the
+  SHA-256 of the unpacked bytes) makes the daily rewrite of a `latest` file and the
+  monthly rewrite of a `previous` one no new version unless the text changed. The
+  catalog `fr.meteofrance.stations` (`meteo_kind` `synop` for a synoptic station, else
+  `climate`; `border_check` unchecked). Its lines are drafts (`provisional`): no server
+  serves it and an instance cannot turn it on; no series. Intake note
+  `docs/providers/meteofrance.md`.
+
+### Changed
+
+- **The agent guide points to `datasets providers` and `datasets list` instead of a row
+  per provider (DOC-1.7).** `AGENTS.md` (`commands guide --format agents`) had a table of
+  the providers (keys, station code, license, off by default, draft lines) and a table of
+  each provider's store datasets, so every provider made it longer; a twelfth provider
+  (SGU) would take it to 16,469 B in English and 16,560 B in Polish, past its budget of
+  16 KiB. Both tables are gone: one paragraph names the fields of `datasets providers
+  --json` (`key_prefix`, `station_code_pattern`, `license`, `credential`) and `datasets
+  list --provider <id> --json`, and lists only the providers served by default and those
+  whose attribution lines are final. A new provider comes in off by default with draft
+  lines, so the guide no longer grows with the providers.
 
 ### Fixed
 

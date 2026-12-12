@@ -203,6 +203,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SHMU",
             "SGU",
             "KNMI",
+            "METEOFRANCE",
         ]
 
 
@@ -304,6 +305,8 @@ def test_registry_invariants_across_providers():
         "SGU": {"api.sgu.se"},
         # ADR-052: the hosts of its pages, its scripted route and its CDN.
         "KNMI": {"www.knmi.nl", "www.daggegevens.knmi.nl", "cdn.knmi.nl"},
+        # ADR-052: the host of the S3 bucket, as KNMI's CDN.
+        "METEOFRANCE": {"meteofrance.s3.sbg.io.cloud.ovh.net"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -386,6 +389,10 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         # ADR-052: KNMI's ZIPs by their members' texts (knmi-zip/1).
         "nl.knmi.daily_archive",
         "nl.knmi.hourly_archive",
+        # ADR-052: Météo-France's gzip files by their unpacked text (meteofrance-gzip/1).
+        "fr.meteofrance.daily_archive",
+        "fr.meteofrance.hourly_archive",
+        "fr.meteofrance.six_minute_archive",
     ]
 
 

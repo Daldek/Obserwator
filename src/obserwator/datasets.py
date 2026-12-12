@@ -371,8 +371,9 @@ class DatasetDescriptor:
     time_unit : str
         Time resolution of a record: ``"day"``, ``"week"`` (a weekly reading at its
         own date, ADR-032), ``"month"``, ``"half_year"``, ``"term"`` (the
-        observation times), ``"hour"``, ``"ten_minutes"`` or ``"fifteen_minutes"``
-        (SMHI's quarter-hour discharge archive, ADR-048 D3); ``"profile"``, hourly
+        observation times), ``"hour"``, ``"ten_minutes"``, ``"fifteen_minutes"``
+        (SMHI's quarter-hour discharge archive, ADR-048 D3) or ``"six_minutes"``
+        (Météo-France's 6-minute precipitation files, ADR-052); ``"profile"``, hourly
         values at the depths of a profile, built from ``inputs`` into
         ``obserwator-profile/1`` documents, one version per month (Copernicus
         Marine's moorings and ADCPs, ADR-047); or the auxiliary source type:
@@ -473,6 +474,7 @@ class DatasetDescriptor:
         "hour",
         "ten_minutes",
         "fifteen_minutes",
+        "six_minutes",
         "profile",
         "station_list",
         "cell",
@@ -1469,6 +1471,65 @@ def _knmi_files(
         archive_scope="station",
         tier="operational",
         content_form=_KNMI_ZIP,
+    )
+
+
+# Météo-France (ADR-052): its basic climatological data without an account in the
+# anonymous S3 bucket ``meteofrance`` of OVH, Licence Ouverte 2.0 (Etalab) by its open
+# data's terms; its lines are drafts until the author decides them (as ADR-050 D10). A
+# server path begins with the bucket's host (as KNMI's): the station list ``POSTES_MF.csv``
+# and a département's gzip-compressed CSV of a period in ``BASE/QUOT``, ``HOR`` or
+# ``MIN``, named by S3's listing of the folder. A station is its number
+# (``METEOFRANCE-<NUM_POSTE>``, D2).
+_METEOFRANCE = "METEOFRANCE"
+_METEOFRANCE_BASE = "meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE"
+METEOFRANCE_STATIONS_FILE = "POSTES_MF.csv"
+"""The one file of Météo-France's station list."""
+_METEOFRANCE_CODE = r"METEOFRANCE-[0-9]{8}"
+_METEOFRANCE_LICENSE = License(
+    "etalab-2.0",
+    message("legal.meteofrance_attribution"),
+    "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    "https://meteo.data.gouv.fr/",
+)
+# The ``latest`` files are written again every day and the ``previous`` ones every
+# month, each time with a new gzip header: the content form reads the unpacked text
+# only, so a file written again without a change makes no new version.
+_METEOFRANCE_GZIP = "meteofrance-gzip/1"
+
+
+def _meteofrance_files(
+    name: str,
+    folder: str,
+    time_unit: Literal["day", "hour", "six_minutes"],
+    first_year: int,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A département's file of values of a period in a folder of ``BASE`` (D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6). Operational:
+    the ``latest`` files hold the last days before Météo-France's checks end and are
+    written again in place (D5).
+    """
+    return DatasetDescriptor(
+        key=f"fr.meteofrance.{name}",
+        slug=f"meteofrance_{name}",
+        kind="meteo",
+        title=title,
+        server_dir=f"{_METEOFRANCE_BASE}/{folder}",
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="http",
+        license=_METEOFRANCE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_METEOFRANCE,
+        tier="operational",
+        content_form=_METEOFRANCE_GZIP,
     )
 
 
@@ -3258,6 +3319,46 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         1951,
         message("datasets.title_knmi_hourly_archive"),
     ),
+    # Météo-France (ADR-052): its station list, then a département's daily, hourly and
+    # 6-minute values of a period.
+    DatasetDescriptor(
+        key="fr.meteofrance.meteo_stations",
+        slug="meteofrance_meteo_stations",
+        kind="meteo",
+        title=message("datasets.title_meteofrance_meteo_stations"),
+        server_dir=f"{_METEOFRANCE_BASE}/POSTES",
+        parser="parse_meteofrance_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_METEOFRANCE_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_METEOFRANCE,
+    ),
+    _meteofrance_files(
+        "daily_archive",
+        "QUOT",
+        "day",
+        1786,
+        message("datasets.title_meteofrance_daily_archive"),
+    ),
+    _meteofrance_files(
+        "hourly_archive",
+        "HOR",
+        "hour",
+        1770,
+        message("datasets.title_meteofrance_hourly_archive"),
+    ),
+    _meteofrance_files(
+        "six_minute_archive",
+        "MIN",
+        "six_minutes",
+        2000,
+        message("datasets.title_meteofrance_six_minute_archive"),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3643,6 +3744,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_knmi"),
         station_code_pattern=rf"^{_KNMI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _KNMI),
+    ),
+    # Météo-France (ADR-052): France's basic climatological data without an account,
+    # Licence Ouverte 2.0; a server path begins with the bucket's host. Its lines are
+    # drafts until the author decides them.
+    ProviderDescriptor(
+        id=_METEOFRANCE,
+        short_name=message("legal.meteofrance_short_name"),
+        name=message("legal.meteofrance_name"),
+        country="FR",
+        key_prefix="fr.meteofrance",
+        base_url="https://",
+        license=_METEOFRANCE_LICENSE,
+        processed_attribution=message("legal.meteofrance_processed_attribution"),
+        notice=message("datasets.provider_notice_meteofrance"),
+        station_code_pattern=rf"^{_METEOFRANCE_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _METEOFRANCE),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4431,6 +4548,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         # KNMI's station tables: its page of daily data, its scripted route (ADR-052).
         "nl.knmi.climate_stations": (KNMI_STATIONS_FILE,),
         "nl.knmi.script_stations": (KNMI_POSITIONS_FILE,),
+        # Météo-France's station list in the bucket (ADR-052).
+        "fr.meteofrance.meteo_stations": (METEOFRANCE_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

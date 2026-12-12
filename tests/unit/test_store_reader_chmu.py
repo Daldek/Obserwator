@@ -96,6 +96,7 @@ def test_store_info_lists_the_providers_of_the_registry(tmp_path):
             "SHMU",
             "SGU",
             "KNMI",
+            "METEOFRANCE",
         ]
 
 
@@ -155,6 +156,7 @@ def test_scan_names_the_provider_of_each_entry_and_filters_by_provider(tmp_path)
         "SHMU",
         "SGU",
         "KNMI",
+        "METEOFRANCE",
     ]
 
 

@@ -274,6 +274,14 @@ _KNMI_KEYS = [
     "nl.knmi.daily_archive",
     "nl.knmi.hourly_archive",
 ]
+# Météo-France's station list and a département's daily, hourly and 6-minute values
+# of a period (ADR-052).
+_METEOFRANCE_KEYS = [
+    "fr.meteofrance.meteo_stations",
+    "fr.meteofrance.daily_archive",
+    "fr.meteofrance.hourly_archive",
+    "fr.meteofrance.six_minute_archive",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -321,6 +329,7 @@ def test_datasets_kind_filter():
         "dk.dmi.meteo_archive",
         *_SHMU_KEYS,
         *_KNMI_KEYS,
+        *_METEOFRANCE_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -370,6 +379,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SHMU_KEYS
         + _SGU_KEYS
         + _KNMI_KEYS
+        + _METEOFRANCE_KEYS
     )
 
 
@@ -513,6 +523,13 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "se.sgu.groundwater_levels": ("operational", "term", "station"),
         "nl.knmi.daily_archive": ("operational", "day", "station"),
         "nl.knmi.hourly_archive": ("operational", "hour", "station"),
+        "fr.meteofrance.daily_archive": ("operational", "day", "country"),
+        "fr.meteofrance.hourly_archive": ("operational", "hour", "country"),
+        "fr.meteofrance.six_minute_archive": (
+            "operational",
+            "six_minutes",
+            "country",
+        ),
     }
     listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [
