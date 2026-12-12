@@ -6,6 +6,46 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **The Baltic national services, downloaded and versioned, not served (ADR-049,
+  Proposed).** Four providers whose answers `store check|sync` keep gzip-compressed in the
+  raw root with their sidecars, each request paced by the provider's floor, and whose
+  series `series build` makes where the data fit the existing daily and hourly series
+  (intake notes `docs/providers/{kaur,lhmt,lgt,lvgmc}.md`). The author's decision of
+  2026-12-12: their attribution lines are drafts and their serving is decided later, so
+  each is off by default, private, and its origin provisional (ADR-034's mechanism: no
+  server serves it); no catalog, captures or GUI yet.
+  - `KAUR` (Keskkonnaagentuur, Estonia; PostgREST `keskkonnaandmed.envir.ee`, 3 s):
+    `ee.kaur.meteo_stations`, `ee.kaur.meteo_daily_archive` (a station's year of the daily
+    climate elements) and the daily series `ee.kaur.meteo_daily` (Tmean, Tmin, Tmax, P,
+    snow_cover); `ee.kaur.hydro_stations` (content form `kaur-json/1`),
+    `ee.kaur.hydro_hourly_archive` (a gauge's month from 2012) and the hourly series
+    `ee.kaur.hydro_subdaily` (H, Q, T). Codes `KAUR-AJVORU01`, `KAUR-41061`.
+  - `LHMT` (Lithuania; Meteo LT API `api.meteo.lt`, 5 s, the API's 20,000 requests a
+    day): `lt.lhmt.hydro_stations` and `lt.lhmt.meteo_stations` (each list with every
+    station's range; content form `lhmt-json/1`), `lt.lhmt.hydro_daily_archive` (a gauge's
+    month of daily means from 2000) and the daily series `lt.lhmt.hydro_daily` (H, Q);
+    `lt.lhmt.meteo_hourly_archive` (a weather station's UTC day of hourly observations,
+    the new archive scope `station_day`; stored only). Codes `LHMT-nemajunu-vms`.
+  - `LGT` (Lithuanian Geological Survey; data.gov.lt): `lt.lgt.groundwater_levels` (the
+    whole export of daily readings, checked by its `ETag`) and the daily series
+    `lt.lgt.groundwater_daily` (depth_to_water, H_asl, T). Codes `LGT-35997`.
+  - `LVGMC` (LVĢMC, Latvia; CKAN of data.gov.lv, 5 s, the last 365 days):
+    `lv.lvgmc.hydro_stations`, `lv.lvgmc.meteo_stations`, `lv.lvgmc.hydro_hourly_archive`
+    and `lv.lvgmc.meteo_hourly_archive` (a station's month of hourly values; meteorology
+    stored only) and the hourly series `lv.lvgmc.hydro_subdaily` (H, T). Codes
+    `LVGMC-RIKO99PA`.
+- **`store check|sync --years` selects the month and day files of a `periods` check**
+  (`station_month`, `station_day`, ADR-049); `--months` is refused for them, as before.
+
+### Changed
+
+- **The agent guide lists no row per provider** (cherry-picked from the branch of ADR-050,
+  `d78b963`): it points to `datasets providers` and names only the providers served by
+  default and those with final attribution lines, so `AGENTS.md` stays within DOC-1.7's
+  16 KiB as providers are added.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its
