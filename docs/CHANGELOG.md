@@ -52,6 +52,28 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   answer's `timeStamp`. Its lines are drafts (`provisional`): no server serves it and
   an instance cannot turn it on; no series. Intake note `docs/providers/sgu.md`.
 
+- **Provider `EA`: England's Environment Agency, its Hydrology and real-time
+  flood-monitoring APIs, downloaded and versioned only (ADR-053, proposed).** No key; the
+  Open Government Licence v3.0 as every answer names it. Codes `EA-H<16 hex digits of the
+  station's GUID>[_<suffix>]` (Hydrology API) and `EA-F<stationReference>`
+  (flood-monitoring API). Datasets: `gb.ea.hydrology_stations` and `gb.ea.flood_stations`
+  (each API's station list, kept gzip-compressed; a new content form `ea-json/1`, method
+  `gzip-items`, sorts each station's lists, since the Hydrology API answers its measures
+  in another order every time); `gb.ea.hydro_daily_archive` and `gb.ea.rain_daily_archive`
+  (a series' daily flow mean/max/min, level max/min or rainfall: its record before 2025 in
+  one file, then a calendar year); `gb.ea.hydro_quarter_archive` and
+  `gb.ea.rain_quarter_archive` (a year of a series' 15-minute flow, level or rainfall;
+  declared, no backfill run); `gb.ea.flood_archive` (a UTC day's raw readings of every
+  station, `archive/readings-<YYYY-MM-DD>.csv`, which EA deletes about a year after the
+  day). `store check|sync` take the check scope `periods`: a period is kept once 400 days
+  after its end, younger ones are asked again after 28 days (EA revises values in place);
+  the archive's days of the last 365 are checked by HEAD (`ETag`, `Last-Modified`) for 28
+  days, then kept. A floor of 2 s between requests; every cut answer (as many rows or
+  stations as asked, a day's file without its last line break) is refused. The catalog
+  `gb.ea.stations` holds both lists (`owner` null, `border_check` unchecked). Lines are
+  drafts (`provisional`): no server serves EA; no series. Intake note
+  `docs/providers/ea.md`.
+
 ### Changed
 
 - **The agent guide points to `datasets providers` and `datasets list` instead of a row

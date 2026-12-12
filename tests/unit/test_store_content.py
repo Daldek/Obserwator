@@ -50,6 +50,7 @@ def test_released_form_is_frozen():
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
         "dmi-json/1": ContentForm("dmi-json/1", "gzip-json-jcs", ("timeStamp",)),
         "sgu-json/1": ContentForm("sgu-json/1", "gzip-json-jcs", ("timeStamp",)),
+        "ea-json/1": ContentForm("ea-json/1", "gzip-items", ()),
     }
     assert released == CONTENT_FORMS
 
@@ -216,6 +217,7 @@ def test_unknown_form_is_a_validation_error():
         "smhi-json/1",
         "dmi-json/1",
         "sgu-json/1",
+        "ea-json/1",
     ]
 
 
@@ -234,3 +236,28 @@ def test_a_gzip_answer_differing_only_by_its_time_has_the_same_content():
     assert content_sha256(stored({**answer, "features": []}), form="dmi-json/1") != base
     with pytest.raises(ObserwatorDataError):
         content_sha256(json.dumps(answer).encode(), form="dmi-json/1")
+
+
+def test_a_gzip_list_in_another_order_of_stations_and_measures_has_the_same_content():
+    # EA's station lists come in no stable order, nor do a station's measures (ADR-053).
+    first = {"@id": "a", "measures": [{"@id": "a-flow"}, {"@id": "a-level"}]}
+    second = {"@id": "b", "measures": [{"@id": "b-flow"}]}
+    answer = {"meta": {"version": "1"}, "items": [first, second]}
+
+    def stored(document):
+        return gzip.compress(json.dumps(document).encode(), mtime=0)
+
+    base = content_sha256(stored(answer), form="ea-json/1")
+    turned = {**first, "measures": first["measures"][::-1]}
+    changed = {**second, "measures": [{"@id": "b-level"}]}
+
+    assert (
+        content_sha256(stored({**answer, "items": [second, turned]}), form="ea-json/1")
+        == base
+    )
+    assert (
+        content_sha256(stored({**answer, "items": [first, changed]}), form="ea-json/1")
+        != base
+    )
+    with pytest.raises(ObserwatorDataError):
+        content_sha256(json.dumps(answer).encode(), form="ea-json/1")

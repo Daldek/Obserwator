@@ -202,6 +202,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "DMI",
             "SHMU",
             "SGU",
+            "EA",
         ]
 
 
@@ -301,6 +302,8 @@ def test_registry_invariants_across_providers():
         "SHMU": {"opendata.shmu.sk", "arcgis.shmu.sk"},
         # ADR-050: the API's host, as DMI's.
         "SGU": {"api.sgu.se"},
+        # ADR-053: the host of both of its APIs.
+        "EA": {"environment.data.gov.uk"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -380,6 +383,9 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         # ADR-050: SGU's answers without the time they were made (sgu-json/1).
         "se.sgu.groundwater_stations",
         "se.sgu.groundwater_levels",
+        # ADR-053: EA's station lists in any order of stations and measures (ea-json/1).
+        "gb.ea.hydrology_stations",
+        "gb.ea.flood_stations",
     ]
 
 
@@ -683,6 +689,22 @@ def _every_file() -> list[ArchiveFile]:
                 record = get_provider("SGU").adapter.archive_from_path(item, path)
                 assert record is not None
                 files.append(record)
+        elif item.provider == "EA":
+            # A station's year of one measure, named by the stored list, or a day of the
+            # flood-monitoring archive (ADR-053).
+            path = f"{item.server_dir}/readings-2026-12-10.csv.gz"
+            if item.key != "gb.ea.flood_archive":
+                measure = {
+                    "gb.ea.hydro_daily_archive": "flow-m-86400-m3s-qualified",
+                    "gb.ea.rain_daily_archive": "rainfall-t-86400-mm-qualified",
+                    "gb.ea.hydro_quarter_archive": "flow-i-900-m3s-qualified",
+                    "gb.ea.rain_quarter_archive": "rainfall-t-900-mm-qualified",
+                }[item.key]
+                station = "bf679fd0-8d8f-4815-a569-ec798d81f324"
+                path = f"{item.server_dir}/{station}-{measure}/readings/2025.csv.gz"
+            record = get_provider("EA").adapter.archive_from_path(item, path)
+            assert record is not None
+            files.append(record)
         elif item.archive_scope == "station_year" and item.provider == "IMGW":
             # A station's file per folder, and the monthly files from 2001.
             years = [item.first_year or 1966, 1995, 2000, 2001, 2024]

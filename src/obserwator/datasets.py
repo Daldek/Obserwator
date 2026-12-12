@@ -1387,6 +1387,84 @@ _SGU_LICENSE = License(
 _SGU_JSON = "sgu-json/1"
 _SGU_VOLATILE = ("timeStamp",)
 
+# EA (ADR-053): the Environment Agency's Hydrology and real-time flood-monitoring APIs
+# of environment.data.gov.uk without a key, under the Open Government Licence v3.0 as
+# every answer names it; its lines are drafts until the author decides them (as
+# ADR-050 D10). A server path begins with the host (as DMI's). A station of the
+# Hydrology API is ``EA-H<16 hexadecimal digits of its GUID>[_<suffix>]``, one of the
+# flood-monitoring API ``EA-F<stationReference>`` (D2).
+_EA = "EA"
+EA_STATIONS_FILE = "stations.json.gz"
+"""The one file of each of EA's station lists: its service's ``id/stations``."""
+_EA_CODE = r"EA-(?:H[0-9a-f]{16}(?:_[A-Za-z0-9_-]{1,14})?|F[A-Za-z0-9_-]{1,31})"
+_EA_LICENSE = License(
+    "OGL-UK-3.0",
+    message("legal.ea_attribution"),
+    "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "https://environment.data.gov.uk/flood-monitoring/doc/reference",
+)
+# The Hydrology API answers each station's measures in another order every time: the
+# content form sorts every list of every station, so an unchanged list makes no new
+# version (`obserwator.store.content.CONTENT_FORMS["ea-json/1"]`).
+_EA_JSON = "ea-json/1"
+_EA_MEASURES = "environment.data.gov.uk/hydrology/id/measures"
+
+
+def _ea_station_list(key: str, service: str, title: Message) -> DatasetDescriptor:
+    """A station list of EA's Hydrology or flood-monitoring API (ADR-053 D3)."""
+    return DatasetDescriptor(
+        key=key,
+        slug=f"ea_{key.rsplit('.', 1)[1]}",
+        kind="hydro",
+        title=title,
+        server_dir=f"environment.data.gov.uk/{service}/id",
+        parser="parse_ea_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_EA_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_EA,
+        content_form=_EA_JSON,
+    )
+
+
+def _ea_series(
+    key: str,
+    kind: Kind,
+    time_unit: Literal["day", "fifteen_minutes"],
+    first_year: int | None,
+    title: Message,
+) -> DatasetDescriptor:
+    """
+    A Hydrology series' readings of a period: its record before 2025 or a year (D3).
+
+    Stored only (no parser, no variables): no series reads them yet (D6).
+    Operational: EA checks the values in place, months after they come (D5).
+    """
+    return DatasetDescriptor(
+        key=key,
+        slug=f"ea_{key.rsplit('.', 1)[1]}",
+        kind=kind,
+        title=title,
+        server_dir=_EA_MEASURES,
+        parser=None,
+        variables={},
+        time_unit=time_unit,
+        year_type="calendar",
+        first_year=first_year,
+        update_signal="none",
+        license=_EA_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_EA,
+        archive_scope="station_year",
+        tier="operational",
+    )
+
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
@@ -3146,6 +3224,66 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         content_form=_SGU_JSON,
         volatile_fields=_SGU_VOLATILE,
     ),
+    # EA (ADR-053): each API's station list, a Hydrology series' daily readings (its
+    # record before 2025, then a year; the gauging stations', then the rain gauges'),
+    # a year of its 15-minute readings (level from 1919, rainfall from 1962: the
+    # earliest of 2026-12-12), then a day's raw readings of the flood-monitoring API.
+    _ea_station_list(
+        "gb.ea.hydrology_stations",
+        "hydrology",
+        message("datasets.title_ea_hydrology_stations"),
+    ),
+    _ea_station_list(
+        "gb.ea.flood_stations",
+        "flood-monitoring",
+        message("datasets.title_ea_flood_stations"),
+    ),
+    _ea_series(
+        "gb.ea.hydro_daily_archive",
+        "hydro",
+        "day",
+        None,
+        message("datasets.title_ea_hydro_daily_archive"),
+    ),
+    _ea_series(
+        "gb.ea.rain_daily_archive",
+        "meteo",
+        "day",
+        None,
+        message("datasets.title_ea_rain_daily_archive"),
+    ),
+    _ea_series(
+        "gb.ea.hydro_quarter_archive",
+        "hydro",
+        "fifteen_minutes",
+        1919,
+        message("datasets.title_ea_hydro_quarter_archive"),
+    ),
+    _ea_series(
+        "gb.ea.rain_quarter_archive",
+        "meteo",
+        "fifteen_minutes",
+        1962,
+        message("datasets.title_ea_rain_quarter_archive"),
+    ),
+    DatasetDescriptor(
+        key="gb.ea.flood_archive",
+        slug="ea_flood_archive",
+        kind="hydro",
+        title=message("datasets.title_ea_flood_archive"),
+        server_dir="environment.data.gov.uk/flood-monitoring/archive",
+        parser=None,
+        variables={},
+        time_unit="term",
+        year_type="calendar",
+        first_year=2025,
+        update_signal="http",
+        license=_EA_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_EA,
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3515,6 +3653,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_sgu"),
         station_code_pattern=rf"^{_SGU_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _SGU),
+    ),
+    # EA (ADR-053): England's Environment Agency, its two APIs open without a key under
+    # the Open Government Licence v3.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (as ADR-050 D10).
+    ProviderDescriptor(
+        id=_EA,
+        short_name=message("legal.ea_short_name"),
+        name=message("legal.ea_name"),
+        country="GB",
+        key_prefix="gb.ea",
+        base_url="https://",
+        license=_EA_LICENSE,
+        processed_attribution=message("legal.ea_processed_attribution"),
+        notice=message("datasets.provider_notice_ea"),
+        station_code_pattern=rf"^{_EA_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _EA),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4300,6 +4454,9 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
         # SGU's collection of the wells (ADR-050).
         "se.sgu.groundwater_stations": (SGU_STATIONS_FILE,),
+        # EA's station lists of its Hydrology and flood-monitoring APIs (ADR-053).
+        "gb.ea.hydrology_stations": (EA_STATIONS_FILE,),
+        "gb.ea.flood_stations": (EA_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

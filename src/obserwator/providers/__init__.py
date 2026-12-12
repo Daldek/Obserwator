@@ -14,7 +14,8 @@ The modules are named by country and the provider's acronym (ECO-082, ADR-028):
 ADR-034), ``pl.pig`` (PIG-PIB, ADR-035), ``pl.camels`` (CAMELS-PL, ADR-036),
 ``xx.cmems`` (Copernicus Marine, ADR-047), ``se.smhi`` (SMHI, ADR-048), ``fi.syke``
 (Syke, ADR-048), ``fi.fmi`` (FMI, ADR-048), ``dk.dmi`` (DMI, ADR-050), ``sk.shmu``
-(SHMÚ, ADR-050) and ``se.sgu`` (SGU, ADR-050). Adding a provider is one module here,
+(SHMÚ, ADR-050), ``se.sgu`` (SGU, ADR-050) and ``gb.ea`` (EA, ADR-053). Adding a
+provider is one module here,
 one entry in `_ADAPTERS`, its registry entries, its attribution lines and its
 messages. A provider fed by files (ADR-033) needs none of them: the one
 `obserwator.providers.files.FileFedAdapter` serves each provider file of
@@ -39,6 +40,7 @@ from obserwator.providers.dk.dmi import ADAPTER as _DMI
 from obserwator.providers.fi.fmi import ADAPTER as _FMI
 from obserwator.providers.fi.syke import ADAPTER as _SYKE
 from obserwator.providers.files import adapters as _file_adapters
+from obserwator.providers.gb.ea import ADAPTER as _EA
 from obserwator.providers.pl.camels import ADAPTER as _CAMELS
 from obserwator.providers.pl.gdanskiewody import ADAPTER as _GDANSKIEWODY
 from obserwator.providers.pl.imgw import ADAPTER as _IMGW
@@ -73,6 +75,7 @@ _ADAPTERS: Mapping[str, ProviderAdapter] = MappingProxyType(
             _DMI,
             _SHMU,
             _SGU,
+            _EA,
             *_file_adapters(provider_files().files),
         )
     }

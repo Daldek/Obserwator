@@ -267,6 +267,17 @@ _DMI_KEYS = [
 _SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
 # SGU's list of the wells and a well's whole record of levels (ADR-050).
 _SGU_KEYS = ["se.sgu.groundwater_stations", "se.sgu.groundwater_levels"]
+# EA's station lists, a station's years of one measure (daily, then 15-minute) and the
+# days of the flood-monitoring archive (ADR-053).
+_EA_KEYS = [
+    "gb.ea.hydrology_stations",
+    "gb.ea.flood_stations",
+    "gb.ea.hydro_daily_archive",
+    "gb.ea.rain_daily_archive",
+    "gb.ea.hydro_quarter_archive",
+    "gb.ea.rain_quarter_archive",
+    "gb.ea.flood_archive",
+]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -313,6 +324,8 @@ def test_datasets_kind_filter():
         "dk.dmi.meteo_stations",
         "dk.dmi.meteo_archive",
         *_SHMU_KEYS,
+        "gb.ea.rain_daily_archive",
+        "gb.ea.rain_quarter_archive",
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -329,6 +342,11 @@ def test_datasets_kind_filter():
         *_CAMELS_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
+        "gb.ea.hydrology_stations",
+        "gb.ea.flood_stations",
+        "gb.ea.hydro_daily_archive",
+        "gb.ea.hydro_quarter_archive",
+        "gb.ea.flood_archive",
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -361,6 +379,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _DMI_KEYS
         + _SHMU_KEYS
         + _SGU_KEYS
+        + _EA_KEYS
     )
 
 
@@ -443,7 +462,9 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # years and its daily series are operational (no flags, no revision policy:
     # question 5), its list verified. ADR-050 D5: DMI's years are operational (raw
     # values rewritten in place), its lists verified; SHMÚ's months are operational
-    # (its recent files, no statement of their control), its list verified.
+    # (its recent files, no statement of their control), its list verified. ADR-053:
+    # EA's years and the days of its flood-monitoring archive are operational (raw
+    # values, provisional), its lists verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -502,6 +523,19 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
         "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
         "se.sgu.groundwater_levels": ("operational", "term", "station"),
+        "gb.ea.hydro_daily_archive": ("operational", "day", "station_year"),
+        "gb.ea.rain_daily_archive": ("operational", "day", "station_year"),
+        "gb.ea.hydro_quarter_archive": (
+            "operational",
+            "fifteen_minutes",
+            "station_year",
+        ),
+        "gb.ea.rain_quarter_archive": (
+            "operational",
+            "fifteen_minutes",
+            "station_year",
+        ),
+        "gb.ea.flood_archive": ("operational", "term", "country"),
     }
     listed = run_command("datasets list", options={"limit": len(served)}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

@@ -205,6 +205,17 @@ _SGU_ATTRIBUTION = (
     f"(https://creativecommons.org/publicdomain/zero/1.0/){_DRAFT}"
 )
 _SGU_PROCESSED = "Dane SGU zostały przetworzone"
+# EA (ADR-053): the Environment Agency (England), the Open Government Licence v3.0 as
+# every answer of its APIs names it; a draft until the author decides its lines, as
+# ADR-050's (the author's decision of 2026-12-12).
+_EA_SHORT = "EA"
+_EA_NAME = "Environment Agency"
+_EA_ATTRIBUTION = (
+    f"Źródło danych: {_EA_NAME} ({_EA_SHORT}), https://environment.data.gov.uk, "
+    "licencja Open Government Licence v3.0 "
+    f"(https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/){_DRAFT}"
+)
+_EA_PROCESSED = "Dane EA zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -316,4 +327,9 @@ MESSAGES = {
     "sgu_short_name": Text(_SGU_SHORT, _SGU_SHORT),
     "sgu_attribution": Text(_SGU_ATTRIBUTION, _SGU_ATTRIBUTION),
     "sgu_processed_attribution": Text(_SGU_PROCESSED, _SGU_PROCESSED),
+    # EA's names and draft lines (ADR-053, as ADR-050 D10): no terms line.
+    "ea_name": Text(_EA_NAME, _EA_NAME),
+    "ea_short_name": Text(_EA_SHORT, _EA_SHORT),
+    "ea_attribution": Text(_EA_ATTRIBUTION, _EA_ATTRIBUTION),
+    "ea_processed_attribution": Text(_EA_PROCESSED, _EA_PROCESSED),
 }
