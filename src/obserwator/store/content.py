@@ -35,7 +35,7 @@ class ContentForm:
     ----------
     id : str
         Identifier written as ``content_form``, e.g. ``"chmu-json/1"``.
-    method : {"json-jcs", "pig-rows", "odata-rows", "station-rows"}
+    method : {"json-jcs", "pig-rows", "odata-rows", "station-rows", "answers"}
         Canonicalization: ``json-jcs`` a JSON document without the volatile fields,
         serialized by RFC 8785 (JCS); ``pig-rows`` the rows of a capture of ArcGIS
         query pages (PIG-PIB, ADR-035): every feature of every answer 200 with
@@ -50,7 +50,12 @@ class ContentForm:
         the times of the answers nor the paging changes it; ``station-rows`` a JSON
         document whose ``station`` array lists stations (SMHI's parameter lists,
         ADR-048), serialized by JCS without the volatile fields of each station, so a
-        station's new observation alone changes nothing.
+        station's new observation alone changes nothing; ``answers`` a station source
+        of LHMT (ADR-049): of the container of its answers (gzip-compressed JSON Lines)
+        each answer's address, status and JSON body without the volatile fields of the
+        body's top level, sorted by address, without the times of the answers, of a
+        gzip-compressed JSON document (a list as answered) the document, serialized
+        by JCS, so a sync whose answers only came later makes no new version.
     volatile_fields : tuple of str
         Keys removed before hashing: of the top-level object (``json-jcs``), of
         each row (of its attributes for ``pig-rows``) or of each station
@@ -58,7 +63,7 @@ class ContentForm:
     """
 
     id: str
-    method: Literal["json-jcs", "pig-rows", "odata-rows", "station-rows"]
+    method: Literal["json-jcs", "pig-rows", "odata-rows", "station-rows", "answers"]
     volatile_fields: tuple[str, ...]
 
 
@@ -70,6 +75,7 @@ CONTENT_FORMS: Mapping[str, ContentForm] = MappingProxyType(
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
+        "lhmt-json/1": ContentForm("lhmt-json/1", "answers", ()),
     }
 )
 """Released canonical forms keyed by identifier (closed, append-only)."""
@@ -149,6 +155,8 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
         return hashlib.sha256(_pig_rows(data, content_form)).hexdigest()
     if content_form.method == "odata-rows":
         return hashlib.sha256(_odata_rows(data, content_form)).hexdigest()
+    if content_form.method == "answers":
+        return hashlib.sha256(_answers(data, content_form)).hexdigest()
     if content_form.method == "station-rows":
         # The list is stored gzip-compressed, as the adapter hands it to the writer.
         try:
@@ -187,6 +195,74 @@ def content_sha256(data: bytes, /, *, form: str) -> str:
             message("content.json_document_nested_too_deeply")
         ) from exc
     return hashlib.sha256(canonical).hexdigest()
+
+
+def _answers(data: bytes, form: ContentForm) -> bytes:
+    """
+    The canonical answers of a station source of LHMT (``answers``).
+
+    A gzip-compressed JSON document (a list as answered) is the document; the
+    container of answers (gzip-compressed JSON Lines) is each answer's address, status
+    and body (JSON, without the form's volatile fields of its top level; another body
+    as its text), the last answer of each address, sorted by address: the times and
+    the order of the answers change nothing.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the bytes are no gzip-compressed JSON document or JSON Lines of answers.
+    """
+    try:
+        text = gzip.decompress(data).decode("utf-8")
+    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as exc:
+        raise ObserwatorDataError(
+            message("content.capture_not_readable", reason=str(exc))
+        ) from exc
+    try:
+        # A document as answered, or a container of one answer.
+        records: list[object] = [_parse(text.encode("utf-8"))]
+    except ObserwatorDataError:
+        records = [
+            _parse(line.encode("utf-8")) for line in text.split("\n") if line.strip()
+        ]
+    if not all(
+        isinstance(record, dict) and {"time", "address", "status"} <= record.keys()
+        for record in records
+    ):
+        canonical: object = records[0] if len(records) == 1 else records
+    else:
+        bodies: dict[str, dict[str, object]] = {}
+        for record in records:
+            assert isinstance(record, dict)
+            address = str(record["address"])
+            body = record.get("body")
+            if not isinstance(body, str):
+                # A ``seen`` answer repeats the one before from its address.
+                if record.get("seen") and address in bodies:
+                    continue
+                body = record.get("body_base64")
+            try:
+                parsed: object = _parse(str(body).encode("utf-8"))
+            except ObserwatorDataError:
+                parsed = body
+            if isinstance(parsed, dict):
+                parsed = {
+                    key: value
+                    for key, value in parsed.items()
+                    if key not in form.volatile_fields
+                }
+            bodies[address] = {
+                "address": address,
+                "status": record["status"],
+                "body": parsed,
+            }
+        canonical = [bodies[address] for address in sorted(bodies)]
+    try:
+        return _serialize(canonical).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ObserwatorDataError(
+            message("content.json_string_contains_unpaired_utf")
+        ) from exc
 
 
 def _pig_rows(data: bytes, form: ContentForm) -> bytes:

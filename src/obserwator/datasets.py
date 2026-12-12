@@ -1293,6 +1293,11 @@ The files of ``lt.lhmt.meteo_stations``: the answer of ``stations``, then the co
 of the answer of each listed station's ``observations`` (its range of hourly values).
 """
 _LHMT_CODE = r"LHMT-[a-z0-9][a-z0-9-]{0,31}"
+# The canonical form of a station source: its answers without their times, so a sync
+# whose answers are the same makes no new version (a meteorological range still moves
+# every day, its window's start and its last hour being its content;
+# `obserwator.store.content.CONTENT_FORMS["lhmt-json/1"]`).
+_LHMT_JSON = "lhmt-json/1"
 _LHMT_FIRST_YEAR = 2000
 """The first year of LHMT's daily means (its documentation, checked 2026-12-12)."""
 _LHMT_LICENSE = License(
@@ -2988,6 +2993,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         legacy_alias=None,
         in_store=True,
         provider=_LHMT,
+        content_form=_LHMT_JSON,
     ),
     # A station's calendar month of daily means, stored only (``parser`` None): the
     # daily series is built from them.
@@ -3050,6 +3056,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         legacy_alias=None,
         in_store=True,
         provider=_LHMT,
+        content_form=_LHMT_JSON,
     ),
     # A station's UTC day of hourly observations, stored only: LHMT keeps the last ten
     # years, the store what it got (no first year: the window moves every day).

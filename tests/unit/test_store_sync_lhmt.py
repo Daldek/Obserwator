@@ -223,6 +223,35 @@ def test_every_request_of_the_station_sources_is_paced_and_identified(raw, serve
         assert "gzip" in request.headers["accept-encoding"]
 
 
+def test_answers_that_only_came_later_make_no_new_version_a_moved_range_does(
+    raw, server, clock
+):
+    store_hydro(raw, server)
+    clock.sleep(timedelta(days=7).total_seconds())
+
+    again = sync_store(raw, datasets=[HYDRO_STATIONS])
+
+    # The same answers at other times: the content form leaves the times out.
+    assert [item.status for item in again.items] == ["unchanged", "unchanged"]
+    server.routes.clear()
+    store_hydro_moved = fixture("range-nemajunu-vms.json").replace(
+        b"2024-12-31", b"2025-12-31"
+    )
+    codes = ("anyksciu-vms", "nemajunu-vms", "pabrades-vms")
+    serve(server, stations_url("hydro"), listed("hydro", codes))
+    serve(server, range_url("hydro", "anyksciu-vms"), fixture("not-found.json"), 404)
+    serve(server, range_url("hydro", "nemajunu-vms"), store_hydro_moved)
+    serve(
+        server, range_url("hydro", "pabrades-vms"), fixture("range-pabrades-vms.json")
+    )
+
+    moved = sync_store(raw, datasets=[HYDRO_STATIONS])
+
+    assert [item.status for item in moved.items] == ["unchanged", "new"]
+    plan = check_store(raw, datasets=[MONTHS], stations=[NEMAJUNAI], years=[2025])
+    assert len(plan.items) == 12
+
+
 # --------------------------------------------------------------------------
 # The months: named by the stored ranges
 # --------------------------------------------------------------------------

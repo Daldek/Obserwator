@@ -368,6 +368,9 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "se.smhi.hydro_stations",
         # ADR-048: the rows of Syke's tables (syke-json/1).
         "fi.syke.sites",
+        # ADR-049: LHMT's lists and ranges without the times of the answers.
+        "lt.lhmt.hydro_stations",
+        "lt.lhmt.meteo_stations",
     ]
 
 
