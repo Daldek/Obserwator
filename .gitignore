@@ -27,6 +27,8 @@ htmlcov/
 !/llms.txt
 # Licence of a vendored library of the web GUI (vendor.json), shipped in the package
 !/src/obserwator/gui/web/vendor/maplibre-gl/LICENSE.txt
+# A recorded answer of the tests: KNMI's scripted route answers a text (ADR-052)
+!/tests/fixtures/knmi/positions.txt
 
 # IMGW reference data — NOT shipped; fetch via `python -m obserwator.reference_data`
 # (data is IMGW-PIB's, under its terms, not this project's MIT licence)
