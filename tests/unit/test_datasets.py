@@ -263,6 +263,8 @@ _DMI_KEYS = [
     "dk.dmi.meteo_archive",
     "dk.dmi.ocean_archive",
 ]
+# SHMÚ's station list and a month of the daily values of every station (ADR-050).
+_SHMU_KEYS = ["sk.shmu.climate_stations", "sk.shmu.climate_daily_archive"]
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -308,6 +310,7 @@ def test_datasets_kind_filter():
         *_FMI_KEYS,
         "dk.dmi.meteo_stations",
         "dk.dmi.meteo_archive",
+        *_SHMU_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -354,6 +357,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _SYKE_KEYS
         + _FMI_KEYS
         + _DMI_KEYS
+        + _SHMU_KEYS
     )
 
 
@@ -435,7 +439,8 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
     # operational (values checked in place), its tables of the sites verified; FMI's
     # years and its daily series are operational (no flags, no revision policy:
     # question 5), its list verified. ADR-050 D5: DMI's years are operational (raw
-    # values rewritten in place), its lists verified.
+    # values rewritten in place), its lists verified; SHMÚ's months are operational
+    # (its recent files, no statement of their control), its list verified.
     served = datasets()
     assert {
         d.key: (d.tier, d.time_unit, d.archive_scope)
@@ -492,6 +497,7 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
         "dk.dmi.meteo_archive": ("operational", "term", "station_year"),
         "dk.dmi.ocean_archive": ("operational", "term", "station_year"),
+        "sk.shmu.climate_daily_archive": ("operational", "day", "country"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

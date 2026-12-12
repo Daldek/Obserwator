@@ -1412,4 +1412,18 @@ MESSAGES = {
         "DMI — a tide gauge's year of one parameter (oceanObs)",
         "DMI — rok jednego parametru mareografu (oceanObs)",
     ),
+    "provider_notice_shmu": Text(
+        "SHMÚ publishes its data under CC BY 4.0; Obserwator stores them and serves "
+        "none until the author decides their lines (ADR-050).",
+        "SHMÚ publikuje dane na licencji CC BY 4.0; Obserwator je zapisuje i nie "
+        "udostępnia ich do czasu decyzji autora o liniach (ADR-050).",
+    ),
+    "title_shmu_climate_stations": Text(
+        "SHMÚ — list of the climatological stations",
+        "SHMÚ — lista stacji klimatologicznych",
+    ),
+    "title_shmu_climate_daily_archive": Text(
+        "SHMÚ — a month of the daily values of every climatological station",
+        "SHMÚ — miesiąc wartości dobowych wszystkich stacji klimatologicznych",
+    ),
 }

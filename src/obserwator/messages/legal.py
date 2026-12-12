@@ -189,6 +189,14 @@ _DMI_ATTRIBUTION = (
     f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
 )
 _DMI_PROCESSED = "Dane DMI zostały przetworzone"
+# SHMÚ (ADR-050): Slovenský hydrometeorologický ústav, CC BY 4.0 as its README says.
+_SHMU_SHORT = "SHMÚ"
+_SHMU_NAME = "Slovenský hydrometeorologický ústav"
+_SHMU_ATTRIBUTION = (
+    f"Źródło danych: {_SHMU_NAME} ({_SHMU_SHORT}), https://opendata.shmu.sk, licencja "
+    f"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/){_DRAFT}"
+)
+_SHMU_PROCESSED = "Dane SHMÚ zostały przetworzone"
 
 RETIRED_LINES = (
     "Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl",
@@ -290,4 +298,9 @@ MESSAGES = {
     "dmi_short_name": Text(_DMI_SHORT, _DMI_SHORT),
     "dmi_attribution": Text(_DMI_ATTRIBUTION, _DMI_ATTRIBUTION),
     "dmi_processed_attribution": Text(_DMI_PROCESSED, _DMI_PROCESSED),
+    # SHMÚ's names and draft lines (ADR-050 D10): no terms line, no short form.
+    "shmu_name": Text(_SHMU_NAME, _SHMU_NAME),
+    "shmu_short_name": Text(_SHMU_SHORT, _SHMU_SHORT),
+    "shmu_attribution": Text(_SHMU_ATTRIBUTION, _SHMU_ATTRIBUTION),
+    "shmu_processed_attribution": Text(_SHMU_PROCESSED, _SHMU_PROCESSED),
 }

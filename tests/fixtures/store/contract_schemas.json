@@ -591,6 +591,7 @@
                           "fi.fmi.meteo_stations",
                           "dk.dmi.meteo_stations",
                           "dk.dmi.ocean_stations",
+                          "sk.shmu.climate_stations",
                           null
                         ]
                       },

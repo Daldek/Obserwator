@@ -145,8 +145,9 @@ def test_catalog_has_44_commands_and_datasets_providers_lists_every_provider():
         "SYKE",
         "FMI",
         "DMI",
+        "SHMU",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 10)
+    assert (listed.result, listed.page.total) == (providers(), 11)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -190,6 +191,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "SYKE",
             "FMI",
             "DMI",
+            "SHMU",
         ]
         assert "default" not in provider
     catalog = _options("store catalog")["provider"]
@@ -205,6 +207,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "SYKE",
             "FMI",
             "DMI",
+            "SHMU",
         ],
         "IMGW",
     )
@@ -280,7 +283,7 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     # The whole catalog still validates: provider stays optional there.
     assert validate_command("stations find", options={}) == {}
     with pytest.raises(ObserwatorValidationError) as error:
-        data_commands(provider="SHMU")
+        data_commands(provider="ARSO")
     assert error.value.details["option"] == "provider"
 
 
@@ -314,10 +317,10 @@ REJECTED = [
         {"dataset": METEO, "stations": [FULL], "params": "H"},
         "params",
     ),
-    ("datasets list", {"provider": "SHMU"}, "provider"),
+    ("datasets list", {"provider": "ARSO"}, "provider"),
     ("stations find", {"provider": "chmu"}, "provider"),
     ("store scan", {"root": ROOT, "provider": "CZ"}, "provider"),
-    ("store catalog", {"root": ROOT, "provider": "SHMU"}, "provider"),
+    ("store catalog", {"root": ROOT, "provider": "ARSO"}, "provider"),
     (
         "store check",
         {

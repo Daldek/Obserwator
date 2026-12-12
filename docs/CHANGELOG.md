@@ -23,6 +23,21 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   drafts (`provisional`): no server serves it and an instance cannot turn it on; no
   series is built yet. Intake note `docs/providers/dmi.md`.
 
+- **Provider `SHMU`: Slovakia's climatological stations, downloaded and versioned only
+  (ADR-050, proposed).** The Slovak Hydrometeorological Institute's open data server
+  (`opendata.shmu.sk`; CC BY 4.0 by its `README.txt`, no registration) as provider
+  `SHMU` (country `SK`, key prefix `sk.shmu`, codes `SHMU-<ind_kli>`): the station list
+  `sk.shmu.climate_stations` (the answer of its ArcGIS layer of 102 climatological
+  stations, kept as it came) and `sk.shmu.climate_daily_archive` (a calendar month of
+  the daily values of every station, the file `kli-inter - <YYYY-MM>.json` kept as
+  published, from 2025-01; check scope `country`: the months of `--years` that have
+  begun, by the listing of their folder and HEAD, `ETag` and `Last-Modified`); the
+  catalog `sk.shmu.stations` (`meteo_kind` `climate`, `border_check` unchecked). Its
+  lines are drafts (`provisional`): no server serves it and an instance cannot turn it
+  on; no series (its days of 21–21 h and 7–7 h local mean solar time are the author's
+  choice). Slovakia joins the countries of `AGENTS.md`. Intake note
+  `docs/providers/shmu.md`.
+
 ### Fixed
 
 - **Tests: the browser test of the featured provider waits for the map to draw its

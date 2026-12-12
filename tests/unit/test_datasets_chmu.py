@@ -185,7 +185,7 @@ def test_provider_lookup_by_id_or_key_prefix():
     assert get_provider("cz.chmu") is get_provider("CHMU")
     assert get_provider("pl.imgw") is get_provider("IMGW")
     assert get_provider("xx.cmems") is get_provider("CMEMS")
-    for unknown in ("ČHMÚ", "chmu", "sk.shmu", None):
+    for unknown in ("ČHMÚ", "chmu", "si.arso", None):
         with pytest.raises(ObserwatorValidationError) as error:
             get_provider(unknown)
         assert error.value.details["option"] == "provider"
@@ -200,6 +200,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "SYKE",
             "FMI",
             "DMI",
+            "SHMU",
         ]
 
 
@@ -295,6 +296,8 @@ def test_registry_invariants_across_providers():
         "FMI": {"opendata.fmi.fi"},
         # ADR-050: the API's host, as FMI's.
         "DMI": {"opendataapi.dmi.dk"},
+        # ADR-050: the hosts of its open data server and of its ArcGIS server.
+        "SHMU": {"opendata.shmu.sk", "arcgis.shmu.sk"},
     }
     imgw, chmu = (
         re.compile(get_provider(p).station_code_pattern) for p in ("IMGW", "CHMU")
@@ -500,7 +503,7 @@ def test_chmu_descriptors_follow_the_spec_table():
         "listing"
     }
     with pytest.raises(ObserwatorValidationError) as error:
-        datasets(provider="SHMU")
+        datasets(provider="ARSO")
     assert error.value.details["option"] == "provider"
 
 
@@ -604,7 +607,7 @@ def test_station_lists_of_each_provider():
     assert (hydro.year, hydro.year_type, hydro.station_code) == (None, "none", None)
     assert station_source_files() == station_source_files(provider="pl.imgw")
     with pytest.raises(ObserwatorValidationError):
-        station_source_files(provider="SHMU")
+        station_source_files(provider="ARSO")
 
 
 def _named_by_listing(item: DatasetDescriptor) -> bool:

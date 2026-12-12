@@ -1349,6 +1349,24 @@ def _dmi_years(
     )
 
 
+# SHMÚ (ADR-050): the Slovak Hydrometeorological Institute's open data server without
+# registration, under CC BY 4.0 as its README says; its lines are drafts until the
+# author decides them (D10). A server path begins with its host (as DMI's): the network
+# of climatological stations is a layer of its ArcGIS server, the daily values a file
+# a month for the whole country of opendata.shmu.sk. A station is its climatological
+# indicative (``SHMU-<ind_kli>``, D2).
+_SHMU = "SHMU"
+SHMU_STATIONS_FILE = "stations.json"
+"""The one file of SHMÚ's station list: the answer of its ArcGIS layer's query."""
+_SHMU_CODE = r"SHMU-[0-9]{5}"
+_SHMU_LICENSE = License(
+    "CC-BY-4.0",
+    message("legal.shmu_attribution"),
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://opendata.shmu.sk/README.txt",
+)
+
+
 _DATASETS: tuple[DatasetDescriptor, ...] = (
     DatasetDescriptor(
         key="pl.imgw.hydro_daily",
@@ -3025,6 +3043,46 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         1889,
         message("datasets.title_dmi_ocean_archive"),
     ),
+    # SHMÚ (ADR-050): the network of climatological stations (its ArcGIS layer), then
+    # a month of the daily values of every one of them, as published from 2025-01.
+    DatasetDescriptor(
+        key="sk.shmu.climate_stations",
+        slug="shmu_climate_stations",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_stations"),
+        server_dir=(
+            "arcgis.shmu.sk/arcgis/rest/services/public/SietKlimatologickychStanic"
+            "/MapServer/0"
+        ),
+        parser="parse_shmu_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+    ),
+    DatasetDescriptor(
+        key="sk.shmu.climate_daily_archive",
+        slug="shmu_climate_daily_archive",
+        kind="meteo",
+        title=message("datasets.title_shmu_climate_daily_archive"),
+        server_dir="opendata.shmu.sk/meteorology/climate/recent/data/daily",
+        parser=None,
+        variables={},
+        time_unit="day",
+        year_type="calendar",
+        first_year=2025,
+        update_signal="http",
+        license=_SHMU_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_SHMU,
+        tier="operational",
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -3362,6 +3420,22 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         notice=message("datasets.provider_notice_dmi"),
         station_code_pattern=rf"^{_DMI_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _DMI),
+    ),
+    # SHMÚ (ADR-050): Slovakia's climatological stations, its open data server without
+    # registration under CC BY 4.0; a server path begins with the host. Its lines are
+    # drafts until the author decides them (D10).
+    ProviderDescriptor(
+        id=_SHMU,
+        short_name=message("legal.shmu_short_name"),
+        name=message("legal.shmu_name"),
+        country="SK",
+        key_prefix="sk.shmu",
+        base_url="https://",
+        license=_SHMU_LICENSE,
+        processed_attribution=message("legal.shmu_processed_attribution"),
+        notice=message("datasets.provider_notice_shmu"),
+        station_code_pattern=rf"^{_SHMU_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _SHMU),
     ),
 )
 _PROVIDERS = _PROVIDERS + tuple(_file_provider(item) for item in _FILES.files)
@@ -4143,6 +4217,8 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         # DMI's station collections of metObs and oceanObs (ADR-050).
         "dk.dmi.meteo_stations": (DMI_STATIONS_FILE,),
         "dk.dmi.ocean_stations": (DMI_STATIONS_FILE,),
+        # SHMÚ's station list, the answer of its ArcGIS layer (ADR-050).
+        "sk.shmu.climate_stations": (SHMU_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).
