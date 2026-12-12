@@ -4,7 +4,8 @@ The adapter of Keskkonnaagentuur on its own (`obserwator.providers.ee.kaur`, ADR
 Its files named offline and by their server paths, the station lists asked live (served
 by respx: any request no route answers fails the test), a download's check of its
 answers, KAUR's refusals and truncated answers, and the catalog it has not yet; from
-the answers recorded on 2026-12-12 (`tests.unit.test_parsing_kaur`).
+the answers recorded on 2026-12-12 (`tests.unit.test_parsing_kaur`), the clock on
+2026-12-12 12:00 UTC.
 """
 
 import gzip
@@ -16,9 +17,16 @@ import pytest
 import respx
 
 from obserwator import fetch
-from obserwator._parsing.kaur import daily_url, meteo_stations_url, packed
+from obserwator._parsing.kaur import (
+    daily_url,
+    hourly_url,
+    hydro_stations_url,
+    meteo_stations_url,
+    packed,
+)
 from obserwator.attribution import attribution, provisional
 from obserwator.datasets import (
+    KAUR_HYDRO_STATIONS_FILE,
     KAUR_METEO_STATIONS_FILE,
     _archive_from_path,
     archive_files,
@@ -30,15 +38,20 @@ from obserwator.exceptions import (
     ObserwatorDataError,
     ObserwatorValidationError,
 )
+from obserwator.fetch import DownloadResult
 from obserwator.providers.ee import kaur as adapter
 from obserwator.providers.ee.kaur import ADAPTER
-from obserwator.store import build_catalog, init_store
+from obserwator.store import build_catalog, init_store, read_station_list, write_archive
 from tests.unit.test_paced import FakeClock
 from tests.unit.test_parsing_kaur import fixture
 
 METEO_STATIONS = get_dataset("ee.kaur.meteo_stations")
 DAILY = get_dataset("ee.kaur.meteo_daily_archive")
+HYDRO_STATIONS = get_dataset("ee.kaur.hydro_stations")
+HOURLY = get_dataset("ee.kaur.hydro_hourly_archive")
 VORU = "KAUR-AJVORU01"
+AHJA = "KAUR-41061"
+TODAY = date(2026, 12, 12)
 
 
 @pytest.fixture(autouse=True)
@@ -146,6 +159,85 @@ def test_the_station_list_is_one_file_its_url_the_ordered_query():
     assert ADAPTER.station_file(DAILY, KAUR_METEO_STATIONS_FILE) is None
 
 
+def month_file(number=41061, year=2026, month=11):
+    """A hydrological station's month, as the stored list names it."""
+    archive = ADAPTER.archive_from_path(
+        HOURLY,
+        f"keskkonnaandmed.envir.ee/f_hydroseire/{number}/{year}-{month:02d}.json.gz",
+    )
+    assert archive is not None
+    return archive
+
+
+def test_a_month_maps_back_from_its_path_its_url_the_query():
+    archive = month_file()
+
+    assert (archive.station_code, archive.year, archive.month) == (AHJA, 2026, 11)
+    assert archive.url == hourly_url(41061, 2026, 11)
+    assert (archive.period_start, archive.period_end) == (
+        date(2026, 11, 1),
+        date(2026, 11, 30),
+    )
+    assert _archive_from_path(HOURLY.key, archive.server_path) == archive
+    assert month_file(month=12).period_end == date(2026, 12, 31)
+    assert month_file(year=2024, month=2).period_end == date(2024, 2, 29)
+    # A month is no year of the daily data.
+    assert ADAPTER.archive_from_path(DAILY, archive.server_path) is None
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "keskkonnaandmed.envir.ee/f_hydroseire/41061/2026-11.json",
+        "keskkonnaandmed.envir.ee/f_hydroseire/041061/2026-11.json.gz",
+        "keskkonnaandmed.envir.ee/f_hydroseire/AJVORU01/2026-11.json.gz",
+        "keskkonnaandmed.envir.ee/f_hydroseire/41061/2026.json.gz",
+        "keskkonnaandmed.envir.ee/f_hydroseire/41061/2026-13.json.gz",
+        "keskkonnaandmed.envir.ee/f_hydroseire/41061/2026-1.json.gz",
+        "keskkonnaandmed.envir.ee/f_hydroseire/41061/0000-01.json.gz",
+        "keskkonnaandmed.envir.ee/f_hydroseire-stations.json.gz",
+    ],
+    ids=["unpacked", "zero", "meteo", "year", "13", "one-digit", "year-0", "list"],
+)
+def test_a_path_of_no_month_is_none(path):
+    assert ADAPTER.archive_from_path(HOURLY, path) is None
+
+
+def test_the_hydrological_list_is_one_file_its_url_the_window_of_the_day():
+    archive = ADAPTER.station_file(HYDRO_STATIONS, KAUR_HYDRO_STATIONS_FILE)
+
+    assert archive is not None
+    # On 2026-12-12: 00:00 UTC of 3 to 9 December.
+    assert (archive.url, archive.server_path) == (
+        hydro_stations_url(TODAY),
+        "keskkonnaandmed.envir.ee/f_hydroseire-stations.json.gz",
+    )
+    assert ADAPTER.station_file(HYDRO_STATIONS, KAUR_METEO_STATIONS_FILE) is None
+    assert ADAPTER.station_file(METEO_STATIONS, KAUR_HYDRO_STATIONS_FILE) is None
+
+
+def test_the_stored_hydrological_list_is_the_providers_hydro_station_list(tmp_path):
+    raw = init_store(tmp_path / "raw").root
+    archive = ADAPTER.station_file(HYDRO_STATIONS, KAUR_HYDRO_STATIONS_FILE)
+    assert archive is not None
+    data = packed(fixture("f_hydroseire-stations.json"))
+    response = DownloadResult(data, archive.url, None, None, len(data))
+    write_archive(raw, archive=archive, response=response)
+
+    hydro = read_station_list(raw, kind="hydro", provider="KAUR")
+
+    assert [entry.station_code for entry in hydro] == [
+        "KAUR-41010",
+        AHJA,
+        "KAUR-41803",
+    ]
+    assert (hydro[1].kind, hydro[1].name, hydro[1].river) == (
+        "hydro",
+        "Ahja",
+        "Ahja j.",
+    )
+
+
 # --------------------------------------------------------------------------
 # The station lists asked live
 # --------------------------------------------------------------------------
@@ -191,6 +283,22 @@ def test_a_live_list_the_row_limit_cut_is_refused():
             ADAPTER.live_stations("meteo", timeout=5.0)
 
     assert caught.value.details["reason"] == "truncated"
+
+
+def test_the_live_hydrological_stations_are_those_of_the_days_window():
+    content = fixture("f_hydroseire-stations.json")
+    with respx.mock(assert_all_called=True) as router:
+        router.get(hydro_stations_url(TODAY)).respond(
+            content=content, headers=whole(content)
+        )
+
+        found = ADAPTER.live_stations("hydro", timeout=5.0)
+
+    assert [(entry.station_code, entry.kind) for entry in found] == [
+        ("KAUR-41010", "hydro"),
+        (AHJA, "hydro"),
+        ("KAUR-41803", "hydro"),
+    ]
 
 
 # --------------------------------------------------------------------------
@@ -277,6 +385,56 @@ def test_a_file_of_no_dataset_is_never_asked():
         )
 
 
+def test_a_month_is_kept_gzip_compressed_once_read():
+    answer = fixture("f_hydroseire-41061-2026-11.json")
+
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        route = router.get(hourly_url(41061, 2026, 11)).respond(
+            content=answer, headers=whole(answer)
+        )
+        kept = ADAPTER.download(month_file(), client=client, cancel=None)
+
+    assert route.calls.last.request.headers["prefer"] == "count=exact"
+    assert (kept.data, kept.url) == (packed(answer), hourly_url(41061, 2026, 11))
+
+
+def test_a_month_without_values_is_kept_empty():
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        router.get(hourly_url(41061, 2012, 1)).respond(
+            content=b"[]", headers={"Content-Range": "*/0"}
+        )
+        kept = ADAPTER.download(
+            month_file(year=2012, month=1), client=client, cancel=None
+        )
+
+    assert gzip.decompress(kept.data) == b"[]"
+
+
+def test_the_hours_of_another_month_are_not_kept():
+    # November's hours answered for October.
+    content = fixture("f_hydroseire-41061-2026-11.json")
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        router.get(hourly_url(41061, 2026, 10)).respond(
+            content=content, headers=whole(content)
+        )
+        with pytest.raises(ObserwatorDataError, match="2026-10"):
+            ADAPTER.download(month_file(month=10), client=client, cancel=None)
+
+
+def test_a_hydrological_list_naming_no_station_is_not_kept():
+    archive = ADAPTER.station_file(HYDRO_STATIONS, KAUR_HYDRO_STATIONS_FILE)
+    assert archive is not None
+    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+        router.get(archive.url).respond(content=b"[]", headers={"Content-Range": "*/0"})
+        with pytest.raises(ObserwatorDataError):
+            ADAPTER.download(archive, client=client, cancel=None)
+
+
+def test_only_a_month_gives_hours():
+    with pytest.raises(ValueError):
+        ADAPTER.hourly_points(year(), fixture("f_kliima_paev-AJVORU01-2024.json"))
+
+
 # --------------------------------------------------------------------------
 # No catalog yet
 # --------------------------------------------------------------------------
@@ -289,4 +447,4 @@ def test_the_catalog_is_refused_until_it_is_built(tmp_path):
         build_catalog(tmp_path / "data", raw_root=raw, provider="KAUR")
 
     assert caught.value.details["reason"] == "no_catalog"
-    assert ADAPTER.source_datasets() == [METEO_STATIONS.key]
+    assert ADAPTER.source_datasets() == [HYDRO_STATIONS.key, METEO_STATIONS.key]

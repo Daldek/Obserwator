@@ -1443,4 +1443,42 @@ MESSAGES = {
         "KAUR (08:00 czasu estońskiego, latem 09:00); ujemna wysokość jest brakiem "
         "danych",
     ),
+    "title_kaur_hydro_stations": Text(
+        "KAUR — list of the hydrological stations",
+        "KAUR — lista stacji hydrologicznych",
+    ),
+    "title_kaur_hydro_hourly_archive": Text(
+        "KAUR — a station's month of hourly hydrological series",
+        "KAUR — miesiąc godzinowych serii hydrologicznych stacji",
+    ),
+    "title_kaur_hydro_subdaily": Text(
+        "KAUR — hourly hydrological data (H, Q, T)",
+        "KAUR — dane hydrologiczne godzinowe (H, Q, T)",
+    ),
+    "note_kaur_hydro_h": Text(
+        "Hourly mean water level (WL avg) at the hour KAUR labels (timeline_ts_utc, "
+        "UTC; whether the label is the start or the end of the hour is undocumented), "
+        "in cm above the gauge zero, −500 cm EH2000 at the coastal stations",
+        "Średni godzinowy stan wody (WL avg) o godzinie wskazanej przez KAUR "
+        "(timeline_ts_utc, UTC; czy to początek, czy koniec godziny, jest "
+        "nieudokumentowane), w cm nad zerem wodowskazu, na stacjach przybrzeżnych "
+        "−500 cm EH2000",
+    ),
+    "note_kaur_hydro_q": Text(
+        "Hourly mean discharge (Äravool avg), computed from the rating curve, at the "
+        "hour KAUR labels (timeline_ts_utc, UTC; whether the label is the start or the "
+        "end of the hour is undocumented); a level station has none",
+        "Średni godzinowy przepływ (Äravool avg), obliczony z krzywej natężenia "
+        "przepływu, o godzinie wskazanej przez KAUR (timeline_ts_utc, UTC; czy to "
+        "początek, czy koniec godziny, jest nieudokumentowane); stacja wodowskazowa "
+        "go nie ma",
+    ),
+    "note_kaur_hydro_t": Text(
+        "Hourly mean water temperature (WT avg) at the hour KAUR labels "
+        "(timeline_ts_utc, UTC; whether the label is the start or the end of the hour "
+        "is undocumented)",
+        "Średnia godzinowa temperatura wody (WT avg) o godzinie wskazanej przez KAUR "
+        "(timeline_ts_utc, UTC; czy to początek, czy koniec godziny, jest "
+        "nieudokumentowane)",
+    ),
 }

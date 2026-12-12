@@ -6,10 +6,13 @@ recorded on 2026-12-12 (``tests/fixtures/kaur``, `tests.unit.test_parsing_kaur`)
 ``ee.kaur.meteo_daily`` from Võru's and Roomassaare's 2024 (1 to 10 January and 31
 December; Roomassaare measures no snow depth). Each day keeps the label KAUR gives it;
 null is missing. KAUR gives no flags, so the series has no ``source_flag``.
+``ee.kaur.hydro_subdaily`` (one version per month, ADR-031) from Ahja's and Pärnu's
+1 November 2026 and Ahja's day relabelled as 1 October: each hourly mean at the hour
+KAUR labels.
 """
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import pyarrow.parquet as pq
 import pytest
@@ -25,8 +28,11 @@ from tests.unit.test_parsing_kaur import fixture
 METEO_STATIONS = get_dataset("ee.kaur.meteo_stations")
 DAILY = get_dataset("ee.kaur.meteo_daily_archive")
 METEO_DAILY = "ee.kaur.meteo_daily"
+HOURLY = get_dataset("ee.kaur.hydro_hourly_archive")
+HYDRO_SUBDAILY = "ee.kaur.hydro_subdaily"
 VORU = "KAUR-AJVORU01"
 ROOMASSAARE = "KAUR-AJROOM01"
+AHJA, PARNU = "KAUR-41061", "KAUR-41803"
 VARIABLES = ("Tmean", "Tmin", "Tmax", "P", "snow_cover")
 
 
@@ -207,3 +213,56 @@ def test_the_station_list_has_no_parser():
         ADAPTER.normalize(
             archive, data=fixture("f_kliima_jaam_vaatlus.json"), carry=None
         )
+
+
+# --------------------------------------------------------------------------
+# The hourly series
+# --------------------------------------------------------------------------
+
+
+def month_file(number, year, month):
+    archive = ADAPTER.archive_from_path(
+        HOURLY,
+        f"keskkonnaandmed.envir.ee/f_hydroseire/{number}/{year}-{month:02d}.json.gz",
+    )
+    assert archive is not None
+    return archive
+
+
+def test_the_hourly_series_holds_the_months_means_at_the_hours_kaur_labels(raw, data):
+    ahja = fixture("f_hydroseire-41061-2026-11.json")
+    store(raw, month_file(41061, 2026, 11), ahja)
+    store(raw, month_file(41061, 2026, 10), ahja.replace(b'"2026-11-', b'"2026-10-'))
+    store(raw, month_file(41803, 2026, 11), fixture("f_hydroseire-41803-2026-11.json"))
+
+    report = build_series(data, raw_root=raw, dataset=HYDRO_SUBDAILY)
+
+    assert report.status == "new"
+    october, november = report.months
+    assert [month.version.parent.parent.name for month in report.months] == [
+        "2026-10",
+        "2026-11",
+    ]
+    document = json.loads(november.version.read_text("utf-8"))
+    assert (document["month"], document["tiers"]) == ("2026-11", ["operational"])
+    assert sorted(document["stations"]) == [AHJA, PARNU]
+    first = datetime(2026, 11, 1, tzinfo=UTC)
+    hours = [first + timedelta(hours=step) for step in range(24)]
+    rows = rows_of(november.version, AHJA)
+    valued = {
+        when: (row["H_value"], row["Q_value"], row["T_value"])
+        for when, row in rows.items()
+        if row["H_flag"] == "value"
+    }
+    # H, Q and T are the means (WL, Äravool, WT avg); their minima and maxima stay out.
+    assert sorted(valued) == hours
+    assert valued[first] == (54.7, 6.285, 7.7)
+    assert valued[hours[-1]] == (54.8, 6.306, 7.5)
+    # Pärnu, a coastal level station: its level above −500 cm EH2000, no discharge.
+    parnu = rows_of(november.version, PARNU)
+    assert day(parnu[first], "H") == (521.21, "value")
+    assert not any(row.get("Q_flag") == "value" for row in parnu.values())
+    # October's version holds Ahja's relabelled day alone.
+    assert sorted(json.loads(october.version.read_text("utf-8"))["stations"]) == [AHJA]
+    again = build_series(data, raw_root=raw, dataset=HYDRO_SUBDAILY)
+    assert {month.status for month in again.months} == {"unchanged"}

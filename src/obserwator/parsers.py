@@ -34,7 +34,10 @@ from obserwator._parsing.hydro import (
     parse_semi_annual_csv,
     parse_zip_file,
 )
-from obserwator._parsing.kaur import parse_kaur_meteo_stations
+from obserwator._parsing.kaur import (
+    parse_kaur_hydro_stations,
+    parse_kaur_meteo_stations,
+)
 from obserwator._parsing.meteo import (
     parse_meteo_climate_daily,
     parse_meteo_precip_daily,
@@ -65,6 +68,7 @@ __all__ = [
     "parse_syke_stations",
     "parse_fmi_stations",
     "parse_kaur_meteo_stations",
+    "parse_kaur_hydro_stations",
     "parse_series_export",
     "normalize_archive",
 ]

@@ -9,13 +9,20 @@ Roomassaare (from 2007, no snow depth) and Väike-Maarja (``AJV-MA01``, a code w
 hyphen), each with every period of the five daily elements and one row of another
 element. ``f_kliima_paev-*-2024.json``: 1 to 10 January and 31 December of a station's
 2024 of the five daily elements (Roomassaare's without ``DSND``).
+``f_hydroseire-stations.json``: the rows of three stations cut from the hydrological
+station list of 2026-12-03 to 09 (4,118 rows of 76 stations, ordered by station only):
+Narva linn (41010, silent at most of the hours: 3 rows), Ahja (41061, 48 rows) and
+Pärnu (41803, a coastal station without water body or basin, 42 rows), each row its
+station's columns. ``f_hydroseire-<number>-2026-11.json``: the hours of 1 November 2026
+(UTC) of Ahja's nine series (asked with the columns in another order and without
+``order``) and of Pärnu's six (no discharge; its gauge zero −500 cm EH2000).
 ``refused-aggregate.json``: PostgREST's refusal of a query (HTTP 400).
 """
 
 import gzip
 import json
 import re
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -23,13 +30,19 @@ import pytest
 from obserwator._parsing.kaur import (
     DAILY_ELEMENTS,
     FIRST_YEAR,
+    HOURLY_FIRST_YEAR,
     daily_url,
+    hourly_points,
+    hourly_url,
     hydro_number,
+    hydro_stations_url,
     meteo_source,
     meteo_stations_url,
     packed,
     plain,
     read_daily,
+    read_hourly,
+    read_hydro_stations,
     read_meteo_stations,
     read_range,
     read_refusal,
@@ -37,7 +50,8 @@ from obserwator._parsing.kaur import (
 )
 from obserwator.datasets import get_dataset, get_provider
 from obserwator.exceptions import ObserwatorDataError
-from obserwator.parsers import parse_kaur_meteo_stations
+from obserwator.parsers import parse_kaur_hydro_stations, parse_kaur_meteo_stations
+from obserwator.variables import source_codes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "kaur"
 
@@ -78,7 +92,8 @@ def test_every_code_of_the_recorded_lists_follows_the_registry_pattern():
     pattern = get_provider("KAUR").station_code_pattern
     for item in rows("f_kliima_jaam_vaatlus.json"):
         assert re.fullmatch(pattern, station_code(item["jaam_kood"]))
-    assert re.fullmatch(pattern, "KAUR-41061")
+    for item in rows("f_hydroseire-stations.json"):
+        assert re.fullmatch(pattern, station_code(item["jaam_kood"]))
     for other in ("KAUR-041061", "KAUR-ajvoru01", "KAUR-123", "KAUR-AJ_VORU01"):
         assert not re.fullmatch(pattern, other)
 
@@ -95,6 +110,26 @@ def test_the_addresses_ask_the_views_with_their_filters_in_order():
     )
     # The registry's first year is the first of the daily data.
     assert get_dataset("ee.kaur.meteo_daily_archive").first_year == FIRST_YEAR == 1991
+    # The hydrological list asked on 2026-12-12: 00:00 UTC of 3 to 9 December.
+    assert hydro_stations_url(date(2026, 12, 12)) == (
+        "https://keskkonnaandmed.envir.ee/f_hydroseire?timeline_ts_utc=in.("
+        + ",".join(f"2026-12-{day:02d}T00:00:00" for day in range(3, 10))
+        + ")&select=jaam_kood,jaam_nimi,jaam_taisnimi,veekogu_nimi,valgala_nimi,"
+        "valgala_suurus_km2,kaugus_suudmest_km,jaam_laiuskraad,jaam_pikkuskraad"
+        "&order=jaam_kood,timeline_ts_utc"
+    )
+    # The window crosses a year: the list asked on 2027-01-02.
+    assert "in.(2026-12-24T00:00:00," in hydro_stations_url(date(2027, 1, 2))
+    assert hourly_url(41061, 2026, 11) == (
+        "https://keskkonnaandmed.envir.ee/f_hydroseire?jaam_kood=eq.41061"
+        "&timeline_ts_utc=gte.2026-11-01T00:00:00"
+        "&timeline_ts_utc=lt.2026-12-01T00:00:00"
+        "&select=timeline_ts_utc,aegrida_nimi,vaartus&order=aegrida_nimi,timeline_ts_utc"
+    )
+    assert "&timeline_ts_utc=lt.2027-01-01T00:00:00&" in hourly_url(41061, 2026, 12)
+    # The registry's first year of the hourly archive is the first of the hourly data.
+    hourly = get_dataset("ee.kaur.hydro_hourly_archive")
+    assert hourly.first_year == HOURLY_FIRST_YEAR == 2012
 
 
 # --------------------------------------------------------------------------
@@ -188,6 +223,83 @@ def test_a_row_without_its_station_or_days_is_refused():
 
 
 # --------------------------------------------------------------------------
+# The hydrological station list
+# --------------------------------------------------------------------------
+
+
+def test_the_hydrological_list_gives_each_station_once_with_its_columns():
+    content = fixture("f_hydroseire-stations.json")
+    assert len(json.loads(content)) == 93
+
+    stations = read_hydro_stations(content, filename="x")
+
+    assert [item.number for item in stations] == [41010, 41061, 41803]
+    ahja = stations[1]
+    assert (ahja.code, ahja.name, ahja.full_name) == (
+        "KAUR-41061",
+        "Ahja",
+        "Ahja hüdromeetriajaam",
+    )
+    assert (ahja.water_body, ahja.basin, ahja.catchment_km2, ahja.river_km) == (
+        "Ahja j.",
+        "Emajõgi",
+        897.0,
+        25.6,
+    )
+    assert (ahja.latitude, ahja.longitude) == (58.209401, 27.112593)
+    # A coastal station: no water body, catchment or distance; the basin as published.
+    parnu = stations[2]
+    assert (parnu.water_body, parnu.basin, parnu.catchment_km2, parnu.river_km) == (
+        None,
+        "---",
+        None,
+        None,
+    )
+    # The stored form reads alike.
+    assert read_hydro_stations(packed(content), filename="x") == stations
+
+
+def test_the_public_parser_lists_every_station_as_hydrological():
+    entries = parse_kaur_hydro_stations(packed(fixture("f_hydroseire-stations.json")))
+
+    assert [entry.station_code for entry in entries] == [
+        "KAUR-41010",
+        "KAUR-41061",
+        "KAUR-41803",
+    ]
+    assert {(entry.kind, entry.provider) for entry in entries} == {("hydro", "KAUR")}
+    assert (entries[1].name, entries[1].river, entries[1].latitude) == (
+        "Ahja",
+        "Ahja j.",
+        58.209401,
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"jaam_kood": "41061"}, "jaam_kood"),
+        ({"jaam_kood": 41}, "jaam_kood"),
+        ({"jaam_kood": True}, "jaam_kood"),
+        ({"jaam_nimi": " "}, "jaam_nimi"),
+    ],
+    ids=["text", "short", "boolean", "no-name"],
+)
+def test_a_hydrological_row_without_its_number_or_name_is_refused(change, field):
+    (first, *_) = rows("f_hydroseire-stations.json")
+
+    with pytest.raises(ObserwatorDataError, match=field):
+        read_hydro_stations(answer([{**first, **change}]), filename="x")
+
+
+def test_a_hydrological_list_naming_no_station_is_refused():
+    with pytest.raises(ObserwatorDataError) as caught:
+        read_hydro_stations(b"[]", filename="list.json")
+
+    assert caught.value.details["file"] == "list.json"
+
+
+# --------------------------------------------------------------------------
 # A station's year
 # --------------------------------------------------------------------------
 
@@ -260,6 +372,118 @@ def test_a_day_given_twice_is_refused():
 
     with pytest.raises(ObserwatorDataError, match="twice"):
         read_daily(answer([first, first]), source="AJVORU01", year=2024, filename="x")
+
+
+# --------------------------------------------------------------------------
+# A hydrological station's month
+# --------------------------------------------------------------------------
+
+AHJA_SERIES = [
+    "WL avg",
+    "WL max",
+    "WL min",
+    "WT avg",
+    "WT max",
+    "WT min",
+    "Äravool avg",
+    "Äravool max",
+    "Äravool min",
+]
+FIRST_DAY = [datetime(2026, 11, 1, tzinfo=UTC) + timedelta(hours=n) for n in range(24)]
+"""The hours of 1 November 2026 (UTC), those of the recorded months."""
+
+
+def test_a_month_gives_each_series_its_hours_as_labelled():
+    content = fixture("f_hydroseire-41061-2026-11.json")
+
+    series = read_hourly(content, year=2026, month=11, filename="x")
+
+    assert list(series) == AHJA_SERIES
+    for points in series.values():
+        assert [moment for moment, _ in points] == FIRST_DAY
+    assert series["WL avg"][0] == (FIRST_DAY[0], 54.7)
+    assert series["Äravool avg"][-1] == (FIRST_DAY[-1], 6.306)
+    assert series["WT avg"][0] == (FIRST_DAY[0], 7.7)
+    # Pärnu, a coastal level station: no discharge, its level above −500 cm EH2000.
+    parnu = read_hourly(
+        packed(fixture("f_hydroseire-41803-2026-11.json")),
+        year=2026,
+        month=11,
+        filename="x",
+    )
+    assert list(parnu) == AHJA_SERIES[:6]
+    assert parnu["WL avg"][0] == (FIRST_DAY[0], 521.21)
+
+
+def test_a_month_without_values_has_no_series_and_a_null_is_none():
+    assert read_hourly(b"[]", year=2012, month=1, filename="x") == {}
+    (first, *_) = rows("f_hydroseire-41803-2026-11.json")
+
+    series = read_hourly(
+        answer([{**first, "vaartus": None}]), year=2026, month=11, filename="x"
+    )
+
+    assert dict(series) == {"WL avg": ((FIRST_DAY[0], None),)}
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ({"timeline_ts_utc": "2026-12-01T00:00:00"}, "2026-11"),
+        ({"timeline_ts_utc": "2026-10-31T23:00:00"}, "2026-11"),
+        ({"timeline_ts_utc": "2026-11-01T00:30:00"}, "2026-11"),
+        ({"timeline_ts_utc": "2026-11-01T00:00:00+02:00"}, "timeline_ts_utc"),
+        ({"timeline_ts_utc": None}, "timeline_ts_utc"),
+        ({"aegrida_nimi": None}, "aegrida_nimi"),
+        ({"vaartus": "521.21"}, "vaartus"),
+    ],
+    ids=["next", "previous", "half-hour", "zone", "no-time", "no-series", "value"],
+)
+def test_a_row_of_another_month_or_no_full_hour_is_refused(change, problem):
+    (first, *_) = rows("f_hydroseire-41803-2026-11.json")
+
+    with pytest.raises(ObserwatorDataError) as caught:
+        read_hourly(answer([{**first, **change}]), year=2026, month=11, filename="y")
+
+    assert problem in str(caught.value)
+    assert caught.value.details["file"] == "y"
+
+
+def test_an_hour_given_twice_is_refused():
+    (first, *_) = rows("f_hydroseire-41803-2026-11.json")
+
+    with pytest.raises(ObserwatorDataError, match="twice"):
+        read_hourly(answer([first, first]), year=2026, month=11, filename="x")
+
+
+def test_the_hourly_points_are_the_means_of_the_registrys_codes():
+    codes = source_codes("KAUR", "ee.kaur.hydro_hourly_archive")
+    assert dict(codes) == {"WL avg": "H", "Äravool avg": "Q", "WT avg": "T"}
+
+    points = dict(
+        hourly_points(
+            fixture("f_hydroseire-41061-2026-11.json"),
+            year=2026,
+            month=11,
+            codes=codes,
+            filename="x",
+        )
+    )
+
+    # The minima and maxima stay in the file.
+    assert list(points) == ["H", "Q", "T"]
+    assert points["H"][0] == ("2026-11-01T00:00:00+00:00", 54.7)
+    assert points["Q"][-1] == ("2026-11-01T23:00:00+00:00", 6.306)
+    assert len(points["T"]) == 24
+    # A level station gives no discharge.
+    parnu = hourly_points(
+        fixture("f_hydroseire-41803-2026-11.json"),
+        year=2026,
+        month=11,
+        codes=codes,
+        filename="x",
+    )
+    assert [variable for variable, _ in parnu] == ["H", "T"]
 
 
 # --------------------------------------------------------------------------

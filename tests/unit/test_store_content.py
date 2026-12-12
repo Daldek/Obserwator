@@ -1,5 +1,6 @@
 """Canonical content ``content_sha256`` (spec 2026-10-18 §3.1, ADR-003 D17)."""
 
+import gzip
 import hashlib
 import json
 import struct
@@ -47,6 +48,9 @@ def test_released_form_is_frozen():
         "pig-json/1": ContentForm("pig-json/1", "pig-rows", ("OBJECTID",)),
         "syke-json/1": ContentForm("syke-json/1", "odata-rows", ()),
         "smhi-json/1": ContentForm("smhi-json/1", "station-rows", ("updated",)),
+        "kaur-json/1": ContentForm(
+            "kaur-json/1", "distinct-rows", ("timeline_ts_utc", "timeline_ts_local")
+        ),
     }
     assert released == CONTENT_FORMS
 
@@ -211,4 +215,90 @@ def test_unknown_form_is_a_validation_error():
         "pig-json/1",
         "syke-json/1",
         "smhi-json/1",
+        "kaur-json/1",
     ]
+
+
+# Keskkonnaagentuur's hydrological station list (ADR-049): the station columns of every
+# series and hour of a window of days, stored gzip-compressed.
+KAUR = "kaur-json/1"
+KUNDA = {
+    "jaam_kood": 26045,
+    "jaam_nimi": "Kunda",
+    "veekogu_nimi": "Soome laht",
+    "valgala_suurus_km2": None,
+    "jaam_laiuskraad": 59.526419,
+}
+AHJA = {
+    "jaam_kood": 41061,
+    "jaam_nimi": "Ahja",
+    "veekogu_nimi": "Ahja j.",
+    "valgala_suurus_km2": 897.0,
+    "jaam_laiuskraad": 58.209401,
+}
+
+
+def station_rows(*rows, level=6) -> bytes:
+    return gzip.compress(json.dumps(list(rows)).encode("utf-8"), compresslevel=level)
+
+
+def test_a_windows_station_rows_keep_their_sum_however_many_repeat_a_station():
+    base = content_sha256(station_rows(KUNDA, AHJA), form=KAUR)
+    spelled = (
+        b'[{"jaam_kood":2.6045E4,"jaam_nimi":"Kunda","veekogu_nimi":"Soome laht",'
+        b'"valgala_suurus_km2":null,"jaam_laiuskraad":59.526419}, \n {"jaam_kood":41061'
+        b',"jaam_nimi":"Ahja","veekogu_nimi":"Ahja j.","valgala_suurus_km2":897.00,'
+        b'"jaam_laiuskraad":58.209401}]'
+    )
+    # Another window: more rows a station, another order, the hours (volatile),
+    # another compression, another spelling of the same values.
+    variants = [
+        station_rows(AHJA, KUNDA, KUNDA, AHJA, AHJA),
+        station_rows(
+            {**KUNDA, "timeline_ts_utc": "2026-12-03T00:00:00"},
+            {**AHJA, "timeline_ts_local": "2026-12-03T02:00:00"},
+        ),
+        station_rows(KUNDA, AHJA, level=9),
+        gzip.compress(spelled),
+    ]
+
+    assert {content_sha256(data, form=KAUR) for data in variants} == {base}
+    # The distinct rows by their JCS text, in its order.
+    assert base == jcs_sum(
+        '[{"jaam_kood":26045,"jaam_laiuskraad":59.526419,"jaam_nimi":"Kunda",'
+        '"valgala_suurus_km2":null,"veekogu_nimi":"Soome laht"},'
+        '{"jaam_kood":41061,"jaam_laiuskraad":58.209401,"jaam_nimi":"Ahja",'
+        '"valgala_suurus_km2":897,"veekogu_nimi":"Ahja j."}]'
+    )
+
+
+def test_every_change_of_the_stations_changes_the_sum():
+    base = content_sha256(station_rows(KUNDA, AHJA), form=KAUR)
+    changes = [
+        station_rows(KUNDA),
+        station_rows(KUNDA, AHJA, {**AHJA, "jaam_kood": 41062}),
+        station_rows(KUNDA, {**AHJA, "jaam_laiuskraad": 58.2094}),
+        station_rows(KUNDA, {**AHJA, "jaam_nimi": "Ahja jõgi"}),
+        station_rows(KUNDA, AHJA, {**AHJA, "veekogu_nimi": None}),
+    ]
+
+    sums = [content_sha256(data, form=KAUR) for data in changes]
+
+    assert base not in sums
+    assert len(set(sums)) == len(sums)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        json.dumps([KUNDA]).encode(),
+        gzip.compress(b'{"jaam_kood": 26045}'),
+        gzip.compress(b"[26045]"),
+        gzip.compress(b'[{"jaam_kood": 26045}'),
+    ],
+    ids=["unpacked", "object", "no-row", "broken"],
+)
+def test_bytes_that_are_no_packed_array_of_rows_are_a_data_error(data):
+    with pytest.raises(ObserwatorDataError) as error:
+        content_sha256(data, form=KAUR)
+    assert error.value.code == "data_error"

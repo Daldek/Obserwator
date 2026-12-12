@@ -256,12 +256,19 @@ _SYKE_KEYS = [
 # (ADR-048).
 _FMI_KEYS = ["fi.fmi.meteo_stations", "fi.fmi.daily_archive", "fi.fmi.meteo_daily"]
 # Keskkonnaagentuur's meteorological station list, a station's years of daily values
-# and their daily series (ADR-049).
-_KAUR_KEYS = [
+# and their daily series; its hydrological station list, a station's months of hourly
+# values and their hourly series (ADR-049).
+_KAUR_METEO_KEYS = [
     "ee.kaur.meteo_stations",
     "ee.kaur.meteo_daily_archive",
     "ee.kaur.meteo_daily",
 ]
+_KAUR_HYDRO_KEYS = [
+    "ee.kaur.hydro_stations",
+    "ee.kaur.hydro_hourly_archive",
+    "ee.kaur.hydro_subdaily",
+]
+_KAUR_KEYS = _KAUR_METEO_KEYS + _KAUR_HYDRO_KEYS
 
 
 def test_registry_has_the_imgw_descriptors_with_spec_fields():
@@ -305,7 +312,7 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.meteo_daily",
         *_SMHI_METEO_KEYS,
         *_FMI_KEYS,
-        *_KAUR_KEYS,
+        *_KAUR_METEO_KEYS,
     ]
     assert [d.key for d in datasets(kind="hydro")] == [
         row[0] for row in _REGISTRY if row[1] == "hydro"
@@ -322,6 +329,7 @@ def test_datasets_kind_filter():
         *_CAMELS_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
+        *_KAUR_HYDRO_KEYS,
     ]
     with pytest.raises(ObserwatorValidationError) as exc:
         datasets(kind="pmaxtp")
@@ -487,10 +495,12 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "fi.syke.hydro_daily": ("operational", "day", "station_year"),
         "fi.fmi.daily_archive": ("operational", "day", "station_year"),
         "fi.fmi.meteo_daily": ("operational", "day", "station_year"),
-        # Keskkonnaagentuur's years and series: operational (days the next morning,
-        # no flags; ADR-049), its list verified.
+        # Keskkonnaagentuur's years, months and series: operational (days the next
+        # morning, no flags; raw hourly data; ADR-049), its lists verified.
         "ee.kaur.meteo_daily_archive": ("operational", "day", "station_year"),
         "ee.kaur.meteo_daily": ("operational", "day", "station_year"),
+        "ee.kaur.hydro_hourly_archive": ("operational", "hour", "station_month"),
+        "ee.kaur.hydro_subdaily": ("operational", "hour", "station_month"),
     }
     listed = run_command("datasets list", options={"limit": 100}).to_json()
     assert [(item["key"], item["tier"]) for item in listed["result"]] == [

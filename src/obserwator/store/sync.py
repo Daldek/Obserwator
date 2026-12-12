@@ -1093,7 +1093,9 @@ def _periods_request(
     The files come from the station lists the raw root holds (`_check_periods`): each
     one of SMHI's a station's whole record of a parameter, so its datasets take no
     years; each one of Syke's a site's calendar year (``station_year``), selected by
-    ``years``. No dataset takes months and none has offline candidates.
+    ``years``, each one of Keskkonnaagentuur's hourly series a station's calendar month
+    (``station_month``, ADR-049), ``years`` selecting the months of those years. No
+    dataset takes months and none has offline candidates.
 
     Returns
     -------
@@ -1109,7 +1111,10 @@ def _periods_request(
     """
     for descriptor in descriptors:
         short_name = get_provider(descriptor.provider).short_name
-        if years is not None and descriptor.archive_scope == "station_year":
+        if years is not None and descriptor.archive_scope in (
+            "station_year",
+            "station_month",
+        ):
             parse_years(years, option="years")
         elif years is not None:
             raise ObserwatorValidationError(
@@ -1122,7 +1127,9 @@ def _periods_request(
             )
         if months is not None:
             raise ObserwatorValidationError(
-                message(
+                message("sync.option_months_station_month", keys=descriptor.key)
+                if descriptor.archive_scope == "station_month"
+                else message(
                     "datasets.option_months_does_not_apply",
                     key=descriptor.key,
                     short_name=short_name,
@@ -1467,7 +1474,13 @@ def check_store(
     ``periods``, ADR-049) are named by its stored meteorological station list: every
     calendar year an observation period of one of its five daily elements touches, not
     before 1991 (``years`` selects among them); kept once and refreshed as FMI's years,
-    without a request (KAUR has no change signal).
+    without a request (KAUR has no change signal). Its hourly months
+    (``ee.kaur.hydro_hourly_archive``) are named by its stored hydrological station
+    list: every calendar month from January 2012 to the current one of every station it
+    lists (``years`` selects the months of those years, ``months`` is refused); a month
+    of a year that ended more than 400 days ago is kept once, the current and the
+    previous month are ``current`` for 20 hours, the others for 28 days, then ``newer``
+    without a request.
 
     Parameters
     ----------

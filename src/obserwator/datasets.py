@@ -1309,6 +1309,31 @@ _KAUR_METEO_DAILY_NOTES = {
     "P": message("datasets.note_kaur_meteo_daily_p"),
     "snow_cover": message("datasets.note_kaur_meteo_daily_snow_cover"),
 }
+_KAUR_HYDRO_STATIONS = "ee.kaur.hydro_stations"
+KAUR_HYDRO_STATIONS_FILE = "f_hydroseire-stations.json.gz"
+"""
+The one file of ``ee.kaur.hydro_stations``: the station columns of ``f_hydroseire`` at
+00:00 UTC of seven days (the view has no station list of its own).
+"""
+_KAUR_HOURLY = "ee.kaur.hydro_hourly_archive"
+_KAUR_HOURLY_FIRST_YEAR = 2012
+"""The first year of the hourly hydrological series (the portal, 2026-12-12)."""
+# The canonical form of the hydrological station list (ADR-049): its distinct rows
+# without the hours of its window, so a new window alone makes no new version; equal to
+# obserwator.store.content.CONTENT_FORMS["kaur-json/1"].
+_KAUR_JSON = "kaur-json/1"
+_KAUR_VOLATILE = ("timeline_ts_utc", "timeline_ts_local")
+# The hourly means of a hydrological station's month: the water level (cm above the
+# gauge zero, -500 cm EH2000 at the coastal stations), the discharge computed from the
+# rating curve and the water temperature; level stations have no discharge.
+_KAUR_HYDRO = {"H": "cm", "Q": "m3/s", "T": "degC"}
+# What the source says of each variable's hour (ADR-049): whether a mean is labelled by
+# the start or the end of its hour is undocumented (an open question of the note).
+_KAUR_HYDRO_NOTES = {
+    "H": message("datasets.note_kaur_hydro_h"),
+    "Q": message("datasets.note_kaur_hydro_q"),
+    "T": message("datasets.note_kaur_hydro_t"),
+}
 
 
 _DATASETS: tuple[DatasetDescriptor, ...] = (
@@ -3023,6 +3048,76 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="operational",
         inputs=("ee.kaur.meteo_daily_archive",),
     ),
+    # The hydrological station list (ADR-049): the station columns of f_hydroseire at
+    # 00:00 UTC of the seven days ending three days before the request, compared by its
+    # distinct rows (kaur-json/1); a station silent the whole window, or closed, is
+    # missed. Then a station's calendar month of hourly series, every month from 2012
+    # of every station the stored list names, and the hourly series of those months.
+    DatasetDescriptor(
+        key=_KAUR_HYDRO_STATIONS,
+        slug="kaur_hydro_stations",
+        kind="hydro",
+        title=message("datasets.title_kaur_hydro_stations"),
+        server_dir=_KAUR_HOST,
+        parser="parse_kaur_hydro_stations",
+        variables={},
+        time_unit="station_list",
+        year_type="none",
+        first_year=None,
+        update_signal="none",
+        license=_KAUR_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_KAUR,
+        content_form=_KAUR_JSON,
+        volatile_fields=_KAUR_VOLATILE,
+    ),
+    # Stored only (``parser`` None): the hourly series is built from them. Operational:
+    # raw monitoring data („toorandmed”), a year replaced by checked data after a final
+    # control of undisclosed date (ADR-049, the intake note).
+    DatasetDescriptor(
+        key=_KAUR_HOURLY,
+        slug="kaur_hydro_hourly_archive",
+        kind="hydro",
+        title=message("datasets.title_kaur_hydro_hourly_archive"),
+        server_dir=f"{_KAUR_HOST}/f_hydroseire",
+        parser=None,
+        variables=dict(_KAUR_HYDRO),
+        time_unit="hour",
+        year_type="calendar",
+        first_year=_KAUR_HOURLY_FIRST_YEAR,
+        update_signal="none",
+        license=_KAUR_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_KAUR,
+        archive_scope="station_month",
+        tier="operational",
+    ),
+    # The hourly series of the months (ADR-031, one version per month as Gdańskie
+    # Wody's): each hourly mean at the hour KAUR labels; the minima and maxima stay in
+    # the stored files.
+    DatasetDescriptor(
+        key="ee.kaur.hydro_subdaily",
+        slug="kaur_hydro_subdaily",
+        kind="hydro",
+        title=message("datasets.title_kaur_hydro_subdaily"),
+        server_dir=None,
+        parser=None,
+        variables=dict(_KAUR_HYDRO),
+        time_unit="hour",
+        year_type="calendar",
+        first_year=_KAUR_HOURLY_FIRST_YEAR,
+        update_signal="none",
+        license=_KAUR_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_KAUR,
+        archive_scope="station_month",
+        variable_notes=dict(_KAUR_HYDRO_NOTES),
+        tier="operational",
+        inputs=(_KAUR_HOURLY,),
+    ),
 )
 # Datasets declared ahead of the step that serves them (ADR-030 D8): in the registry
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
@@ -4139,8 +4234,9 @@ _STATION_FILES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         _SYKE_SITES: tuple(f"{table}.jsonl.gz" for table in SYKE_TABLES),
         # FMI's station list, the answer of fmi::ef::stations (ADR-048).
         _FMI_STATIONS: (FMI_STATIONS_FILE,),
-        # Keskkonnaagentuur's meteorological station list (ADR-049).
+        # Keskkonnaagentuur's meteorological and hydrological station lists (ADR-049).
         _KAUR_METEO_STATIONS: (KAUR_METEO_STATIONS_FILE,),
+        _KAUR_HYDRO_STATIONS: (KAUR_HYDRO_STATIONS_FILE,),
         # The capture of the pages of PIG-PIB's points layer (ADR-035).
         _PIG_STATIONS: ("MWP_points.jsonl.gz",),
         # The station file of each provider fed by files (ADR-033).

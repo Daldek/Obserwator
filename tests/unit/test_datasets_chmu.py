@@ -368,6 +368,8 @@ def test_content_forms_only_for_the_chmu_json_datasets():
         "se.smhi.hydro_stations",
         # ADR-048: the rows of Syke's tables (syke-json/1).
         "fi.syke.sites",
+        # ADR-049: the distinct rows of KAUR's hydrological station list (kaur-json/1).
+        "ee.kaur.hydro_stations",
     ]
 
 
@@ -652,13 +654,14 @@ def _every_file() -> list[ArchiveFile]:
                 _indexed_file(item, "Promieniowanie słoneczne_zakres danych.xlsx"),
             ]
         elif item.provider in ("FMI", "KAUR"):
-            # A station's year, named by the stored station list (ADR-048, ADR-049).
-            station = (
-                "100971/1829.xml.gz" if item.provider == "FMI" else "AJVORU01/1991"
-            )
+            # A station's year or month, named by the stored station list (ADR-048,
+            # ADR-049).
+            station = {
+                "fi.fmi.daily_archive": "100971/1829.xml.gz",
+                "ee.kaur.meteo_daily_archive": "AJVORU01/1991.json.gz",
+                "ee.kaur.hydro_hourly_archive": "41061/2012-01.json.gz",
+            }[item.key]
             path = f"{item.server_dir}/{station}"
-            if item.provider == "KAUR":
-                path += ".json.gz"
             year = get_provider(item.provider).adapter.archive_from_path(item, path)
             assert year is not None
             files.append(year)

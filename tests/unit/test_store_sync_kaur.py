@@ -10,6 +10,14 @@ is kept once, the others are current for 28 days, then asked again. Every reques
 waits 3 s after the one before (the fake clock moves only when the pacer sleeps) and
 asks the count of its rows: an answer the API's row limit cut is refused.
 
+``ee.kaur.hydro_stations`` is a station source too: the station columns of
+``f_hydroseire`` at 00:00 UTC of the 7 days ending 3 days before the request, compared
+by its distinct rows (``kaur-json/1``), so a window moved alone is ``unchanged``. Its
+stored list names the hourly months: every calendar month from January 2012 to the
+current one of every station; a month of a year that ended more than 400 days ago is
+kept once, the current and the previous month are current for 20 hours, the others
+for 28 days.
+
 KAUR is served by respx from the answers recorded on 2026-12-12 (`tests.unit.
 test_parsing_kaur`), each with the ``Content-Range`` PostgREST gives it: any request no
 route answers fails the test. The clock of the run and the writer's ``downloaded_at``
@@ -18,7 +26,7 @@ follow a fake clock on 2026-12-12 12:00 UTC.
 
 import gzip
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 
 import httpx
@@ -26,7 +34,12 @@ import pytest
 import respx
 
 from obserwator import fetch
-from obserwator._parsing.kaur import daily_url, meteo_stations_url
+from obserwator._parsing.kaur import (
+    daily_url,
+    hourly_url,
+    hydro_stations_url,
+    meteo_stations_url,
+)
 from obserwator.exceptions import ObserwatorStoreError, ObserwatorValidationError
 from obserwator.providers.ee import kaur as adapter
 from obserwator.store import init_store, writer
@@ -37,12 +50,16 @@ from tests.unit.test_parsing_kaur import fixture
 NOW = datetime(2026, 12, 12, 12, tzinfo=UTC)
 METEO_STATIONS = "ee.kaur.meteo_stations"
 DAILY = "ee.kaur.meteo_daily_archive"
+HYDRO_STATIONS = "ee.kaur.hydro_stations"
+HOURLY = "ee.kaur.hydro_hourly_archive"
 VORU = "KAUR-AJVORU01"
 """Võru: every daily element since 1991, running."""
 NARVA = "KAUR-AJNARV01"
 """Narva: no observation from November 2000 to December 2013."""
 ROOMASSAARE = "KAUR-AJROOM01"
 """Roomassaare: from December 2007, no snow depth."""
+NARVA_LINN, AHJA, PARNU = "KAUR-41010", "KAUR-41061", "KAUR-41803"
+"""The hydrological stations of the recorded list."""
 
 
 @pytest.fixture(autouse=True)
@@ -350,3 +367,232 @@ def test_a_station_whose_periods_ended_over_400_days_ago_keeps_its_last_year(
     clock.sleep(timedelta(days=28).total_seconds())
     running = check_store(raw, datasets=[DAILY], stations=[VORU], years=[2026])
     assert [item.status for item in running.items] == ["newer"]
+
+
+# --------------------------------------------------------------------------
+# The hydrological station list
+# --------------------------------------------------------------------------
+
+
+def serve_hydro_list(router, content=None):
+    """Answer the hydrological list of the clock's day, the recorded one by default."""
+    today = fetch._clock().now().date()
+    serve(
+        router,
+        hydro_stations_url(today),
+        content or fixture("f_hydroseire-stations.json"),
+    )
+
+
+def store_hydro_list(raw, router):
+    serve_hydro_list(router)
+    report = sync_store(raw, datasets=[HYDRO_STATIONS])
+    assert [item.status for item in report.items] == ["new"]
+    router.asked.clear()
+
+
+def test_the_hydrological_list_is_the_answer_of_the_days_window(raw, server):
+    serve_hydro_list(server)
+
+    report = sync_store(raw, datasets=[HYDRO_STATIONS])
+
+    ((item),) = report.items
+    assert (item.slot, item.status) == (
+        f"archive:{HYDRO_STATIONS}:f_hydroseire-stations.json.gz",
+        "new",
+    )
+    assert gzip.decompress(item.version.read_bytes()) == fixture(
+        "f_hydroseire-stations.json"
+    )
+    # The 7 days ending 3 days before the request: 00:00 UTC of 3 to 9 December.
+    ((_, request),) = server.asked
+    assert request.url == httpx.URL(hydro_stations_url(date(2026, 12, 12)))
+    assert request.headers["prefer"] == "count=exact"
+    assert sidecar(item.version)["content_form"] == "kaur-json/1"
+
+
+def test_the_list_asked_again_with_only_its_window_moved_is_unchanged(
+    raw, server, clock
+):
+    store_hydro_list(raw, server)
+    clock.sleep(timedelta(days=1).total_seconds())
+    rows = json.loads(fixture("f_hydroseire-stations.json"))
+    # The next day's window: other hours give other rows of each station (Narva linn
+    # silent at one more of them), in another order.
+    serve_hydro_list(server, json.dumps(rows[1:][::-1]).encode())
+
+    report = sync_store(raw, datasets=[HYDRO_STATIONS])
+
+    assert [item.status for item in report.items] == ["unchanged"]
+    ((_, request),) = server.asked
+    assert request.url == httpx.URL(hydro_stations_url(date(2026, 12, 13)))
+    # A station's other columns are a new version.
+    clock.sleep(timedelta(days=1).total_seconds())
+    renamed = [
+        {**row, "jaam_nimi": "Narva"} if row["jaam_kood"] == 41010 else row
+        for row in rows
+    ]
+    serve_hydro_list(server, json.dumps(renamed).encode())
+    changed = sync_store(raw, datasets=[HYDRO_STATIONS])
+    assert [item.status for item in changed.items] == ["new"]
+
+
+# --------------------------------------------------------------------------
+# The hourly months: named by the stored hydrological list
+# --------------------------------------------------------------------------
+
+
+def month_of(year, month):
+    """Ahja's recorded first day of November 2026 as KAUR gives another month's."""
+    content = fixture("f_hydroseire-41061-2026-11.json")
+    return content.replace(b'"2026-11-', f'"{year:04d}-{month:02d}-'.encode())
+
+
+def test_the_months_need_the_stored_hydrological_list(raw):
+    with pytest.raises(ObserwatorStoreError) as caught:
+        check_store(raw, datasets=[HOURLY])
+
+    assert caught.value.code == "not_found"
+    assert caught.value.details["datasets"] == [HYDRO_STATIONS]
+
+
+def test_months_are_refused_years_choose_the_month_files(raw):
+    with pytest.raises(ObserwatorValidationError) as caught:
+        check_store(raw, datasets=[HOURLY], months=[1])
+
+    assert caught.value.details["option"] == "months"
+    assert "years chooses the month files" in str(caught.value)
+
+
+def test_a_check_names_every_month_of_each_listed_station_without_a_request(
+    raw, server
+):
+    store_hydro_list(raw, server)
+
+    plan = check_store(raw, datasets=[HOURLY])
+
+    months = {}
+    for item in plan.items:
+        archive = item.archive
+        months.setdefault(archive.station_code, []).append(
+            (archive.year, archive.month)
+        )
+    assert list(months) == [NARVA_LINN, AHJA, PARNU]
+    # From January 2012, the first of the hourly data, to the current month.
+    every = [(year, month) for year in range(2012, 2027) for month in range(1, 13)]
+    assert months[NARVA_LINN] == months[AHJA] == months[PARNU] == every
+    assert {item.status for item in plan.items} == {"missing"}
+    first = plan.items[len(every)].archive
+    assert (first.station_code, first.server_path, first.url) == (
+        AHJA,
+        "keskkonnaandmed.envir.ee/f_hydroseire/41061/2012-01.json.gz",
+        hourly_url(41061, 2012, 1),
+    )
+    assert server.asked == []
+
+
+def test_years_select_the_months_of_those_years(raw, server):
+    store_hydro_list(raw, server)
+
+    plan = check_store(
+        raw, datasets=[HOURLY], stations=[PARNU], years=[2011, 2013, 2026]
+    )
+
+    assert [(item.archive.year, item.archive.month) for item in plan.items] == [
+        *((2013, month) for month in range(1, 13)),
+        *((2026, month) for month in range(1, 13)),
+    ]
+
+
+def test_a_station_the_hydrological_list_does_not_name_is_one_action(raw, server):
+    store_hydro_list(raw, server)
+
+    plan = check_store(raw, datasets=[HOURLY], stations=["KAUR-41158", VORU])
+
+    assert plan.items == ()
+    assert [
+        (action.status, action.detail.split(":")[0]) for action in plan.actions
+    ] == [("unverifiable", "KAUR-41158"), ("unverifiable", VORU)]
+
+
+def test_a_sync_stores_each_month_gzip_compressed_paced(raw, server):
+    store_hydro_list(raw, server)
+    for month in range(1, 13):
+        serve(server, hourly_url(41061, 2026, month), month_of(2026, month))
+
+    report = sync_store(raw, datasets=[HOURLY], stations=[AHJA], years=[2026])
+
+    assert [item.status for item in report.items] == ["new"] * 12
+    assert len(server.asked) == 12
+    assert paced(server.asked)
+    november = report.items[10]
+    assert november.slot.rsplit(":", 1)[1] == "41061/2026-11.json.gz"
+    assert gzip.decompress(november.version.read_bytes()) == fixture(
+        "f_hydroseire-41061-2026-11.json"
+    )
+    meta = sidecar(november.version)
+    assert (meta["dataset"], meta["request"]["month"]) == (HOURLY, 11)
+    assert meta["request"]["station_code"] == AHJA
+    assert hourly_url(41061, 2026, 11) in json.dumps(meta)
+    assert (meta["tier"], meta["publication"]) == ("operational", "private")
+
+
+def test_a_cut_or_refused_month_is_not_kept_and_the_others_are(raw, server):
+    store_hydro_list(raw, server)
+    for month in (*range(1, 10), 12):
+        serve(server, hourly_url(41061, 2026, month), month_of(2026, month))
+    serve(server, hourly_url(41061, 2026, 10), fixture("refused-aggregate.json"), 400)
+    serve(
+        server,
+        hourly_url(41061, 2026, 11),
+        fixture("f_hydroseire-41061-2026-11.json"),
+        206,
+        {"Content-Range": "0-19999/78840"},
+    )
+
+    report = sync_store(raw, datasets=[HOURLY], stations=[AHJA], years=[2026])
+
+    assert [item.status for item in report.items] == [
+        *(["new"] * 9),
+        "failed",
+        "failed",
+        "new",
+    ]
+    assert "Use of aggregate functions is not allowed" in report.items[9].error
+    assert "20000 of the 78840" in report.items[10].error
+    assert paced(server.asked)
+    plan = check_store(raw, datasets=[HOURLY], stations=[AHJA], years=[2026])
+    assert [item.status for item in plan.items][9:] == ["missing", "missing", "current"]
+
+
+def test_settled_months_are_kept_the_last_two_asked_after_20_hours_others_28_days(
+    raw, server, clock
+):
+    store_hydro_list(raw, server)
+    years = [2024, 2025, 2026]
+    for year in years:
+        for month in range(1, 13):
+            serve(server, hourly_url(41061, year, month), month_of(year, month))
+    sync_store(raw, datasets=[HOURLY], stations=[AHJA], years=years)
+    assert len(server.asked) == 36 and paced(server.asked)
+
+    def stale():
+        plan = check_store(raw, datasets=[HOURLY], stations=[AHJA], years=years)
+        return [
+            (item.archive.year, item.archive.month)
+            for item in plan.items
+            if item.status != "current"
+        ]
+
+    clock.sleep(timedelta(hours=19).total_seconds())
+    assert stale() == []
+    clock.sleep(timedelta(hours=2).total_seconds())
+    # The current and the previous month, which a daily run asks again.
+    assert stale() == [(2026, 11), (2026, 12)]
+    again = sync_store(raw, datasets=[HOURLY], stations=[AHJA], years=years)
+    # Only those two asked: the same answers, unchanged.
+    assert {item.status for item in again.items} == {"unchanged"}
+    assert len(server.asked) == 38
+    clock.sleep(timedelta(days=28).total_seconds())
+    # 2024 ended more than 400 days ago: kept once; the younger months asked again.
+    assert stale() == [(year, month) for year in (2025, 2026) for month in range(1, 13)]

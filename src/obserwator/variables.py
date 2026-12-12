@@ -166,8 +166,10 @@ _SYKE_DISCHARGE = "fi.syke.discharge_daily"
 _SYKE_TEMPERATURE = "fi.syke.temperature_daily"
 # FMI (ADR-048 D4): a parameter's name in a station's year of daily values.
 _FMI_DAILY = "fi.fmi.daily_archive"
-# Keskkonnaagentuur (ADR-049): an element's code in a station's year of daily values.
+# Keskkonnaagentuur (ADR-049): an element's code in a station's year of daily values; a
+# series' name (``aegrida_nimi``) in a hydrological station's month of hourly values.
 _KAUR_DAILY = "ee.kaur.meteo_daily_archive"
+_KAUR_HOURLY = "ee.kaur.hydro_hourly_archive"
 _FORCINGS = (_EOBS, _G2DC)
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
@@ -283,6 +285,7 @@ _REGISTRY: tuple[Variable, ...] = (
             ),
             "SMHI": (("3", _SMHI_HYDRO_DAILY),),
             "SYKE": (("W", _SYKE_LEVEL),),
+            "KAUR": (("WL avg", _KAUR_HOURLY),),
         },
     ),
     _variable(
@@ -307,6 +310,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "GDANSKIEWODY": (("flow", _GDANSKIEWODY),),
             "SMHI": (("1", _SMHI_HYDRO_DAILY), ("2", _SMHI_HYDRO_QUARTER)),
             "SYKE": (("Q", _SYKE_DISCHARGE),),
+            "KAUR": (("Äravool avg", _KAUR_HOURLY),),
         },
     ),
     _variable(
@@ -332,6 +336,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CMEMS": (("TEMP", _CMEMS),),
             "SMHI": (("4", _SMHI_HYDRO_DAILY),),
             "SYKE": (("T", _SYKE_TEMPERATURE),),
+            "KAUR": (("WT avg", _KAUR_HOURLY),),
         },
     ),
     *_statistics(
