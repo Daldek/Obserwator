@@ -26,10 +26,10 @@ Check: `obserwator version`. Start the GUI: `obserwator gui serve` (http://127.0
 
 ## More
 
-- [User guide](docs/USAGE.md): library, CLI, REST API, MCP server, GUI, configuration, store and providers.
+- [User guide](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md): library, CLI, REST API, MCP server, GUI, configuration, store and providers.
 - „Instrukcja”: the GUI's guide in Polish, linked from its top bar.
-- [Data sources and their terms](docs/USAGE.md#data-and-licensing).
-- [Changelog](docs/CHANGELOG.md).
-- [Licence](LICENSE).
+- [Data sources and their terms](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#data-and-licensing).
+- [Changelog](https://github.com/Daldek/Obserwator/blob/main/docs/CHANGELOG.md).
+- [Licence](https://github.com/Daldek/Obserwator/blob/main/LICENSE).
 
 MIT licence · Author: [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/)
