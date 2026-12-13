@@ -1,19 +1,111 @@
 # Obserwator — Usage Guide
 
-A detailed guide to the Obserwator interfaces (Python library, CLI, REST, the GUI, MCP server), configuration, the versioned store and the 3.0.0 changes, moved without content changes from [README.md](../README.md) (Nogat standard 1.1, DOC-2.2). For developers: [CODEBASE.md](CODEBASE.md) (project structure) and [TESTING.md](TESTING.md) (tests).
+A detailed guide to the Obserwator interfaces (Python library, CLI, REST, the GUI, MCP server), installation, configuration and the versioned store; [README.md](../README.md) gives the short installation and a first use. For developers: [CODEBASE.md](CODEBASE.md) (project structure) and [TESTING.md](TESTING.md) (tests).
 
 ## Contents
 
+- [Installation](#installation)
+- [When to use](#when-to-use)
+- [When not to use](#when-not-to-use)
+- [Capabilities](#capabilities)
 - [Using as a Python library](#using-as-a-python-library)
 - [Quick start (CLI)](#quick-start-cli)
 - [REST API](#rest-api)
-- [GUI](#gui)
+- [GUI](#gui), with [Timers](#timers): the scheduled downloads Archiwista runs, and [Backups](#backups)
 - [AI agents: language, command effects and the MCP server](#ai-agents-language-command-effects-and-the-mcp-server)
+- [Data and licensing](#data-and-licensing)
+- [Related tools](#related-tools)
 - [Source data structure](#source-data-structure)
 - [Docker](#docker)
 - [Configuration](#configuration)
 - [Versioned store (optional)](#versioned-store-optional)
+- [Status, documentation and development](#status-documentation-and-development)
 - [Changes in version 3.0.0](#changes-in-version-300)
+
+## Installation
+
+Obserwator is not on PyPI yet (the name `imgwtools` there holds the releases up to 2.1.1): it is installed from a release tag of its Git repository, with Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). [README "Installation"](../README.md#installation) gives the steps from a clean machine; the release 3.10.0 with the CLI and the GUI:
+
+```bash
+uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"
+obserwator version
+```
+
+`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH`. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root). In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
+
+| Extra | Adds |
+|---|---|
+| `cli` | the command `obserwator` (Typer, Rich) |
+| `api` | the REST server `obserwator server` (FastAPI, uvicorn) |
+| `store` | Parquet series of the versioned store (pyarrow) |
+| `mcp` | the MCP server `obserwator mcp` (includes `cli`; SDK `mcp>=2.3,<3`) |
+| `gui` | the web GUI (`obserwator gui serve` with `cli`; includes `store`) |
+| `catchments` | CAMELS-PL's catchments of IMGW-PIB's gauges built from Kartograf's store (`catchments build`: Kartograf >= 0.9, shapely 2.2 with GEOS 3.14, pyproj, pyogrio) |
+| `hec` | HEC-DSS files of `series hec --form dss` (HEC's `hecdss`; x86-64 Linux and Windows only, elsewhere it installs nothing), from 3.6.0 on, e.g. `obserwator[cli,store,hec]` |
+| `cmems` | Copernicus Marine's Baltic in situ files, NetCDF4-classic read with `netCDF4` (includes `store`; ADR-047) |
+| `pandas` | `PMaXTPData.to_dataframe` |
+| `full` | all of the above |
+
+Kartograf is installed from its tag, not from PyPI (a project of that name there is another one): with `catchments` (or `full`) add `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
+
+Hydrolog is a program Obserwator calls, not an extra: from 3.6.0 on, `analyses build` and the GUI's choices computed on request require Hydrolog >= 0.12.0 ([v0.12.0](https://github.com/Daldek/Hydrolog/releases/tag/v0.12.0); `OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`). Reading the stored analyses needs no Hydrolog.
+
+Writing to the versioned store needs a file system with hard links, as Kartograf's store (its ADR-036): ext4, APFS, NTFS and SMB shares that support them work; on FAT/exFAT, some NAS and FUSE file systems, and on an SMB share mounted on macOS, `store init` and every write end with `conflict` (`details.reason="not_atomic"`). Reading the store and writing plain files (`--output-dir`, `--output`) need no hard links.
+
+Development setup: `git clone https://github.com/Daldek/Obserwator.git && cd Obserwator && uv sync --locked`.
+
+## When to use
+
+Obserwator downloads the public hydrological and meteorological data of IMGW-PIB (Poland) and ČHMÚ (Czechia), the groundwater monitoring of PIG-PIB (Poland), the station data of SMHI (Sweden), Syke and FMI (Finland), Copernicus Marine's in situ observations of the Baltic Sea, CAMELS-PL's data of IMGW-PIB's gauges and the PMAXTP maximum precipitation of IMGW-PIB to plain files or a versioned store, and builds station series, station catalogs and Hydrolog's station analyses from them; it also reads Gdańskie Wody's measurements of the Gdańsk agglomeration, the first provider that is no national service, off in the servers until its terms are known. Python library, CLI, REST API, MCP server and web GUI.
+
+- Download the archives of IMGW-PIB's public data service (daily, monthly and semi-annual hydrological data and the monthly hydrological telemetry; climate, precipitation and synoptic meteorological data), ČHMÚ's daily and validated hourly station data and groundwater readings, SMHI's archives of each Swedish station and parameter, and Syke's hydrological years and FMI's daily weather years of each Finnish station, as plain files or as immutable versions with SHA-256, HTTP headers and licence in a sidecar; the registry has 93 datasets, 33 of IMGW-PIB, 17 of ČHMÚ, 6 of Gdańskie Wody, 8 of PIG-PIB, 4 of CAMELS-PL, 8 of Copernicus Marine, 9 of SMHI, 5 of Syke and 3 of FMI, captures of current data and hourly series among them. A dataset key is `<country>.<provider>.<dataset>` (`pl.imgw.hydro_daily`, `cz.chmu.meteo_daily`): the country of the source's provider, `xx` for a source with no single country (ISO 3166-1's user-assigned range, e.g. a later `xx.grdc.discharge_daily`), never `eu` (ADR-001, ADR-043).
+- Read current water levels, meteorological and synoptic measurements and warnings of IMGW-PIB, every answer kept as it came and sealed into the raw root day by day (captures, `obserwator current poll` hourly), and find IMGW-PIB, ČHMÚ and PIG-PIB stations by name, river or code.
+- Read the current values of any provider's stations in one form, `obserwator current read --provider IMGW|CHMU|PIG|GDANSKIEWODY|CMEMS --kind …` (`obserwator-current/1`: one row per station and variable with its unit, UTC time and tier), and the registry of variables behind them, `obserwator variables list` (`obserwator-variables/1`: unit, UCUM code, CF name, definition and each provider's own codes; ADR-043).
+- Keep Gdańskie Wody's hourly measurements (rain, water level in m a.s.l., flow, weather) month by month with its API key, and build its hourly series and the daily values of its own day; its terms of use are unknown, so it is off in both servers, its lines are drafts and no history is downloaded until the author names the range ([Gdańskie Wody (Gdańsk)](#gdańskie-wody-gdańsk), ADR-034).
+- Keep PIG-PIB's groundwater monitoring of Poland (CC BY 4.0, no key): its 3,505 points with their hydrogeological description, the readings of depth to water and spring yield, with the level in m a.s.l. derived from the ground elevation, and the automatic points' hourly measurements and their loggers' water temperature and pressures harvested every evening ([Timers](#timers)); each month of readings is versioned before the service replaces it with the next ([PIG-PIB groundwater (Poland)](#pig-pib-groundwater-poland), ADR-035, ADR-041).
+- Keep Copernicus Marine's in situ observations of the Baltic Sea (product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032`, no login): the fixed platforms (tide gauges, moorings and buoys, ADCPs, river-flow stations) as stations of the kind `sea`, each platform's monthly files from 2020 and its record before them, built into hourly series of sea level, temperature, salinity, currents and waves and into the profiles of the platforms that measure at several depths (`profiles read`); off in both servers until an instance serves it, and then on the GUI's map with each platform's hourly series and its profiles listed ([Copernicus Marine (Baltic Sea)](#copernicus-marine-baltic-sea), ADR-047).
+- Get the PMAXTP maximum precipitation (quantiles, confidence bounds, errors) of a point in Poland.
+- Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
+- Store the analyses Hydrolog computes for every station (101: characteristic levels and discharges, frequencies, regimes, trends of the years and half-years, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
+- Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([A provider fed by files](#a-provider-fed-by-files), ADR-033).
+- Let an AI agent call the same 44 commands through MCP, the CLI, REST or Python, with one result envelope and stable error codes.
+
+## When not to use
+
+- Hydrological computation (frequency analysis, hydrographs, statistics): [Hydrolog](https://github.com/Daldek/Hydrolog). Obserwator stores Hydrolog's answers and computes no number itself.
+- Elevation models (DEM, Polish NMT), land cover, soils and other spatial data: [Kartograf](https://github.com/Daldek/Kartograf).
+- Projects that pin store versions, browsing a store in a browser: [Archiwista](https://github.com/Daldek/Archiwista) (ADR-008).
+- Watershed delineation and design hydrographs in a web application: [Hydrograf](https://github.com/Daldek/Hydrograf).
+- Forecasts: Obserwator reads published observations only; use the forecasts of IMGW-PIB (https://meteo.imgw.pl) and ČHMÚ (https://www.chmi.cz).
+- ČHMÚ's current meteorological measurements of many stations at once and the current readings of its groundwater objects: Obserwator reads ČHMÚ's current hydrological files, one station's 10-minute climate file at a time (`current read`) and only the station metadata of the rest; read https://opendata.chmi.cz directly.
+- Data of countries without an Obserwator provider: use the provider of that country; the Swedish (SMHI) and Finnish (Syke, FMI) providers are covered here.
+
+## Capabilities
+
+The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>_<name>` and the REST route `/api/v1/<group>/<name>` (every command but `datasets download`, `store init` and `current poll`).
+
+| Task | CLI command | Python function | Data source and licence |
+|---|---|---|---|
+| Datasets and providers of the registry (offline) | `datasets list`, `datasets providers` | `datasets`, `providers` | none |
+| The registry of variables (offline) | `variables list` | `list_variables`, `get_variable` | none |
+| URLs of a dataset's files (offline) | `datasets files` | `archive_files` | IMGW-PIB, ČHMÚ, PIG-PIB, CAMELS-PL, SMHI, Syke, FMI (each provider's section gives its rules; Gdańskie Wody's files come from its stored station list: `store check`) |
+| Plain download of a dataset | `datasets download` | `download_archives` | IMGW-PIB public data terms; ČHMÚ, PIG-PIB, CAMELS-PL, SMHI, Syke and FMI CC BY 4.0 |
+| Find stations; export the catalogs | `stations find`, `stations export` | `find_stations`, `export_stations` | IMGW-PIB, ČHMÚ, PIG-PIB; Gdańskie Wody where named (`--provider GDANSKIEWODY`, its API key); the other providers from their stored catalogs (`--source store`) |
+| Current values of any provider's stations | `current read` | `read_current` | IMGW-PIB, ČHMÚ (meteorological: one station at a time), PIG-PIB, Copernicus Marine (a platform's newest values); Gdańskie Wody with its API key; the provider's terms |
+| Current measurements and warnings of IMGW-PIB | `current hydro`, `current meteo`, `current synop`, `current warnings`, `current hydro-states` | `fetch_hydro_current`, `fetch_meteo_current`, `fetch_synop`, `fetch_warnings`, `fetch_hydro_states` | IMGW-PIB public data terms; hydro.imgw.pl terms for `hydro-states` |
+| Each source of current data asked once, into the capture spool | `current poll` | `poll_current` | the sources of [Captures of current data](#captures-of-current-data) and their terms |
+| PMAXTP of a point; its cell in the raw root | `pmaxtp fetch`, `pmaxtp url`, `pmaxtp check`, `pmaxtp sync`, `pmaxtp read` | `fetch_pmaxtp`, `build_pmaxtp_url`, `check_pmaxtp`, `sync_pmaxtp`, `read_pmaxtp` | IMGW-PIB klimat.imgw.pl terms |
+| Versioned archives in the raw root | `store init`, `store info`, `store scan`, `store check`, `store sync`, `store export` | `init_store`, `store_info`, `iter_store`, `check_store`, `sync_store`, `export_archive` | IMGW-PIB, ČHMÚ, PIG-PIB, CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, Gdańskie Wody (terms unknown) |
+| Station catalog of a provider (offline) | `store catalog` | `build_catalog` | IMGW-PIB, ČHMÚ, hydro.imgw.pl, PIG-PIB, CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, Gdańskie Wody; borders PRG (GUGiK) and RÚIAN (ČÚZK) |
+| Import a provider fed by files, or PIG-PIB's interim capture (offline) | `store import` | `import_files` | the operator's files and the licence its provider file declares; PIG-PIB CC BY 4.0 (`--staging`) |
+| Station series (offline) | `series build`, `series select`, `series read`, `series summary`, `series export` | `build_series`, `select_series`, `read_series`, `summarize_series`, `export_series` | the archives of the raw root |
+| HEC-RAS and HEC-HMS forms of a station's water level and discharge (offline) | `series hec` | `export_hec` | the series of the data root ([HEC-RAS and HEC-HMS forms (ADR-045)](#hec-ras-and-hec-hms-forms-adr-045)) |
+| A sea platform's profiles (offline) | `profiles read` | `read_profile` | Copernicus Marine's profiles in the data root |
+| Stations' analyses computed by Hydrolog | `analyses build`, `analyses list`, `analyses read`, `analyses export` | `build_analyses`, `list_analyses`, `read_analysis`, `export_analyses` | the series of the data root |
+| CAMELS-PL catchments of IMGW-PIB's gauges | `catchments build`, `catchments list`, `catchments export` | `build_catchments`, `list_catchments`, `export_catchments` | CAMELS-PL (CC BY 4.0) read from Kartograf's store |
+| The catalog itself | `commands list`, `commands schema`, `commands guide` | `list_commands`, `command_schema`, `agent_guide` | none |
+
+The full list with effects is `obserwator commands list --json`; Python names are in `obserwator.__all__`.
 
 ## Using as a Python library
 
@@ -40,6 +132,8 @@ rare = result.data.get_precipitation(15, 0.01)  # fractional probability: a numb
 # (e.g. 0.7) is an ObserwatorValidationError with the allowed values in details["allowed"]; the same applies
 # to get_confidence_bound and get_estimation_error.
 ```
+
+`fetch_pmaxtp` returns a `PMaXTPResult`; the CLI envelope's `result` is the same document.
 
 ### Current data
 
@@ -269,7 +363,7 @@ For offline tests use `obserwator.testing.build_fixture_store(raw_dir, data_root
 
 ### ČHMÚ data (Czechia)
 
-ČHMÚ datasets (`cz.chmu.*`) use the same registry, store, command catalog and contracts as IMGW-PIB. ČHMÚ archives are published per station, so every operation on them requires a list of stations (`stations`, WIGOS identifiers).
+ČHMÚ datasets (`cz.chmu.*`) use the same registry, store, command catalog and contracts as IMGW-PIB. Their archives are published per station: `archive_files` and `datasets files|download` need WIGOS station identifiers, while `store check|sync` can discover every station of the per-station hydro daily/hourly and groundwater datasets from one directory listing. `cz.chmu.meteo_daily` still needs `--stations` because it has a directory per element group.
 
 ```python
 from obserwator import archive_files, build_catalog, build_series, check_store, datasets, find_stations, providers, sync_store
@@ -337,8 +431,8 @@ for feature in read_catalog(root=demo, provider="CHMU"):
 
 ČHMÚ rules and behavior:
 
-- **Options:** `stations` is required for `cz.chmu.*` and not allowed for `pl.imgw.*`; `years` is required for `cz.chmu.hydro_daily` in `archive_files`/`datasets files|download`, optional in `check_store`/`sync_store` (omitted = years published in the station listing) and not allowed for `cz.chmu.meteo_daily` (the files cover the whole station history); `months` and `params` are for IMGW-PIB only. One `check_store`/`sync_store` call covers either IMGW-PIB national archives or ČHMÚ station files, not both at once.
-- **Freshness:** `check_store` compares the time (to the minute) and size from the server listing with the version signal in the store (`current`, `newer`, `missing`); a year with no file at the source is `unverifiable` with `error="not published"` (not an error; the text is a catalog message, in Polish "nieopublikowany"), and `download_archives` gives it a `not_published` item. The hydro `now`/`recent` data, hourly data, ČHMÚ warnings and PMAXTP outside Poland are not supported; `current …` and `pmaxtp …` apply to IMGW-PIB only.
+- **Options:** `stations` is required for ČHMÚ per-station datasets in `archive_files`/`datasets files|download`; in `check_store`/`sync_store`, omitting it selects every station in the listing for `cz.chmu.hydro_daily`, `cz.chmu.hydro_hourly` and the groundwater datasets. It is still required for `cz.chmu.meteo_daily` and for a plain write (`output_dir`, which reads no listing), and IMGW-PIB's datasets take no `stations` but the per-station synop archives (ADR-022). `years` is required for `cz.chmu.hydro_daily` in `archive_files`/`datasets files|download`, optional in `check_store`/`sync_store` (omitted = years published in the listing), and not allowed for `cz.chmu.meteo_daily` (the files cover the whole station history); `--last-years N` of `store check|sync` selects this UTC calendar year and N − 1 previous years instead of `--years`. `months` and `params` are for IMGW-PIB only. A call may combine station lists and one kind of datasets of their own provider, but never mix datasets of different providers.
+- **Freshness:** `check_store` compares the time (to the minute) and size from the server listing with the version signal in the store (`current`, `newer`, `missing`); an unreadable station listing for a dataset without `--stations` gives one `check_failed` action (`stations_listing_failed`), not a partial list. A year with no file at the source is `unverifiable` with `error="not published"` (not an error; in Polish "nieopublikowany"), and `download_archives` gives it a `not_published` item. ČHMÚ's hydro `now`/`recent` and validated hourly data are supported; ČHMÚ warnings and PMAXTP outside Poland are not: `current hydro|meteo|synop|warnings|hydro-states` and `pmaxtp …` are IMGW-PIB's only, while `current read` reads ČHMÚ too.
 - **Versions:** ČHMÚ regenerates files in bulk. The same bytes under a new `Last-Modified` give `relabeled` (a copy, as for IMGW-PIB); different bytes with the same content (hydro JSON and station lists without the `zaznamID`/`datumVytvoreni` envelope, form `chmu-json/1`, sidecar field `content_sha256`) give `unchanged` without a new version, with the `content_unchanged` notice and an observation of the new signal in `observations/`, so the next check gives `current` without downloading.
 - **Series:** `series.json` has the periods known per station (`stations[<code>].periods`); the meteo series has `<V>_quality` and `<V>_source_flag` columns, and values are not corrected based on quality. `series select` accepts only years within the series periods (a range across an unpublished year → `validation_error`).
 - **Station catalog:** a separate version of the provider catalog in the data root (`build_catalog(data, raw_root=raw, provider="CHMU")`, `obserwator store catalog --provider CHMU`), built offline from the `now` and historical metadata stored in the raw root (`cz.chmu.hydro_now`, `cz.chmu.meteo_now`, `cz.chmu.hydro_stations`, `cz.chmu.meteo_stations`, downloaded by `store sync --datasets`) with a check against the packaged state border of Czechia (RÚIAN of ČÚZK; section [Station data sources](#station-data-sources)); coordinates carry the published value (JSON does not keep trailing zeros, e.g. `50.6493690` → `50.649369`).
@@ -346,7 +440,7 @@ for feature in read_catalog(root=demo, provider="CHMU"):
 
 ### ČHMÚ groundwater (Czechia)
 
-ČHMÚ's bores and springs (station kind `groundwater`, ADR-032) come from `opendata.chmi.cz/hydrology/groundwater/` as datasets of the provider `CHMU`, with the options, store, catalog and attribution of its other data: every download names its objects (`--stations`, WIGOS identifiers).
+ČHMÚ's bores and springs (station kind `groundwater`, ADR-032) come from `opendata.chmi.cz/hydrology/groundwater/` as datasets of the provider `CHMU`, with the options, store, catalog and attribution of its other data. `datasets files|download` name their objects (`--stations`, WIGOS identifiers); `store check|sync` without stations take every object whose files the dataset listing names.
 
 ```bash
 # Daily and weekly readings (historical/data, one file per object and calendar year); --years optional: omitted = the years the listing publishes
@@ -674,7 +768,7 @@ for line in export_catchments(root="/data/obserwator"):   # every catchment, Geo
 
 ### Command catalog
 
-Every CLI command and REST route can be called from Python with the same options; the result is a `CommandResult` (envelope `obserwator-result/1`), and list commands return the tuple of the page's items as `result` and a `Page` (`total`, `next_cursor`, `truncated`) as `page`; pass `next_cursor` as the `cursor` option for the next page.
+Every CLI command and REST route can be called from Python with the same options: every catalog command is a public function with the same options as keyword arguments, and `run_command`, `check_command` and `command_schema` take a command by name. The result of `run_command` is a `CommandResult` (envelope `obserwator-result/1`), and list commands return the tuple of the page's items as `result` and a `Page` (`total`, `next_cursor`, `truncated`) as `page`; pass `next_cursor` as the `cursor` option for the next page.
 
 ```python
 from obserwator import command_schema, run_command
@@ -739,7 +833,7 @@ asyncio.run(main())
 
 ### Error handling
 
-Every `ObserwatorError` has a `code` from the closed `ERROR_CODES` registry, `details` (e.g. the name of the invalid option) and, when the raise site knows the fix, a `hint`; the same code determines the CLI exit code and the HTTP status. `obserwator.error_report.error_report(e).to_dict()` is the `obserwator-error/1` document the CLI and MCP print for it.
+Failures raise `ObserwatorError` subclasses. Every `ObserwatorError` has a `code` from the closed `ERROR_CODES` registry, `detail` (its message), `details` (e.g. the name of the invalid option) and, when the raise site knows the fix, a `hint`; the same code determines the CLI exit code and the HTTP status. `obserwator.error_report.error_report(e).to_dict()` is the `obserwator-error/1` document the CLI and MCP print for it.
 
 ```python
 from obserwator import ERROR_CODES, ObserwatorConnectionError, ObserwatorError, ObserwatorValidationError, fetch_pmaxtp
@@ -772,9 +866,71 @@ except ObserwatorError as e:
 | `method_not_allowed` | Method not allowed | — | 405 |
 | `internal_error` | Internal error | 1 | 500 |
 
+An error is an `obserwator-error/1` document with `code`, `title`, `message`, `hint`, `details` and `exit_code`; the codes come from the [shared registry](https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md) (`ERROR_CODES` in Python). The outcomes `partial` (10) and `failed` (11) are results, not errors: read `items[].status` and `error_code`. The most common errors:
+
+| Code | Exit | What to do |
+|---|---|---|
+| `validation_error` | 2 | an option is wrong or missing: fix `details.option` as `hint` says |
+| `conflict` | 4 | the target is taken (`details.reason`, for example `output_exists`): `--force` replaces plain files |
+| `source_unavailable` | 5 | network, HTTP or timeout at IMGW-PIB, ČHMÚ, Gdańskie Wody or PIG-PIB (also its `{"error"}` answer or one that is not JSON): retry the same call later |
+| `store_unavailable` | 8 | no root, no marker or a root of the other kind (`details.reason`: `not_configured`, `no_marker`, `wrong_root`): run `store init` or pass the right `--root` |
+| `missing_dependency` | 6 | an extra is not installed: install the extra the hint names |
+| `forbidden` | 12 | a root outside MCP's `--allow-dir`, or a provider's API key missing or refused (`details.reason` `missing_credentials`, `invalid_credentials`): set the variable the hint names |
+| `no_data` | 14 | the source has no data of a valid request (`details.reason`, e.g. `not_measured`: the Gdańskie Wody station does not measure the quantity) |
+
 ---
 
 ## Quick start (CLI)
+
+```bash
+obserwator datasets files -d hydro/dobowe -y 2023 -m 1 --json
+```
+
+Offline: the URLs of a dataset's files, nothing downloaded. The envelope names the command and holds its result:
+
+```json
+{
+  "schema": "obserwator-result/1",
+  "tool": "obserwator",
+  "version": "3.10.0",
+  "command": "datasets files",
+  "check": false,
+  "status": "ok",
+  "result": [
+    {
+      "schema": "obserwator-archive-file/1",
+      "dataset": "pl.imgw.hydro_daily",
+      "server_path": "dane_hydrologiczne/dobowe/2023/codz_2023.zip",
+      "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/dobowe/2023/codz_2023.zip",
+      "year": 2023,
+      "month": null,
+      "param": null,
+      "year_type": "hydrological",
+      "period_start": "2022-11-01",
+      "period_end": "2023-10-31",
+      "station_code": null
+    }
+  ],
+  "notices": [],
+  "page": {"total": 1, "next_cursor": null, "truncated": false}
+}
+```
+
+Network commands; a result with provider data also has `attribution` and `terms_notice`:
+
+```bash
+obserwator stations find -k hydro -q wisla --limit 5 --json        # obserwator-station/1 entries
+obserwator pmaxtp fetch --lat 52.23 --lon 21.01 --method POT --json # obserwator-pmaxtp-result/1
+obserwator datasets download -d hydro/miesieczne -y 2023 -o dane    # plain files in dane/ with ATTRIBUTION.txt
+obserwator store sync -d pl.imgw.hydro_monthly -y 2023 --check      # plan only: what the raw root lacks
+obserwator store sync -d pl.imgw.hydro_monthly -y 2023              # archives into the raw root
+obserwator series build -d pl.imgw.hydro_monthly                    # Parquet series into the data root
+obserwator analyses read -s 149190310 --analysis characteristic.Q   # a stored analysis computed by Hydrolog
+```
+
+Where data goes: `-o`/`--output-dir` writes plain files only; `--root` writes the versioned store, which has two roots (ADR-017): downloads go to the raw root (`OBSERWATOR_RAW_ROOT`, default `<data_dir>/obserwator-raw`), the series, catalogs and analyses built from them to the data root (`OBSERWATOR_ROOT`, default `<data_dir>/obserwator`). Nothing is written to the working directory, and `--check` plans without writing.
+
+The commands of every group:
 
 ```bash
 # Start the API server
@@ -813,9 +969,9 @@ obserwator store sync -d pl.imgw.hydro_stations,pl.imgw.meteo_stations,pl.imgw.h
 obserwator store sync -d pl.imgw.hydro_details        # optional: hydro.imgw.pl's station details, one request per station (a few minutes)
 obserwator store sync -d pl.imgw.meteo_details        # optional: the elevation and location of the meteo stations of hydro.imgw.pl, one request per station
 obserwator store sync -d pl.imgw.hydro_current,pl.imgw.meteo_current   # seal the closed UTC days of the capture spool (section "Captures of current data")
-obserwator store sync -d pl.imgw.hydro_operational --pace-until 05:00   # the night's harvest of hydro-back's series, then sealed (section "Captures of current data")
-obserwator store sync -d pl.imgw.hydro_telemetry -y 2026 -m 10        # IMGW-PIB's monthly telemetry, checked by the datastore's listing
-obserwator store sync -d cz.chmu.hydro_hourly -s 0-203-1-001000 -y 2025   # ČHMÚ's validated hourly year of a station
+obserwator store sync -d pl.imgw.hydro_operational --pace-minutes 150 --dns-wait-minutes 10   # a scheduled harvest: spread requests for 150 minutes from its start
+obserwator store sync -d pl.imgw.hydro_telemetry --last-years 2        # this UTC calendar year and the last
+obserwator store sync -d cz.chmu.hydro_hourly --last-years 2           # all stations in the hourly listing, checked monthly (section "Timers")
 python -m obserwator.reference_data                   # optional: hydro.imgw.pl's coordinates of the gauges the API does not locate (reference directory)
 obserwator store catalog                              # stations.geojson in the data root, offline; meteo_kind from the meteo series built before it
 obserwator store scan -k series                       # store info|scan: the data root unless --root names another
@@ -847,7 +1003,7 @@ obserwator store sync -d pl.imgw.meteo_climate_daily -y 1961-1965
 obserwator series build -d pl.imgw.meteo_synop_daily
 obserwator series summary -d pl.imgw.meteo_synop_daily -s 353140200
 
-# ČHMÚ data (WIGOS station codes; -s/--stations required for cz.chmu.*)
+# ČHMÚ data (WIGOS station codes; -s/--stations required for datasets files|download, optional for listed store datasets)
 obserwator datasets providers
 obserwator datasets list --provider CHMU
 obserwator stations find -k hydro -q spindleruv --provider CHMU
@@ -1170,7 +1326,7 @@ The quantiles of „Ekstrema” and „Opady” and the median annual duration c
 
 **Charts (ADR-039).** Every chart over axes is drawn by Nogat's kit chart module (`nogat/nogat-chart.js` and `.css`, Nogat DEV-15.16), in the page's words and language; the circle of the year of „Reżim i sezonowość” and the warming stripes are the GUI's own. Pointing at a chart, or the arrows, Shift or Page Up and Page Down (ten steps), Home and End once it has focus, read the values of every line at one x; Esc hides the readout. A chart whose x is a time or a value (the daily series of „Dane”, „Wykres godzinowy”, the years of an analysis, the duration curves) shows a range of x: a drag over the plot selects it, Ctrl with the wheel or a trackpad's pinch zooms around the cursor while the wheel alone scrolls the page, Shift with a drag or a drag with the middle button pans, two fingers pinch and pan on a touch screen while one finger scrolls the page and reads the values, `+` and `−` zoom around the readout and the arrows past the range's edge move it a quarter on; the y axis fits the values shown. The rating curve (both charts) and PMAXTP's intensity curves zoom x and y alike by a rectangle. Under a zoomable chart the bar holds a lone „+” until a zoom, then „−”, „+”, „Cały zakres” („Full range”) and the range shown; „Cały zakres”, a double click or `0` show the whole again. A chart of a year's months or days (the regime, monthly normals, the annual cycles), of named classes and a probability plot never zoom. A zoom stops at four x values of the readout with a value; a range survives a redraw of the same data and goes with new data. No chart other than the warming stripes is downloaded as an image.
 
-The „(i)” explanation of a part, of „Informacje o stacji”, „Pomiary bieżące” and „Pobierz” follows Nogat DEV-15.14: a definition, then the formula with its symbols and units, how to read the value and the sources (norms, literature, data provider), impersonal, in at most about 400 characters without the formula and the sources, and without the program, command or file behind a value. A longer explanation of a method is in the chapter „Metody analiz” of the guide (`instrukcja/#metody`), which „Więcej w instrukcji” at the end of the explanation opens at the method's part.
+The „(i)” explanation of a part, of „Informacje o stacji”, „Pomiary bieżące” and „Pobierz” follows Nogat DEV-15.14: a definition, then the formula with its symbols and units, how to read the value and the sources (norms, literature, data provider), impersonal, in at most about 400 characters without the formula and the sources, and without the program, command or file behind a value. A longer explanation of a method is in the chapter „Metody analiz” of the guide (`guide/#methods`; its former address `instrukcja/#metody` leads there), which „Więcej w instrukcji” at the end of the explanation opens at the method's part.
 
 **What it reads and writes.**
 
@@ -1386,7 +1542,7 @@ The checks of „Stan”, each `ok`, `warning` or `failed` with a detail in the 
 
 An operator other than the author runs Obserwator on his own infrastructure from the same code; everything that is his lives in his files, never in the checkout (ADR-025, Nogat `install-contract`).
 
-**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.2.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the CHANGELOG first.
+**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the CHANGELOG first.
 
 **Files under one configuration directory** (`/config` in a container, `NOGAT_CONFIG=/config/nogat.toml`): `nogat.toml`, the area, the logo, the regulamin and the secret files. Relative paths of `[obserwator.instance]` start at `nogat.toml`'s directory.
 
@@ -1543,11 +1699,22 @@ Since ADR-056 (Nogat plan `2026-12-12-archiwista-download-schedule.md`) every sc
 
 A run cut short resumes on the next: a plain `store sync` asks only what is still `missing` or moved, a harvest asks again from its last whole one. `--dns-wait-minutes` lets a run a boot starts before the network wait for its hosts (every 10 s, then it runs either way). A gap older than the last whole harvest is one call by hand with `--start` (at most 40 days back).
 
-**ČHMÚ's validated hourly history, once** (the author's decision of 2026-12-13, Nogat plan `2026-12-09-chmu-recent-gaps.md`, D3), a one-off `download` job of Archiwista after the move of the raw root: `store sync --datasets cz.chmu.hydro_hourly --dns-wait-minutes 10`, every station and year the listing names, from 1905 (on 2026-12-13: 574 stations, 12,360 files, 5.9 GB; one listing, then a `HEAD` and a `GET` per file, about 24,700 requests, one at a time). Stopped, it resumes: the next run asks only the files still `missing` or moved. The series takes the validated hours over the `recent` ones where both hold an hour (`cz.chmu.hydro_subdaily`, tier `verified`); the build's 45 days do not reach back, so after the backfill, and after a month that brought a new year, build its months once from that year's first day: `series build --dataset cz.chmu.hydro_subdaily --start <YYYY>-01-01` (the months an input holds from then on; `--start 1905-01-01` after the backfill).
+**The options of a scheduled call** (ADR-056 D3 to D7), each also for a call by hand:
+
+- `--pace-minutes N` (0 to 1440) of a harvest spreads its requests over N minutes from its start, so its end may fall on the next day; it excludes `--pace-until HH:MM`, which stays for a person's run to a clock time ([Captures of current data](#captures-of-current-data)).
+- `--dns-wait-minutes N` (0 to 60, default 0) of `store check` and `store sync`, also with `--plan`: before its first request the run resolves the host of every source it asks, every 10 s, at most N minutes in all; a host that resolves after a wait gives the info `dns_resolved`, one that does not the warning `dns_unresolved`, and the run goes on, its requests to that host failing as before.
+- `--last-years N` (1 to 100) names this calendar year (UTC) and the N − 1 before it, in place of `--years`, which it excludes, so a scheduled call names no year that goes stale.
+- A provider's station sources may stand beside its own measurement datasets of one kind in one call: the station sources run first, each as in a call of its own, then the datasets are checked against the lists just stored, and `--years`, `--last-years`, `--months` and `--stations` select among the datasets; a capture dataset beside them, or another provider's datasets, is `validation_error` (`details.option` `datasets`).
+- PIG-PIB's chemistry and watch list are asked at most once in six days: a stored one is `current` without a request until six days after its last ask, so the evening's daily call asks them once a week; `--force` asks again.
+- `--pace-minutes`, `--pace-until` and `--dns-wait-minutes` are local options of the CLI and MCP on stdio; REST takes none of them.
+
+**ČHMÚ's validated hourly history, once** (the author's decision of 2026-12-13, Nogat plan `2026-12-09-chmu-recent-gaps.md`, D3), a one-off `download` job of Archiwista after the move of the raw root: `store sync --datasets cz.chmu.hydro_hourly --dns-wait-minutes 10`, every station and year the listing names, from 1905 (on 2026-12-13: 574 stations, 12,360 files, 5.9 GB; one listing, then a `HEAD` and a `GET` per file, about 24,700 requests, one at a time). Stopped, it resumes: the next run asks only the files still `missing` or moved.
+
+**The hourly series after the backfill and after a new year, by hand** (ADR-056 D9). The series takes the validated hours over the `recent` ones where both hold an hour (`cz.chmu.hydro_subdaily`, tier `verified`), but the build's 45 days do not reach back to a year ČHMÚ publishes later. So after the backfill, and after the monthly job has brought a newly published year, build that year's months once from its first day: `series build --dataset cz.chmu.hydro_subdaily --start <YYYY>-01-01` (the months an input holds from then on; `--start 1905-01-01` after the backfill).
 
 **The computing host** keeps `deploy/obserwator-jobs.sh` and its units in `deploy/systemd/` (templates: replace every `@NAME@`; the paths come from `nogat.toml`, Nogat DEV-18.7):
 
-- `obserwator-jobs.sh build` (`obserwator-build.timer`: 06:30 and 23:45 local and Saturdays 12:00, after each window of the downloads; plan D6): the hourly series of the last 45 days (`pl.imgw.hydro_subdaily`, `cz.chmu.hydro_subdaily`), PIG-PIB's readings series, its catalog and its hourly series from the first day of the rows of its captures of the last 7 days; on Saturdays and Sundays (or with `--weekly`) the national services' catalogs and daily series, Copernicus Marine's catalog and series from 1 January of the year before, then `analyses build`; then the capture spool's copy (`rsync -a` to `SPOOL_TARGET`, by default `<data_dir>/backup/obserwator-spool`) and, with `PUSH_TARGET` set, the push of the data root (`rsync -aH`, without `.incoming`). Every build is incremental: a download still running leaves its older versions and the next build takes the rest. It holds the jobs' lock (`<state_dir>/obserwator/jobs.lock`) for its whole run, so the backup never copies a root it writes.
+- `obserwator-jobs.sh build` (`obserwator-build.timer`: 06:30 and 23:45 local and Saturdays 12:00, after each window of the downloads; plan D6): the hourly series of the last 45 days (`pl.imgw.hydro_subdaily`, `cz.chmu.hydro_subdaily`), PIG-PIB's readings series, its catalog and its hourly series from the first day of the rows of its captures of the last 7 days; on Saturdays and Sundays (or with `--weekly`) the national services' catalogs and daily series, Copernicus Marine's catalog and series from 1 January of the year before, then `analyses build`; then the capture spool's copy (`rsync -a --no-perms --omit-dir-times` to `SPOOL_TARGET`, by default `<data_dir>/backup/obserwator-spool`) and, with `PUSH_TARGET` set, the push of the data root (`rsync -aH --no-perms --omit-dir-times`, without `.incoming`). Every build is incremental: a download still running leaves its older versions and the next build takes the rest. It holds the jobs' lock (`<state_dir>/obserwator/jobs.lock`) for its whole run, so the backup never copies a root it writes.
 - `obserwator-jobs.sh current` (`obserwator-current.timer`, hourly at :15): `obserwator current poll`, after waiting up to 10 minutes for its host. The captures of current data stay in the spool of this host (plan D5); no job seals them, `store sync --datasets <capture datasets>` by hand still does.
 
 `--check` passes `--check` to every command and copies nothing; `--no-lock` is an operator's build by hand. After a boot a missed run starts at once (`Persistent=true`). With Docker the compose service `jobs` covers `current` only (`docker compose --profile jobs run --rm jobs current`): the image has no rsync, so `build` runs from the host's install.
@@ -1569,7 +1736,7 @@ obserwator store sync --datasets cz.chmu.hydro_recent --pace-minutes 75 --dns-wa
 
 ### Backups
 
-The raw root holds what no source gives again: archive versions a source removed, and the captures of operational data, which hydro.imgw.pl forgets after six weeks (ADR-030). `deploy/obserwator-backup.sh` copies both roots to a share every Saturday at 23:30 (`obserwator-backup.timer`, after the evening; Nogat plan `2026-11-16-operational-series.md` step A4, D10, review decision 16; Saturday since 3.8.2: weekends carry the large jobs, Nogat plan `2026-12-08-compute-on-present-hardware.md`, B), and its first run belongs before the first night. Since 3.9.6 it holds the jobs' lock for its whole run ([Timers](#timers), „After a boot”): it copies once a night, an evening or a weekly step that holds the lock has ended, and a run due meanwhile waits for it, so the month's full copy with its restore test (hours) may hold back the night, whose days the sources keep for 40 days; a weekly snapshot takes about an hour. A run by hand with `--no-lock` or another writer of the roots may still publish a version meanwhile, which may then be in the copy without its sidecar (below: `store scan` reports it, the next snapshot holds both):
+The raw root holds what no source gives again: archive versions a source removed, and the captures of operational data, which hydro.imgw.pl forgets after six weeks (ADR-030). `deploy/obserwator-backup.sh` copies both roots to a share every Saturday at 23:30 (`obserwator-backup.timer`, after `obserwator-build.service`; Nogat plan `2026-11-16-operational-series.md` step A4, D10, review decision 16; Saturday since 3.8.2: weekends carry the large jobs, Nogat plan `2026-12-08-compute-on-present-hardware.md`, B), and its first run belongs before the first build. It holds the jobs' lock for its whole run ([Timers](#timers)): it copies after a build holding that lock has ended, and a build due meanwhile waits for it, so the month's full copy with its restore test (hours) may hold back a build; a weekly snapshot takes about an hour. A run by hand with `--no-lock` or another writer of the roots may still publish a version meanwhile, which may then be in the copy without its sidecar (below: `store scan` reports it, the next snapshot holds both):
 
 ```text
 <target>/obserwator/weekly/<YYYY-MM-DD>/{raw,data}/    # rsync -aH --link-dest=<the newest snapshot>: unchanged files are hard links
@@ -1593,6 +1760,13 @@ rsync -aH /mnt/nas/backup/obserwator/weekly/2026-11-29/raw/ /srv/obserwator-raw/
 
 ## AI agents: language, command effects and the MCP server
 
+Where an agent starts:
+
+- [llms.txt](https://raw.githubusercontent.com/Daldek/Obserwator/main/llms.txt) and [AGENTS.md](https://raw.githubusercontent.com/Daldek/Obserwator/main/AGENTS.md) are generated from the command catalog; `obserwator commands guide --format agents|llms` prints them (`GET /llms.txt` on the REST server).
+- Discover the commands with `obserwator commands list --json` and one command with `obserwator commands schema --command "store sync" --json` (options, allowed values, rules, examples, errors); in MCP `obserwator_commands_list` and `obserwator_commands_schema`.
+- Every command answers with `obserwator-result/1` (`status` `ok`, `partial` or `failed`, `result`, `items`, `notices`); an error is `obserwator-error/1`. Machine output is English; `--lang pl` or `Accept-Language: pl` gives Polish texts.
+- Writing commands take `--check` (`check: true` in MCP), which returns an `obserwator-plan/1` plan and writes nothing; the MCP server only plans until it is started with `--allow-writes`.
+
 **Language.** Machine output is in English (AGI-9.2): the envelope, the error `message` and `hint`, notices, plan lines, `commands list|schema|guide` descriptions (`command_schema()`, `list_commands()`, `agent_guide()`), `AGENTS.md`, `llms.txt`, the OpenAPI document, REST responses without an `Accept-Language` header and the MCP server. Polish catalog texts (command descriptions, option help, rules, groups, error and dataset titles) are available on explicit request: `lang="pl"`, `--lang pl`, `Accept-Language: pl`. `OBSERWATOR_LANG` (default `pl`) applies only to human-facing CLI text: help, progress lines, the summary printed without `--json` and the readable error line, all of which `--lang` overrides per call; the last error line and the envelope of `--json` are always in English, and with `--json` the `--lang` of `commands list|schema` defaults to English, not to `OBSERWATOR_LANG`. An agent decides by `code`, `status` and JSON fields; the language does not change the contract.
 
 **Command effects.** `effects` of `command_schema` (`read_only`, `writes`: `none`, `add` — only new files and versions, `replace` — may replace a user file; `network`, `idempotent`, `destructive`) and the options' `writes` (e.g. `output`, `force`, `plan` in `store check`) tell what a command will do before it runs; every writing command has a plan (`--check`, `?check=true`, `check: true`), named by `check`.
@@ -1613,18 +1787,101 @@ rsync -aH /mnt/nas/backup/obserwator/weekly/2026-11-29/raw/ /srv/obserwator-raw/
 }
 ```
 
-- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.2.0", "obserwator", "mcp"]`.
+- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0", "obserwator", "mcp"]`.
 - Writes: `"args": ["mcp", "--allow-writes", "--allow-dir", "/dane/obserwator", "--allow-dir", "/dane/obserwator-raw"]` (or `OBSERWATOR_MCP_ALLOW_WRITES=true`; `--allow-dir` can be repeated). Without `--allow-writes` the server does not write: writing commands have the `check` argument fixed to `true` and return an `obserwator-plan/1` plan, and writing options (`output_dir`, `output`, `force`, `plan`) are unavailable (an attempt → `forbidden`, `details.reason="writes_disabled"`). With the flag, `check` defaults to `true` and writing requires `check: false` — the user decides about writes in the configuration, not the model. Writing without `--allow-dir` is `forbidden` (`no_allowed_dir`), and a target (`root`, `raw_root`, `output_dir`, `output` or a default root) outside these directories is `forbidden` (`outside_allowed_dirs`).
 - Language: the MCP server always speaks English (tool descriptions, instructions, error documents; AGI-9.2), regardless of `OBSERWATOR_LANG`. There is no `--lang` option; an agent gets Polish text only on explicit request (the `lang: "pl"` argument of the `obserwator_commands_list`, `obserwator_commands_schema`, `obserwator_commands_guide` tools).
 - `root` as in the CLI: a tool argument, else the default root of the command's kind — the data root (`OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator`) or, for the commands of the raw root, the raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`); `raw_root` of `obserwator_series_build` and `obserwator_store_catalog` defaults to the raw root. With `--allow-dir` every root a call uses, a default root included, must lie within one of the directories; relative paths are resolved from the server's working directory, and the server instructions give the working directory and both default roots.
 
 Tool result: `structuredContent` = the `obserwator-result/1` envelope (the same bytes as CLI stdout with `--json`, also as text), `isError=false` also for `partial` and `failed`. Error: `isError=true` and the `obserwator-error/1` document of the CLI error line (with the tool's `command`, in English) as `structuredContent` and as text. List commands without `limit` return a page of 50 items (at most `OBSERWATOR_API_MAX_LIMIT`; next pages with `cursor` = `page.next_cursor`); streams (`store export`, `series export`, `analyses export`, `commands guide` without `output`) — text up to 256 KiB with the envelope `result={schema: "obserwator-stream/1", format, bytes, lines}`, larger → `validation_error` (narrow the selection, read page by page with `series read` or write a file with the `output` option; writing requires `--allow-writes` and an `--allow-dir` directory). Progress is sent as `notifications/progress`; cancelling the request stops work between files. The list of 44 tools with descriptions is about 88 KB of JSON (read-only mode, measured on 2026-12-06 with `profiles read` and the option `analyses` of `analyses build`).
 
+A tool is called with the command's options as arguments and answers with the envelope as `structuredContent`:
+
+```json
+{"name": "obserwator_datasets_files", "arguments": {"dataset": "pl.imgw.hydro_daily", "years": [2023], "months": [1]}}
+```
+
 **MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 41 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
 
 ```bash
 OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=/srv/obserwator-raw obserwator server  # → http://127.0.0.1:8000/mcp
 ```
+
+### MCP clients
+
+The 44 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
+
+```bash
+claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp
+codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp
+```
+
+Cursor reads `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "obserwator": {
+      "command": "uvx",
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0", "obserwator", "mcp"]
+    }
+  }
+}
+```
+
+VS Code reads `.vscode/mcp.json`, whose key is `servers`:
+
+```json
+{
+  "servers": {
+    "obserwator": {
+      "command": "uvx",
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0", "obserwator", "mcp"]
+    }
+  }
+}
+```
+
+| Option | Meaning |
+|---|---|
+| `--allow-writes` | writing tools write (`check: false`); without it they return a plan |
+| `--allow-dir DIR` | directory the server may read and write (repeatable); a root outside them is `forbidden`, and without one a writing tool only plans |
+
+The roots come from `OBSERWATOR_RAW_ROOT` and `OBSERWATOR_ROOT` in the server's environment. The REST server also serves `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`, read and plan only.
+
+## Data and licensing
+
+Obserwator distributes no provider's data; every download and write is a decision of the user or the administrator.
+
+| Source | Data | Terms |
+|---|---|---|
+| IMGW-PIB, `danepubliczne.imgw.pl` | archives of measurements and observations (ZIP/CSV), current data API | free for private (non-profit) purposes, high-value data for any purpose; business use, websites with advertising and the purposes the terms list need an agreement with IMGW-PIB; the source line and, for processed data, the processed-data line are mandatory ([terms](https://danepubliczne.imgw.pl/regulations)) |
+| IMGW-PIB, `klimat.imgw.pl/opady-maksymalne` | PMAXTP | cite IMGW-PIB and the monograph of the PMAXTP project (ed. B. Ozga-Zieliński, IMGW-PIB, Warsaw 2022, CC BY 4.0); mark processed data ([terms](https://klimat.imgw.pl/opady-maksymalne/)) |
+| IMGW-PIB, `hydro-back.imgw.pl` (backend of `hydro.imgw.pl`) | station map with coordinates, water states, station details (`pl.imgw.hydro_details`), meteorological stations' coordinates and elevation (`pl.imgw.meteo_details`) | private use only; the source and processed-data lines plus the line naming the service; water states are shown as current, and every answer is also kept as a capture, which a server serves only when its operator sets it `public` in `[obserwator.capture]` (ADR-030; `private` by default) ([terms](https://hydro.imgw.pl/#/regulamin)) |
+| ČHMÚ, `opendata.chmi.cz` | daily and hourly hydrological and daily meteorological archives, groundwater readings, current hydrological and 10-minute meteorological files, station metadata | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit ČHMÚ, give the licence, mark changes ([terms](https://www.chmi.cz/vylou%C4%8Den%C3%AD-odpov%C4%9Bdnosti)) |
+| Gdańskie Wody Sp. z o.o., `pomiary.gdanskiewody.pl` | hourly measurements of the Gdańsk agglomeration through its API, with a free key (ADR-034) | **unknown**: the regulamin is shown only after sign-in. Until it is known, products carry draft lines and the notice that the data do not come from a national service and are raw, unverified data; both servers keep the provider off and refuse any other state (`terms_unknown`) ([intake note](providers/gdanskiewody.md)) |
+| PIG-PIB, `cbdgmapa.pgi.gov.pl` | groundwater monitoring through its open ArcGIS services, no key (ADR-035, ADR-041): the points with their hydrogeological description, the readings, chemistry and watch list of the MWP database (`mwp`) and the automatic points' hourly measurements and loggers' raw water temperature and pressures (`mwp_auto`, `public` by default in `[obserwator.capture]`) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by dane.gov.pl's dataset 170: credit PIG-PIB with the times of creation and acquisition (line W, filled per product), mark processing (WP) and pass on PIG-PIB's [terms of reuse](https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html) (RW); no national hydro-meteorological service, so products also carry that notice ([intake note](providers/pig.md)) |
+| Copernicus Marine Service of the European Union, `s3.waw3-1.cloudferro.com` | the Baltic Sea's in situ near-real-time observations (product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032`, DOI 10.48670/moi-00032) from its public S3, no login (ADR-047): the platform list and each fixed platform's NetCDF files of the last 30 days, of each month from 2020 and of its whole record | the [Copernicus Marine Service licence](https://marine.copernicus.eu/user-corner/service-commitments-and-licence), free of charge: every product carries the line CM, „Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032” (point 2.4(a)), and an instance serving the data keeps records of their use (point 2.6, `<data_dir>/obserwator/use-records.jsonl`); off in both servers until an instance serves it ([intake note](providers/cmems.md)) |
+| CAMELS-PL (Brzezińska et al., 2026), `zenodo.org` | the daily catchment means of the E-OBS and G2DC-PL+ forcings, the LSTM and HBV simulations and the static attributes of 869 IMGW-PIB gauges, one ZIP per release (ADR-036), and their catchment boundaries, read from Kartograf's store (ADR-037) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the full citation of the release with its DOI (line L, Nogat ECO-100) beside IMGW-PIB's lines; what derives from E-OBS carries E-OBS's lines too and is served only with `e_obs = "on"` ([CAMELS-PL (Poland)](#camels-pl-poland)) |
+| SMHI, `opendata-download-metobs.smhi.se`, `opendata-download-hydroobs.smhi.se` | each Swedish meteorological and hydrological station's archive of a parameter and its latest months, with the station lists (ADR-048) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([terms](https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning)): the line H and, for processed data, HP; off in both servers until an instance names it ([SMHI (Sweden)](#smhi-sweden)) |
+| Syke (Suomen ympäristökeskus), its Hydrologiarajapinta | the sites and each Finnish site's calendar years of water level, discharge and surface water temperature (ADR-048) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([terms](https://www.syke.fi/en/environmental-data/use-license-and-responsibilities)); off in both servers until an instance names it |
+| FMI (Ilmatieteen laitos), `opendata.fmi.fi` | the station list and each Finnish station's calendar years of daily precipitation, temperature and snow (ADR-048) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([terms](https://en.ilmatieteenlaitos.fi/open-data-licence)); off in both servers until an instance names it |
+| GUGiK (PRG), ČÚZK (RÚIAN, CC BY 4.0) | the state borders bundled in `src/obserwator/_data/` for position checks (ADR-018) | the lines G and Z of Nogat DEV §20 |
+| An operator's provider fed by files (ADR-033) | the station file and daily series its provider file names | the licence (`[license]`) and attribution line (`[attribution]`) its operator declares; every product with its data carries that line, after the standard's |
+
+Every product with provider data carries the lines these terms require, as the Nogat standard quotes them (DEV §20, ADR-012): the envelope (`attribution`, `terms_notice`), the CLI summary, CSV, JSONL and Parquet exports, stored series, catalogs and PMAXTP cells, `ATTRIBUTION.txt` of a plain download and every view and file of the GUI. Whoever publishes results made with the data shows the lines with them.
+
+Data is written only where the user says: `--output-dir` (plain files), `--root`, or the default raw and data roots under `<data_dir>` (`~/.local/share/nogat` on Linux); a server writes only to its configured `OBSERWATOR_RAW_ROOT` and `OBSERWATOR_ROOT`. The IMGW-PIB reference files (station lists, coordinates, format descriptions) are downloaded once with `python -m obserwator.reference_data` into `OBSERWATOR_REFERENCE_DIR` (default `<cache_dir>/obserwator/reference`); they are IMGW-PIB data under its terms, not under the project's MIT licence. Settings, their precedence (`OBSERWATOR_<KEY>`, `.env`, `NOGAT_<KEY>`, `nogat.toml`) and store backup: [Configuration](#configuration); `obserwator config show --json` lists every setting with its source.
+
+**What cannot be downloaded again, and backups (DEV-18.5).** The raw root holds archive versions that IMGW-PIB or ČHMÚ have since removed and the captures of operational data, which hydro.imgw.pl keeps for about six weeks only (ADR-030); losing it loses them. PIG-PIB's groundwater readings exist at the source for one month only: its service holds the current month and replaces it about monthly, so a month the daily telemetry did not capture is gone from the service (`not_captured` in `store check`; only a request to PIG-PIB recovers it), and the service states no retention for its hourly automatic measurements, which the harvests keep (ADR-035). PIG-PIB's logger table (water temperature and pressures) holds only the last 31 stored days at the source, so the harvests and the imported staging of the interim capture S0 are its only copy (ADR-041). Copy a root only with hard links kept (`rsync -aH`; on Windows a tool that keeps hard links, not Explorer or `robocopy`) or through `store export`/`series export`. A deployment runs `deploy/obserwator-backup.sh` with its timer: weekly snapshots of both roots linked to the one before, a monthly full copy with a restore test, 8 and 6 kept, a free-space guard ([Backups](#backups)); the scheduled downloads Archiwista runs, the build and the hourly poll are in [Timers](#timers).
+
+## Related tools
+
+- [Hydrolog](https://github.com/Daldek/Hydrolog) computes the stations' analyses that `analyses build` stores, reads the CSV of `series export` and calls `fetch_pmaxtp`.
+- [Hydrograf](https://github.com/Daldek/Hydrograf) calls `fetch_pmaxtp` for the design precipitation of its watersheds.
+- [Archiwista](https://github.com/Daldek/Archiwista) reads Obserwator's stores through the public read API and keeps the projects that pin store versions (`command_for_version`).
+- [Retman](https://github.com/Daldek/Retman) is a Polish natural-language layer over the command catalogs of the tools.
+- [Kartograf](https://github.com/Daldek/Kartograf) downloads the spatial data that Obserwator does not; its store follows the same design.
+- External: the web pages of IMGW-PIB (https://danepubliczne.imgw.pl, https://hydro.imgw.pl) and ČHMÚ (https://opendata.chmi.cz) for one-off manual downloads; the R package [`climate`](https://cran.r-project.org/package=climate) downloads IMGW-PIB data in R.
 
 ## Source data structure
 
@@ -1836,7 +2093,7 @@ The store is two plain directories, each with a marker of its own (ADR-017). The
 
 Versions are immutable and append-only: no overwriting, no permanent links and no `latest` path. The current version is computed by `current_version(root, slot=...)`, and the slot decides the kind of root it needs; slots of the raw root: `archive:<key>:<file>` (e.g. `archive:pl.imgw.hydro_daily:2024/codz_2024.zip`, `archive:cz.chmu.hydro_daily:H_0-203-1-001000_DQ_2025.json`, `archive:pl.imgw.hydro_current:2026-11-21.jsonl.gz`), `pmaxtp:pl.imgw.pmaxtp:<METHOD>/<indX>_<indY>`; slots of the data root: `series:<key>`, `series:<key>:<YYYY-MM>` (a month of a sub-daily series, whose bare `series:<key>` holds no version; section "Hourly series"), `profiles:<key>:<YYYY-MM>` (a month of a profile dataset, e.g. `profiles:xx.cmems.mooring_profiles:2026-11`; `iter_store` gives it as an entry of the kind `profiles`, ADR-047), `catalog:pl.imgw.stations`, `catalog:cz.chmu.stations`, `analyses:pl.imgw.analyses`, `analyses:cz.chmu.analyses`. Every main file has a `*.meta.json` sidecar (`obserwator-meta/1`) with SHA-256, size, request, HTTP headers and the provider license; sidecars of ČHMÚ archives with a canonical form also have `content_sha256`, and those of a dataset whose tier is not `verified` (the captures, the months of a sub-daily series) `tier` and `publication`. A path in a sidecar is relative to its own root, as its first directory tells: a series or catalog names its sources under `archives/` of the raw root and the series a catalog read under `series/` of the data root. The `observations/` directory (`obserwator-observation/1`) records a new source signal when the downloaded bytes have the same content as the current version — it is not a version; `store scan --root <raw root> --kind observation` shows it as publication history.
 
-A write moves version files from the `.incoming/` staging area with hard links that never replace an existing file; the main file's sidecar is linked last and only it commits the version (Kartograf's model, hence the hard-link requirement in [README "Install"](../README.md#install)). A version directory without a sidecar is an interrupted publication (e.g. after a write error, Ctrl+C or a killed process): reads and writes skip it, `store scan` shows it as a `missing_sidecar` problem, and the next write of the same content under the same label completes it. The station catalog label is the build date, and for PMAXTP and an archive without `Last-Modified` — the download date (UTC): an interrupted publication that a retry with the same content and label will not complete (e.g. a catalog rebuilt the next day) must be removed manually — the whole `<label>_<sha8>/` directory without a sidecar — while no write to the root is in progress.
+A write moves version files from the `.incoming/` staging area with hard links that never replace an existing file; the main file's sidecar is linked last and only it commits the version (Kartograf's model, hence the hard-link requirement in [Installation](#installation)). A version directory without a sidecar is an interrupted publication (e.g. after a write error, Ctrl+C or a killed process): reads and writes skip it, `store scan` shows it as a `missing_sidecar` problem, and the next write of the same content under the same label completes it. The station catalog label is the build date, and for PMAXTP and an archive without `Last-Modified` — the download date (UTC): an interrupted publication that a retry with the same content and label will not complete (e.g. a catalog rebuilt the next day) must be removed manually — the whole `<label>_<sha8>/` directory without a sidecar — while no write to the root is in progress.
 
 **Parquet and the builds' scratch (ADR-048 D13).** Every `stations/<code>.parquet` above is written in zstd (pyarrow's default level; until 3.8, snappy); pyarrow reads each file's codec from its metadata, so the versions written before stay readable beside the new ones, while `series export --format parquet` keeps snappy (a person's file). A build still reuses a version whose inputs, lines and method are unchanged, so a series (or a month) keeps its snappy version until its inputs change; the first zstd version of a series changes the SHA-256 of every station file, and the next `analyses build` computes every analysis reading it once (ADR-046). A build makes its temporary files (the records `series build` spills, each station's Parquet before it is copied into the version, the series files Hydrolog reads in `analyses build`) in a fresh directory it removes when it ends: in tempfile's directory when `TMPDIR`, `TEMP` or `TMP` is set, else in `<data root>-scratch` beside the data root, outside it and on its disk, created when missing. A build removes the directories abandoned there for over 24 hours (a killed build cannot remove its own), and keeps tempfile's directory where the scratch cannot be created or written, is no directory or is a symbolic link, or where the root is a mount point (its parent on another disk). Set `TMPDIR` to put the scratch elsewhere; a confined unit must list the scratch in `ReadWritePaths=` (section [Timers](#timers)). `compute_analysis` and the exports keep tempfile's directory.
 
@@ -1868,20 +2125,20 @@ obserwator store sync -d "$CAPTURES"                  # archives/versions/<serve
 
 A version is `archives/versions/<server path>/<YYYY-MM-DD>/<YYYY-MM-DD>_<sha8>/<YYYY-MM-DD>.jsonl.gz` with its sidecar (slot `archive:<key>:<YYYY-MM-DD>.jsonl.gz`; the day directories of `pl.imgw.hydro_current` lie in the slot directory of `pl.imgw.hydro_now`, beside its versions): gzip-compressed JSON Lines, one answer per line in time order (`time`, `address`, `status`, `sha256`, `body` or `body_base64`), an answer equal to the one before it from the same address written once more as `"seen": true` without its body; the same answers always give the same bytes. The sidecar adds `tier` (`operational`), `publication` (the source's state when the day was sealed), `extra.capture.answers` (their number) and the source's address as `extra.http.url`. Answers of a sealed day that come later give a new version of the day holding every answer, so nothing is dropped; a sync with nothing new is `unchanged`. The spool files of a day are removed once the version holding them is published; a file that cannot be read (e.g. cut short by a crash) is a `capture_unreadable` warning and stays. `datasets files|download` do not offer the capture datasets, `command_for_version` refuses a capture version (`unsupported`, `details.reason="command_not_rebuildable"`: no request gives a past day's answers again), and no parser reads a capture yet (`store export` refuses it).
 
-**The night's harvest.** `store sync --pace-until HH:MM` (local time, 24 h) of `pl.imgw.hydro_operational` or `cz.chmu.hydro_recent`, alone in the call, first asks the source for the last closed UTC day, then seals (ADR-030 D9). hydro-back is asked for `status/data` (H), `discharge` (Q) and `water-temperature` (T) of every station of its map, Q and T only where IMGW-PIB's `api/data/hydro` names them (a station it does not list gets all three), with an `hoursInterval` reaching 00:00 UTC of that day; ČHMÚ for `recent/data/<YYYYMMDD>_<WIGOS>.json` of every station of its `now` metadata (a 404, nothing published, is kept as an answer). `--stations` narrows them; `--years`, `--months`, `--plan` and `--output-dir` are refused (`captures`, `store_only_option`), and so is any other dataset in the call (`not_harvested`). The requests go one at a time, spread evenly until that time and never closer than the provider's floor (a time already passed gives the floor), with gzip; 429 and 5xx are asked again after 60, 120 and 240 s and then skip the station until the next run, and three connection failures in a row end the run. The floor is the shortest spacing the provider's adapter declares (`ProviderAdapter.min_spacing`, ADR-048 D7): 5 s by default and for every provider so far, never below 1 s. Each planned request prints `<UTC time> <HTTP status> <address>`; the station lists, a floor apart as well, print none. Every answer goes to the spool on the UTC day it came, today, so the run seals today's day besides the closed ones; answers that come later that day give a new version of it at the next sealing. The answers of the map and of `api/data/hydro` go to `pl.imgw.hydro_states_current` and `pl.imgw.hydro_current`, which their own `store sync` seals. The result's `harvest` (`HarvestReport`) gives the stations, the requests planned and made, the answers, the failed requests, the skipped stations, the deadline and the times; a failed request or skipped station is a `failed` item without a slot (the call is `partial`) with a `harvest_failed` warning, and one `harvest_done` notice sums the run up. `store check --pace-until` plans today's spool day too and names the harvest as a `store sync` action, without a request. The option is local: the REST API has none, a harvest of hours being a job of the deployment's timers; MCP on stdio takes it. `obserwator.captures.harvest(dataset, start, end)` runs a harvest alone, into the spool only.
+**The scheduled harvest.** `store sync --pace-minutes N` spreads a harvest over N minutes from its start, even when the deadline falls on the next day; the older `--pace-until HH:MM` spreads it to a local clock time instead (the two are mutually exclusive). Each harvest of `pl.imgw.hydro_operational` or `cz.chmu.hydro_recent` runs alone and asks from the day after the last whole harvest recorded in the raw root, at most 40 days back; without such a record it asks the last closed UTC day. It then seals the answers; a harvest of every station records its range in the sidecar of the version holding its answers (`extra.capture.harvest`: `start`, `end` and `whole`, true when no request failed, no station was skipped, the run neither stopped nor was cancelled and its station list was read), while a harvest of given stations records nothing (ADR-056 D1). Hydro-back is asked for `status/data` (H), `discharge` (Q) and `water-temperature` (T) of every station of its map, Q and T only where IMGW-PIB's `api/data/hydro` names them (a station it does not list gets all three), with an `hoursInterval` reaching 00:00 UTC of the day; ČHMÚ for `recent/data/<YYYYMMDD>_<WIGOS>.json` of every station of its `now` metadata (a 404, nothing published, is kept as an answer). `--stations` narrows them; `--years`, `--months`, `--plan` and `--output-dir` are refused (`captures`, `store_only_option`), and so is any other dataset in the call (`not_harvested`). The requests go one at a time, spread evenly until the deadline and never closer than the provider's floor (a deadline already passed gives the floor), with gzip; 429 and 5xx are asked again after 60, 120 and 240 s and then skip the station until the next run, and three connection failures in a row end the run. The floor is the shortest spacing the provider's adapter declares (`ProviderAdapter.min_spacing`, ADR-048 D7): 5 s by default and for every provider so far, never below 1 s. Each planned request prints `<UTC time> <HTTP status> <address>`; the station lists, a floor apart as well, print none. Every answer goes to the spool on the UTC day it came, today, so the run seals today's day besides the closed ones; answers that come later that day give a new version of it at the next sealing. The answers of the map and of `api/data/hydro` go to `pl.imgw.hydro_states_current` and `pl.imgw.hydro_current`, which their own `store sync` seals. The result's `harvest` (`HarvestReport`) gives the stations, the requests planned and made, the answers, the failed requests, the skipped stations, the deadline and the times; a failed request or skipped station is a `failed` item without a slot (the call is `partial`) with a `harvest_failed` warning, and one `harvest_done` notice sums the run up. Pacing is local to the CLI and MCP on stdio, not a REST option; Archiwista runs the scheduled download as a job ([Timers](#timers)). `obserwator.captures.harvest(dataset, start, end)` runs a harvest alone, into the spool only.
 
 **ČHMÚ's missing and short day files** (Nogat plan `2026-12-09-chmu-recent-gaps.md`, D1, D2; ADR-030 erratum of 2026-12-09). After a harvest of `cz.chmu.hydro_recent`, the warning `day_files_missing` names the files answered 404 or 410 (not published) and `day_files_short` the files whose H, Q and T end before 23:00 UTC of their day or hold no time (the forecasts `H_F` and `Q_F` left out), each with its count and its stations by UTC day (`2026-12-08: 0-203-1-054800, 0-203-1-113600`; a short file with its last time, `0-203-1-054800 15:00`, or `—`); the call stays `ok` and `failed` is unchanged. A harvest without `--stations` into a raw root also reads the listing `hydrology/recent/data/` once after the station list (about 24 MB, kept in the spool as an answer of the dataset) and asks again, after its own files and at the same pace, the files of the 40 closed days up to `--end` before `--start` whose day the raw root holds answers of: each the listing names for a station of the list or of those answers that the raw root holds no answer 200 of, or whose listed time is not before the minute after its newest answer 200, or whose listed size differs from that answer's body; the info `day_files_asked_again` names those asked. A raw root that holds none of those days asks no listing; a listing (or a capture) that cannot be read asks nothing again, with the warning `day_files_listing_failed`, and the harvest goes on.
 
 ```bash
-obserwator store sync -d pl.imgw.hydro_operational --pace-until 05:00   # hydro-back's harvest, its requests spread until 05:00 local time (the night's timer: 150 minutes from 00:30 UTC)
-obserwator store sync -d cz.chmu.hydro_recent --pace-until 06:30        # ČHMÚ's day files, spread until 06:30
-obserwator store sync -d cz.chmu.hydro_recent -s 0-203-1-001000 --pace-until 06:30   # one station's day file
-obserwator store check -d pl.imgw.hydro_operational --pace-until 05:00  # the harvest as an action, today's spool day as an item
-obserwator store sync -d pl.imgw.hydro_operational --start 2026-11-01 --pace-until 05:00   # catch up missed nights, up to yesterday (UTC)
-obserwator store check -d pl.imgw.hydro_current --start 2026-11-20 --end 2026-11-21   # only these closed days
+obserwator store sync -d pl.imgw.hydro_operational --pace-minutes 150 --dns-wait-minutes 10  # scheduled harvest, paced from the start
+obserwator store sync -d cz.chmu.hydro_recent --pace-minutes 75 --dns-wait-minutes 10        # another scheduled harvest
+obserwator store sync -d cz.chmu.hydro_recent -s 0-203-1-001000 --pace-until 06:30          # one station by hand, local deadline
+obserwator store check -d pl.imgw.hydro_operational --start 2026-11-22 --end 2026-11-22    # plan one closed spool day; no pacing in store check
+obserwator store sync -d pl.imgw.hydro_operational --start 2026-12-01 --pace-minutes 150    # catch up missed days (at most 40 back)
+obserwator store check -d pl.imgw.hydro_current --start 2026-11-20 --end 2026-11-21        # only these closed days
 ```
 
-**Days and the lock.** `--start` and `--end` (UTC dates, store mode only) choose the days of the captures (ADR-030 D9, D10 and their errata). Without `--pace-until` they narrow the closed spool days a run checks or seals; without them every closed day is. With `--pace-until` they are the harvest's days: `--end` defaults to the last closed UTC day, `--start` to `--end`, and `--start` reaches at most 40 days back (hydro-back keeps about six weeks; ČHMÚ costs 548 requests a day, about 46 minutes a day at 5 s); the run seals the closed days inside the range and today. A day not over yet (`day_not_closed`), `--end` before `--start`, a start further back (`harvest_reach`, the earliest day in `details.earliest`) and a dataset that is no capture (`not_capture`) are `validation_error` (exit 2) before any request. A `store sync` that seals captures holds a lock, `<state_dir>/obserwator/store-sync.lock`, for its whole run, harvest included: a second such run waits up to 10 minutes, then fails with `conflict` (exit 4, `details.reason` `sync_locked`) — run it again later. `store sync --check`, every `store check`, syncs of archives, station sources and catalogs, plain writes and Windows take no lock, so Archiwista's downloads never wait on the timers.
+**Days and the lock.** `--start` and `--end` (UTC dates, store mode only) choose the days of the captures (ADR-030 D9, D10 and their errata). Without pacing they narrow the closed spool days a run checks or seals; without them every closed day is. A paced harvest's `--end` defaults to the last closed UTC day and `--start` to the day after the last whole harvest recorded in the raw root, or to `--end` when there is no record. If the record lies further back than 40 days, the harvest warns `harvest_reach` and begins at the earliest reachable day; an explicit `--start` beyond the 40-day reach is refused (`details.earliest`). The run seals the closed days inside the range and today. A day not over yet (`day_not_closed`), `--end` before `--start`, an explicit start too far back (`harvest_reach`) and a dataset that is no capture (`not_capture`) are `validation_error` (exit 2) before any request. A `store sync` that seals captures holds a lock, `<state_dir>/obserwator/store-sync.lock`, for its whole run, harvest included: a second such run waits up to 10 minutes, then fails with `conflict` (exit 4, `details.reason` `sync_locked`) — run it again later. `store sync --check`, every `store check`, syncs of archives and station sources, plain writes and Windows take no capture lock; Archiwista schedules the download jobs ([Timers](#timers)).
 
 **Publication.** Whether a server shows a source's captures is the operator's decision (ADR-030 D5): `[obserwator.capture]` of `nogat.toml` sets each source of a tier other than `verified` `public` (shown and downloadable) or `private` (stored; read by the CLI, the library and MCP on stdio). The defaults follow the sources' terms: hydro.imgw.pl and its backend `private` (`pl.imgw.hydro_states_current`, `pl.imgw.hydro_operational`, `pl.imgw.meteo_operational`, `pl.imgw.meteo_states_current`), danepubliczne.imgw.pl (the other captures, `pl.imgw.hydro_telemetry`), ČHMÚ and PIG-PIB (`pl.pig.groundwater_operational`, `pl.pig.groundwater_logger`, CC BY 4.0) `public`. The section takes a source still declared too; a key is quoted or dotted (TOML nests a dotted key, Obserwator reads it as the dataset's key):
 
@@ -2057,6 +2314,21 @@ for target, trees in ((raw, ("archives", "pmaxtp")), (data, ("series", "stations
 - **Retman** runs actions as a handler through the public command catalog (`command_schema`, `data_commands`, `validate_command`, `format_command`, `check_command`, `run_command`) — the same options, validation, envelope and error codes as in the CLI and REST; English descriptions from `command_schema(lang="en")`, effects from `effects.writes` and `effects.network` of its `commands-1` entries. A command's `root` is the root of its kind, and `series build` and `store catalog` also take `raw_root`; both default to the configured roots.
 
 The former optional SQLite cache was removed in 3.0.0 without migration — see `docs/CHANGELOG.md`.
+
+## Status, documentation and development
+
+Beta (`Development Status :: 4 - Beta`); the version is `obserwator version`, and the changes that are not released yet are in the CHANGELOG under `[Unreleased]`. Until release 2.1.1 the tool was called IMGWTools (`pip install imgwtools`, command `imgw`); since 3.0.0 it is Obserwator ([ADR-009](DECISIONS.md#adr-009-the-tool-is-called-obserwator)). Issues: [GitHub](https://github.com/Daldek/Obserwator/issues). Licence: MIT ([LICENSE](../LICENSE)). Author: [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).
+
+| File | Content |
+|---|---|
+| [README.md](../README.md) | what Obserwator is, installation from the release tag and a first use |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | layers, store layout, data flow, CI/CD |
+| [CODEBASE.md](CODEBASE.md) | public API, command catalog, option and error tables, data formats |
+| [DECISIONS.md](DECISIONS.md) | architecture decision records ADR-001 to ADR-056 |
+| [PRD.md](PRD.md) | product requirements and scope |
+| [CHANGELOG.md](CHANGELOG.md) | changes per release, including the breaking changes and the migration from IMGWTools 2.1.1 |
+
+Development: read [CLAUDE.md](../CLAUDE.md) first: rules, code map and documentation map. `scripts/gate.sh` runs the whole gate (ruff, mypy, offline tests with coverage, commit checks); it must pass before a commit. Tests: [TESTING.md](TESTING.md).
 
 ## Changes in version 3.0.0
 

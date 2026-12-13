@@ -4,6 +4,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [Unreleased]
+
+### Changed
+
+- **The README is one screen** (the author's instructions of 2026-12-13): what Obserwator
+  is and who it is for, the installation of release 3.10.0 from its tag with uv
+  (`uv tool install --python 3.12 "obserwator[cli,gui] @ git+…@v3.10.0"`, then
+  `obserwator version` and `obserwator gui serve`, run on a clean user), a first use in five
+  steps and the links. What else it held moves to docs/USAGE.md: „Installation” (the
+  extras, `cmems` among them), „When to use”, „When not to use”, „Capabilities” (now every
+  command), the first calls of each interface, the common errors, the MCP clients, „Data
+  and licensing” (now with CAMELS-PL, SMHI, Syke and FMI), „Related tools” and „Status,
+  documentation and development”. USAGE „Timers” gains the options of a scheduled call
+  (`--pace-minutes`, `--dns-wait-minutes`, `--last-years`, a provider's station sources
+  beside its data, PIG-PIB's weekly tables) and the hourly series of ČHMÚ built by hand
+  after the backfill and after a newly published year.
+- **The GUI's guide („Instrukcja”) describes 3.10.0**: the cards' English ids in the
+  address, the providers an instance may add (Copernicus Marine, SMHI, Syke, FMI) with
+  their lines in „Licencje i cytowanie”, the operator's start box, the first two years of
+  an hourly series, CAMELS-PL's E-OBS and G2DC-PL+ lines, Gdańskie Wody no longer shown as
+  served, and the install line of 3.10.0.
+
 ## [3.10.0] - 2026-12-13
 
 ### Added
