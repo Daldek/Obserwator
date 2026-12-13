@@ -20,7 +20,7 @@ Obserwator (distribution `obserwator`, installed from Git by tag, not on PyPI; v
 - Approvals (DEV-3.3): without the author's approval in the current session never merge a pull request, create or move tags, publish a release, force-push a shared branch or rewrite the history of `main`/`develop`. A change of a public interface or across more than one module starts with a plan approved by the author (DEV-17.4).
 - Change only this repository (DEV-17.5); a need in another project is a GitHub issue there labelled `request`.
 - Commits: English Conventional Commits, no AI attribution lines (`scripts/check-commits.sh`).
-- Document budgets (DOC-1.7): `CLAUDE.md` 200 lines, `docs/PROGRESS.md` 300, `README.md` 400; reference material goes to `docs/`, history to `docs/HISTORY.md`.
+- Document budgets (DOC-1.7): `CLAUDE.md` 200 lines, `docs/PROGRESS.md` 300, `README.md` 80; reference material goes to `docs/`, history to `docs/HISTORY.md`.
 
 ## 3. Environment and commands
 
