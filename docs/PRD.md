@@ -43,23 +43,24 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 |---|---------|--------|-------------|
 | FR-1.1 | Real-time data (IMGW API) | Implemented | Current hydro/meteo/synop data |
 | FR-1.2 | Archive data (ZIP/CSV) | Implemented | Dataset registry (33 `pl.imgw.*` descriptors, 9 of them download-only, `in_store` false: ADR-001 D6, ADR-023): URL generation and downloads into an IMGW server-path tree |
-| FR-1.3 | ČHMÚ data (JSON/CSV per station) | Implemented (3.0.0) | 16 `cz.chmu.*` descriptors (daily hydro H/Q/T, daily meteo P/Tmean/Tmax/Tmin with quality and flags, since 3.1.0 also the snow depth and new snow; station lists, current station metadata; since 3.2.0 the validated hourly set, the `recent` and `now` hydrological files and the groundwater of bores and springs, ADR-032); freshness from directory listings; station catalog with SPA thresholds |
+| FR-1.3 | ČHMÚ data (JSON/CSV per station) | Implemented (3.0.0) | 17 `cz.chmu.*` descriptors (daily hydro H/Q/T, daily meteo P/Tmean/Tmax/Tmin with quality and flags, since 3.1.0 also the snow depth and new snow; station lists, current station metadata; since 3.2.0 the validated hourly set, the `recent` and `now` hydrological files and the groundwater of bores and springs, ADR-032; since 3.6.0 the 10-minute meteorological `now` files of `current read`, ADR-043); freshness from directory listings (since 3.10.0, without `--stations`, every station a listing names; ADR-056 D9); station catalog with SPA thresholds |
 | FR-1.4 | PMAXTP data | Implemented | Maximum precipitation of a given duration and probability of exceedance (IMGW-PIB grid only) |
 | FR-1.5 | Warnings | Implemented | Hydro/meteo warnings from API |
 | FR-1.6 | Versioned store | Implemented (3.0.0) | Immutable versions with provenance (both providers) in a raw root (archives, station sources, PMAXTP cells) and a data root (Parquet series, `stations.geojson` per provider, Hydrolog's stored analyses; ADR-016, ADR-017), freshness plan, canonical content (`content_sha256`) and the observation register for ČHMÚ |
 | FR-1.7 | Projects (pins of store versions) | Moved to Archiwista (ADR-008, 2026-10-31) | Obserwator's project manifest and the `imgw project` command group are removed; Archiwista keeps projects in `archiwista-project/1` and pins versions by the store's `sha256` and `content_sha256` |
-| FR-1.8 | Captures of current data | Implemented (3.2.0, ADR-030) | Every answer of a source of current data kept as it came in the capture spool and sealed into the raw root per UTC day; `current poll` hourly; the night's harvest of hydro-back's hourly series and ČHMÚ's `recent` day files (`store sync --pace-until`); IMGW-PIB's monthly telemetry; each dataset's tier (`verified`, `telemetry`, `operational`) and each source's publication (`[obserwator.capture]`; hydro.imgw.pl's backend `private` by default) |
+| FR-1.8 | Captures of current data | Implemented (3.2.0, ADR-030) | Every answer of a source of current data kept as it came in the capture spool and sealed into the raw root per UTC day; `current poll` hourly; the harvests of hydro-back's hourly series and ČHMÚ's `recent` day files (`store sync --pace-until`, since 3.10.0 also `--pace-minutes`, from the day after the last whole harvest the raw root records; ADR-056); IMGW-PIB's monthly telemetry; each dataset's tier (`verified`, `telemetry`, `operational`) and each source's publication (`[obserwator.capture]`; hydro.imgw.pl's backend `private` by default) |
 | FR-1.9 | Hourly series | Implemented (3.2.0, ADR-031) | `pl.imgw.hydro_subdaily` and `cz.chmu.hydro_subdaily`: H, Q and T per hour, one version per month, per hour the highest tier with a value |
 | FR-1.10 | Providers fed by files | Implemented (3.3.0, ADR-033) | An operator's own network declared in a provider file listed by `[obserwator] provider_files` of `nogat.toml` (id, names, country, source class `other`, tier, publication, licence, attribution line, daily datasets); its station file and daily series files kept in the raw root and built into the data root by `store import --provider-file`; station codes `<ID>-<code>` |
+| FR-1.11 | Scheduled downloads | Implemented (3.10.0, ADR-056) | Every scheduled download is one `store sync` call that Archiwista runs from its schedule, with no state outside the raw root: a harvest of every station records its days beside its answers (`extra.capture.harvest`, with ČHMÚ's gaps) and the next starts the day after the last whole one; `--pace-minutes` (a harvest over a duration), `--last-years` (this year and the ones before), `--dns-wait-minutes` (a run started before the network); a provider's station lists in the call of its data; PIG-PIB's chemistry and watch list asked once a week |
 
 ### 3.2. Interfaces
 
 | ID | Interface | Status | Description |
 |---|-----------|--------|-------------|
-| FR-2.1 | CLI | Implemented | `obserwator` command: catalog groups `datasets`, `stations`, `current`, `pmaxtp`, `store`, `series`, `analyses`, `commands` plus `version`, `server`, `mcp`, `gui serve`, `admin`, `config show`; help in Polish or English (`OBSERWATOR_LANG`) |
+| FR-2.1 | CLI | Implemented | `obserwator` command: catalog groups `datasets`, `variables`, `stations`, `current`, `pmaxtp`, `store`, `series`, `profiles`, `analyses`, `catchments`, `commands` plus `version`, `server`, `mcp`, `gui serve`, `admin`, `config show`; help in Polish or English (`OBSERWATOR_LANG`) |
 | FR-2.2 | GUI | Implemented (ADR-013) | `obserwator gui serve` (extra `gui`, with `cli` for the command): a Starlette app of its own on the data root, reading data only through public functions; every station of both providers on a map, the station panel with series, Hydrolog's stored analyses and downloads, PMAXTP of a point |
 | FR-2.3 | REST API | Implemented | FastAPI with OpenAPI documentation; routes generated from the same command catalog; `Accept-Language`; `GET /llms.txt` |
-| FR-2.4 | Python command catalog | Implemented (3.0.0) | 40 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
+| FR-2.4 | Python command catalog | Implemented (3.0.0) | 44 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
 | FR-2.5 | MCP server | Implemented (3.0.0) | `obserwator[mcp]`: `obserwator mcp` (stdio, read and plan by default, writes with `--allow-writes`) and `/mcp` in the REST server (read and plan only); tools = catalog commands |
 
 ### 3.3. Visualization
@@ -159,7 +160,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 
 | ID | Requirement | Status |
 |---|-------------|--------|
-| FR-7.1 | Installation from Git by tag (not on PyPI; README "Install") | Implemented |
+| FR-7.1 | Installation from Git by tag (not on PyPI; README "Installation") | Implemented |
 | FR-7.2 | `obserwator datasets`, `obserwator stations`, `obserwator current` (replace `imgw fetch`/`imgw list` of 2.x) | Implemented (3.0.0, generated from the command catalog; `--provider`, `--stations` for ČHMÚ) |
 | FR-7.3 | `obserwator admin` command (REST API keys) | Implemented; deprecated, removed in v4.0.0 (ADR-025 D10) |
 | FR-7.4 | `obserwator server` command | Implemented |
