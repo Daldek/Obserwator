@@ -4,6 +4,73 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
 
+## [3.10.0] - 2026-12-13
+
+### Added
+
+- **Every scheduled download is one `store sync` call** (Nogat plan
+  `2026-12-12-archiwista-download-schedule.md`, step O1, ADR-056): Archiwista runs them as
+  its own jobs from its schedule. New options: `--pace-minutes N` (a harvest spread over N
+  minutes from its start, the deadline may fall on the next day; excludes
+  `--pace-until`), `--dns-wait-minutes N` of `store check` and `store sync` (wait up to N
+  minutes for the hosts of the sources to resolve, asking every 10 s, then run either way;
+  notices `dns_resolved`, `dns_unresolved`) and `--last-years N` (this year and the ones
+  before, in place of `--years`). One call may name a provider's station lists beside its
+  own datasets of one kind, the lists first; another provider's datasets stay refused.
+- **A harvest records itself beside its answers.** A harvest of every station writes
+  `extra.capture.harvest` (`start`, `end`, `whole`; of `cz.chmu.hydro_recent` also its
+  `gaps`: `missing`, `short`, `asked_again`) into the sidecar of the version of its
+  answers, so the raw root keeps what `<state_dir>/obserwator/timers/` held.
+- **ČHMÚ's per-station datasets without `--stations`: every station of the listing**
+  (ADR-056 D9; the author's decision of 2026-12-13). `store check|sync` of
+  `cz.chmu.hydro_hourly`, `cz.chmu.hydro_daily` and the groundwater datasets without
+  stations take every station whose files the listing of the dataset's directory names
+  (one listing request), `--years` or `--last-years` selecting among their files; an
+  unreadable listing is one `check_failed` action (`stations_listing_failed`).
+  `cz.chmu.meteo_daily` (a directory per element group) and a plain write still need
+  `--stations`. Archiwista syncs `cz.chmu.hydro_hourly` on the 1st of each month
+  (`--last-years 2`) and its whole history once (12,360 files, 5.9 GB on 2026-12-13).
+
+### Changed
+
+- **A harvest without `--start` asks the days since the last whole harvest** the raw root
+  records (at most 40 days back, warning `harvest_reach` when the record lies further),
+  not the last closed day alone; without a record it asks the last closed day as before.
+- **PIG-PIB's chemistry and watch list are asked once a week**: a stored one is `current`
+  without a request for six days after its last ask (`ProviderAdapter.ask_every`), and
+  every ask records an observation, also one that finds the same bytes and signal, so
+  the daily call asks them every seventh evening; `--force` asks again.
+- **`deploy/obserwator-jobs.sh` keeps only the computing host's jobs**: `build` (timer
+  `obserwator-build` at 06:30 and 23:45 local and Saturdays 12:00: the hourly series,
+  PIG-PIB's series and catalog, on weekends the national services', Copernicus Marine's
+  and the analyses; then the capture spool's copy to `<data_dir>/backup/obserwator-spool`
+  and, with `PUSH_TARGET`, the push of the data root, both without permissions or
+  directory times, as the backup copies to a CIFS share) and `current`. Its modes
+  `evening`, `night` and `weekly`, their units and the stamps and `gaps.json` in
+  `<state_dir>/obserwator/timers/` are removed: the downloads are Archiwista's jobs
+  (docs/USAGE.md „Timers” lists their calls; the evening's check of ČHMÚ's validated
+  hourly year gives way to the monthly sync of every station). The compose service
+  `jobs` runs `current` only (the image has no rsync). Deployment (USAGE „Timers”, „From
+  3.9.8 or earlier”): disable `obserwator-night`, `obserwator-evening` and
+  `obserwator-weekly`, create `<data_dir>/backup/obserwator-spool`, install
+  `obserwator-build`, and run once per harvest the `--start` call from its old stamp
+  given there.
+- **CI: the gate job may run 45 minutes instead of 30.** The Windows job on Python 3.12
+  took 23 to 29 minutes on the branches of new sources and was stopped at 30 on three of
+  them; 45 leaves room for further sources and still stops a hung test (the author's
+  decision of 2026-12-12).
+
+### Fixed
+
+- **Tests: the browser test of the featured provider waits for the map to draw its
+  source.** `test_the_featured_providers_stations_lie_on_top_and_the_others_fade_until_shown`
+  of `tests/e2e/test_instance.py` waited for the stations' source, then a fixed 300 ms for
+  the next frame, and read the symbols on screen once. MapLibre's worker tiles a new source
+  a frame or more after the map sets it, and after „Pokaż pozostałych dostawców” the source
+  keeps the same stations with another fading, so on a slower machine the read could still
+  find the symbols of before. The test now waits, up to 15 s, until the map draws every
+  station of the source with the source's fading; the GUI does not change.
+
 ## [3.9.8] - 2026-12-11
 
 ### Fixed

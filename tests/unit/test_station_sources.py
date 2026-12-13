@@ -502,14 +502,16 @@ def test_an_unreadable_chmu_now_listing_fails_without_an_item(root, server):
 @pytest.mark.parametrize(
     "datasets",
     [
-        ["pl.imgw.hydro_now", "pl.imgw.hydro_daily"],
-        ["cz.chmu.hydro_daily", "cz.chmu.meteo_now"],
+        ["pl.imgw.hydro_now", "cz.chmu.hydro_daily"],
+        ["cz.chmu.meteo_now", "pl.imgw.hydro_daily"],
         ["pl.imgw.meteo_stations", "cz.chmu.meteo_daily"],
     ],
 )
-def test_station_sources_are_not_mixed_with_measurement_datasets(
+def test_station_sources_are_not_mixed_with_another_providers_datasets(
     root, server, datasets
 ):
+    # A provider's station sources go beside its own datasets only (ADR-056 D6),
+    # and the mix is refused before the datasets' own selectors (years, stations).
     before = files(root)
     for call in (check_store, sync_store):
         with pytest.raises(ObserwatorValidationError) as error:

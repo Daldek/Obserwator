@@ -812,7 +812,9 @@ def test_cancel_before_the_listing_and_between_files(root, server):
             "stations",
         ),
         ({"datasets": [HYDRO, "pl.imgw.hydro_daily"], "years": [2024]}, "stations"),
-        ({"datasets": [HYDRO], "years": [2024]}, "stations"),
+        # Without stations only a dataset one listing names takes every station
+        # (ADR-056 D9): meteo_daily's files lie in a directory per element group.
+        ({"datasets": [METEO]}, "stations"),
         ({"datasets": [HYDRO], "stations": ["149190310"]}, "stations"),
         ({"datasets": [HYDRO], "stations": S1}, "stations"),
         ({"datasets": [HYDRO], "stations": [S1], "years": [1886]}, "years"),
@@ -864,3 +866,79 @@ def test_imgw_plan_counts_its_listing_and_head_requests(root, server):
         None,
         None,
     )
+
+
+# --------------------------------------------------------------------------
+# Every station of the listing (no stations, ADR-056 D9)
+# --------------------------------------------------------------------------
+
+
+def test_without_stations_every_station_the_listing_names_is_checked(root, server):
+    serve(server, "hydro_listing")
+
+    plan = check_store(root, datasets=[HYDRO])
+
+    # One listing, every station's files of the dataset's grammar, no HEAD.
+    assert traffic(server) == [("GET", f"{DAILY}/")]
+    assert sorted(item.archive.server_path for item in plan.items) == sorted(
+        archive.server_path for archive in (H1_2023, H1_2024, H2_2004, H2_2006)
+    )
+    assert {item.status for item in plan.items} == {"missing"}
+    assert plan.actions == ()
+    # Years select among them, as --last-years does.
+    by_years = check_store(root, datasets=[HYDRO], years=[2006, 2024])
+    assert sorted(item.archive.server_path for item in by_years.items) == sorted(
+        [H1_2024.server_path, H2_2006.server_path]
+    )
+
+
+def test_without_stations_an_unusable_listing_is_one_failure_of_the_dataset(
+    root, server
+):
+    serve(server, "hydro_listing_error")
+
+    plan = check_store(root, datasets=[HYDRO])
+
+    assert plan.items == ()
+    assert [action.status for action in plan.actions] == ["check_failed"]
+    assert plan.actions[0].detail.startswith(f"{HYDRO}: ")
+    report = sync_store(root, datasets=[HYDRO])
+    assert [(item.slot, item.status, item.error_code) for item in report.items] == [
+        (None, "failed", "source_unavailable")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("call", "option"),
+    [
+        # Its files lie in a directory per element group: no one listing names them.
+        ({"datasets": [METEO]}, "stations"),
+        # A whole history per file: no years, with or without stations.
+        (
+            {"datasets": ["cz.chmu.groundwater_characteristic"], "years": [2024]},
+            "years",
+        ),
+        # Years before the dataset's first (1905) are refused before the listing.
+        ({"datasets": ["cz.chmu.hydro_hourly"], "years": [1904]}, "years"),
+        # A plain write reads no listing.
+        ({"datasets": [HYDRO], "years": [2024], "output_dir": "plain"}, "stations"),
+    ],
+)
+def test_every_station_is_refused_where_no_listing_names_the_files(
+    root, server, tmp_path, call, option
+):
+    options = dict(call)
+    if "output_dir" in options:
+        options["output_dir"] = tmp_path / "plain"
+    else:
+        options = {"root": root, **options}
+    target = options.pop("root", None)
+
+    with pytest.raises(ObserwatorValidationError) as error:
+        if target is None:
+            sync_store(**options)
+        else:
+            check_store(target, **options)
+
+    assert error.value.details["option"] == option
+    assert not server.calls

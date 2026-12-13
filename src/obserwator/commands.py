@@ -560,6 +560,25 @@ _END = _option(
     "date",
     message("commands.end_help"),
 )
+# In place of ``years`` (ADR-056 D5): this calendar year and the ones before it, so a
+# scheduled call names no year that goes stale.
+_LAST_YEARS = _option(
+    "last_years",
+    "int",
+    message("commands.last_years_help"),
+    minimum=1,
+    maximum=_sync.LAST_YEARS_MAX,
+)
+# The DNS wait of a scheduled run (ADR-056 D4): a local job's option, no REST
+# parameter.
+_DNS_WAIT = _option(
+    "dns_wait_minutes",
+    "int",
+    message("commands.dns_wait_minutes_help"),
+    minimum=0,
+    maximum=_sync.DNS_WAIT_MAX,
+    rest="local",
+)
 _LATITUDE = _option(
     "latitude",
     "float",
@@ -1137,21 +1156,25 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _RAW_STORE,
             replace(_DATASETS, required=True),
             _STORE_YEARS,
+            _LAST_YEARS,
             _MONTHS,
             _ARCHIVE_STATIONS,
             _RELEASE,
             replace(_START, help=message("commands.store_check_start_help")),
             replace(_END, help=message("commands.store_check_end_help")),
             _PLAN_FILE,
+            _DNS_WAIT,
         ),
         function="check_store",
         result_type="StorePlan",
         root="raw",
         method="GET",
+        exclusive=(("years", "last_years"),),
         rules=(
             *_STORE_RULES,
             message("commands.store_check_rule_1"),
             message("commands.store_check_rule_days"),
+            message("commands.store_rule_sources"),
         ),
         # Listing and HEAD requests; the plan file is the effect of an option.
         network=True,
@@ -1172,6 +1195,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             ),
             _DATASETS,
             _STORE_YEARS,
+            _LAST_YEARS,
             _MONTHS,
             _ARCHIVE_STATIONS,
             _RELEASE,
@@ -1191,6 +1215,17 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 rest="local",
                 store_only=True,
             ),
+            # The same harvest spread over a duration from its start (ADR-056 D3).
+            _option(
+                "pace_minutes",
+                "int",
+                message("commands.store_sync_pace_minutes_help"),
+                minimum=0,
+                maximum=_sync.PACE_MINUTES_MAX,
+                rest="local",
+                store_only=True,
+            ),
+            _DNS_WAIT,
         ),
         function="sync_store",
         result_type="SyncReport",
@@ -1198,11 +1233,12 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         check="check_store",
         method="POST",
         one_of=(("plan",), ("datasets",)),
-        exclusive=_TARGETS,
+        exclusive=(*_TARGETS, ("pace_until", "pace_minutes"), ("years", "last_years")),
         rules=(
             message("commands.store_sync_rule_1"),
             message("commands.store_sync_rule_2"),
             message("commands.store_sync_rule_days"),
+            message("commands.store_rule_sources"),
             *_STORE_RULES,
         ),
         writes="add",
@@ -2250,15 +2286,17 @@ def _rules_download(options: Options) -> None:
 
 
 def _rules_store_check(options: Options) -> None:
-    # One kind of datasets per call; selectors as in check_store (§4.2).
+    # One kind of datasets per call, or a provider's station sources beside them
+    # (ADR-056 D6); selectors as in check_store (§4.2).
     _sync._selection(
         options["datasets"],
-        options.get("years"),
+        _sync._last_years(options.get("last_years"), options.get("years")),
         options.get("months"),
         options.get("stations"),
         start=options.get("start"),
         end=options.get("end"),
         pace_until=options.get("pace_until"),
+        pace_minutes=options.get("pace_minutes"),
         release=options.get("release"),
     )
 
@@ -2269,7 +2307,7 @@ def _rules_store_sync(options: Options) -> None:
             # The plain selection needs the years of a station dataset, offline.
             _sync._plain_archives(
                 options["datasets"],
-                options.get("years"),
+                _sync._last_years(options.get("last_years"), options.get("years")),
                 options.get("months"),
                 options.get("stations"),
                 release=options.get("release"),
@@ -2280,11 +2318,13 @@ def _rules_store_sync(options: Options) -> None:
     selectors = (
         "datasets",
         "years",
+        "last_years",
         "months",
         "stations",
         "start",
         "end",
         "pace_until",
+        "pace_minutes",
         "release",
     )
     given = [name for name in selectors if name in options]
@@ -4506,7 +4546,7 @@ def _check_store_sync(options: Options, hooks: Hooks) -> StorePlan:
         directory = cast(Path, options["output_dir"])
         archives = _sync._plain_archives(
             options["datasets"],
-            options.get("years"),
+            _sync._last_years(options.get("last_years"), options.get("years")),
             options.get("months"),
             options.get("stations"),
             release=options.get("release"),
@@ -4527,11 +4567,14 @@ def _check_store_sync(options: Options, hooks: Hooks) -> StorePlan:
             "root",
             "datasets",
             "years",
+            "last_years",
             "months",
             "stations",
             "start",
             "end",
             "pace_until",
+            "pace_minutes",
+            "dns_wait_minutes",
         )
         return cast(
             StorePlan,

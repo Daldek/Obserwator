@@ -27,10 +27,13 @@ PlaywrightTimeout = pytest.importorskip("playwright.sync_api").TimeoutError
 
 WAIT = 20_000
 """How long a section may take to load [ms]."""
-# The image of each station of the stations' source by code: every one, on screen or not
+# The image of each station of the stations' source by code: every one, on screen or
+# not; none while the map or its source is not there yet
 _ICONS = """async () => {
-  const map = document.querySelector('.map').maplibre;
-  const data = await map.getSource('stations').getData();
+  const map = document.querySelector('.map')?.maplibre;
+  const source = map && map.getSource('stations');
+  if (!source) return {};
+  const data = await source.getData();
   return Object.fromEntries(data.features.map((feature) => [feature.properties.code, feature.properties.icon]));
 }"""
 # The codes the stations' layer draws on screen, each once, sorted

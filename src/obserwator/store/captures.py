@@ -19,10 +19,14 @@ closed UTC day of its spool (``<state_dir>/obserwator/captures/<dataset>/<YYYY-M
   published (or found to hold them already); a file that cannot be read stays, with a
   ``capture_unreadable`` warning.
 - The day of today (UTC) is sealed only by a harvest run (``store sync`` with
-  ``pace_until``, `check_captures` with ``today``): the run's day version holds every
-  answer of the run, and answers that come later the same day give a correction
-  version the next night (ADR-030 erratum of 2026-11-23); otherwise today is never
-  sealed, answers may still come.
+  ``pace_until`` or ``pace_minutes``, `check_captures` with ``today``): the run's day
+  version holds every answer of the run, and answers that come later the same day
+  give a correction version the next night (ADR-030 erratum of 2026-11-23);
+  otherwise today is never sealed, answers may still come.
+- A harvest of every station keeps its record in the sidecar of the version of the
+  run's answers (``extra.capture.harvest``: the days it asked, whether it was whole,
+  ČHMÚ's gaps; ADR-056 D1, D2); the next harvest starts from it (`last_harvest`), so
+  no state lies outside the raw root.
 """
 
 from __future__ import annotations
@@ -32,14 +36,16 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import zlib
-from collections.abc import Iterable, Sequence
-from datetime import date
-from pathlib import Path
-from typing import BinaryIO
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import date, timedelta
+from pathlib import Path, PurePosixPath
+from typing import Any, BinaryIO
 
 from obserwator import captures as _captures
 from obserwator.captures import (
+    HARVEST_DAYS,
     Spooled,
     _canonical,
     from_record,
@@ -64,6 +70,7 @@ from obserwator.exceptions import (
 from obserwator.fetch import _archive_slot
 from obserwator.messages import message, reason
 from obserwator.store.reader import current_version
+from obserwator.store.series import _read_versions
 from obserwator.store.types import (
     Cancel,
     Notice,
@@ -84,10 +91,12 @@ __all__ = [
     "encode",
     "encode_into",
     "is_capture",
+    "last_harvest",
     "seal_day",
 ]
 
 _CANCELLED = message("common.cancelled")
+_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def is_capture(descriptor: DatasetDescriptor, /) -> bool:
@@ -485,6 +494,7 @@ def seal_day(
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
     cancel: Cancel | None = None,
+    harvest: Mapping[str, object] | None = None,
 ) -> OperationResult:
     """
     Seal one UTC day of a capture dataset's spool into its version (D3).
@@ -492,9 +502,9 @@ def seal_day(
     The day's readable spool files and the answers of the slot's current version
     are joined (each answer once) and written as one version
     (`obserwator.store.writer.write_capture`, with what the provider adds to its
-    ``extra.capture``: `ProviderAdapter.capture_extra`, PIG-PIB's watermark) unless
-    the current version holds every answer already (``unchanged``); then the sealed
-    spool files are removed.
+    ``extra.capture``: `ProviderAdapter.capture_extra`, PIG-PIB's watermark, and the
+    ``harvest`` record given) unless the current version holds every answer already
+    (``unchanged``); then the sealed spool files are removed.
 
     Parameters
     ----------
@@ -508,6 +518,10 @@ def seal_day(
         As `obserwator.store.writer.write_capture`; ``on_notice`` also receives a
         ``capture_unreadable`` warning for every spool file left in the spool and an
         ``archive_failed`` warning for a day that could not be sealed.
+    harvest : Mapping of str to object or None, optional
+        The record of the harvest whose answers the day holds
+        (``extra.capture.harvest``, ADR-056 D1, D2; `last_harvest` reads it); None
+        for none.
 
     Returns
     -------
@@ -538,9 +552,12 @@ def seal_day(
                 archive=archive,
                 data=encode(sealed),
                 answers=len(merged),
-                extra=get_provider(descriptor.provider).adapter.capture_extra(
-                    descriptor.key, sealed
-                ),
+                extra={
+                    **get_provider(descriptor.provider).adapter.capture_extra(
+                        descriptor.key, sealed
+                    ),
+                    **({} if harvest is None else {"harvest": dict(harvest)}),
+                },
                 on_progress=on_progress,
                 on_notice=on_notice,
                 cancel=cancel,
@@ -572,6 +589,7 @@ def seal_item(
     *,
     on_notice: NoticeHook | None = None,
     cancel: Cancel | None = None,
+    harvest: Mapping[str, object] | None = None,
 ) -> OperationResult:
     """
     Seal the day of a plan item of a capture dataset (``store sync``, `seal_day`).
@@ -582,7 +600,7 @@ def seal_item(
         The raw root.
     item : PlanItem
         An item of `check_captures` (or of a plan file holding one).
-    on_notice, cancel
+    on_notice, cancel, harvest
         As `seal_day`.
 
     Returns
@@ -601,4 +619,75 @@ def seal_item(
         item.archive.period_start,
         on_notice=on_notice,
         cancel=cancel,
+        harvest=harvest,
     )
+
+
+def _whole_end(meta: Mapping[str, Any]) -> date | None:
+    """The last day of the whole harvest a capture's sidecar records; None for none."""
+    extra = meta.get("extra")
+    capture = extra.get("capture") if isinstance(extra, Mapping) else None
+    record = capture.get("harvest") if isinstance(capture, Mapping) else None
+    if not isinstance(record, Mapping) or record.get("whole") is not True:
+        return None
+    try:
+        return date.fromisoformat(str(record.get("end")))
+    except ValueError:
+        return None
+
+
+def last_harvest(root: Path, key: str, /) -> date | None:
+    """
+    The last day of the last whole harvest of every station the raw root records.
+
+    A harvest of every station records itself in the sidecar of the version of its
+    answers (``extra.capture.harvest``: ``start``, ``end``, ``whole``; ADR-056 D1),
+    so the next harvest starts the day after without any state outside the raw root.
+    Every version of the dataset's days counts, not only the current one (a
+    correction of the day sealed later records no harvest): the latest ``end`` of a
+    whole harvest recorded on the days from today (UTC) back
+    `obserwator.captures.HARVEST_DAYS`, else the ``end`` of the newest one recorded
+    before them (beyond the harvests' reach). A day whose versions cannot be read is
+    passed over.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The raw root.
+    key : str
+        A dataset harvested by days (``pl.imgw.hydro_operational``,
+        ``cz.chmu.hydro_recent``).
+
+    Returns
+    -------
+    datetime.date or None
+        That day; None when the raw root records no whole harvest of the dataset.
+    """
+    descriptor = get_dataset(key)
+    assert descriptor.server_dir is not None
+    base = PurePosixPath("archives/versions") / descriptor.server_dir
+    directory = root / base
+    if not directory.is_dir():
+        return None
+    names = sorted(
+        (
+            child.name
+            for child in directory.iterdir()
+            if _DAY.fullmatch(child.name) and child.is_dir()
+        ),
+        reverse=True,
+    )
+    reach = (_captures._now().date() - timedelta(days=HARVEST_DAYS)).isoformat()
+    found: date | None = None
+    for name in names:
+        if found is not None and name < reach:
+            break
+        try:
+            versions = _read_versions(root, f"{base}/{name}", f"{name}.jsonl.gz")
+        except ObserwatorError:
+            continue
+        for version in versions:
+            end = _whole_end(version.meta)
+            if end is not None and (found is None or end > found):
+                found = end
+    return found

@@ -192,7 +192,11 @@ def test_a_harvest_of_hydro_back_seals_its_answers_into_todays_private_version(
     # lists went to the spools of their own captures, which this run does not seal.
     meta = sidecar(item.version)
     assert (meta["tier"], meta["publication"]) == ("operational", "private")
-    assert meta["extra"]["capture"] == {"answers": 8}
+    # The harvest of every station records its days beside its answers (ADR-056 D1).
+    assert meta["extra"]["capture"] == {
+        "answers": 8,
+        "harvest": {"start": str(HARVESTED), "end": str(HARVESTED), "whole": True},
+    }
     assert sorted(line["address"] for line in lines(item.version)) == sorted(asked[2:])
     assert {path.parent.parent.name for path in spool_root().rglob("*.json")} == {
         "pl.imgw.hydro_states_current",
