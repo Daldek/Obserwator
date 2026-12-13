@@ -6,7 +6,7 @@
 
 Obserwator to biblioteka Pythona, CLI `obserwator`, REST API i serwer MCP do publicznych danych hydrologicznych i meteorologicznych. Archiwa trafiają do wersjonowanego katalogu surowego (niezmienne wersje SHA-256) albo zwykłych plików; szeregi, katalogi i analizy z nich trafiają do katalogu danych, czytane offline.
 
-Archiwalne i bieżące dane stacji dostawców, lokalne kopie i opady maksymalne PMAXTP. Nieobsługiwane: prognozy, klimatyczne `now` i `recent` ČHMÚ, PMAXTP poza Polską. Instalacja: `pip install obserwator[cli]` (`[mcp]`: serwer MCP, `[store]`: szeregi Parquet).
+Archiwalne i bieżące dane stacji dostawców, lokalne kopie i opady maksymalne PMAXTP. Nieobsługiwane: prognozy, klimatyczne `now` i `recent` ČHMÚ, PMAXTP poza Polską. Instalacja z tagu Git wydania, nie z PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<wersja>"` (wersja z nagłówka; `[mcp]`: serwer MCP, `[store]`: szeregi Parquet).
 
 <!-- obserwator:providers -->
 
@@ -41,7 +41,7 @@ Klucz zbioru: `<kraj>.<dostawca>.<zbiór>`; slug (`imgw_hydro_daily`) i alias (`
 
 <!-- obserwator:datasets -->
 
-- `stations`: WIGOS (wymagane dla `cz.chmu.*`), 9 cyfr (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<nr>`, `CMEMS-<platforma>` albo `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), cztery ostatnie opcjonalne w `store check|sync`; jeden rodzaj plików naraz. `years`: wymagane w `datasets files|download` i, dla `pl.{imgw,gdanskiewody}.*` oraz `xx.cmems.{monthly,latest}`, w `store check|sync`; tam opcjonalne dla `cz.chmu.*` (brak = opublikowane); nigdy dla `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`, `se.smhi.*`; nie przed `first_year` z `datasets list`. `months` tylko dla `pl.*` i `xx.cmems.{monthly,latest}`, `params` tylko dla `pl.imgw.hydro_semiannual`, `release` tylko dla `pl.camels.release` (domyślnie najnowsze), bez innych selektorów.
+- `stations`: WIGOS (wymagane dla `cz.chmu.*` w `datasets files|download` i dla `cz.chmu.meteo_daily`; poza tym opcjonalne w `store check|sync`, brak = każda stacja z listingu), 9 cyfr (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<nr>`, `CMEMS-<platforma>` albo `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), cztery ostatnie opcjonalne w `store check|sync`; jeden rodzaj plików naraz. `years`: wymagane w `datasets files|download` i, dla `pl.{imgw,gdanskiewody}.*` oraz `xx.cmems.{monthly,latest}`, w `store check|sync`; tam opcjonalne dla `cz.chmu.*` (brak = opublikowane); nigdy dla `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`, `se.smhi.*`; nie przed `first_year` z `datasets list`. `months` tylko dla `pl.*` i `xx.cmems.{monthly,latest}`, `params` tylko dla `pl.imgw.hydro_semiannual`, `release` tylko dla `pl.camels.release` (domyślnie najnowsze), bez innych selektorów.
 
 ## Komendy
 

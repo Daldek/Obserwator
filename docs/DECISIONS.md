@@ -8,7 +8,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 |---|---|---|---|
 | [ADR-001](#adr-001-versioned-imgw-store) | Versioned IMGW store | 2026-10-17 | Accepted; partly superseded by ADR-007, ADR-008 and ADR-028; the snow of a precipitation file's absent days amended by its erratum of 2026-12-05; IMGW-20's key of a source with no single country (`xx`) added by its erratum of 2026-12-06 (ADR-043); a negative snow depth read as missing by its erratum of 2026-12-06 (an open question to IMGW-PIB) |
 | [ADR-002](#adr-002-one-command-catalog-and-consistent-interfaces) | One command catalog and consistent interfaces | 2026-10-18 | Accepted; partly superseded by ADR-007, ADR-008 and ADR-013 |
-| [ADR-003](#adr-003-čhmú-provider-in-the-imgw-store) | ČHMÚ provider in the IMGW store | 2026-10-18 | Accepted; partly superseded by ADR-008, ADR-028 and ADR-030 |
+| [ADR-003](#adr-003-čhmú-provider-in-the-imgw-store) | ČHMÚ provider in the IMGW store | 2026-10-18 | Accepted; partly superseded by ADR-008, ADR-028 and ADR-030; the required `stations` of `store check\|sync` (D7, D13) lifted for the files one listing names by ADR-056 D9 |
 | [ADR-004](#adr-004-ai-agent-support-in-release-300) | AI agent support in release 3.0.0 | 2026-10-19 | Accepted; partly superseded by ADR-006, ADR-007 and ADR-008 |
 | [ADR-005](#adr-005-user-environment-dev-18) | User environment (DEV-18) | 2026-10-24 | Accepted |
 | [ADR-006](#adr-006-message-catalog-and-english-machine-output) | Message catalog and English machine output | 2026-10-24 | Accepted; partly superseded by ADR-013 |
@@ -35,9 +35,9 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-027](#adr-027-the-guis-memory-what-it-keeps-of-the-data-root) | The GUI's memory: what it keeps of the data root | 2026-11-21 | Accepted |
 | [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) | National provider names, locations named by their dataset, two CSV attribution columns | 2026-11-21 | Accepted |
 | [ADR-029](#adr-029-provider-adapters) | Provider adapters | 2026-11-23 | Accepted |
-| [ADR-030](#adr-030-captures-and-the-operational-tier) | Captures and the operational tier | 2026-11-23 | Accepted; ČHMÚ's missing and short day files told and asked again by its erratum of 2026-12-09; the jobs' order after a boot, their lock, their wait for the network, a poll that reached no source and the telemetry's year before by its erratum of 2026-12-11 |
+| [ADR-030](#adr-030-captures-and-the-operational-tier) | Captures and the operational tier | 2026-11-23 | Accepted; ČHMÚ's missing and short day files told and asked again by its erratum of 2026-12-09; the jobs' order after a boot, their lock, their wait for the network, a poll that reached no source and the telemetry's year before by its erratum of 2026-12-11; the stamps of the harvests' days, ČHMÚ's `gaps.json` and the units of the night, the evening and the weekly run superseded by ADR-056 (a harvest's record beside its answers, Archiwista's schedule) |
 | [ADR-031](#adr-031-hourly-series) | Hourly series | 2026-11-23 | Accepted |
-| [ADR-032](#adr-032-čhmú-groundwater) | ČHMÚ groundwater | 2026-11-23 | Accepted |
+| [ADR-032](#adr-032-čhmú-groundwater) | ČHMÚ groundwater | 2026-11-23 | Accepted; D1's required `stations` of `store check\|sync` lifted by ADR-056 D9 |
 | [ADR-033](#adr-033-providers-fed-by-files) | Providers fed by files | 2026-11-23 | Accepted; D2's rule for a new provider's codes amended by its erratum of 2026-12-06 (ADR-043) |
 | [ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) | Gdańskie Wody, the first provider of the class `other` | 2026-11-25 | Accepted |
 | [ADR-035](#adr-035-pig-pib-groundwater) | PIG-PIB groundwater | 2026-11-25 | Accepted |
@@ -54,6 +54,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) | Each analysis computed again only when its inputs change | 2026-12-06 | Accepted |
 | [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) | Copernicus Marine's Baltic in situ platforms: provider CMEMS | 2026-12-06 | Accepted (step O2, 3.7.0; the platforms on the GUI's map in 3.8.0, erratum of 2026-12-07) |
 | [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 (Nogat plan `2026-12-08-obserwator-national-services.md`, steps I and O) |
+| [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) | Every scheduled download as one call: Archiwista's schedule | 2026-12-12 | Accepted (step O1, 3.10.0; D9 by the author's decision of 2026-12-13); ADR-049 to ADR-055 are reserved by the branches `feature/sources-*` |
 
 ---
 
@@ -236,7 +237,7 @@ Unchanged: `download_hydro_data`/`download_meteo_data` (2.1.1 arguments, result 
 ## ADR-003: ČHMÚ provider in the IMGW store
 
 **Date:** 2026-10-18  
-**Status:** Accepted (2026-10-18, owner approval) — D2 and D17: widening of the `/1` contracts in C01 before the v3.0.0 tag; D18 settles the open question about the signal after `unchanged` with different bytes; D14 and the parts of D2, D17, D18 about projects superseded by ADR-008 (2026-10-31); the identifiers `CHMI` and `cz.chmi.*` of D1, D4, D5 and D17 superseded by ADR-028 (2026-11-21); D4's scope widened by ADR-030 (2026-11-23)  
+**Status:** Accepted (2026-10-18, owner approval) — D2 and D17: widening of the `/1` contracts in C01 before the v3.0.0 tag; D18 settles the open question about the signal after `unchanged` with different bytes; D14 and the parts of D2, D17, D18 about projects superseded by ADR-008 (2026-10-31); the identifiers `CHMI` and `cz.chmi.*` of D1, D4, D5 and D17 superseded by ADR-028 (2026-11-21); D4's scope widened by ADR-030 (2026-11-23); the required `stations` of `store check|sync` (D7, D13) lifted for the files one listing names by ADR-056 D9 (2026-12-13)  
 **Spec:** `docs/superpowers/specs/2026-10-18-chmi-provider-design.md` (plan C01–C10 in §16)  
 **Contract source:** `Archiwista/docs/wymagania-imgwtools.md` IMGW-15..19 (sections 4.15–4.19, priority P3, Archiwista v0.6 "PL + CZ"), as of Archiwista commit `4435cf7` (IMGW-15 and IMGW-16 after IMGWTools' comments; previously `a59c6bc`); within the bounds of ADR-001 and ADR-002.  
 **Source of facts:** live survey of opendata.chmi.cz on 2026-10-18 (hydrology, climatology, license and HTTP headers); in the spec every source fact is marked [V] (verified), [I] (inference) or [U] (open).
@@ -2148,6 +2149,7 @@ The analysis registry (`store/analysis_registry.py`, ADR-016) reads the daily se
 
 ## ADR-056: Every scheduled download as one call: Archiwista's schedule
 
+**Date:** 2026-12-12  
 **Status:** Accepted (2026-12-12; the author approved Nogat's plan `2026-12-12-archiwista-download-schedule.md`, R1 to R4, D1 to D9, step O1, and `2026-12-12-one-place-for-paths.md`, DEV-18.7, the same day). Numbered after the ADRs 049 to 055 reserved by the branches `feature/sources-*`.
 
 **Context.** Archiwista on the host of the data becomes the only writer of the raw root (R1): every download, scheduled or by hand, is a `download` job of Archiwista that calls `store sync`, at the times of its own schedule file. Until now `deploy/obserwator-jobs.sh` (670 lines of bash) held the logic: each harvest's days since its last whole harvest (`<state_dir>/obserwator/timers/<dataset>.harvested`), ČHMÚ's gaps (`….gaps.json`), `--pace-until` computed from minutes, the DNS wait, the years of the telemetry, PIG-PIB's Monday tables and the order of a provider's station lists and data. Plan D1: the logic belongs to the tool, the clock to Archiwista, so each scheduled job is one call with no state outside the raw root.
