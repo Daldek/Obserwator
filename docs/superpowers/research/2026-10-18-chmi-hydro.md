@@ -259,7 +259,7 @@ All **V** (from listings):
 
 - **Encoding:** UTF-8 without BOM. All saved JSON decodes; Czech diacritics appear, e.g. "Špindlerův Mlýn". **V**
 - **Numbers:** JSON ints and floats are mixed within one series (e.g. QD: 364 floats and 1 int). H is an int in HD but a float in OH and now (e.g. `13.9`). Precision is up to 4 decimals in MQ and 5 in now Q. **V**
-- **Time zone (corrects OBSERWATOR_RESEARCH):** every timestamp carries `Z`.
+- **Time zone (corrects [OBSERWATOR_RESEARCH](../../OBSERWATOR_RESEARCH.md)):** every timestamp carries `Z`.
   - The PDF says "Je uvedeno datum a čas [SEČ a SELČ]".
   - **now/recent are true UTC** (**V**):
     - The now file written 17:20:09 UTC ends at `17:10:00Z`; CEST labels would be in the future.

@@ -1,11 +1,11 @@
 # Spec: wsparcie agentów AI w IMGWTools 3.0.0
 
 **Data:** 2026-10-19  
-**Status:** przyjęta z ADR-004 (`docs/DECISIONS.md`, 2026-10-19; wdrożona w A01–A06); zakres i wydanie przesądziła decyzja właściciela przekazana 2026-10-19: przewodnik dla agentów (`AGENTS.md`, `llms.txt`), opisy angielskie katalogu, serwer MCP i porządek komunikatów legacy wchodzą do 3.0.0 razem z kodem dostawcy ČHMÚ (C02–C10)  
-**ADR:** ADR-004 (D1–D12); ramy: ADR-002 (jeden katalog komend, koperta `imgw-result/1`, rejestr kodów błędów), ADR-003 (ČHMÚ; katalog 36 komend po C07)  
+**Status:** przyjęta z [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300) ([`docs/DECISIONS.md`](../../DECISIONS.md), 2026-10-19; wdrożona w A01–A06); zakres i wydanie przesądziła decyzja właściciela przekazana 2026-10-19: przewodnik dla agentów (`AGENTS.md`, `llms.txt`), opisy angielskie katalogu, serwer MCP i porządek komunikatów legacy wchodzą do 3.0.0 razem z kodem dostawcy ČHMÚ (C02–C10)  
+**ADR:** ADR-004 (D1–D12); ramy: [ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) (jeden katalog komend, koperta `imgw-result/1`, rejestr kodów błędów), [ADR-003](../../DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) (ČHMÚ; katalog 36 komend po C07)  
 **Plan:** §11 (A01–A06), start po C07
 
-Dokument jest kontraktem implementacji, nie deklaracją wykonania. Nazwy, pola, reguły i podpisy są zamrożone tutaj; rzeczywista sprzeczność → najpierw errata w tym dokumencie i w ADR-004, potem kod. Teksty dla człowieka w przykładach są wzorcowe, ostateczne brzmienie ustala task.
+Dokument jest kontraktem implementacji, nie deklaracją wykonania. Nazwy, pola, reguły i podpisy są zamrożone tutaj; rzeczywista sprzeczność → najpierw errata w tym dokumencie i w [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300), potem kod. Teksty dla człowieka w przykładach są wzorcowe, ostateczne brzmienie ustala task.
 
 ## 0. Źródła i oznaczenia
 
@@ -18,7 +18,7 @@ Dokument jest kontraktem implementacji, nie deklaracją wykonania. Nazwy, pola, 
 
 ## 1. Zakres i granice
 
-**W zakresie** (ADR-002 D14 wymieniał te pozycje jako poza zakresem; ADR-004 je realizuje):
+**W zakresie** ([ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) D14 wymieniał te pozycje jako poza zakresem; [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300) je realizuje):
 
 1. **Przewodnik dla agentów** — `AGENTS.md` i `llms.txt` generowane z katalogu komend (`command_schema()`), więc nie mogą się rozjechać z kodem (§5).
 2. **Opisy angielskie** — `help_en`, `description_en`, `rules_en` w katalogu, angielskie tytuły grup, błędów i zbiorów; wybór języka w Pythonie, CLI, REST i MCP; polski pozostaje domyślny (§4).
@@ -75,7 +75,7 @@ def agent_guide(*, format: Literal["agents", "llms"] = "agents", lang: Lang = "p
                 path: PathArg | None = None) -> Iterator[str] | Path: ...      # A02; imgwtools.__all__
 ```
 
-Znaczenie `writes`: `none` — bez zmian plików i magazynu; `add` — wyłącznie nowe pliki, wersje, manifest albo zadanie (magazyn jest tylko przyrostowy, ADR-001 D1, więc relabeling z kopią to też `add`); `replace` — może nadpisać albo usunąć istniejącą treść użytkownika (manifest, plik wyniku, plik w katalogu pobierania). Pola mają wartości domyślne, więc obecne konstruktory działają bez zmian.
+Znaczenie `writes`: `none` — bez zmian plików i magazynu; `add` — wyłącznie nowe pliki, wersje, manifest albo zadanie (magazyn jest tylko przyrostowy, [ADR-001](../../DECISIONS.md#adr-001-versioned-imgw-store) D1, więc relabeling z kopią to też `add`); `replace` — może nadpisać albo usunąć istniejącą treść użytkownika (manifest, plik wyniku, plik w katalogu pobierania). Pola mają wartości domyślne, więc obecne konstruktory działają bez zmian.
 
 ### 3.2 Skutki komend
 
@@ -133,7 +133,7 @@ Niezmiennik (test A01): każda komenda z `writes ≠ none` ma bliźniaka `check`
 - `format` zachowuje znaczenie z §13.2 spec 2026-10-17 („format strumienia wyniku”) i dostaje w tej komendzie wartości `agents|llms` (domyślnie `agents`). `path` = opcja `_PATH` (lokalna, w REST nieobecna; `writes="replace"`).
 - Bez `path` funkcja zwraca iterator linii zakończonych `\n` (jak `store export` i `series export`); CLI pisze je na stdout, REST odpowiada `text/markdown; charset=utf-8` z `Content-Disposition: attachment; filename="AGENTS.md"` albo `"llms.txt"` oraz nagłówkami `X-IMGW-Status` i `X-IMGW-Notices` (spec 2026-10-17 §13.6). Z `path` wynik jest kopertą z `result` = ścieżka pliku.
 - Bliźniak `check_command` daje plan z jedną akcją `PlanAction("commands guide", "current", "Przewodnik <format> (<lang>) → <ścieżka albo stdout>")`; `writes="none"`, `network=False`, bez reguł.
-- Katalog liczy 37 komend (35 z ADR-002, `datasets providers` z ADR-003 D13, `commands guide` z ADR-004).
+- Katalog liczy 37 komend (35 z [ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces), `datasets providers` z [ADR-003](../../DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) D13, `commands guide` z [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300)).
 
 ### 3.5 Reguła domyślnego `root`
 
@@ -326,7 +326,7 @@ Format llms.txt v2: H1 z nazwą, cytat z podsumowaniem, sekcje bez nagłówków,
 - **Pakiet:** `imgw commands guide [--format llms] [--lang en] [--path …]`, `agent_guide()`; `GET /api/v1/commands/guide`.
 - **Serwer REST:** `GET /llms.txt` (poza katalogiem, jak `/health`; A05) — treść `agent_guide(format="llms")` w języku z `Accept-Language`, `text/markdown; charset=utf-8`, bez `Content-Disposition`.
 - **MCP:** instrukcje serwera (`instructions`) = blok „Zasady” + linie trybu z `_instructions` (§6.4); pełny przewodnik — narzędzie `commands_guide`.
-- **Dryf:** test A02 porównuje bajty `AGENTS.md` i `llms.txt` z generatorem; komunikat porażki podaje polecenie regeneracji. Reguła ADR-004 D4: każda zmiana katalogu, rejestru zbiorów lub dostawców, rejestru błędów albo szablonu przewodnika regeneruje oba pliki w tej samej zmianie — także w taskach C po A02.
+- **Dryf:** test A02 porównuje bajty `AGENTS.md` i `llms.txt` z generatorem; komunikat porażki podaje polecenie regeneracji. Reguła [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300) D4: każda zmiana katalogu, rejestru zbiorów lub dostawców, rejestru błędów albo szablonu przewodnika regeneruje oba pliki w tej samej zmianie — także w taskach C po A02.
 
 ## 6. Serwer MCP (pkt 7)
 
@@ -353,7 +353,7 @@ src/imgwtools/mcp/            # adapter MCP (dodatek imgwtools[mcp]); nie ekspor
 ```
 
 - `pyproject.toml`: `mcp = ["imgwtools[cli]", "mcp>=2.3,<3"]`; `full = ["imgwtools[api,cli,mcp,pandas,store]"]` (więc także `dev`).
-- `imgw mcp [--allow-writes] [--lang pl|en]` — komenda spoza katalogu, jak `imgw server` (ADR-004 D6). `--allow-writes` ma zmienną `IMGW_MCP_ALLOW_WRITES` (`true|false`), `--lang` — `IMGW_LANG`. Moduł MCP jest importowany dopiero w tej komendzie; bez dodatku linia błędu `missing_dependency` („Serwer MCP wymaga dodatku: pip install imgwtools[mcp]”), kod 6. Komenda nie pisze nic na stdout (stdout należy do protokołu; SDK dodatkowo przekierowuje stdout na stderr w trakcie pracy [V]).
+- `imgw mcp [--allow-writes] [--lang pl|en]` — komenda spoza katalogu, jak `imgw server` ([ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300) D6). `--allow-writes` ma zmienną `IMGW_MCP_ALLOW_WRITES` (`true|false`), `--lang` — `IMGW_LANG`. Moduł MCP jest importowany dopiero w tej komendzie; bez dodatku linia błędu `missing_dependency` („Serwer MCP wymaga dodatku: pip install imgwtools[mcp]”), kod 6. Komenda nie pisze nic na stdout (stdout należy do protokołu; SDK dodatkowo przekierowuje stdout na stderr w trakcie pracy [V]).
 - Streamable HTTP: montaż `/mcp` w `imgwtools.api.main:app`, gdy `IMGW_MCP_ENABLED=true` i dodatek jest zainstalowany; bez tego `/mcp` → 404 problem+json. Menedżer sesji SDK wchodzi w lifespan aplikacji REST (zamontowana aplikacja nie uruchamia własnego [V]); `IMGW_MCP_ALLOWED_HOSTS` → `TransportSecuritySettings(allowed_hosts=…)`.
 
 ### 6.3 Tryby i lista narzędzi
@@ -449,8 +449,8 @@ Przykład (`datasets_list`, `{"kind": "hydro", "limit": 1}`; skrócone; `total` 
 ### 6.8 Postęp, anulowanie, współbieżność
 
 - **Postęp:** `Progress` z haka `on_progress` → `notifications/progress` (`progress` = `current`, `total`, `message` = tekst jak w CLI `[bieżący/łączny] …`) wyłącznie, gdy żądanie niesie `progressToken`; wysyłka z wątku roboczego przez pętlę zdarzeń anyio. Komunikaty `on_notice` trafiają do koperty (MCP-owe logowanie jest wycofywane, SEP-2577 [V]).
-- **Anulowanie:** anulowanie żądania (`notifications/cancelled` albo przekroczony czas klienta) ustawia zdarzenie zwracane przez `cancel`; funkcja kończy pracę między plikami (R5, ADR-001 D9) z raportem częściowym albo `IMGWCancelledError`. Handler czeka na zakończenie wątku, więc magazyn pozostaje spójny (zapis atomowy, ADR-001).
-- **Współbieżność:** każde wywołanie we własnym wątku; równoległe zapisy chronią gwarancje magazynu i blokady manifestu (ADR-001, `conflict`); brak globalnej blokady adaptera.
+- **Anulowanie:** anulowanie żądania (`notifications/cancelled` albo przekroczony czas klienta) ustawia zdarzenie zwracane przez `cancel`; funkcja kończy pracę między plikami (R5, [ADR-001](../../DECISIONS.md#adr-001-versioned-imgw-store) D9) z raportem częściowym albo `IMGWCancelledError`. Handler czeka na zakończenie wątku, więc magazyn pozostaje spójny (zapis atomowy, ADR-001).
+- **Współbieżność:** każde wywołanie we własnym wątku; równoległe zapisy chronią gwarancje magazynu i blokady manifestu ([ADR-001](../../DECISIONS.md#adr-001-versioned-imgw-store), `conflict`); brak globalnej blokady adaptera.
 
 ### 6.9 Streamable HTTP jako fasada REST
 
@@ -542,16 +542,16 @@ Opisy pól modeli (poz. 18–26) są widoczne w OpenAPI jako schematy `result` t
 | Kategoria | Przykłady (`93a91a3`) | Powód |
 |---|---|---|
 | Klucze API IMGW i kolumny źródeł | `models.py:277–286, 335–341, 393–402, 450–456` (`wojewodztwo`, `przeplyw`, `tresc`, `stopien`, `obowiazuje_od`, `prawdopodobienstwo`, `cisnienie`, …); `store/catalog.py:651–669` (`rzeka`, `nazwa_stacji`, `rok_zalozenia_stacji`, `rzedna_zerawodowskazu`, `wysokosc_npm`) | identyfikatory zewnętrzne, muszą odpowiadać źródłu |
-| Ścieżki serwera IMGW, słowa interwałów, aliasy legacy | `datasets.py` (`dane_hydrologiczne/miesieczne`, `polroczne_i_roczne`, `hydro/miesieczne`), `fetch.py:761–894`, `_parsing/hydro.py:209–568`, `store/sync.py:378–381`, `reference_data.py:33–41` | ścieżki na serwerze i wejście legacy (ADR-002 D4, D14) |
+| Ścieżki serwera IMGW, słowa interwałów, aliasy legacy | `datasets.py` (`dane_hydrologiczne/miesieczne`, `polroczne_i_roczne`, `hydro/miesieczne`), `fetch.py:761–894`, `_parsing/hydro.py:209–568`, `store/sync.py:378–381`, `reference_data.py:33–41` | ścieżki na serwerze i wejście legacy ([ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) D4, D14) |
 | Docstringi i komentarze | m.in. nazwy kolumn CSV IMGW w docstringach `_parsing/hydro.py:310,343,376` | dokumentacja kodu po angielsku (DEVELOPMENT_STANDARDS §4), nie trafia do użytkownika |
 | Oryginały bibliotek w `details` | `details.click` (CLI), `details.errors[].message` (pydantic w REST) | spec 2026-10-17 §13.5: oryginał obok polskiego `detail` |
 | Nazwy metod PMAXTP | `web/app.py:47–50`; `templates/index.html:32–33`, `download/pmaxtp.html:54,63`, `partials/pmaxtp_result.html:122` („Peak Over Threshold”, „Annual Max Precipitation”) | nazwy własne metod obok polskich opisów; testy `test_web_app.py:99,263,297` |
 | Dziennik konsoli przeglądarki | `web/static/js/app.js:49,66,86` (`console.error(...)`) | dziennik deweloperski, nie komunikat dla użytkownika |
-| Kody, wartości wyliczeń, identyfikatory | `data_error`, `stale_plan`, `station_list`, … | ADR-002 D2 |
+| Kody, wartości wyliczeń, identyfikatory | `data_error`, `stale_plan`, `station_list`, … | [ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) D2 |
 
 ## 8. Konsumenci
 
-**Retman** (`Retman/docs/ARCHITECTURE.md` 3.2–4.3) — bez zmian wymaganych w Retmanie i bez kodu dla Retmana w IMGWTools: narzędzia „nic nie wiedzą o Retmanie” (3.2.1), więc przewodnik, opisy i MCP są ogólne. Retman korzysta z publicznego katalogu (`docs/ARCHITECTURE.md` IMGWTools: handler przez `run_command`); 3.0.0 daje mu dodatkowo:
+**Retman** (`Retman/docs/ARCHITECTURE.md` 3.2–4.3) — bez zmian wymaganych w Retmanie i bez kodu dla Retmana w IMGWTools: narzędzia „nic nie wiedzą o Retmanie” (3.2.1), więc przewodnik, opisy i MCP są ogólne. Retman korzysta z publicznego katalogu ([`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) IMGWTools: handler przez `run_command`); 3.0.0 daje mu dodatkowo:
 
 - `command_schema(lang="en")` — angielskie opisy do pola `description` manifestu (3.2.3: opis po angielsku dla programistów), `enum` → `options`, `minimum`/`maximum` → `range`, `required`; kontrola rozjazdów (`retman-scaffold --check`) może porównywać manifest z `imgw-commands/1` zamiast z docstringami;
 - `x-imgw.writes` i `x-imgw.network` — informacja do planu („pobierze dane”, „zapisze pliki”);
@@ -595,9 +595,9 @@ Zasady: offline, nagrania `respx` i magazyn z `build_fixture_store`, stacje fikc
 
 **Pytania otwarte:**
 
-1. **Do właściciela:** zatwierdzenie D1–D12 ADR-004 (status „Proponowana”).
+1. **Do właściciela:** zatwierdzenie D1–D12 [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300) (status „Proponowana”).
 2. Czy w kolejnym wydaniu tłumaczyć treści wykonania (`detail`, `Notice.text`) — dziś tylko tytuły i opisy katalogu.
-3. Czy dodać filtr narzędzi MCP (`--groups`, `--provider` z `data_commands(provider=…)`, ADR-003 D13) po zebraniu doświadczeń z kosztem kontekstu.
+3. Czy dodać filtr narzędzi MCP (`--groups`, `--provider` z `data_commands(provider=…)`, [ADR-003](../../DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) D13) po zebraniu doświadczeń z kosztem kontekstu.
 4. Czy serwer stdio ma własny limit wywołań sieciowych na minutę (dziś tylko żądania sekwencyjne).
 5. Zapis przez MCP po HTTP z autoryzacją (token albo OAuth MCP) — po 3.0.0.
 6. Czy publiczny serwer właściciela ma włączyć `/mcp` (`IMGW_MCP_ENABLED`) — decyzja wdrożeniowa.
@@ -612,7 +612,7 @@ Zasady: offline, nagrania `respx` i magazyn z `build_fixture_store`, stacje fikc
 | A2 | A02 ‖ A03 | przewodnik, `commands guide`, `AGENTS.md`, `llms.txt` ‖ adapter MCP | po C08 i A01 |
 | A3 | A04 ‖ A05 | komunikaty legacy ‖ `imgw mcp`, `/mcp`, `GET /llms.txt`, wdrożenie | po A2 |
 | C5 | C09 ‖ C10 | kontrakt IMGW-15..19, test na żywo i pełna bramka (obejmuje A01–A05) ‖ dokumentacja ČHMÚ | po A3 |
-| A4 | A06 | dokumentacja wsparcia agentów, erraty ADR-002 i ADR-003 | po C10 |
+| A4 | A06 | dokumentacja wsparcia agentów, erraty [ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) i [ADR-003](../../DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) | po C10 |
 
 Wariant awaryjny (C09 nie może czekać): fale A2–A3 po C5, a A05 kończy się pełną bramką; A06 jak wyżej.
 
@@ -638,7 +638,7 @@ Wariant awaryjny (C09 nie może czekać): fale A2–A3 po C5, a A05 kończy się
 **Zależy od:** A01.  
 **Test akceptacji:** testy przewodnika z §9; katalog ma 37 komend; `imgw commands guide --format llms` = `GET /api/v1/commands/guide?format=llms` (`text/markdown; charset=utf-8`, `Content-Disposition` z `llms.txt`) = `agent_guide(format="llms")`; `--path` zapisuje plik, `--check` daje plan bez zapisu; `_instructions` zwraca blok „Zasady” i linie trybu w obu językach, poniżej 2 KiB.
 
-**Errata (2026-10-19, A02):** §3.4 „bez reguł” → `commands guide` ma regułę „path wewnątrz magazynu jest niedozwolona” (`x-imgw.rules` i walidacja w `validate_command`, jak `store export` i `series export`). §3.4 daje komendzie opcję `_PATH`, której pomoc brzmi „Plik wyniku poza magazynem, w istniejącym katalogu”; bez reguły schemat i pomoc mówiłyby co innego niż zachowanie, a przewodnik zapisany w magazynie byłby obcym plikiem w katalogu tylko przyrostowym (ADR-001 D1). `agent_guide(path=…)` sprawdza cel jak eksporty (istniejący katalog, cel nie jest katalogiem, poza magazynem) i zapisuje go atomowo przez ukryty plik `.part`. Wpis w ADR-004 „Erraty”.
+**Errata (2026-10-19, A02):** §3.4 „bez reguł” → `commands guide` ma regułę „path wewnątrz magazynu jest niedozwolona” (`x-imgw.rules` i walidacja w `validate_command`, jak `store export` i `series export`). §3.4 daje komendzie opcję `_PATH`, której pomoc brzmi „Plik wyniku poza magazynem, w istniejącym katalogu”; bez reguły schemat i pomoc mówiłyby co innego niż zachowanie, a przewodnik zapisany w magazynie byłby obcym plikiem w katalogu tylko przyrostowym ([ADR-001](../../DECISIONS.md#adr-001-versioned-imgw-store) D1). `agent_guide(path=…)` sprawdza cel jak eksporty (istniejący katalog, cel nie jest katalogiem, poza magazynem) i zapisuje go atomowo przez ukryty plik `.part`. Wpis w [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300) „Erraty”.
 
 **Uzupełnienie (2026-10-19, A02)** — rozstrzygnięcia luk, bez zmiany kontraktu:
 
@@ -655,7 +655,7 @@ Wariant awaryjny (C09 nie może czekać): fale A2–A3 po C5, a A05 kończy się
 **Zależy od:** A01; z A02 kontrakt-first wyłącznie `_instructions` i komenda `commands guide`.  
 **Test akceptacji:** testy „Lista narzędzi MCP” i „Wywołania MCP” z §9 na kliencie SDK w pamięci (`Client(server)`) dla trybów `read` i `write`, w obu językach; tryb `http` w tym tasku tylko jako lista i schematy (wywołania — A05); ruff i pyright czyste na `src/imgwtools/mcp/`.
 
-**Errata (2026-10-19, A03):** (1) §6.5 p. 2 „`arguments` niebędące obiektem → błąd wykonania `validation_error`” → błąd protokołu JSON-RPC −32602 („Invalid request parameters”): SDK `mcp` 2.3.0 waliduje parametry `tools/call` modelem `CallToolRequestParams` (`arguments: dict | None`) przed handlerem, więc handler nie dostaje innej wartości [V surowe żądanie JSON-RPC]; brak `arguments` = `{}`. (2) §6.4 p. 6 w trybie `http`: `check` mają wyłącznie narzędzia tras POST (stałe `true`); trasy GET nie przyjmują `?check=true` (REST odrzuca parametr `check`), więc narzędzia GET nie mają `check` mimo bliźniaka. Wpis w ADR-004 „Erraty”.
+**Errata (2026-10-19, A03):** (1) §6.5 p. 2 „`arguments` niebędące obiektem → błąd wykonania `validation_error`” → błąd protokołu JSON-RPC −32602 („Invalid request parameters”): SDK `mcp` 2.3.0 waliduje parametry `tools/call` modelem `CallToolRequestParams` (`arguments: dict | None`) przed handlerem, więc handler nie dostaje innej wartości [V surowe żądanie JSON-RPC]; brak `arguments` = `{}`. (2) §6.4 p. 6 w trybie `http`: `check` mają wyłącznie narzędzia tras POST (stałe `true`); trasy GET nie przyjmują `?check=true` (REST odrzuca parametr `check`), więc narzędzia GET nie mają `check` mimo bliźniaka. Wpis w [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300) „Erraty”.
 
 **Uzupełnienie (2026-10-19, A03)** — rozstrzygnięcia punktów [U] i luk, bez zmiany kontraktu:
 
@@ -673,7 +673,7 @@ Wariant awaryjny (C09 nie może czekać): fale A2–A3 po C5, a A05 kończy się
 **A04 — Porządek komunikatów legacy.**  
 **Pliki:** `src/imgwtools/cli/admin.py`, `src/imgwtools/models.py` (wyłącznie opisy pól i komunikat `to_dataframe`), `src/imgwtools/reference_data.py`, `src/imgwtools/web/app.py` (wyłącznie `include_in_schema=False` routera stron); zmodyfikuj `tests/unit/test_cli_admin.py`, `tests/unit/test_reference_data.py`, a `tests/unit/test_api_commands.py` wyłącznie wtedy, gdy wylicza trasy OpenAPI stron.  
 **Zależy od:** C08 (fala), C07 (`web/app.py`), C03 (`models.py`).  
-**Test akceptacji:** każda pozycja A04 z §7.2 poprawiona; testy z przypięciami przechodzą z nowym brzmieniem („został unieważniony”, „został usunięty”, „pominięto: …”, „Błąd pobierania danych: …”); atrybucja wypisywana przez `python -m imgwtools.reference_data` jest równa formule IMGW-PIB z rejestru; `/openapi.json` nie zawiera tras stron HTML, a strony renderują się jak dotąd; ponowny skan §7.1 na stanie po C08 nie znajduje nowych pozycji poza §7.3 albo dopisuje je do §7.2 erratą i poprawia (wynik w `docs/PROGRESS.md` przez A06).
+**Test akceptacji:** każda pozycja A04 z §7.2 poprawiona; testy z przypięciami przechodzą z nowym brzmieniem („został unieważniony”, „został usunięty”, „pominięto: …”, „Błąd pobierania danych: …”); atrybucja wypisywana przez `python -m imgwtools.reference_data` jest równa formule IMGW-PIB z rejestru; `/openapi.json` nie zawiera tras stron HTML, a strony renderują się jak dotąd; ponowny skan §7.1 na stanie po C08 nie znajduje nowych pozycji poza §7.3 albo dopisuje je do §7.2 erratą i poprawia (wynik w [`docs/PROGRESS.md`](../../PROGRESS.md) przez A06).
 
 **Errata (2026-10-19, A04):** ponowny skan §7.1 na stanie po C08 i A01–A03 (`src/imgwtools/**`, szablony, `app.js`, szablony przewodnika, wyrenderowana pomoc wszystkich komend CLI, `/openapi.json`) — (1) §7.2 dostaje pozycje 34–37, poprawione: **34** `cli/admin.py` (`admin stats`, `revoke`, `delete`, `create`): pomoc „ID klucza (opcjonalne)” → „Identyfikator klucza (opcjonalnie)”, metawartość argumentów `key_id` → `IDENTYFIKATOR`, znaczniki typów Typer `<str>`/`<int>` opcji `--name`/`--limit` → `TEKST`/`LICZBA` (A04); **35** pomoc CLI z Click poza listą §4.3: symbole linii użycia `[OPTIONS]` i `COMMAND [ARGS]...` → „[OPCJE]” i „KOMENDA [ARGUMENTY]...”, komunikat przerwania „Aborted.” (`typer.rich_utils.ABORTED_TEXT`, np. odmowa w `imgw admin delete`) → „Przerwano.”; po angielsku wartości Click (A04, `cli/_dispatch.py` — §4.3 dostaje te trzy elementy); **36** `web/templates/partials/download_links.html:74` (nagłówek skryptu wget pobieranego przez użytkownika) „# IMGWTools - wget download script” → „# IMGWTools – skrypt pobierania plików IMGW-PIB (wget)” (A04); **37** `cli/main.py` (`imgw server`): znaczniki `<str>`/`<int>` opcji `--host`/`--port` → metawartości polskie (A05, przekazane koordynatorowi). (2) §7.3 „Docstringi i komentarze … nie trafia do użytkownika” jest nieścisłe: docstringi publicznych typów wyników (`ArchiveFile`, `StoreInfo`, `HydroCurrentData`, …) są opisami schematów `components` w `/openapi.json`. Zostają po angielsku (DEVELOPMENT_STANDARDS §4: ta sama dokumentacja co `help()`; dokument OpenAPI nie jest tłumaczony, §4.4); tak samo tytuły pól tworzone przez pydantic z nazw (`Valid From`, `Error Code`) i opisy domyślne FastAPI („Successful Response”). §7.3 dostaje też: znacznik typu Typer `<str>` przy argumentach pozycyjnych `imgw admin` (Typer nie ma ustawienia, a metawartość jest już polska), podpowiedź Click `[y/N]` pytania `typer.confirm` (odpowiedzi `y`/`n` przyjmuje Click) i dziennik konsoli `templates/map.html:246` (jak `app.js`). Brak innych nowych pozycji: słowa bez znaków diakrytycznych w literałach to poprawne słowa polskie albo klucze źródeł (`zachmurzenie_ogolne`), angielskie literały to warianty `*_en`, docstringi stałych i wyrażenia regularne.
 
@@ -703,6 +703,6 @@ Wariant awaryjny (C09 nie może czekać): fale A2–A3 po C5, a A05 kończy się
 ### Fala A4
 
 **A06 — Dokumentacja wsparcia agentów.**  
-**Pliki:** `docs/CHANGELOG.md`, `README.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`, `docs/DEVELOPMENT_STANDARDS.md` (§1.3: teksty polskie domyślnie, angielski wariant katalogu; liczba testów), `docs/RULES.md` (liczba testów), `docs/DECISIONS.md` (datowane erraty ADR-002 D1, D2, D14 i ADR-003 D13 według sekcji „Wpływ” ADR-004; status ADR-004 po zatwierdzeniu), `docs/superpowers/specs/2026-10-17-versioned-store-design.md` (noty `[ADR-004]` w §13.1 p. 5, §13.2, §13.3, §13.5, §13.9, §13.10), `docs/superpowers/specs/2026-10-18-chmi-provider-design.md` (nota `[ADR-004]` w §9.3: 37 komend); regeneracja `AGENTS.md` i `llms.txt`, jeśli test dryfu tego wymaga.  
+**Pliki:** [`docs/CHANGELOG.md`](../../CHANGELOG.md), `README.md`, `CLAUDE.md`, [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/PROGRESS.md`](../../PROGRESS.md), `docs/DEVELOPMENT_STANDARDS.md` (§1.3: teksty polskie domyślnie, angielski wariant katalogu; liczba testów), [`docs/RULES.md`](../../RULES.md) (liczba testów), [`docs/DECISIONS.md`](../../DECISIONS.md) (datowane erraty [ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) D1, D2, D14 i [ADR-003](../../DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) D13 według sekcji „Wpływ” [ADR-004](../../DECISIONS.md#adr-004-ai-agent-support-in-release-300); status ADR-004 po zatwierdzeniu), [`docs/superpowers/specs/2026-10-17-versioned-store-design.md`](2026-10-17-versioned-store-design.md) (noty `[ADR-004]` w §13.1 p. 5, §13.2, §13.3, §13.5, §13.9, §13.10), [`docs/superpowers/specs/2026-10-18-chmi-provider-design.md`](2026-10-18-chmi-provider-design.md) (nota `[ADR-004]` w §9.3: 37 komend); regeneracja `AGENTS.md` i `llms.txt`, jeśli test dryfu tego wymaga.  
 **Zależy od:** C10 (te same pliki dokumentacji), A05.  
 **Test akceptacji:** CHANGELOG 3.0.0 („Dodane”) obejmuje dodatek `imgwtools[mcp]`, `imgw mcp`, `/mcp`, `GET /llms.txt`, `commands guide` i `agent_guide`, `lang`, `Accept-Language`, `IMGW_LANG`, opisy angielskie, metadane skutków i porządek komunikatów; README ma sekcję o agentach (konfiguracja klienta MCP z §6.11, odesłanie do `AGENTS.md`), a jej przykłady uruchomiono raz; tabele komend w README i `CLAUDE.md` zgadzają się z `imgw commands schema` (skrypt jednorazowy); test dryfu przechodzi; historyczne wpisy ADR bez przeredagowania (wyłącznie erraty).

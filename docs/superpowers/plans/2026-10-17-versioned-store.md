@@ -1,7 +1,7 @@
 # Plan: wersjonowany magazyn IMGWTools 3.0.0
 
 **Data:** 2026-10-17  
-**Spec:** `../specs/2026-10-17-versioned-store-design.md`; decyzje `docs/DECISIONS.md` ADR-001  
+**Spec:** [`../specs/2026-10-17-versioned-store-design.md`](../specs/2026-10-17-versioned-store-design.md); decyzje [`docs/DECISIONS.md`](../../DECISIONS.md) [ADR-001](../../DECISIONS.md#adr-001-versioned-imgw-store)  
 **Cel:** IMGW-1..IMGW-14 + PMAXTP per komórka, jedno publiczne API dla CLI/REST/Archiwisty/Retmana; brak SQLite. Dokument jest instrukcją wdrożenia, nie deklaracją wykonania.
 
 ## Zasady pracy
@@ -158,8 +158,8 @@
 
 ### Fala 8 — historia i dokumentacja wydania
 
-**T24 — Wersja 3.0.0, CHANGELOG, dokumentacja.**  
-**Pliki:** utwórz `docs/CHANGELOG.md`; zmodyfikuj `pyproject.toml` (**po T22**, ustaw 3.0.0), `src/imgwtools/_version.py`, `README.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`, opcjonalnie `docs/PRD.md` jeśli opisuje usunięty DB (wtedy task ma wyłączną własność tego pliku).  
+**T24 — Wersja 3.0.0, [CHANGELOG](../../CHANGELOG.md), dokumentacja.**  
+**Pliki:** utwórz `docs/CHANGELOG.md`; zmodyfikuj `pyproject.toml` (**po T22**, ustaw 3.0.0), `src/imgwtools/_version.py`, `README.md`, `CLAUDE.md`, [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/PROGRESS.md`](../../PROGRESS.md), opcjonalnie [`docs/PRD.md`](../../PRD.md) jeśli opisuje usunięty DB (wtedy task ma wyłączną własność tego pliku).  
 **Zależy od:** T22, T23.  
 **Test akceptacji:** `imgw version` zwraca 3.0.0 (naprawić hardcoded string w `src/imgwtools/cli/main.py` **w T22**, żeby czytał `__version__`, a nie modyfikować ten plik tutaj); CHANGELOG zawiera `BREAKING` (bytes→DownloadResult, usunięcie DB/CLI/REST/settings), instalację `[store]`, strukturę i politykę IMGW-13; dokumenty nie twierdzą, że serwer *zawsze* nie zapisuje danych — domyślnie generuje URL, zapis po jawnej konfiguracji. Historycznych decyzji ADR nie przeredagowywać.
 
@@ -173,7 +173,7 @@
 ## ADR-002 — jeden katalog komend i spójne interfejsy (U01–U16)
 
 **Data:** 2026-10-18  
-**Decyzje:** `docs/DECISIONS.md` ADR-002; **kontrakt:** spec §13 (ma pierwszeństwo przed §1–§12)  
+**Decyzje:** [`docs/DECISIONS.md`](../../DECISIONS.md) ADR-002; **kontrakt:** spec §13 (ma pierwszeństwo przed §1–§12)  
 **Cel:** 35 komend katalogu jako jedyne źródło operacji; CLI i REST generowane z katalogu, web wyłącznie przez publiczne API; kody błędów, koperta `imgw-result/1`, `find_stations`, `command_schema`, stronicowanie i `summarize_series`. Całość w 3.0.0, bez aliasów i shimów. Dokument jest instrukcją wdrożenia, nie deklaracją wykonania.
 
 ### Zasady pracy (uzupełnienie)
@@ -283,7 +283,7 @@
 ### Fala 17 — wydanie
 
 **U15 — Dokumentacja wydania.**  
-**Pliki:** `docs/CHANGELOG.md`, `README.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`, `docs/DEVELOPMENT_STANDARDS.md` (konwencje nazw i obsługa błędów), `docs/PRD.md` (jeśli opisuje usunięte komendy lub trasy).  
+**Pliki:** [`docs/CHANGELOG.md`](../../CHANGELOG.md), `README.md`, `CLAUDE.md`, [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/PROGRESS.md`](../../PROGRESS.md), `docs/DEVELOPMENT_STANDARDS.md` (konwencje nazw i obsługa błędów), [`docs/PRD.md`](../../PRD.md) (jeśli opisuje usunięte komendy lub trasy).  
 **Zależy od:** U01–U14; wynik U16 dopisuje do `docs/PROGRESS.md` po jego zakończeniu (jedyna zależność wewnątrz fali, bez wspólnych plików).  
 **Test akceptacji:** sekcja BREAKING w CHANGELOG 3.0.0 obejmuje każdy wiersz §13.11 (pogrupowany), a „Dodane” — kody błędów, `find_stations`, `command_schema`, stronicowanie i `summarize_series`; tabele komend i tras w README i CLAUDE.md zgadzają się z wynikiem `imgw commands schema` (jednorazowy skrypt porównujący, bez trwałego testu); każdy przykład komendy i kodu z README uruchomiony raz (offline na fixturze albo live) daje opisany wynik; historyczne wpisy ADR bez przeredagowania.
 

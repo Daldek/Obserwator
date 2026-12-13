@@ -1,19 +1,19 @@
 # Obserwator — Technical specification (future major release, working version 4.0.0)
 
-**Status:** Draft for review · **Date:** 2026-08-11 · **Updated:** 2026-11-03 (partly superseded: §7 by ADR-001, the ČHMÚ part by ADR-003, the release of the rename by ADR-009)
-**Basis:** `docs/OBSERWATOR_RESEARCH.md` (feasibility study of 2026-08-11)
+**Status:** Draft for review · **Date:** 2026-08-11 · **Updated:** 2026-11-03 (partly superseded: §7 by [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), the ČHMÚ part by [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store), the release of the rename by [ADR-009](DECISIONS.md#adr-009-the-tool-is-called-obserwator))
+**Basis:** [`docs/OBSERWATOR_RESEARCH.md`](OBSERWATOR_RESEARCH.md) (feasibility study of 2026-08-11)
 
-> **Note (owner decision of 2026-10-17):** release **3.0.0** of the `imgwtools` package is the versioned data store according to ADR-001 (`docs/DECISIONS.md`, `docs/CHANGELOG.md`), not Obserwator. This causes two changes to this draft:
+> **Note (owner decision of 2026-10-17):** release **3.0.0** of the `imgwtools` package is the versioned data store according to [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) ([`docs/DECISIONS.md`](DECISIONS.md), [`docs/CHANGELOG.md`](CHANGELOG.md)), not Obserwator. This causes two changes to this draft:
 > 1. **§7 "SQLite cache — schema v2" is superseded** by the versioned store (files + sidecars, no database). The SQLite cache was removed in 3.0.0; Obserwator does not bring the database back.
 > 2. **Obserwator is only a future rename and extension with providers** (provider layer, ČHMÚ, English API) in the next major release — working version 4.0.0, not 3.0.0. The store contracts (`imgw-store/1`, `imgw-meta/1`, `imgw-series/1`, `imgw-plan/1`) change only according to the IMGW-13 policy (new `/N`, transition period).
 >
 > The remaining sections describe the state of the plan as of 2026-08-11 and need another review before implementation.
 
-> **Note (2026-10-18, ADR-003 — proposal):** the ČHMÚ part of this draft is superseded by `docs/DECISIONS.md` ADR-003 ("ČHMÚ provider in the IMGW store") and `docs/superpowers/specs/2026-10-18-chmi-provider-design.md`. ČHMÚ enters as the second provider within the 3.x contracts (release 3.1.0, without renaming the package): in the dataset registry (`cz.chmi.*`), the store, the ADR-002 command catalog and the `IMGWError` error codes. For ČHMÚ, the following are superseded: §6 in full (kept below as a historical record with an erratum), the provider interface and registry from §3.2–§3.4 and the `provider=` facade from §4 (replaced by `ProviderDescriptor` and the `provider` option of the command catalog), the ČHMÚ commands from §8, the `/api/v2/{provider}` routes from §9, the ČHMÚ state map from §10, stage 7 from §12, the ČHMÚ risks from §13 and item 3 from §14. The ČHMÚ scope is the daily hydro archives (H, Q, T) and meteo archives (precipitation, air temperature) with the station catalog; ČHMÚ current data, CAP warnings and monthly archives are out of scope. The rename to Obserwator remains a future decision.
+> **Note (2026-10-18, [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) — proposal):** the ČHMÚ part of this draft is superseded by [`docs/DECISIONS.md`](DECISIONS.md) ADR-003 ("ČHMÚ provider in the IMGW store") and [`docs/superpowers/specs/2026-10-18-chmi-provider-design.md`](superpowers/specs/2026-10-18-chmi-provider-design.md). ČHMÚ enters as the second provider within the 3.x contracts (release 3.1.0, without renaming the package): in the dataset registry (`cz.chmi.*`), the store, the [ADR-002](DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) command catalog and the `IMGWError` error codes. For ČHMÚ, the following are superseded: §6 in full (kept below as a historical record with an erratum), the provider interface and registry from §3.2–§3.4 and the `provider=` facade from §4 (replaced by `ProviderDescriptor` and the `provider` option of the command catalog), the ČHMÚ commands from §8, the `/api/v2/{provider}` routes from §9, the ČHMÚ state map from §10, stage 7 from §12, the ČHMÚ risks from §13 and item 3 from §14. The ČHMÚ scope is the daily hydro archives (H, Q, T) and meteo archives (precipitation, air temperature) with the station catalog; ČHMÚ current data, CAP warnings and monthly archives are out of scope. The rename to Obserwator remains a future decision.
 
-> **Note (2026-10-31, ADR-008):** projects moved to Archiwista (`archiwista-project/1`); the project manifest was removed from the list of contracts in item 2 above, and the `project` command group from §8. Obserwator, like IMGWTools, has no projects of its own.
+> **Note (2026-10-31, [ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista)):** projects moved to Archiwista (`archiwista-project/1`); the project manifest was removed from the list of contracts in item 2 above, and the `project` command group from §8. Obserwator, like IMGWTools, has no projects of its own.
 
-> **Note (2026-11-03, ADR-009 — supersedes the rename part of item 2 of the note of 2026-10-17):** the tool is renamed Obserwator in release **3.0.0**, not in a later major release: the distribution and import package `obserwator`, the command `obserwator`, `OBSERWATOR_<KEY>`, `obserwator-<kind>/1`, `obserwator-store.json` and `ObserwatorError` with its subclasses (`ObserwatorConnectionError`, `ObserwatorDataError`, … — not the `Source*Error` names of §2), without aliases (`docs/DECISIONS.md` ADR-009, Nogat ECO-057). Only the names change; the provider layer, the English API and the other proposals of this draft stay proposals for a later release. The sections below keep the names of their day.
+> **Note (2026-11-03, [ADR-009](DECISIONS.md#adr-009-the-tool-is-called-obserwator) — supersedes the rename part of item 2 of the note of 2026-10-17):** the tool is renamed Obserwator in release **3.0.0**, not in a later major release: the distribution and import package `obserwator`, the command `obserwator`, `OBSERWATOR_<KEY>`, `obserwator-<kind>/1`, `obserwator-store.json` and `ObserwatorError` with its subclasses (`ObserwatorConnectionError`, `ObserwatorDataError`, … — not the `Source*Error` names of §2), without aliases ([`docs/DECISIONS.md`](DECISIONS.md) ADR-009, Nogat ECO-057). Only the names change; the provider layer, the English API and the other proposals of this draft stay proposals for a later release. The sections below keep the names of their day.
 
 ---
 
@@ -36,7 +36,7 @@ Out of scope for this release (anticipated in the architecture, delivered in lat
 | Backward compatibility | **None** — clean break | Control over all consumers; priority: clean architecture |
 | Rebranding | Full, at once (package, CLI, env, exceptions) | One name everywhere, no transition period |
 | API language | English | Consistency across many countries; Polish strings remain only as URL segments inside the IMGW provider |
-| Version | working version 4.0.0 (SemVer — major break); the number 3.0.0 was taken by the versioned store (ADR-001) | In line with PRD §10 |
+| Version | working version 4.0.0 (SemVer — major break); the number 3.0.0 was taken by the versioned store ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store)) | In line with [PRD §10](PRD.md#10-versioning) |
 
 ---
 
@@ -49,7 +49,7 @@ Out of scope for this release (anticipated in the architecture, delivered in lat
 | CLI entry point | `imgw` | `obserwator` |
 | Env prefix | `IMGW_` | `OBSERWATOR_` |
 | Exceptions | `IMGWError`, `IMGWConnectionError`, … | `ObserwatorError`, `SourceConnectionError`, `SourceDataError`, `SourceValidationError`, `ProviderNotFoundError` |
-| Data storage | up to 2.2.0: SQLite database file; from 3.0.0: versioned store with an explicit root | versioned store with no conceptual changes (ADR-001); no database file |
+| Data storage | up to 2.2.0: SQLite database file; from 3.0.0: versioned store with an explicit root | versioned store with no conceptual changes ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store)); no database file |
 | Extras | `[cli]`, `[api]`, `[store]`, `[pandas]`, `[full]` | conceptually unchanged; providers are NOT separate extras (core: `httpx` + `pydantic` is enough for IMGW and ČHMÚ) |
 
 The `IMGW_ENCODING` constant disappears from the public API — the encoding is a property of the provider (`ProviderInfo.archive_encoding`).
@@ -265,7 +265,7 @@ Moving the existing, tested logic without substantive changes:
 
 ## 6. ~~ČHMÚ provider (`providers/chmi/`)~~ (SUPERSEDED by ADR-003 — do not implement)
 
-> **Superseded 2026-10-18** by ADR-003 and the spec `docs/superpowers/specs/2026-10-18-chmi-provider-design.md` (scope §1, registry §2, inventory from the listing §4, parsers §5, station catalog §7, license §8). The content below is a historical record of the 2026-08-11 draft. **Erratum from the live reconnaissance of opendata.chmi.cz on 2026-10-18** (facts that are wrong or incomplete in the table and decisions below; sources — spec 2026-10-18 §0):
+> **Superseded 2026-10-18** by [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) and the spec [`docs/superpowers/specs/2026-10-18-chmi-provider-design.md`](superpowers/specs/2026-10-18-chmi-provider-design.md) (scope §1, registry §2, inventory from the listing §4, parsers §5, station catalog §7, license §8). The content below is a historical record of the 2026-08-11 draft. **Erratum from the live reconnaissance of opendata.chmi.cz on 2026-10-18** (facts that are wrong or incomplete in the table and decisions below; sources — spec 2026-10-18 §0):
 >
 > - `hydrology/now/data/{WIGOS}.json` is rewritten every 20 minutes (:00, :20, :40) when new data has arrived, not "every 1 h"; the measurement step depends on the station (5, 10, 15, 30 or 60 min); water temperature has the code `TH`; the same file contains the `H_F`/`Q_F` forecasts (158 stations).
 > - The `HQ`, `MQ` and `MMQ` archives are not in `daily/`: each code has its own directory (`hourly/`, `monthly/`, `monthly_max/` …). Station years have gaps, so the inventory requires a directory listing (the research advice in §3 "construct names, do not list" does not work for archives), and a 404 means an unpublished year, not an error.
@@ -300,7 +300,7 @@ Implementation decisions:
 
 ## 7. ~~SQLite cache — schema v2~~ (SUPERSEDED — do not implement)
 
-> **Superseded 2026-10-17 by the versioned store (ADR-001, release 3.0.0).** The SQLite cache was removed in 3.0.0 without shims; data is kept by a file-based store with immutable archive versions, `imgw-meta/1` sidecars, Parquet series (`imgw-series/1`) and the `imgw-plan/1` plan. Obserwator takes over this store instead of the database. The granularity problem described below (IMGW: "country year", ČHMÚ: "station year") is solved in the store by the provider's dataset descriptor (`archive_files` with per-station files) and the server path in the slot, not by `cached_ranges`. The content below is kept only as a historical record of the 2026-08-11 draft.
+> **Superseded 2026-10-17 by the versioned store ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), release 3.0.0).** The SQLite cache was removed in 3.0.0 without shims; data is kept by a file-based store with immutable archive versions, `imgw-meta/1` sidecars, Parquet series (`imgw-series/1`) and the `imgw-plan/1` plan. Obserwator takes over this store instead of the database. The granularity problem described below (IMGW: "country year", ČHMÚ: "station year") is solved in the store by the provider's dataset descriptor (`archive_files` with per-station files) and the server path in the slot, not by `cached_ranges`. The content below is kept only as a historical record of the 2026-08-11 draft.
 
 The cache is reproducible data — **no migration path from v1**: when a v1 schema is detected, the `db init --force` command (or a message with instructions) deletes and recreates it. This is a deliberate use of the permission to break contracts.
 
@@ -446,12 +446,12 @@ Minimal scope (the GUI is not a priority of the Obserwator release, but it must 
 | 3 | `providers/base.py` + canonical models + registry | interface unit tests |
 | 4 | IMGW provider behind the interface (the old public API still works internally) | 3.x tests rewritten/green |
 | 5 | Rebranding: `obserwator` package, CLI, env, exceptions, EN facade | full test suite + CLI smoke test |
-| 6 | ~~DB schema v2~~ — superseded by the 3.0.0 versioned store (ADR-001); the stage covers only the provider dataset descriptors in the store registry | store contract tests (`imgw-store/1` and related) on both granularity models |
+| 6 | ~~DB schema v2~~ — superseded by the 3.0.0 versioned store ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store)); the stage covers only the provider dataset descriptors in the store registry | store contract tests (`imgw-store/1` and related) on both granularity models |
 | 7 | ČHMÚ provider (current, archives, stations, CAP) | tests on fixtures from real responses (respx) + an integration test (marked `@network`) |
 | 8 | REST API v2 + Web GUI | endpoint tests, complete OpenAPI |
-| 9 | Documentation: CLAUDE.md, README, PRD, ARCHITECTURE | consistent with the code |
+| 9 | Documentation: CLAUDE.md, README, [PRD](PRD.md), [ARCHITECTURE](ARCHITECTURE.md) | consistent with the code |
 
-Test requirements (RULES.md): coverage ≥ 80%; ČHMÚ fixtures downloaded from the real endpoints and frozen in `tests/fixtures/chmi/`; network tests separated by a marker, outside the default CI run.
+Test requirements ([RULES.md](RULES.md)): coverage ≥ 80%; ČHMÚ fixtures downloaded from the real endpoints and frozen in `tests/fixtures/chmi/`; network tests separated by a marker, outside the default CI run.
 
 ---
 
