@@ -9,9 +9,9 @@
 [Unit]
 Description=Obserwator backup: weekly snapshot or monthly full copy of the raw and data roots
 Documentation=https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#backups
-# Runs a boot finds due start in the order night, evening, weekly, backup; the jobs'
-# lock of obserwator-jobs.sh keeps them apart at any time (USAGE "Timers").
-After=obserwator-night.service obserwator-evening.service obserwator-weekly.service
+# A build a boot finds due with it starts first; the jobs' lock of obserwator-jobs.sh
+# keeps a build and the backup apart at any time (USAGE "Timers").
+After=obserwator-build.service
 
 [Service]
 Type=oneshot

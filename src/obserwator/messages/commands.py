@@ -68,10 +68,10 @@ MESSAGES = {
         "Szereg półroczny obsługuje wyłącznie rok hydrologiczny",
     ),
     "obserwator_plan_1_plan_excludes": Text(
-        "An obserwator-plan/1 plan excludes the options datasets, years, months, "
-        "stations, start, end and pace_until",
-        "Plan obserwator-plan/1 wyklucza opcje datasets, years, months, stations, "
-        "start, end i pace_until",
+        "An obserwator-plan/1 plan excludes the options datasets, years, last_years, "
+        "months, stations, start, end, pace_until, pace_minutes and release",
+        "Plan obserwator-plan/1 wyklucza opcje datasets, years, last_years, months, "
+        "stations, start, end, pace_until, pace_minutes i release",
     ),
     "station_codes_outside_grammar_dataset": Text(
         "Station codes outside the {short_name} grammar of the dataset {key}: "
@@ -359,13 +359,16 @@ MESSAGES = {
     ),
     "archive_stations_help": Text(
         "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. "
-        "0-203-1-001000), required for cz.chmu.* datasets; 9-digit IMGW-PIB codes "
-        "for the per-station synop archives of IMGW-PIB; not allowed for other "
-        "pl.imgw.* datasets",
+        "0-203-1-001000) for cz.chmu.* datasets, none for every station the "
+        "dataset's listing names (required for cz.chmu.meteo_daily and in plain "
+        "mode); 9-digit IMGW-PIB codes for the per-station synop archives of "
+        "IMGW-PIB; not allowed for other pl.imgw.* datasets",
         "Kody stacji rozdzielone przecinkami: identyfikatory WIGOS ČHMÚ (np. "
-        "0-203-1-001000), wymagane dla zbiorów cz.chmu.*; 9-cyfrowe kody IMGW-PIB "
-        "dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji; "
-        "niedozwolone dla innych zbiorów pl.imgw.*",
+        "0-203-1-001000) dla zbiorów cz.chmu.*, brak oznacza każdą stację z "
+        "listingu zbioru (wymagane dla cz.chmu.meteo_daily i w trybie zwykłych "
+        "plików); 9-cyfrowe kody IMGW-PIB dla archiwów synop IMGW-PIB "
+        "publikowanych osobno dla każdej stacji; niedozwolone dla innych zbiorów "
+        "pl.imgw.*",
     ),
     "provider_help": Text(
         "Data provider, an id of datasets providers (e.g. IMGW for IMGW-PIB, CHMU for "
@@ -703,69 +706,121 @@ MESSAGES = {
         "and stations, it writes raw data only (archives, station lists, station "
         "metadata, the captures: each closed UTC day of the capture spool, those "
         "from --start to --end when given, sealed into one version); series build "
-        "and store catalog build from them. With --pace-until it first harvests the "
-        "UTC days from --start to --end (by default the last closed day) of "
-        "pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source, paced "
-        "until that local time, and seals today's day too. One run at a time seals "
-        "captures: a second waits up to 10 minutes for the lock, then fails with "
-        "conflict. With --output-dir it writes the selected archives as plain files "
-        "(no plan).",
+        "and store catalog build from them. A provider's station lists may come in "
+        "the same call as its datasets: the lists first. With --pace-minutes or "
+        "--pace-until it first harvests the UTC days from --start to --end of "
+        "pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by "
+        "default from the day after the last whole harvest the raw root records to "
+        "the last closed day), paced over those minutes or until that local time, "
+        "and seals today's day too, recording the harvest beside its answers. One "
+        "run at a time seals captures: a second waits up to 10 minutes for the "
+        "lock, then fails with conflict. With --output-dir it writes the selected "
+        "archives as plain files (no plan).",
         "Pobierz nowe lub brakujące archiwa do katalogu surowego. Według planu albo "
         "wyboru zbiorów i stacji zapisuje wyłącznie dane surowe (archiwa, listy i "
         "metadane stacji, zapisy: każdą zakończoną dobę UTC bufora zapisów, z "
         "--start i --end tylko z tego zakresu, zamkniętą w jedną wersję); series "
-        "build i store catalog budują z nich. Z --pace-until najpierw pobiera u "
-        "źródła doby UTC od --start do --end (domyślnie ostatnią zakończoną dobę) "
-        "zbioru pl.imgw.hydro_operational albo cz.chmu.hydro_recent, z odstępami do "
-        "podanej godziny lokalnej, i zamyka też dobę dzisiejszą. Zapisy zamyka "
-        "naraz jeden przebieg: drugi czeka na blokadę do 10 minut, potem kończy się "
-        "błędem conflict. Z --output-dir zapisuje wybrane archiwa jako zwykłe pliki "
-        "(bez planu).",
+        "build i store catalog budują z nich. Listy stacji dostawcy mogą przyjść w "
+        "tym samym wywołaniu co jego zbiory: najpierw listy. Z --pace-minutes albo "
+        "--pace-until najpierw pobiera u źródła doby UTC od --start do --end zbioru "
+        "pl.imgw.hydro_operational albo cz.chmu.hydro_recent (domyślnie od doby po "
+        "ostatnim pełnym poborze zapisanym w katalogu surowym do ostatniej "
+        "zakończonej doby), z odstępami w ciągu tylu minut albo do podanej godziny "
+        "lokalnej, i zamyka też dobę dzisiejszą, zapisując pobór obok jego "
+        "odpowiedzi. Zapisy zamyka naraz jeden przebieg: drugi czeka na blokadę do "
+        "10 minut, potem kończy się błędem conflict. Z --output-dir zapisuje "
+        "wybrane archiwa jako zwykłe pliki (bez planu).",
     ),
     "store_sync_rule_1": Text(
-        "plan excludes datasets, years, months, stations, start, end and pace_until",
-        "plan wyklucza datasets, years, months, stations, start, end i pace_until",
+        "plan excludes datasets, years, last_years, months, stations, start, end, "
+        "pace_until, pace_minutes and release",
+        "plan wyklucza datasets, years, last_years, months, stations, start, end, "
+        "pace_until, pace_minutes i release",
     ),
     "store_sync_rule_2": Text(
-        "pace_until only with one dataset of pl.imgw.hydro_operational and "
-        "cz.chmu.hydro_recent, alone; stations optional there (none = every station "
-        "of the provider's list), years and months not allowed",
-        "pace_until wyłącznie z jednym zbiorem spośród pl.imgw.hydro_operational i "
-        "cz.chmu.hydro_recent, osobno; stations tam opcjonalne (brak = każda stacja "
-        "z listy dostawcy), years i months niedozwolone",
+        "pace_minutes or pace_until only with one dataset of "
+        "pl.imgw.hydro_operational, cz.chmu.hydro_recent, "
+        "pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; "
+        "stations optional there (none = every station of the provider's list, the "
+        "harvest the next one starts from), years and months not allowed",
+        "pace_minutes albo pace_until wyłącznie z jednym zbiorem spośród "
+        "pl.imgw.hydro_operational, cz.chmu.hydro_recent, "
+        "pl.pig.groundwater_operational i pl.pig.groundwater_logger, osobno; "
+        "stations tam opcjonalne (brak = każda stacja z listy dostawcy, pobór, od "
+        "którego zaczyna następny), years i months niedozwolone",
     ),
     "store_sync_rule_days": Text(
         "start and end only with capture datasets: closed UTC days, start not later "
-        "than end; with pace_until start at most 40 days before today",
+        "than end; with pace_minutes or pace_until start at most 40 days before "
+        "today",
         "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie "
-        "później niż end; z pace_until start najwyżej 40 dni przed dniem dzisiejszym",
+        "później niż end; z pace_minutes albo pace_until start najwyżej 40 dni przed "
+        "dniem dzisiejszym",
+    ),
+    "store_rule_sources": Text(
+        "station lists and station metadata alone or with the datasets of one kind "
+        "of their own provider, never with captures; years, last_years, months and "
+        "stations select the datasets",
+        "listy i metadane stacji osobno albo ze zbiorami jednego rodzaju, nigdy z "
+        "zapisami ani ze zbiorami innego dostawcy; years, last_years, months i "
+        "stations wybierają zbiory",
     ),
     "store_sync_start_help": Text(
         "Capture datasets: the first closed UTC day of the spool sealed and, with "
-        "--pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); "
-        "without it every closed day is sealed and the harvest starts at --end",
+        "--pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 "
+        "days back); without it every closed day is sealed and the harvest starts "
+        "the day after the last whole harvest the raw root records (--end without "
+        "one)",
         "Zbiory zapisów: pierwsza zakończona doba UTC zamykanego bufora, a z "
-        "--pace-until poboru (ISO RRRR-MM-DD, najwyżej 40 dni wstecz); bez niej "
-        "zamykana jest każda zakończona doba, a pobór zaczyna się od --end",
+        "--pace-minutes albo --pace-until poboru (ISO RRRR-MM-DD, najwyżej 40 dni "
+        "wstecz); bez niej zamykana jest każda zakończona doba, a pobór zaczyna się "
+        "od doby po ostatnim pełnym poborze zapisanym w katalogu surowym (bez niego "
+        "od --end)",
     ),
     "store_sync_end_help": Text(
         "Capture datasets: the last closed UTC day of the spool sealed and, with "
-        "--pace-until, of the harvest (ISO YYYY-MM-DD); without it every closed day "
-        "is sealed and the harvest ends with the last closed day",
+        "--pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD); without it "
+        "every closed day is sealed and the harvest ends with the last closed day",
         "Zbiory zapisów: ostatnia zakończona doba UTC zamykanego bufora, a z "
-        "--pace-until poboru (ISO RRRR-MM-DD); bez niej zamykana jest każda "
-        "zakończona doba, a pobór kończy się na ostatniej zakończonej dobie",
+        "--pace-minutes albo --pace-until poboru (ISO RRRR-MM-DD); bez niej "
+        "zamykana jest każda zakończona doba, a pobór kończy się na ostatniej "
+        "zakończonej dobie",
     ),
     "store_sync_pace_until_help": Text(
         "Harvest first: ask the source for the UTC days of --start and --end (by "
-        "default the last closed day), the requests spread evenly until this local "
-        "time HH:MM, at least the provider's floor apart (5 s by default; a time "
-        "already passed gives the floor), then seal the spool with today's day",
-        "Najpierw pobór: zapytaj źródło o doby UTC z --start i --end (domyślnie "
-        "ostatnią zakończoną dobę), zapytania rozłożone równo do tej godziny "
+        "default since the last whole harvest), the requests spread evenly until "
+        "this local time HH:MM, at least the provider's floor apart (5 s by default; "
+        "a time already passed gives the floor), then seal the spool with today's "
+        "day",
+        "Najpierw pobór: zapytaj źródło o doby UTC z --start i --end (domyślnie od "
+        "ostatniego pełnego poboru), zapytania rozłożone równo do tej godziny "
         "lokalnej GG:MM, co najmniej co minimalny odstęp dostawcy (domyślnie 5 s; "
         "godzina już miniona daje ten odstęp), potem zamknij bufor razem z dobą "
         "dzisiejszą",
+    ),
+    "store_sync_pace_minutes_help": Text(
+        "Harvest first, as --pace-until, the requests spread evenly over this many "
+        "minutes from the start (0 to 1440; the end may fall on the next day; 0 "
+        "gives the provider's floor)",
+        "Najpierw pobór, jak z --pace-until, zapytania rozłożone równo w ciągu tylu "
+        "minut od startu (0 do 1440; koniec może przypaść na następny dzień; 0 daje "
+        "minimalny odstęp dostawcy)",
+    ),
+    "last_years_help": Text(
+        "In place of --years: this calendar year (UTC) and the years before it, "
+        "this many in all (2: this year and the last), so a scheduled call names no "
+        "year that goes stale",
+        "Zamiast --years: bieżący rok kalendarzowy (UTC) i lata przed nim, łącznie "
+        "tyle (2: ten rok i poprzedni), aby wywołanie z harmonogramu nie wskazywało "
+        "roku, który się zestarzeje",
+    ),
+    "dns_wait_minutes_help": Text(
+        "Wait up to this many minutes (0 to 60) for the hosts of the sources to "
+        "resolve before the first request, asking every 10 s; then run either way "
+        "(a run started at boot before the network)",
+        "Czekaj do tylu minut (0 do 60), aż nazwy hostów źródeł dadzą się rozwiązać "
+        "przed pierwszym zapytaniem, pytając co 10 s; potem działaj tak czy inaczej "
+        "(przebieg uruchomiony przy starcie przed siecią)",
     ),
     "store_catalog_description": Text(
         "Build the station catalog stations.geojson of one provider. Offline: from "

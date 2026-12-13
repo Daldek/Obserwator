@@ -533,3 +533,28 @@ def test_datasets_list_names_the_eight_datasets_with_their_tiers():
         ("pl.pig.groundwater_logger", "operational", "hour", "country_day"),
         ("pl.pig.groundwater_logger_subdaily", "operational", "hour", "country"),
     ]
+
+
+def test_the_chemistry_is_asked_once_a_week_while_its_content_stays(
+    raw, server, service, clock
+):
+    # A table of the chemistry whose content never changes, asked by the evening's
+    # daily call for 15 evenings (ADR-056 D7): each ask is recorded, also one that
+    # finds the same bytes, and ends seconds after its evening starts, so the evening
+    # six days on finds it younger than six days and the seventh asks: once a week.
+    table = copy.deepcopy(service.tables["mwp/MapServer/1"])
+    del table.rows[3:]
+    service.tables["mwp/MapServer/2"] = table
+    asked = []
+    for day in range(15):
+        clock.moment = NOW + timedelta(days=day)
+        before = len(service.requests)
+
+        report = sync_store(raw, datasets=[CHEMISTRY])
+
+        assert [item.status for item in report.items] in (["new"], ["unchanged"])
+        if len(service.requests) > before:
+            asked.append(day)
+    # Two asks after the first in 14 days; without the record of an equal ask, every
+    # evening from the seventh on (eight).
+    assert asked == [0, 7, 14]

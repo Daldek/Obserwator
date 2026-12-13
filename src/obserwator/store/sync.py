@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import socket
 import sys
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping
@@ -68,8 +69,8 @@ from obserwator.messages import Message, message, reason
 from obserwator.messages.sync import MESSAGES
 from obserwator.output import resolve_target
 from obserwator.providers.base import CheckScope
-from obserwator.store.captures import check_captures, seal_item
-from obserwator.store.reader import _Reference, _reference_signal
+from obserwator.store.captures import check_captures, last_harvest, seal_item
+from obserwator.store.reader import _load_observation, _Reference, _reference_signal
 from obserwator.store.series import (
     _current_version,
     _downloaded,
@@ -109,6 +110,14 @@ LOCK_FILE = "store-sync.lock"
 """The lock of capture sealing runs, in ``<state_dir>/obserwator`` (ADR-030 D10)."""
 LOCK_WAIT = 600.0
 """How long a sealing ``store sync`` waits for another's lock, in seconds (D10)."""
+PACE_MINUTES_MAX = 1440
+"""The longest ``pace_minutes`` of a harvest: a day (ADR-056 D3)."""
+DNS_WAIT_MAX = 60
+"""The longest ``dns_wait_minutes`` of a run (ADR-056 D4)."""
+DNS_RETRY = 10.0
+"""How often a run waiting for its hosts asks the resolver again, in seconds (D4)."""
+LAST_YEARS_MAX = 100
+"""The most years ``last_years`` names (ADR-056 D5)."""
 
 _HREF = re.compile(r"""href\s*=\s*["']([^"'#?]+)""", re.IGNORECASE)
 _DONE = {"new", "relabeled", "unchanged"}
@@ -316,6 +325,9 @@ def _station_targets(
     codes: tuple[str, ...],
     candidates: tuple[ArchiveFile, ...] | None,
     listings: Mapping[str, _Listing],
+    *,
+    every: bool = False,
+    years: frozenset[int] | None = None,
 ) -> tuple[list[_Target], list[PlanAction]]:
     """
     Requested files of each station by the listings, or one action per station.
@@ -340,6 +352,12 @@ def _station_targets(
         of the stations.
     listings : Mapping of str to _Listing
         Listing of every directory of `_directories`.
+    every : bool, optional
+        Every station whose files the listing names, in place of ``codes``
+        (``stations`` not given, ADR-056 D9): its files of ``years`` when given,
+        else all; an unusable listing is one ``check_failed`` action of the dataset.
+    years : frozenset of int or None, optional
+        With ``every``: the years of the files taken.
 
     Returns
     -------
@@ -362,10 +380,10 @@ def _station_targets(
             if station is None:
                 continue
             known = True
-            if station not in wanted:
+            if not every and station not in wanted:
                 continue
             archive = _archive_from_path(descriptor.key, f"{directory}/{name}")
-            if archive is not None:
+            if archive is not None and (years is None or archive.year in years):
                 listed[station][archive.server_path] = (archive, entry)
         if not known:
             failures[directory] = message(
@@ -379,6 +397,18 @@ def _station_targets(
         requested[archive.station_code or ""].append(archive)
     targets: list[_Target] = []
     actions: list[PlanAction] = []
+    if every:
+        codes = tuple(sorted(listed))
+        actions.extend(
+            PlanAction(
+                _SYNC,
+                "check_failed",
+                message(
+                    "sync.stations_listing_failed", key=descriptor.key, error=error
+                ),
+            )
+            for error in failures.values()
+        )
     for code in codes:
         files = listed.get(code, {})
         if candidates is None:
@@ -553,6 +583,8 @@ def _check_listed(
     codes: tuple[str, ...],
     candidates: Mapping[str, tuple[ArchiveFile, ...] | None],
     *,
+    every: bool = False,
+    years: frozenset[int] | None = None,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
@@ -570,6 +602,8 @@ def _check_listed(
         Per-station datasets of the request.
     codes : tuple of str
         Requested station codes, sorted.
+    every, years : bool, frozenset of int or None
+        Every station the listings name, of those years (`_station_targets`).
     candidates : Mapping of str to tuple of ArchiveFile or None
         Offline candidates of each dataset; None takes the listed years.
     on_progress, on_notice : hook or None
@@ -614,7 +648,12 @@ def _check_listed(
     actions: list[PlanAction] = []
     for descriptor in ordered:
         found, stations = _station_targets(
-            descriptor, codes, candidates[descriptor.key], listings
+            descriptor,
+            codes,
+            candidates[descriptor.key],
+            listings,
+            every=every,
+            years=years,
         )
         targets.extend(found)
         actions.extend(stations)
@@ -700,6 +739,42 @@ def _source_descriptors(datasets: Iterable[str]) -> list[DatasetDescriptor] | No
     return list(sources.values())
 
 
+def _mixed(datasets: Iterable[str]) -> tuple[list[str], list[str]] | None:
+    """
+    The station sources and the measurement datasets of a call naming both (D6).
+
+    A provider's scheduled download is one call (ADR-056 D6): its station lists
+    first, each as in a call of its own, then the datasets checked against the
+    lists just stored. None for a call naming only one kind (or a text, which
+    `_source_descriptors` refuses); capture datasets are refused beside any other
+    before (`_capture_descriptors`).
+
+    Raises
+    ------
+    ObserwatorValidationError
+        ``station_sources_alone`` (option ``datasets``) when the station sources and
+        the datasets are not all of one provider: only a provider's own datasets go
+        beside its station sources, and this refusal comes before any of the
+        datasets' selectors is checked.
+    """
+    if isinstance(datasets, str):
+        return None
+    named = {dataset: get_dataset(dataset) for dataset in dict.fromkeys(datasets)}
+    sources = [key for key, item in named.items() if item.time_unit == "station_list"]
+    others = [key for key, item in named.items() if item.time_unit != "station_list"]
+    if not (sources and others):
+        return None
+    if len({item.provider for item in named.values()}) > 1:
+        raise ObserwatorValidationError(
+            message("sync.station_sources_alone"),
+            details={
+                "option": "datasets",
+                "value": [item.key for item in named.values()],
+            },
+        )
+    return sources, others
+
+
 def _capture_descriptors(datasets: Iterable[str]) -> list[DatasetDescriptor] | None:
     """
     The capture datasets of a request, or None when it names none of them.
@@ -735,9 +810,13 @@ def _harvest_codes(
     years: YearsArg | None,
     months: MonthsArg | None,
     stations: Iterable[str] | None,
+    *,
+    pace: str = "pace_until",
 ) -> tuple[str, ...]:
     """
-    The station codes of a harvest (``pace_until``, ADR-030 D9); none for every station.
+    The station codes of a harvest (``pace_until`` or ``pace_minutes``, ADR-030 D9).
+
+    None for every station; ``pace`` names the option that made the call a harvest.
 
     Raises
     ------
@@ -750,8 +829,8 @@ def _harvest_codes(
     keys = [descriptor.key for descriptor in captures]
     if len(captures) > 1 or not _harvested(captures[0]):
         raise ObserwatorValidationError(
-            message("sync.pace_until_not_harvested", keys=", ".join(keys)),
-            details={"option": "pace_until", "value": keys, "reason": "not_harvested"},
+            message("sync.pace_until_not_harvested", option=pace, keys=", ".join(keys)),
+            details={"option": pace, "value": keys, "reason": "not_harvested"},
         )
     for name, given in (("years", years), ("months", months)):
         if given is not None:
@@ -777,6 +856,311 @@ def _refuse_watermark(descriptor: DatasetDescriptor, option: str) -> NoReturn:
         message("sync.option_not_for_watermark", option=option, dataset=descriptor.key),
         details={"option": option, "value": None, "reason": "watermark"},
     )
+
+
+def _minutes(name: str, value: object, maximum: int) -> int | None:
+    """
+    A count of minutes of ``pace_minutes`` or ``dns_wait_minutes``; None for none.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If ``value`` is no whole number from 0 to ``maximum``.
+    """
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not 0 <= value <= maximum
+    ):
+        raise ObserwatorValidationError(
+            message("sync.minutes_invalid", option=name, value=value, maximum=maximum),
+            details={"option": name, "value": str(value)},
+        )
+    return value
+
+
+def _pace(pace_until: str | None, pace_minutes: object) -> str | None:
+    """
+    The option that makes a call a harvest, ``pace_until`` or ``pace_minutes``; None.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If both are given (``details.reason`` ``exclusive_options``), ``pace_until``
+        is no ``HH:MM`` or ``pace_minutes`` no whole number of minutes up to a day.
+    """
+    if pace_until is not None and pace_minutes is not None:
+        raise ObserwatorValidationError(
+            message("sync.pace_exclusive"),
+            details={
+                "option": "pace_minutes",
+                "value": str(pace_minutes),
+                "reason": "exclusive_options",
+            },
+        )
+    if pace_minutes is not None:
+        _minutes("pace_minutes", pace_minutes, PACE_MINUTES_MAX)
+        return "pace_minutes"
+    if pace_until is not None:
+        pace_deadline(pace_until, now=datetime.now(UTC))
+        return "pace_until"
+    return None
+
+
+def _deadline(
+    pace_until: str | None, pace_minutes: int | None, *, now: datetime
+) -> datetime | None:
+    """
+    When a harvest's requests should be done (ADR-056 D3).
+
+    ``pace_minutes`` after ``now``, which may fall on the next day, or ``pace_until``
+    of the local day.
+    """
+    if pace_minutes is not None:
+        return now + timedelta(minutes=pace_minutes)
+    return pace_deadline(pace_until, now=now)
+
+
+def _pace_text(pace_until: str | None, pace_minutes: int | None) -> str:
+    """How a planned harvest spreads its requests, for the plan's action."""
+    if pace_minutes is not None:
+        return message("sync.pace_over_minutes", minutes=pace_minutes)
+    return message("sync.pace_to_time", until=pace_until)
+
+
+def _last_years(last_years: object, years: YearsArg | None) -> YearsArg | None:
+    """
+    The years of a call: ``years``, or those of ``last_years`` (ADR-056 D5).
+
+    ``last_years`` N names the current calendar year (UTC, on the clock of the runs)
+    and the N - 1 years before it, as ``years`` would.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If both are given (``details.reason`` ``exclusive_options``) or
+        ``last_years`` is no whole number from 1 to `LAST_YEARS_MAX`.
+    """
+    if last_years is None:
+        return years
+    if years is not None:
+        raise ObserwatorValidationError(
+            message("sync.last_years_exclusive"),
+            details={
+                "option": "last_years",
+                "value": str(last_years),
+                "reason": "exclusive_options",
+            },
+        )
+    if (
+        isinstance(last_years, bool)
+        or not isinstance(last_years, int)
+        or not 1 <= last_years <= LAST_YEARS_MAX
+    ):
+        raise ObserwatorValidationError(
+            message(
+                "sync.last_years_invalid", value=last_years, maximum=LAST_YEARS_MAX
+            ),
+            details={"option": "last_years", "value": str(last_years)},
+        )
+    year = _fetch._clock().now().astimezone(UTC).year
+    return f"{max(1, year - last_years + 1)}-{year}"
+
+
+def _resolves(host: str, /) -> bool:
+    """Whether a host name resolves now (one lookup of the system's resolver)."""
+    try:
+        socket.getaddrinfo(host, None)
+    except (OSError, UnicodeError):
+        return False
+    return True
+
+
+def _hosts(urls: Iterable[str | None]) -> tuple[str, ...]:
+    """The host names of the addresses given, each once, in order."""
+    found: dict[str, None] = {}
+    for url in urls:
+        host = urlsplit(url).hostname if url else None
+        if host:
+            found.setdefault(host, None)
+    return tuple(found)
+
+
+def _source_urls(descriptors: Iterable[DatasetDescriptor]) -> list[str | None]:
+    """The base addresses of the datasets' sources: the dataset's, else its provider's."""
+    return [
+        descriptor.base_url or get_provider(descriptor.provider).base_url
+        for descriptor in descriptors
+    ]
+
+
+def _wait_for_hosts(
+    hosts: Iterable[str],
+    minutes: int | None,
+    *,
+    cancel: Cancel | None,
+    on_notice: NoticeHook | None,
+) -> None:
+    """
+    Wait until each host resolves, at most ``minutes`` in all (ADR-056 D4).
+
+    The resolver is asked again every `DNS_RETRY` seconds on the clock of the paced
+    runs (`obserwator.fetch._clock`), polling ``cancel``: a run a boot starts before
+    the network (2026-12-11: every request of the poll at 08:21 failed with
+    "Temporary failure in name resolution") waits instead of failing. A host that
+    resolves after a wait gives the info ``dns_resolved``; one still unresolved when
+    the time is up the warning ``dns_unresolved``, and the run goes on, its requests
+    failing as they would. Nothing is waited for with None or 0 minutes.
+
+    Raises
+    ------
+    ObserwatorCancelledError
+        If ``cancel`` returned True while waiting.
+    """
+    if not minutes:
+        return
+    clock = _fetch._clock()
+    started = clock.now()
+    limit = timedelta(minutes=minutes)
+    for host in hosts:
+        waited = False
+        while not _resolves(host):
+            spent = clock.now() - started
+            if spent >= limit:
+                if on_notice is not None:
+                    on_notice(
+                        Notice(
+                            "warning",
+                            "dns_unresolved",
+                            message("sync.dns_unresolved", host=host, minutes=minutes),
+                        )
+                    )
+                break
+            if cancel is not None and cancel():
+                raise ObserwatorCancelledError(CANCELLED)
+            waited = True
+            clock.sleep(min(DNS_RETRY, (limit - spent).total_seconds()))
+        else:
+            if waited and on_notice is not None:
+                seconds = (clock.now() - started).total_seconds()
+                on_notice(
+                    Notice(
+                        "info",
+                        "dns_resolved",
+                        message(
+                            "sync.dns_resolved", host=host, seconds=f"{seconds:.0f}"
+                        ),
+                    )
+                )
+
+
+def _call_hosts(
+    sources: Iterable[str], descriptors: Iterable[DatasetDescriptor]
+) -> tuple[str, ...]:
+    """The hosts a call asks: of its station sources' files and of its datasets."""
+    return _hosts(
+        [
+            *(
+                file.url
+                for key in sources
+                for file in _station_files(get_dataset(key).key)
+            ),
+            *_source_urls(descriptors),
+        ]
+    )
+
+
+def _joined_plans(first: StorePlan, second: StorePlan) -> StorePlan:
+    """One plan of a call's station sources (``first``) and its datasets (D6)."""
+    made = (first.requests or {}).get("made", 0) + (second.requests or {}).get(
+        "made", 0
+    )
+    planned = (first.requests or {}).get("planned", 0) + (second.requests or {}).get(
+        "planned", 0
+    )
+    return StorePlan(
+        schema="obserwator-plan/1",
+        root=first.root,
+        checked_at=first.checked_at,
+        items=(*first.items, *second.items),
+        series_state={**first.series_state, **second.series_state},
+        actions=(*first.actions, *second.actions),
+        cancelled=first.cancelled or second.cancelled,
+        requests={"made": made, "planned": planned},
+    )
+
+
+def _joined_reports(first: SyncReport, second: SyncReport) -> SyncReport:
+    """One report of a call's station sources (``first``) and its datasets (D6)."""
+    return SyncReport(
+        items=(*first.items, *second.items),
+        cancelled=first.cancelled or second.cancelled,
+        files=(*first.files, *second.files),
+    )
+
+
+def _resumed_days(
+    root: Path,
+    descriptor: DatasetDescriptor,
+    days: tuple[date, date],
+    *,
+    on_notice: NoticeHook | None,
+) -> tuple[date, date]:
+    """
+    The days of a harvest without ``start``: from the raw root's last whole harvest.
+
+    The day after the last whole harvest of every station the raw root records
+    (`obserwator.store.captures.last_harvest`, ADR-056 D1) to ``days``' end, at most
+    `HARVEST_DAYS` back (a harvest older than that loses the days before: the warning
+    ``harvest_reach``) and never after the end (a record reaching it asks the end
+    again); ``days`` (the end alone) when the raw root records none.
+    """
+    end = days[1]
+    last = last_harvest(root, descriptor.key)
+    if last is None:
+        return days
+    first = last + timedelta(days=1)
+    earliest = _captures._now().date() - timedelta(days=HARVEST_DAYS)
+    if first < earliest:
+        if on_notice is not None:
+            on_notice(
+                Notice(
+                    "warning",
+                    "harvest_reach",
+                    message(
+                        "sync.harvest_resumed_beyond_reach",
+                        dataset=descriptor.key,
+                        last=last.isoformat(),
+                        earliest=earliest.isoformat(),
+                        days=HARVEST_DAYS,
+                    ),
+                )
+            )
+        first = earliest
+    return min(first, end), end
+
+
+def _harvest_record(
+    report: HarvestReport,
+    failures: list[OperationResult],
+    review: Mapping[str, object],
+) -> dict[str, object]:
+    """
+    The record of a harvest of every station, kept in the sidecar of its answers.
+
+    ``extra.capture.harvest`` (ADR-056 D1, D2): the days it asked, whether it was
+    whole (no failure: no request failed, no station was skipped, the run neither
+    stopped nor was cancelled, the station list was read) and what the adapter's
+    review adds (ČHMÚ's ``gaps``).
+    """
+    return {
+        "start": report.start.isoformat(),
+        "end": report.end.isoformat(),
+        "whole": not failures and not report.cancelled,
+        **review,
+    }
 
 
 def _day_bound(name: str, value: object, last: date) -> date | None:
@@ -866,10 +1250,14 @@ def _capture_days(
 def _harvest_action(
     descriptor: DatasetDescriptor,
     codes: tuple[str, ...],
-    pace_until: str,
+    pace: str,
     days: tuple[date, date],
 ) -> PlanAction:
-    """The plan's ``store sync`` action of a harvest: its source is asked first."""
+    """
+    The plan's ``store sync`` action of a harvest: its source is asked first.
+
+    ``pace`` tells how the requests are spread (`_pace_text`).
+    """
     if _watermarked(descriptor):
         return PlanAction(
             _SYNC,
@@ -877,7 +1265,7 @@ def _harvest_action(
             message(
                 "sync.harvest_watermark_planned",
                 dataset=descriptor.key,
-                until=pace_until,
+                pace=pace,
             ),
         )
     return PlanAction(
@@ -889,7 +1277,7 @@ def _harvest_action(
             start=days[0].isoformat(),
             end=days[1].isoformat(),
             stations=", ".join(codes) if codes else message("sync.harvest_every"),
-            until=pace_until,
+            pace=pace,
         ),
     )
 
@@ -924,6 +1312,10 @@ def _country_archives(
     return list(result.values())
 
 
+_LISTED_SCOPES = ("station_year", "station_month", "station")
+"""The per-station scopes whose files one listing of the dataset's directory names."""
+
+
 def _station_request(
     descriptors: list[DatasetDescriptor],
     years: YearsArg | None,
@@ -933,19 +1325,38 @@ def _station_request(
     """
     Station codes and offline candidates of a per-station request (ČHMÚ).
 
+    Without ``stations`` (ADR-056 D9) the request is of every station whose files
+    the listing of the dataset's directory names: no codes and no candidates, and
+    ``years`` (checked here, its files' years filtered by the check) selects among
+    them. A dataset whose files lie in a directory per element group
+    (``station_element``: ``cz.chmu.meteo_daily``) still needs ``stations``.
+
     Returns
     -------
     tuple of (tuple of str, dict)
         Sorted unique station codes and, per dataset key, the candidates of
-        `archive_files` or None when the years come from the listing
-        (station × year and station × month files without ``years``).
+        `archive_files` or None when the stations or the years come from the
+        listing (station × year and station × month files without ``years``, every
+        file without ``stations``).
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If ``stations`` is missing for a dataset of the scope ``station_element``,
+        ``months`` is given, a code does not follow the provider's grammar, or
+        ``years`` is given for a station's whole history (``station``) or reaches
+        before the dataset's first year.
     """
     keys = ", ".join(descriptor.key for descriptor in descriptors)
     if stations is None:
-        raise ObserwatorValidationError(
-            message("sync.datasets_need_option_stations_station", keys=keys),
-            details={"option": "stations", "value": None},
-        )
+        spread = [d.key for d in descriptors if d.archive_scope not in _LISTED_SCOPES]
+        if spread:
+            raise ObserwatorValidationError(
+                message(
+                    "sync.datasets_need_option_stations_station", keys=", ".join(spread)
+                ),
+                details={"option": "stations", "value": None},
+            )
     if months is not None:
         refusal = (
             message("sync.option_months_station_month", keys=keys)
@@ -955,6 +1366,21 @@ def _station_request(
         raise ObserwatorValidationError(
             refusal, details={"option": "months", "value": None}
         )
+    if stations is None:
+        if years is not None:
+            selected = parse_years(years, option="years")
+            for descriptor in descriptors:
+                if descriptor.archive_scope == "station":
+                    raise ObserwatorValidationError(
+                        message(
+                            "datasets.files_dataset_cover_whole_history",
+                            short_name=get_provider(descriptor.provider).short_name,
+                            key=descriptor.key,
+                        ),
+                        details={"option": "years", "value": descriptor.key},
+                    )
+                _minimum_year(selected, descriptor)
+        return (), dict.fromkeys(descriptor.key for descriptor in descriptors)
     codes: tuple[str, ...] = ()
     provided: Iterable[str] = stations
     candidates: dict[str, tuple[ArchiveFile, ...] | None] = {}
@@ -1148,7 +1574,8 @@ class _Selection(NamedTuple):
     candidates: dict[str, tuple[ArchiveFile, ...] | None]
     archives: list[ArchiveFile]
     days: tuple[date, date] | None = None
-    """The first and last UTC day a harvest asks (``pace_until``); None without one."""
+    """The first and last UTC day a harvest asks (``pace_until`` or ``pace_minutes``;
+    by default its last day alone); None without one."""
 
 
 def _selection(
@@ -1160,6 +1587,7 @@ def _selection(
     start: date | None = None,
     end: date | None = None,
     pace_until: str | None = None,
+    pace_minutes: int | None = None,
     release: str | None = None,
 ) -> _Selection:
     """
@@ -1187,16 +1615,20 @@ def _selection(
         default the newest supported release), for station sources (lists and
         station metadata, ADR-015) no codes, no candidates and their files with
         a fixed name, or for capture datasets (ADR-030 D3, sealed from the
-        spool) the codes of a harvest (``pace_until``, `_harvest_codes`: none for
-        every station), no candidates and no files, and the days of the harvest
-        (`_capture_days`; a harvest by watermark takes the default days, its rows
-        whatever days they cover).
+        spool) the codes of a harvest (``pace_until`` or ``pace_minutes``,
+        `_harvest_codes`: none for every station), no candidates and no files, and
+        the days of the harvest (`_capture_days`; a harvest by watermark takes the
+        default days, its rows whatever days they cover). A call naming station
+        sources and measurement datasets (ADR-056 D6, `_mixed`) has each part
+        validated as a call of its own, the selectors given to the measurement
+        datasets, and gives the selection of those.
 
     Raises
     ------
     ObserwatorValidationError
         If a selector is invalid for the datasets (see the callers),
-        ``pace_until`` is no ``HH:MM`` or names no single harvest dataset, or
+        ``pace_until`` is no ``HH:MM``, ``pace_minutes`` no whole number of minutes
+        up to a day, both are given, or either names no single harvest dataset, or
         ``start`` and ``end`` are invalid (`_capture_days`), name no capture
         dataset (``details.reason`` ``not_capture``) or a harvest by watermark
         (``watermark``), ``years``, ``months`` or ``stations`` are given for a
@@ -1209,12 +1641,11 @@ def _selection(
         datasets = tuple(datasets)
         if release is not None:
             _released_only(datasets, release)
-    if pace_until is not None:
-        pace_deadline(pace_until, now=datetime.now(UTC))
+    pace = _pace(pace_until, pace_minutes)
     captures = _capture_descriptors(datasets)
     if captures is not None:
-        if pace_until is not None:
-            codes = _harvest_codes(captures, years, months, stations)
+        if pace is not None:
+            codes = _harvest_codes(captures, years, months, stations, pace=pace)
             if _watermarked(captures[0]) and (start is not None or end is not None):
                 _refuse_watermark(captures[0], "start" if start is not None else "end")
             days = _capture_days(start, end, harvest=True)
@@ -1231,11 +1662,11 @@ def _selection(
                 )
         _capture_days(start, end, harvest=False)
         return _Selection(captures, (), {}, [])
-    if pace_until is not None:
+    if pace is not None:
         keys = [get_dataset(dataset).key for dataset in dict.fromkeys(datasets)]
         raise ObserwatorValidationError(
-            message("sync.pace_until_not_harvested", keys=", ".join(keys)),
-            details={"option": "pace_until", "value": keys, "reason": "not_harvested"},
+            message("sync.pace_until_not_harvested", option=pace, keys=", ".join(keys)),
+            details={"option": pace, "value": keys, "reason": "not_harvested"},
         )
     if start is not None or end is not None:
         keys = [get_dataset(dataset).key for dataset in dict.fromkeys(datasets)]
@@ -1247,6 +1678,10 @@ def _selection(
                 "reason": "not_capture",
             },
         )
+    parts = _mixed(datasets)
+    if parts is not None:
+        _selection(parts[0], None, None, None)
+        return _selection(parts[1], years, months, stations, release=release)
     sources = _source_descriptors(datasets)
     if sources is not None:
         for name, given in (
@@ -1379,13 +1814,16 @@ def check_store(
     *,
     datasets: Iterable[str],
     years: YearsArg | None = None,
+    last_years: int | None = None,
     months: MonthsArg | None = None,
     stations: Iterable[str] | None = None,
     start: date | None = None,
     end: date | None = None,
     pace_until: str | None = None,
+    pace_minutes: int | None = None,
     release: str | None = None,
     plan: PathArg | None = None,
+    dns_wait_minutes: int | None = None,
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
     cancel: Cancel | None = None,
@@ -1409,8 +1847,10 @@ def check_store(
     Per-archive errors are recorded in the plan, never raised. A capture dataset
     (ADR-030 D3) is checked without a request: one item per closed UTC day of its
     spool (`obserwator.store.captures`), those from ``start`` to ``end`` when given;
-    with ``pace_until`` also today's spool day, and one ``store sync`` action
-    (``missing``) names the harvest the run would ask its source for first. The
+    with ``pace_until`` or ``pace_minutes`` also today's spool day, and one ``store
+    sync`` action (``missing``) names the harvest the run would ask its source for
+    first: without ``start`` from the day after the last whole harvest the raw root
+    records (ADR-056 D1). The
     month files of Gdańskie Wody (``pl.gdanskiewody.measurements``, ADR-034) are
     checked without a request too: the station list the raw root holds names the
     files of the selected stations' quantities for every selected month begun by
@@ -1425,7 +1865,11 @@ def check_store(
     ``window_unexpected`` warning their first and last day), the others by their
     fixed name; without an HTTP signal a stored file is ``unverifiable`` (the sync
     downloads it and compares its content) and a file without a version is
-    ``missing``. Every month between the first and the last stored readings without
+    ``missing``, while the chemistry and the watch list, which change about yearly,
+    are ``current`` without a request for six days after their last ask (the
+    current version or its newest observation; `ProviderAdapter.ask_every`, ADR-056
+    D7), so a daily run asks them once a week. Every month between the first and
+    the last stored readings without
     a version is a ``not_captured`` warning and an ``unverifiable`` action: the
     service no longer publishes it. CAMELS-PL's release (``pl.camels.release``;
     check scope ``release``, ADR-036) is the ZIP of the newest supported release,
@@ -1463,6 +1907,14 @@ def check_store(
     others are ``current`` for 28 days, then ``newer`` without a request (FMI has no
     change signal).
 
+    A call may name a provider's station sources beside measurement datasets of one
+    kind (ADR-056 D6): the plan holds the station sources' items, checked as in a
+    call of their own, then the datasets' (checked against the station lists the
+    raw root holds now), and the selectors (``years``, ``last_years``, ``months``,
+    ``stations``, ``release``) apply to the datasets. With ``dns_wait_minutes`` the
+    check first waits until the host of each source it asks resolves (ADR-056 D4,
+    the notices ``dns_resolved`` and ``dns_unresolved``).
+
     Parameters
     ----------
     root : str, os.PathLike or StoreHandle
@@ -1474,9 +1926,10 @@ def check_store(
         groundwater ``recent`` and ``characteristic``, ADR-032, and its validated
         hourly files) or the month files of Gdańskie Wody, or PIG-PIB's tables
         (no ``years``, ``months`` or ``stations``), or CAMELS-PL's release (none
-        of them either); or station sources; or capture datasets (no ``years``,
-        ``months`` or ``stations``, except ``stations`` of a harvest that is not
-        asked by watermark). A bare string is rejected.
+        of them either), with or without station sources; or station sources; or
+        capture datasets (no ``years``, ``months`` or ``stations``, except
+        ``stations`` of a harvest that is not asked by watermark). A bare string is
+        rejected.
     years : YearsArg or None, optional
         Years to check (hydrological or calendar, as defined by each dataset):
         ``2024``, ``"2020-2023"``, ``"2020,2022"`` or a collection of such
@@ -1487,27 +1940,36 @@ def check_store(
         ``cz.chmu.groundwater_recent``: None checks every year and month the
         listing shows for the stations); rejected for ``cz.chmu.meteo_daily``
         and ``cz.chmu.groundwater_characteristic``.
+    last_years : int or None, optional
+        In place of ``years``: the current calendar year (UTC) and the ones before
+        it, this many in all (1 to `LAST_YEARS_MAX`; ``2``: this year and the one
+        before, ADR-056 D5).
     months : MonthsArg or None, optional
         Months (1-12, same forms as ``years``) filtering physically monthly
         IMGW-PIB files (also the running year's monthly synop files) and the
         month files of Gdańskie Wody (None: every month); yearly archives are
         returned once regardless of this filter. Rejected for ČHMÚ datasets.
     stations : Iterable[str] or None, optional
-        Station codes: ČHMÚ WIGOS identifiers, required for ČHMÚ datasets;
+        Station codes: ČHMÚ WIGOS identifiers (None: every station whose files
+        the listing of the dataset's directory names, ADR-056 D9; required for
+        ``cz.chmu.meteo_daily``, whose files lie in a directory per element group);
         nine-digit IMGW-PIB codes selecting the synop station archives whose
         number is a code's last three digits (None: every station of the
         folder index); rejected for the other IMGW-PIB datasets; Gdańskie Wody
         codes (``GDANSKIEWODY-<no>``) choosing stations of the station list the
         raw root holds (None: every station of it; a code it does not hold is one
-        ``store sync`` action, ``unverifiable``); with ``pace_until`` the stations
-        of the harvest (None: every station of the provider's list).
+        ``store sync`` action, ``unverifiable``); with ``pace_until`` or
+        ``pace_minutes`` the stations of the harvest (None: every station of the
+        provider's list).
     start, end : datetime.date or None, optional
         Capture datasets only: the first and last closed UTC day (before today,
         UTC) of the spool days checked, None for no bound (every closed day);
-        with ``pace_until`` also the days the harvest asks for: ``end`` by default
-        the last closed day, ``start`` by default ``end`` and at most
-        `obserwator.captures.HARVEST_DAYS` (40) days before today (ADR-030 D9);
-        refused for a harvest by watermark (``pl.pig.groundwater_operational``,
+        with ``pace_until`` or ``pace_minutes`` also the days the harvest asks for:
+        ``end`` by default the last closed day, ``start`` by default the day after
+        the last whole harvest of every station the raw root records (at most
+        `obserwator.captures.HARVEST_DAYS`, 40, days before today, never after
+        ``end``; ``end`` without a record; ADR-030 D9, ADR-056 D1); refused for a
+        harvest by watermark (``pl.pig.groundwater_operational``,
         ``pl.pig.groundwater_logger``).
     pace_until : str or None, optional
         ``HH:MM`` (local time) of a ``store sync`` that harvests one capture
@@ -1516,6 +1978,9 @@ def check_store(
         ``cz.chmu.hydro_recent``, ``pl.pig.groundwater_operational`` and
         ``pl.pig.groundwater_logger`` (asked by watermark: every row after the last
         ``OBJECTID`` the raw root holds).
+    pace_minutes : int or None, optional
+        In place of ``pace_until``: the harvest of a ``store sync`` spread over this
+        many minutes from its start (0 to `PACE_MINUTES_MAX`, ADR-056 D3).
     release : str or None, optional
         A release of a dataset published as releases (CAMELS-PL's
         ``pl.camels.release``): its file is checked instead of the newest
@@ -1523,13 +1988,19 @@ def check_store(
     plan : str, os.PathLike or None, optional
         File to save the plan to (``obserwator-plan/1``, see `StorePlan.to_json`); it
         must lie outside the store in an existing directory.
+    dns_wait_minutes : int or None, optional
+        Wait up to this many minutes (0 to `DNS_WAIT_MAX`) for the hosts of the
+        sources to resolve before the first request (ADR-056 D4); None or 0 waits
+        not.
     on_progress : ProgressHook or None, optional
         Called after each archive with its plan status.
     on_notice : NoticeHook or None, optional
         Receives a ``source_unverifiable`` warning for every ``unverifiable``
         item or action, an ``archive_failed`` error for every ``check_failed``
-        item or action, and the notices of a release's adapter (CAMELS-PL's
-        ``newer_release`` and ``concept_failed`` warnings).
+        item or action, the notices of a release's adapter (CAMELS-PL's
+        ``newer_release`` and ``concept_failed`` warnings), the DNS wait's
+        ``dns_resolved`` and ``dns_unresolved`` and a harvest's ``harvest_reach``
+        (its last whole harvest beyond the source's reach).
     cancel : Cancel or None, optional
         Polled before each listing and archive; once it returns ``True`` the
         remaining archives are listed as ``unverifiable`` with error
@@ -1576,8 +2047,10 @@ def check_store(
         ``stations`` is missing or given against the datasets (option
         ``stations``), a station code does not follow the provider's grammar,
         the years/months are missing, invalid or rejected for the datasets,
-        ``pace_until`` is invalid or names no single harvest dataset
-        (``details.reason`` ``not_harvested``), ``start`` or ``end`` is no date, a
+        ``pace_until`` or ``pace_minutes`` is invalid, both are given or they name
+        no single harvest dataset (``details.reason`` ``not_harvested``),
+        ``last_years`` is invalid or given with ``years``, ``dns_wait_minutes`` is
+        invalid, ``start`` or ``end`` is no date, a
         day not closed yet (``day_not_closed``) or given for no capture dataset
         (``not_capture``), ``end`` is before ``start``, a harvest's ``start`` lies
         more than 40 days back (``harvest_reach``), a harvest by watermark gets
@@ -1590,6 +2063,9 @@ def check_store(
     ObserwatorDataError
         If the station list of Gdańskie Wody the raw root holds cannot be read.
     """
+    if not isinstance(datasets, str):
+        datasets = tuple(datasets)
+    years = _last_years(last_years, years)
     descriptors, codes, candidates, archives, days = _selection(
         datasets,
         years,
@@ -1598,8 +2074,10 @@ def check_store(
         start=start,
         end=end,
         pace_until=pace_until,
+        pace_minutes=pace_minutes,
         release=release,
     )
+    _minutes("dns_wait_minutes", dns_wait_minutes, DNS_WAIT_MAX)
     refused = root_conflict_plan("store sync", root, kind="raw")
     if refused is not None:
         if plan is not None:
@@ -1607,34 +2085,77 @@ def check_store(
         return refused
     path = lenient_store(root, kind="raw").root
     target = _plan_target(path, plan) if plan is not None else None
+    parts = _mixed(datasets)
+    if parts is not None:
+        _wait_for_hosts(
+            _call_hosts(parts[0], descriptors),
+            dns_wait_minutes,
+            cancel=cancel,
+            on_notice=on_notice,
+        )
+        joined = _joined_plans(
+            check_store(
+                path,
+                datasets=parts[0],
+                on_progress=on_progress,
+                on_notice=on_notice,
+                cancel=cancel,
+            ),
+            check_store(
+                path,
+                datasets=parts[1],
+                years=years,
+                months=months,
+                stations=stations,
+                release=release,
+                on_progress=on_progress,
+                on_notice=on_notice,
+                cancel=cancel,
+            ),
+        )
+        if target is not None:
+            joined.to_json(target)
+        return joined
     if descriptors[0].archive_scope == CAPTURE_SCOPE:
+        harvest = pace_until is not None or pace_minutes is not None
         items, cancelled = check_captures(
             path,
             descriptors,
-            today=pace_until is not None,
+            today=harvest,
             start=start,
             end=end,
             on_progress=on_progress,
             on_notice=on_notice,
             cancel=cancel,
         )
+        planned: tuple[PlanAction, ...] = ()
+        if harvest and days is not None:
+            if start is None and not _watermarked(descriptors[0]):
+                days = _resumed_days(path, descriptors[0], days, on_notice=on_notice)
+            planned = (
+                _harvest_action(
+                    descriptors[0], codes, _pace_text(pace_until, pace_minutes), days
+                ),
+            )
         captured = StorePlan(
             schema="obserwator-plan/1",
             root=path,
             checked_at=datetime.now(UTC),
             items=tuple(items),
             series_state={},
-            actions=(
-                ()
-                if pace_until is None or days is None
-                else (_harvest_action(descriptors[0], codes, pace_until, days),)
-            ),
+            actions=planned,
             cancelled=cancelled,
             requests={"made": 0, "planned": 0},
         )
         if target is not None:
             captured.to_json(target)
         return captured
+    _wait_for_hosts(
+        _hosts([*(archive.url for archive in archives), *_source_urls(descriptors)]),
+        dns_wait_minutes,
+        cancel=cancel,
+        on_notice=on_notice,
+    )
     sources = descriptors[0].time_unit == "station_list"
     scope = None if sources else _scope(descriptors[0])
     if scope == "months":
@@ -1746,6 +2267,12 @@ def check_store(
                 descriptors,
                 codes,
                 candidates,
+                every=stations is None,
+                years=(
+                    frozenset(parse_years(years))
+                    if stations is None and years is not None
+                    else None
+                ),
                 on_progress=on_progress,
                 on_notice=on_notice,
                 cancel=cancel,
@@ -2484,6 +3011,32 @@ def _check_source(client: httpx.Client, root: Path, archive: ArchiveFile) -> Pla
     )
 
 
+def _asked_lately(root: Path, archive: ArchiveFile, interval: timedelta | None) -> bool:
+    """
+    Whether a file asked once per ``interval`` was last asked within it (ADR-056 D7).
+
+    The last ask is the newer of its current version's ``downloaded_at`` and the
+    ``seen_at`` of that version's newest observation (a run that found the same
+    content), on the clock of the runs (`obserwator.fetch._clock`); False without an
+    interval or a version.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If a version or an observation of the slot is broken.
+    """
+    if interval is None:
+        return False
+    reference = _reference_signal(root, slot=_archive_slot(archive))
+    if reference is None or reference.version.meta is None:
+        return False
+    asked = reference.version.meta.downloaded_at
+    if reference.observation is not None:
+        seen = _load_observation(reference.observation).seen_at
+        asked = max(asked, datetime.fromisoformat(seen.replace("Z", "+00:00")))
+    return _fetch._clock().now() - asked < interval
+
+
 def _check_publication(
     client: httpx.Client,
     root: Path,
@@ -2501,10 +3054,12 @@ def _check_publication(
     gives the warnings of its naming. There is no HTTP signal: a stored file is
     ``unverifiable`` (the sync downloads it and compares its content), a file
     without a version ``missing``, and a request that fails one ``check_failed``
-    action. Each file no capture can fill any more
-    (`ProviderAdapter.publication_gaps`: a month between the first and the last
-    stored readings without a version, ADR-035 W5) is one ``unverifiable`` action
-    and a ``not_captured`` warning.
+    action; a stored file of a dataset asked seldom (`ProviderAdapter.ask_every`:
+    PIG-PIB's chemistry and watch list, ADR-056 D7) is ``current`` while its last ask
+    is more recent than its interval (`_asked_lately`). Each file no capture can fill
+    any more (`ProviderAdapter.publication_gaps`: a month between the first and the
+    last stored readings without a version, ADR-035 W5) is one ``unverifiable``
+    action and a ``not_captured`` warning.
     """
     items: list[PlanItem] = []
     actions: list[PlanAction] = []
@@ -2546,19 +3101,23 @@ def _check_publication(
             if archive is not None:
                 try:
                     local = _current_version(root, archive)
+                    lately = local is not None and _asked_lately(
+                        root, archive, provider.adapter.ask_every.get(descriptor.key)
+                    )
                 except ObserwatorDataError as exc:
                     item = _item(archive, "check_failed", error=reason(exc))
                 else:
-                    item = (
-                        _item(archive, "missing")
-                        if local is None
-                        else _item(
+                    if local is None:
+                        item = _item(archive, "missing")
+                    elif lately:
+                        item = _item(archive, "current", local=local)
+                    else:
+                        item = _item(
                             archive,
                             "unverifiable",
                             local=local,
                             error=message("sync.publication_no_signal"),
                         )
-                    )
                 items.append(item)
                 _announce(
                     item,
@@ -2684,13 +3243,16 @@ def sync_store(
     force: bool = False,
     datasets: Iterable[str] | None = None,
     years: YearsArg | None = None,
+    last_years: int | None = None,
     months: MonthsArg | None = None,
     stations: Iterable[str] | None = None,
     start: date | None = None,
     end: date | None = None,
     pace_until: str | None = None,
+    pace_minutes: int | None = None,
     release: str | None = None,
     plan: StorePlan | PathArg | None = None,
+    dns_wait_minutes: int | None = None,
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
     cancel: Cancel | None = None,
@@ -2707,12 +3269,15 @@ def sync_store(
     current version holds every answer, and the day's spool files are removed
     once the version holding them is published.
 
-    With ``pace_until`` a harvest dataset (``pl.imgw.hydro_operational``,
-    ``cz.chmu.hydro_recent``; ADR-030 D9) is first asked at its source for the UTC
-    days ``start`` to ``end``, by default the last closed day
+    With ``pace_until`` or ``pace_minutes`` a harvest dataset
+    (``pl.imgw.hydro_operational``, ``cz.chmu.hydro_recent``; ADR-030 D9) is first
+    asked at its source for the UTC days ``start`` to ``end``: by default from the
+    day after the last whole harvest of every station the raw root records to the
+    last closed day (ADR-056 D1), the last closed day alone without a record
     (`obserwator.captures.harvest`; a backfill reaches at most 40 days back, the
     hours of hydro-back's answer cover every day): one request per station and
-    source (ČHMÚ: per station and day), spread evenly until that local time and
+    source (ČHMÚ: per station and day), spread evenly until that local time or over
+    those minutes from the start (ADR-056 D3) and
     never closer than the provider's floor (`ProviderAdapter.min_spacing`, 5 s by
     default, ADR-048 D7), every answer into the spool; then the closed days of its
     spool and today's, which holds the run's answers, are sealed (answers that
@@ -2720,7 +3285,11 @@ def sync_store(
     fails, a station skipped after the backoff, a run stopped by three connection
     failures in a row and a station list that cannot be read are each one
     ``failed`` result without a slot, so a partial harvest ends ``partial``;
-    ``harvest`` reports the counts and times. PIG-PIB's automatic measurements
+    ``harvest`` reports the counts and times. The version of the run's answers
+    records the harvest of every station in ``extra.capture.harvest``: its
+    ``start`` and ``end``, whether it was ``whole`` (no failed result, not cancelled),
+    the next run's first day, and of ČHMÚ the ``gaps`` its review tells
+    (`ProviderAdapter.harvest_review`, ADR-056 D2). PIG-PIB's automatic measurements
     (``pl.pig.groundwater_operational``, ADR-035 W9) and its loggers' raw
     measurements (``pl.pig.groundwater_logger``, ADR-041) are asked by watermark
     instead, without days or stations: the automatic points (of table 2 only), the
@@ -2734,7 +3303,15 @@ def sync_store(
     as the check names them, one request at a time at the provider's floor of 5 s,
     each answer kept gzip-compressed (``<path>.gz``). A plain ``store sync`` is the
     backfill: it can be stopped (``cancel``) and run again on a later night, which
-    asks only the files still ``missing`` or moved; ``pace_until`` is not for them.
+    asks only the files still ``missing`` or moved; ``pace_until`` and
+    ``pace_minutes`` are not for them.
+
+    One call may name a provider's station sources beside its measurement datasets
+    of one kind (ADR-056 D6): the station sources are synchronized first, as in a
+    call of their own, then the datasets, checked against the lists just stored; the
+    selectors apply to the datasets and the report joins both runs. With
+    ``dns_wait_minutes`` the run first waits until the host of each source it asks
+    resolves, at most that long, then runs either way (ADR-056 D4).
 
     A run that seals captures (a capture dataset, a harvest or a plan holding
     capture days) holds the lock of ADR-030 D10 for its whole run, the harvest
@@ -2806,20 +3383,26 @@ def sync_store(
     years : YearsArg or None, optional
         Years to synchronize (``2024``, ``"2020-2023"``, ``"2020,2022"`` or a
         collection of such items), as in :func:`check_store`.
+    last_years : int or None, optional
+        In place of ``years``: the current calendar year (UTC) and the ones before
+        it, this many in all, as in :func:`check_store` (ADR-056 D5). Without
+        ``plan``.
     months : MonthsArg or None, optional
         Months (1-12) filtering physically monthly IMGW-PIB files and the month
         files of Gdańskie Wody, as in :func:`check_store`.
     stations : Iterable[str] or None, optional
         Station codes (ČHMÚ WIGOS identifiers, nine-digit codes of the IMGW-PIB
         synop archives, ``GDANSKIEWODY-<no>`` of the stored station list of
-        Gdańskie Wody), as in :func:`check_store`; with ``pace_until`` the
-        stations of the harvest (None: every station of the provider's list).
+        Gdańskie Wody), as in :func:`check_store`; with a harvest the stations of
+        the harvest (None: every station of the provider's list, the only harvest
+        recorded for the next run's days).
     start, end : datetime.date or None, optional
         Capture datasets only: the first and last closed UTC day of the spool days
-        sealed, None for no bound (every closed day); with ``pace_until`` also the
-        days the harvest asks for (``end`` by default the last closed day,
-        ``start`` by default ``end``, at most 40 days before today), as in
-        :func:`check_store`. Store mode only, without ``plan``.
+        sealed, None for no bound (every closed day); with a harvest also the days it
+        asks for (``end`` by default the last closed day, ``start`` by default the
+        day after the last whole harvest the raw root records, at most 40 days
+        before today, and ``end`` without one), as in :func:`check_store`. Store
+        mode only, without ``plan``.
     pace_until : str or None, optional
         ``HH:MM`` (24 h, local time): harvest one dataset of
         ``pl.imgw.hydro_operational``, ``cz.chmu.hydro_recent``,
@@ -2828,6 +3411,10 @@ def sync_store(
         requests spread to that time of the local day (one already passed means the
         provider's floor, 5 s by default).
         Store mode only, without ``plan``.
+    pace_minutes : int or None, optional
+        In place of ``pace_until``: the harvest's requests spread over this many
+        minutes from its start (0 to `PACE_MINUTES_MAX`; the deadline may fall on
+        the next day; ADR-056 D3). Store mode only, without ``plan``.
     release : str or None, optional
         A release of a dataset published as releases (CAMELS-PL's
         ``pl.camels.release``): its file instead of the newest supported
@@ -2836,6 +3423,10 @@ def sync_store(
     plan : StorePlan, str, os.PathLike or None, optional
         Plan from :func:`check_store`, or the path of its ``obserwator-plan/1`` JSON file.
         Must refer to the same store root. Store mode only.
+    dns_wait_minutes : int or None, optional
+        Wait up to this many minutes (0 to `DNS_WAIT_MAX`) for the hosts of the
+        sources the run asks to resolve, asking every `DNS_RETRY` seconds, before
+        its first request (ADR-056 D4); None or 0 waits not. Also with ``plan``.
     on_progress : ProgressHook or None, optional
         Called after each archive with its operation status; also forwarded to
         :func:`check_store`.
@@ -2843,9 +3434,10 @@ def sync_store(
         Receives warnings and errors (``stale_plan``, ``source_unverifiable``,
         ``archive_failed``, a harvest's ``harvest_failed``, PIG-PIB's
         ``not_captured``, ``window_unexpected``, ``month_republished`` and
-        ``rows_removed``, CAMELS-PL's ``newer_release`` and ``concept_failed``)
-        and notices of the writer (e.g. ``content_unchanged``) and of a harvest
-        (``harvest_done``, info).
+        ``rows_removed``, CAMELS-PL's ``newer_release`` and ``concept_failed``,
+        the DNS wait's ``dns_unresolved``, a harvest's ``harvest_reach``) and
+        notices of the writer (e.g. ``content_unchanged``), of a harvest
+        (``harvest_done``, info) and of the DNS wait (``dns_resolved``, info).
     cancel : Cancel or None, optional
         Polled while the lock is waited for and before each archive; once it
         returns ``True`` the remaining items end as ``cancelled``.
@@ -2860,18 +3452,19 @@ def sync_store(
         not be read) and every failure of a harvest, the overall cancellation
         flag, ``files``: the versions with their size, SHA-256 and status (store
         mode) or the files written, ``written`` or ``replaced`` (plain mode), and
-        ``harvest`` (`HarvestReport`) with ``pace_until``. A plain file written is
+        ``harvest`` (`HarvestReport`) with a harvest. A plain file written is
         an item ``new``; an unpublished ČHMÚ candidate is ``unchanged``.
 
     Raises
     ------
     ObserwatorValidationError
-        If both ``plan`` and selectors (``start``, ``end``, ``pace_until`` and
-        ``release`` included) are given, ``datasets`` is missing without a plan,
-        the plan refers to another store, or the selectors are invalid (see
-        :func:`check_store`); if both ``output_dir`` and ``root`` are given
+        If both ``plan`` and selectors (``start``, ``end``, ``pace_until``,
+        ``pace_minutes``, ``last_years`` and ``release`` included) are given,
+        ``datasets`` is missing without a plan, the plan refers to another store,
+        the selectors are invalid (see :func:`check_store`) or ``dns_wait_minutes``
+        is; if both ``output_dir`` and ``root`` are given
         (``details["reason"]="exclusive_options"``); if ``plan``, ``start``,
-        ``end`` or ``pace_until`` is given with ``output_dir``
+        ``end``, ``pace_until`` or ``pace_minutes`` is given with ``output_dir``
         (``details["reason"]="store_only_option"``) or station sources,
         captures or the month files of Gdańskie Wody are synchronized as plain
         files (``details["reason"]="store_only_dataset"``).
@@ -2904,25 +3497,43 @@ def sync_store(
             target.path,
             force=force,
             datasets=datasets,
-            years=years,
+            years=_last_years(last_years, years),
             months=months,
             stations=stations,
             start=start,
             end=end,
             pace_until=pace_until,
+            pace_minutes=pace_minutes,
             release=release,
             plan=plan,
+            dns_wait_minutes=dns_wait_minutes,
             on_progress=on_progress,
             on_notice=on_notice,
             cancel=cancel,
         )
     refuse_root(target.path, kind="raw")
     path = lenient_store(target.path, kind="raw").root
-    selectors = (datasets, years, months, stations, start, end, pace_until, release)
+    selectors = (
+        datasets,
+        years,
+        last_years,
+        months,
+        stations,
+        start,
+        end,
+        pace_until,
+        pace_minutes,
+        release,
+    )
     if plan is not None and any(option is not None for option in selectors):
         raise ObserwatorValidationError(
             message("sync.give_plan_selectors_datasets_years")
         )
+    _minutes("dns_wait_minutes", dns_wait_minutes, DNS_WAIT_MAX)
+    years = _last_years(last_years, years)
+    if datasets is not None and not isinstance(datasets, str):
+        datasets = tuple(datasets)
+    harvesting = pace_until is not None or pace_minutes is not None
     selection: _Selection | None = None
     if plan is None:
         if datasets is None:
@@ -2930,7 +3541,7 @@ def sync_store(
                 message("sync.without_plan_parameter_datasets_required"),
                 details={"option": "datasets", "value": None},
             )
-        # Every selector is checked before a run waits for the lock.
+        # Every selector is checked before a run waits for its hosts or the lock.
         selection = _selection(
             datasets,
             years,
@@ -2939,22 +3550,72 @@ def sync_store(
             start=start,
             end=end,
             pace_until=pace_until,
+            pace_minutes=pace_minutes,
             release=release,
+        )
+        parts = _mixed(datasets)
+        if parts is not None:
+            _wait_for_hosts(
+                _call_hosts(parts[0], selection.descriptors),
+                dns_wait_minutes,
+                cancel=cancel,
+                on_notice=on_notice,
+            )
+            return _joined_reports(
+                sync_store(
+                    path,
+                    force=force,
+                    datasets=parts[0],
+                    on_progress=on_progress,
+                    on_notice=on_notice,
+                    cancel=cancel,
+                ),
+                sync_store(
+                    path,
+                    force=force,
+                    datasets=parts[1],
+                    years=years,
+                    months=months,
+                    stations=stations,
+                    release=release,
+                    on_progress=on_progress,
+                    on_notice=on_notice,
+                    cancel=cancel,
+                ),
+            )
+        sealing = selection.descriptors[0].archive_scope == CAPTURE_SCOPE
+        hosts = (
+            ()
+            if sealing and not harvesting
+            else _hosts(
+                [
+                    *(archive.url for archive in selection.archives),
+                    *_source_urls(selection.descriptors),
+                ]
+            )
         )
     else:
         if not isinstance(plan, StorePlan):
             plan = StorePlan.from_json(plan)
         _same_root(plan, path)
+        hosts = _hosts(
+            item.archive.url
+            for item in plan.items
+            if get_dataset(item.archive.dataset).archive_scope != CAPTURE_SCOPE
+        )
+    _wait_for_hosts(hosts, dns_wait_minutes, cancel=cancel, on_notice=on_notice)
     with _sync_lock(cancel=cancel) if _seals(selection, plan) else nullcontext():
         harvest: HarvestReport | None = None
         harvested: list[OperationResult] = []
+        record: dict[str, object] | None = None
         if plan is None:
             assert datasets is not None and selection is not None
-            if pace_until is not None:
-                harvest, harvested, plan = _harvest_plan(
+            if harvesting:
+                harvest, harvested, plan, record = _harvest_plan(
                     path,
                     selection,
                     pace_until,
+                    pace_minutes,
                     start=start,
                     end=end,
                     on_progress=on_progress,
@@ -2983,6 +3644,7 @@ def sync_store(
             force=force,
             harvest=harvest,
             harvested=harvested,
+            record=record,
             on_progress=on_progress,
             on_notice=on_notice,
             cancel=cancel,
@@ -3096,11 +3758,17 @@ def _sync_plan(
     force: bool,
     harvest: HarvestReport | None,
     harvested: list[OperationResult],
+    record: Mapping[str, object] | None,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
 ) -> SyncReport:
-    """Carry out a plan in the raw root ``path`` (`sync_store`, under its lock)."""
+    """
+    Carry out a plan in the raw root ``path`` (`sync_store`, under its lock).
+
+    ``record`` is a harvest's (`_harvest_record`): the newest day the plan seals,
+    which holds the run's answers, keeps it in ``extra.capture.harvest``.
+    """
 
     def cancelled() -> bool:
         return cancel is not None and cancel()
@@ -3114,6 +3782,19 @@ def _sync_plan(
         or get_provider(get_dataset(item.archive.dataset).provider).adapter.identifies
         for item in plan.items
     )
+    newest = (
+        max(
+            (
+                item.archive.period_start
+                for item in plan.items
+                if item.archive.period_start is not None
+                and get_dataset(item.archive.dataset).archive_scope == CAPTURE_SCOPE
+            ),
+            default=None,
+        )
+        if record is not None
+        else None
+    )
     with httpx.Client(
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
@@ -3125,7 +3806,15 @@ def _sync_plan(
                 results.append(_result(item, "cancelled", error=CANCELLED))
                 continue
             if get_dataset(item.archive.dataset).archive_scope == CAPTURE_SCOPE:
-                sealed = seal_item(path, item, on_notice=on_notice, cancel=cancel)
+                sealed = seal_item(
+                    path,
+                    item,
+                    on_notice=on_notice,
+                    cancel=cancel,
+                    harvest=record
+                    if newest is not None and item.archive.period_start == newest
+                    else None,
+                )
                 results.append(sealed)
             else:
                 results.append(
@@ -3182,34 +3871,42 @@ def _sync_plan(
 def _harvest_plan(
     root: Path,
     selection: _Selection,
-    pace_until: str,
+    pace_until: str | None,
+    pace_minutes: int | None,
     *,
     start: date | None,
     end: date | None,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
-) -> tuple[HarvestReport, list[OperationResult], StorePlan]:
+) -> tuple[HarvestReport, list[OperationResult], StorePlan, dict[str, object] | None]:
     """
-    The harvest of ``store sync --pace-until``, then the plan sealing its spool days.
+    The harvest of ``store sync --pace-until|--pace-minutes``, then the plan sealing it.
 
     ``selection`` is validated before any request (`_selection`); the harvest asks
-    its days (``selection.days``: ``start`` to ``end``, by default the last closed
-    UTC day; `obserwator.captures.harvest`, the deadline from ``pace_until`` on the
-    run's clock), and the plan holds the closed spool days of the dataset (from
-    ``start`` to ``end`` when given) and today's, which the harvest's answers went
-    to (ADR-030 errata of 2026-11-23). Returns the harvest's report, its failures
-    and the plan.
+    its days (``selection.days``: ``start`` to ``end``; without ``start`` from the day
+    after the last whole harvest the raw root records, `_resumed_days`;
+    `obserwator.captures.harvest`, the deadline from ``pace_until`` or
+    ``pace_minutes`` on the run's clock), and the plan holds the closed spool days of
+    the dataset (from ``start`` to ``end`` when given) and today's, which the
+    harvest's answers went to (ADR-030 errata of 2026-11-23). Returns the harvest's
+    report, its failures, the plan and the record the sealing keeps
+    (`_harvest_record`: a harvest of every station by days; None for one of given
+    stations or by watermark).
     """
     assert selection.days is not None
     descriptors = selection.descriptors
+    watermarked = _watermarked(descriptors[0])
+    days = selection.days
+    if start is None and not watermarked:
+        days = _resumed_days(root, descriptors[0], days, on_notice=on_notice)
     clock = _fetch._clock()
-    report, failures = _harvest(
+    report, failures, review = _harvest(
         descriptors[0].key,
-        selection.days[0],
-        selection.days[1],
+        days[0],
+        days[1],
         stations=selection.codes or None,
-        deadline=pace_deadline(pace_until, now=clock.now()),
+        deadline=_deadline(pace_until, pace_minutes, now=clock.now()),
         clock=clock,
         on_progress=on_progress,
         on_notice=on_notice,
@@ -3235,7 +3932,12 @@ def _harvest_plan(
         cancelled=cancelled,
         requests={"made": report.requests, "planned": 0},
     )
-    return report, failures, plan
+    record = (
+        None
+        if selection.codes or watermarked
+        else _harvest_record(report, failures, review)
+    )
+    return report, failures, plan, record
 
 
 def _plain_archives(
@@ -3266,10 +3968,12 @@ def _plain_archives(
         them from the server listing, which a plain write does not use), or the
         synop archives have neither ``stations`` nor ``months``.
     """
+    if not isinstance(datasets, str):
+        datasets = tuple(datasets)
     descriptors, _, candidates, archives, _ = _selection(
         datasets, years, months, stations, release=release
     )
-    if descriptors[0].time_unit == "station_list":
+    if descriptors[0].time_unit == "station_list" or _mixed(datasets) is not None:
         raise ObserwatorValidationError(
             message("sync.station_sources_store_only"),
             details={"option": "datasets", "reason": "store_only_dataset"},
@@ -3294,6 +3998,15 @@ def _plain_archives(
                 keys=", ".join(descriptor.key for descriptor in descriptors),
             ),
             details={"option": "datasets", "reason": "store_only_dataset"},
+        )
+    if stations is None and _scope(descriptors[0]) == "stations":
+        # A plain write reads no listing, so it cannot name every station's files.
+        raise ObserwatorValidationError(
+            message(
+                "sync.datasets_need_option_stations_station",
+                keys=", ".join(descriptor.key for descriptor in descriptors),
+            ),
+            details={"option": "stations", "value": None},
         )
     if not candidates:
         return archives
@@ -3345,8 +4058,10 @@ def _sync_plain(
     start: date | None,
     end: date | None,
     pace_until: str | None,
+    pace_minutes: int | None,
     release: str | None,
     plan: StorePlan | PathArg | None,
+    dns_wait_minutes: int | None,
     on_progress: ProgressHook | None,
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
@@ -3354,13 +4069,16 @@ def _sync_plain(
     """
     Write the selected archives as plain files below ``directory`` (DEV-19.9, DEV-19.17).
 
+    With ``dns_wait_minutes`` the hosts of the files are waited for first
+    (`_wait_for_hosts`).
+
     Raises
     ------
     ObserwatorValidationError
-        If ``plan``, ``start``, ``end`` or ``pace_until`` is given (they act on
-        versions and the spool), ``datasets`` is missing, the selectors are invalid
-        or name station sources, captures or the month files of Gdańskie Wody
-        (stored only).
+        If ``plan``, ``start``, ``end``, ``pace_until`` or ``pace_minutes`` is given
+        (they act on versions and the spool), ``datasets`` is missing, the selectors
+        or ``dns_wait_minutes`` are invalid or name station sources, captures or the
+        month files of Gdańskie Wody (stored only).
     ObserwatorError
         ``conflict`` before the first request (see ``download_archives``).
     """
@@ -3369,6 +4087,7 @@ def _sync_plain(
         ("start", start),
         ("end", end),
         ("pace_until", pace_until),
+        ("pace_minutes", pace_minutes),
     ):
         if given is not None:
             raise ObserwatorValidationError(
@@ -3384,7 +4103,14 @@ def _sync_plain(
             message("sync.without_plan_parameter_datasets_required"),
             details={"option": "datasets", "value": None},
         )
+    _minutes("dns_wait_minutes", dns_wait_minutes, DNS_WAIT_MAX)
     archives = _plain_archives(datasets, years, months, stations, release=release)
+    _wait_for_hosts(
+        _hosts(archive.url for archive in archives),
+        dns_wait_minutes,
+        cancel=cancel,
+        on_notice=on_notice,
+    )
     items, written = _download_plain(
         archives,
         directory,

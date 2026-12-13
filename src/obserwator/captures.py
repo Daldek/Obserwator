@@ -1341,6 +1341,10 @@ def _harvested(descriptor: DatasetDescriptor, /) -> bool:
     return descriptor.key in get_provider(descriptor.provider).adapter.harvested
 
 
+def _ignored(notice: Notice, /) -> None:
+    """A notice hook that keeps nothing (the adapter's review of a run without one)."""
+
+
 def harvest(
     dataset: str,
     start: date,
@@ -1436,7 +1440,7 @@ def _harvest(
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
     raw: Path | None = None,
-) -> tuple[HarvestReport, list[OperationResult]]:
+) -> tuple[HarvestReport, list[OperationResult], Mapping[str, object]]:
     """
     `harvest`, with its failures as the failed results of a ``store sync`` (no slot).
 
@@ -1446,7 +1450,9 @@ def _harvest(
     PIG-PIB's ``mwp_auto``) asks for the rows after the last one it holds, and ČHMÚ's
     harvest of every station asks again the day files of the 40 days up to ``end``
     that its listing names newer than the answers the raw root holds (Nogat plan
-    ``2026-12-09-chmu-recent-gaps.md``, D2).
+    ``2026-12-09-chmu-recent-gaps.md``, D2). The third item is what the adapter's
+    review adds to the harvest's record (`ProviderAdapter.harvest_review`: ČHMÚ's
+    ``gaps``, ADR-056 D2).
     """
     descriptor = get_dataset(dataset)
     if not _harvested(descriptor):
@@ -1535,8 +1541,9 @@ def _harvest(
             ),
             "source_unavailable",
         )
-    if on_notice is not None:
-        adapter.harvest_review(descriptor, outcomes, on_notice=on_notice)
+    review = adapter.harvest_review(
+        descriptor, outcomes, on_notice=on_notice if on_notice is not None else _ignored
+    )
     report = HarvestReport(
         dataset=descriptor.key,
         start=start,
@@ -1575,4 +1582,4 @@ def _harvest(
                 ),
             )
         )
-    return report, failures
+    return report, failures, review
