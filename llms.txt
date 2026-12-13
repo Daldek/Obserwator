@@ -16,10 +16,11 @@
 ## Docs
 
 - [AGENTS.md](https://raw.githubusercontent.com/Daldek/Obserwator/main/AGENTS.md): guide for agents in English (Polish: `obserwator commands guide --lang pl`) — commands, datasets, flags, error codes, flows, what not to do
-- [README.md](https://raw.githubusercontent.com/Daldek/Obserwator/main/README.md): installation and examples for Python, CLI, REST, MCP
+- [README.md](https://raw.githubusercontent.com/Daldek/Obserwator/main/README.md): what Obserwator is, installation from the release tag and a first use
+- [Usage](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/USAGE.md): examples for Python, CLI, REST, MCP and the GUI; installation extras, configuration, store
 - [Architecture](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/ARCHITECTURE.md): modules, store, data flow
 - [Changes](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/CHANGELOG.md): changes and migration from 2.x
 
 ## Optional
 
-- [Decision log](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/DECISIONS.md): ADR-001–ADR-034
+- [Decision log](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/DECISIONS.md): ADR-001–ADR-048, ADR-056
