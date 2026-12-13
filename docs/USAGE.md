@@ -24,14 +24,21 @@ A detailed guide to the Obserwator interfaces (Python library, CLI, REST, the GU
 
 ## Installation
 
-Obserwator is not on PyPI yet (the name `imgwtools` there holds the releases up to 2.1.1): it is installed from a release tag of its Git repository, with Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). [README "Installation"](../README.md#installation) gives the steps from a clean machine; the release 3.10.0 with the CLI and the GUI:
+Obserwator is not on PyPI yet (the name `imgwtools` there holds the releases up to 2.1.1): it is installed from a release tag of its Git repository, with Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), on Linux, macOS or Windows; nothing else is needed. On a clean Debian or Ubuntu machine, install them with:
+
+```bash
+sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+The release 3.10.0 with the CLI and the GUI:
 
 ```bash
 uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"
 obserwator version
 ```
 
-`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH`. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root). In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
+`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator version` prints `Obserwator v3.10.0`. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`store catalog`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
 
 | Extra | Adds |
 |---|---|
@@ -1122,6 +1129,22 @@ obserwator datasets download -d hydro/miesieczne -y 2023 -o dane     # files in 
 obserwator datasets download -d hydro/miesieczne -y 2023 -o dane --force  # replaces existing files
 obserwator datasets download -d hydro/miesieczne -y 2023             # no target: the raw root <data_dir>/obserwator-raw
 ```
+
+### One gauge from download to the map
+
+The daily water levels and discharges of one gauge, from download to a CSV file and the GUI's map. On Linux the files go to `~/.local/share/nogat/`; `obserwator config show` names the directories on any system.
+
+```bash
+obserwator stations find -k hydro -q warszawa   # lists 152210170  WARSZAWA-BULWARY  Wisła among others
+obserwator store sync -d pl.imgw.hydro_daily -y 2024   # the hydrological year 2024: November 2023 to October 2024
+obserwator series build -d pl.imgw.hydro_daily   # the daily series of every gauge
+obserwator series export -d pl.imgw.hydro_daily -s 152210170 --output warszawa.csv
+obserwator store sync -d pl.imgw.hydro_stations,pl.imgw.meteo_stations,pl.imgw.hydro_now,pl.imgw.meteo_now
+obserwator store catalog
+obserwator gui serve   # click the gauge on the map
+```
+
+`warszawa.csv` holds each day's water level H [cm], discharge Q [m3/s] and water temperature T [degC] with their flags and the source lines IMGW-PIB requires. Every command takes `--json` for one machine-readable line; `obserwator commands list` lists all 44.
 
 ### Exports (ADR-014)
 
@@ -2328,7 +2351,7 @@ Beta (`Development Status :: 4 - Beta`); the version is `obserwator version`, an
 | [PRD.md](PRD.md) | product requirements and scope |
 | [CHANGELOG.md](CHANGELOG.md) | changes per release, including the breaking changes and the migration from IMGWTools 2.1.1 |
 
-Development: read [CLAUDE.md](../CLAUDE.md) first: rules, code map and documentation map. `scripts/gate.sh` runs the whole gate (ruff, mypy, offline tests with coverage, commit checks); it must pass before a commit. Tests: [TESTING.md](TESTING.md).
+Development: read [CLAUDE.md](../CLAUDE.md) first: rules, code map and documentation map; contributions: [CONTRIBUTING.md](../CONTRIBUTING.md). `scripts/gate.sh` runs the whole gate (ruff, mypy, offline tests with coverage, commit checks); it must pass before a commit. Tests: [TESTING.md](TESTING.md).
 
 ## Changes in version 3.0.0
 
