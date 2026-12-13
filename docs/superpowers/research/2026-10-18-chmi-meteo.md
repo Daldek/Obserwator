@@ -323,7 +323,7 @@ $O/meteorology/products/           climate_normal_stations/ grids_CZ/ regional_a
   - The server keeps **only the latest version**. `now` files are deleted after about 3 days, `recent` months after 12 months, CAP names get overwritten, and historical files are regenerated several times a year.
   - Re-downloading a pinned version from ČHMÚ will usually fail with "different content", so reproduction works only from a copied store.
 - **IMGW-3/19 (license in sidecar).** CC BY 4.0 is verified (§10). The exact attribution formula remains [U].
-- **ADR-002 dataset keys.** Natural slicing for `cz.chmi.meteo_daily`:
+- **[ADR-002](../../DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces) dataset keys.** Natural slicing for `cz.chmi.meteo_daily`:
   - Archive slots `meteorology/climate/historical_csv/data/daily/{precipitation|temperature|snow}/dly-{WSI}-{SRA|T|TMA|TMI|…}.csv` (smaller, no envelope).
   - Plus `meteorology/climate/recent/data/daily/{MM/}dly-{WSI}-{YYYYMM}.json` for the current year.
   - This is a recommendation [I].

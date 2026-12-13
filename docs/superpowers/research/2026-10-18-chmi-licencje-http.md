@@ -1,6 +1,6 @@
 # ČHMÚ open data — licensing, terms, operations (CzLegal, 2026-10-18)
 
-Scope: licence and attribution, HVD status, robots/rate limits/User-Agent, HTTP caching headers, directory listing format, URL stability, docs and contacts. Also: how this fits the IMGWTools/Archiwista contract (ADR-001/002, Archiwista IMGW-3/5/15–19) and a proposed `license` sidecar field for `cz.chmi.*`.
+Scope: licence and attribution, HVD status, robots/rate limits/User-Agent, HTTP caching headers, directory listing format, URL stability, docs and contacts. Also: how this fits the IMGWTools/Archiwista contract ([ADR-001](../../DECISIONS.md#adr-001-versioned-imgw-store)/002, Archiwista IMGW-3/5/15–19) and a proposed `license` sidecar field for `cz.chmi.*`.
 Raw samples are in `/tmp/cz-explore/CzLegal/` (NKOD SPARQL CSVs, HEAD dumps, FAQ HTML, PDFs, listing excerpts). Total transfer was about 32 MB.
 Tags: **V** = VERIFIED live on 2026-10-18 (URL given). **U** = UNVERIFIED. **I** = inference from verified data.
 
@@ -108,7 +108,7 @@ HEAD samples (`heads_1.txt`, `heads_dq_years.txt`), all VERIFIED 2026-10-18:
 - **I** For `check_store`, one GET of `hydrology/historical/data/daily/` (5.3 MB) gives name, mtime and size for all 39k files. That replaces 39k HEADs: use the listing as the index and HEAD only the selected stations. The listing gives no ETag, but mtime+size is exactly what the nginx ETag encodes, so the ETag can be rebuilt as `"%x-%x" % (mtime_s, size)`. Minute precision makes the seconds unknown, so compare by size + minute, or HEAD the candidates.
 
 ## 5. URL stability, cadence, publication behaviour
-- **V** Paths have no version component (`/{domain}/{now|recent|historical}/{data|metadata}/…`). Paths quoted in `docs/OBSERWATOR_RESEARCH.md` (2026-08-11) still resolve.
+- **V** Paths have no version component (`/{domain}/{now|recent|historical}/{data|metadata}/…`). Paths quoted in [`docs/OBSERWATOR_RESEARCH.md`](../../OBSERWATOR_RESEARCH.md) (2026-08-11) still resolve.
 - **V** Data moves between trees over time:
   - `now/`: the current UTC day, appended hourly. The PDF https://opendata.chmi.cz/hydrology/hydrologicka_data_now_a_recent_popis.pdf says *„Postupně přidávají jedenkrát za hodinu… Po půlnoci jsou data přesunuta do adresáře /recent/“*.
   - `recent/`: unvalidated data, later replaced by historical.

@@ -6,7 +6,7 @@ Installed in `.venv`: pytest 9.0, pytest-cov 7.0, pytest-asyncio 1.3 (`asyncio_m
 **respx 0.23** (it is in `[dev]`), fastapi 0.128 + starlette (TestClient), typer 0.21
 (CliRunner), pandas 2.3, pydantic-settings 2.12, pyarrow (extra `[store]`). Extras `[api,cli,pandas,store]` are available.
 
-> **Update 2026-10-18 (3.0.0, ADR-001):** the SQLite cache was removed (`db/`, `cli/db.py`, `/api/v1/hydro/data`, the
+> **Update 2026-10-18 (3.0.0, [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store)):** the SQLite cache was removed (`db/`, `cli/db.py`, `/api/v1/hydro/data`, the
 > `db_*` settings), so all planned DB-layer tests (former 4.4, 4.9–4.13, 4.24 and the `tmp_db`/`db_ready` fixtures) were replaced
 > by versioned-store tests that already exist in `tests/unit/` (section 4.9). The planned `tmp_data_dir` is not
 > needed: `tests/conftest.py` has the autouse fixture `isolated_data_dir`, which for **every** test sets
@@ -14,7 +14,7 @@ Installed in `.venv`: pytest 9.0, pytest-cov 7.0, pytest-asyncio 1.3 (`asyncio_m
 > The hydro parsers moved from `db/parsers.py`/`db/models.py` to `_parsing/common.py`, `_parsing/hydro.py` and `models.py`
 > (`HydroArchiveStation`, `Hydro*Record`); line numbers in section 1 refer to the 2.2.0 state.
 >
-> **Update 2026-10-18 (3.0.0, ADR-002):** `cli/fetch.py`, `cli/list_cmd.py` (`imgw fetch|list`), the routes
+> **Update 2026-10-18 (3.0.0, [ADR-002](DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces)):** `cli/fetch.py`, `cli/list_cmd.py` (`imgw fetch|list`), the routes
 > `api/routes/hydro|meteo|download|pmaxtp|store.py` and `core/url_builder.py` were removed; the CLI and REST are generated from the command catalog
 > (`cli/_dispatch.py`, `api/routes/commands.py`), CLI stdout is the `imgw-result/1` envelope, and exit codes come
 > from the `ERROR_CODES` registry (not 0/1). The tests planned here for those modules were replaced by `tests/unit/test_cli_catalog.py`,
@@ -22,21 +22,21 @@ Installed in `.venv`: pytest 9.0, pytest-cov 7.0, pytest-asyncio 1.3 (`asyncio_m
 > `tests/contract/test_interface_contract.py`; URL builder tests by `test_datasets.py` (`archive_files`) and `test_urls.py`
 > (`build_pmaxtp_url`, `build_api_url`). Live regression is covered by `tests/live/test_interfaces_live.py` (`IMGW_LIVE=1`). State: 1419 tests (1377 offline, 42 live; `pytest --collect-only`). Sections 1–4 remain a historical record.
 >
-> **Update 2026-10-19 (3.0.0, ADR-003 and ADR-004):** the ČHMÚ provider is covered by `tests/unit/test_*_chmi.py`,
+> **Update 2026-10-19 (3.0.0, [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) and [ADR-004](DECISIONS.md#adr-004-ai-agent-support-in-release-300)):** the ČHMÚ provider is covered by `tests/unit/test_*_chmi.py`,
 > `test_parsing_chmi.py`, `test_store_content.py` and the contract `tests/contract/test_chmi_contract.py` (IMGW-15..19 on
 > `build_fixture_store(variant="complete_pl_cz")`), and live by `tests/live/test_chmi_live.py`; agent support by
 > `test_agent_guide.py` (the `AGENTS.md`/`llms.txt` drift test), `test_catalog_effects.py`, `test_catalog_i18n.py`,
 > `test_mcp_*.py` and the contracts `tests/contract/test_mcp_contract.py` and `test_mcp_http_contract.py`. State as of 2026-10-19: 2213 tests
 > (2134 offline, 79 live; `pytest --collect-only`).
 >
-> **Update 2026-10-25 (ADR-005, ADR-006, ADR-007):** descriptions below that mention `Settings.data_dir=./data`,
+> **Update 2026-10-25 ([ADR-005](DECISIONS.md#adr-005-user-environment-dev-18), [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output), [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root)):** descriptions below that mention `Settings.data_dir=./data`,
 > `store_root`, writing via `.part`, `output` as the download directory or the export `path` describe the state before these decisions;
 > the current names are `root` (`IMGW_ROOT`), `output_dir`, `output`, `force`, the `.imgw-incoming/` staging area and the statuses `new`/`unchanged`.
 > Data output is covered by `tests/unit/test_output.py`, `test_plain_output.py`, `test_default_root.py`,
 > `test_store_marker.py`, `test_cli_interrupt.py` (SIGINT and SIGTERM of real commands) and the REST and MCP write refusals in
-> `test_api_commands.py` and `test_mcp_calls.py`. State: 2409 tests (2329 offline, 80 live; `docs/TESTING.md`).
+> `test_api_commands.py` and `test_mcp_calls.py`. State: 2409 tests (2329 offline, 80 live; [`docs/TESTING.md`](TESTING.md)).
 >
-> **Update 2026-11-13 (ADR-017):** the store has two roots, a raw root (`obserwator-store.json`: archives, station sources,
+> **Update 2026-11-13 ([ADR-017](DECISIONS.md#adr-017-the-data-root)):** the store has two roots, a raw root (`obserwator-store.json`: archives, station sources,
 > PMAXTP) and a data root (`obserwator-data.json`: series, catalogs, analyses); descriptions below that name one store
 > root describe the state before. `build_fixture_store(root, *, data_root, variant=…)` builds both and returns
 > `FixtureRoots(raw, data)`; the session fixtures of `tests/conftest.py` are `fixture_roots`, `fixture_root` (the data root)
@@ -45,7 +45,7 @@ Installed in `.venv`: pytest 9.0, pytest-cov 7.0, pytest-asyncio 1.3 (`asyncio_m
 > split of a combined store, the refusal of a root of the other kind, builds that leave a read-only raw root untouched and
 > the analyses as entries and slots of the data root.
 >
-> **Update 2026-11-14 (ADR-013, ADR-019, ADR-020):** the Jinja/HTMX web GUI that `obserwator server` served is removed:
+> **Update 2026-11-14 ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve), [ADR-019](DECISIONS.md#adr-019-nogat-server-logs), [ADR-020](DECISIONS.md#adr-020-the-guis-admin-panel)):** the Jinja/HTMX web GUI that `obserwator server` served is removed:
 > `web/app.py` with its templates and static files, and its tests (planned here as `tests/unit/test_web.py`, written as
 > `tests/unit/test_web_app.py`); `obserwator server` is the REST API (`/api/v1`) and `/mcp` only (`GET /` redirects to
 > `/docs`). The `web/app.py` rows of sections 1–2, section 4.19, step 4 of the commit plan and the `web/static` note of the
@@ -58,7 +58,7 @@ Installed in `.venv`: pytest 9.0, pytest-cov 7.0, pytest-asyncio 1.3 (`asyncio_m
 > named `isolated_data_dir` below is now `isolated_reference_dir` (it sets `settings.reference_dir`). State: 3500 tests
 > (3428 offline, 148 of them in `tests/e2e`; 72 live; `docs/TESTING.md`).
 >
-> **Update 2026-11-21 (3.1.0, ADR-028):** the files of ČHMÚ's tests are named `*_chmu*` (`test_*_chmu.py`, `tests/contract/test_chmu_contract.py`, `tests/live/test_chmu_live.py`).
+> **Update 2026-11-21 (3.1.0, [ADR-028](DECISIONS.md#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns)):** the files of ČHMÚ's tests are named `*_chmu*` (`test_*_chmu.py`, `tests/contract/test_chmu_contract.py`, `tests/live/test_chmu_live.py`).
 
 Base commands:
 
@@ -225,7 +225,7 @@ def test_fetch_hydro_current_maps_http_500_to_connection_error(respx_mock):
 | `hydro_daily_zip` | function | `make_zip` with 2-3 daily rows for 2023 (UTF-8 BOM, `;`), including the missing-value codes `9999` and `99.9` |
 | `hydro_monthly_zip`, `hydro_semi_annual_zip` | function | likewise |
 | `isolated_data_dir` (**exists**, autouse) | function | `monkeypatch.setattr(settings, "data_dir", tmp_path_factory.mktemp("data"))` for every test; returns the directory. Replaces the planned `tmp_data_dir` (CLI `list stations`, `reference_data`, the static station catalog file) |
-| store fixtures (**exist**) | – | `obserwator.testing.build_fixture_store(root, *, data_root, variant=…)` → `FixtureRoots(raw, data)` (variants `complete`, `complete_pl_cz`, `corrupt`, `unknown_schema`, `groundwater`, `groundwater_pl`; ADR-017, ADR-032, ADR-035) and the recordings/archives in `tests/fixtures/store/`; session fixtures `fixture_roots`, `fixture_root` (data root), `fixture_raw_root` (raw root), `groundwater_roots` and `groundwater_pl_roots` in `tests/conftest.py`, `served_roots`, `served_root`, `served_raw_root`, `served` in `tests/contract/conftest.py`; files such as `test_store_*.py` build roots of their own in `tmp_path` |
+| store fixtures (**exist**) | – | `obserwator.testing.build_fixture_store(root, *, data_root, variant=…)` → `FixtureRoots(raw, data)` (variants `complete`, `complete_pl_cz`, `corrupt`, `unknown_schema`, `groundwater`, `groundwater_pl`; [ADR-017](DECISIONS.md#adr-017-the-data-root), [ADR-032](DECISIONS.md#adr-032-čhmú-groundwater), [ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)) and the recordings/archives in `tests/fixtures/store/`; session fixtures `fixture_roots`, `fixture_root` (data root), `fixture_raw_root` (raw root), `groundwater_roots` and `groundwater_pl_roots` in `tests/conftest.py`, `served_roots`, `served_root`, `served_raw_root`, `served` in `tests/contract/conftest.py`; files such as `test_store_*.py` build roots of their own in `tmp_path` |
 | `api_client` | module | `fastapi.testclient.TestClient(imgwtools.api.main.app)` – the import is safe (the `web/static` directory exists) |
 | `cli` | module | `typer.testing.CliRunner()`; tests call `cli.invoke(app, [...])` on `imgwtools.cli.main.app` |
 | `hydro_api_url` etc. | – | not needed; use the constants `IMGW_API_URL`, `IMGW_PMAXTP_URL`, `HYDRO_STATIONS_CSV_URL`, `HYDRO_MAP_API_URL` from the code |
@@ -381,22 +381,22 @@ Public tests must not require importing Kartograf or the network.
 | File | What it pins |
 |---|---|
 | `test_store_types.py` | immutable types, `StorePlan.to_json/from_json` (round-trip, `cancelled`, additive fields), exceptions inherit from `IMGWError`, the `pip install imgwtools[store]` instruction |
-| `test_store_writer.py` | provenance and the `imgw-meta/1` sidecar, `relabeled`/`unchanged`, concurrent writers, an interrupted publication (directory without a sidecar) skipped and completed, different bytes under the same name never replaced, a failed commit (EIO, Ctrl+C) does not delete files taken over by a concurrent write, explicit refusal on a FS without hard links (`not_atomic`, also the marker), cleanup after interruption + `fsync`, detecting Kartograf without importing it, path escape; dotted `kept_fields` (ADR-021) keep nested fields and drop the rest |
+| `test_store_writer.py` | provenance and the `imgw-meta/1` sidecar, `relabeled`/`unchanged`, concurrent writers, an interrupted publication (directory without a sidecar) skipped and completed, different bytes under the same name never replaced, a failed commit (EIO, Ctrl+C) does not delete files taken over by a concurrent write, explicit refusal on a FS without hard links (`not_atomic`, also the marker), cleanup after interruption + `fsync`, detecting Kartograf without importing it, path escape; dotted `kept_fields` ([ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl)) keep nested fields and drop the rest |
 | `test_store_sync.py` | `check_store` only listing + `HEAD` (five statuses), plan round-trip, `stale_plan` without GET, new hash = new version, the same hash under a new signal = `relabeled`, `unverifiable`/`check_failed` are not downloaded, cancellation without a half-written version, a failed download fails only its item |
-| `test_station_sources.py` | ADR-015: a sync writes no series (`build_series` afterwards), the station sources of both providers (lists by `HEAD`, `now` metadata without a request, the ČHMÚ meteo file by its listing), not mixed with measurement datasets, no selectors, store only; an archived `now` version holds no measurement field or value (derived IMGW-PIB station metadata, `extra.kept_fields`), changed measurements give `unchanged`; ADR-021: `pl.imgw.hydro_details` replayed from `hydro_details_recordings.json` (map, then one request per station; a `null` answer skipped; an HTTP error fails the item and writes nothing; no water state kept); `pl.imgw.meteo_details` replayed from `meteo_details_recordings.json` (coordinates and elevation kept, every answer spooled to the declared `pl.imgw.meteo_operational` and `pl.imgw.meteo_states_current`, unchanged when only precipitation moved) |
+| `test_station_sources.py` | [ADR-015](DECISIONS.md#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline): a sync writes no series (`build_series` afterwards), the station sources of both providers (lists by `HEAD`, `now` metadata without a request, the ČHMÚ meteo file by its listing), not mixed with measurement datasets, no selectors, store only; an archived `now` version holds no measurement field or value (derived IMGW-PIB station metadata, `extra.kept_fields`), changed measurements give `unchanged`; [ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl): `pl.imgw.hydro_details` replayed from `hydro_details_recordings.json` (map, then one request per station; a `null` answer skipped; an HTTP error fails the item and writes nothing; no water state kept); `pl.imgw.meteo_details` replayed from `meteo_details_recordings.json` (coordinates and elevation kept, every answer spooled to the declared `pl.imgw.meteo_operational` and `pl.imgw.meteo_states_current`, unchanged when only precipitation moved) |
 | `test_store_series.py` | `check_series` offline, daily/monthly/semi-annual snapshots (29 Feb, hydrological year, `accumulated`), `reused` without a Parquet writer, no pyarrow → `IMGWStoreDependencyError`, importing the core without pyarrow |
-| `test_store_catalog.py` | the catalog reads the synced station sources offline (no request; `missing_source` names the missing datasets), location precedence API → static (`isolated_data_dir`) → user, a missing static file as a `source_missing` warning (with the details stored: the number of hydro.imgw.pl's map stations left without a location), Poland outline without GIS, RFC 7946, `unchanged` for identical content, `check_catalog` offline, `meteo_kind` from the current synop, climate and precipitation series and the `series_missing` notice of those the data root lacks; ADR-021: the properties of hydro.imgw.pl's details (Kłodzko's values, 0 → null, datum only with a gauge zero), all null without them (sidecar `available: false`, notice `source_missing`), RH only with details, the check action of the details; `pl.imgw.meteo_details`: a meteo station's elevation, and the page's point (`location_source` `pl.imgw.meteo_details`) only where the current-data API gives none, RH in the catalog and the stations export, step 5 for both details (7 steps), `check_catalog` `newer`/`current`; pages of no catalog station leave the catalog `unchanged` (byte-identical) |
-| `test_store_split.py` | ADR-017: the documented split of a store holding both kinds (hard-linked trees, `init_store` of each kind) gives two roots without problems and with the same current versions; such a store is refused as a data root (`wrong_root`) and scans as a raw root with `unknown_entry` trees; `build_series` and `build_catalog` leave a read-only raw root untouched; the analyses are `analyses` entries and `current_version` slots of the data root only |
+| `test_store_catalog.py` | the catalog reads the synced station sources offline (no request; `missing_source` names the missing datasets), location precedence API → static (`isolated_data_dir`) → user, a missing static file as a `source_missing` warning (with the details stored: the number of hydro.imgw.pl's map stations left without a location), Poland outline without GIS, RFC 7946, `unchanged` for identical content, `check_catalog` offline, `meteo_kind` from the current synop, climate and precipitation series and the `series_missing` notice of those the data root lacks; [ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl): the properties of hydro.imgw.pl's details (Kłodzko's values, 0 → null, datum only with a gauge zero), all null without them (sidecar `available: false`, notice `source_missing`), RH only with details, the check action of the details; `pl.imgw.meteo_details`: a meteo station's elevation, and the page's point (`location_source` `pl.imgw.meteo_details`) only where the current-data API gives none, RH in the catalog and the stations export, step 5 for both details (7 steps), `check_catalog` `newer`/`current`; pages of no catalog station leave the catalog `unchanged` (byte-identical) |
+| `test_store_split.py` | [ADR-017](DECISIONS.md#adr-017-the-data-root): the documented split of a store holding both kinds (hard-linked trees, `init_store` of each kind) gives two roots without problems and with the same current versions; such a store is refused as a data root (`wrong_root`) and scans as a raw root with `unknown_entry` trees; `build_series` and `build_catalog` leave a read-only raw root untouched; the analyses are `analyses` entries and `current_version` slots of the data root only |
 | `test_store_pmaxtp.py` | cell key from the response, the same cell without a new version, AMP separately, invalid indices/empty data without a write, offline read |
 | `test_store_reader.py` | reading a read-only directory without network or writes, date ranges consistent with the parser, scan problems, unknown `imgw-store/2` reported, validation of `Meta` fields |
 | `test_series_export.py` | CSV: header with units, attribution formulas once, every day, `year_type`, semi-annual columns, atomic write via `.part` |
 | `test_datasets.py`, `test_coverage.py` | the `pl.imgw.*` registry and `archive_files` (boundaries 2000/2001, 2022/2023, 29 Feb), coverage per station × variable |
 | `test_store_fixtures.py`, `test_fixture_builder.py` | fixed recordings and archives, `build_fixture_store` (variants, determinism with a frozen clock, no leak of reference data) |
-| `test_commands.py` | the command catalog (offline validation, `format_command` round-trip, `check_command` without writes, one public API per action); `test_project.py` (project manifest) was removed together with projects (ADR-008) |
+| `test_commands.py` | the command catalog (offline validation, `format_command` round-trip, `check_command` without writes, one public API per action); `test_project.py` (project manifest) was removed together with projects ([ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista)) |
 | `test_public_store_api.py` | a single `__all__` list, the same objects in `imgwtools.store`, frozen dataclasses, keyword-only, import without pyarrow and without `imgwtools.db` |
 
 Final contract (T25, done 2026-10-18): `tests/contract/test_versioned_store.py`, `test_cli_api_parity.py`
-– the full path HEAD→plan→sync→series→catalog→CSV, JSON Schemas §11 and CLI = API parity of paths/SHA; `test_project_contract.py` (project→verify/restore) was removed together with projects (ADR-008).
+– the full path HEAD→plan→sync→series→catalog→CSV, JSON Schemas §11 and CLI = API parity of paths/SHA; `test_project_contract.py` (project→verify/restore) was removed together with projects ([ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista)).
 
 ### 4.14 `tests/unit/test_api_system.py` (new; `api_client`)
 
@@ -519,7 +519,7 @@ and does not block a retry), a repeated download overwrites instead of "skipping
 ### Test count summary
 
 The 2.2.0 plan assumed ~230 new tests (~340 in total). In 3.0.0 the suite has 998 tests at 93% coverage (as of 2026-10-18, including the T25 contract in `tests/contract/`), of which the tests of the store,
-the command catalog, projects, the CLI and the store REST (sections 4.9 and 4.24) were written as part of ADR-001.
+the command catalog, projects, the CLI and the store REST (sections 4.9 and 4.24) were written as part of [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store).
 
 ---
 
@@ -587,4 +587,4 @@ git status                                         # changes only in tests/, pyp
 ```
 
 Additionally: in `README.md` (the tests section) and the [Nogat development standard](https://github.com/Daldek/Nogat/blob/main/standards/DEVELOPMENT_STANDARDS.md) (standard 1.0) update the test count and percentage;
-in `docs/PROGRESS.md` an entry about reaching the threshold.
+in [`docs/PROGRESS.md`](PROGRESS.md) an entry about reaching the threshold.
