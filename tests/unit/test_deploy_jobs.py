@@ -503,7 +503,7 @@ def test_the_poll_waits_for_the_host_of_its_first_dataset():
 
 @posix_tools
 def test_the_poll_waits_until_its_host_resolves_and_then_runs_either_way(tmp_path):
-    # 2026-12-11, 08:21: the poll a boot started asked before name resolution worked,
+    # After a power loss the poll a boot started asked before name resolution worked,
     # and every request failed. It now asks getent every 10 s first.
     done, calls = _job(tmp_path, "current", down=3)
     assert done.returncode == 0, done.stdout
@@ -670,7 +670,7 @@ def test_a_unit_writing_the_data_root_may_write_the_builds_scratch_beside_it(tmp
 
 
 def test_the_backup_a_boot_finds_due_starts_after_the_build():
-    # 2026-12-11: after a power cut every run due started at once. Started together, the
+    # After a power loss every run due started at once. Started together, the
     # build goes first and the backup copies what it wrote; the poll runs beside them.
     after = {}
     for unit in sorted((DEPLOY / "systemd").glob("*.service")):

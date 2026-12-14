@@ -1008,7 +1008,7 @@ def _wait_for_hosts(
 
     The resolver is asked again every `DNS_RETRY` seconds on the clock of the paced
     runs (`obserwator.fetch._clock`), polling ``cancel``: a run a boot starts before
-    the network (2026-12-11: every request of the poll at 08:21 failed with
+    the network (after a power loss every request of the poll failed with
     "Temporary failure in name resolution") waits instead of failing. A host that
     resolves after a wait gives the info ``dns_resolved``; one still unresolved when
     the time is up the warning ``dns_unresolved``, and the run goes on, its requests

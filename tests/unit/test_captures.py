@@ -528,8 +528,8 @@ def test_a_source_answering_no_success_is_failed_but_kept_one_not_answering_keep
 
 
 def test_a_poll_whose_names_did_not_resolve_lets_the_next_poll_ask_at_once(clock):
-    # 2026-12-11: after a power cut the poll of 08:21 ran before name resolution
-    # worked; every source failed, and the poll of 08:33 was skipped for an hour.
+    # After a power loss the poll a boot started ran before name resolution worked;
+    # every source failed, and the next poll was skipped for an hour.
     clock(at(1, 15))
     with respx.mock(assert_all_mocked=True) as router:
         serve(router)

@@ -188,7 +188,7 @@ spool_target() {
 }
 
 # Wait until the host of the job given (HOSTS) resolves: a boot's catch-up starts
-# before the network (2026-12-11: every request of the poll at 08:21 failed with
+# before the network (after a power loss every request of the poll failed with
 # "Temporary failure in name resolution"). Still unresolved, the job runs all the same.
 network() {
   local entry owner address host="" waited=0

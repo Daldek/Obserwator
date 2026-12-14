@@ -140,9 +140,9 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 - **The scheduled jobs after a boot run in order, one at a time (`deploy/`; [ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier)
   erratum of 2026-12-11).** A boot starts at once every run whose time passed while the
-  machine was off (`Persistent=true`): after the power cut of 2026-12-11 (02:40 to
-  08:20) the night, the evening, the poll and, after a Saturday, the weekly run and the
-  backup would run side by side, the backup copying the roots the jobs write. The units
+  machine was off (`Persistent=true`): after a power loss the night, the evening, the
+  poll and, after a Saturday, the weekly run and the backup would run side by side, the
+  backup copying the roots the jobs write. The units
   of the evening, the weekly run and the backup now name those before them in `After=`,
   so runs queued together start in the order night, evening, weekly run, backup, the
   poll beside them; and `obserwator-jobs.sh` and `obserwator-backup.sh` share the lock
@@ -160,11 +160,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 - **A job waits for the network.** Each job of `obserwator-jobs.sh` first waits until
   the host of its first dataset resolves (`getent hosts` every 10 seconds, up to 10
-  minutes), then runs whether it did or not: on 2026-12-11 the poll of 08:21 asked
-  before name resolution worked, and every source failed.
+  minutes), then runs whether it did or not: after a power loss the poll a boot started
+  asked before name resolution worked, and every source failed.
 
 - **A poll that never reached its source no longer counts (`current poll`).** The poll
-  marks a source before it asks, so the failed poll of 08:21 kept the one of 08:33 from
+  marks a source before it asks, so that failed poll kept the next one from
   asking for an hour (`poll_skipped`). A request that got no answer — its name not
   resolved, the connection refused, reset or closed before an answer, or the connecting
   timed out — now takes the mark back, and the next poll asks at once; an answer of any
