@@ -1,4 +1,4 @@
-// „Dane pomiarowo-obserwacyjne” (GUI plan D11): a station's series as the data root holds
+// „Dane pomiarowo-obserwacyjne” (ADR-013 D9): a station's series as the data root holds
 // them (api/series). The dataset switch (the station's datasets), the variables,
 // „rok hydrologiczny | kalendarzowy”, the range of years, one chart per unit over the
 // period chosen (a missing value or a skipped day breaks the line; days flagged „suma z

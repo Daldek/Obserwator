@@ -1,4 +1,4 @@
-"""Offline scenarios of the ČHMÚ station catalog (spec 2026-10-18 §7, ADR-015).
+"""Offline scenarios of the ČHMÚ station catalog (ADR-003, ADR-015).
 
 The station sources come into the raw root by ``store sync`` from recorded HTTP
 answers only; the catalog is then built into the data root and checked without
@@ -66,7 +66,7 @@ SOURCE_DATASETS = (
     "cz.chmu.meteo_now",
 )
 LISTS = SOURCE_DATASETS[:2]
-# The same sources after a regeneration of the envelopes (scenario 7 of §13.2).
+# The same sources after a regeneration of the envelopes (scenario 7 of the recordings).
 REGENERATED = (
     "hydro_now_regenerated_get",
     "hydro_stations_regenerated_head",

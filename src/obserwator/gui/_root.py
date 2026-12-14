@@ -1,7 +1,7 @@
 """
 Obserwator's data root as the GUI reads it: catalogs, series, stored analyses, catchments.
 
-The GUI never writes under the root (GUI plan D7). It reads it only through the public
+The GUI never writes under the root (ADR-013 D5). It reads it only through the public
 readers of `obserwator.store` (`read_catalog`, `read_series_index`, `read_series`,
 `current_version`, `series_months`, `export_stations`) and asks again at most once a
 minute whether a current version changed, so a new ``series build``, catalog or
@@ -11,7 +11,7 @@ current versions, what the GUI shows of each series index (its ranges without a 
 counted, not kept), the most recent series documents (at most 32 and 2 million cells)
 and the 4 most recent files of the stations. An hourly series (ADR-031) is held as the
 current version of each of its months, one series to the GUI; the chart of „teraz”
-reads a station's months from the first of its range on (O6), a document of its own.
+reads a station's months from the first of its range on (ADR-030's step O6), a document of its own.
 Of Copernicus Marine's profiles (ADR-047) the GUI keeps what each month's index
 (``profiles.json``) says of each station, its variables, depths and hours, and reads
 no profile: it names them and draws none.
@@ -120,7 +120,7 @@ def series_datasets(e_obs: bool = False) -> tuple[str, ...]:
     """
     The datasets whose station series the GUI serves from a data root, in registry order.
 
-    A series with a publication state (P15, ADR-030 D5) is left out while that state
+    A series with a publication state (ADR-030 D5) is left out while that state
     is ``private`` (`captures.publication`): a sub-daily series built from a private
     capture and the series of a private source, such as a provider fed by files
     whose tier is not ``verified`` (ADR-033), as every product of a private source is
@@ -1252,7 +1252,7 @@ class DataRoot:
             A station of its index.
         since : str or None, optional
             Of an hourly series, the first month read (``YYYY-MM``): a range of a long
-            record reads and keeps only its months (the chart of „teraz”, O6); None
+            record reads and keeps only its months (the chart of „teraz”, ADR-030's step O6); None
             reads every month. Ignored for any other series.
 
         Returns

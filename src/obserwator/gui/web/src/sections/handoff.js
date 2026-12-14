@@ -1,4 +1,4 @@
-// The hand-off of a station's series to Hydrolog (GUI plan D13, Nogat DEV-15.5): „Kopiuj do
+// The hand-off of a station's series to Hydrolog (ADR-013 D12, Nogat DEV-15.5): „Kopiuj do
 // Hydrologa” puts the `nogat-handoff/1` the server builds (api/handoff/{code}, around a
 // `hydrolog-series/1`) on the clipboard through the kit's nogat-handoff.js, „Plik
 // przekazania” saves it as a file. Hydrolog's GUI opens it in „Statystyka przepływów”

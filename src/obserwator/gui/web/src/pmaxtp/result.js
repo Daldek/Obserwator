@@ -1,5 +1,5 @@
-// The results of the view „PMAXTP” (plan D12): the tables of the old page
-// (partials/pmaxtp_result.html, removed with the GUI's S8) for every duration and
+// The results of the view „PMAXTP” (ADR-013 D11): the tables of the old page
+// (partials/pmaxtp_result.html, removed by ADR-013 D18) for every duration and
 // probability IMGW-PIB gives: the quantiles (ks), the upper bounds of their confidence
 // interval (sg) and the estimation errors (rb). Under the table the rainfall intensity
 // curves drawn by the kit's chart module (`Chart`): PMAXTP's maximum intensity q = 166.7·J

@@ -292,7 +292,7 @@ def _o_d_archive(root, month, rows):
 def test_precip_total_after_missing_days_of_the_previous_archive_is_accumulated(
     root, data
 ):
-    # BORUCINO 254170210 (T24 of the formula audit of 2026-11-18): no reading from
+    # BORUCINO 254170210 (found by the formula audit of 2026-11-18): no reading from
     # Friday 28 to Sunday 30 June 2024, the last rows of 2024_06_o.zip, then 13.1 mm on
     # Monday 1 July, the first row of 2024_07_o.zip: the weekend's total
     borucino = '"254170210","BORUCINO{}"'.format(" " * 22)

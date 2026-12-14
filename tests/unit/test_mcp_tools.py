@@ -1,4 +1,4 @@
-"""MCP tool list (spec 2026-10-19 §6.3–§6.4, §9 "Lista narzędzi MCP").
+"""MCP tool list (ADR-004).
 
 Every server mode is listed through the SDK client in memory (``Client(server)``);
 the expectations come from the input schemas of the catalog (names, order, options, required
@@ -74,7 +74,7 @@ def default_note(command: str, option: str) -> str:
 
 
 def removed(schema: dict[str, Any], mode: str) -> set[str]:
-    """Options a mode does not offer (spec §6.4 p. 2)."""
+    """Options a mode does not offer."""
     if mode == "read":
         return {
             name
@@ -162,7 +162,7 @@ async def test_mode_sentence_tells_whether_a_writing_command_plans_or_writes():
 
 
 # --------------------------------------------------------------------------
-# Input schemas (spec §6.4)
+# Input schemas
 # --------------------------------------------------------------------------
 
 
@@ -221,7 +221,7 @@ async def test_http_options_are_those_of_the_rest_route():
 async def test_removed_options_leave_the_required_groups():
     tools = by_command(await listing("http"))
 
-    # series read: version | dataset+root → version | dataset (spec §6.4 p. 3)
+    # series read: version | dataset+root → version | dataset
     assert tools["series read"]["inputSchema"]["oneOf"] == [
         {"required": ["version"]},
         {"required": ["dataset"]},
@@ -296,7 +296,7 @@ async def test_lang_option_defaults_to_english():
 
 
 # --------------------------------------------------------------------------
-# check and annotations (spec §6.3, §6.4 p. 6)
+# check and annotations
 # --------------------------------------------------------------------------
 
 

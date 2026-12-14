@@ -1,8 +1,7 @@
 """PIG-PIB's logger table (ADR-041): its harvest, its import and its hourly temperature.
 
-Plan tests 1 to 4, 6 to 15 of the Nogat plan ``2026-11-30-pig-logger-table.md`` on the
-rows of S0's staging recorded in ``pig_recordings.json`` (``mwp_auto`` table 1: 6495,
-9312, 2410, 8349 and 10930), answered with ArcGIS's semantics by
+Tests on the rows of the interim capture's staging recorded in ``pig_recordings.json``
+(``mwp_auto`` table 1: 6495, 9312, 2410, 8349 and 10930), answered with ArcGIS's semantics by
 `obserwator.testing._PigService`: roots harvested here (``store sync --pace-until``),
 imported (``store import --staging``) and built (``series build``), and the fixture
 variant ``groundwater_pl`` read as it is. The run's clock is a fake one the pacing moves.
@@ -118,7 +117,7 @@ def temperatures(data, station, day):
 
 
 # --------------------------------------------------------------------------
-# The harvest by watermark (tests 1 to 4)
+# The harvest by watermark
 # --------------------------------------------------------------------------
 
 
@@ -174,7 +173,7 @@ def test_each_harvest_takes_its_own_tables_answers_by_the_longest_address():
     day = {"where": "czas_pomiaru >= TIMESTAMP '2026-11-30 15:00:00'"}
     assert not ADAPTER.harvest_answer(LOGGER, f"{BASE}{TABLE}?f=json")
     assert not ADAPTER.harvest_answer(LOGGER, address(TABLE, **day))
-    # The longest source address wins, whatever the order of the sources (test 7).
+    # The longest source address wins, whatever the order of the sources.
     sources = _sources()
     for listed in (sources, list(reversed(sources))):
         found = {
@@ -274,12 +273,12 @@ def test_a_count_below_the_windows_rows_warns_and_the_windows_drop_does_not(
 
 
 # --------------------------------------------------------------------------
-# The import of S0's staging (tests 6 and 7)
+# The import of the interim capture's staging
 # --------------------------------------------------------------------------
 
 
 def logger_run(staging, service, name, mark=0, *, size=1000):
-    """S0's part ``mwp_auto-1-appended`` of a run: the rows after ``mark``, no count."""
+    """The interim capture's part ``mwp_auto-1-appended``: the rows after ``mark``, no count."""
     run = Run(staging, name, service)
     part = "mwp_auto-1-appended"
     run.event(event="part_start", part=part, watermark=mark)
@@ -328,7 +327,7 @@ def test_the_import_takes_table_1_to_the_logger_capture_of_each_runs_day(
     assert sum(capture["rows"].values()) == 69
     again = import_files(raw.parent / "data", raw_root=raw, staging=staging)
     assert {item.status for item in again.items} == {"unchanged"}
-    # The night after the import goes on from S0's last watermark.
+    # The night after the import goes on from the interim capture's last watermark.
     service.requests.clear()
     clock.moment = datetime(2026, 11, 29, 1, 40, tzinfo=UTC)
     harvest(raw, clock)
@@ -336,7 +335,7 @@ def test_the_import_takes_table_1_to_the_logger_capture_of_each_runs_day(
 
 
 # --------------------------------------------------------------------------
-# The hourly water temperature (tests 8 to 15)
+# The hourly water temperature
 # --------------------------------------------------------------------------
 
 

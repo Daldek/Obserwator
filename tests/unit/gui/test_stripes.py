@@ -1,4 +1,4 @@
-"""The climate stripes' colour scale (Nogat plan M15 prototype) on Hydrolog's annual means."""
+"""The climate stripes' colour scale (a prototype) on Hydrolog's annual means."""
 
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
-// „Trendy i bilans” (Nogat plan H16 to H18): the Mann–Kendall test with Sen's slope of the
-// annual maxima, means and minima (Hydrolog's `stats mann-kendall`, O2's ids
+// „Trendy i bilans”: the Mann–Kendall test with Sen's slope of the
+// annual maxima, means and minima (Hydrolog's `stats mann-kendall`, the registry's ids
 // `mann_kendall.{Q,H,T}.{max,mean,min}`, on the annual values of `characteristic.{Q,H,T}` that
-// O2 passes it and keeps in the result's options) and of those of the winter (XI–IV) and
-// summer (V–X) half-years (`mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}`, report #18 of
-// 2026-12-05), the runoff volumes (`stats runoff-volume`, `runoff_volume.Q`) and the baseflow
+// the registry passes it and keeps in the result's options) and of those of the winter (XI–IV) and
+// summer (V–X) half-years (`mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}`), the runoff
+// volumes (`stats runoff-volume`, `runoff_volume.Q`) and the baseflow
 // with its index (`stats baseflow`, `baseflow.Q`), over the whole record or the years the
 // person chooses. Every number is Hydrolog's; Sen's line is its slope and intercept
 // evaluated at the ends of the chart.
@@ -43,7 +43,7 @@ const active = (state) => state.loading || state.data || state.error;
 /** A volume in m³ shown in million m³. */
 const millions = (m3, digits = 1) => t("hydro.volume.value", { value: fmt(m3 / MILLION, digits) });
 
-/** The annual values the test got (O2 keeps them in the result's options) as chart points. */
+/** The annual values the test got (the registry keeps them in the result's options) as chart points. */
 function pointsOf(doc) {
   const options = (doc && doc.options) || {};
   return Array.isArray(options.years) && Array.isArray(options.values) ? options.years.map((year, at) => [year, options.values[at]]) : [];

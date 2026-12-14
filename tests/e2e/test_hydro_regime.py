@@ -1,7 +1,7 @@
 """
 The hydrological sections „Niżówki”, „Czas trwania i strefy”, „Reżim i sezonowość”,
 „Temperatura wody” and „Trendy i bilans” on a root with long records and the analyses
-``obserwator analyses build`` stored (GUI plan S5, D11, D13; Nogat plan H7 to H18).
+``obserwator analyses build`` stored (ADR-013 D7, D9, D12; ADR-016).
 
 The page draws the results of the analysis ids of the API (``api/analysis/{code}/{id}``):
 a section opens with the stored results, so the numbers it shows are compared with the

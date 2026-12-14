@@ -1,4 +1,4 @@
-"""MCP tool calls on stdio servers (spec 2026-10-19 §6.5–§6.8, §9 "Wywołania MCP").
+"""MCP tool calls on stdio servers (ADR-004).
 
 The SDK client talks to the server in memory (``Client(server)``); commands run on
 copies of the fixture roots (ADR-017: the raw root and the data root) against
@@ -122,7 +122,7 @@ FILES = {"dataset": DAILY, "years": "1990-2024"}
 
 
 # --------------------------------------------------------------------------
-# Plans instead of writes (spec §6.3, §6.5 p. 3)
+# Plans instead of writes
 # --------------------------------------------------------------------------
 
 
@@ -218,7 +218,7 @@ async def test_null_arguments_are_absent(root, imgw):
 
 
 # --------------------------------------------------------------------------
-# Defaults of the server: page, root, language (spec §3.5, §6.4–§6.5)
+# Defaults of the server: page, root, language
 # --------------------------------------------------------------------------
 
 
@@ -330,7 +330,7 @@ async def test_lang_option_defaults_to_english():
 
 
 # --------------------------------------------------------------------------
-# Streams (spec §6.6)
+# Streams
 # --------------------------------------------------------------------------
 
 
@@ -385,7 +385,7 @@ async def test_a_stream_over_256_kib_is_refused_and_no_longer_read(root, monkeyp
 
 
 # --------------------------------------------------------------------------
-# Progress and cancellation (spec §6.8)
+# Progress and cancellation
 # --------------------------------------------------------------------------
 
 
@@ -464,7 +464,7 @@ async def test_a_cancelled_call_reaches_cancel_and_leaves_no_partial_version(
 
 
 # --------------------------------------------------------------------------
-# Errors (spec §6.5 p. 1, §6.7)
+# Errors
 # --------------------------------------------------------------------------
 
 
@@ -477,7 +477,7 @@ async def test_an_unknown_tool_is_a_protocol_error():
 
 
 async def test_arguments_other_than_an_object_are_a_protocol_error():
-    # Erratum A03 of spec §6.5 p. 2: the SDK refuses them before the tool runs.
+    # The SDK refuses them before the tool runs.
     server = create_server()
     to_server, from_client = anyio.create_memory_object_stream(4)
     to_client, from_server = anyio.create_memory_object_stream(4)

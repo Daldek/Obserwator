@@ -105,8 +105,8 @@ DOWNLOAD_TIMEOUT = 120.0
 UNPUBLISHED = message("common.unpublished")
 """Error text of a candidate file the provider does not publish (HTTP 404/410)."""
 
-# Requests for per-station files (ČHMÚ) identify the library (spec 2026-10-18
-# §4.5); IMGW-PIB archive traffic keeps the default headers of 3.0.0.
+# Requests for per-station files (ČHMÚ) identify the library; IMGW-PIB archive
+# traffic keeps the default headers of 3.0.0.
 _IDENTIFY = {"User-Agent": f"obserwator/{__version__}"}
 _NOT_PUBLISHED = (404, 410)
 
@@ -221,7 +221,7 @@ def _source_error(
 
 def _keep(response: httpx.Response) -> None:
     """
-    Keep an answer in the capture spool when it is one of a capture dataset (P14).
+    Keep an answer in the capture spool when it is one of a capture dataset (ADR-030 D3).
 
     Every request path of the library hands each read answer here before checking
     it, so an answer of a source of current data is kept whatever its status;
@@ -806,7 +806,7 @@ async def fetch_warnings_async(
 
 def _archive_slot(archive: ArchiveFile) -> str:
     """
-    Return the slot of an IMGW archive or station list file (spec §13.7).
+    Return the slot of an IMGW archive or station list file.
 
     Parameters
     ----------
@@ -1768,7 +1768,7 @@ def download_archives(
     only the datasets of the store are accepted. A failed file becomes a
     ``failed`` item and the remaining files are still downloaded. Per-station
     files (ČHMÚ, the per-station synop archives of IMGW-PIB) are candidates
-    that are fetched without a listing (spec 2026-10-18 §4.4): a candidate the
+    that are fetched without a listing: a candidate the
     server answers with HTTP 404 or 410 is a successful ``not_published``
     item. The files of ``pl.imgw.actinometric`` are found in the server's
     folder index before the first file is fetched (ADR-023): every station,
@@ -1837,7 +1837,7 @@ def download_archives(
     -------
     DownloadReport
         The mode, the absolute ``output_dir`` or ``root``, one item per file
-        in download order (the §13.7 slot, URL, status, written path and, for
+        in download order (the slot, URL, status, written path and, for
         a failed file, the error text and code: ``source_unavailable``,
         ``data_error`` or ``io_error``; a ``not_published`` item has no path,
         the error ``"not published"`` and no code) and ``files``: the files
@@ -2098,7 +2098,7 @@ class PacedRequest:
         Called with the answer of an answered request: the next request it asks for
         (the next page of a harvest by ``OBJECTID`` watermark, ADR-035), asked right
         after it, or None (ČHMÚ's day files, whose answer it only reads: their last
-        time, Nogat plan ``2026-12-09-chmu-recent-gaps.md``, D1); None for a request
+        time, ADR-030 erratum of 2026-12-09); None for a request
         without one.
     """
 
@@ -2191,7 +2191,7 @@ class PacedSession:
     - **gzip:** every request asks for a gzip-compressed answer, which httpx
       decompresses.
     - **Captures:** every answer (each attempt's, refusals included) goes to the
-      capture spool when its address belongs to a capture dataset (P14).
+      capture spool when its address belongs to a capture dataset (ADR-030 D3).
 
     Parameters
     ----------

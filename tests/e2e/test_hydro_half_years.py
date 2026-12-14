@@ -2,7 +2,7 @@
 „Stany charakterystyczne” of a ČHMÚ station on the stored results of the fixture root.
 
 ČHMÚ publishes no half-year characteristics: those of a ČHMÚ station are computed by
-Obserwator from its daily series (the author's decision of 2026-11-18), and the card says
+Obserwator from its daily series (decided 2026-11-18), and the card says
 so wherever it names IMGW-PIB's half-years for an IMGW-PIB station: the caption of the
 second degree, the title of its small numbers, the choice of the source and the source of
 each year of the first degree.

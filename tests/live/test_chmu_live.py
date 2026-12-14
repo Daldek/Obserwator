@@ -1,5 +1,5 @@
 """
-Live regression of the ČHMÚ provider on opendata.chmi.cz (spec 2026-10-18 §13.3, C09).
+Live regression of the ČHMÚ provider on opendata.chmi.cz (ADR-003).
 
 Marked ``live``; the gate leaves them out and ``-m live`` runs them::
 
@@ -79,7 +79,7 @@ pytestmark = pytest.mark.live
 
 BASE_URL = "https://opendata.chmi.cz/"
 HYDRO, METEO = "cz.chmu.hydro_daily", "cz.chmu.meteo_daily"
-STATION = "0-203-1-001000"  # Špindlerův Mlýn, Labe (spec §7.4)
+STATION = "0-203-1-001000"  # Špindlerův Mlýn, Labe
 METEO_STATION = "0-203-0-11799"  # SRA, T, TMA, TMI ≈ 55 kB together, 2006 only
 PUBLISHED, UNPUBLISHED = (2024, 2025), 2026  # 2026 is not published before 2027
 YEARS = f"{PUBLISHED[0]}-{UNPUBLISHED}"

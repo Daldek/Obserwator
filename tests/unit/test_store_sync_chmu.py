@@ -1,6 +1,6 @@
 """check_store and sync_store for ČHMÚ per-station files on recorded answers.
 
-Spec 2026-10-18 §4.1-§4.3 (listing, freshness, synchronization) and the §13.2
+ADR-003 (listing, freshness, synchronization) and the recorded
 scenarios (1)-(5) and (8), replayed from ``chmu_recordings.json`` with respx.
 Synthetic files only; codes 0-203-1-9… and 0-203-0-9… are not published by
 ČHMÚ.

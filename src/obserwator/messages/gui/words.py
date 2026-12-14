@@ -14,7 +14,7 @@ MESSAGES: dict[str, Text] = {
         "Polish Geological Institute – National Research Institute",
         "Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy",
     ),
-    # The classes of the providers' sources (hydromet P11; state services S1, S3), as
+    # The classes of the providers' sources (ADR-034 D12), as
     # headings: the operator, not a certificate of quality
     "words.source_class.state": Text("State services", "Służby państwowe"),
     "words.source_class.other": Text("Other sources", "Inne źródła"),

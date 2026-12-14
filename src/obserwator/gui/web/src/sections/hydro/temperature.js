@@ -1,5 +1,5 @@
-// „Temperatura wody” (Nogat plan H14, H15): the harmonics of the annual cycle over the period
-// and per year (Hydrolog's `stats harmonics`, O2's id `harmonics.T`), the days and runs of
+// „Temperatura wody”: the harmonics of the annual cycle over the period
+// and per year (Hydrolog's `stats harmonics`, the registry's id `harmonics.T`), the days and runs of
 // days beyond 15, 20, 25 °C and below 1 °C (`stats threshold-events`,
 // `threshold_events.T.{ge15,ge20,ge25,lt1}`), each year's maximum with its date (`stats
 // characteristic`, `characteristic.T`) and the mean of each day of the year (`stats daily`,
@@ -13,7 +13,7 @@ import { DOY_TICKS, Option, Years, date, doyLabel, recordYears, useOptions } fro
 const HARMONICS = "harmonics.T";
 const CHARACTERISTIC = "characteristic.T";
 const DAILY = "daily.T";
-/** The thresholds of O2's ids `threshold_events.T.<key>`. */
+/** The thresholds of the registry's ids `threshold_events.T.<key>`. */
 const KEYS = ["ge15", "ge20", "ge25", "lt1"];
 /** The thresholds the table of the years shows. */
 const TABLE_KEYS = ["ge20", "ge25", "lt1"];

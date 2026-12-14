@@ -16,12 +16,12 @@ Formats follow the live answers of 2026-11-20 and 2026-11-25 (ADR-034; the intak
 - an error is HTTP 200 too: ``{"status": "error", "code": N, "message": …}``.
 
 The store keeps one file per station, quantity and calendar month (``archive_scope``
-``station_element_month``, plan P6): the answers of the month's days, keyed by date
+``station_element_month``, ADR-034 D6): the answers of the month's days, keyed by date
 (``YYYY-MM-DD``), in canonical JSON (`encode_month`, `read_month`). The station code of
 the store is ``GDANSKIEWODY-<no>`` (`station_code`): ADR-033's prefixed form, since the
 bare numbers belong to PIG-PIB's points.
 
-The daily value of the provider's day (plan P5; `daily_records`) is the sum of the 24
+The daily value of the provider's day (ADR-034 D5; `daily_records`) is the sum of the 24
 hourly values of ``P`` (precipitation) and the mean of the 24 of every other quantity
 with a daily variable, rounded to three decimals; a day without all 24 values has none
 (``missing``). Parsing is strict: every content error raises `ObserwatorDataError`
@@ -436,7 +436,7 @@ def parse_gdanskiewody_stations(
 
 def hour_start(label: datetime, /) -> datetime:
     """
-    The UTC start of the hour an API label names (plan P5; ADR-034 D4).
+    The UTC start of the hour an API label names (ADR-034 D4).
 
     The API labels an hour by its start: the 24 labels of the provider's day D run
     from 06:00 of D to 05:00 of D+1, the daily total of the provider's public
@@ -658,7 +658,7 @@ def daily_records(
     period: tuple[date, date] | None = None,
 ) -> Iterator[NormalizedRecord]:
     """
-    The daily value of each provider's day of a month file (plan P5; ADR-034 D5).
+    The daily value of each provider's day of a month file (ADR-034 D5).
 
     The provider's day D holds the 24 hours labelled 06:00 of D to 05:00 of D+1
     (UTC): its daily value is the sum of the 24 values of a quantity summed

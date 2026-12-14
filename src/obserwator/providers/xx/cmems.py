@@ -210,7 +210,7 @@ class CmemsAdapter(ProviderAdapter):
     groups = frozenset({"profiles"})
     archive_suffixes = (_SUFFIX, ".txt")
     sidecar_station = True
-    # The author's decision of the deployment (step D): until an instance names it, the
+    # Off by default: until an instance names it, the
     # servers leave it out and a search that names no provider does not ask it.
     served_by_default = False
     current_sources: Mapping[Kind, str] = MappingProxyType({"sea": LATEST})

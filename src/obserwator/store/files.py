@@ -1,12 +1,12 @@
 """
 ``store import``: a provider fed by files into the raw root and the data root (ADR-033).
 
-An operator's own network enters as data (Nogat plan 2026-11-21, I13): its provider file
+An operator's own network enters as data (ADR-033): its provider file
 beside ``nogat.toml`` names its station file and the directory of each dataset's station
 series (`obserwator._provider_files`). One command, `import_files`, keeps every file in
-the raw root as it came, each as an archive version with its sidecar (P14: the time,
-the address, the provider, the licence and, for an unverified tier, the tier and the
-publication state of P15), then builds the provider's series and its catalog into the
+the raw root as it came, each as an archive version with its sidecar (ADR-030 D3: the
+time, the address, the provider, the licence and, for an unverified tier, the tier and
+the publication state of ADR-030 D5), then builds the provider's series and its catalog into the
 data root as ``series build`` and ``store catalog`` do. `check_import` plans the same
 offline. Both read and check every file before anything is written: a provider file
 with a problem, a missing or unreadable file, a station file or a series file that is
@@ -15,7 +15,7 @@ delivered once as CSV and once as Parquet are refused with ``validation_error``.
 
 The second form of the command, ``staging``, takes in a provider's interim capture
 instead: the runs of answers kept outside any store before the release that captures
-them (PIG-PIB's S0, ADR-035), into the raw root only (`obserwator.store.staging`).
+them (PIG-PIB's interim capture, ADR-035 W15), into the raw root only (`obserwator.store.staging`).
 """
 
 from __future__ import annotations
@@ -375,7 +375,7 @@ def import_files(
     holds its file.
 
     With ``staging`` instead of ``provider_file``, the runs of a provider's interim
-    capture go into the raw root only (PIG-PIB's S0, ADR-035:
+    capture go into the raw root only (PIG-PIB's, ADR-035 W15:
     `obserwator.store.staging.import_staging`): each table of a run a version dated by
     the run, the answers of the night's harvest one capture per UTC day; ``root`` is
     not touched, the series and the catalog are built after it as after any night.

@@ -65,7 +65,7 @@
       "file": "danepubliczne.imgw.pl/datastore/getfiledown/Arch/Telemetria/Hydro/2026/Hydro_2026-10.zip",
       "sha256": "dab3ecb2f919939dda474560d35791bd9c222a9802f64e1475db245be24eac13",
       "received_at": "2026-11-16T10:26:00Z",
-      "cut": "every row of 151160060 and 150160180 (B00020S, B00050S, B00100S) of the zip of 17570061 bytes, sha256 ecfdde109202361834697935a02826085e650f38848a4af758dfa0349c337753, downloaded for the plan's probe on 2026-11-16 and again, with the same bytes, on 2026-11-23; its rows of 2026-10-01 are those O2 recorded on 2026-11-23"
+      "cut": "every row of 151160060 and 150160180 (B00020S, B00050S, B00100S) of the zip of 17570061 bytes, sha256 ecfdde109202361834697935a02826085e650f38848a4af758dfa0349c337753, downloaded for a probe on 2026-11-16 and again, with the same bytes, on 2026-11-23; its rows of 2026-10-01 are those ADR-030's step O2 recorded on 2026-11-23"
     }
   ]
 }

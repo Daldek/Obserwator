@@ -159,7 +159,7 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-"
             "geologicznych/zasady-korzystania-z-isp.html"
         ),
-        # SMHI's H and HP (Nogat DEV §20 since step N, ECO-109; order 10, after CM).
+        # SMHI's H and HP (Nogat DEV §20 since ECO-109; order 10, after CM).
         "H": (
             "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI), "
             f"https://opendata.smhi.se, licencja CC BY 4.0 ({licence})"
@@ -184,8 +184,8 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             "https://doi.org/10.48670/moi-00032"
         ),
     }
-    # P8's notice follows PIG-PIB's lines (ADR-034 D10; a state service, but no
-    # hydro-meteorological one: Nogat plan 2026-11-27, S5).
+    # The notice follows PIG-PIB's lines (ADR-034 D10; a state service, but no
+    # hydro-meteorological one).
     notice = str(message("datasets.source_notice_pig", lang="pl"))
 
     every = attribution(*STANDARD)
@@ -241,7 +241,7 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
     every = attribution(*ORIGINS)
 
     assert (*STANDARD, "gdanskiewody") == ORIGINS
-    # Its text, its processed line, then P8's notice (in Polish, as the lines), each
+    # Its text, its processed line, then the notice (in Polish, as the lines), each
     # after every line of the standard; its terms line after RD, RH and RK.
     assert every.attribution == (*standard.attribution, draft, processed, notice)
     assert every.terms_notice == (*standard.terms_notice, terms)

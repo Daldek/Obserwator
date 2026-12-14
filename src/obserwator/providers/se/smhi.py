@@ -16,7 +16,7 @@ its API (``SMHI-M<id>``, ``SMHI-H<id>``) and a server path begins with its API's
   corrected-archive/data.csv``, its whole record but SMHI's last three months;
 - ``se.smhi.meteo_recent``: an active station's last four months of a daily parameter
   (2, 5, 8, 19, 20), ``…/period/latest-months/data.json``, the months its archive lacks
-  (the hourly ones wait for the hourly series, the author's decision of 2026-12-08);
+  (the hourly ones wait for the hourly series, decided 2026-12-08);
 - ``se.smhi.hydro_daily_archive`` and ``se.smhi.hydro_quarter_archive``: a hydrological
   station's archive of a daily parameter (discharge, water level, water temperature) or
   of its 15-minute discharge, its whole record up to the day before, the latest months
@@ -182,8 +182,8 @@ class _Files:
 
 # SMHI rebuilds the metobs archives about monthly (max-age ≈ 31.5 days, ADR-048 D7):
 # a monthly run asks each file once. A hydroobs daily archive grows by a day every day
-# and the latest months move every day: a weekly run takes the week's days (the
-# author's decision of 2026-12-08: SMHI once a week). The 15-minute archive (1.3 GB for
+# and the latest months move every day: a weekly run takes the week's days (decided
+# 2026-12-08: SMHI once a week). The 15-minute archive (1.3 GB for
 # every station, gzip) is taken monthly: the sub-daily series takes its recent hours
 # from the capture of current data (D6, D8).
 _MONTHLY = timedelta(days=28)
@@ -386,8 +386,8 @@ class SmhiAdapter(ProviderAdapter):
     provider_id = PROVIDER
     origin: Origin = "smhi"
     origins: tuple[Origin, ...] = ("smhi",)
-    # Sweden's official border is not packaged until the author has a Lantmäteriet
-    # account (ADR-048 D9): no border checks the stations, each is marked unchecked.
+    # Sweden's official border is not packaged (it needs a Lantmäteriet account,
+    # ADR-048 D9): no border checks the stations, each is marked unchecked.
     border = None
     border_unchecked = True
     identifies = True
@@ -395,7 +395,7 @@ class SmhiAdapter(ProviderAdapter):
     kinds: tuple[Kind, ...] = ("hydro", "meteo")
     archive_suffixes = (_SUFFIX,)
     sidecar_station = True
-    # The author's deployment decides what an instance serves (step D of ADR-048).
+    # Off by default: an instance's operator decides what it serves.
     served_by_default = False
     # SMHI's guidelines: no needless load (ADR-048 D7, question 7).
     min_spacing = MIN_SPACING

@@ -1,4 +1,4 @@
-// „Krzywa natężenia przepływu” (Nogat plan H4): Hydrolog's `hydrometrics rating-curve` on the
+// „Krzywa natężenia przepływu”: Hydrolog's `hydrometrics rating-curve` on the
 // same-day H and Q of the chosen years (`rating_curve`: the last ten years by default) and
 // the curves of successive periods of the whole record (`rating_curve.periods`). The H–Q
 // points come from the daily series (`api.series`), thinned for the chart; the curves are

@@ -1,4 +1,4 @@
-// The page's texts and formats in its language (GUI plan D15): every word of the page is
+// The page's texts and formats in its language (ADR-013 D14): every word of the page is
 // an entry of Obserwator's message catalog, area `gui`, fetched from `api/texts?lang=`;
 // numbers and dates go through `Intl` in the same language. Polish by default, English
 // from the switch, remembered under the key "obserwator-lang". A key is the catalog's

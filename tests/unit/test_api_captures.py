@@ -1,4 +1,4 @@
-"""REST never serves a private capture (ADR-030 D5, P15): its dataset and versions are not_found."""
+"""REST never serves a private capture (ADR-030 D5): its dataset and versions are not_found."""
 
 import json
 from datetime import UTC, datetime

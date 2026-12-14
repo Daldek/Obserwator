@@ -1,4 +1,4 @@
-"""Contract of the MCP adapter: tools answer like Python and ``obserwator`` (spec 2026-10-19 §6, §9).
+"""Contract of the MCP adapter: tools answer like Python and ``obserwator`` (ADR-004).
 
 Every contract case of ``test_interface_contract.CASES`` (the commands with a REST
 route) runs through the tool of a stdio server in the SDK's in-memory client, with
@@ -72,7 +72,7 @@ from tests.contract.test_interface_contract import (
     written,
 )
 
-# Default page of a list tool (spec 2026-10-19 §6.4 p. 5).
+# Default page of a list tool.
 PAGE = 50
 
 

@@ -1,5 +1,5 @@
 """
-„Pobierz” on the fixture root (GUI plan D13, D14).
+„Pobierz” on the fixture root (ADR-013 D12, D13).
 
 Every series file the panel offers, in each format, is byte for byte the file of
 `export_series` with the same options; the command line it shows for a format, run on the

@@ -16,7 +16,7 @@ dataset 170; the facts in ``docs/providers/pig.md``):
   temperature and two pressures (table 1, ADR-041), appended the same way and kept
   for 31 stored days only.
 
-What the store keeps (W3 to W9 of the plan): every run of an ``mwp`` dataset pages its
+What the store keeps (ADR-035 W3 to W9): every run of an ``mwp`` dataset pages its
 layer or table in one run (`obserwator.fetch.arcgis_pages`: the counts before and
 after, ``resultOffset``, one request per 2 s, POST) and keeps its answers as they came
 in Obserwator's container of answers, one version per run unless its content equals
@@ -35,8 +35,8 @@ ground elevation, and those of table 1 the hourly water temperature
 ``pl.pig.groundwater_logger_subdaily`` (ADR-041).
 
 PIG-PIB runs the groundwater monitoring as the state geological service under Prawo
-wodne: its source class is ``state`` (Nogat plan 2026-11-27, S1; W2's erratum), with
-P8's notice in its words, since it is no national hydro-meteorological service (S5).
+wodne: its source class is ``state`` (ADR-035 W2's erratum), with the notice of the
+class ``other`` in its words, since it is no national hydro-meteorological service.
 """
 
 from __future__ import annotations
@@ -441,8 +441,8 @@ def _harvested_mark(raw: Path, key: str) -> tuple[int, int | None, str | None]:
     The watermark of the next harvest, the count of the last one and its day (W9).
 
     The last ``OBJECTID`` of the pages the newest capture of ``key`` appended; 0 for a
-    raw root without one, whose first harvest asks every row (S0's backfill, question
-    7 of the plan of ADR-035).
+    raw root without one, whose first harvest asks every row (the interim capture's
+    backfill, ADR-035 W15).
     """
     mark: int | None = None
     count: int | None = None
@@ -614,7 +614,7 @@ class PigAdapter(ProviderAdapter):
     def _current_query(
         self, client: httpx.Client, url: str, form: Mapping[str, str]
     ) -> tuple[ArcgisAnswer, dict[str, Any]]:
-        """One paced query of table 2, its answer kept as a capture (P14)."""
+        """One paced query of table 2, its answer kept as a capture (ADR-030 D3)."""
         from obserwator.captures import keep
 
         answer, payload = arcgis_query(client, url, form, source=self.server_name)
@@ -773,7 +773,7 @@ class PigAdapter(ProviderAdapter):
         ObserwatorConnectionError
             If the query fails (``source_unavailable``).
         ObserwatorDataError
-            If a first or last day the service answers is no date (R1).
+            If a first or last day the service answers is no date.
         """
         if descriptor.key != READINGS:
             return _fixed_file(descriptor, _FIXED[descriptor.key]), ()
@@ -1402,7 +1402,7 @@ class PigAdapter(ProviderAdapter):
         (``where`` ``1=1``, not a summer-time hour's); of table 1 also ``rows``, the
         number of distinct ``OBJECTID`` of its pages asked by watermark per UTC day of
         their stored hour, which the next harvests compare with the table's count
-        (`_window_rows`). The answers are read one at a time (a day of S0's backfill
+        (`_window_rows`). The answers are read one at a time (a day of the interim capture's backfill
         holds about 500 MB of them).
         """
         if key not in _TABLES:
@@ -1474,8 +1474,8 @@ class PigAdapter(ProviderAdapter):
         summer-time start day (`DST_CLAUSE`); of table 1's (``pl.pig.groundwater_logger``,
         ADR-041 L6) table 1's count, rows after a watermark and stored hour 02
         (`LOGGER_DST_CLAUSE`). Not the services' and layers' descriptions, nor a
-        table's rows by another clause (the probe's stored day 2026-11-23, which S0's
-        backfill took again).
+        table's rows by another clause (the probe's stored day 2026-11-23, which the
+        interim capture's backfill took again).
         """
         if key not in _TABLES:
             return False
@@ -1826,7 +1826,7 @@ def _refused_notices(state: AutoHours, label: str) -> list[Notice]:
 
 def _identity_changes(root: Path, points: Mapping[str, PigPoint]) -> list[str]:
     """
-    The points whose CBDH number or place changed since the current catalog (R4).
+    The points whose CBDH number or place changed since the current catalog (ADR-035 W6).
 
     A place moved by more than 100 m, or a CBDH number given before and other now.
     """

@@ -28,7 +28,7 @@ Formats follow the answers of cbdgmapa.pgi.gov.pl's ArcGIS services recorded on
 
 A stored version of an ``mwp`` dataset, and every capture of ``mwp_auto``, is
 Obserwator's container of answers (gzip-compressed JSON Lines, ADR-030 D3 erratum):
-`pages` reads it. The time of ``mwp_auto`` (W9 of the plan): the service stores UTC
+`pages` reads it. The time of ``mwp_auto`` (ADR-035 W9): the service stores UTC
 wall-clock times, 1 to 6 s past the hour, and answers them as epochs converted as if
 they were Europe/Warsaw's; `stored_hour` takes an epoch back to that wall time, reads
 it as UTC and floors it to the hour. On the day summer time starts the stored 01:00 and

@@ -1,8 +1,8 @@
 """Coverage of ČHMÚ per-station datasets: known periods, not published units.
 
-Spec 2026-10-18 §6.4: gaps lie only on days of the station's periods (its
+ADR-003: gaps lie only on days of the station's periods (its
 files), so an unpublished year is unknown, never a gap. Boundary cases on
-synthetic records; the index comparison on the §13.2 fixture files.
+synthetic records; the index comparison on the fixture files.
 """
 
 from datetime import date, datetime, timedelta

@@ -128,7 +128,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-5.3 | A station's panel by kind: description, current IMGW-PIB measurements, IMGW-PIB's levels and extremes of a hydrological station ([ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl)), series as a chart and a table (flags, hydrological or calendar year), analyses, downloads | Implemented |
 | FR-5.4 | „Pomiary bieżące”: IMGW-PIB's current hydrological and meteorological measurements on the map | Implemented |
 | FR-5.5 | Data charts: Nogat's kit chart module (DEV-15.16) with zoom, pan and a readout by pointer and keys | Implemented (the kit's module since 3.5.0, [ADR-039](DECISIONS.md#adr-039-the-charts-are-nogats-kit-chart-module)) |
-| FR-5.6 | The analyses of the Nogat plan, hydrological and meteorological, every number Hydrolog's: the results stored in the data root ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)) shown as they are; a period, distribution or threshold chosen by the person computed on request | Implemented |
+| FR-5.6 | The hydrological and meteorological analyses, every number Hydrolog's: the results stored in the data root ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)) shown as they are; a period, distribution or threshold chosen by the person computed on request | Implemented |
 | FR-5.7 | Downloads: series as CSV, JSON or Parquet, the stations as GeoJSON or CSV, the stored analyses as JSON or CSV, an analysis result as JSON, PMAXTP of a point as CSV or JSON; each with its provider's lines, series, stations and stored analyses with the command line that writes the same file | Implemented |
 | FR-5.8 | Hand-off to Hydrolog (`nogat-handoff/1`) | Implemented |
 | FR-5.9 | PMAXTP of a point picked on the map or by coordinates, without a layer of the grid | Implemented |
@@ -150,7 +150,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-5.16 | Climate stripes (M15) | A prototype of the colour scale only (Hydrolog has no stripes yet) |
 | FR-5.17 | IMGW-PIB warnings | Not implemented (warnings name areas, not stations) |
 | FR-5.18 | ČHMÚ current data | Partly (3.2.0): a ČHMÚ hydrological station's card is „Wykres godzinowy” with its `now` file; „Pomiary bieżące” shows IMGW-PIB's stations only |
-| FR-5.19 | Other open gaps | [`docs/PROGRESS.md`](PROGRESS.md#gui-open-gaps), „GUI: open gaps” |
+| FR-5.19 | Other open gaps | Tracked in the progress note outside the repository (Nogat ECO-116) |
 
 ---
 
@@ -230,4 +230,4 @@ The commands and their options are listed by `obserwator commands list` and `obs
 
 ## 11. Future Enhancements (Backlog)
 
-The backlog is maintained exclusively in [`docs/PROGRESS.md`](PROGRESS.md) (section "Next") — the single source of truth for pending work.
+The backlog is kept in the progress note outside the repository (Nogat ECO-116) — the single source of truth for pending work.

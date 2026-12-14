@@ -1,5 +1,5 @@
 """
-Two periods of snow side by side in the card „Śnieg” (report #18 of 2026-12-05) in Chromium.
+Two periods of snow side by side in the card „Śnieg” in Chromium.
 
 The part „Dwa okresy” asks Hydrolog for each period on „Przelicz”, with its first and last
 winter (the analysis ``snow`` on request), and shows the number of complete winters and the

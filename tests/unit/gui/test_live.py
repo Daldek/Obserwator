@@ -1,4 +1,4 @@
-"""Live data through the server only (GUI plan D8): IMGW-PIB's snapshots and PMAXTP."""
+"""Live data through the server only (ADR-013 D6): IMGW-PIB's snapshots and PMAXTP."""
 
 from __future__ import annotations
 

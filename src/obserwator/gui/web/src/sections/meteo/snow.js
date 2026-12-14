@@ -1,7 +1,7 @@
-// „Śnieg” (Nogat plan M10): Hydrolog's snow cover of each winter (`meteo snow`, the id
+// „Śnieg”: Hydrolog's snow cover of each winter (`meteo snow`, the id
 // `snow`): days with snow cover, the largest depth, the first and the last day with cover
 // and fresh snow, of the winters August–July named after the year they end in, and two
-// periods side by side (snow-periods.js, report #18 of 2026-12-05). Every number is a field
+// periods side by side (snow-periods.js). Every number is a field
 // of Hydrolog's result; the page picks, formats and draws.
 
 import { Chart, fmt, html, t, tn, useMemo, useState } from "../../lib.js";

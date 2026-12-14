@@ -1,7 +1,7 @@
 """
 The meteorological sections „Opady” and „Susze i okresy bezopadowe” on a root with long
-records and the analyses ``obserwator analyses build`` stored (GUI plan S6, D11; Nogat
-plan M1 to M9).
+records and the analyses ``obserwator analyses build`` stored (ADR-013 D7, D9;
+ADR-016).
 
 The page draws the results of the analysis ids of the API (``api/analysis/{code}/{id}``):
 a section opens with the stored results, so the numbers it shows are compared with the

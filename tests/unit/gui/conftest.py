@@ -156,7 +156,7 @@ def groundwater_root(groundwater_roots):
 
 @pytest.fixture(scope="session")
 def read_only_root(fixture_root, tmp_path_factory) -> Iterator[Path]:
-    """A read-only copy of the fixture root (GUI plan D7)."""
+    """A read-only copy of the fixture root (ADR-013 D5)."""
     root = tmp_path_factory.mktemp("gui-root-ro") / "root"
     shutil.copytree(fixture_root, root)
     read_only(root)

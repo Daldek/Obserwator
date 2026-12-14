@@ -1,5 +1,4 @@
-"""The deployment's timers on the computing host (Nogat plan
-2026-12-12-archiwista-download-schedule, D5, D6).
+"""The deployment's timers on the computing host (ADR-056).
 
 ``deploy/obserwator-jobs.sh`` runs the build and the hourly poll of the units in
 ``deploy/systemd/``; every download is a job of Archiwista. The jobs run with a stub of
@@ -401,7 +400,7 @@ def test_the_data_root_is_pushed_only_to_push_target(tmp_path):
     assert not _lines(tmp_path / "rsync.txt")
     # nogat.toml's data root (<data_dir>/obserwator), or OBSERWATOR_ROOT; append-only:
     # nothing deleted, the staging left out.
-    target = "magazyn:/data/obserwator"
+    target = "storage.example.org:/srv/data/obserwator"
     done, _ = _job(tmp_path, "build", PUSH_TARGET=target)
     assert done.returncode == 0, done.stdout
     root = tmp_path / "data" / "obserwator"

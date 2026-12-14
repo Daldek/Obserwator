@@ -199,7 +199,7 @@ def chip_groups(page: Any) -> list[str]:
 
 
 def no_class_switch(page: Any) -> None:
-    """State services alone: no class switch, no class heading over the chips (P12)."""
+    """State services alone: no class switch, no class heading over the chips."""
     expect(page.get_by_role("radiogroup", name="Rodzaj źródła")).to_have_count(0)
     expect(page.locator(".ds-class-title")).to_have_count(0)
 

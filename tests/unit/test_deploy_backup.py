@@ -1,4 +1,4 @@
-"""The deployment's backups (Nogat plan 2026-11-16-operational-series, step A4).
+"""The deployment's backups (ADR-030's step A4).
 
 ``deploy/obserwator-backup.sh`` takes the weekly and monthly snapshots of both
 roots, run here with the real program on fixture roots.

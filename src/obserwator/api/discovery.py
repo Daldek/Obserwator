@@ -1,8 +1,7 @@
 """
 ``GET /api/v1/server``: what ``obserwator server`` serves, ``nogat-server/1`` (ADR-044).
 
-Nogat plan ``2026-11-24-qgis-plugin.md`` S4, plan ``2026-11-24-latarnik.md`` S4;
-``schemas/nogat/server-1.schema.json``.
+Schema: ``schemas/nogat/server-1.schema.json``.
 
 One service, Obserwator's: its ``version`` (the package's, as ``/health`` reports it),
 ``api`` ``{"1": "/api/v1"}``, ``ogcapi`` ``/ogcapi/`` and ``capabilities``, each only when
@@ -154,7 +153,7 @@ def terms(instance: Instance | None) -> dict[str, str] | None:
 
     The GUI at ``[nogat.gui] obserwator`` serves ``terms.html``: the instance's own
     regulamin (``[obserwator.instance] terms``), else the kit's while
-    ``[nogat.operator]`` is usable (ADR-025 I15, DEV-15.7). Its version is the first
+    ``[nogat.operator]`` is usable (ADR-025 D9, DEV-15.7). Its version is the first
     ``Wersja X.Y`` of its text.
     """
     address = environment.gui_addresses().get(TOOL)

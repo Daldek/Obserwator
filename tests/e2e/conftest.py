@@ -1,5 +1,5 @@
 """
-Fixtures of the GUI's browser tests (GUI plan D17): Playwright for Python with Chromium.
+Fixtures of the GUI's browser tests (ADR-013 D17): Playwright for Python with Chromium.
 
 Every test of this directory is marked ``e2e`` and is skipped when Chromium cannot start
 (``uv run playwright install chromium``). The page is served by the GUI's own app under
@@ -380,8 +380,8 @@ def _start(
             sources={name: partial(list, found) for name, found in records.items()}
         )
         state.pmaxtp = Pmaxtp(fetch=pmaxtp)
-    # A station's live tail (O6) answers as its provider does, made at the time asked:
-    # no request of a test leaves the machine
+    # A station's live tail (ADR-030's step O6) answers as its provider does, made at
+    # the time asked: no request of a test leaves the machine
     app.state.gui.tail = LiveTail(FakeTail(lambda: datetime.now(UTC), tail_value))
     return _Server(app, port)
 

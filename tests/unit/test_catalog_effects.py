@@ -1,4 +1,4 @@
-"""Effects declared by the catalog (spec 2026-10-19 §3.2, §9): network, writes, twins.
+"""Effects declared by the catalog (ADR-004): network, writes, twins.
 
 Every contract case (``CASES`` of ``tests/contract/test_interface_contract.py``)
 runs through ``run_command`` on the root of its command's kind (ADR-017): a
@@ -6,7 +6,7 @@ command declaring ``network=False`` sends no request, a command declaring
 ``writes="none"`` leaves both roots and the working directory as they were, a
 command declaring ``writes="add"`` keeps every existing file of both roots (a
 build never writes into the raw root it reads), and every option declaring a
-write creates (or replaces) its file. The declarations are the §3.2 table,
+write creates (or replaces) its file. The declarations are the table below,
 published in the catalog (``effects`` and the ``writes`` of an option).
 """
 
@@ -53,7 +53,7 @@ from tests.contract.test_interface_contract import (
 SPECS = {spec.name: spec for spec in data_commands()}
 # MCP tool names (AGI-5.2): the project prefix and at most 48 characters of [a-z0-9_].
 TOOL_NAME = re.compile(r"obserwator_[a-z0-9_]{1,37}")
-# Spec 2026-10-19 §3.2: command → (writes, network, writing options).
+# Command → (writes, network, writing options).
 EFFECTS = {
     "datasets list": ("none", False, {}),
     "datasets files": ("none", False, {}),

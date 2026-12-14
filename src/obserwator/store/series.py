@@ -1881,7 +1881,7 @@ def build_series(
     ADR-034 D8) reads the slots of its input instead, only the files its provider
     gives it (`ProviderAdapter.series_reads`: the month files of the quantities
     whose daily variable it holds, never a water-quality file), each parsed by
-    its own dataset's parser (the daily value of the provider's day, plan P5).
+    its own dataset's parser (the daily value of the provider's day, ADR-034 D5).
 
     Datasets of per-station files (``cz.chmu.*``, ADR-003 D10, and Gdańskie
     Wody's daily series) also record the known periods of every station in

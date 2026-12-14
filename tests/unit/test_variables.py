@@ -1,7 +1,6 @@
 """The registry of variables (ADR-043): ids, units, codes and ``obserwator-variables/1``.
 
-The acceptance of step O1 of Nogat's plan ``2026-12-05-obserwator-providers-api.md``:
-every variable a dataset holds is in the registry with the unit its files carry; each
+Every variable a dataset holds is in the registry with the unit its files carry; each
 provider's code names one variable within one of its datasets; the document of
 ``variables list`` names the registry in either language.
 """

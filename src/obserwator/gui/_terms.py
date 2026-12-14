@@ -7,7 +7,7 @@ A port of ``fill`` of Nogat's ``scripts/terms.py`` (the reference of the filling
 otherwise; then every ``{{name}}`` becomes its value, HTML-escaped. A field without a
 value, or a ``{{`` left, means no page and no link.
 
-An operator's instance (ADR-025, I15; Nogat DEV-15.7, ECO-079) serves its own
+An operator's instance (ADR-025 D9; Nogat DEV-15.7, ECO-079) serves its own
 regulamin instead: the Markdown of ``[obserwator.instance] terms``, written from the
 kit's draft ``nogat-terms-operator.md``, is built by `build`, a port of Nogat's
 ``build`` (its Markdown subset; raw HTML is escaped, never passed on), and filled the
@@ -246,7 +246,7 @@ def terms_page(config: GuiConfig, web: Path) -> bytes | None:
     """
     ``terms.html`` of the deployment, or None when the GUI is not public.
 
-    On an instance with ``terms`` (ADR-025, I15) it is the operator's regulamin, built
+    On an instance with ``terms`` (ADR-025 D9) it is the operator's regulamin, built
     from its Markdown with `build` and filled as the kit's page; otherwise the kit's
     regulamin 1.0 (``nogat-terms.html``). Either keeps the source blocks of
     `served_blocks` only.

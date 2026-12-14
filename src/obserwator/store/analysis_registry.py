@@ -14,7 +14,7 @@ such number is Hydrolog's, copied from its result; Obserwator computes none
 (Nogat ECO-059). The one file Obserwator computes itself is a derived input
 (`AnalysisInput.derived`): the half-year characteristics of a ČHMÚ station,
 taken from its daily series with the definitions of IMGW-PIB's half-year file,
-because ČHMÚ publishes none (the author's decision of 2026-11-18).
+because ČHMÚ publishes none (decided 2026-11-18).
 """
 
 from __future__ import annotations
@@ -388,7 +388,7 @@ _HYDRO_DAILY = (
 )
 _HALF_YEARS = ("pl.imgw.hydro_semiannual",)
 # The daily series whose half-year characteristics Obserwator computes: ČHMÚ
-# publishes none (the author's decision of 2026-11-18). Not SMHI's or Syke's: that
+# publishes none (decided 2026-11-18). Not SMHI's or Syke's: that
 # decision is ČHMÚ's, and IMGW-PIB's half-years (winter XI–IV, summer V–X) split
 # their snowmelt flood of April to June between the two.
 _COMPUTED_HALF_YEARS = ("cz.chmu.hydro_daily",)
@@ -478,9 +478,9 @@ _FIT = (
 )
 _FREQUENCY = (*_FIT, *_YEARS)
 # The confidence levels of the intervals every stored result of the quantiles and of
-# the median annual flow-duration curve carries (Nogat ECO-091; the author's answer 1
-# of Nogat's plan 2026-11-24-interval-estimation): 95 % two-sided, as the monthly means
-# and Sen's slope, and 68 %, whose upper bound is the one-sided 84 % bound of the
+# the median annual flow-duration curve carries (Nogat ECO-091): 95 % two-sided, as
+# the monthly means and Sen's slope, and 68 %, whose upper bound is the one-sided
+# 84 % bound of the
 # regulation and KZGW (c = 2β − 1; for an L-moments fit the bootstrap's 84th percentile,
 # not KZGW's delta method). One Hydrolog call gives both levels, in this order (ADR-038).
 _INTERVAL_LEVELS = (0.95, 0.68)
@@ -640,7 +640,7 @@ _TREND_TITLES = {
     ("T", "mean"): "analyses.title_trend_t_mean",
     ("T", "min"): "analyses.title_trend_t_min",
 }
-# The half-years of `stats characteristic`'s years (report #18 of 2026-12-05): winter XI–IV
+# The half-years of `stats characteristic`'s years: winter XI–IV
 # and summer V–X. Their trends read the characteristic of the daily series, as the annual
 # trends do; their homogeneity reads the half-year characteristics, whose larger maximum
 # is the annual maximum of `homogeneity.Q` where IMGW-PIB publishes them.

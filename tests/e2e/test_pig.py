@@ -1,5 +1,5 @@
 """
-PIG-PIB's points in the browser (ADR-035, test 19 of the plan): ``groundwater_pl_url``.
+PIG-PIB's points in the browser (ADR-035): ``groundwater_pl_url``.
 
 „Podziemne” draws PIG-PIB's bore 6495 and spring 1247 as the brown diamond with the
 solid outline of a state service, as ČHMÚ's objects; the panel of a point shows PIG-PIB's

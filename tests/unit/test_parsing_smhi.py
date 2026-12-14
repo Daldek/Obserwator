@@ -1,8 +1,8 @@
 """
 The parsers of SMHI's observation APIs (`obserwator._parsing.smhi`, ADR-048).
 
-The fixtures in ``tests/fixtures/smhi`` are cut from the intake's answers of 2026-12-08
-(``/data/nmt/agent-tmp/obserwator-sefi``, ``docs/providers/smhi.md``): a metobs
+The fixtures in ``tests/fixtures/smhi`` are cut from the intake's recorded answers of
+2026-12-08 (``docs/providers/smhi.md``): a metobs
 station list cut to five stations, archives cut after their first rows (their headers
 and SMHI's explanations right of the values kept), whole small archives of closed
 stations, and the latest months cut to their first values.

@@ -1,5 +1,5 @@
 """
-Guide for AI agents generated from the command catalog (spec 2026-10-19 §5).
+Guide for AI agents generated from the command catalog.
 
 `agent_guide` renders ``AGENTS.md`` (``format="agents"``) and ``llms.txt``
 (``format="llms"``), in English (the default) or Polish, from the hand-written
@@ -49,10 +49,10 @@ from obserwator.store.types import PathArg
 __all__ = ["GuideFormat", "agent_guide"]
 
 GuideFormat = Literal["agents", "llms"]
-# Modes of the MCP server (spec 2026-10-19 §6.3).
+# Modes of the MCP server.
 McpMode = Literal["read", "write", "http"]
 
-# Default page size of the list tools of the MCP server (spec 2026-10-19 §6.4).
+# Default page size of the list tools of the MCP server.
 _PAGE_SIZE = 50
 _MARKER = re.compile(r"<!--\s*obserwator:(?P<name>[^\s>]*)\s*-->")
 # A comma-separated run of three or more years, or the same as a JSON array.
@@ -99,14 +99,14 @@ _HEADERS: Mapping[str, tuple[str, ...]] = {
         "agent_guide.header_keys",
     ),
 }
-# Meaning of each envelope status (spec 2026-10-17 §13.6).
+# Meaning of each envelope status.
 _STATUSES: Mapping[str, str] = {
     "ok": "agent_guide.status_ok",
     "partial": "agent_guide.status_partial",
     "failed": "agent_guide.status_failed",
     "cancelled": "agent_guide.status_cancelled",
 }
-# The rules of AGENTS.md, llms.txt and the MCP instructions (spec 2026-10-19 §5.4).
+# The rules of AGENTS.md, llms.txt and the MCP instructions.
 _PRINCIPLES: tuple[str, ...] = (
     "agent_guide.rule_learn_commands",
     "agent_guide.rule_check_first",
@@ -206,7 +206,7 @@ _FLOWS: tuple[_Flow, ...] = (
         ),
     ),
 )
-# Lines of the MCP instructions per server mode (spec 2026-10-19 §6.3–§6.4).
+# Lines of the MCP instructions per server mode.
 _MODES: Mapping[str, str] = {
     "read": (
         "Server mode: no writes — writing commands have `check` fixed to `true` and "
@@ -735,7 +735,7 @@ def _instructions(
     Parameters
     ----------
     mode : {"read", "write", "http"}
-        Server mode (spec 2026-10-19 §6.3).
+        Server mode.
     workdir : str, os.PathLike or None
         Working directory of a stdio server (base of relative paths); not
         shown in the ``http`` mode, which never names server directories.

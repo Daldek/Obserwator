@@ -1,7 +1,6 @@
 """PIG-PIB's readings and hourly series (ADR-035 W7 to W9): values, hours, notices, products.
 
-Plan tests 2 to 4, 11, 12 (the series' parts), 13, 17 and 18 of
-``2026-11-24-pig-groundwater.md`` on the rows recorded from cbdgmapa.pgi.gov.pl on
+Tests on the rows recorded from cbdgmapa.pgi.gov.pl on
 2026-11-24 and 2026-11-25 (``pig_recordings.json``): the fixture variant
 ``groundwater_pl`` (`groundwater_pl_roots`) read as it is, and roots synchronized here
 from `obserwator.testing._PigService` (``store sync``, the night's harvest of
@@ -45,7 +44,7 @@ SUBDAILY = "pl.pig.groundwater_subdaily"
 LAST_ROW = 60938323
 """The newest OBJECTID of the recorded hourly rows."""
 LINES = attribution("pig", period="2026", date="2026-11-24")
-"""W, WP, P8's notice and RW of data of 2026 captured on 2026-11-24."""
+"""W, WP, the notice and RW of data of 2026 captured on 2026-11-24."""
 WARSAW = ZoneInfo("Europe/Warsaw")
 
 
@@ -113,7 +112,7 @@ def month(report):
 
 
 # --------------------------------------------------------------------------
-# The readings: depth, H_asl and yield at their own dates (tests 2 to 4)
+# The readings: depth, H_asl and yield at their own dates
 # --------------------------------------------------------------------------
 
 
@@ -191,7 +190,7 @@ def test_a_reading_of_a_point_missing_from_the_points_stays_and_is_told(
 
 
 # --------------------------------------------------------------------------
-# The time of mwp_auto: stored UTC wall times answered as Warsaw's (test 11)
+# The time of mwp_auto: stored UTC wall times answered as Warsaw's
 # --------------------------------------------------------------------------
 
 
@@ -390,7 +389,7 @@ def test_rows_without_a_point_id_are_no_point_and_are_told_per_month(
 
 
 # --------------------------------------------------------------------------
-# The harvest's rows in the hourly series (tests 12 and 13)
+# The harvest's rows in the hourly series
 # --------------------------------------------------------------------------
 
 
@@ -488,7 +487,7 @@ def test_a_row_after_its_answer_stays_in_the_capture_and_leaves_the_series_told_
 
 
 # --------------------------------------------------------------------------
-# Series read and export (tests 17 and 18)
+# Series read and export
 # --------------------------------------------------------------------------
 
 

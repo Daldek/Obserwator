@@ -1,4 +1,4 @@
-"""The GUI's private API, page and headers (GUI plan D4 to D8, D16) on the fixture root."""
+"""The GUI's private API, page and headers (ADR-013 D4 to D7, D15) on the fixture root."""
 
 from __future__ import annotations
 
@@ -212,9 +212,9 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
     assert session["providers"]["CHMU"]["attribution"] == list(
         attribution("chmu").attribution
     )
-    # state services: their countries; IMGW-PIB and ČHMÚ without a notice (P8, P11);
-    # PIG-PIB, the state geological service, is a state service too (Nogat plan
-    # 2026-11-27, S1) and says in its own words that it is no hydro-meteorological one
+    # state services: their countries; IMGW-PIB and ČHMÚ without a notice (ADR-034);
+    # PIG-PIB, the state geological service, is a state service too and says in its own
+    # words that it is no hydro-meteorological one
     pig_notice = message("datasets.source_notice_pig").localized("pl")
     assert {
         provider: (found["country"], found["source_class"], found["source_notice"])
@@ -243,7 +243,7 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
 def test_the_session_gives_the_notice_of_another_source_in_the_pages_language(
     client, monkeypatch
 ):
-    # ČHMÚ's adapter made a source of the class "other" with P8's notice of the files'
+    # ČHMÚ's adapter made a source of the class "other" with the notice of the files'
     # providers: the page shows the notice in its language, beside the class
     adapter = get_provider("CHMU").adapter
     notice = message("datasets.source_notice_other")
@@ -1276,7 +1276,7 @@ def test_the_page_names_its_address_from_nogat_gui_with_a_stations_query(
     assert start.headers["content-type"] == "text/html; charset=utf-8"
     assert start.headers["cache-control"] == "no-cache"
     assert "<!-- og:address -->" not in start.text
-    # Plan Test 4: a station's address keeps its query, its & escaped
+    # A station's address keeps its query, its & escaped
     assert (
         f'<meta property="og:url" content="https://obserwator.example/?station={HYDRO}'
         '&amp;section=data">'

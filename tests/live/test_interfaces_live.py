@@ -1,5 +1,5 @@
 """
-Live regression of the three interfaces on real IMGW servers (plan U16, spec §13).
+Live regression of the three interfaces on real IMGW servers (ADR-002).
 
 Marked ``live``; the gate leaves them out and ``-m live`` runs them::
 
@@ -26,7 +26,7 @@ shows up as a difference. Live errors — coordinates outside Poland, a point
 outside the PMAXTP grid, missing versions and an unsupported root — must give
 the same code, exit code and HTTP status in every interface.
 
-The MCP leg (spec 2026-10-19 §9) starts ``obserwator mcp`` once, as an MCP client
+The MCP leg (ADR-004) starts ``obserwator mcp`` once, as an MCP client
 does, in the working directory of the CLI and calls the tool of every read
 command that asks the live sources (``effects``: ``writes`` none, ``network``)
 with the options of Python, ``root`` included: the structured content must be
@@ -46,8 +46,8 @@ Tolerated differences, because live sources change between the calls:
   keys of every item must agree, while the measured values, the number of items
   on the page and its ``page`` (``total``, ``next_cursor``, ``truncated``) may change;
 - the hourly poll (``current poll``) by its status and keys only: an interface asks
-  a source the one before it asked within the source's interval no more (skipped,
-  P16), so its answers, files, notices and lines differ.
+  a source the one before it asked within the source's interval no more (skipped), so
+  its answers, files, notices and lines differ.
 
 Version labels of the station catalog and of PMAXTP cells are the dates of
 their creation (UTC): a run across midnight UTC reports them as differences
@@ -130,7 +130,7 @@ ROOTED = {
     if "root" in schema["properties"]
 }
 INTERFACES = ("python", "cli", "rest")
-# Notice labels of the CLI stderr (spec §13.10).
+# Notice labels of the CLI stderr.
 LABELS = {"info": "Informacja", "warning": "Ostrzeżenie"}
 TOKEN = "token-regresji-na-zywo"
 # Relative reference-data directory (missing): texts name it alike everywhere.
@@ -144,7 +144,7 @@ _SOURCE = ERROR_CODES["source_unavailable"]
 MCP_READS = [
     name for name, spec in SPECS.items() if spec["writes"] == "none" and spec["network"]
 ]
-# Default page of an MCP list tool (spec 2026-10-19 §6.4 p. 5).
+# Default page of an MCP list tool.
 MCP_PAGE = 50
 # Commands that write; every other command must leave its directories intact.
 WRITES = {
@@ -199,7 +199,7 @@ class Case:
     before every interface. ``live``: current data, compared by structure.
     ``polled``: the hourly poll into the capture spool (``current poll``): each
     interface's answer depends on the polls before it (a source asked within its
-    interval is skipped, P16), so only the structure and status are compared.
+    interval is skipped), so only the structure and status are compared.
     """
 
     options: dict[str, object]
@@ -503,7 +503,7 @@ def _document(data: bytes) -> object:
 
 
 def unavailable(answers: Iterable[Any]) -> bool:
-    """Whether IMGW failed the run of any interface (spec §13.5 source_unavailable)."""
+    """Whether IMGW failed the run of any interface (source_unavailable)."""
     for answer in answers:
         if isinstance(answer, PythonAnswer):
             if isinstance(answer.error, ObserwatorError):
@@ -943,7 +943,7 @@ class Live:
 
     def unresolved(self, answer: PythonAnswer, root: Path | None) -> list[str]:
         """
-        Slots of a Python answer without a version in the root of their kind (§13.7).
+        Slots of a Python answer without a version in the root of their kind.
 
         A result with ``version: null`` (an unpublished ČHMÚ file) names its
         slot without a version and is skipped.

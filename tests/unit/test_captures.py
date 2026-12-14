@@ -1,5 +1,5 @@
 """
-Captures (P14-P16, ADR-030 D3, D5-D7, D9): the spool, the request hook, the hourly poll.
+Captures (ADR-030 D3, D5-D7, D9): the spool, the request hook, the hourly poll.
 
 Each test has a spool (``OBSERWATOR_STATE_DIR``) and a clock (``obserwator.captures._now``)
 of its own and reads no variable, ``.env`` or ``nogat.toml`` of the machine. The sealing
@@ -625,7 +625,7 @@ def test_an_equal_answer_is_sealed_once_as_seen_and_a_changed_one_again(
     assert [answer.content for answer in decode(data)] == bodies
 
 
-# --- publication state (P15) ------------------------------------------------------------
+# --- publication state (ADR-030 D5) -----------------------------------------------------
 
 
 def test_config_show_lists_every_source_with_its_state_and_where_it_comes_from(

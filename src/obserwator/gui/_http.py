@@ -3,9 +3,9 @@ Answers of the GUI's private API: JSON with strong ETags, files, the error docum
 
 Every answer from the data root carries a strong ETag made of the versions it was read
 from and the query, with ``Cache-Control: no-cache``, so the browser asks again and gets
-``304`` while nothing changed (GUI plan D7). An error is the document
+``304`` while nothing changed (ADR-013 D5). An error is the document
 ``obserwator-error/1`` with the registry's HTTP status, its texts in the page's language
-(``Accept-Language``: ``pl`` or ``en``, Polish by default) and no server path (D6).
+(``Accept-Language``: ``pl`` or ``en``, Polish by default) and no server path (ADR-013 D4).
 """
 
 from __future__ import annotations
@@ -282,7 +282,7 @@ def attachment(
 
 
 def hide_paths(value: object, directories: Iterable[Path]) -> object:
-    """``value`` with the server's directories written as paths relative to them (D6)."""
+    """``value`` with the server's directories written as paths relative to them (ADR-013 D4)."""
     for directory in sorted(
         {str(path): path for path in directories}.values(),
         key=lambda path: len(str(path)),

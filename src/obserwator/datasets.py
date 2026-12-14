@@ -174,7 +174,7 @@ _CREDENTIAL_STEM = re.compile(r"^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$")
 @dataclass(frozen=True)
 class ProviderCredential:
     """
-    The API key a provider's requests need (Nogat plan 2026-11-20, P3).
+    The API key a provider's requests need (ADR-034 D2).
 
     The key comes from ``OBSERWATOR_<STEM>_API_KEY`` or the file named by
     ``OBSERWATOR_<STEM>_API_KEY_FILE``, from the environment or ``.env`` only, never
@@ -244,7 +244,7 @@ class ProviderDescriptor:
     datasets : tuple of str
         Keys of the provider's datasets in registry order.
     credential : ProviderCredential or None, optional
-        The API key the provider's requests need (P3); None for a provider of open
+        The API key the provider's requests need (ADR-034 D2); None for a provider of open
         data (IMGW-PIB, ČHMÚ). Written to the ``obserwator-provider/1`` document only
         when set (an optional field, ECO-085).
     """
@@ -327,7 +327,7 @@ class ProviderDescriptor:
     @property
     def source_class(self) -> Literal["state", "other"]:
         """
-        Who operates the provider's network (Nogat plan 2026-11-20, P11; 2026-11-27, S1).
+        Who operates the provider's network (ADR-034 D12).
 
         Returns
         -------
@@ -589,7 +589,7 @@ _CHMU_LICENSE = License(
 _CHMU_JSON = "chmu-json/1"
 _CHMU_VOLATILE = ("zaznamID", "datumVytvoreni")
 # Variables of ČHMÚ's groundwater series (ADR-032): the level of a bore in metres above
-# sea level (plan P7: never H, the stage above a gauge zero in cm), the yield of a
+# sea level (never H, the stage above a gauge zero in cm), the yield of a
 # spring and the water temperature.
 _GROUNDWATER_VARIABLES = {"H_asl": "m", "spring_yield": "l/s", "T": "degC"}
 
@@ -636,7 +636,7 @@ _IMGW_SEMIANNUAL_NOTES = {
 _IMGW_SNOW_COVER = message("datasets.note_imgw_snow_cover")
 # Gdańskie Wody (ADR-034): the variables of its quantities (`obserwator._parsing.
 # gdanskiewody.QUANTITIES`), with the units of the provider's public tables (checked
-# 2026-11-25); the water level in m a.s.l. is H_asl (plan P7). A day has no direction of
+# 2026-11-25); the water level in m a.s.l. is H_asl (ADR-034 D3). A day has no direction of
 # the wind, and its air temperature is the mean of the provider's day.
 _GDANSKIEWODY = "GDANSKIEWODY"
 _GDANSKIEWODY_STATIONS = "pl.gdanskiewody.station_list"
@@ -702,7 +702,7 @@ _PIG_LOGGER_NOTES = {"T": message("datasets.note_pig_logger_t")}
 # Zenodo, kept whole in the raw root, and the series built from it: the daily catchment
 # means of E-OBS and G2DC-PL+ and the simulations of 869 IMGW-PIB gauges; its catalog
 # holds the attributes of each gauge's catchment (`catalog_key`). CC BY 4.0 by the
-# release's record, the E-OBS series under the E-OBS data policy (decision 8); L names
+# release's record, the E-OBS series under the E-OBS data policy (ADR-036 C8); L names
 # the release, filled per product (`obserwator.attribution`).
 _CAMELS = "CAMELS"
 _CAMELS_RELEASE = "pl.camels.release"
@@ -811,7 +811,7 @@ def _gdanskiewody_series(
 
     The hourly series (ADR-031) holds each hour the provider labels with its start;
     the daily one the sum (``P``) or the mean of the 24 hours of the provider's day,
-    06:00 to 05:59 UTC (P5, `obserwator._parsing.gdanskiewody.daily_records`).
+    06:00 to 05:59 UTC (ADR-034 D5, `obserwator._parsing.gdanskiewody.daily_records`).
     """
     daily = time_unit == "day"
     notes = {
@@ -1292,7 +1292,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
             "Q": message("datasets.note_imgw_hydro_daily_q"),
             "T": message("datasets.note_imgw_hydro_daily_t"),
         },
-        # Daily values, a mean of the day by the author's decision of 2026-11-24 (the
+        # Daily values, a mean of the day as decided on 2026-11-24 (the
         # format description says neither; ADR-045).
         hec_type="PER-AVER",
     ),
@@ -1831,7 +1831,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         tier="telemetry",
     ),
     # The hourly series of the tiers (ADR-031): the telemetry's full-hour records over
-    # the full hours hydro-back gave for each closed UTC day (the plan's D9), one
+    # the full hours hydro-back gave for each closed UTC day (ADR-031 D3), one
     # version per calendar month; no files of its own.
     DatasetDescriptor(
         key="pl.imgw.hydro_subdaily",
@@ -2100,7 +2100,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         content_form=_CHMU_JSON,
         volatile_fields=_CHMU_VOLATILE,
     ),
-    # The ``now`` metadata of the stations (spec 2026-10-18 §7.2), archived for the
+    # The ``now`` metadata of the stations, archived for the
     # ČHMÚ catalog (ADR-015 D2): their envelopes are regenerated hourly or daily, so
     # they have no stable HTTP signal; the daily meteo file is found in its listing.
     DatasetDescriptor(
@@ -2389,8 +2389,8 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         hec_type="INST-VAL",
     ),
     # Gdańskie Wody (ADR-034): the provider's station list, the month files of each
-    # station's quantity gathered from its answers of a day (plan P6) and the series
-    # built from them, hourly (ADR-031) and of the provider's day (P5). Raw data
+    # station's quantity gathered from its answers of a day (ADR-034 D6) and the series
+    # built from them, hourly (ADR-031) and of the provider's day (ADR-034 D5). Raw data
     # without verification by the provider's word (tier ``operational``).
     DatasetDescriptor(
         key=_GDANSKIEWODY_STATIONS,
@@ -2731,7 +2731,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         flagged=True,
     ),
     # The last four months of the daily parameters alone, which the daily series reads;
-    # the hourly ones wait for the hourly series (the author's decision of 2026-12-08:
+    # the hourly ones wait for the hourly series (decided 2026-12-08:
     # SMHI's weekly run asks about 1,650 files instead of 3,050).
     _smhi_files(
         "meteo_recent",
@@ -2923,7 +2923,7 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
 # with their tier, listed by ``datasets(pending=True)`` only. No command, MCP tool,
 # REST route or GUI view lists or accepts them (`get_dataset`, the providers'
 # ``datasets`` and the choices of the catalog read `_DATASETS`) until their step
-# moves them there (H2a moved the six captures of current data, O2 the datasets of
+# moves them there (ADR-030's step H2a moved the six captures of current data, O2 the datasets of
 # the operational series, beside each provider's stored datasets).
 _PENDING = (
     # ČHMÚ's groundwater ``now`` files, an object's latest daily value rewritten every
@@ -2950,7 +2950,7 @@ _PENDING = (
     ),
 )
 
-# Providers fed by files (ADR-033; Nogat plan 2026-11-21, I13): an operator's own
+# Providers fed by files (ADR-033): an operator's own
 # network declared in the provider files ``nogat.toml`` lists, read once as the
 # registry is imported (`obserwator._provider_files`). A valid file adds a provider
 # after the packaged ones, with its station file and its daily datasets after theirs,
@@ -3088,7 +3088,7 @@ def _load_files() -> LoadedFiles:
         ),
         variables=_daily_variables(),
     )
-    # P8: every provider fed by files is of the class "other" (no state service),
+    # Every provider fed by files is of the class "other" (no state service),
     # and its notice follows its lines in every product (the Polish text, as the lines).
     notice = localize(message("datasets.source_notice_other"), "pl")
     for provider in loaded.files:
@@ -3131,7 +3131,7 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         station_code_pattern=rf"^{_WIGOS_CODE}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == "CHMU"),
     ),
-    # Gdańskie Wody (ADR-034): an API with a key (P3), terms not known yet, so its
+    # Gdańskie Wody (ADR-034): an API with a key (ADR-034 D2), terms not known yet, so its
     # lines are drafts (`obserwator.attribution.provisional`) and no server serves it.
     ProviderDescriptor(
         id=_GDANSKIEWODY,
@@ -3181,7 +3181,7 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
     ),
     # Copernicus Marine (ADR-047): the Baltic Sea's in situ observations, public S3
     # without a key, the Copernicus Marine Service licence; a source with no single
-    # country, hence ``xx`` (P4 of the Nogat plan 2026-12-05).
+    # country, hence ``xx`` (ADR-047 D1).
     ProviderDescriptor(
         id=_CMEMS,
         short_name=message("legal.cmems_short_name"),

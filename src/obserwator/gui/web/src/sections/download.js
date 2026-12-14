@@ -1,11 +1,11 @@
-// „Pobierz” (GUI plan D14): every file the server offers for the station
+// „Pobierz” (ADR-013 D13): every file the server offers for the station
 // (api/downloads/{code}): each series in each format (`export_series`: CSV, JSON, Parquet)
 // and the stored analyses (`export_analyses`: JSON, CSV; each analysis also as its JSON
 // document `obserwator-analysis/1`, api/files/analysis), each with the equivalent command
 // line to copy and the provider's licence with its terms (PIG-PIB's) or disclaimer
 // (ČHMÚ's); a groundwater object and a sea platform have their series only, no analysis
 // applying to one (ADR-032, ADR-047); for a hydrological station of a state service the hand-off of Q or H to
-// Hydrolog (D13), whose provenance names the provider by Nogat's registry, which has none
+// Hydrolog (ADR-013 D12), whose provenance names the provider by Nogat's registry, which has none
 // of the providers fed by files. Every file and hand-off carries the provider's lines and
 // terms (Nogat DEV §20), the same the panel draws under the card (part "series").
 
@@ -151,8 +151,8 @@ function ResultFiles({ code, analyses, stored }) {
 
 /**
  * „Przekazanie do Hydrologa”: daily Q and H of the station's daily hydrological dataset,
- * else the annual maxima of the flood frequency; only of a state service's station (state
- * services S5: a PIG-PIB point has neither Q nor H nor a flood frequency, so it offers none).
+ * else the annual maxima of the flood frequency; only of a state service's station (a
+ * PIG-PIB point has neither Q nor H nor a flood frequency, so it offers none).
  */
 function Handoff({ station, session, analyses }) {
   if (sourceClass(station.provider) !== "state") return null;

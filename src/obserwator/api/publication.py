@@ -1,5 +1,5 @@
 """
-The publication state of the sources on the REST routes (P15, ADR-030 D5).
+The publication state of the sources on the REST routes (ADR-030 D5).
 
 A source of a tier other than ``verified`` (the captures, IMGW-PIB's telemetry,
 ČHMÚ's groundwater months, a provider fed by files of an unverified tier, ADR-033)

@@ -5,10 +5,10 @@ The catalog routes ``/api/v1/<group>/<command>`` come from
 `obserwator.api.routes.commands`; ``GET /health``, ``GET /api/v1`` and ``GET
 /api/v1/server`` (``nogat-server/1``, `obserwator.api.discovery`) describe the server,
 ``GET /llms.txt`` is the agent guide in the llms.txt format in the language of
-``Accept-Language`` (spec 2026-10-19 §5.8), ``/ogcapi/`` the OGC API – Features of the
+``Accept-Language``, ``/ogcapi/`` the OGC API – Features of the
 station collections (`obserwator.api.ogcapi`), and ``GET /`` redirects to the
 documentation ``/docs``. With ``OBSERWATOR_MCP_ENABLED=true`` and the ``mcp`` extra,
-``/mcp`` serves the MCP server in mode ``http`` (Streamable HTTP, spec §6.2, §6.9), in
+``/mcp`` serves the MCP server in mode ``http`` (Streamable HTTP), in
 English like every MCP server; its session manager runs in the lifespan of this
 application. The web GUI is a server of its own, ``obserwator gui serve`` (ADR-013),
 which this application does not serve. A browser page of another origin may call it
@@ -143,7 +143,7 @@ API_VERSION = __version__
 
 def _mcp_app() -> Starlette | None:
     """
-    Streamable HTTP application of ``/mcp`` (spec 2026-10-19 §6.2).
+    Streamable HTTP application of ``/mcp``.
 
     Returns
     -------
@@ -315,13 +315,13 @@ app.add_middleware(SecurityHeaders)
 # Outermost: the access log records every answer, the middleware's own too (DEV-12.8).
 app.add_middleware(AccessLog, log=SERVER_LOG, quiet=QUIET)
 
-# The server's own cache of the commands that ask a provider (S2) and of the latest-*
+# The server's own cache of the commands that ask a provider (ADR-044 D2) and of the latest-*
 # collections: in memory, for the life of the process.
 app.state.live = LiveCache(log=SERVER_LOG)
 
 # Catalog routes /api/v1/<group>/<command>
 app.include_router(commands.router)
-# OGC API – Features at /ogcapi/ (S1)
+# OGC API – Features at /ogcapi/ (ADR-044 D4)
 app.include_router(ogcapi.router)
 
 if _MCP is not None:

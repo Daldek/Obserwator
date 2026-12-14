@@ -97,7 +97,7 @@ from obserwator.store.writer import (
 RootArg = PathArg | StoreHandle
 
 CATALOG_FILE = "stations.geojson"
-# Version directory of each provider's station catalog (ADR-003 D5, ADR-028, P2): a
+# Version directory of each provider's station catalog (ADR-003 D5, ADR-028): a
 # directory of ``stations/versions/`` named by the provider's acronym, as its slugs
 # are, and its catalog's name (`catalog_name`: CAMELS-PL's ``attributes``, ADR-036).
 _CATALOG_DIRS: Mapping[str, str] = MappingProxyType(
@@ -869,7 +869,7 @@ def _catalog_lines(
 
     The catalog is a processed form of the provider's station lists, so it
     carries the processed lines (under CC BY 4.0 the provider's mark of
-    changes, spec 2026-10-18 §7.5, §8), and its locations were checked against
+    changes), and its locations were checked against
     the packaged border of the provider's country, so it carries that border's
     line too (G of PRG, Z of RÚIAN); a catalog that took any location from the
     static file, written from the hydro.imgw.pl map, or from the meteorological
@@ -1506,8 +1506,8 @@ def build_catalog(
     gives the year of establishment of a meteorological station:
     ``established_year`` is null for every one.
 
-    ČHMÚ (``stations/versions/chmu_stations/<label>_<sha8>/``, spec
-    2026-10-18 §7): sources in precedence order of location, name, river and
+    ČHMÚ (``stations/versions/chmu_stations/<label>_<sha8>/``): sources in
+    precedence order of location, name, river and
     thresholds — hydro ``hydrology/now/metadata/meta1.json``, ``meta3.json``
     (names, rivers, ``HLGP4`` and locations only; ``cz.chmu.hydro_now``) and the
     list ``cz.chmu.hydro_stations``; meteo the newest stored

@@ -1,11 +1,11 @@
 """
 Single JSON conversion of public results for the CLI, REST and ``CommandResult``.
 
-Rules (spec §13.1 p. 4): dates as ``YYYY-MM-DD``, instants as ISO 8601 UTC with
+Rules: dates as ``YYYY-MM-DD``, instants as ISO 8601 UTC with
 ``Z``, tuples, lists and sets as arrays, dataclasses and pydantic models as
 objects of their fields, led by ``schema`` when the type names its document in a
 ``SCHEMA`` class attribute (``obserwator-<kind>/1``, AGI-4.1; a ``StorePlan`` as its
-``obserwator-plan/1`` document, spec §11.5 and §13.6), absolute paths inside the
+``obserwator-plan/1`` document), absolute paths inside the
 store as POSIX paths relative to the root, other absolute paths as they are,
 relative paths (relative to a base the result names, e.g. a Parquet file to its
 series version) as POSIX text. The root

@@ -834,13 +834,13 @@ MESSAGES = {
         "Import the files of a provider fed by files. Offline: each file its provider "
         "file names goes into the raw root as it came, then its series and its catalog "
         "are built into the data root. With staging instead, a provider's interim "
-        "capture (PIG-PIB's S0) goes into the raw root, each run as the store would "
+        "capture (PIG-PIB) goes into the raw root, each run as the store would "
         "have kept it that day.",
         "Zaimportuj pliki dostawcy zasilanego plikami. Offline: każdy plik wskazany w "
         "jego pliku dostawcy trafia do katalogu surowego taki, jaki przyszedł, a potem "
         "jego szeregi i katalog stacji są budowane w katalogu danych. Z opcją staging "
         "do katalogu surowego trafia zamiast tego przechwytywanie tymczasowe dostawcy "
-        "(S0 PIG-PIB), każdy przebieg tak, jak magazyn zachowałby go tego dnia.",
+        "(PIG-PIB), każdy przebieg tak, jak magazyn zachowałby go tego dnia.",
     ),
     "store_export_description": Text(
         "Export the records of one archive version as CSV or JSONL. Offline, SHA-256 "
@@ -1169,10 +1169,10 @@ MESSAGES = {
     ),
     "store_import_staging_help": Text(
         "Instead of provider_file: the directory of a provider's interim capture "
-        "(PIG-PIB's S0), runs <YYYY-MM-DDTHHMMSSZ>/ with manifest.jsonl; only the raw "
+        "(PIG-PIB), runs <YYYY-MM-DDTHHMMSSZ>/ with manifest.jsonl; only the raw "
         "root is written",
-        "Zamiast provider_file: katalog przechwytywania tymczasowego dostawcy (S0 "
-        "PIG-PIB), przebiegi <YYYY-MM-DDTHHMMSSZ>/ z manifest.jsonl; zapisywany jest "
+        "Zamiast provider_file: katalog przechwytywania tymczasowego dostawcy "
+        "(PIG-PIB), przebiegi <YYYY-MM-DDTHHMMSSZ>/ z manifest.jsonl; zapisywany jest "
         "tylko katalog surowy",
     ),
     "store_import_rule": Text(

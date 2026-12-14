@@ -1,4 +1,4 @@
-// The left panel „Stacje” (plan D10): search by name, river or code ignoring case and
+// The left panel „Stacje”: search by name, river or code ignoring case and
 // diacritics (as `obserwator stations find` does: a fragment of the name or the river, a
 // prefix of the code), filters by the class of the stations' sources, kind, the datasets
 // holding the station (chips, any of those chosen) and „tylko czynne” (checked on a first
@@ -8,7 +8,7 @@
 // stations too (`onMap`); the search is the list's. The kind switch offers groundwater
 // objects (ČHMÚ's bores and springs, PIG-PIB's points) and sea platforms (Copernicus
 // Marine's, ADR-047) only where the catalogs hold one (words.js
-// `shownKinds`). The class switch „Wszystkie | Służby państwowe | Inne źródła” (hydromet P11, P12; state services S1, S3)
+// `shownKinds`). The class switch „Wszystkie | Służby państwowe | Inne źródła” (ADR-034)
 // shows only where the stations' sources hold both classes (words.js `shownClasses`) and
 // stays three buttons however many providers come; one provider is chosen by its chips,
 // which stand under their provider's name and country („IMGW-PIB · PL”; a provider of no
@@ -56,8 +56,8 @@ const KIND_LABELS = {
 const CLASS_LABELS = { all: "stations.list.class_all", state: "stations.list.class_state", other: "stations.list.class_other" };
 
 /**
- * The most providers of one class whose chips fit the panel without country headings
- * (hydromet P12): six, each its heading and a row or two of chips, take about a third of
+ * The most providers of one class whose chips fit the panel without country headings:
+ * six, each its heading and a row or two of chips, take about a third of
  * the left panel of a laptop's screen; a class with more stands under the headings of its
  * providers' countries.
  */
@@ -153,7 +153,7 @@ export function prepareStations(stations) {
 }
 
 /**
- * The stations in the list's order on an instance with a featured provider (I6): its
+ * The stations in the list's order on an instance with a featured provider: its
  * stations first, each part in the order of prepareStations.
  *
  * @param {object[]} stations of prepareStations

@@ -1,6 +1,6 @@
 """download_archives for ČHMÚ candidates on recorded answers (respx).
 
-Spec 2026-10-18 §4.4 and scenario (6) of §13.2: a candidate the server
+ADR-003 and scenario (6) of the recordings: a candidate the server
 answers with 404 is a successful ``not_published`` item. Synthetic files
 only; codes 0-203-1-9… and 0-203-0-9… are not published by ČHMÚ.
 """

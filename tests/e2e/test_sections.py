@@ -1,5 +1,5 @@
 """
-The parts of the analysis sections on the stored results of the fixture root (GUI plan D11).
+The parts of the analysis sections on the stored results of the fixture root (ADR-013 D9).
 
 A part that shows several results says when one of them failed, beside the others it
 still shows, and it names the series version by its label, as „Dane” does.
@@ -130,7 +130,7 @@ def test_low_flow_quantiles_below_zero_flow_show_as_missing(
 def test_years_outside_the_record_disable_recompute_and_name_the_record(
     open_page: Any, stored_url: str
 ) -> None:
-    # Report #18: „Przelicz” of „Sezony” stood disabled without a reason when a winter
+    # „Przelicz” of „Sezony” stood disabled without a reason when a winter
     # lay outside the record of the station's snow cover
     meteo = FIXTURE_STATIONS["meteo"]
     page = open_page(f"?station={meteo}&section=snow", base=stored_url)

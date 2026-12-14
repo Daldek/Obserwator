@@ -144,7 +144,7 @@ def encode_into(stream: BinaryIO, answers: Iterable[Spooled], /) -> int:
     Write answers in their order as a sealed file into ``stream``, one at a time.
 
     `encode` of answers already sorted by their identity, each once, without
-    holding them: a day of S0's backfill holds about 500 MB of answers (ADR-035).
+    holding them: a day of the interim capture's backfill holds about 500 MB of answers (ADR-035 W15).
     The same answers give the bytes `encode` gives.
 
     Parameters
@@ -170,7 +170,7 @@ class Sealer:
     """
     A sealed file written one answer at a time: `encode_into` as a writer.
 
-    For a reader of the answers that is no loop of its own (S0's import gives each
+    For a reader of the answers that is no loop of its own (the interim capture's import gives each
     answer of a day to `ProviderAdapter.capture_extra` as it seals it, ADR-035).
 
     Parameters

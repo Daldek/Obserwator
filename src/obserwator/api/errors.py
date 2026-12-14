@@ -1,5 +1,5 @@
 """
-RFC 9457 problem documents of the REST API (spec §13.5, ADR-002 D7).
+RFC 9457 problem documents of the REST API (ADR-002 D7).
 
 Every error answer of the application is an ``application/problem+json``
 document with ``type``, ``title``, ``status``, ``detail``, ``instance``,
@@ -12,7 +12,7 @@ the error registry `ERROR_CODES`, so REST reports an error exactly as the CLI
 and the web GUI do. The title, the detail and the hint of a catalog message are in the
 language of ``Accept-Language`` (`accept_language`, English by default, AGI-6.4);
 any other detail stays as the raiser wrote it. Texts and details never contain absolute
-server paths (rule T21): `hide_server_paths` writes them relative to the server
+server paths: `hide_server_paths` writes them relative to the server
 directory that contains them. No cache keeps an error (``Cache-Control: no-store``).
 """
 
@@ -71,7 +71,7 @@ PROBLEM_SCHEMA: dict[str, object] = {
     },
     "additionalProperties": False,
 }
-"""JSON Schema of a problem document (spec §13.5), published in OpenAPI."""
+"""JSON Schema of a problem document, published in OpenAPI."""
 
 PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     "4XX": {

@@ -1,4 +1,4 @@
-// „Susze i okresy bezopadowe” (Nogat plan M6, M8): dry and wet spells with the threshold the
+// „Susze i okresy bezopadowe”: dry and wet spells with the threshold the
 // person chooses (`spells.dry`, `spells.wet`), the SPI of 1, 3, 6 and 12 months and the
 // relative precipitation of months and years with their classes (`spi`). Every number is a
 // field of Hydrolog's result; the page picks, sorts for display, formats and draws (the

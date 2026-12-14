@@ -334,9 +334,9 @@ def _station_targets(
 
     A requested file absent from a readable listing while the station has
     other files of the dataset there is unpublished; a station without any
-    file of the dataset gets one ``unverifiable`` action instead of items
-    (spec 2026-10-18 §4.2, steps 5-6). A listing without any name of the
-    dataset's grammar is unreadable (a changed server layout, spec §15).
+    file of the dataset gets one ``unverifiable`` action instead of items. A listing
+    without any name of the
+    dataset's grammar is unreadable (a changed server layout).
     Candidates in an unreadable listing keep its error; without candidates
     (years taken from the listing) such a station gets a ``check_failed``
     action.
@@ -3775,7 +3775,7 @@ def _sync_plan(
 
     results: list[OperationResult] = []
     stop = False
-    # ČHMÚ requests name obserwator/<version> (spec 2026-10-18 §4.5), also those
+    # ČHMÚ requests name obserwator/<version>, also those
     # of its station sources, which have no listing signal.
     identify = any(
         item.signal == "listing"

@@ -68,7 +68,7 @@ DAILY_2024 = "archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
 SERIES_DAILY = "series:pl.imgw.hydro_daily"
 CELL_SLOT = "pmaxtp:pl.imgw.pmaxtp:POT/751_317"
 CONTENT = {"content_sha256": "1" * 64, "content_form": "chmu-json/1"}
-# Fictional ČHMÚ sidecar (spec 2026-10-18 §3; codes 0-203-1-9… are not published).
+# Fictional ČHMÚ sidecar (ADR-003; codes 0-203-1-9… are not published).
 CHMU_PATH = "hydrology/historical/data/daily/H_0-203-1-900001_DQ_2025.json"
 CHMU_META = {
     "schema": "obserwator-meta/1",
@@ -113,7 +113,7 @@ def with_content(version):
 
 
 def observe(version, *, seen_at="2026-10-19T06:00:00Z", etag='"v2"', **changes):
-    """Write an observation of ``version`` named by spec §3.2 into its slot register."""
+    """Write an observation of ``version`` into its slot register."""
     meta = json.loads(Path(f"{version}.meta.json").read_text(encoding="utf-8"))
     document = {
         "schema": "obserwator-observation/1",
@@ -346,7 +346,7 @@ def test_every_reader_works_on_read_only_store_without_writes_or_network(
     )
     assert len(records) == index.stations[STATION].rows
 
-    # read_pmaxtp (T14) interoperates with the version returned by current_version.
+    # read_pmaxtp interoperates with the version returned by current_version.
     stored = read_pmaxtp(raw, method="POT", ind_x=751, ind_y=317)
     assert (
         read_pmaxtp(
@@ -1011,7 +1011,7 @@ def test_scan_enforces_content_pair_and_registry_origin_of_known_datasets(
 
 
 def test_valid_sidecar_of_an_unknown_dataset_is_an_unknown_entry(root, offline):
-    # A provider Obserwator does not know (since C02 ČHMÚ is a registered one).
+    # A provider Obserwator does not know (ČHMÚ is a registered one).
     stem = "H_0-703-1-900001_DQ_2025"
     server_path = f"hydrologia/denne/{stem}.json"
     version = (
@@ -1279,7 +1279,7 @@ def test_registers_change_no_version_choice_of_series_or_catalog(tmp_path):
             build_catalog(data, raw_root=root)
             if name == "observed":
                 # Observations of no current version are history, never the
-                # version a catalog source is read from (spec 2026-10-18 §3.2).
+                # version a catalog source is read from.
                 for sidecar in list(root.glob("archives/versions/**/*.meta.json")):
                     observe(
                         sidecar.with_name(sidecar.name.removesuffix(".meta.json")),
