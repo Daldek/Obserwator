@@ -30,7 +30,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   ADRs, this changelog, the documentation, the comments and the tests state facts, decisions and
   reasons without quoting people or recounting who asked for or approved what, and name no
   private infrastructure; the session workflow of `CLAUDE.md` names the progress note kept outside
-  the repository.
+  the repository. `schemas/nogat/server-1.schema.json` is copied again from Nogat `0eb8fef`
+  (standard 1.10), whose description no longer refers to plans; it validates the same documents.
 
 ## [3.10.0] - 2026-12-13
 
