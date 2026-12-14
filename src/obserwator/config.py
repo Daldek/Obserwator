@@ -247,8 +247,8 @@ class Settings(BaseSettings):
     # credentials: the API authenticates with the X-API-Key header, not cookies.
     cors_origins: Annotated[list[str], NoDecode] = []
     # The public read-only mode of the REST server for clients outside the machine
-    # (OBSERWATOR_API_PUBLIC, [obserwator] api_public; ADR-044, Nogat plan
-    # 2026-11-24-qgis-plugin.md S2): every POST is refused (403 forbidden, ?check=true and
+    # (OBSERWATOR_API_PUBLIC, [obserwator] api_public; ADR-044 D1): every POST is
+    # refused (403 forbidden, ?check=true and
     # /mcp included), a command that asks a provider answers only from the server's own
     # cache (current data from a snapshot of at most 600 s, PMAXTP from a day's cache per
     # point), stations find with source=live and store check are refused, every client
@@ -263,7 +263,7 @@ class Settings(BaseSettings):
     # REST and MCP ignore it.
     lang: str = "pl"
 
-    # MCP over Streamable HTTP in obserwator server (spec 2026-10-19 §6.2, §6.9): the
+    # MCP over Streamable HTTP in obserwator server: the
     # /mcp endpoint exists only with OBSERWATOR_MCP_ENABLED=true and the mcp extra;
     # it answers only the Host names of OBSERWATOR_MCP_ALLOWED_HOSTS (comma-separated,
     # each with or without a port).
@@ -307,7 +307,7 @@ class Settings(BaseSettings):
 
     # The pause between two requests of Gdańskie Wody's API, in seconds
     # (OBSERWATOR_GDANSKIE_WODY_REQUEST_INTERVAL, [obserwator]
-    # gdanskie_wody_request_interval; Nogat plan 2026-11-20, P10, ADR-034): its requests
+    # gdanskie_wody_request_interval; ADR-034 D2): its requests
     # are sequential, at most one a second by default; a deployment may slow them down,
     # never speed them up.
     gdanskie_wody_request_interval: float = Field(default=1.0, ge=1.0)
@@ -502,7 +502,7 @@ def check_config() -> None:
 
 
 SECRET_MIN_BYTES = 32
-"""The shortest key or token in bytes (I10 of ADR-025): ``openssl rand -hex 32`` gives 64."""
+"""The shortest key or token in bytes (ADR-025 D10): ``openssl rand -hex 32`` gives 64."""
 _SECRETS: dict[str, tuple[str, str]] = {
     "token": ("store_write_token", "store_write_token_file"),
     "admin": ("admin_api_key", "admin_api_key_file"),
@@ -540,7 +540,7 @@ def _read_secret(path: Path) -> tuple[str | None, str | None]:
 
 def read_secret_file(path: Path) -> str | None:
     """
-    The key or token a secret file holds, read now (ADR-025, I10).
+    The key or token a secret file holds, read now (ADR-025 D10).
 
     Parameters
     ----------
@@ -563,7 +563,7 @@ def configured_token(current: "Settings | None" = None) -> str | None:
 
     ``OBSERWATOR_STORE_WRITE_TOKEN`` as given, else the text of the file
     ``OBSERWATOR_STORE_WRITE_TOKEN_FILE`` names (`read_secret_file`: UTF-8, a BOM and
-    surrounding white space dropped; ADR-025, I10), so a rotated file counts without
+    surrounding white space dropped; ADR-025 D10), so a rotated file counts without
     a restart.
 
     Parameters
@@ -625,14 +625,14 @@ def credential_problems(
     use: Literal["token", "admin"] | None = None,
 ) -> list[dict[str, str]]:
     """
-    The weak or unusable credentials in force (ADR-025, I10).
+    The weak or unusable credentials in force (ADR-025 D10).
 
     A key or token shorter than `SECRET_MIN_BYTES` bytes, a key file that group or
     others may access (any permission bit but the owner's; not checked on Windows)
     and a key file that is not UTF-8 text (UTF-16 from Windows PowerShell 5.1, say),
     of which no key is read. Only the credential in force counts: the variable when
     it is set, else the file. A missing or unreadable file is no problem here: no key
-    is set. A provider's API key (P3) has only the problems of its file: the
+    is set. A provider's API key (ADR-034 D2) has only the problems of its file: the
     provider, not the operator, chooses its length.
 
     Parameters
@@ -678,7 +678,7 @@ def credential_problems(
 
 def credential_keys() -> tuple[str, ...]:
     """
-    The keys only the environment may give: `CREDENTIAL_KEYS` and the providers' (P3).
+    The keys only the environment may give: `CREDENTIAL_KEYS` and the providers'.
 
     Returns
     -------
@@ -742,7 +742,7 @@ def _provider_secret(
 
 def provider_key(provider: str, /) -> str:
     """
-    The API key of a provider, read now (Nogat plan 2026-11-20, P3, P4).
+    The API key of a provider, read now (ADR-034 D2, D7).
 
     ``OBSERWATOR_<STEM>_API_KEY``, else the text of the file
     ``OBSERWATOR_<STEM>_API_KEY_FILE`` names (`read_secret_file`), from the
@@ -783,7 +783,7 @@ def credential_error(
     provider: str, reason: Literal["missing_credentials", "invalid_credentials"]
 ) -> ObserwatorError:
     """
-    The error of a missing or rejected provider key (P4), for its caller to raise.
+    The error of a missing or rejected provider key (ADR-034 D7), for its caller to raise.
 
     An adapter raises it with ``invalid_credentials`` when the provider refuses the
     key (HTTP 401 or 403); `provider_key` raises it with ``missing_credentials``.
@@ -823,7 +823,7 @@ def credential_error(
 
 def check_credentials(use: Literal["token", "admin"], *, strict: bool) -> None:
     """
-    Warn of a weak key or token, or refuse it, as a server starts (ADR-025, I10).
+    Warn of a weak key or token, or refuse it, as a server starts (ADR-025 D10).
 
     Parameters
     ----------
@@ -855,7 +855,7 @@ _UNKNOWN_LAYOUT = frozenset(
 
 def check_root_layout(root: Path, kind: "RootKind" = "data") -> None:
     """
-    Refuse a root whose layout this version does not read, as a server starts (I12).
+    Refuse a root whose layout this version does not read, as a server starts (ADR-025 D11).
 
     The marker's schema (``obserwator-data/1`` of a data root, ``obserwator-store/1``
     of a raw root) names the layout; an unknown schema, an unreadable marker or both

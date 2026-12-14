@@ -1,5 +1,5 @@
 """
-The trends and the homogeneity of the half-years (report #18 of 2026-12-05) in Chromium.
+The trends and the homogeneity of the half-years in Chromium.
 
 „Trendy i bilans” shows the Mann–Kendall test of the winter (XI–IV) and summer (V–X)
 half-years beside the annual one, „Przepływy maksymalne i minimalne” the homogeneity tests of

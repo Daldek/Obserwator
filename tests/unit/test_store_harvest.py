@@ -1,4 +1,4 @@
-"""The operational series in the store on recorded answers (ADR-030 D3, D9, O2).
+"""The operational series in the store on recorded answers (ADR-030 D3, D9, step O2).
 
 ``store sync --pace-until`` harvests one dataset (hydro-back's H, Q and T of
 ``pl.imgw.hydro_operational``, ČHMÚ's ``recent`` day files of ``cz.chmu.hydro_recent``)
@@ -359,8 +359,7 @@ def test_the_meteo_captures_of_hydro_back_are_sealed_private(raw, dataset, addre
 
 
 # --------------------------------------------------------------------------
-# ČHMÚ's day files told missing or short, and asked again by the listing (Nogat
-# plan 2026-12-09-chmu-recent-gaps, D1, D2)
+# ČHMÚ's day files told missing or short, and asked again by the listing
 # --------------------------------------------------------------------------
 
 FULL, SHORT, MISSING = "0-203-1-001000", "0-203-1-002000", "0-203-1-089500"

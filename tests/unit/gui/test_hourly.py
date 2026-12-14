@@ -1,9 +1,9 @@
 """
 The GUI's hourly series (ADR-031): the months of a series held as one, hours and tiers.
 
-The month versions are written by `plant_month` (`tests.unit.gui.hourly`) as the O4
-contract lays them out on a copy of the fixture root. IMGW-PIB's hourly series is
-private by default (its hydro.imgw.pl input, P15, ADR-030 D5): the GUI never serves it.
+The month versions are written by `plant_month` (`tests.unit.gui.hourly`) as the contract
+of ADR-030's step O4 lays them out on a copy of the fixture root. IMGW-PIB's hourly series is
+private by default (its hydro.imgw.pl input, ADR-030 D5): the GUI never serves it.
 """
 
 from __future__ import annotations

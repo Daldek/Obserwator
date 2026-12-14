@@ -3,7 +3,7 @@
 from obserwator.messages import Text
 
 MESSAGES = {
-    # An error the provider reports in the body of an HTTP 200 answer (P4).
+    # An error the provider reports in the body of an HTTP 200 answer (ADR-034 D7).
     "answer_error": Text(
         "Gdańskie Wody answered {url} with the error {code}: {text}",
         "Gdańskie Wody odpowiedziały na {url} błędem {code}: {text}",

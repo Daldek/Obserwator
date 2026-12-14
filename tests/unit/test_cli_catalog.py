@@ -1,4 +1,4 @@
-"""``obserwator`` generated from the command catalog (spec §13.10): envelope, errors, flags."""
+"""``obserwator`` generated from the command catalog (ADR-002): envelope, errors, flags."""
 
 import functools
 import hashlib

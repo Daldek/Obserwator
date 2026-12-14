@@ -1,11 +1,11 @@
-// The right panel „Stacja” (GUI plan D11): the station's header (name, river, code, provider,
+// The right panel „Stacja” (ADR-013 D9): the station's header (name, river, code, provider,
 // kind and, of a groundwater object, whether a bore or a spring, of a sea platform what it
 // is, a tide gauge or a mooring, ADR-047, active or not; of a
-// provider of the class "other", hydromet P11, the chip „Inne źródło” first among its tags;
-// under them P8's notice in the provider's own words, the session's `source_notice`, of a
+// provider of the class "other", ADR-034, the chip „Inne źródło” first among its tags;
+// under them the notice in the provider's own words, the session's `source_notice`, of a
 // provider of the class "other" and of PIG-PIB, a state service but no hydro-meteorological
-// one (state services S5); the record of its series, a dataset's unverified data
-// labelled), then its sections as an accordion in the author's order: „Informacje o
+// one; the record of its series, a dataset's unverified data
+// labelled), then its sections as an accordion in this order: „Informacje o
 // stacji”, „Zlewnia” (ADR-037: of a hydrological station of the provider whose gauges the
 // data root's CAMELS-PL catchments cover), „Atrybuty zlewni CAMELS-PL” (only of an IMGW-PIB
 // gauge CAMELS-PL describes, ADR-036), „Pomiary bieżące” (not of a groundwater object nor
@@ -181,10 +181,10 @@ function Record({ station }) {
 }
 
 /**
- * The header of the station; of a provider of the class "other" (hydromet P11) opening with
- * the chip of its class; under the tags P8's notice in the provider's own words, of a
+ * The header of the station; of a provider of the class "other" (ADR-034) opening with
+ * the chip of its class; under the tags the notice in the provider's own words, of a
  * provider of the class "other" (the session's `source_notice`, else the page's own note)
- * and of a state service that has one, PIG-PIB's (state services S5).
+ * and of a state service that has one, PIG-PIB's.
  */
 function StationHead({ station }) {
   const p = station.properties;
@@ -316,7 +316,7 @@ export function StationPanel({ code, session, open, focus, onToggle, onLines, on
     onLines=${cardLines}
     onSelect=${onSelect}
   />`;
-  // Every chart and table of a station of another source carries its class (hydromet P11)
+  // Every chart and table of a station of another source carries its class
   const badge = sourceClass(station.provider) === "other" ? t("station.source_other") : null;
   return html`<div class="station-panel">
     <${StationHead} station=${station} />
@@ -393,7 +393,7 @@ function StationsFiles({ provider, kind, onDoc }) {
  * stations of the list's provider and kind to download; on an operator's instance only of
  * the providers it serves (ADR-025). The catalogs' stations are counted by provider, in the
  * order of the list's chips (words.js `classGroups`), and where the providers are of both
- * classes of sources, by class with its providers under it (hydromet P12), each by the
+ * classes of sources, by class with its providers under it, each by the
  * kinds its providers publish (words.js `providerKinds`: PIG-PIB's groundwater objects
  * alone). The series the data root holds are listed with a sea platform's profiles
  * (`root.profiles`, ADR-047). The stored analyses are those of the providers whose

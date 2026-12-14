@@ -1,5 +1,5 @@
 """
-The adapter of every provider fed by files (ADR-033; Nogat plan 2026-11-21, I13).
+The adapter of every provider fed by files (ADR-033).
 
 An operator's own network enters as data, not code: a provider file beside
 ``nogat.toml`` declares it (`obserwator._provider_files`), and ``store import``
@@ -160,7 +160,7 @@ class FileFedAdapter(ProviderAdapter):
     archive_suffixes = (".csv", ".parquet")
     sidecar_station = True
     source_class: Literal["state", "other"] = "other"
-    # P8: an operator's own network says nothing of verification in its provider
+    # An operator's own network says nothing of verification in its provider
     # file, so its notice says only that it is no national service.
     source_notice: Message | None = message("datasets.source_notice_other")
 
@@ -192,7 +192,7 @@ class FileFedAdapter(ProviderAdapter):
             None,
         )
 
-    # --- the publication state (P15) ----------------------------------------------
+    # --- the publication state (ADR-030 D5) ---------------------------------------
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """The ``publication`` of the provider file; ``private`` when it says none."""

@@ -237,8 +237,8 @@ class TrafficState:
         The GUI's own directory, ``<data_dir>/obserwator``: ``stats.jsonl`` goes there.
     writes : bool, optional
         Keep ``stats.jsonl`` (default); False keeps it off, so nothing under
-        ``directory`` is read or written and the day's numbers stay in memory (GUI plan
-        D7: ``directory`` overlaps the data root).
+        ``directory`` is read or written and the day's numbers stay in memory (ADR-013
+        D16: ``directory`` overlaps the data root).
     clock : callable, optional
         Wall-clock time in seconds since the epoch (the UTC day).
     monotonic : callable, optional

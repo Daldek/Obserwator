@@ -1,4 +1,4 @@
-"""Meteorological sections: „Temperatura” with the climate stripes, „Śnieg”, „Trendy” (Nogat plan M10 to M15)."""
+"""Meteorological sections: „Temperatura” with the climate stripes, „Śnieg”, „Trendy”."""
 
 from obserwator.messages import Text
 
@@ -304,7 +304,7 @@ MESSAGES: dict[str, Text] = {
     "meteo.hydrothermal.class.extremely_wet": Text(
         "extremely wet", "skrajnie wilgotny"
     ),
-    # --- climate stripes (M15) -------------------------------------------------------------
+    # --- climate stripes ---------------------------------------------------------------------
     "meteo.stripes.title": Text("Climate stripes", "Paski klimatyczne"),
     "meteo.stripes.info": Text(
         "Each stripe is a calendar year, and its colour the station's annual mean air "

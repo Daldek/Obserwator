@@ -1,4 +1,4 @@
-// The view in the address (plan D10): `?station=<code>&section=<id>`, the view
+// The view in the address: `?station=<code>&section=<id>`, the view
 // (`view=current` for „Pomiary bieżące”, `view=pmaxtp` for „PMAXTP”; none for „Stacje”),
 // the PMAXTP point (`lat`, `lon` at four decimals, `method=AMP` when not POT) and, with a
 // station, the choices of the card „Zlewnia” (ADR-037 erratum of 2026-11-30):

@@ -1584,7 +1584,7 @@ def _place(source: Path, target: Path) -> None:
     Put a finished file into a staging directory: a hard link, else a copy, fsynced.
 
     A large capture is encoded into a file of the root's ``.incoming`` rather than
-    memory (S0's import, ADR-035), and a file of a dataset too large for memory
+    memory (the interim capture's import, ADR-035 W15), and a file of a dataset too large for memory
     streams into one (`obserwator.fetch._write_large`, CAMELS-PL's release,
     ADR-036), so either is linked into its version's staging.
     """
@@ -1612,7 +1612,7 @@ def _content_unchanged(
     cancel: Cancel | None,
 ) -> VersionResult | None:
     """
-    Decide on bytes no version of a slot has, by the canonical content (§3.1).
+    Decide on bytes no version of a slot has, by the canonical content.
 
     The bytes are compared with the current version of the slot by the form
     recorded in that version. The same content gives ``"unchanged"`` without
@@ -1777,7 +1777,7 @@ def write_archive(
     records ``tier`` and ``publication``, the publication state of its source as
     the version is written (D6); a verified dataset's sidecar has neither.
 
-    A version of answers kept elsewhere before (S0's interim capture of PIG-PIB,
+    A version of answers kept elsewhere before (the interim capture of PIG-PIB,
     ``store import --staging``, ADR-035) is written as its run would have written it
     then: ``downloaded_at`` dates the sidecar, the label and the observation, the
     canonical content is compared with the version current at that time, and
@@ -1812,7 +1812,7 @@ def write_archive(
         now.
     provenance : Mapping of str to object or None, optional
         Fields added to the sidecar's ``extra``: where bytes kept elsewhere before
-        come from (S0's run, ``{"staging": {"run": …}}``), or what the provider's
+        come from (the interim capture's run, ``{"staging": {"run": …}}``), or what the provider's
         adapter read of the bytes (`obserwator.fetch.DownloadResult.extra`: a CMEMS
         record's period, ADR-047); None for none. A field the writer writes itself is
         refused (`ValueError`).
@@ -2125,7 +2125,7 @@ def write_capture(
     data : bytes or pathlib.Path
         The sealed answers, or a finished file of them (written and fsynced, below
         the root's ``.incoming``): a large day is encoded into a file rather than
-        memory (`obserwator.store.captures.encode_into`, S0's import, ADR-035).
+        memory (`obserwator.store.captures.encode_into`, the interim capture's import, ADR-035 W15).
     answers : int
         How many answers they hold.
     extra : Mapping of str to object or None, optional
@@ -2139,7 +2139,7 @@ def write_capture(
     cancel : Cancel or None, optional
         Polled before and after staging; returning ``True`` aborts the write.
     provenance : Mapping of str to object or None, optional
-        Fields added to the sidecar's ``extra`` (S0's runs whose answers the day
+        Fields added to the sidecar's ``extra`` (the interim capture's runs whose answers the day
         holds: ``{"staging": {"runs": […]}}``); None for none. A field the writer
         writes itself is refused (`ValueError`).
 

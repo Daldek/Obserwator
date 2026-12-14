@@ -1,4 +1,4 @@
-// „Informacje o stacji” (GUI plan D11): the catalog's properties of the station (its kind
+// „Informacje o stacji” (ADR-013 D9): the catalog's properties of the station (its kind
 // and, of a groundwater object, whether a bore or a spring, of a PIG-PIB point PSH's number
 // and its type as published, its location with the source and the uncertainty, elevation,
 // gauge zero with its datum, river kilometre, catchment area, voivodeship and county,

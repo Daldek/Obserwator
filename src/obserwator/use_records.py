@@ -40,7 +40,7 @@ read and rewritten whole, a temporary file renamed over it, under the lock of
 processes, and a restart add to the same line and a reader never sees half a file. A
 write that fails keeps the counts in memory for the next one. A server whose
 directory overlaps one of its roots keeps the counts in memory only (`for_server`),
-as the GUI keeps its statistics (GUI plan D7).
+as the GUI keeps its statistics.
 """
 
 from __future__ import annotations

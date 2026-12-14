@@ -1,8 +1,8 @@
-// „Przepływy maksymalne i minimalne” (Nogat plan H5, H6, H16): Hydrolog's `stats
+// „Przepływy maksymalne i minimalne”: Hydrolog's `stats
 // flood-frequency` of the annual maxima (`flood_frequency.Q`: IMGW-PIB's half-years where the
 // store has them, else the daily series), `stats homogeneity` of the same maxima
 // (`homogeneity.Q`) and of the maxima of the winter (XI–IV) and summer (V–X) half-years
-// (`homogeneity.Q.{winter,summer}`, report #18 of 2026-12-05), with the count, mean and median
+// (`homogeneity.Q.{winter,summer}`), with the count, mean and median
 // of the two parts the tests compare where Hydrolog gives them (`before`, `after`, Hydrolog
 // 0.12.0), and `stats low-flow` of the annual minima of the daily series (`low_flow.Q`). The
 // curves are Hydrolog's quantiles at the registry's return periods, with Hydrolog's intervals
@@ -410,7 +410,7 @@ export function Extremes({ station, session, analyses }) {
       label: label(item, many),
       data: item.exceedance_probabilities.map((p, i) => [p * 100, item.quantiles[i]]).sort((a, b) => b[0] - a[0]),
     }));
-    // One band, of the best fit's interval, so bands do not overlap (Nogat plan 2026-11-24)
+    // One band, of the best fit's interval, so bands do not overlap
     const top = result.distributions[0];
     const bandClass = DIST_CLASS[top.distribution_name] || "s4";
     const band = bandPoints(

@@ -1,4 +1,4 @@
-"""Error-code registry and the ObserwatorError contract (spec §13.5, §13.9)."""
+"""Error-code registry and the ObserwatorError contract (ADR-002)."""
 
 import copy
 import errno

@@ -1,5 +1,5 @@
 """
-A table of the station panel as CSV (Nogat plan 2026-12-05, R2; report #18).
+A table of the station panel as CSV (ADR-013 erratum of 2026-12-05).
 
 „Pobierz tabelę” under the table of the winters of the card „Śnieg” downloads every
 winter Hydrolog's stored result holds under the name the server gives it

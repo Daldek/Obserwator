@@ -1,5 +1,5 @@
 """
-The page and its files with a long cache: versioned addresses (GUI plan D7).
+The page and its files with a long cache: versioned addresses.
 
 ``index.html`` is served rendered (`Site`): its own files (``theme-init.js``, ``src/``,
 ``css/``, ``nogat/``) under ``v/<build>/``, where ``<build>`` is a digest of every file

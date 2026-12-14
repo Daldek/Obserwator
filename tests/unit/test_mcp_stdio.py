@@ -1,4 +1,4 @@
-"""``obserwator mcp``: the MCP server over stdio in its own process (spec 2026-10-19 §6.2, §9).
+"""``obserwator mcp``: the MCP server over stdio in its own process (ADR-004).
 
 The SDK client starts the installed ``obserwator mcp`` the way a client configuration
 does (``"command": "obserwator", "args": ["mcp"]``) and talks to it over stdin and

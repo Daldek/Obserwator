@@ -1,7 +1,7 @@
 """
 Catalog of the 43 data commands and the single dispatcher of public functions.
 
-``data_commands`` describes every operation of Obserwator (spec §13.3). Each
+``data_commands`` describes every operation of Obserwator. Each
 command calls exactly one public function whose parameters carry the option
 names; the CLI, the REST API and the web GUI use `validate_command`,
 `format_command`, `check_command`, `run_command` and `command_schema` instead
@@ -15,7 +15,7 @@ Texts for humans (option help, descriptions, rules, group titles) are catalog
 messages (``obserwator.messages.commands``): English, with a Polish variant that
 `command_schema` renders on request; every command
 declares its effects (``writes``, ``network``) for adapters that must not
-write or connect without a decision of the user (spec 2026-10-19 §3–§4).
+write or connect without a decision of the user.
 """
 
 import copy
@@ -187,7 +187,7 @@ def _fed_by_files(descriptor: DatasetDescriptor) -> bool:
     return get_provider(descriptor.provider).adapter.provider_file is not None
 
 
-# Datasets with source files (spec 2026-10-18 §9.3: 10 IMGW-PIB and 2 ČHMÚ);
+# Datasets with source files (10 IMGW-PIB and 2 ČHMÚ);
 # station lists, PMAXTP, the captures (sealed from the spool, ADR-030 D3) and the
 # datasets of a provider fed by files (no server publishes them, ADR-033) have none.
 _ARCHIVE_DATASETS = tuple(
@@ -218,7 +218,7 @@ _SYNC_DATASETS = tuple(
     if not _fed_by_files(d)
 )
 _PROVIDERS = tuple(provider.id for provider in providers())
-# Groups reading the sources of one provider only (spec 2026-10-18 §9.3): those its
+# Groups reading the sources of one provider only: those its
 # adapter declares (ADR-029).
 _GROUP_PROVIDERS = {
     group: provider.id for provider in providers() for group in provider.adapter.groups
@@ -485,7 +485,7 @@ _PARAMS = _option(
     choices=("H", "Q", "T"),
     items="choice",
 )
-# A release of a dataset published in releases (CAMELS-PL's ZIP, ADR-036); the plan's
+# A release of a dataset published in releases (CAMELS-PL's ZIP, ADR-036); its
 # --version is named --release: ``version`` is the stored-version path option.
 _RELEASE = _option("release", "str", message("commands.release_help"))
 _OUTPUT_DIR = _option(
@@ -840,7 +840,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             message("commands.stations_find_rule_3"),
         ),
         network=True,
-        # A live search rejects root (spec 2026-10-17 §13.10).
+        # A live search rejects root.
         env_root_when={"source": "store"},
     ),
     _command(
@@ -1282,7 +1282,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 message("commands.store_import_provider_file_help"),
                 path_role="input",
             ),
-            # An operator's local directory (S0's staging, ADR-035): no REST parameter.
+            # An operator's local directory (the interim capture's staging, ADR-035 W15): no REST parameter.
             _option(
                 "staging",
                 "path",
@@ -2267,7 +2267,7 @@ def _half_year(descriptor: DatasetDescriptor, year_type: object) -> None:
 
 
 def _rules_archives(options: Options) -> None:
-    # Years, months, params and stations follow the dataset's provider (§2.3).
+    # Years, months, params and stations follow the dataset's provider.
     _archives(options)
 
 
@@ -2287,7 +2287,7 @@ def _rules_download(options: Options) -> None:
 
 def _rules_store_check(options: Options) -> None:
     # One kind of datasets per call, or a provider's station sources beside them
-    # (ADR-056 D6); selectors as in check_store (§4.2).
+    # (ADR-056 D6); selectors as in check_store.
     _sync._selection(
         options["datasets"],
         _sync._last_years(options.get("last_years"), options.get("years")),
@@ -2893,7 +2893,7 @@ def parse_command(line: str | Sequence[str], /) -> CommandCall:
     Read an ``obserwator`` command line into the call it makes, as the CLI reads it.
 
     The first two words name a catalog command (``store sync``); the others
-    are the flags ``obserwator`` has for it (spec §13.10, ADR-002 D2 and D11): the
+    are the flags ``obserwator`` has for it (ADR-002 D2 and D11): the
     flag of each option and its short alias (``--root``, ``-r``), ``--no-x``
     of a ``bool`` option whose default is true, ``--check`` of a command
     with a check twin, ``--json`` and ``--lang`` (of a command without the
@@ -3586,7 +3586,7 @@ def _outcome(cancelled: bool, failures: int, successes: int) -> Status:
 
 
 def _status(result: object) -> Status:
-    """Envelope status of a function result (spec §13.6)."""
+    """Envelope status of a function result."""
     if isinstance(result, StorePlan):
         states: list[str] = [item.status for item in result.items]
         states += [action.status for action in result.actions]
@@ -3642,7 +3642,7 @@ def _status(result: object) -> Status:
     from obserwator.captures import PollReport
 
     if isinstance(result, PollReport):
-        # A source skipped by its ceiling (P16) is no failure.
+        # A source skipped by its ceiling (ADR-030 D9) is no failure.
         polled = [answer.status for answer in result.answers]
         return _outcome(
             result.cancelled,
@@ -3849,7 +3849,7 @@ def _import_lines(options: Options, result: object) -> Attribution:
     The provider's files in the raw root are copies as they came (its line); its
     series and its catalog are processed data, the catalog's locations checked against
     the packaged border of its country (`_catalog_lines`). Of an interim capture
-    (PIG-PIB's S0, ADR-035) W is that of the versions it holds (`_held_w`).
+    (PIG-PIB's, ADR-035 W15) W is that of the versions it holds (`_held_w`).
     """
     report = cast(ImportReport, result)
     if not report.items:
@@ -4432,7 +4432,7 @@ def _check_hydro_states(options: Options, hooks: Hooks) -> StorePlan:
 
 
 def _check_current_poll(options: Options, hooks: Hooks) -> StorePlan:
-    # Per polled source: the live read into the spool, or why it waits (P16).
+    # Per polled source: the live read into the spool, or why it waits (ADR-030 D9).
     from obserwator.captures import poll_plan
 
     return _plan(Path.cwd(), poll_plan())

@@ -1,5 +1,5 @@
 """
-Calls of the MCP tools (spec 2026-10-19 §6.5–§6.9).
+Calls of the MCP tools.
 
 The arguments of a tool are the options of its catalog command; only
 `validate_command` normalizes them. stdio (modes ``read`` and ``write``): the
@@ -67,7 +67,7 @@ from obserwator.store.types import CommandResult, Notice, Progress
 __all__ = ["STREAM_LIMIT", "Report", "call_tool"]
 
 STREAM_LIMIT = 262_144
-"""Largest stream answered as text content: 256 KiB of UTF-8 (spec §6.6)."""
+"""Largest stream answered as text content: 256 KiB of UTF-8."""
 
 Report = Callable[[float, float | None, str | None], Coroutine[Any, Any, None]]
 """Progress of the request: ``(progress, total, message)``."""
@@ -288,7 +288,7 @@ def _options(
 
 
 def _page_limit(tool: CatalogTool, options: Mapping[str, object]) -> None:
-    """Refuse a page larger than ``OBSERWATOR_API_MAX_LIMIT`` (spec §6.4 p. 5)."""
+    """Refuse a page larger than ``OBSERWATOR_API_MAX_LIMIT``."""
     limit = options.get("limit")
     if tool.limit is None or not isinstance(limit, int):
         return
@@ -479,7 +479,7 @@ def _binary_file(tool: CatalogTool, options: Mapping[str, object]) -> None:
 async def _route(
     tool: CatalogTool, arguments: Mapping[str, Any]
 ) -> types.CallToolResult:
-    """Call of mode ``http``: the REST route answers (spec §6.9)."""
+    """Call of mode ``http``: the REST route answers."""
     options: dict[str, object] = dict(arguments)
     _check(tool, options)  # POST routes only plan (?check=true)
     if tool.limit is not None and options.get("limit") is None:

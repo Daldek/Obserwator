@@ -37,7 +37,7 @@ ARCHIVE = archive_files("pl.imgw.hydro_daily", years=[2024])[0]
 DATA = (FIXTURES / "archives" / ARCHIVE.server_path).read_bytes()
 CHANGED = (FIXTURES / "variants" / "codz_2024_changed.zip").read_bytes()
 DAILY_2024 = "archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
-# Observation example of spec 2026-10-18 §3.2 (arbitrary sums).
+# Observation example (arbitrary sums).
 OBSERVATION = {
     "schema": "obserwator-observation/1",
     "producer": "obserwator",

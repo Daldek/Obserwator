@@ -3,7 +3,7 @@
 Fixtures and recordings are read only through the public ``obserwator.testing``
 resources, the way a consumer of the store reads them. The interface helpers
 turn the JSON form of command options into ``obserwator`` words and REST requests the
-way a user of each interface writes them (spec §13.2, §13.10).
+way a user of each interface writes them (ADR-002).
 """
 
 from __future__ import annotations
@@ -370,8 +370,8 @@ def build_profiles(data: Path, raw: Path) -> None:
 
 
 # --------------------------------------------------------------------------
-# JSON Schema Draft 2020-12: the keyword subset used by the §11 contracts and
-# by the input schemas of the catalog (§13.8: anyOf, oneOf, items, required,
+# JSON Schema Draft 2020-12: the keyword subset used by the store's contracts and
+# by the input schemas of the catalog (anyOf, oneOf, items, required,
 # dependentRequired, additionalProperties, minimum/maximum)
 # --------------------------------------------------------------------------
 
@@ -550,7 +550,7 @@ def violations(document: object, schema: dict[str, Any]) -> list[str]:
 
 def envelope_errors(document: Any) -> list[str]:
     """
-    Violations of the ``obserwator-result/1`` envelope (spec §13.6).
+    Violations of the ``obserwator-result/1`` envelope (ADR-002).
 
     The result of a list command must be a list of documents next to a
     ``page`` (which no other command has) and the result of a check
@@ -676,7 +676,7 @@ def hide_root(text: str, root: Path) -> str:
 
 def cli_words(command: str, options: Mapping[str, object]) -> list[str]:
     """
-    ``obserwator … --json`` arguments of ``options`` given in their JSON form (spec §13.10).
+    ``obserwator … --json`` arguments of ``options`` given in their JSON form.
 
     Every option takes its canonical flag from the catalog schema; a list is
     comma-separated text and a boolean is ``--x`` or ``--no-x``. ``--json``
@@ -705,7 +705,7 @@ def _query(value: object) -> str | list[str]:
 
 def rest_request(command: str, options: Mapping[str, object]) -> dict[str, Any]:
     """
-    Keyword arguments of ``TestClient.request`` for ``options`` (spec §13.10).
+    Keyword arguments of ``TestClient.request`` for ``options``.
 
     GET options are query parameters (a list repeats its parameter, a boolean
     is ``true``/``false``); POST options form the JSON body.
@@ -735,7 +735,7 @@ def unversioned(value: object) -> Iterator[str]:
     Slots of the result objects whose ``version`` is ``null``.
 
     Such a result names its slot without a version (an unpublished ČHMÚ file,
-    a failed item): ``current_version`` rightly finds none (spec §13.7).
+    a failed item): ``current_version`` rightly finds none.
     """
     if isinstance(value, dict):
         if isinstance(value.get("slot"), str) and value.get("version", "") is None:

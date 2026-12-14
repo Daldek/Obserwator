@@ -114,7 +114,7 @@ class NormalizedRecord:
 
 
 # The 27 probabilities [%] of every PMAXTP table, the same for each duration (measured
-# on the real API, PROGRESS). IMGW writes the keys of the tables as plain numbers, so a
+# on the real API). IMGW writes the keys of the tables as plain numbers, so a
 # whole percentage has no decimal point ("1", not "1.0"): it is an ``int`` here and the
 # key is ``str(value)``.
 _PMAXTP_PROBABILITIES: tuple[float, ...] = (

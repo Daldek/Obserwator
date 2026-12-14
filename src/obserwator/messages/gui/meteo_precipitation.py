@@ -1,4 +1,4 @@
-"""Meteorological sections: „Opady”, „Susze i okresy bezopadowe” (Nogat plan M1 to M9).
+"""Meteorological sections: „Opady”, „Susze i okresy bezopadowe”.
 
 Also the titles of every meteorological section (the registry ``meteo/index.js``), the
 words both halves of the meteorological sections share (``meteo.common.*``) and the

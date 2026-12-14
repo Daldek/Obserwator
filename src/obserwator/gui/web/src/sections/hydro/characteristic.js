@@ -1,4 +1,4 @@
-// „Stany charakterystyczne” (Nogat plan H1, H2, H3): Hydrolog's `stats characteristic` of the
+// „Stany charakterystyczne”: Hydrolog's `stats characteristic` of the
 // daily series (`characteristic.{H,Q,T}`) and of the half-year characteristics
 // (`characteristic.{H,Q,T}.half_years`: IMGW-PIB's published ones, or for a ČHMÚ station
 // those Obserwator computed of its daily series, the result's `derived` "half_years"): first
@@ -227,7 +227,7 @@ function Levels({ station, code, session, ids, years, choice, setChoice }) {
   const waiting = characteristic.loading && !own;
   const series = useSeries(waiting ? null : dataset, code, variable ? [variable] : [], from && to ? { start: `${from - 1}-11-01`, end: `${to}-10-31` } : {});
   // After „Zmienna” switches H and Q, the previous variable's series stays until the new one
-  // answers: it is not drawn under the new variable's levels (feedback 10 of 2026-11-23)
+  // answers: it is not drawn under the new variable's levels
   const shown = series.data && series.data.values[variable] ? series.data : null;
   const unitText = unit(shown ? shown.units[variable] : variable === "H" ? "cm" : "m3/s");
   const daily = useMemo(() => {

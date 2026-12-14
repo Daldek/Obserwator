@@ -1,4 +1,4 @@
-// The map (plan D9, D12): MapLibre GL JS 6 from vendor/ (its module worker is a same-origin
+// The map (ADR-013 D8, D11): MapLibre GL JS 6 from vendor/ (its module worker is a same-origin
 // file, so the CSP keeps `worker-src 'self'`), set up as Archiwista's map views are
 // (Archiwista src/archiwista/web/src/maplibre.js). Its base map is one of Nogat's kit
 // (nogat/nogat-basemaps.js, Nogat DEV-15.15, DEV-15.19, ADR-040): the entries the deployment
@@ -22,13 +22,13 @@
 //   platforms (Copernicus Marine's, ADR-047), which the legend names only where a catalog
 //   holds one (`kinds`); a hollow centre when the data root holds no data of the station
 //   (list.js `holdsData`: a series, or a sea platform's profiles), inactive ones faded; the
-//   outline tells the class of the station's source (hydromet P13, state services S4): solid
+//   outline tells the class of the station's source (ADR-034): solid
 //   for a state service, dashed for any other source, which the legend names
 //   only where a catalog holds a station of another source (`classes`);
 // - „Pomiary bieżące”: only IMGW-PIB's current measurements (api/current through
 //   current.js), hydrological stations filled by their water state and meteorological ones
 //   by their precipitation, as hydro.imgw.pl fills them; only those of the kind chosen in
-//   the switch „Rodzaj stacji” of the left panel (`kind`, #16);
+//   the switch „Rodzaj stacji” of the left panel (`kind`);
 // - „PMAXTP”: no station and no layer of the PMAXTP grid, only the point picked by a click.
 // The selected station is its symbol at 32 px, as on hydro.imgw.pl. No text labels: a
 // tooltip names the station and its latest values with their times; a click selects it.
@@ -136,7 +136,7 @@ const ICON_RATIO = 4;
 const ICON_SIZE = ["interpolate", ["linear"], ["zoom"], 4, 0.6, 6, 0.8, 7, 1];
 const SELECTED_SIZE = ["interpolate", ["linear"], ["zoom"], 4, 1.5, 7, 2];
 /** A station of a provider beside the featured one while the list asks for no other
- * provider (instance.js `fadesOthers`, I6): ICON_SIZE times FADED_SIZE, its opacity times
+ * provider (instance.js `fadesOthers`): ICON_SIZE times FADED_SIZE, its opacity times
  * the instance's `others_opacity`. */
 const FADED = ["==", ["get", "dim"], 1];
 const FADED_SIZE = 0.7;
@@ -230,7 +230,7 @@ function paintBackground(map, colors) {
 
 /**
  * The image of a station in the view „Stacje”: the shape of its kind, whether it has series
- * and the class of its source, whose outline it draws (hydromet P13), never its provider.
+ * and the class of its source, whose outline it draws, never its provider.
  */
 function stationIcon(kind, data, source) {
   return `st-${kindShape(kind)}-${data ? 1 : 0}-${source === "other" ? "other" : "state"}`;
@@ -286,7 +286,7 @@ function corners([west, south, east, north]) {
 
 /**
  * The features of „Stacje”: the featured provider's stations on top and, while `fade`, the
- * other providers' marked to be drawn smaller and fainter (I6).
+ * other providers' marked to be drawn smaller and fainter.
  *
  * @param {object[]} stations
  * @param {string|null} featured the instance's featured provider
@@ -355,7 +355,7 @@ function addLayers(map, colors) {
   map.addSource("stations", { type: "geojson", data: EMPTY });
   map.addSource("current", { type: "geojson", data: EMPTY });
   map.addSource("pmaxtp", { type: "geojson", data: EMPTY });
-  // The instance's area (I4) in every view: a faint fill and its outline
+  // The instance's area in every view: a faint fill and its outline
   map.addLayer({ id: "area", type: "fill", source: "area", paint: { "fill-color": colors.area, "fill-opacity": 0.06 }, metadata: { fill: "area" } });
   map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": colors.area, "line-width": 2 }, metadata: { line: "area" } });
   // A selected gauge's catchment under the stations: a light fill, those upstream faint
@@ -642,7 +642,7 @@ export function StationMap({ stations, byCode, kinds, classes, selected, catchme
     };
   }, [ready, chosen, attempt, entryIds, lang()]);
 
-  // The instance (I4, I5): in `clip` the map stays within the area's bounds; it starts on
+  // The instance: in `clip` the map stays within the area's bounds; it starts on
   // the instance's box unless it has moved before the session answered
   const startKey = startBox ? startBox.join(",") : "";
   const boundsKey = bounds ? bounds.join(",") : "";
@@ -912,7 +912,7 @@ function KindItems({ kinds, source = null, opacity = null, size = 14 }) {
   );
 }
 
-/** The outline of each class of sources (hydromet P13, state services S4): a state service's solid, another source's dashed. */
+/** The outline of each class of sources (ADR-034): a state service's solid, another source's dashed. */
 function ClassItems() {
   return html`<ul class="legend-list legend-classes">
     <li class="nogat-legend-row"><${StationSymbol} kind="hydro" data=${true} source="state" />${t("stations.legend.source_state")}</li>
@@ -924,7 +924,7 @@ function ClassItems() {
  * The parts of „Stacje”: one symbol per kind of station named (groundwater and sea only
  * where a catalog holds such a station, each with the note that its symbol is the GUI's own),
  * whoever provides it, and where a catalog holds a station of another source the outline of
- * each class of sources (hydromet P13), every symbol drawn with the outline of the one class
+ * each class of sources, every symbol drawn with the outline of the one class
  * held, else a state service's. While the other providers' stations are faded beside the
  * featured one (`fade`), the featured provider's stations are one part, „Stacje:
  * <provider>”, and, while another provider is shown, „Pozostałe źródła” another, drawn as

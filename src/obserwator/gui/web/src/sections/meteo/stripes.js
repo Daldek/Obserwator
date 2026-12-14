@@ -1,8 +1,8 @@
-// „Paski klimatyczne” (Nogat plan M15): Ed Hawkins's warming stripes of the annual mean
+// „Paski klimatyczne”: Ed Hawkins's warming stripes of the annual mean
 // temperature (showyourstripes.info). Hydrolog gives the annual means, the normal of the
 // centre period and each year's anomaly (`temperature.means`); the GUI server's prototype
 // (`api/prototype/stripes/{code}`, src/obserwator/gui/_stripes.py) adds only the colour
-// scale and each year's colour, until Hydrolog has them (M15).
+// scale and each year's colour, until Hydrolog has them.
 // This module draws the stripes as SVG, without axes as the original or with a year axis
 // and a readout, and writes them as PNG, SVG and CSV. The images carry the station, the
 // period, the method's credit and the provider's lines and terms drawn in (Nogat DEV-20.5);

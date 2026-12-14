@@ -20,7 +20,7 @@ from obserwator.models import (
 )
 
 # The keys of one PMAXTP table as the API writes them (27 probabilities, measured on the
-# real API, docs/PROGRESS.md): a whole percentage has no decimal point.
+# real API): a whole percentage has no decimal point.
 PUBLISHED_KEYS = [
     "0.01",
     "0.02",

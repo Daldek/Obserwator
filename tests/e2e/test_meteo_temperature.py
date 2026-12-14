@@ -1,10 +1,10 @@
 """
 The meteorological sections „Temperatura” (with the climate stripes), „Śnieg” and „Trendy”
-on a root with long records and the analyses ``obserwator analyses build`` stored (GUI
-plan S6, D11; Nogat plan M10 to M15).
+on a root with long records and the analyses ``obserwator analyses build`` stored
+(ADR-013 D7, D9; ADR-016).
 
 The page draws the results of the analysis ids of the API (``api/analysis/{code}/{id}``)
-and the stripes of the M15 prototype (``api/prototype/stripes/{code}``): a section opens
+and the stripes of the prototype (``api/prototype/stripes/{code}``): a section opens
 with the stored results, so the numbers it shows are compared with the stored documents
 (``source: stored``); the stripes' normal of their reference period is computed by
 Hydrolog's program on request and compared with the API's document of the same options

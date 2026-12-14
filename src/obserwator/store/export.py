@@ -1425,8 +1425,7 @@ def _export_half_years(
     ČHMÚ publishes none, so they are computed from its daily series with the
     definitions of IMGW-PIB's ``pl.imgw.hydro_semiannual`` (`_half_year_table`)
     and written as the CSV `export_series` gives of that file, with the
-    attribution columns of the daily series (the author's decision of
-    2026-11-18, ADR-016).
+    attribution columns of the daily series (decided 2026-11-18, ADR-016).
 
     Raises
     ------

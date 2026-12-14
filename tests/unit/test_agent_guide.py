@@ -1,4 +1,4 @@
-"""Guide for AI agents (spec 2026-10-19 §5, §9): AGENTS.md, llms.txt, commands guide."""
+"""Guide for AI agents (ADR-004): AGENTS.md, llms.txt, commands guide."""
 
 import hashlib
 import json
@@ -39,7 +39,7 @@ from tests.contract.support import input_schemas
 REPOSITORY = Path(__file__).resolve().parents[2]
 GUIDES = {"AGENTS.md": "agents", "llms.txt": "llms"}
 RUNNER = CliRunner()
-# Fictional values of the flow symbols (spec 2026-10-19 §9): Polish and English names.
+# Fictional values of the flow symbols: Polish and English names.
 FICTIONAL = {
     "KOD_STACJI": "123456789",
     "STATION_CODE": "123456789",

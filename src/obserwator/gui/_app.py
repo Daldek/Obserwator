@@ -4,8 +4,8 @@ The GUI's Starlette app: the page, its private API and its admin panel.
 The private API answers GET and HEAD, ``POST api/feedback`` and ``POST
 api/files/table/{code}``; the admin panel is
 ``admin/`` with ``api/admin/…`` (Nogat DEV-15.13, `obserwator.gui._admin`). Routes are
-relative to the page, so the app works at ``/`` and mounted under any prefix (GUI plan
-D5, D6). They serve this GUI only: no ``/api/v1``, no OpenAPI, no stability promise (a
+relative to the page, so the app works at ``/`` and mounted under any prefix (ADR-013
+D4). They serve this GUI only: no ``/api/v1``, no OpenAPI, no stability promise (a
 deviation from AGI-6.1 recorded in ``CLAUDE.md``). Every parameter is checked before
 the data root or Hydrolog is touched; an error is ``obserwator-error/1`` with the
 registry's status, in the page's language, without server paths.
@@ -172,7 +172,7 @@ LOG = logging.getLogger(__name__)
 WEB = Path(__file__).resolve().parent / "web"
 DATA = Path(obserwator.__file__).resolve().parent / "_data"
 BORDERS = {name: DATA / name for name in (POLAND, CZECHIA)}
-"""The packaged borders, the map's background without a basemap (D9, ADR-018)."""
+"""The packaged borders, the map's background without a basemap (ADR-013 D8, ADR-018)."""
 SESSION_SCHEMA = "obserwator-gui-session/1"
 HANDOFF_SCHEMA = "nogat-handoff/1"
 SERIES_SCHEMA = "hydrolog-series/1"
@@ -185,7 +185,7 @@ STATIONS_FORMATS: tuple[str, ...] = ("geojson", "csv")
 ANALYSES_FORMATS: tuple[str, ...] = ("json", "csv")
 """The formats of a station's stored analyses (`export_analyses`, ADR-016)."""
 READERS = 4
-"""Blocking reads of the data root running at a time (D7: the VPS's 4 vCPU)."""
+"""Blocking reads of the data root running at a time (ADR-013 D5)."""
 PROVIDER_ORIGINS: Mapping[str, tuple[Origin, ...]] = {
     provider.id: provider.adapter.origins for provider in providers()
 }
@@ -197,7 +197,7 @@ STRIP_ORIGINS: tuple[Origin, ...] = ("cmems",)
 (its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), declared
 in the session's ``screen_lines`` while the deployment serves it."""
 LOGO_CSP = "sandbox; default-src 'none'"
-"""The operator's logo's own policy (I14): an SVG opened by itself runs nothing."""
+"""The operator's logo's own policy (ADR-025 D8): an SVG opened by itself runs nothing."""
 SEXT = {
     "csv": "text/csv; charset=utf-8",
     "json": "application/json",
@@ -225,7 +225,7 @@ def _gui(request: Request) -> GuiState:
 
 
 def _route(handler: Handler) -> Handler:
-    """A handler whose errors become the error document (D6)."""
+    """A handler whose errors become the error document (ADR-013 D4)."""
 
     async def wrapped(request: Request) -> Response:
         try:
@@ -267,7 +267,7 @@ def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
 
 
 def _needs_current(handler: Handler) -> Handler:
-    """A route of IMGW-PIB's current data: ``not_found`` before any request when it is off (I8)."""
+    """A route of IMGW-PIB's current data: ``not_found`` before any request when it is off (ADR-025 D4)."""
 
     async def wrapped(request: Request) -> Response:
         instance = _instance(request)
@@ -285,7 +285,7 @@ def _needs_current(handler: Handler) -> Handler:
 
 def _needs_pmaxtp(handler: Handler) -> Handler:
     """
-    A route of PMAXTP: ``not_found`` before any request with ``pmaxtp = "off"`` (I8).
+    A route of PMAXTP: ``not_found`` before any request with ``pmaxtp = "off"`` (ADR-025 D4).
 
     With ``area_mode = "clip"`` a point outside the area is ``not_found`` too.
     """
@@ -325,7 +325,7 @@ def _inside(request: Request, points: list[dict[str, Any]]) -> list[dict[str, An
 _STARTS: dict[
     tuple[str, str], tuple[str, tuple[float, float, float, float] | None]
 ] = {}
-"""The start view of each instance and station layer, worked out once (I5)."""
+"""The start view of each instance and station layer, worked out once (ADR-025 D6)."""
 
 
 def _start(
@@ -352,7 +352,7 @@ def _instance_document(
     instance: Instance | None, snapshot: Snapshot
 ) -> dict[str, Any] | None:
     """
-    What the page needs of the instance (ADR-025, I7): never a path of the server.
+    What the page needs of the instance (ADR-025 D7): never a path of the server.
 
     ``title``, ``logo`` (the address of `logo` or null), ``featured`` (a provider or
     null), ``others_opacity`` (the opacity of the other providers' stations while they
@@ -398,7 +398,7 @@ _LIMITERS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, CapacityLimiter]
 
 
 async def _thread[T](function: Callable[[], T]) -> T:
-    """Run a blocking read in a worker thread, at most `READERS` at a time (D7)."""
+    """Run a blocking read in a worker thread, at most `READERS` at a time (ADR-013 D5)."""
     loop = asyncio.get_running_loop()
     limiter = _LIMITERS.get(loop)
     if limiter is None:
@@ -427,7 +427,7 @@ async def _live_thread[T](function: Callable[[], T]) -> T:
 
 
 def _etag(request: Request, *parts: object) -> str:
-    """A strong ETag of an answer of this server's run: what it was made from (D7)."""
+    """A strong ETag of an answer of this server's run: what it was made from (ADR-013 D5)."""
     return etag_of(_gui(request).boot, *parts)
 
 
@@ -702,12 +702,12 @@ async def session(request: Request) -> Response:
     ``providers`` describes each provider for the page (names, its country as an ISO
     3166-1 alpha-2 code, the prefix of its keys, the families of its stations
     (``kinds``), the origins of its lines and of the border its stations were checked
-    against, the class of its source, P11 (``state`` or ``other``, Nogat plan
-    2026-11-27, S1), P8's notice in the page's language, of a source of the class
+    against, the class of its source (``state`` or ``other``, ADR-034 D12), the
+    notice in the page's language of a source of the class
     ``other`` and of PIG-PIB, null for IMGW-PIB and ČHMÚ, and ``joins``, the provider
     whose stations its catalog describes, CAMELS-PL's IMGW-PIB, ADR-036, null for any
     other) and ``datasets`` each series dataset served (`_session_datasets`), so the
-    page names no provider (P1); ``attribution`` holds the lines of each origin
+    page names no provider; ``attribution`` holds the lines of each origin
     (PIG-PIB's W and CAMELS-PL's L filled as its current catalog's, `_catalog_w`),
     their order, the ``fillable`` formulas among them whose filled lines take their
     place (ADR-035, ADR-036) and the ``screen_lines`` the kit's strip
@@ -964,7 +964,7 @@ async def station(request: Request) -> Response:
     its version and, per variable, its depths, first and last hour with a record and
     values; `Snapshot.profiles_of`), which the GUI lists and never draws; the station's
     record (``first``, ``last``) spans its series and profiles. ``subdaily`` says
-    whether ``api/station/{code}/subdaily`` serves the station's chart of „teraz” (O6,
+    whether ``api/station/{code}/subdaily`` serves the station's chart of „teraz” (ADR-030's step O6,
     `_hourly_chart`), so the page asks it only then. The lines of its catalog part fill
     PIG-PIB's W as its catalog's (`_catalog_w`), those of its series as their
     versions' (`_served_w`). A catalog joined to the station (CAMELS-PL's attributes,
@@ -1250,7 +1250,7 @@ async def analyses_file(request: Request) -> Response:
 @_route
 async def table_file(request: Request) -> Response:
     """
-    A table of the station panel as a CSV file (`obserwator.gui._tables`, R2).
+    A table of the station panel as a CSV file (`obserwator.gui._tables`).
 
     The page sends the table's id, its columns and cells and the analyses or datasets
     they come from; the name and the lines are the server's: `table_file_name`, the
@@ -1526,12 +1526,12 @@ async def current_station(request: Request) -> Response:
     return json_response(request, document, etag=etag)
 
 
-# --- the chart of „teraz” (O6) -------------------------------------------------------------
+# --- the chart of „teraz” (ADR-030's step O6) -------------------------------------------
 
 
 def _hourly_chart(feature: StationFeature) -> tuple[str, str | None]:
     """
-    The hourly series and the live tail's dataset of a station's chart in „teraz” (O6).
+    The hourly series and the live tail's dataset of a station's chart in „teraz” (ADR-030's step O6).
 
     Returns
     -------
@@ -1546,7 +1546,7 @@ def _hourly_chart(feature: StationFeature) -> tuple[str, str | None]:
         hydrological (``details.reason`` ``kind``; a groundwater object has no current
         chart, ADR-032), of a provider without an hourly series (``provider``), and of
         one whose series or live tail comes from a source set ``private`` (``private``:
-        P15, ADR-030 D5, the state in force read on every request).
+        ADR-030 D5, the state in force read on every request).
     """
     if feature.properties.get("kind") != "hydro":
         raise GuiError(
@@ -1599,7 +1599,7 @@ def _newest_hour(held: Held | None) -> datetime | None:
 @_route
 async def subdaily(request: Request) -> Response:
     """
-    The hours of a station's chart in „teraz” (O6): its hourly series and the live tail.
+    The hours of a station's chart in „teraz” (ADR-030's step O6): its hourly series and the live tail.
 
     ``stored``: the station's hours of the data root's hourly series (ADR-031) from
     00:00 UTC of the day ``from`` on, read from the months of that range only (every
@@ -1838,7 +1838,7 @@ def _shown_command(command: str, options: Mapping[str, Any]) -> str:
 
     It is `format_command`'s canonical line without the server's root (the reader's
     default root stands for it) and with the bare file name as the output (in the
-    reader's working directory): no server path (D6).
+    reader's working directory): no server path (ADR-013 D4).
     """
     words = iter(shlex.split(obserwator.format_command(command, options=options)))
     shown: list[str] = []
@@ -2110,7 +2110,7 @@ async def stations_file(request: Request) -> Response:
 @_route
 async def handoff(request: Request) -> Response:
     """
-    ``nogat-handoff/1`` around ``hydrolog-series/1`` (D13): a daily series or annual maxima.
+    ``nogat-handoff/1`` around ``hydrolog-series/1`` (ADR-013 D12): a daily series or annual maxima.
 
     ``resolution=daily`` hands the days of the hydrological years chosen (a day without a
     value as null); ``resolution=annual`` hands the annual maxima that Hydrolog's result of
@@ -2342,7 +2342,7 @@ async def guide_moved(request: Request) -> Response:
 
 @_route
 async def border(request: Request) -> Response:
-    """A packaged border of the offline map (D9)."""
+    """A packaged border of the offline map (ADR-013 D8)."""
     params.only(request.query_params, ())
     path = BORDERS.get(request.path_params["name"])
     if path is None:
@@ -2378,7 +2378,7 @@ async def robots(request: Request) -> Response:
 @_route
 async def logo(request: Request) -> Response:
     """
-    The operator's logo of ``[obserwator.instance]`` (I14), from the GUI's own origin.
+    The operator's logo of ``[obserwator.instance]`` (ADR-025 D8), from the GUI's own origin.
 
     Its type was read from its content at the start (PNG, WebP or SVG); it carries
     `LOGO_CSP` and ``nosniff``, so an SVG opened by itself runs no script.
@@ -2402,7 +2402,7 @@ async def logo(request: Request) -> Response:
 
 @_route
 async def area_outline(request: Request) -> Response:
-    """The area of ``[obserwator.instance]`` (I4) as a GeoJSON Feature, for its outline."""
+    """The area of ``[obserwator.instance]`` (ADR-025 D5) as a GeoJSON Feature, for its outline."""
     params.only(request.query_params, ())
     instance = _instance(request)
     found = None if instance is None else instance.area
@@ -2429,7 +2429,7 @@ async def api_not_found(request: Request) -> Response:
 
 def csp(config: GuiConfig) -> str:
     """
-    The page's Content-Security-Policy (D16): its own origin and its base maps' only.
+    The page's Content-Security-Policy (ADR-013 D15): its own origin and its base maps' only.
 
     ``img-src`` and ``connect-src`` name the origins of the base maps the deployment
     allows, a copy's in its entry's place (Nogat DEV-15.15, ADR-040), and no other
@@ -2496,7 +2496,7 @@ def methods(path: str) -> tuple[str, ...]:
 
 
 def _security(policy: str) -> list[tuple[bytes, bytes]]:
-    """The headers of D16 with a Content-Security-Policy and those of both servers."""
+    """The headers of ADR-013 D15 with a Content-Security-Policy and those of both servers."""
     return [
         (b"content-security-policy", policy.encode()),
         (b"x-frame-options", b"DENY"),
@@ -2508,7 +2508,7 @@ def _security(policy: str) -> list[tuple[bytes, bytes]]:
 
 class SecurityHeaders:
     """
-    The methods of each path (`methods`) and the headers of D16 on every answer.
+    The methods of each path (`methods`) and the headers of ADR-013 D15 on every answer.
 
     An answer of the admin panel (`is_admin`, Nogat DEV-15.13) carries `ADMIN_CSP`
     and ``Cache-Control: no-store`` whatever its route set; any other answer the
@@ -2586,7 +2586,7 @@ def build_app(
     The app for resolved settings: routes, static files, middleware and lifespan.
 
     When the GUI's own directory and the data root overlap
-    (`GuiConfig.writes_own_files`), the app writes none of its files (D7): no
+    (`GuiConfig.writes_own_files`), the app writes none of its files (ADR-013 D16): no
     statistics, „Zgłoś uwagę” off, the records of use in memory only; one warning says
     so. Otherwise the records of use (Copernicus Marine's licence 2.6, ADR-047) go to
     ``use-records.jsonl`` in its directory (`obserwator.use_records`), every five

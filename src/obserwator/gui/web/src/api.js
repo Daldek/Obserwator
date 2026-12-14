@@ -98,7 +98,7 @@ export const api = {
    */
   analysesFileUrl: (code, { format, analysis } = {}) => `api/files/analyses/${enc(code)}${query({ format, analysis })}`,
   /**
-   * The M15 climate stripes prototype of a station (`obserwator-gui-stripes/1`): Hydrolog's
+   * The climate stripes prototype of a station (`obserwator-gui-stripes/1`): Hydrolog's
    * annual means and normal and the prototype's colour scale; options `scale`,
    * `centre_first_year`, `centre_last_year`, `spread_first_year`, `spread_last_year`.
    */
@@ -124,7 +124,7 @@ export const api = {
   /** One station's current values (IMGW-PIB only). */
   currentStation: (code) => get(`api/current/${enc(code)}`, {}, { memo: false }),
   /**
-   * The hours of a station's chart in „teraz” (O6): {station, provider, dataset, from, units,
+   * The hours of a station's chart in „teraz” (ADR-030's step O6): {station, provider, dataset, from, units,
    * stored: {dates, values, flags, tiers, versions, last}, live: {dataset, tier, dates,
    * values, hours, fetched_at, error} | null, attribution, terms_notice}; never memoised.
    *

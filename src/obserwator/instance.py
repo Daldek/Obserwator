@@ -1,14 +1,14 @@
 """
 The section ``[obserwator.instance]`` of ``nogat.toml``: what one deployment serves (ADR-025).
 
-One table describes an instance of the servers (I1, I2): the state of each provider
+One table describes an instance of the servers (ADR-025 D1): the state of each provider
 (``visible``, ``hidden`` or ``off``), the provider it features and how strongly the
 others are drawn beside it (``others_opacity``), its area (one GeoJSON Polygon or
 MultiPolygon in WGS84, ``focus`` or ``clip``), its start view (``start_view``, with
 ``start_box`` for ``box``), PMAXTP (``on`` or ``off``), E-OBS (``e_obs``, ``on`` or
 ``off``) and the operator's title, logo and regulamin.
 `load_instance` reads and checks the table
-once, when a server starts (I7): an unknown field or provider, a featured provider that
+once, when a server starts (ADR-025 D1): an unknown field or provider, a featured provider that
 is ``off``, an area file that is missing, too large, no polygon or outside the WGS84
 range, a logo that is no PNG, WebP or SVG, a regulamin without its title, any wrong value
 is ``validation_error`` naming the field in ``details.option`` (``instance.<field>``), so
@@ -23,7 +23,7 @@ E-OBS data policy (`ProviderAdapter.restricted`: CAMELS-PL's E-OBS series, its
 simulations and its release, ADR-036) is served only with ``e_obs = "on"``
 (`Instance.serves_dataset`); ``off`` is the default, also without the table.
 
-`Instance` is the one filter of both servers (I3). `Instance.keeps` says whether a
+`Instance` is the one filter of both servers (ADR-025 D2). `Instance.keeps` says whether a
 station of a catalog is served: its provider is not ``off`` and, with ``area_mode =
 "clip"``, its location lies inside the area (a station without one does not). The GUI
 reduces each read of the data root with `Instance.reduce` (``obserwator.gui._root``), so
@@ -103,7 +103,7 @@ FIELDS: tuple[str, ...] = (
     "terms",
     "providers",
 )
-"""The fields of ``[obserwator.instance]`` (I1)."""
+"""The fields of ``[obserwator.instance]`` (ADR-025 D1)."""
 PROVIDER_STATES: tuple[ProviderState, ...] = ("visible", "hidden", "off")
 START_VIEWS: tuple[StartView, ...] = ("all", "featured", "area", "box")
 AREA_MODES: tuple[AreaMode, ...] = ("focus", "clip")
@@ -112,21 +112,21 @@ E_OBS_STATES: tuple[str, ...] = ("on", "off")
 TITLE_MAX = 80
 """The longest title [characters]."""
 AREA_MAX_BYTES = 1_000_000
-"""The largest area file [bytes] (I4)."""
+"""The largest area file [bytes] (ADR-025 D5)."""
 AREA_MAX_VERTICES = 100_000
-"""The most positions of the area's rings (I4)."""
+"""The most positions of the area's rings (ADR-025 D5)."""
 LOGO_MAX_BYTES = 200_000
-"""The largest logo [bytes] (I14)."""
+"""The largest logo [bytes] (ADR-025 D8)."""
 TERMS_MAX_BYTES = 200_000
-"""The largest regulamin [bytes] (I15)."""
+"""The largest regulamin [bytes] (ADR-025 D9)."""
 OTHERS_OPACITY = 0.4
-"""The opacity of the other providers' stations beside the featured one, by default (I6)."""
+"""The opacity of the other providers' stations beside the featured one, by default (ADR-025 D7)."""
 OTHERS_OPACITY_MIN = 0.1
 """The least ``others_opacity``: a fainter station is not seen at all."""
 OTHERS_OPACITY_MAX = 1.0
 """The greatest ``others_opacity``: the others at full strength, only smaller."""
 START_MARGIN = 0.05
-"""The margin of the featured provider's box: this share of its size on each side (I5)."""
+"""The margin of the featured provider's box: this share of its size on each side (ADR-025 D6)."""
 START_MARGIN_MIN = 0.02
 """The least margin of that box [degrees]: one station still gets a box."""
 BOUNDS_MARGIN = 0.25
@@ -231,7 +231,7 @@ class _Polygon:
 @dataclass(frozen=True)
 class Area:
     """
-    The area of an instance: one Polygon or MultiPolygon in WGS84 (I4).
+    The area of an instance: one Polygon or MultiPolygon in WGS84 (ADR-025 D5).
 
     Attributes
     ----------
@@ -270,7 +270,7 @@ class Area:
 
     @property
     def bounds(self) -> Box:
-        """The map's bounds in ``clip``: the box with a margin (I4)."""
+        """The map's bounds in ``clip``: the box with a margin (ADR-025 D5)."""
         return _grown(self.box, BOUNDS_MARGIN, BOUNDS_MARGIN_MIN)
 
 
@@ -431,7 +431,7 @@ def _read_bytes(name: str, path: Path, maximum: int) -> bytes:
 
 def read_area(path: Path, mode: AreaMode = "focus") -> Area:
     """
-    Read the area of an instance from a GeoJSON file (I4).
+    Read the area of an instance from a GeoJSON file (ADR-025 D5).
 
     Parameters
     ----------
@@ -506,7 +506,7 @@ def read_area(path: Path, mode: AreaMode = "focus") -> Area:
 @dataclass(frozen=True)
 class Logo:
     """
-    The operator's logo, shown beside Obserwator's mark (I14).
+    The operator's logo, shown beside Obserwator's mark (ADR-025 D8).
 
     Attributes
     ----------
@@ -567,7 +567,7 @@ def read_logo(path: Path) -> Logo:
 @dataclass(frozen=True)
 class Terms:
     """
-    The operator's regulamin in Markdown, served in place of regulamin 1.0 (I15).
+    The operator's regulamin in Markdown, served in place of regulamin 1.0 (ADR-025 D9).
 
     The GUI builds it with the subset of Nogat's ``scripts/terms.py`` and fills it as
     the kit's page (``obserwator.gui._terms``); a field it cannot fill refuses the start.
@@ -635,31 +635,31 @@ class Instance:
     ----------
     providers : Mapping of str to {"visible", "hidden", "off"}
         The state of every provider of the registry, in registry order: the one the
-        table names, else its default (I2): ``visible``, or ``off`` for a provider off
+        table names, else its default (ADR-025 D1): ``visible``, or ``off`` for a provider off
         by default (`ProviderAdapter.served_by_default`, ADR-034).
     featured : str or None
-        The featured provider (I6), never ``off``.
+        The featured provider (ADR-025 D7), never ``off``.
     others_opacity : float
         The opacity of the other providers' stations while the page fades them beside
-        the featured one (I6), from `OTHERS_OPACITY_MIN` to `OTHERS_OPACITY_MAX`.
+        the featured one (ADR-025 D7), from `OTHERS_OPACITY_MIN` to `OTHERS_OPACITY_MAX`.
     start_view : {"all", "featured", "area", "box"}
-        Where the map starts (I5).
+        Where the map starts (ADR-025 D6).
     start_box : tuple of float or None
         The box the map starts on with ``start_view = "box"`` (west, south, east,
         north in degrees, WGS84; ADR-048 D11); None otherwise.
     area : Area or None
-        The area and its mode (I4).
+        The area and its mode (ADR-025 D5).
     pmaxtp : bool
-        Whether PMAXTP is served (I8).
+        Whether PMAXTP is served (ADR-025 D4).
     e_obs : bool
         Whether the datasets under the E-OBS data policy are served
         (`ProviderAdapter.restricted`, ADR-036): ``e_obs = "on"``; off by default.
     title : str or None
-        The operator's name in the page's title and the top bar (I14).
+        The operator's name in the page's title and the top bar (ADR-025 D8).
     logo : Logo or None
-        The operator's logo (I14).
+        The operator's logo (ADR-025 D8).
     terms : Terms or None
-        The operator's regulamin (I15).
+        The operator's regulamin (ADR-025 D9).
     declared : bool
         Whether ``nogat.toml`` holds ``[obserwator.instance]``: False for the filter
         both servers apply without it (`default_instance`), which leaves out only the
@@ -753,7 +753,7 @@ class Instance:
 
     def keeps(self, feature: StationFeature) -> bool:
         """
-        Whether a station of a catalog is served (I3).
+        Whether a station of a catalog is served (ADR-025 D2).
 
         Its provider is ``visible`` or ``hidden`` and, with ``clip``, its location lies
         inside the area; a station without a location is then not served.
@@ -770,7 +770,7 @@ class Instance:
         series: Mapping[str, _S],
     ) -> tuple[dict[str, _C], dict[str, StationFeature], dict[str, _S]]:
         """
-        A read of the data root reduced to what the instance serves (I3).
+        A read of the data root reduced to what the instance serves (ADR-025 D2).
 
         Parameters
         ----------
@@ -812,7 +812,7 @@ class Instance:
         self, features: Mapping[str, StationFeature]
     ) -> tuple[StartView, Box | None]:
         """
-        Where the map starts (I5), from the stations served.
+        Where the map starts (ADR-025 D6), from the stations served.
 
         Parameters
         ----------
@@ -1001,7 +1001,7 @@ def _by_default(provider: str) -> bool:
 
 def _default_state(provider: ProviderDescriptor) -> ProviderState:
     """
-    A provider's state when the section names none (I2, ADR-034).
+    A provider's state when the section names none (ADR-025 D1, ADR-034).
 
     ``visible``, but ``off`` for a provider off by default and for one whose lines are
     drafts (`obserwator.attribution.provisional`), which no server may serve.
@@ -1153,7 +1153,7 @@ def _file(base: Path, value: str) -> Path:
 
 def parse_instance(table: object, *, base: Path) -> Instance:
     """
-    Check ``[obserwator.instance]`` and read its files (I1, I2, I4, I7, I14, I15).
+    Check ``[obserwator.instance]`` and read its files (ADR-025 D1, D5, D8, D9).
 
     Parameters
     ----------
@@ -1296,7 +1296,7 @@ def parse_instance(table: object, *, base: Path) -> Instance:
 
 def load_instance() -> Instance | None:
     """
-    The deployment's ``[obserwator.instance]``, checked (I7).
+    The deployment's ``[obserwator.instance]``, checked (ADR-025 D1).
 
     The file is ``nogat.toml`` of ``NOGAT_CONFIG`` or the user's configuration
     directory; a server calls this once as it starts and refuses to start on an error.

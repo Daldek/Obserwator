@@ -1,4 +1,4 @@
-"""The map and the station list in the browser (GUI plan D9, D10, S3) on the fixture root.
+"""The map and the station list in the browser (ADR-013 D8) on the fixture root.
 
 The map draws on a canvas, so what it shows is read from MapLibre: the codes of the rendered
 features of a layer (the map's element keeps the map as ``maplibre``). The fixture server has
@@ -264,7 +264,7 @@ def test_the_filters_choose_the_stations_of_the_list_and_of_the_map(open_page, c
         wait_listed(page, codes(chosen))
         wait_drawn(page, ["stations"], codes(chosen, located=True))
 
-    # state services alone: no class switch (P12); a provider is chosen by its chips
+    # state services alone: no class switch; a provider is chosen by its chips
     expect(page.get_by_role("radiogroup", name="Rodzaj źródła")).to_have_count(0)
     page.get_by_role("radiogroup", name="Rodzaj stacji").get_by_role(
         "radio", name="Meteorologiczne"
@@ -334,7 +334,7 @@ def test_current_measurements_replace_the_station_layer_and_stations_bring_it_ba
 def test_the_kind_switch_hides_the_current_measurements_of_the_other_kind(
     open_page, catalog, gui_url, tmp_path
 ):
-    # #16: only the hydrological stations of „Pomiary bieżące”, the meteorological hidden
+    # only the hydrological stations of „Pomiary bieżące”, the meteorological hidden
     page = open_page("?view=current")
     wait_map(page)
     current = api(gui_url, "api/current")

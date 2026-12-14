@@ -1,4 +1,4 @@
-"""Command catalog for ČHMÚ (spec 2026-10-18 §9.2–§9.3): options, rules, views, parity.
+"""Command catalog for ČHMÚ (ADR-003): options, rules, views, parity.
 
 ČHMÚ answers come from the recordings of ``chmu_recordings.json`` and
 ``chmu_catalog_recordings.json`` only; respx refuses every other request.
@@ -487,7 +487,7 @@ def test_unpublished_files_count_as_successful_items_of_a_download(tmp_path):
     assert [action.status for action in planned.result.actions] == ["missing"] * 3
     assert planned.result.actions[-1].path.name == "ATTRIBUTION.txt"
     assert [item.status for item in result.result.items] == ["failed", "not_published"]
-    # A failure beside an unpublished candidate is partial, not failed (§13.6).
+    # A failure beside an unpublished candidate is partial, not failed.
     assert result.status == "partial"
     assert printed.exit_code == 10, printed.output
     assert canonical(json.loads(printed.stdout)) == canonical(result.to_json())

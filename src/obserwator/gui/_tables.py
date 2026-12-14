@@ -1,5 +1,5 @@
 """
-A table of the station panel as a CSV file (Nogat plan 2026-12-05, R2; report #18).
+A table of the station panel as a CSV file.
 
 ``POST api/files/table/{code}`` takes a table the page shows, ``{"table": id,
 "analyses": [ids], "datasets": [keys], "columns": [names], "rows": [[cells]]}`` as

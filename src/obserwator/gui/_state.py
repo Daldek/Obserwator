@@ -41,7 +41,7 @@ class GuiState:
     pmaxtp : Pmaxtp
         PMAXTP of points.
     tail : LiveTail
-        The live tails of the stations' charts in „teraz” (O6).
+        The live tails of the stations' charts in „teraz” (ADR-030's step O6).
     traffic : TrafficState
         Rate limit and daily statistics (Nogat DEV-15.9, DEV-15.11).
     feedback : Feedback
@@ -85,7 +85,7 @@ class GuiState:
     use_records: UseRecords = field(default_factory=lambda: UseRecords(None))
 
     def directories(self) -> tuple[Path, ...]:
-        """The server's directories hidden in answers (D6): root, own, temporary, working."""
+        """The server's directories hidden in answers (ADR-013 D4): root, own, temporary, working."""
         return (
             self.config.root,
             self.config.gui_dir,

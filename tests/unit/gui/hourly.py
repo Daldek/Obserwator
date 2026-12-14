@@ -1,7 +1,8 @@
 """
-Hourly series and live tails for the GUI's tests (ADR-031, O6).
+Hourly series and live tails for the GUI's tests (ADR-031, ADR-030's step O6).
 
-`plant_hours` writes month versions of an hourly series as the O4 contract lays them out
+`plant_hours` writes month versions of an hourly series as the contract of ADR-030's step
+O4 lays them out
 (``series/versions/<slug>/<YYYY-MM>/<label>_<sha8>/`` with ``series.json``, its sidecar
 and one Parquet file per station) into a copy of a data root; `plant_month` writes one
 day of the fixture's station. `hydro_back_answers` and `chmu_now_answer` make the answers

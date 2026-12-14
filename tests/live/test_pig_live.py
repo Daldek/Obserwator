@@ -5,8 +5,8 @@ Marked ``live``; the gate leaves it out and ``-m live`` runs it::
 
     uv run pytest tests/live/test_pig_live.py -m live
 
-One POST (the plan's test 18): a page of the rows after an ``OBJECTID`` of S0's run of
-2026-11-30, with the fields of the plan's Facts. Skipped when the service cannot be
+One POST: a page of the rows after an ``OBJECTID`` of the interim capture's run of
+2026-11-30, with the expected fields. Skipped when the service cannot be
 reached.
 """
 
@@ -24,7 +24,8 @@ TABLE = (
     "mwp_auto/MapServer/1/query"
 )
 AFTER = 319151203
-"""The last OBJECTID of S0's run 2026-11-30T061501Z: rows after it keep coming."""
+"""The last OBJECTID of the interim capture's run 2026-11-30T061501Z: rows after it keep
+coming."""
 FIELDS = {
     "pomiar_id",
     "pa_lokacja_id",

@@ -3,9 +3,8 @@
 `obserwator.current.read_current` of IMGW-PIB, ČHMÚ, PIG-PIB and Gdańskie Wody, served
 by respx from answers recorded (``tests/fixtures/operational``) or built in their shape
 (``tests/fixtures/current``): no request leaves the test. IMGW-PIB's rows are the values
-``current hydro`` and ``current meteo`` read of the same answer (step O1 of Nogat's plan
-``2026-12-05-obserwator-providers-api.md``). Each test has a spool of its own
-(``OBSERWATOR_STATE_DIR``), an empty ``nogat.toml``, a working directory without
+``current hydro`` and ``current meteo`` read of the same answer. Each test has a spool
+of its own (``OBSERWATOR_STATE_DIR``), an empty ``nogat.toml``, a working directory without
 ``.env``, Gdańskie Wody's dummy key, fresh paces of the ArcGIS services and of Gdańskie
 Wody, and a fake clock (`obserwator.fetch._clock`, the spool's and the day of the
 lines) that moves only when a request waits, so no test sleeps: now is 2026-12-06
@@ -441,7 +440,7 @@ def test_gdanskie_wody_hydro_gives_the_newest_hour_of_each_quantity_with_the_key
     assert {call.request.headers["Authorization"] for call in server.calls} == {
         f"Bearer {KEY}"
     }
-    # One request a second (P10), on the fake clock; no answer is a capture.
+    # One request a second, on the fake clock; no answer is a capture.
     assert clock.now() == NOW + timedelta(seconds=5)
     assert not spool_root().exists()
 

@@ -6,12 +6,12 @@
 // render time: the texts change with the language. The providers and their series datasets
 // are the session's (api/session `providers` and `datasets`, in the order of the registry),
 // which main.js hands over with `setRegistry` once it answers: a provider's names, its
-// country, the families of its stations, the class of its source with P8's notice of
+// country, the families of its stations, the class of its source with the notice of
 // another source, and the origins of its lines; a dataset's provider, kind, time step,
 // tier, whether its series are unverified as a whole and, where the catalog has no words
 // of its own (a provider fed by files), its title and short label in the page's language.
 // The page groups the providers by the class of their source, never by their ids
-// (hydromet P1, P11, P12: `classGroups`).
+// (ADR-034: `classGroups`).
 
 import { has, t } from "./i18n.js";
 
@@ -36,7 +36,7 @@ export function setRegistry(session) {
  *   string, border: string, source_class: string, source_notice: string|null}|null} its
  *   short and full name, its country (ISO 3166-1 alpha-2), the prefix of its dataset keys,
  *   the origin of its lines, the origin of the border its stations were checked against,
- *   the class of its source and P8's notice in the page's language (the class "other" and
+ *   the class of its source and its notice in the page's language (the class "other" and
  *   PIG-PIB; null for IMGW-PIB and ČHMÚ); null while the session does not name it
  */
 export function providerOf(id) {
@@ -66,7 +66,7 @@ export function providerFullName(id) {
 }
 
 /**
- * The class of a provider's source (hydromet P11, state services S1): "state", a state
+ * The class of a provider's source (ADR-034): "state", a state
  * service set up by statute and run by a state body or state research institute (IMGW-PIB,
  * ČHMÚ, PIG-PIB), or "other", every other operator (Gdańskie Wody, a provider fed by files).
  *
@@ -78,7 +78,7 @@ export function sourceClass(id) {
   return provider ? provider.source_class : null;
 }
 
-/** The classes of the providers' sources (hydromet P11, state services S1) in the page's order: state services, then other sources. */
+/** The classes of the providers' sources (ADR-034) in the page's order: state services, then other sources. */
 export const SOURCE_CLASSES = Object.freeze(["state", "other"]);
 
 /**
@@ -111,10 +111,10 @@ export const NO_COUNTRY = "XX";
 const nameOrder = new Intl.Collator("pl", { sensitivity: "base", numeric: true });
 
 /**
- * Providers grouped by the class of their source (hydromet P12), as the station list's
+ * Providers grouped by the class of their source, as the station list's
  * dataset chips and the panel without a station show them: one group per class holding a
  * provider, the featured provider's class first, else state services before other
- * sources; within a class the featured provider first (ADR-025, I6), then by country and
+ * sources; within a class the featured provider first (ADR-025), then by country and
  * short name. A provider the session does not name has no class: its group comes last.
  *
  * @param {string[]} providers ids
@@ -246,8 +246,8 @@ export function datasetCard(key) {
 }
 
 /**
- * Whether a dataset's series are operational data, unverified, as a whole (hydromet P11,
- * Nogat DEV-20.8): the session's `unverified`, a tier other than "verified" and, of an
+ * Whether a dataset's series are operational data, unverified, as a whole
+ * (Nogat DEV-20.8): the session's `unverified`, a tier other than "verified" and, of an
  * hourly series, every input of that one tier (PIG-PIB's automatic hours). An hourly
  * series of several tiers is not: each of its hours carries its own tier, which its chart
  * and table name (ADR-031).

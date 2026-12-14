@@ -1,5 +1,5 @@
 """
-The web GUI's page files (GUI plan D15, D16; Nogat DEV-15.1, DEV-15.3, DEV-15.6).
+The web GUI's page files (ADR-013 D14, D17; Nogat DEV-15.1, DEV-15.3, DEV-15.6).
 
 The copies of Nogat's tokens, marks and kit and the vendored libraries keep the bytes
 their manifests name; the page loads nothing from another origin and has no inline script

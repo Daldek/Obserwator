@@ -1,5 +1,5 @@
 """
-MCP tools generated from the command catalog (spec 2026-10-19 §6.3–§6.4).
+MCP tools generated from the command catalog.
 
 Every catalog command is one tool (mode ``http``: every command with a REST
 route), in catalog order: the name is ``x-obserwator.operation_id``, the title ``obserwator
@@ -44,7 +44,7 @@ MODES: tuple[Mode, ...] = ("read", "write", "http")
 
 _RULES = "Rules:"
 # Sentence of a writing command: the server without writes plans, the server
-# with writes plans by default (spec 2026-10-19 §6.4).
+# with writes plans by default.
 _NO_WRITES = "The MCP server runs without writes: a call returns the obserwator-plan/1 plan (check)."
 _WRITES = "check=true by default (a plan); writing requires check=false."
 _CHECK = "Only the obserwator-plan/1 plan, without writing or downloading"
@@ -193,7 +193,7 @@ def _tool(
     if mode != "http" and "root" in properties:
         description = properties["root"]["description"]
         properties["root"]["description"] = f"{description}; {_root_text(spec)}"
-        dropped.add("root")  # given by the server when absent (spec §3.5)
+        dropped.add("root")  # given by the server when absent
     if mode != "http" and "raw_root" in properties:
         description = properties["raw_root"]["description"]
         properties["raw_root"]["description"] = (

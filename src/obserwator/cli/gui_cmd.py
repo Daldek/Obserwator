@@ -2,7 +2,7 @@
 ``obserwator gui serve``: the web GUI on this computer until it is stopped (ADR-013).
 
 A command outside the catalog, beside ``obserwator server`` and ``obserwator mcp``: a
-server inside a tool is no MCP tool and no REST route (GUI plan D4).
+server inside a tool is no MCP tool and no REST route (ADR-013 D2).
 """
 
 from pathlib import Path

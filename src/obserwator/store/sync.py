@@ -334,9 +334,9 @@ def _station_targets(
 
     A requested file absent from a readable listing while the station has
     other files of the dataset there is unpublished; a station without any
-    file of the dataset gets one ``unverifiable`` action instead of items
-    (spec 2026-10-18 §4.2, steps 5-6). A listing without any name of the
-    dataset's grammar is unreadable (a changed server layout, spec §15).
+    file of the dataset gets one ``unverifiable`` action instead of items. A listing
+    without any name of the
+    dataset's grammar is unreadable (a changed server layout).
     Candidates in an unreadable listing keep its error; without candidates
     (years taken from the listing) such a station gets a ``check_failed``
     action.
@@ -1008,7 +1008,7 @@ def _wait_for_hosts(
 
     The resolver is asked again every `DNS_RETRY` seconds on the clock of the paced
     runs (`obserwator.fetch._clock`), polling ``cancel``: a run a boot starts before
-    the network (2026-12-11: every request of the poll at 08:21 failed with
+    the network (after a power loss every request of the poll failed with
     "Temporary failure in name resolution") waits instead of failing. A host that
     resolves after a wait gives the info ``dns_resolved``; one still unresolved when
     the time is up the warning ``dns_unresolved``, and the run goes on, its requests
@@ -3775,7 +3775,7 @@ def _sync_plan(
 
     results: list[OperationResult] = []
     stop = False
-    # ČHMÚ requests name obserwator/<version> (spec 2026-10-18 §4.5), also those
+    # ČHMÚ requests name obserwator/<version>, also those
     # of its station sources, which have no listing signal.
     identify = any(
         item.signal == "listing"

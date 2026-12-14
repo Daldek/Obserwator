@@ -1,7 +1,7 @@
 """
 The hydrological sections „Stany charakterystyczne”, „Krzywa natężenia przepływu” and
 „Przepływy maksymalne i minimalne” on a root with long records and the analyses
-``obserwator analyses build`` stored (GUI plan S5, D11, D13; Nogat plan H1 to H6, H16).
+``obserwator analyses build`` stored (ADR-013 D7, D9, D12; ADR-016).
 
 The page draws the results of the analysis ids of the API (``api/analysis/{code}/{id}``):
 a section opens with the stored results, so the numbers it shows are compared with the
@@ -176,7 +176,7 @@ def test_choosing_the_years_refits_the_rating_curve(
 def test_switching_the_levels_to_discharge_draws_the_discharge(
     open_page: Any, analysis_url: str
 ) -> None:
-    # Feedback 10 of 2026-11-23: after „Zmienna” switched to Q, the chart drew the stored
+    # After „Zmienna” switched to Q, the chart drew the stored
     # H series under Q's levels before Q's answered, and the section failed
     card = section(open_page, analysis_url, KLODZKO, "characteristic")
     levels = card.locator("section.ana", has=card.page.locator("ul.hy-levels"))

@@ -1,5 +1,5 @@
 """
-The GUI's smoke test (GUI plan S9): every view opens without a console error, a page
+The GUI's smoke test (ADR-013 D17): every view opens without a console error, a page
 error or a Content-Security-Policy violation, in both themes, on a desktop and a phone,
 and the user guide's examples work on the fixture data root.
 

@@ -342,7 +342,7 @@ class SykeAdapter(ProviderAdapter):
     provider_id = PROVIDER
     origin: Origin = "syke"
     origins: tuple[Origin, ...] = ("syke",)
-    # Finland's border comes with Kartograf's step K (ADR-048 D9): until it is
+    # Finland's border comes from Kartograf (ADR-048 D9): until it is
     # packaged no border checks the stations, each is marked unchecked.
     border = None
     border_unchecked = True
@@ -352,9 +352,9 @@ class SykeAdapter(ProviderAdapter):
     # Every stored file is gzip-compressed (a year's answer, a table's container).
     archive_suffixes = (".gz",)
     sidecar_station = True
-    # The author's deployment decides what an instance serves (step D of ADR-048).
+    # Off by default: an instance's operator decides what it serves.
     served_by_default = False
-    # No published limit; the author's floor for Syke (ADR-048 question 7).
+    # No published limit; Syke's floor (ADR-048 question 7).
     min_spacing = 2.0
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:

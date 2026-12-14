@@ -1,23 +1,23 @@
 """
 Gdańskie Wody, the measurement network of Gdańsk's water company (provider ``GDANSKIEWODY``).
 
-The first provider that is no state service (source class ``other``, Nogat plan
-2026-11-20, P11, and 2026-11-27, S1; ADR-034): Gdańskie Wody Sp. z o.o. publishes the
+The first provider that is no state service (source class ``other``, ADR-034):
+Gdańskie Wody Sp. z o.o. publishes the
 hourly values of its rain gauges, water-level gauges and weather and water-quality
 stations of the Gdańsk agglomeration through an API with a key
 (``https://pomiary.gdanskiewody.pl/rest/``; the facts in ``docs/providers/
 gdanskiewody.md``). Its key is ``OBSERWATOR_GDANSKIE_WODY_API_KEY`` or the file of
-``OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE`` (P3), sent as ``Authorization: Bearer`` and
-never written anywhere; every error is an HTTP 200 answer whose body says so (P4).
+``OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE`` (D2), sent as ``Authorization: Bearer`` and
+never written anywhere; every error is an HTTP 200 answer whose body says so (D7).
 
 What the store keeps (ADR-034): the station list ``rest/stations``
 (``pl.gdanskiewody.station_list``) and, per station, quantity and calendar month, the
 answers of the month's days gathered into one file (``pl.gdanskiewody.measurements``,
-``rest/measurements/<no>/<symbol>/<YYYY-MM>.json``, plan P6), asked one at a time at
-most once a second (P10). Which files a ``store check|sync`` names comes from the station
+``rest/measurements/<no>/<symbol>/<YYYY-MM>.json``, D6), asked one at a time at
+most once a second (D2). Which files a ``store check|sync`` names comes from the station
 list the raw root holds; a month stored after it closed is current, one stored while
 open is fetched again (`settled`). The hourly series (``*_hourly``, ADR-031) and the
-daily series of the provider's day (``*_daily``, P5) are built from those files.
+daily series of the provider's day (``*_daily``, D5) are built from those files.
 
 Its terms of use are unknown (the regulamin is shown only after sign-in): its lines are
 drafts (`obserwator.attribution.provisional`), its sources ``private`` by default, and
@@ -113,7 +113,7 @@ __all__ = ["ADAPTER", "GdanskieWodyAdapter"]
 STATION_LIST = "pl.gdanskiewody.station_list"
 """The station list ``GET rest/stations`` (a station source, ADR-015)."""
 MEASUREMENTS = "pl.gdanskiewody.measurements"
-"""The month files of a station's quantity (plan P6)."""
+"""The month files of a station's quantity (ADR-034 D6)."""
 _STATIONS_FILE = "stations"
 """The name of the station list in its server directory ``rest``."""
 _SUFFIX = ".json"
@@ -155,7 +155,7 @@ _PROPERTIES = (
 
 class _Pace:
     """
-    One request of the provider at a time, at least `interval` seconds apart (P10).
+    One request of the provider at a time, at least `interval` seconds apart (ADR-034 D2).
 
     Shared by every download of a process, so the files of one sync are paced as one
     run: the interval holds between the last request of a file and the first of the
@@ -190,7 +190,7 @@ def _interval() -> float:
 
 
 def _headers() -> dict[str, str]:
-    """The key of the provider's requests (P3): read now, never logged or kept."""
+    """The key of the provider's requests (ADR-034 D2): read now, never logged or kept."""
     from obserwator.config import provider_key
 
     return {"Authorization": f"Bearer {provider_key(PROVIDER)}"}
@@ -198,7 +198,7 @@ def _headers() -> dict[str, str]:
 
 def _answer_error(payload: Mapping[str, Any], url: str) -> ObserwatorError:
     """
-    The error of a body ``{"status": "error", "code": N, …}`` (P4, ADR-034 D7).
+    The error of a body ``{"status": "error", "code": N, …}`` (ADR-034 D7).
 
     ``-100`` (authentication) is `obserwator.config.credential_error`'s ``forbidden``
     (``invalid_credentials``, ``details`` ``reason`` and ``provider``); ``-11`` (no
@@ -364,7 +364,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
     sidecar_station = True
     source_class: Literal["state", "other"] = "other"
     source_notice: Message | None = message("datasets.source_notice_gdanskiewody")
-    # The author, 2026-11-25: off until he names the range to download (ADR-034 D1).
+    # Off until the range to download is decided (ADR-034 D1).
     served_by_default = False
     current_sources: Mapping[Kind, str] = MappingProxyType(
         {"hydro": MEASUREMENTS, "meteo": MEASUREMENTS}
@@ -532,7 +532,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         holds no value yet. Its newest label with a value is the hour's start (D4),
         the hour in progress a running partial value as the provider answers it; rain
         is a sum of the hour (``PT1H``). Requests are one at a time at the provider's
-        interval (P10), so a read of every station of a kind asks about a hundred
+        interval (ADR-034 D2), so a read of every station of a kind asks about a hundred
         (one a second); a quantity the station does not measure (``-12``, ``-13``) or
         a station it does not know (``-11``) gives no value.
         """
@@ -590,7 +590,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         """
         The station list, or a month file gathered from its days' answers.
 
-        Each request carries the key and waits for the request interval (P10); a
+        Each request carries the key and waits for the request interval (ADR-034 D2); a
         month asks each of its days up to today (UTC), ``cancel`` polled before each.
         A month asked once it settled (`settled`) gives that time as its
         ``last_modified``: the provider sends no such header, and a settled month no
@@ -825,7 +825,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         context: SeriesContext | None = None,
     ) -> Iterator[NormalizedRecord]:
         """
-        The daily values of a month file by the provider's day (P5, ADR-034 D5).
+        The daily values of a month file by the provider's day (ADR-034 D5).
 
         Raises
         ------

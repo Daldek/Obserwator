@@ -4,8 +4,8 @@ IMGW-PIB: hydro-back's answers of a harvest of 2026-10-01..31 for Głogów (1511
 Kłodzko (150160180) started on 2026-11-23 (``tests/fixtures/operational/october``),
 replayed and sealed as the capture of that day, and the telemetry zip of October cut to
 the two stations. ČHMÚ: the ``recent`` day files of 2026-11-22 and the validated hours of
-2025 of O2's recordings (``tests/fixtures/operational``). Every test has its own spool
-(``OBSERWATOR_STATE_DIR``), roots and fake clock at the recording's time.
+2025 of the recordings of ADR-030's step O2 (``tests/fixtures/operational``). Every test
+has its own spool (``OBSERWATOR_STATE_DIR``), roots and fake clock at the recording's time.
 """
 
 import io

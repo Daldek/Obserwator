@@ -1,5 +1,5 @@
 """command_schema (obserwator-commands/1, Nogat commands-1), list_commands and the JSON
-Schema 2020-12 of the options the adapters are built from (spec §13.8)."""
+Schema 2020-12 of the options the adapters are built from (ADR-002)."""
 
 import json
 

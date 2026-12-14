@@ -1,5 +1,5 @@
 """
-REST routes generated from the command catalog (spec §13.10, ADR-002 D10).
+REST routes generated from the command catalog (ADR-002 D10).
 
 Every catalog command with a REST method gets one route
 ``/api/v1/<group>/<name>`` (method and path from the catalog). GET reads
@@ -192,7 +192,7 @@ _MEDIA_TYPES = {
 }
 # The file of a binary form of series hec: a HEC-DSS file in a ZIP (ADR-045).
 _FORM_FORMATS = dict.fromkeys(_BINARY_FORMS_OF_HEC, "zip")
-# File names of the guide streams of commands guide (spec 2026-10-19 §3.4).
+# File names of the guide streams of commands guide.
 _GUIDE_FILES = {"agents": "AGENTS.md", "llms": "llms.txt"}
 # An example of each stream's attachment name (Nogat DEV-19.21; see `_attachment`).
 _ATTACHMENT_EXAMPLES = {
@@ -203,9 +203,9 @@ _ATTACHMENT_EXAMPLES = {
     "store export": "codz_2024.csv",
     "commands guide": "AGENTS.md",
 }
-# Option given in REST as an obserwator-plan/1 object instead of a file (spec §13.2).
+# Option given in REST as an obserwator-plan/1 object instead of a file.
 _PLAN = "plan"
-# Option chosen by Accept-Language when the request omits it (spec 2026-10-19 §4.2).
+# Option chosen by Accept-Language when the request omits it.
 _LANG = "lang"
 # Loose JSON kinds of POST body fields; `validate_command` normalizes values.
 _NUMBER = StrictInt | StrictFloat | StrictStr
@@ -231,7 +231,7 @@ _ANNOTATIONS: dict[str, Any] = {
 
 
 class PlanItemDocument(TypedDict):
-    """Archive of an ``obserwator-plan/1`` plan (spec §11.5, spec 2026-10-18 §4.2)."""
+    """Archive of an ``obserwator-plan/1`` plan."""
 
     dataset: str
     server_path: str
@@ -254,7 +254,7 @@ class PlanItemDocument(TypedDict):
 
 
 class PlanDocument(TypedDict):
-    """Plan ``obserwator-plan/1`` (spec §11.5); ``root`` is ``"."`` in REST answers."""
+    """Plan ``obserwator-plan/1``; ``root`` is ``"."`` in REST answers."""
 
     schema: Literal["obserwator-plan/1"]
     root: str
@@ -267,7 +267,7 @@ class PlanDocument(TypedDict):
 
 
 class _Envelope(BaseModel):
-    """Envelope ``obserwator-result/1`` of a catalog command (spec §13.6, AGI-4.2)."""
+    """Envelope ``obserwator-result/1`` of a catalog command (AGI-4.2)."""
 
     schema_: Literal["obserwator-result/1"] = Field(alias="schema")
     tool: Literal["obserwator"] = Field(description="Name of the tool")
@@ -892,7 +892,7 @@ def _respond(
     )
 
 
-# The resource classes of the answers of the GET routes (ADR-044, the plan's S3).
+# The resource classes of the answers of the GET routes (ADR-044 D3).
 _CATALOG_CLASS = frozenset(
     {
         "datasets list",

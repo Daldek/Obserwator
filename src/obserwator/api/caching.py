@@ -1,8 +1,6 @@
 """
 HTTP caching of ``obserwator server`` by resource class (ADR-044).
 
-Nogat plan ``2026-11-24-qgis-plugin.md``, S3.
-
 Every ``200`` answer of ``/health``, ``/api/v1`` and ``/ogcapi`` carries a strong, quoted
 ``ETag`` of what it was made from and a ``Cache-Control`` of its class, ``Vary:
 Accept-Encoding, Accept-Language`` and its ``Content-Language``; ``public`` only with
@@ -90,7 +88,7 @@ __all__ = [
 ResourceClass = Literal[
     "server", "catalog", "versioned", "current_series", "current_data"
 ]
-"""The resource classes of the answers (S3 of the plan)."""
+"""The resource classes of the answers (ADR-044 D3)."""
 MAX_AGE: Mapping[ResourceClass, int] = MappingProxyType(
     {"catalog": 86400, "versioned": 86400, "current_series": 3600}
 )

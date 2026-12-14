@@ -421,7 +421,7 @@ def test_meteo_analyses_read_the_joined_record_of_the_station():
 
 
 # --------------------------------------------------------------------------
-# The snow record (ADR-022 erratum of 2026-12-05, Nogat plan 2026-12-05 F1)
+# The snow record (ADR-022 erratum of 2026-12-05)
 # --------------------------------------------------------------------------
 
 KARPACZ = "250150220"
@@ -438,7 +438,7 @@ def snow_of(held):
 
 
 def test_the_snow_record_joins_every_series_with_snow_cover():
-    # Report #18: fresh snow, which only the precipitation series has, made that series
+    # Fresh snow, which only the precipitation series has, made that series
     # the whole snow record, so Karpacz 250150220 (climate 1961-2014, precipitation
     # 2015-2023) lost its climate winters.
     climate = frozenset({"P", "Tmax", "Tmin", "Tmean", "Tground", "snow_cover"})

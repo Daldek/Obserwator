@@ -3,7 +3,7 @@ Checks of the private API's parameters, before the data root or Hydrolog is touc
 
 Every parameter of a route is checked against the registries (station code patterns,
 dataset keys, variables, ISO dates, the analyses and their options) and an unknown one
-is refused (GUI plan D6, DEV-13.3): `GuiError` ``validation_error`` (400) naming the
+is refused (ADR-013 D4, DEV-13.3): `GuiError` ``validation_error`` (400) naming the
 option, its value and what is allowed.
 """
 

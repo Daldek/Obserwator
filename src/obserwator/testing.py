@@ -117,10 +117,10 @@ _CHMU_SOURCES = (
 )
 _CHMU_HYDRO = "cz.chmu.hydro_daily"
 _CHMU_METEO = "cz.chmu.meteo_daily"
-# Fictional ČHMÚ stations of the fixture files (spec 2026-10-18 §13.2).
+# Fictional ČHMÚ stations of the fixture files.
 _CHMU_FULL, _CHMU_GAP = "0-203-1-900001", "0-203-1-900002"
 _CHMU_ELEMENTS, _CHMU_RAIN = "0-203-0-90001", "0-203-0-90000000002"
-# ČHMÚ part of complete_pl_cz (spec 2026-10-18 §13.2 scenarios (1)-(3) and (8)):
+# ČHMÚ part of complete_pl_cz:
 # sync_store selectors with the expected statuses of the items and of the series.
 _CHMU_STEPS: tuple[tuple[str, Mapping[str, Any], tuple[str, ...], str], ...] = (
     (
@@ -520,8 +520,8 @@ def build_fixture_store(
     series version with ``obserwator-meta/2``/``obserwator-series/2`` that
     readers must report without parsing (data root).
 
-    ``complete_pl_cz`` is ``complete`` plus the ČHMÚ provider (spec 2026-10-18
-    §13.3), synchronized with `sync_store` from ``chmu_builder_recordings.json``
+    ``complete_pl_cz`` is ``complete`` plus the ČHMÚ provider, synchronized with
+    `sync_store` from ``chmu_builder_recordings.json``
     (fictional station codes):
 
     * ``cz.chmu.hydro_daily`` files: ``H_0-203-1-900002_DQ_2004.json`` and

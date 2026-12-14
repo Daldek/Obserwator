@@ -19,7 +19,7 @@
  *
  * `ChartBadge` gives every chart under it a badge above its plot, which the station panel's
  * tables carry too (`BadgeLine`, sections/common.js `Table`): the station panel names the
- * class of a station of another source there (hydromet P11), so a screenshot of any chart or
+ * class of a station of another source there (ADR-034), so a screenshot of any chart or
  * table keeps it.
  */
 

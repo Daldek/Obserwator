@@ -1,6 +1,5 @@
-# Starts obserwator-current.service (docs/USAGE.md "Timers"; Nogat plan
-# 2026-11-16-operational-series, step A2). Persistent=true: a run missed while
-# the machine was off happens at the next boot.
+# Starts obserwator-current.service (docs/USAGE.md "Timers"; ADR-030's step A2).
+# Persistent=true: a run missed while the machine was off happens at the next boot.
 
 [Unit]
 Description=Obserwator current poll every hour at :15

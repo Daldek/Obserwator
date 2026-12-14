@@ -1,4 +1,4 @@
-// The sections of a meteorological station (Nogat plan M1 to M15), in the panel's order.
+// The sections of a meteorological station, in the panel's order.
 // Each: {id, title, component, available} where `title` is the catalog key of the card's
 // header, component({station, session, analyses}) renders the section and
 // available(station, ids) says whether the analysis ids of the station (`api/analyses`, a

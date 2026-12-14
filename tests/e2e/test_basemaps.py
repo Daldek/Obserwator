@@ -1,6 +1,5 @@
 """
-The base maps of Nogat's kit on the map (ADR-040; Nogat DEV-15.15, DEV-15.19, plan
-2026-11-24 step 2, plan 2026-12-05 step O1).
+The base maps of Nogat's kit on the map (ADR-040; Nogat DEV-15.15, DEV-15.19).
 
 ``basemaps_url`` and ``catchments_basemaps_url`` allow every entry of the catalogue
 (``nogat-basemaps.json``) at its provider's origin. Playwright's routes answer OpenFreeMap's

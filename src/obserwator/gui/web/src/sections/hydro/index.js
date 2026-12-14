@@ -1,4 +1,4 @@
-// The sections of a hydrological station (Nogat plan H1 to H18), in the panel's order. Each
+// The sections of a hydrological station, in the panel's order. Each
 // entry: {id, title (catalog key), component, available(station, ids)}; the panel renders
 // component({station, session, analyses}) and leaves out a section none of whose analysis
 // ids applies to the station (`ids`: the Set of `api/analyses/{code}`).

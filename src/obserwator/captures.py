@@ -1,5 +1,5 @@
 """
-Captures: every answer of a provider's server kept as it came (P14; ADR-030 D3, D5-D7, D9).
+Captures: every answer of a provider's server kept as it came (ADR-030 D3, D5-D7, D9).
 
 A capture dataset (``archive_scope`` ``country_day``, `obserwator.datasets.CAPTURE_SCOPE`)
 gathers the answers of one source of current data. Each answer goes, as it came, to the
@@ -18,10 +18,10 @@ closed UTC day of the spool into one archive version (`obserwator.store.captures
 - The address is kept without any credential (`strip_credentials`): no user and
   password, no query parameter that carries a key, no provider key anywhere in it.
 - `[obserwator.capture]` of ``nogat.toml`` sets each source (a dataset whose tier is
-  not ``verified``) ``public`` or ``private`` (P15, D5); the default follows the
+  not ``verified``) ``public`` or ``private`` (D5); the default follows the
   source's terms (`ProviderAdapter.publication_default`). `capture_report` is the
   section of ``config show``.
-- `poll_current` is the hourly poll (D9, P16): one request per source an adapter
+- `poll_current` is the hourly poll (D9): one request per source an adapter
   declares (`ProviderAdapter.polled`), written to the spool only; a source polled
   sooner than its declared interval allows is skipped.
 - `harvest` is the night's harvest (D9): the paced requests of a dataset an adapter
@@ -113,7 +113,7 @@ __all__ = [
 
 Publication = Literal["public", "private"]
 SECTION = "capture"
-"""The table of ``[obserwator]`` that sets the publication state of each source (P15)."""
+"""The table of ``[obserwator]`` that sets the publication state of each source (D5)."""
 STATES: tuple[Publication, ...] = ("public", "private")
 SPOOL = "captures"
 """Directory of the spool in ``<state_dir>/obserwator``."""
@@ -257,11 +257,11 @@ def capture_dataset(url: str, /) -> DatasetDescriptor | None:
 
 def strip_credentials(url: str, provider: ProviderDescriptor | None = None, /) -> str:
     """
-    An address without any credential: what a capture keeps of it (P3, ADR-030 D6).
+    An address without any credential: what a capture keeps of it (ADR-030 D6).
 
     The user and password of the address, its fragment and every query parameter
     whose name carries a credential (``key``, ``api_key``, ``token``, ``signature``
-    and the like) are removed; with a provider that declares a credential (P3), its
+    and the like) are removed; with a provider that declares a credential, its
     key is removed by its value too: a parameter holding it goes, and the key left
     anywhere else in the address is replaced by ``REDACTED``. An address without
     any of them is returned as it was.
@@ -673,7 +673,7 @@ def keep(answer: Answer, /) -> Path | None:
 
 def keep_response(response: httpx.Response, /) -> Path | None:
     """
-    Keep a library request's answer whose address belongs to a capture dataset (P14).
+    Keep a library request's answer whose address belongs to a capture dataset (D3).
 
     Called by the request paths of ``obserwator.fetch`` with every answer they
     receive (its status included) before it is checked; an answer of an archive or
@@ -760,14 +760,14 @@ def spool_problem() -> dict[str, object] | None:
 
 
 # --------------------------------------------------------------------------
-# Publication state (P15, ADR-030 D5)
+# Publication state (ADR-030 D5)
 # --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class CaptureSource:
     """
-    The publication state of one source (P15, ADR-030 D5).
+    The publication state of one source (ADR-030 D5).
 
     Attributes
     ----------
@@ -865,7 +865,7 @@ def _sources(given: Mapping[str, Publication]) -> tuple[CaptureSource, ...]:
 
 def capture_sources() -> tuple[CaptureSource, ...]:
     """
-    Every source's publication state in force and where it comes from (P15, D5).
+    Every source's publication state in force and where it comes from (D5).
 
     Returns
     -------
@@ -888,7 +888,7 @@ def publication(key: str, /) -> Publication:
     The publication state in force of one source; the defaults while the section is invalid.
 
     A sub-daily series built from the datasets of its ``inputs`` (ADR-031) is
-    ``private`` when one of its sources is (P15: every series built from a private
+    ``private`` when one of its sources is (D5: every series built from a private
     capture is left out of the public surfaces), ``public`` otherwise.
 
     Parameters
@@ -956,7 +956,7 @@ def capture_report() -> tuple[dict[str, object], dict[str, object] | None]:
 
 
 # --------------------------------------------------------------------------
-# The hourly poll (P16, ADR-030 D9)
+# The hourly poll (ADR-030 D9)
 # --------------------------------------------------------------------------
 
 
@@ -973,7 +973,7 @@ class PolledAnswer:
         The address asked, without any credential.
     status : {"captured", "skipped", "failed", "cancelled"}
         ``captured``: the answer is in the spool; ``skipped``: the source was polled
-        less than its interval ago (P16); ``failed``: no answer came, the server
+        less than its interval ago (D9); ``failed``: no answer came, the server
         answered no success (an HTTP error or a redirect, which the library's
         requests refuse too; kept in the spool all the same) or the spool could not
         be written; ``cancelled``: not asked.
@@ -1007,7 +1007,7 @@ class PolledAnswer:
 @dataclass(frozen=True)
 class PollReport:
     """
-    Report of the hourly poll (``current poll``, P16, ADR-030 D9).
+    Report of the hourly poll (``current poll``, ADR-030 D9).
 
     Attributes
     ----------
@@ -1072,7 +1072,7 @@ def _unmark_poll(key: str, moment: datetime, last: datetime | None) -> None:
 
 def _reached(exc: httpx.HTTPError) -> bool:
     """
-    Whether a request that raised still counts as a poll of its source (P16).
+    Whether a request that raised still counts as a poll of its source (D9).
 
     An answer of any status raises nothing and counts. Of the failures, an answer
     that could not be read (a body that could not be decoded) and a timeout once
@@ -1088,7 +1088,7 @@ def _reached(exc: httpx.HTTPError) -> bool:
 
 
 def _due(source: PolledSource, last: datetime | None) -> datetime | None:
-    """When a source may be polled again; None when it may be now (P16)."""
+    """When a source may be polled again; None when it may be now (D9)."""
     if last is None:
         return None
     early = source.interval // _EARLY
@@ -1259,7 +1259,7 @@ def poll_current(
     states), one at a time, every answer written to the capture spool through its
     adapter (`ProviderAdapter.capture`) and nothing else: no root is written and no
     record parsed. ``store sync`` of the six capture datasets seals the closed days
-    into versions. The declared interval of a source is a ceiling (P16): a source
+    into versions. The declared interval of a source is a ceiling (D9): a source
     asked less than its interval ago (less a tenth, a timer's jitter) is skipped. A
     request that never reached its source (its name not resolved, the connection
     refused or broken before an answer) is no poll of it, so the next run asks it
@@ -1449,8 +1449,8 @@ def _harvest(
     raw root the run seals into: a harvest by watermark (`ProviderAdapter.watermarked`,
     PIG-PIB's ``mwp_auto``) asks for the rows after the last one it holds, and ČHMÚ's
     harvest of every station asks again the day files of the 40 days up to ``end``
-    that its listing names newer than the answers the raw root holds (Nogat plan
-    ``2026-12-09-chmu-recent-gaps.md``, D2). The third item is what the adapter's
+    that its listing names newer than the answers the raw root holds (ADR-030 erratum
+    of 2026-12-09). The third item is what the adapter's
     review adds to the harvest's record (`ProviderAdapter.harvest_review`: ČHMÚ's
     ``gaps``, ADR-056 D2).
     """

@@ -1,6 +1,6 @@
-"""Contract of the versioned store through the public API (spec §3–§9, §11, §12).
+"""Contract of the versioned store through the public API (ADR-001).
 
-Offline end to end: the public ``obserwator.testing`` store, the §11 JSON Schemas and
+Offline end to end: the public ``obserwator.testing`` store, the JSON Schemas and
 SHA-256 chains of every contract file, a read-only scan of unknown schemas and
 problems, the HEAD → plan → stale/sync → series → coverage → catalog → CSV →
 relabel state machine, cancellation and concurrent writers.
@@ -102,7 +102,7 @@ def assert_sidecar_contract(
     root: Path, sidecar: Path, *, raw_root: Path | None = None
 ) -> dict[str, Any]:
     """
-    Envelope §11.2, checksums of the main file, directory name and attribution §4.
+    Envelope, checksums of the main file, directory name and attribution.
 
     ``root`` is the root of the sidecar; the archives a series or a catalog was
     built from are in ``raw_root`` (ADR-017), by default ``root`` itself.

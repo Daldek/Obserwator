@@ -1,4 +1,4 @@
-"""REST adapter generated from the command catalog (spec §13.5, §13.6, §13.10, ADR-017)."""
+"""REST adapter generated from the command catalog (ADR-002, ADR-017)."""
 
 import functools
 import importlib

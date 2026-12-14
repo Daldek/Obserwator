@@ -18,8 +18,8 @@ read): the newest is taken by default, another by ``--release``. `REFUSED` are r
 known and refused (1.0.0: another layout under the root ``CAMELS-PL/`` and the record's
 CC BY-NC 4.0). The concept record (`CONCEPT_RECORD`) answers as the newest release
 Zenodo holds: a release it names that `RELEASES` does not is only told (a notice), never
-adopted, since a new release enters by a patch release after its layout is checked (the
-plan's Design, „Versions”).
+adopted, since a new release enters by a patch release after its layout is checked
+(ADR-036).
 
 The members are found by their path pattern below any root folder, never by the root
 (``CAMELS_PL_2.0/``, ``CAMELS_PL_2.1/``): the nine attribute files (`ATTRIBUTE_FILES`),
@@ -27,7 +27,7 @@ one file per gauge of each of the three series folders (`SERIES_FILES`), each wi
 header of `SERIES_HEADERS`. A ZIP whose layout differs is refused with its release
 named and nothing written (`obserwator._parsing.camels.check_layout`). The facts were
 read on 2026-11-22 and 2026-11-29 from the records and the central directories of the
-ZIPs (by HTTP range requests) and from the copy of 2.1.0 the author keeps.
+ZIPs (by HTTP range requests) and from a local copy of 2.1.0.
 """
 
 from __future__ import annotations
@@ -181,7 +181,7 @@ SERIES_FILES: dict[SeriesKind, re.Pattern[str]] = {
 
 SERIES_HEADERS: dict[SeriesKind, tuple[str, ...]] = {
     # The observed discharge and water level are IMGW-PIB's, which Obserwator holds
-    # straight from IMGW-PIB: no series of them is built (the plan's Design).
+    # straight from IMGW-PIB: no series of them is built (ADR-036).
     "eobs": (
         "date",
         "discharge_vol_obs",

@@ -80,7 +80,7 @@ class Feedback:
     writes : bool, optional
         Take reports (default); False keeps them off: ``POST api/feedback`` answers
         ``forbidden``, the admin panel sees no report, and the file is neither read
-        nor written (GUI plan D7: the GUI's own directory overlaps the data root).
+        nor written (ADR-013 D16: the GUI's own directory overlaps the data root).
     monotonic : callable, optional
         Monotonic time in seconds (the limit's window).
     """

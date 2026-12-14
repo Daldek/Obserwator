@@ -1,5 +1,5 @@
 """
-Half-year characteristics of ČHMÚ computed by Obserwator (the author's decision of 2026-11-18).
+Half-year characteristics of ČHMÚ computed by Obserwator (decided 2026-11-18).
 
 ČHMÚ publishes no half-year characteristics, so ``characteristic.{H,Q,T}.half_years``
 of a ČHMÚ station read the file Obserwator computes of its daily series with the
@@ -534,7 +534,7 @@ def test_the_real_hydrolog_takes_the_half_years_of_the_computed_file(
 
 
 # --------------------------------------------------------------------------
-# The trends and the homogeneity of the half-years (report #18 of 2026-12-05)
+# The trends and the homogeneity of the half-years
 # --------------------------------------------------------------------------
 
 IMGW_DAILY = "pl.imgw.hydro_daily"

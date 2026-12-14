@@ -6,14 +6,14 @@ them (the provider registry reads ``nogat.toml`` as it is imported).
 
 Its stations are on the list and the map; the view's strip (``.view-foot nogat-sources``)
 shows the line the provider file declares in its short form, the full line behind
-„Źródła i warunki”; a station carries the chip „Inne źródło”, P8's notice in the provider's
+„Źródła i warunki”; a station carries the chip „Inne źródło”, the notice in the provider's
 own words (the session's ``source_notice``) and the flag of operational, unverified data;
 and nothing offers the hand-off to Hydrolog, which stays the state services' (IMGW-PIB,
 ČHMÚ).
 
 Beside IMGW-PIB's and ČHMÚ's stations (``beside_site``, the fixture data root with SIEC
-imported) the page separates the two classes of sources (hydromet P11 to P13; state
-services S1 to S4): the class switch chooses the stations of the list and the map, the
+imported) the page separates the two classes of sources (ADR-034): the class switch
+chooses the stations of the list and the map, the
 dataset chips stand under the headings of their classes and their providers with their
 countries, a station of another source is outlined dashed (on the map's canvas and in the
 list, the legend explaining both outlines) and a state service's solid, the panel without a
@@ -340,7 +340,7 @@ def test_the_strip_shows_the_declared_line_in_its_short_form(
 def test_a_station_shows_another_source_and_its_unverified_data(
     open_page: Any, file_provider_site: str, code: str
 ) -> None:
-    # P8's notice of a provider fed by files, in its own words, as the session gives it
+    # The notice of a provider fed by files, in its own words, as the session gives it
     notice = str(message("datasets.source_notice_other", "pl"))
     provider = _api(file_provider_site, "api/session")["providers"]["SIEC"]
     assert (provider["country"], provider["source_notice"]) == ("PL", notice)
@@ -371,7 +371,7 @@ def test_a_hydrological_station_offers_no_handoff_to_hydrolog(
     assert not [url for url in asked if "/api/handoff/" in url]
 
 
-# --- beside IMGW-PIB and ČHMÚ: the classes of sources (hydromet P11 to P13) -------------
+# --- beside IMGW-PIB and ČHMÚ: the classes of sources (ADR-034) -------------------------
 
 
 def _classes(base: str) -> dict[str, str]:

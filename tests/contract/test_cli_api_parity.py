@@ -1,13 +1,13 @@
 """Contract: ``obserwator`` prints the envelope ``run_command`` returns for every step.
 
-A scenario of the two roots (spec §13.3, ADR-017: raw root, data root, series,
+A scenario of the two roots (ADR-002, ADR-017: raw root, data root, series,
 catalog, PMAXTP and flat download commands) runs twice on identical fresh inputs
 in the same directory, at a frozen clock and against the same recorded IMGW:
 through ``run_command`` and through the ``obserwator`` CLI. Every printed line is
 the ``obserwator-result/1`` envelope ``CommandResult.to_json(root)`` of the same
-step, the exit code follows its status (§13.6), trees and HTTP traffic are
+step, the exit code follows its status, trees and HTTP traffic are
 identical, and every slot of a result names a version ``current_version`` finds
-in the root of its kind (§13.7). The installed ``obserwator`` executable reads
+in the root of its kind. The installed ``obserwator`` executable reads
 offline in its own process like the Python API, and two processes building one
 series publish it once and leave the raw root they read as it was.
 """

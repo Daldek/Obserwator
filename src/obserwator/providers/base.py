@@ -161,7 +161,7 @@ class SeriesContext:
 @dataclass(frozen=True)
 class Answer:
     """
-    One answer of a provider's server, as it came (P14, ECO-084).
+    One answer of a provider's server, as it came (ADR-030 D3, ECO-084).
 
     What a capture keeps of a request; `ProviderAdapter.capture` receives it.
 
@@ -189,7 +189,7 @@ class Answer:
 @dataclass(frozen=True)
 class PolledSource:
     """
-    A source of current data the hourly poll asks (``current poll``, P16, ADR-030 D9).
+    A source of current data the hourly poll asks (``current poll``, ADR-030 D9).
 
     Attributes
     ----------
@@ -199,7 +199,7 @@ class PolledSource:
         The address of its answer for every station, without any credential.
     interval : int
         How often the source changes, in seconds: the shortest spacing of two polls
-        of it. The rate is a ceiling (P16): the deployment's timer runs at it or
+        of it. The rate is a ceiling (ADR-030 D9): the deployment's timer runs at it or
         slower, and a poll asked sooner skips the source.
     headers : Mapping of str to str, optional
         Request headers the source needs (hydro.imgw.pl's backend refuses the
@@ -292,8 +292,8 @@ class ProviderAdapter(Protocol):
         Its server's name in the texts of a failed request: the short name by default
         (IMGW-PIB's is ``IMGW``, as the texts of 3.0.0 named it).
     identifies : bool
-        Whether its requests name the library (``User-Agent: obserwator/<version>``,
-        spec 2026-10-18 §4.5) whatever the files asked.
+        Whether its requests name the library (``User-Agent: obserwator/<version>``)
+        whatever the files asked.
     groups : frozenset of str
         Command groups of its data only (``current``, ``pmaxtp``, ``catchments``):
         the catalog narrowed to another provider leaves them out, but for ``current
@@ -312,7 +312,7 @@ class ProviderAdapter(Protocol):
         a read of all its stations would be too large (ČHMÚ's meteorological ``now``
         files, one of 75 to 200 kB a station); empty by default.
     polled : tuple of PolledSource
-        The sources of current data the hourly poll asks (P16, ADR-030 D9), each with
+        The sources of current data the hourly poll asks (ADR-030 D9), each with
         the ceiling of its rate; empty without any.
     harvested : frozenset of str
         Capture datasets whose answers ``store sync`` asks for before it seals them:
@@ -324,7 +324,7 @@ class ProviderAdapter(Protocol):
         empty without any.
     live_source : str or None
         The capture dataset of the answers of `live_tail` (the GUI's live tail of a
-        station's chart in „teraz”, O6), whose publication state
+        station's chart in „teraz”, ADR-030's step O6), whose publication state
         (`obserwator.captures.publication`) the GUI honours before it asks; None
         without a live tail.
     station_sources : tuple of str
@@ -346,15 +346,15 @@ class ProviderAdapter(Protocol):
         (``request.station_code``, ``request.param``, ``extra.period.station_code``);
         IMGW-PIB's keep the layout of 3.0.0 without them.
     source_class : {"state", "other"}
-        Who operates its network (Nogat plan 2026-11-20, P11, redefined by plan
-        2026-11-27, S1): ``state``, a state service set up by statute and run by a
+        Who operates its network (ADR-034 D12 and its erratum of 2026-11-27):
+        ``state``, a state service set up by statute and run by a
         state body or state research institute (the default: IMGW-PIB, ČHMÚ; PIG-PIB),
         or ``other``, every other operator (a municipal company, an office, a
         university, an operator's own network: Gdańskie Wody, every provider fed by
         files). A label of the operator, never a claim of quality.
     source_notice : Message or None
-        P8's notice of a provider of the class ``other``, or of a state service that
-        is no hydro-meteorological one (PIG-PIB, S5): a catalog message saying that
+        The notice of a provider of the class ``other``, or of a state service that
+        is no hydro-meteorological one (PIG-PIB): a catalog message saying that
         its data do not come from a national hydro-meteorological service and, where
         the provider says so, that they are unverified, in the provider's own words.
         Every product with its data carries it after the provider's lines
@@ -363,8 +363,8 @@ class ProviderAdapter(Protocol):
     served_by_default : bool
         Whether the servers serve the provider when ``[obserwator.instance.providers]``
         names no state for it, and a search that names no provider asks it: True by
-        default; False for a provider the author keeps ``off`` until he decides what
-        it serves (Gdańskie Wody, ADR-034), which is then used only where named.
+        default; False for a provider kept ``off`` until it is decided what it
+        serves (Gdańskie Wody, ADR-034), which is then used only where named.
     min_spacing : float
         The floor of its paced requests (``store sync --pace-until``'s harvests,
         `obserwator.fetch.PacedSession`): the shortest spacing of two of them, in
@@ -379,7 +379,7 @@ class ProviderAdapter(Protocol):
     staged : bool
         Whether ``store import --staging`` takes in the provider's interim capture:
         the answers of its services kept outside any store, run by run, before the
-        release that captures them (S0 of PIG-PIB, ADR-035 W15; `run_file`,
+        release that captures them (PIG-PIB's, ADR-035 W15; `run_file`,
         `harvest_answer`); False by default.
     large : frozenset of str
         Datasets whose files are too large to hold in memory (CAMELS-PL's release, a
@@ -389,8 +389,8 @@ class ProviderAdapter(Protocol):
     restricted : frozenset of str
         Datasets a server serves only where its deployment turns them on, whose terms
         allow less than the rest of the provider's data (CAMELS-PL's catchment series
-        derived from E-OBS, under the E-OBS data policy: the author's decision 8 of the
-        plan 2026-11-22, `obserwator.instance.Instance.e_obs`); the CLI and the library
+        derived from E-OBS, under the E-OBS data policy: ADR-036 C8,
+        `obserwator.instance.Instance.e_obs`); the CLI and the library
         read them all. Empty by default.
     model_output : frozenset of str
         Datasets whose values are a model's output, never observations (CAMELS-PL's
@@ -486,9 +486,9 @@ class ProviderAdapter(Protocol):
     @property
     def credential(self) -> ProviderCredential | None:
         """
-        The credential the provider's requests need (P3); None without one.
+        The credential the provider's requests need (ADR-034 D2); None without one.
 
-        The registry declares it (``ProviderDescriptor.credential``, step H3); a
+        The registry declares it (``ProviderDescriptor.credential``); a
         request of the adapter reads the key with ``config.provider_key`` and a
         rejected key is ``config.credential_error`` (``forbidden``).
 
@@ -1690,7 +1690,7 @@ class ProviderAdapter(Protocol):
 
     def capture(self, answer: Answer, /) -> Path | None:
         """
-        Keep an answer of the provider's servers as a capture (P14, ECO-084).
+        Keep an answer of the provider's servers as a capture (ADR-030 D3, ECO-084).
 
         The hook of the captures: every answer a request path of the provider
         receives goes here (through `obserwator.captures.keep`, which turns a failure
@@ -1739,7 +1739,7 @@ class ProviderAdapter(Protocol):
         key : str
             A capture dataset of the provider.
         answers : iterable of Spooled
-            The answers of the version, read once in order (a day of S0's backfill
+            The answers of the version, read once in order (a day of the interim capture's backfill
             holds about 500 MB of them: one at a time, never all at once).
 
         Returns
@@ -1811,7 +1811,7 @@ class ProviderAdapter(Protocol):
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """
-        Whether a source of the provider is served when the operator says nothing (P15).
+        Whether a source of the provider is served when the operator says nothing (ADR-030 D5).
 
         The default follows the source's terms as the provider's intake records them
         (ADR-030 D5); ``[obserwator.capture]`` of ``nogat.toml`` overrides it.
@@ -1919,8 +1919,8 @@ class ProviderAdapter(Protocol):
             station and UTC day, the day files ČHMÚ has not published
             (``day_files_missing``, a 404), those ending before 23:00 UTC of their day
             (``day_files_short``) and those its listing asked again
-            (``day_files_asked_again``, info; Nogat plan
-            ``2026-12-09-chmu-recent-gaps.md``, D1 and D2), and returns the same as
+            (``day_files_asked_again``, info; ADR-030 erratum of 2026-12-09), and
+            returns the same as
             ``gaps``: ``missing`` and ``asked_again`` (each ``station`` and ``day``)
             and ``short`` (each also its ``last`` time, UTC, or None).
         """
@@ -1930,10 +1930,10 @@ class ProviderAdapter(Protocol):
         self, code: str, /, *, hours: int, timeout: float
     ) -> tuple[Answer, ...]:
         """
-        The operational answers of one station asked live (the GUI's live tail, O6).
+        The operational answers of one station asked live (the GUI's live tail, ADR-030's step O6).
 
         Every answer belongs to `live_source` and goes to the capture spool as the
-        library's requests keep them (P14); the answers are returned whatever their
+        library's requests keep them (ADR-030 D3); the answers are returned whatever their
         status. `obserwator.store.subdaily.tail_hours` reads their full hours.
 
         Parameters
@@ -1989,7 +1989,7 @@ class ProviderAdapter(Protocol):
         The current values of the provider's stations of one kind (``current read``).
 
         Each answer of a capture dataset goes to the capture spool as the library's
-        requests keep them (P14, ADR-030 D7). A station the answers do not hold (an
+        requests keep them (ADR-030 D3, D7). A station the answers do not hold (an
         answer 404 for it) gives no value, and so does a variable without a value.
 
         Parameters

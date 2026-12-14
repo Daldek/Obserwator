@@ -1,8 +1,7 @@
 """
 The public read-only mode of ``obserwator server`` (``api_public``, ADR-044).
 
-Nogat plan ``2026-11-24-qgis-plugin.md`` S2; with its cache of the commands that ask a
-provider.
+It also holds the server's cache of the commands that ask a provider.
 
 With ``OBSERWATOR_API_PUBLIC=true`` (``[obserwator] api_public``, read on every request) the
 server is open to clients outside the machine:
@@ -335,7 +334,7 @@ PMAXTP = "pmaxtp fetch"
 
 class LiveCache:
     """
-    The server's own cache of the commands that ask a provider (S2), in memory only.
+    The server's own cache of the commands that ask a provider (ADR-044 D2), in memory only.
 
     Parameters
     ----------

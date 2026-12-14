@@ -1,6 +1,6 @@
 """Contract of MCP over HTTP: a ``/mcp`` tool answers what its REST route answers.
 
-Spec 2026-10-19 §6.9 and §9 ("MCP stdio i HTTP"). The REST application of a server
+ADR-004. The REST application of a server
 with ``OBSERWATOR_MCP_ENABLED=true`` serves ``/mcp``; every case of
 ``test_interface_contract.CASES`` runs through REST (the FastAPI test client) and
 through its tool on ``/mcp`` (the SDK client in process, ASGI). The structured
@@ -40,7 +40,7 @@ from tests.contract.test_interface_contract import (
 )
 from tests.unit.test_mcp_http import ENGLISH, connected, enabled
 
-# Default page of a list tool (spec 2026-10-19 §6.4 p. 5).
+# Default page of a list tool.
 PAGE = 50
 
 
@@ -53,7 +53,7 @@ def rest_answer(rest, command: str, options: dict[str, object]):
 
 
 def assert_same(answered, result, command: str, options: dict[str, object]) -> None:
-    """The tool result is the REST answer (spec §6.6, §6.7, §6.9)."""
+    """The tool result is the REST answer."""
     media = answered.headers["content-type"]
     if media == "application/problem+json":
         body = answered.json()

@@ -1,5 +1,5 @@
 """
-The addresses 3.5.0 and earlier wrote, opened in 3.5.1 (ADR-042, plan Tests 1 and 4).
+The addresses 3.5.0 and earlier wrote, opened in 3.5.1 (ADR-042).
 
 A card's former Polish id in ``section=`` opens the card it opened, and the address then
 shows the card's English id, with every other parameter and the history's length as

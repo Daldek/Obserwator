@@ -1,4 +1,4 @@
-"""MCP over Streamable HTTP in the REST application (spec 2026-10-19 §6.2, §6.9, §9).
+"""MCP over Streamable HTTP in the REST application (ADR-004).
 
 ``obserwator server`` serves ``/mcp`` only with ``OBSERWATOR_MCP_ENABLED=true`` and the ``mcp``
 extra: these tests import the REST application again under the settings of the
@@ -48,7 +48,7 @@ INITIALIZE = {
         "clientInfo": {"name": "test", "version": "1"},
     },
 }
-# Tools with a REST route, in catalog order (spec §6.3, mode http).
+# Tools with a REST route, in catalog order (mode http).
 ROUTES = [
     entry["operation_id"]
     for entry in command_document(lang="en")["commands"]

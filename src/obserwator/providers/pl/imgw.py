@@ -202,7 +202,7 @@ _DETAILS_MAPS: Mapping[str, str] = MappingProxyType(
     {HYDRO_DETAILS: _map_url(False), METEO_DETAILS: _METEO_MAP_URL}
 )
 # The sources of current data that answer for every station in one request: the
-# hourly poll's (ADR-030 D9), each at most once an hour (P16).
+# hourly poll's (ADR-030 D9), each at most once an hour.
 _HOUR = 3600
 _POLLED = (
     PolledSource("pl.imgw.hydro_current", build_api_url("hydro"), _HOUR),

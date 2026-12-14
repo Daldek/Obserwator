@@ -16,7 +16,7 @@ number where the cell is one and its text otherwise (``jja``, ``1955-11-01``), N
 an empty cell. Values are taken as published, a simulated negative discharge of the
 LSTM included (model output, never corrected). The observed discharge, specific
 discharge and water level, which CAMELS-PL took from IMGW-PIB and Obserwator holds from
-IMGW-PIB itself, are read by no series (the plan's Design).
+IMGW-PIB itself, are read by no series (ADR-036).
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ __all__ = [
 ]
 
 FORCING_EOBS = "pl.camels.forcing_eobs_daily"
-"""The daily catchment means of E-OBS v33.0e (decision 8 of the plan)."""
+"""The daily catchment means of E-OBS v33.0e (ADR-036 C8)."""
 FORCING_G2DC = "pl.camels.forcing_g2dc_daily"
 """The daily catchment means of G2DC-PL+ (to 2019)."""
 SIMULATIONS = "pl.camels.simulations_daily"

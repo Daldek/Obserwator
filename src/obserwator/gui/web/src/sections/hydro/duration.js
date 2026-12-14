@@ -1,5 +1,5 @@
-// „Czas trwania i strefy” (Nogat plan H8, H9): the duration curves of H and Q with their
-// classes and modal class, Hydrolog's `stats duration-curve` (O2's ids `duration_curve.H`,
+// „Czas trwania i strefy”: the duration curves of H and Q with their
+// classes and modal class, Hydrolog's `stats duration-curve` (the registry's ids `duration_curve.H`,
 // `duration_curve.Q`) over the whole record or the years and month the person chooses, and
 // Rybczyński's zones of the water levels, Hydrolog's `hydrometrics water-level-zones`
 // (`water_level_zones.H`, the whole record). Beside the period-of-record curve, the median
@@ -141,7 +141,7 @@ function flowClassesSpec(result) {
   };
 }
 
-/** The days of each class of the water levels in the months of the hydrological year (the author's table of 2024). */
+/** The days of each class of the water levels in the months of the hydrological year. */
 function MonthTable({ result }) {
   const rows = result.classes.filter((item) => item.days > 0);
   const columns = [

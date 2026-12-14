@@ -249,7 +249,7 @@ class FmiAdapter(ProviderAdapter):
     provider_id = PROVIDER
     origin: Origin = "fmi"
     origins: tuple[Origin, ...] = ("fmi",)
-    # Finland's border comes with Kartograf's step K (ADR-048 D9): until it is
+    # Finland's border comes from Kartograf (ADR-048 D9): until it is
     # packaged no border checks the stations, each is marked unchecked.
     border = None
     border_unchecked = True
@@ -259,7 +259,7 @@ class FmiAdapter(ProviderAdapter):
     # Every stored file is gzip-compressed (the list's answer, a year's).
     archive_suffixes = (".gz",)
     sidecar_station = True
-    # The author's deployment decides what an instance serves (step D of ADR-048).
+    # Off by default: an instance's operator decides what it serves.
     served_by_default = False
     # FMI's limits: 600 requests in 5 minutes, 20,000 a day (ADR-048 D7, question 7).
     min_spacing = MIN_SPACING

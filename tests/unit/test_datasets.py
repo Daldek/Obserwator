@@ -34,7 +34,7 @@ from obserwator.urls import IMGW_PUBLIC_DATA_URL
 DATASETS_MODULE = importlib.import_module("obserwator.datasets")
 _BASE = "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne"
 
-# (key, kind, in_store, time_unit, year_type, first_year, legacy_alias) — spec §13.4.
+# (key, kind, in_store, time_unit, year_type, first_year, legacy_alias).
 _REGISTRY = [
     ("pl.imgw.hydro_daily", "hydro", True, "day", "hydrological", 1951, "hydro/dobowe"),
     (
@@ -112,7 +112,7 @@ _REGISTRY = [
         None,
     ),
     ("pl.imgw.hydro_states_current", "hydro", True, "snapshot", "calendar", None, None),
-    # The operational series of hydro.imgw.pl and the monthly telemetry (ADR-030, O2).
+    # The operational series of hydro.imgw.pl and the monthly telemetry (ADR-030's step O2).
     ("pl.imgw.hydro_operational", "hydro", True, "hour", "calendar", None, None),
     ("pl.imgw.meteo_operational", "meteo", True, "hour", "calendar", None, None),
     ("pl.imgw.meteo_states_current", "meteo", True, "snapshot", "calendar", None, None),
@@ -169,7 +169,7 @@ _REGISTRY = [
     ("pl.imgw.warnings_meteo_archive", "meteo", False, "month", "calendar", 2017, None),
     ("pl.imgw.actinometric", "meteo", False, "term", "calendar", 1990, None),
 ]
-# ČHMÚ datasets after the IMGW-PIB ones (spec 2026-10-18 §2.2).
+# ČHMÚ datasets after the IMGW-PIB ones.
 _CHMU_KEYS = [
     "cz.chmu.hydro_daily",
     "cz.chmu.meteo_daily",
@@ -385,7 +385,7 @@ def test_aliases_without_descriptor_explain_reason(alias, reason):
     assert alias in str(exc.value)
 
 
-# ADR-030: the captures (H2a's six of current data, O2's of hydro.imgw.pl's station
+# ADR-030: the captures (step H2a's six of current data, step O2's of hydro.imgw.pl's station
 # endpoints and map and ČHMÚ's day files; ADR-043's of ČHMÚ's climate now files),
 # served with their (tier, time_unit, archive_scope); every other served dataset but
 # IMGW-PIB's telemetry and ČHMÚ's groundwater months is verified.

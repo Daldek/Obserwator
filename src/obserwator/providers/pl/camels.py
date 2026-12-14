@@ -106,7 +106,7 @@ _ORIGINS: dict[str, tuple[Origin, ...]] = {
     ATTRIBUTES: ("camels_pl", "e_obs"),
 }
 """
-The origins of each dataset and of the catalog (the plan's line placement, ADR-036).
+The origins of each dataset and of the catalog (ADR-036 C7).
 
 The simulations were driven by E-OBS and their Hargreaves PET is computed from it; the
 climatic attributes and the runoff ratio are E-OBS-derived; the release holds all.
@@ -228,7 +228,7 @@ class CamelsAdapter(ProviderAdapter):
     sidecar_station = False
     source_class: Literal["state", "other"] = "state"
     large = frozenset({RELEASE})
-    # Decision 8 of the plan 2026-11-22: the E-OBS-derived series (and the release that
+    # ADR-036 C8: the E-OBS-derived series (and the release that
     # holds them, over REST) only where a deployment turns E-OBS on.
     restricted = frozenset({RELEASE, FORCING_EOBS, SIMULATIONS})
     model_output = frozenset({SIMULATIONS})
