@@ -1595,3 +1595,42 @@ def test_the_app_mounted_under_a_prefix_serves_the_page_and_the_api(
     assert "Disallow: /m/obserwator/api/" in robots.text.splitlines()
     for answer in (page, station, missing, refused, file):
         assert csp(answer) == OWN_ORIGIN_ONLY
+
+
+@pytest.mark.parametrize("prefix", ["", "/m/obserwator"])
+def test_health_answers_an_uptime_monitor_never_limited_nor_counted(
+    read_only_root, tmp_path, prefix
+):
+    # Nogat DEV-15.21 (standard 1.11): a public instance, two requests a minute
+    from obserwator.gui._app import build_app
+    from tests.unit.gui.conftest import gui_config
+
+    config = gui_config(
+        read_only_root, tmp_path / "state", operator=OPERATOR, request_limit=2
+    )
+    gui = build_app(config)
+    traffic = gui.state.gui.traffic
+    host = Starlette(routes=[Mount(prefix, app=gui)]) if prefix else gui
+
+    with TestClient(host) as client:
+        before = traffic.snapshot()
+        answers = [client.get(f"{prefix}/health") for _ in range(50)]
+        answers += [client.head(f"{prefix}/health?probe=1") for _ in range(50)]
+        after = traffic.snapshot()
+        pages = [client.get(f"{prefix}/").status_code for _ in range(3)]
+
+    for answer in answers:
+        assert answer.status_code == 200
+        assert answer.headers["cache-control"] == "no-store"
+        assert answer.headers["content-type"] == "application/json"
+    assert answers[0].json() == {
+        "status": "ok",
+        "app": "obserwator",
+        "version": obserwator.__version__,
+    }
+    assert answers[-1].content == b""
+    assert after == before
+    assert after["visitors"] == after["page_views"] == 0
+    # The limit still lets the first two pages in: none of the 100 was counted
+    assert pages == [200, 200, 429]
+    assert traffic.snapshot()["page_views"] == 2

@@ -14,7 +14,7 @@ Prerequisites: Git and [uv](https://docs.astral.sh/uv/getting-started/installati
 uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"
 ```
 
-Check: `obserwator version`. Start the GUI: `obserwator gui serve` (http://127.0.0.1:8060/).
+Check: `obserwator version`. Start the GUI: `obserwator gui serve` (http://127.0.0.1:8060/); an uptime monitor asks its `/health`, which its daily statistics never count.
 
 ## First use
 
