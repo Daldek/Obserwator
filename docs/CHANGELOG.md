@@ -8,6 +8,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Changed
 
+- **The OpenAPI document is also at `/api/v1/openapi.json` (Nogat AGI-6.2)**, where it
+  answered `404`; `/openapi.json` stays. Both carry a relative `servers` URL naming the
+  server's root from their own path (`.` and `../..`), so the document reads right behind a
+  prefix; the rest of the document is the same at both paths.
+
 - **`/health` of `obserwator server` is the uptime path of Nogat AGI-6.11 (standard 1.11)**:
   `GET` and `HEAD` answer `200` with `Cache-Control: no-store`, without an `ETag` or `304`
   (it was `no-cache` with an ETag, in the class `server`), and the body gains

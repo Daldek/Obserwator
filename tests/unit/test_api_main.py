@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urljoin
 
 import pytest
 import uvicorn
@@ -81,6 +82,21 @@ def test_api_main_info_names_the_api_and_links_the_catalog_schema(client):
     assert schema.json()["result"]["schema"] == "obserwator-commands/1"
     openapi = client.get("/openapi.json").json()
     assert openapi["info"]["version"] == obserwator.__version__
+
+
+def test_api_main_openapi_is_served_at_both_paths_relative_to_the_root(client):
+    root = client.get("/openapi.json")
+    versioned = client.get("/api/v1/openapi.json")
+    assert (root.status_code, versioned.status_code) == (200, 200)
+    one, two = root.json(), versioned.json()
+    # The same document; each relative servers URL names the server's root from its path.
+    assert {**one, "servers": None} == {**two, "servers": None}
+    base = "http://testserver/prefix"
+    urls = [
+        urljoin(f"{base}{path}", doc["servers"][0]["url"])
+        for path, doc in (("/openapi.json", one), ("/api/v1/openapi.json", two))
+    ]
+    assert urls == [f"{base}/", f"{base}/"]
 
 
 @pytest.mark.parametrize(

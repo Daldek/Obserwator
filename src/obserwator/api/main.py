@@ -71,7 +71,7 @@ _LOG = logging.getLogger(__name__)
 SERVER_LOG = ServerLog(environment.TOOL, __version__, settings.log_dir)
 """The server's logs in ``<state_dir>/obserwator/logs`` (Nogat DEV-12.6)."""
 QUIET = (
-    r"^/(docs|redoc)(/|$)|^/openapi\.json$|^/llms\.txt$"
+    r"^/(docs|redoc)(/|$)|^/(api/v1/)?openapi\.json$|^/llms\.txt$"
     r"|^/api/v1(/commands/schema|/server)?$|^/ogcapi/(conformance|api)?$"
 )
 """The static content of the access log (Nogat DEV-12.5): the documentation, the OpenAPI
@@ -286,6 +286,7 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    root_path_in_servers=False,
     openapi_tags=[
         *(
             {"name": group, "description": text}
@@ -302,6 +303,29 @@ app = FastAPI(
     lifespan=_lifespan,
     generate_unique_id_function=_operation_id,
 )
+
+_OPENAPI = app.openapi
+
+
+def _openapi_here() -> dict[str, Any]:
+    """The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2)."""
+    if app.openapi_schema is None:
+        app.openapi_schema = {**_OPENAPI(), "servers": [{"url": "."}]}
+    return app.openapi_schema
+
+
+app.openapi = _openapi_here  # type: ignore[method-assign]
+
+
+@app.get("/api/v1/openapi.json", include_in_schema=False)
+async def versioned_openapi() -> JSONResponse:
+    """The OpenAPI document at its versioned path (Nogat AGI-6.2).
+
+    The same document as ``/openapi.json``; its relative ``servers`` URL names the
+    server's root from this path too, so it reads right behind a prefix.
+    """
+    return JSONResponse({**app.openapi(), "servers": [{"url": "../.."}]})
+
 
 # Middleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)
