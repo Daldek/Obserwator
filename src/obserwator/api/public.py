@@ -65,6 +65,9 @@ __all__ = ["Fresh", "LiveCache", "PublicMode", "log_upstream", "refuse"]
 PUBLIC_PATHS_REFUSED = ("/mcp",)
 """Paths the public mode refuses whatever the method: the MCP server over HTTP."""
 
+PUBLIC_PATHS_UNLIMITED = ("/health",)
+"""Paths outside the limit of each address: the uptime path (Nogat AGI-6.11)."""
+
 
 # --------------------------------------------------------------------------
 # The middleware: the limit of each address, POST and /mcp refused
@@ -101,7 +104,11 @@ class PublicMode:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Serve one request: over the limit ``429``, a POST or ``/mcp`` ``403``."""
-        if scope["type"] != "http" or not settings.api_public:
+        if (
+            scope["type"] != "http"
+            or not settings.api_public
+            or scope["path"] in PUBLIC_PATHS_UNLIMITED
+        ):
             await self.app(scope, receive, send)
             return
         client = scope.get("client")

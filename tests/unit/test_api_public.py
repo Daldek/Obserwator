@@ -203,13 +203,22 @@ def test_public_refuses_what_asks_a_provider_on_every_request(public):
 
 def test_public_limits_each_address(public, monkeypatch):
     monkeypatch.setattr(settings, "request_limit", 2)
-    assert public.get("/health").status_code == 200
-    assert public.get("/health").status_code == 200
-    refused = public.get("/health")
+    assert public.get("/api/v1").status_code == 200
+    assert public.get("/api/v1").status_code == 200
+    refused = public.get("/api/v1")
     problem(refused, 429, "rate_limited")
     assert int(refused.headers["retry-after"]) >= 1
     other = TestClient(app, client=("192.0.2.7", 5000))
-    assert other.get("/health").status_code == 200
+    assert other.get("/api/v1").status_code == 200
+
+
+def test_public_health_is_outside_the_limit(public, monkeypatch):
+    monkeypatch.setattr(settings, "request_limit", 2)
+    monitor = TestClient(app, client=("192.0.2.9", 5000))
+    for _ in range(10):
+        assert monitor.get("/health").status_code == 200
+        assert monitor.head("/health").status_code == 200
+    assert monitor.get("/api/v1").status_code == 200
 
 
 # --------------------------------------------------------------------------

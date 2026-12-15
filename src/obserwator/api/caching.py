@@ -1,7 +1,7 @@
 """
 HTTP caching of ``obserwator server`` by resource class (ADR-044).
 
-Every ``200`` answer of ``/health``, ``/api/v1`` and ``/ogcapi`` carries a strong, quoted
+Every ``200`` answer of ``/api/v1`` and ``/ogcapi`` carries a strong, quoted
 ``ETag`` of what it was made from and a ``Cache-Control`` of its class, ``Vary:
 Accept-Encoding, Accept-Language`` and its ``Content-Language``; ``public`` only with
 ``api_public``, ``private`` otherwise; no class is ``immutable``, since the bytes of a
@@ -10,7 +10,7 @@ stored version carry lines and a format that a release can change:
 ==============  ====================================================  ===================
 Class           Answers                                               Cache-Control
 ==============  ====================================================  ===================
-server          ``/api/v1/server``, ``/health``                       ``no-cache``
+server          ``/api/v1/server``                                    ``no-cache``
 catalog         ``stations export``, ``stations find`` of the store,  ``max-age=86400``
                 ``datasets *``, ``commands *``, ``pmaxtp url``, the
                 OGC landing page, ``conformance``, ``api``,
@@ -34,7 +34,8 @@ another representation, so its ETag ends with ``-gzip`` inside the quotes (`Enco
 RFC 9110 §8.8.3). A request whose ``If-None-Match`` holds either form (weak comparison,
 RFC 9110 §13.1.2, so an ETag an edge weakened still matches) gets ``304`` without a body.
 Errors, refusals and ``429`` are ``no-store`` without an ETag
-(`obserwator.api.errors.problem_response`). `DistinctVary` names each field of an
+(`obserwator.api.errors.problem_response`), as is the uptime path ``/health`` (Nogat
+AGI-6.11). `DistinctVary` names each field of an
 answer's ``Vary`` once, though GZip adds ``Accept-Encoding`` to an answer that names it
 already.
 """

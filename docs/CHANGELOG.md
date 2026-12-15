@@ -8,6 +8,14 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Changed
 
+- **`/health` of `obserwator server` is the uptime path of Nogat AGI-6.11 (standard 1.11)**:
+  `GET` and `HEAD` answer `200` with `Cache-Control: no-store`, without an `ETag` or `304`
+  (it was `no-cache` with an ETag, in the class `server`), and the body gains
+  `"app": "obserwator"` beside `status` and `version` (a field added to `HealthCheck`,
+  backward compatible). It reads no data, is outside the limit of each address of the
+  public mode and is logged as any other request (no longer among the static content of
+  the access log). `/api/v1/server` keeps its caching; monitors check `/health` only.
+
 - **The README is one screen**: what Obserwator is and who it is for, the installation of
   release 3.10.0 from its tag with uv
   (`uv tool install --python 3.12 "obserwator[cli,gui] @ git+…@v3.10.0"`, then
