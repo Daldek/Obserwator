@@ -35,7 +35,9 @@ RFC 9110 §8.8.3). A request whose ``If-None-Match`` holds either form (weak com
 RFC 9110 §13.1.2, so an ETag an edge weakened still matches) gets ``304`` without a body.
 Errors, refusals and ``429`` are ``no-store`` without an ETag
 (`obserwator.api.errors.problem_response`), as is the uptime path ``/health`` (Nogat
-AGI-6.11). `DistinctVary` names each field of an
+AGI-6.11). The API page's three files under ``/api/v1/docs/`` are outside the classes:
+``no-cache`` with the ETag of their bytes, in either form (`obserwator.api.api_docs`,
+Nogat AGI-6.12). `DistinctVary` names each field of an
 answer's ``Vary`` once, though GZip adds ``Accept-Encoding`` to an answer that names it
 already.
 """
