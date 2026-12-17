@@ -21,6 +21,8 @@ from pathlib import Path
 import pytest
 import respx
 from fastapi.testclient import TestClient
+from starlette.applications import Starlette
+from starlette.routing import Mount
 
 from obserwator import _version
 from obserwator.api.api_docs import PAGE_FILES
@@ -231,6 +233,27 @@ def test_public_the_api_pages_files_are_outside_the_limit(public, monkeypatch):
     assert reader.get("/api/v1/openapi.json").status_code == 200
     assert reader.get("/api/v1/openapi.json").status_code == 200
     problem(reader.get("/api/v1/openapi.json"), 429, "rate_limited")
+
+
+@pytest.mark.parametrize("operation", ["mount", "root_path"])
+def test_public_mounted_health_and_api_page_do_not_spend_the_limit(
+    public, monkeypatch, operation
+):
+    monkeypatch.setattr(settings, "request_limit", 2)
+    prefix = "/obserwator"
+    if operation == "mount":
+        host = Starlette(routes=[Mount(prefix, app=app)])
+        reader = TestClient(host, client=("192.0.2.11", 5000))
+    else:
+        reader = TestClient(app, root_path=prefix, client=("192.0.2.12", 5000))
+    for _ in range(5):
+        assert reader.get(f"{prefix}/health").status_code == 200
+        assert reader.head(f"{prefix}/health").status_code == 200
+        for path in PAGE_FILES:
+            assert reader.get(f"{prefix}{path}").status_code == 200
+    assert reader.get(f"{prefix}/api/v1").status_code == 200
+    assert reader.get(f"{prefix}/api/v1").status_code == 200
+    problem(reader.get(f"{prefix}/api/v1"), 429, "rate_limited")
 
 
 # --------------------------------------------------------------------------

@@ -2369,9 +2369,10 @@ Full list with migration tables: [`docs/CHANGELOG.md`](CHANGELOG.md) (also earli
   stdout is the `obserwator-result/1` envelope with `--json` (a summary for a person without it), an error is
   JSON on the last stderr line, exit codes follow the error registry.
 - REST: catalog routes `/api/v1/<group>/<command>` replace `/api/v1/hydro|meteo|download|pmaxtp/*`
-  and `/map/stations`; errors in `application/problem+json`. The HTML pages of `obserwator server`
-  (Jinja2 and HTMX: the map, the download forms, `/static`) are removed: its `GET /` redirects to
-  `/docs`, and the GUI is `obserwator gui serve` ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)).
+  and `/map/stations`; errors use `application/problem+json`. The HTML pages of `obserwator server`
+  (Jinja2 and HTMX: the map, the download forms, `/static`) are removed: `GET /`, `/docs` and
+  `/redoc` redirect to its packaged API page `/api/v1/docs/` (also under a mount prefix).
+  The separate map GUI is `obserwator gui serve` ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)).
 - Settings: `IMGW_LOG_LEVEL` has no successor (no `OBSERWATOR_LOG_LEVEL`; fixed levels, [ADR-019](DECISIONS.md#adr-019-nogat-server-logs)).
 - Python: `station_id` → `station` (argument) and `station_code` (field); `list_*_stations` →
   `find_stations`, `get_hydro_stations_with_coords` → `fetch_hydro_states`,

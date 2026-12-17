@@ -107,11 +107,13 @@ class PublicMode:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Serve one request: over the limit ``429``, a POST or ``/mcp`` ``403``."""
-        if (
-            scope["type"] != "http"
-            or not settings.api_public
-            or scope["path"] in PUBLIC_PATHS_UNLIMITED
-        ):
+        if scope["type"] != "http" or not settings.api_public:
+            await self.app(scope, receive, send)
+            return
+        path: str = scope["path"]
+        root: str = scope.get("root_path", "")
+        relative = path[len(root) :] if root and path.startswith(root) else path
+        if relative in PUBLIC_PATHS_UNLIMITED:
             await self.app(scope, receive, send)
             return
         client = scope.get("client")
@@ -127,10 +129,9 @@ class PublicMode:
             )
             await refused(scope, receive, send)
             return
-        path: str = scope["path"]
         method: str = scope["method"]
         if method == "POST" or any(
-            path == refused or path.startswith(f"{refused}/")
+            relative == refused or relative.startswith(f"{refused}/")
             for refused in PUBLIC_PATHS_REFUSED
         ):
             answer = problem_response(

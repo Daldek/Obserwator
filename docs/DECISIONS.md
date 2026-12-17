@@ -763,6 +763,8 @@ For the library additive: `obserwator.gui` lies outside `obserwator.__all__`, an
 
 **2026-12-06 — D8 and its erratum of 2026-11-30: the base map's control and the kit's legend ([ADR-040](#adr-040-the-maps-base-maps-are-nogats-shared-catalogue) erratum of the same day; Nogat DEV-15.19).** The kit's switcher is no longer in the map's legend but in the kit's base-map control, the button „Podkład mapy” in the map's top-right corner; the legend is the kit's `<nogat-map-legend>`, one card in the bottom-left corner that folds and keeps its fold in the browser, its parts the GUI's own content as before.
 
+**2026-12-17 — D18: the REST server's API page (Nogat AGI-6.12).** `/docs`, `/redoc` and `GET /` redirect to `/api/v1/docs/`, the packaged API page. Its CSS and JavaScript are served beside it; the OpenAPI document is available at `/api/v1/openapi.json` and `/openapi.json`. The separate GUI is still `obserwator gui serve`.
+
 ## ADR-014: Harmonized exports
 
 **Date:** 2026-11-13  
@@ -1943,6 +1945,10 @@ Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outs
 ### Consequences
 
 `ERROR_CODES` gains `rate_limited` (REST only, 429), so `AGENTS.md` and `llms.txt` are regenerated; the GUI's `HTTP_ONLY` keeps `unauthorized` only. Every REST answer now varies by `Accept-Encoding` and `Accept-Language`. In the public mode an answer of current data may be up to 600 s old and a PMAXTP point is rounded to four decimals.
+
+### Erratum
+
+**2026-12-17 — D1: public routes under a mount (Nogat AGI-6.11 and AGI-6.12).** The `api_public` request limit does not count or limit `/health` or the three packaged API-page files (`/api/v1/docs/`, its CSS and JavaScript), at the server root or beneath a mount prefix/`--root-path`. The middleware compares these routes relative to `root_path`; other requests continue to spend the same per-address limit.
 
 ---
 

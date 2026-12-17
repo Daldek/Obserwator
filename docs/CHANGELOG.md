@@ -49,6 +49,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   public mode and is logged as any other request (no longer among the static content of
   the access log). `/api/v1/server` keeps its caching; monitors check `/health` only.
 
+- **Public REST uptime and API-page files stay outside the per-address request limit
+  under a mount or `--root-path`**, as at the server root. The middleware compares the
+  path relative to the mount, so repeated monitor and static-page requests neither
+  consume limit slots nor return `429`.
+
 - **The README is one screen**: what Obserwator is and who it is for, the installation of
   release 3.10.0 from its tag with uv
   (`uv tool install --python 3.12 "obserwator[cli,gui] @ git+…@v3.10.0"`, then
