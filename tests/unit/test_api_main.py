@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urljoin
 
 import pytest
 import uvicorn
@@ -40,10 +41,36 @@ def uvicorn_calls(monkeypatch):
     return calls
 
 
-def test_api_main_health_reports_package_version(client):
+def test_api_main_health_answers_monitors_without_a_cache(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": obserwator.__version__}
+    assert response.json() == {
+        "status": "ok",
+        "app": "obserwator",
+        "version": obserwator.__version__,
+    }
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["content-type"] == "application/json"
+    assert "etag" not in response.headers
+    head = client.head("/health")
+    assert head.status_code == 200
+    assert head.content == b""
+    assert head.headers["cache-control"] == "no-store"
+    assert head.headers["content-type"] == "application/json"
+
+
+def test_api_main_health_reads_no_data(client, monkeypatch, tmp_path):
+    locked = tmp_path / "locked"
+    locked.mkdir(mode=0)
+    for field in ("data_dir", "cache_dir", "root", "raw_root"):
+        monkeypatch.setattr(settings, field, locked / field)
+    try:
+        response = client.get("/health")
+    finally:
+        locked.chmod(0o700)
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert list(locked.iterdir()) == []
 
 
 def test_api_main_info_names_the_api_and_links_the_catalog_schema(client):
@@ -55,6 +82,21 @@ def test_api_main_info_names_the_api_and_links_the_catalog_schema(client):
     assert schema.json()["result"]["schema"] == "obserwator-commands/1"
     openapi = client.get("/openapi.json").json()
     assert openapi["info"]["version"] == obserwator.__version__
+
+
+def test_api_main_openapi_is_served_at_both_paths_relative_to_the_root(client):
+    root = client.get("/openapi.json")
+    versioned = client.get("/api/v1/openapi.json")
+    assert (root.status_code, versioned.status_code) == (200, 200)
+    one, two = root.json(), versioned.json()
+    # The same document; each relative servers URL names the server's root from its path.
+    assert {**one, "servers": None} == {**two, "servers": None}
+    base = "http://testserver/prefix"
+    urls = [
+        urljoin(f"{base}{path}", doc["servers"][0]["url"])
+        for path, doc in (("/openapi.json", one), ("/api/v1/openapi.json", two))
+    ]
+    assert urls == [f"{base}/", f"{base}/"]
 
 
 @pytest.mark.parametrize(
@@ -239,8 +281,9 @@ def test_obserwator_server_logs_requests_and_prints_only_its_lifecycle(
     }
     assert sorted(written) == ["access", "lifecycle"]
     assert written["lifecycle"] == printed
-    # /health is the same for every client (DEV-12.5); the search text is dropped.
-    assert [(r["path"], r["status"], r["agent"]) for r in written["access"]] == [
+    # /health is logged as any request (AGI-6.11); the search text is dropped.
+    assert [(r["path"], r["status"]) for r in written["access"]][0] == ("/health", 200)
+    assert [(r["path"], r["status"], r["agent"]) for r in written["access"]][1:] == [
         ("/", 307, "browser"),
         ("/nothing?q=&limit=5", 404, "script"),
     ]
