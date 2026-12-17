@@ -23,6 +23,7 @@ import respx
 from fastapi.testclient import TestClient
 
 from obserwator import _version
+from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.instance import served_instance
 from obserwator.api.main import app
 from obserwator.api.public import LiveCache
@@ -203,13 +204,33 @@ def test_public_refuses_what_asks_a_provider_on_every_request(public):
 
 def test_public_limits_each_address(public, monkeypatch):
     monkeypatch.setattr(settings, "request_limit", 2)
-    assert public.get("/health").status_code == 200
-    assert public.get("/health").status_code == 200
-    refused = public.get("/health")
+    assert public.get("/api/v1").status_code == 200
+    assert public.get("/api/v1").status_code == 200
+    refused = public.get("/api/v1")
     problem(refused, 429, "rate_limited")
     assert int(refused.headers["retry-after"]) >= 1
     other = TestClient(app, client=("192.0.2.7", 5000))
-    assert other.get("/health").status_code == 200
+    assert other.get("/api/v1").status_code == 200
+
+
+def test_public_health_is_outside_the_limit(public, monkeypatch):
+    monkeypatch.setattr(settings, "request_limit", 2)
+    monitor = TestClient(app, client=("192.0.2.9", 5000))
+    for _ in range(10):
+        assert monitor.get("/health").status_code == 200
+        assert monitor.head("/health").status_code == 200
+    assert monitor.get("/api/v1").status_code == 200
+
+
+def test_public_the_api_pages_files_are_outside_the_limit(public, monkeypatch):
+    monkeypatch.setattr(settings, "request_limit", 2)
+    reader = TestClient(app, client=("192.0.2.10", 5000))
+    for _ in range(5):
+        for path in PAGE_FILES:
+            assert reader.get(path).status_code == 200
+    assert reader.get("/api/v1/openapi.json").status_code == 200
+    assert reader.get("/api/v1/openapi.json").status_code == 200
+    problem(reader.get("/api/v1/openapi.json"), 429, "rate_limited")
 
 
 # --------------------------------------------------------------------------

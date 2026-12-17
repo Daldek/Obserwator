@@ -91,7 +91,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 
 | ID | Requirement | Status |
 |---|-------------|--------|
-| FR-6.1 | OpenAPI/Swagger documentation | Implemented |
+| FR-6.1 | OpenAPI document and its page at `/api/v1/docs/` (Nogat AGI-6.12) | Implemented |
 | FR-6.2 | API versioning (`/api/v1/`) | Implemented |
 | FR-6.3 | Catalog routes `/api/v1/<group>/<command>` (datasets, stations, current, pmaxtp, store, series, analyses, catchments, commands) | Implemented — 37 routes generated from `command_schema()` (every catalog command but `datasets download`, `store init` and `current poll`) |
 | FR-6.4 | Paging of list commands (`limit`/`cursor`, maximum `OBSERWATOR_API_MAX_LIMIT`) | Implemented |
@@ -189,7 +189,7 @@ The commands and their options are listed by `obserwator commands list` and `obs
 | NFR-5 | GUI browser tests | Implemented | 189 tests in `/tests/e2e` (Playwright, Chromium; marker `e2e`, 44 of them also `hydrolog`), skipped without Chromium (2026-11-23) |
 | NFR-6 | Live integration tests | Implemented | 73 tests marked `live` (outside the gate, run with `-m live`): `tests/live/test_interfaces_live.py` (51: 36 commands × Python/`obserwator`/REST on real IMGW-PIB servers, live errors, MCP leg) and `tests/live/test_chmu_live.py` (22: ČHMÚ on opendata.chmi.cz) (2026-11-23) |
 | NFR-7 | API response time < 2s | Implemented | For proxied requests |
-| NFR-8 | Online documentation | Implemented | Swagger at `/docs` |
+| NFR-8 | Online documentation | Implemented | The API page at `/api/v1/docs/` |
 
 ---
 
@@ -214,7 +214,7 @@ The commands and their options are listed by `obserwator commands list` and `obs
 | KPI | Target | Current Status |
 |-----|--------|----------------|
 | API response time (proxied) | < 2s | Met |
-| API documentation completeness | 100% | Met (Swagger) |
+| API documentation completeness | 100% | Met (the OpenAPI document and its page) |
 | Test coverage | 80% | 94.48% (last measured 2026-11-23) |
 | Stability (no critical bugs) | 30 days | In progress |
 

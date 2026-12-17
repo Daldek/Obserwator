@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urljoin
 
 import pytest
 import uvicorn
@@ -40,10 +41,36 @@ def uvicorn_calls(monkeypatch):
     return calls
 
 
-def test_api_main_health_reports_package_version(client):
+def test_api_main_health_answers_monitors_without_a_cache(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": obserwator.__version__}
+    assert response.json() == {
+        "status": "ok",
+        "app": "obserwator",
+        "version": obserwator.__version__,
+    }
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["content-type"] == "application/json"
+    assert "etag" not in response.headers
+    head = client.head("/health")
+    assert head.status_code == 200
+    assert head.content == b""
+    assert head.headers["cache-control"] == "no-store"
+    assert head.headers["content-type"] == "application/json"
+
+
+def test_api_main_health_reads_no_data(client, monkeypatch, tmp_path):
+    locked = tmp_path / "locked"
+    locked.mkdir(mode=0)
+    for field in ("data_dir", "cache_dir", "root", "raw_root"):
+        monkeypatch.setattr(settings, field, locked / field)
+    try:
+        response = client.get("/health")
+    finally:
+        locked.chmod(0o700)
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert list(locked.iterdir()) == []
 
 
 def test_api_main_info_names_the_api_and_links_the_catalog_schema(client):
@@ -55,6 +82,21 @@ def test_api_main_info_names_the_api_and_links_the_catalog_schema(client):
     assert schema.json()["result"]["schema"] == "obserwator-commands/1"
     openapi = client.get("/openapi.json").json()
     assert openapi["info"]["version"] == obserwator.__version__
+
+
+def test_api_main_openapi_is_served_at_both_paths_relative_to_the_root(client):
+    root = client.get("/openapi.json")
+    versioned = client.get("/api/v1/openapi.json")
+    assert (root.status_code, versioned.status_code) == (200, 200)
+    one, two = root.json(), versioned.json()
+    # The same document; each relative servers URL names the server's root from its path.
+    assert {**one, "servers": None} == {**two, "servers": None}
+    base = "http://testserver/prefix"
+    urls = [
+        urljoin(f"{base}{path}", doc["servers"][0]["url"])
+        for path, doc in (("/openapi.json", one), ("/api/v1/openapi.json", two))
+    ]
+    assert urls == [f"{base}/", f"{base}/"]
 
 
 @pytest.mark.parametrize(
@@ -123,7 +165,7 @@ def test_api_main_cors_star_allows_every_origin_never_with_credentials():
 def test_api_main_every_answer_carries_the_security_headers(client):
     answers = [
         client.get("/health"),
-        client.get("/docs"),
+        client.get("/api/v1/docs/"),
         client.get("/openapi.json"),
         client.get("/", follow_redirects=False),
         client.get("/api/v1/nothing"),
@@ -146,10 +188,10 @@ def test_api_main_gzip_applies_only_above_threshold(client):
     assert "content-encoding" not in small.headers
 
 
-def test_api_main_root_redirects_to_the_documentation(client):
+def test_api_main_root_redirects_to_the_api_page(client):
     response = client.get("/", follow_redirects=False)
     assert response.status_code == 307
-    assert response.headers["location"] == "/docs"
+    assert response.headers["location"] == "api/v1/docs/"
 
 
 @pytest.mark.parametrize("env,reload", [("development", True), ("production", False)])
@@ -213,6 +255,7 @@ def test_obserwator_server_logs_requests_and_prints_only_its_lifecycle(
                     raise
                 time.sleep(0.05)
         redirect = _answer(port, "/", "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0")
+        page = _answer(port, "/api/v1/docs/", "Mozilla/5.0 (X11; Linux x86_64)")
         missing = _answer(port, "/nothing?q=Krak%C3%B3w&limit=5", "curl/8.5.0")
         process.send_signal(STOP_SIGNAL)  # SIGTERM; Ctrl+Break on Windows
         stdout, stderr = process.communicate(timeout=DEADLINE_S)
@@ -222,7 +265,7 @@ def test_obserwator_server_logs_requests_and_prints_only_its_lifecycle(
             process.wait()
     printed = [start] + [json.loads(line) for line in stderr.splitlines()]
 
-    assert [health[0], redirect[0], missing[0]] == [200, 307, 404]
+    assert [health[0], redirect[0], page[0], missing[0]] == [200, 307, 200, 404]
     assert all("x-request-id" not in headers for _, headers in (health, redirect))
     # Standard output and error: the lifecycle records only (Nogat DEV-12.7).
     assert stdout == ""
@@ -239,8 +282,10 @@ def test_obserwator_server_logs_requests_and_prints_only_its_lifecycle(
     }
     assert sorted(written) == ["access", "lifecycle"]
     assert written["lifecycle"] == printed
-    # /health is the same for every client (DEV-12.5); the search text is dropped.
-    assert [(r["path"], r["status"], r["agent"]) for r in written["access"]] == [
+    # /health is logged as any request (AGI-6.11), the API page as static content not
+    # (DEV-12.5); the search text is dropped.
+    assert [(r["path"], r["status"]) for r in written["access"]][0] == ("/health", 200)
+    assert [(r["path"], r["status"], r["agent"]) for r in written["access"]][1:] == [
         ("/", 307, "browser"),
         ("/nothing?q=&limit=5", 404, "script"),
     ]
