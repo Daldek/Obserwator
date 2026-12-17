@@ -6,6 +6,17 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **The GUI answers `GET` and `HEAD` `health` for an uptime monitor, never counted (Nogat
+  DEV-15.21, standard 1.11).** `health` beside the page (`<prefix>/health` under a mount
+  prefix) answers `200` with `{"status": "ok", "app": "obserwator", "version": "<version>"}`
+  and `Cache-Control: no-store`, in every deployment, public or not; it reads nothing of the
+  data root and asks no provider. The rate limit does not count it and the daily totals of
+  `stats.jsonl` do not see it (neither a visitor nor a page view), so a monitor that asks
+  every minute leaves them as they were; the access log records it as any request. No
+  other path answers otherwise. The REST server's `/health` is unchanged.
+
 ### Changed
 
 - **The README is one screen**: what Obserwator is and who it is for, the installation of
