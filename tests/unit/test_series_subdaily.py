@@ -6,6 +6,12 @@ replayed and sealed as the capture of that day, and the telemetry zip of October
 the two stations. ČHMÚ: the ``recent`` day files of 2026-11-22 and the validated hours of
 2025 of O2's recordings (``tests/fixtures/operational``). Every test has its own spool
 (``OBSERWATOR_STATE_DIR``), roots and fake clock at the recording's time.
+
+The October harvest was recorded asking ``hoursInterval=1288``. Since 2026-12-17
+hydro-back takes no value above 1009 and a harvest asks that one for more hours (ADR-030
+erratum of 2026-12-17), so the replay answers each recorded series at the address the
+harvest asks now (`OCTOBER_ASKED`) with its recorded body, all of October as it was
+recorded; the recordings stay as they were made.
 """
 
 import io
@@ -61,6 +67,8 @@ HOURLY = "cz.chmu.hydro_hourly"
 GLOGOW, KLODZKO = "151160060", "150160180"
 STATIONS = (GLOGOW, KLODZKO)
 OCTOBER_DAYS = (date(2026, 10, 1), date(2026, 10, 31))
+OCTOBER_ASKED = 1009
+"""The ``hoursInterval`` the October harvest asks now: hydro-back's longest."""
 VERSIONS = Path("series") / "versions"
 # The series of hydro-back's answers and the telemetry's parameter of each variable.
 SERIES = {"H": "status_data", "Q": "discharge", "T": "water-temperature"}
@@ -102,7 +110,11 @@ def harvest_october(raw, clock):
         for case, item in CASES.items():
             if case != "telemetry_zip":
                 body = (OCTOBER / item["file"]).read_bytes()
-                server.get(item["url"]).mock(
+                url = item["url"].replace(
+                    f"&hoursInterval={RECORDINGS['hours_interval']}",
+                    f"&hoursInterval={OCTOBER_ASKED}",
+                )
+                server.get(url).mock(
                     return_value=httpx.Response(item["status"], content=body)
                 )
         report = captures.harvest(OPERATIONAL, *OCTOBER_DAYS, stations=list(STATIONS))

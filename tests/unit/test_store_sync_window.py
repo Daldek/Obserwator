@@ -251,11 +251,13 @@ def test_a_backfill_of_40_days_gives_the_hours_of_the_nights_of_the_same_days(
 
     assert (report.harvest.start, report.harvest.end) == (FIRST, LAST)
     assert (report.harvest.planned, report.harvest.answers) == (6, 6)
-    # One request per station and series, its hours reaching 00:00 UTC of FIRST.
+    # One request per station and series, its hours reaching 00:00 UTC of FIRST (963)
+    # asked as the smallest hoursInterval hydro-back takes, its longest (ADR-030
+    # erratum of 2026-12-17).
     asked = {
         parse_qs(urlsplit(url).query)["hoursInterval"][0] for _, url in hydro_back.asked
     }
-    assert asked == {str(HARVEST_DAYS * 24 + 3)}
+    assert asked == {"1009"}
     (sealed,) = report.items
     assert (sealed.slot, sealed.status) == (
         f"archive:{OPERATIONAL}:{TODAY}.jsonl.gz",

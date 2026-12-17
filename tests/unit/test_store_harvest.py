@@ -9,8 +9,15 @@ listing alone and ČHMÚ's hourly years by their directory listing and a HEAD.
 The answers are those recorded on 2026-11-23 (``tests/fixtures/operational``,
 ``recordings.json``). Every test has its own spool (``OBSERWATOR_STATE_DIR``),
 ``nogat.toml`` and a fake clock (`obserwator.fetch._clock`, `obserwator.captures._now`)
-at the recording's time, so a harvest asks the recorded ``hoursInterval`` and no test
-sleeps.
+at the recording's time, so a harvest wants the recorded hours and no test sleeps.
+
+hydro-back's series were recorded with ``hoursInterval=38``, the hours a harvest at
+that time wants. Since 2026-12-17 hydro-back takes only the values of its station
+page's range switch (`HOURS_INTERVALS`) and answers 400 to any other, and a harvest
+asks the smallest of them that reaches its hours (ADR-030 erratum of 2026-12-17). The
+replay therefore answers each recorded series, with its recorded body, at the address
+a harvest asks now, ``hoursInterval=73`` (`asked_now`); the recordings stay as they
+were made.
 """
 
 import gzip
@@ -26,13 +33,14 @@ import pytest
 import respx
 
 from obserwator import captures, fetch
-from obserwator.captures import spool_root, write_spool
+from obserwator.captures import HARVEST_DAYS, spool_root, write_spool
 from obserwator.commands import run_command
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import BACKOFF, MIN_SPACING, pace_deadline
 from obserwator.messages import message
 from obserwator.providers.base import Answer
 from obserwator.providers.cz.chmu import ChmuAdapter
+from obserwator.providers.pl.imgw import ImgwAdapter
 from obserwator.store import check_store, init_store, iter_store, sync_store
 from tests.unit.test_paced import CASES, FIXTURES, RECORDINGS, FakeClock
 
@@ -50,10 +58,21 @@ FILES_LIST = "https://danepubliczne.imgw.pl/datastore/getFilesList"
 TELEMETRY_ZIP = CASES["telemetry_zip"]["url"]
 HOURLY_FILE = CASES["chmu_hourly_2025"]["url"]
 CODE = "0-203-1-001000"
+GLOGOW = "151160060"
+HOURS_INTERVALS = (25, 73, 169, 337, 505, 1009)
+"""The ``hoursInterval`` values hydro-back takes since 2026-12-17; 400 for any other."""
+ASKED_HOURS = 73
+"""The ``hoursInterval`` a harvest at recorded_at asks now for the 38 hours it wants."""
 
 
 def body(case):
     return (FIXTURES / CASES[case]["file"]).read_bytes()
+
+
+def asked_now(url):
+    """A recorded address as a harvest asks it now: hydro-back's at ``ASKED_HOURS``."""
+    recorded = f"&hoursInterval={RECORDINGS['hours_interval']}"
+    return url.replace(recorded, f"&hoursInterval={ASKED_HOURS}")
 
 
 def sidecar(version):
@@ -113,7 +132,7 @@ def serve(server, clock, *cases, replies=None):
             content = body(item["case"]) if status == item["status"] else b""
             return httpx.Response(status, content=content)
 
-        server.get(item["url"]).mock(side_effect=answer)
+        server.get(asked_now(item["url"])).mock(side_effect=answer)
     return times
 
 
@@ -169,11 +188,11 @@ def test_a_harvest_of_hydro_back_seals_its_answers_into_todays_private_version(
         "new",
     )
     # The map and api/data/hydro name the stations; one request per station and
-    # series it measures (154190080 has no discharge), the recorded hoursInterval.
+    # series it measures (154190080 has no discharge), at the hoursInterval asked now.
     asked = [url for _, url in times]
     assert asked[:2] == [CASES["map"]["url"], CASES["api_hydro"]["url"]]
     assert sorted(asked[2:]) == sorted(
-        CASES[case]["url"] for case in _OPERATIONAL_CASES[2:]
+        asked_now(CASES[case]["url"]) for case in _OPERATIONAL_CASES[2:]
     )
     harvest = report.harvest
     assert (harvest.dataset, harvest.start, harvest.end) == (
@@ -356,6 +375,68 @@ def test_the_meteo_captures_of_hydro_back_are_sealed_private(raw, dataset, addre
     )
     meta = sidecar(item.version)
     assert (meta["tier"], meta["publication"]) == ("operational", "private")
+
+
+# --------------------------------------------------------------------------
+# hydro-back asked only the hoursInterval values it takes (ADR-030 erratum of
+# 2026-12-17)
+# --------------------------------------------------------------------------
+
+
+def serve_series(server):
+    """
+    hydro-back's series as it answers since 2026-12-17; the ``hoursInterval`` of each ask.
+
+    At a value of `HOURS_INTERVALS` the station's recorded answer, at any other 400
+    with the body „Nieprawidłowe żądanie”, as it answered 1, 24, 72, 74, 96, 100, 111,
+    720 and 2184 on 2026-12-17.
+    """
+    asked = []
+
+    def answer(request):
+        hours = int(request.url.params["hoursInterval"])
+        asked.append(hours)
+        if hours not in HOURS_INTERVALS:
+            return httpx.Response(400, content="Nieprawidłowe żądanie".encode())
+        series = request.url.path.removeprefix("/station/hydro/").replace("/", "_")
+        return httpx.Response(200, content=body(f"{series}_{request.url.params['id']}"))
+
+    server.get(url__startswith=HYDRO_BACK).mock(side_effect=answer)
+    return asked
+
+
+@pytest.mark.parametrize(
+    ("hours", "interval"), [(1, 25), (25, 25), (26, 73), (1009, 1009), (1010, 1009)]
+)
+def test_a_live_tail_asks_the_smallest_hours_interval_hydro_back_takes(
+    server, hours, interval
+):
+    asked = serve_series(server)
+
+    answers = ImgwAdapter().live_tail(GLOGOW, hours=hours, timeout=5.0)
+
+    assert asked == [interval] * 3
+    assert [answer.status for answer in answers] == [200] * 3
+
+
+@pytest.mark.parametrize(("days", "interval"), [(1, 73), (HARVEST_DAYS, 1009)])
+def test_a_harvest_asks_hydro_back_only_the_hours_intervals_it_takes(
+    raw, server, days, interval
+):
+    # At recorded_at the night's day before wants 38 hours and the furthest backfill,
+    # 40 days, 974: each is asked the smallest value hydro-back takes that reaches them.
+    asked = serve_series(server)
+
+    report = sync_store(
+        raw,
+        datasets=[OPERATIONAL],
+        stations=[GLOGOW],
+        start=TODAY - timedelta(days=days),
+        pace_until=until(-60),
+    )
+
+    assert asked == [interval] * 3
+    assert (report.harvest.answers, report.harvest.failed) == (3, 0)
 
 
 # --------------------------------------------------------------------------
