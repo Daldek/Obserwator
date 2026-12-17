@@ -20,10 +20,10 @@ is served all the same.
   request at a time.
 - The live tail of a station's chart in „teraz” (ADR-030's step O6, `LiveTail`): the hours after its
   newest stored hour, asked of its provider's adapter (`ProviderAdapter.live_tail`:
-  hydro-back with ``hoursInterval`` the hours since then and one, at most 1,000;
-  ČHMÚ's ``now`` file) when that hour is older than the current one, kept 10 minutes
-  for at most 500 stations, one request per station at a time and one live request
-  for the whole server.
+  hydro-back with the smallest ``hoursInterval`` it takes that reaches the hours since
+  then and one, at most 1,009; ČHMÚ's ``now`` file) when that hour is older than the
+  current one, kept 10 minutes for at most 500 stations, one request per station at a
+  time and one live request for the whole server.
 
 Every request to a provider is one app record ``upstream_fetch`` (`log_fetch`,
 `log_tail`): its source, duration, outcome and error code, never a client's address.
@@ -84,8 +84,12 @@ TAIL_RETRY_S = CURRENT_RETRY_S
 """How long a failed live tail keeps its station from being asked again."""
 TAIL_STATIONS = 500
 """How many stations' live tails stay in memory at most."""
-TAIL_HOURS = 1000
-"""The most hours a live tail asks back (hydro-back's ``hoursInterval``)."""
+TAIL_HOURS = 1009
+"""
+The most hours a live tail asks back: hydro-back's longest ``hoursInterval``, all the
+hours it gives (42 days and one), so a tail asked that far covers any stored hour
+(`Tail.covers`): there is nothing further back to ask.
+"""
 _HOUR = timedelta(hours=1)
 
 _SERIALS = itertools.count(1)
@@ -804,7 +808,7 @@ def utc_hour(moment: datetime) -> datetime:
 
 def tail_asked(since: datetime | None, now: datetime) -> int:
     """
-    The hours a live tail asks back (``hoursInterval``): those since ``since``, and one.
+    The hours a live tail asks back: those since ``since``, and one.
 
     Parameters
     ----------
@@ -883,7 +887,8 @@ class Tail:
     asked_at : datetime or None
         When it was asked (UTC).
     hours : int
-        The hours it asked back (``hoursInterval``).
+        The hours it asked back (`tail_asked`); hydro-back's answer reaches at least as
+        far (the smallest ``hoursInterval`` it takes that reaches them).
     fetched_at : str or None
         When the answers came (UTC, ISO 8601 with ``Z``); None before any came.
     error : ObserwatorError or None

@@ -49,6 +49,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   public mode and is logged as any other request (no longer among the static content of
   the access log). `/api/v1/server` keeps its caching; monitors check `/health` only.
 
+- **Public REST uptime and API-page files stay outside the per-address request limit
+  under a mount or `--root-path`**, as at the server root. The middleware compares the
+  path relative to the mount, so repeated monitor and static-page requests neither
+  consume limit slots nor return `429`.
+
 - **The README is one screen**: what Obserwator is and who it is for, the installation of
   release 3.10.0 from its tag with uv
   (`uv tool install --python 3.12 "obserwator[cli,gui] @ git+…@v3.10.0"`, then
@@ -73,6 +78,29 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   private infrastructure; the session workflow of `CLAUDE.md` names the progress note kept outside
   the repository. `schemas/nogat/server-1.schema.json` is copied again from Nogat `0eb8fef`
   (standard 1.10), whose description no longer refers to plans; it validates the same documents.
+
+## [3.10.1] - 2026-12-17
+
+### Fixed
+
+- **hydro-back is asked only the `hoursInterval` values it takes
+  ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) erratum of
+  2026-12-17).** Since about 14:20 CET on 2026-12-17 hydro-back.imgw.pl answers
+  `station/hydro/status/data`, `discharge` and `water-temperature` only for 25, 73, 169,
+  337, 505 and 1009 hours, the range switch of hydro.imgw.pl's station page (its days
+  × 24 + 1), and any other value with 400 „Nieprawidłowe żądanie”. 3.10.0 asked the
+  hours it wanted, so every request of the harvest of `pl.imgw.hydro_operational`
+  (`store sync --pace-until`) and of the GUI's live tail of „Wykres godzinowy” got 400.
+  A request now asks the smallest of those values that reaches the hours wanted, and
+  1009 (42 days and an hour, all hydro-back gives) for more: the night's harvest asks
+  73, a backfill of 40 days 1009, and the live tail at most 1009 (`TAIL_HOURS`, 1,000
+  before). The hours an answer gives beyond those wanted are read as any overlapping
+  answer's: a month of the hourly series takes only the closed days of each answer, the
+  answer that came last winning, and the live tail only the hours after the newest
+  stored one. A harvest that failed this way is no whole harvest, so the next harvest
+  without `--start` asks its days again (at most 40 days back,
+  [ADR-056](DECISIONS.md#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule)
+  D1).
 
 ## [3.10.0] - 2026-12-13
 
