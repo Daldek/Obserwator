@@ -129,6 +129,12 @@ _OPERATIONAL = "pl.imgw.hydro_operational"
 _SERIES: Mapping[str, str] = MappingProxyType(
     {variable: path for path, variable in source_codes("IMGW", _OPERATIONAL).items()}
 )
+# The values of ``hoursInterval`` hydro-back takes (ADR-030 erratum of 2026-12-17): the
+# range switch of hydro.imgw.pl's station page, its days × 24 + 1 (1, 3, 7, 14, 21 and
+# 42 days). Since about 14:20 CET on 2026-12-17 any other value is answered 400
+# „Nieprawidłowe żądanie” (1, 24, 72, 74, 96, 100, 111, 720 and 2184 seen that day, on
+# the site's own page too); 1009 then gave the full hours of the 42 days before.
+_HOURS_INTERVALS = (25, 73, 169, 337, 505, 1009)
 # The current-data API's answers (ADR-030; ``current read``, ADR-043): the dataset of
 # each kind's answer, the field of a record's station and the 10-minute sums.
 _CURRENT_SOURCES: Mapping[Kind, str] = MappingProxyType(
@@ -713,20 +719,42 @@ def _located(
 def _series_url(
     descriptor: DatasetDescriptor, variable: str, code: str, hours: int
 ) -> str:
-    """The address of a station's series of one variable, ``hours`` back."""
+    """The address of a station's series of one variable reaching ``hours`` back."""
     return (
         f"{_source_address(descriptor)}/{_SERIES[variable]}"
-        f"?id={code}&hoursInterval={hours}"
+        f"?id={code}&hoursInterval={_hours_interval(hours)}"
+    )
+
+
+def _hours_interval(hours: int) -> int:
+    """
+    The ``hoursInterval`` asked for ``hours`` back: the smallest hydro-back takes.
+
+    The first of `_HOURS_INTERVALS` that reaches ``hours``; above the longest, 1009 (all
+    the hours hydro-back gives, 42 days and one), that one. A harvest wants at most 985
+    (`harvest_hours`) and the GUI's live tail at most 1009
+    (`obserwator.gui._live.TAIL_HOURS`). The hours an answer gives beyond those wanted
+    are full hours its readers take as from any overlapping answer: a month of the
+    series reads only the closed days of an answer, the latest answer of an hour
+    winning (`obserwator.store.subdaily`), and the live tail only the hours after the
+    newest stored one.
+    """
+    return next(
+        (interval for interval in _HOURS_INTERVALS if interval >= hours),
+        _HOURS_INTERVALS[-1],
     )
 
 
 def harvest_hours(start: date, now: datetime) -> int:
     """
-    The ``hoursInterval`` of a request at ``now`` that reaches 00:00 UTC of ``start``.
+    The hours a request at ``now`` needs back to reach 00:00 UTC of ``start``.
 
     hydro-back answers the full hours of the last ``hoursInterval`` hours (and the
     10-minute points of about the last two); one hour more covers 00:00 of the first
-    day whatever the minute of the request.
+    day whatever the minute of the request. The request asks the smallest
+    ``hoursInterval`` hydro-back takes that reaches them (`_hours_interval`): a
+    harvest's first day lies at most `obserwator.captures.HARVEST_DAYS` (40) days
+    before today, so ``store sync`` wants at most 985 hours, within the longest (1009).
 
     Parameters
     ----------
@@ -1462,8 +1490,9 @@ class ImgwAdapter(ProviderAdapter):
         not list, or every station when its answer cannot be read (a
         ``harvest_series_unknown`` warning), is asked for all three, as ``stations``
         are without the map and the API. The hours reach 00:00 UTC of ``start``
-        (`harvest_hours`), so ``end`` changes nothing: one request per station and
-        series covers the days.
+        (`harvest_hours`, asked as the smallest ``hoursInterval`` hydro-back takes that
+        reaches them), so ``end`` changes nothing: one request per station and series
+        covers the days.
         """
         if descriptor.key not in self.harvested:
             return super().harvest_requests(
@@ -1532,7 +1561,12 @@ class ImgwAdapter(ProviderAdapter):
     def live_tail(
         self, code: str, /, *, hours: int, timeout: float
     ) -> tuple[Answer, ...]:
-        """hydro-back's H, Q and T of one station, ``hours`` back (``hoursInterval``)."""
+        """
+        hydro-back's H, Q and T of one station reaching ``hours`` back.
+
+        Each asks the smallest ``hoursInterval`` hydro-back takes that reaches
+        ``hours``, 1009 at most (`_hours_interval`).
+        """
         if hours < 1:
             raise ValueError(f"hours must be at least 1, not {hours}")
         descriptor = get_dataset(_OPERATIONAL)
