@@ -15,7 +15,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   data root and asks no provider. The rate limit does not count it and the daily totals of
   `stats.jsonl` do not see it (neither a visitor nor a page view), so a monitor that asks
   every minute leaves them as they were; the access log records it as any request. No
-  other path answers otherwise. The REST server's `/health` is unchanged.
+  other path answers otherwise. The REST server's `/health` answers the same way (under
+  „Changed”).
 
 - **The API page at `/api/v1/docs/` (Nogat AGI-6.12, standard 1.11)** replaces Swagger UI
   and ReDoc: `obserwator server` answers Nogat's kit 1.6.0 page of the OpenAPI document,
