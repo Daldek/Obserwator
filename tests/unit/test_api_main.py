@@ -165,7 +165,7 @@ def test_api_main_cors_star_allows_every_origin_never_with_credentials():
 def test_api_main_every_answer_carries_the_security_headers(client):
     answers = [
         client.get("/health"),
-        client.get("/docs"),
+        client.get("/api/v1/docs/"),
         client.get("/openapi.json"),
         client.get("/", follow_redirects=False),
         client.get("/api/v1/nothing"),
@@ -188,10 +188,10 @@ def test_api_main_gzip_applies_only_above_threshold(client):
     assert "content-encoding" not in small.headers
 
 
-def test_api_main_root_redirects_to_the_documentation(client):
+def test_api_main_root_redirects_to_the_api_page(client):
     response = client.get("/", follow_redirects=False)
     assert response.status_code == 307
-    assert response.headers["location"] == "/docs"
+    assert response.headers["location"] == "api/v1/docs/"
 
 
 @pytest.mark.parametrize("env,reload", [("development", True), ("production", False)])
@@ -255,6 +255,7 @@ def test_obserwator_server_logs_requests_and_prints_only_its_lifecycle(
                     raise
                 time.sleep(0.05)
         redirect = _answer(port, "/", "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0")
+        page = _answer(port, "/api/v1/docs/", "Mozilla/5.0 (X11; Linux x86_64)")
         missing = _answer(port, "/nothing?q=Krak%C3%B3w&limit=5", "curl/8.5.0")
         process.send_signal(STOP_SIGNAL)  # SIGTERM; Ctrl+Break on Windows
         stdout, stderr = process.communicate(timeout=DEADLINE_S)
@@ -264,7 +265,7 @@ def test_obserwator_server_logs_requests_and_prints_only_its_lifecycle(
             process.wait()
     printed = [start] + [json.loads(line) for line in stderr.splitlines()]
 
-    assert [health[0], redirect[0], missing[0]] == [200, 307, 404]
+    assert [health[0], redirect[0], page[0], missing[0]] == [200, 307, 200, 404]
     assert all("x-request-id" not in headers for _, headers in (health, redirect))
     # Standard output and error: the lifecycle records only (Nogat DEV-12.7).
     assert stdout == ""
@@ -281,7 +282,8 @@ def test_obserwator_server_logs_requests_and_prints_only_its_lifecycle(
     }
     assert sorted(written) == ["access", "lifecycle"]
     assert written["lifecycle"] == printed
-    # /health is logged as any request (AGI-6.11); the search text is dropped.
+    # /health is logged as any request (AGI-6.11), the API page as static content not
+    # (DEV-12.5); the search text is dropped.
     assert [(r["path"], r["status"]) for r in written["access"]][0] == ("/health", 200)
     assert [(r["path"], r["status"], r["agent"]) for r in written["access"]][1:] == [
         ("/", 307, "browser"),
