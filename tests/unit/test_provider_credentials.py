@@ -1,4 +1,4 @@
-"""Provider API keys (Nogat plan 2026-11-20, P3, P4): settings, config show, errors."""
+"""Provider API keys (ADR-034 D2): settings, config show, errors."""
 
 import json
 import logging

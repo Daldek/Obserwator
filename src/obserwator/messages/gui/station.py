@@ -17,9 +17,9 @@ MESSAGES: dict[str, Text] = {
     "station.active": Text("active", "czynna"),
     "station.inactive": Text("inactive", "nieczynna"),
     "station.no_location": Text("no coordinates", "bez współrzędnych"),
-    # A station of a provider of the class "other" (hydromet P11; state services S1): its
-    # class beside the provider, and P8's note under the header where the provider has no
-    # notice of its own
+    # A station of a provider of the class "other" (ADR-034 D12): its
+    # class beside the provider, and the class's notice under the header where the
+    # provider has no notice of its own
     "station.source_other": Text("Other source", "Inne źródło"),
     "station.source_other_note": Text(
         "The data of this station do not come from a national hydrological and "
@@ -154,7 +154,7 @@ MESSAGES: dict[str, Text] = {
         "Nie można odczytać katalogu danych: {message}",
     ),
     "station.none.catalogs": Text("Station catalogs", "Katalogi stacji"),
-    # A provider's catalog, or every catalog of a class of sources (hydromet P12), with
+    # A provider's catalog, or every catalog of a class of sources (ADR-034 D12), with
     # the kinds its stations are counted by (`station.none.kind.*`, joined by „ · ”)
     "station.none.catalog_kinds": Text("{name}: {kinds}", "{name}: {kinds}"),
     "station.none.kind.hydro": Text("hydrological", "hydrologiczne"),
@@ -655,7 +655,7 @@ MESSAGES: dict[str, Text] = {
         "IMGW-PIB's operational data: current, not archival",
         "Dane operacyjne IMGW-PIB: bieżące, nie archiwalne",
     ),
-    # The chart of „teraz” (O6): the stored hourly series and the hours fetched now
+    # The chart of „teraz” (ADR-030's step O6): the stored hourly series and the hours fetched now
     "station.now.chart.heading": Text("Hourly chart", "Wykres godzinowy"),
     "station.now.chart.info": Text(
         "The station's water level H, discharge Q and water temperature T hour by hour: "

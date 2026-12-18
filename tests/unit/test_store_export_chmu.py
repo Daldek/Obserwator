@@ -1,8 +1,8 @@
-"""Export and reading of ČHMÚ series and archives (spec 2026-10-18 §6.5, §8).
+"""Export and reading of ČHMÚ series and archives (ADR-003).
 
 Meteo exports carry ``<V>_quality`` and ``<V>_source_flag``, every export the
 ČHMÚ lines (source and processed form, ADR-012) and the ČHMÚ license notice.
-Synthetic §13.2 fixture files only.
+Synthetic fixture files only.
 """
 
 import csv

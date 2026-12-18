@@ -18,7 +18,7 @@ import obserwator.stations
 import obserwator.store
 import obserwator.urls
 
-# Spec §2–10, §12 and §13.12 (and spec 2026-10-18 §9.1, ADR-016): every function,
+# ADR-001, ADR-002 (and ADR-003, ADR-016): every function,
 # type and exception a consumer may need; new functions take keyword-only options
 # after the first object.
 SPEC_FUNCTIONS = (
@@ -222,7 +222,7 @@ SPEC_EXCEPTIONS = (
     "ObserwatorStoreDependencyError",
     "ObserwatorCancelledError",
 )
-# 2.x names kept (signatures changed per spec §13.8 and §13.11).
+# 2.x names kept (signatures changed by ADR-002).
 LEGACY_NAMES = (
     "fetch_pmaxtp",
     "fetch_pmaxtp_async",
@@ -247,7 +247,7 @@ LEGACY_NAMES = (
     "build_pmaxtp_url",
     "build_api_url",
 )
-# Spec §13.12: removed without aliases, also from obserwator.urls.
+# Removed without aliases, also from obserwator.urls.
 REMOVED_NAMES = (
     "ObserwatorPlanStaleError",
     "HydroStation",
@@ -276,7 +276,7 @@ _MODULES = (
     obserwator.stations,
     obserwator.exceptions,
 )
-# Legacy download_* keep their 2.x positional parameters (spec §2, D7).
+# Legacy download_* keep their 2.x positional parameters (ADR-001).
 LEGACY_POSITIONAL = {
     "download_hydro_data": ("interval", "year", "month", "param"),
     "download_hydro_data_async": ("interval", "year", "month", "param"),

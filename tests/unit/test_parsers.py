@@ -543,8 +543,8 @@ def test_meteo_precip_status_z_is_a_collective_total():
 
 
 def test_meteo_precip_absent_day_has_no_snow_only_where_the_month_reads_it():
-    # IMGW-PIB lists no row for a day without precipitation and snow (Nogat plan
-    # 2026-12-05, F2), but older files read no snow and some posts no fresh snow. Rows of
+    # IMGW-PIB lists no row for a day without precipitation and snow, but older files
+    # read no snow and some posts no fresh snow. Rows of
     # the archives: Karpacz reads both in November 2016 (the 14th absent), Sosnowiec-
     # Juliusz snow cover only in February 2019 (fresh snow status 8; the 5th to 9th
     # absent), Warszowice neither in January 2006 (status 8; the 5th to 11th absent).

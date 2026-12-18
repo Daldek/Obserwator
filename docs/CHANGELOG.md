@@ -2,13 +2,89 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
-(`obserwator-*/N`) is recorded in this file (ADR-001, policy IMGW-13).
+(`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
+
+## [3.11.0] - 2026-12-18
+
+### Added
+
+- **The GUI answers `GET` and `HEAD` `health` for an uptime monitor, never counted (Nogat
+  DEV-15.21, standard 1.11).** `health` beside the page (`<prefix>/health` under a mount
+  prefix) answers `200` with `{"status": "ok", "app": "obserwator", "version": "<version>"}`
+  and `Cache-Control: no-store`, in every deployment, public or not; it reads nothing of the
+  data root and asks no provider. The rate limit does not count it and the daily totals of
+  `stats.jsonl` do not see it (neither a visitor nor a page view), so a monitor that asks
+  every minute leaves them as they were; the access log records it as any request. No
+  other path answers otherwise. The REST server's `/health` answers the same way (under
+  „Changed”).
+
+- **The API page at `/api/v1/docs/` (Nogat AGI-6.12, standard 1.11)** replaces Swagger UI
+  and ReDoc: `obserwator server` answers Nogat's kit 1.6.0 page of the OpenAPI document,
+  `nogat-api-docs.html`, with `nogat-api-docs.js` and `nogat-api-docs.css` beside it,
+  copied byte for byte into `src/obserwator/api/nogat/` (package data; `api/api_docs.py`).
+  `GET` and `HEAD` answer them with `Cache-Control: no-cache`, an ETag (`304` when the
+  browser holds it) and a Content-Security-Policy that names no other origin; the page
+  draws `/api/v1/openapi.json` by a relative address, so it reads right under a prefix,
+  and calls no operation. The three files need no key, are no operation of the document,
+  are outside the limit of each address of the public mode (static files, Nogat
+  DEV-15.9) and are logged only from status `400`. `/api/v1/docs` answers `308` to
+  `docs/`, and `GET /` redirects to the page (it redirected to `/docs`). FastAPI's
+  `docs_url` and `redoc_url` are `None`, so the server loads nothing from a CDN: `/docs`
+  and `/redoc` answer `308` with `Location: api/v1/docs/` (relative) for `GET` and `HEAD`,
+  and `/docs/oauth2-redirect` is `404`. `docker/nginx.conf` drops its `/docs` and
+  `/redoc` locations; `location /` passes them.
+
+### Changed
+
+- **The OpenAPI document is also at `/api/v1/openapi.json` (Nogat AGI-6.2)**, where it
+  answered `404`; `/openapi.json` stays. Both carry a relative `servers` URL naming the
+  server's root from their own path (`.` and `../..`), so the document reads right behind a
+  prefix; the rest of the document is the same at both paths.
+
+- **`/health` of `obserwator server` is the uptime path of Nogat AGI-6.11 (standard 1.11)**:
+  `GET` and `HEAD` answer `200` with `Cache-Control: no-store`, without an `ETag` or `304`
+  (it was `no-cache` with an ETag, in the class `server`), and the body gains
+  `"app": "obserwator"` beside `status` and `version` (a field added to `HealthCheck`,
+  backward compatible). It reads no data, is outside the limit of each address of the
+  public mode and is logged as any other request (no longer among the static content of
+  the access log). `/api/v1/server` keeps its caching; monitors check `/health` only.
+
+- **Public REST uptime and API-page files stay outside the per-address request limit
+  under a mount or `--root-path`**, as at the server root. The middleware compares the
+  path relative to the mount, so repeated monitor and static-page requests neither
+  consume limit slots nor return `429`.
+
+- **The README is one screen**: what Obserwator is and who it is for, the installation of
+  release 3.10.0 from its tag with uv
+  (`uv tool install --python 3.12 "obserwator[cli,gui] @ git+…@v3.10.0"`, then
+  `obserwator version` and `obserwator gui serve`, run on a clean user), a first use in five
+  steps and the links. What else it held moves to [docs/USAGE.md](USAGE.md): „Installation” (the
+  extras, `cmems` among them), „When to use”, „When not to use”, „Capabilities” (now every
+  command), the first calls of each interface, the common errors, the MCP clients, „Data
+  and licensing” (now with CAMELS-PL, SMHI, Syke and FMI), „Related tools” and „Status,
+  documentation and development”. [USAGE](USAGE.md#timers) „Timers” gains the options of a scheduled call
+  (`--pace-minutes`, `--dns-wait-minutes`, `--last-years`, a provider's station sources
+  beside its data, PIG-PIB's weekly tables) and the hourly series of ČHMÚ built by hand
+  after the backfill and after a newly published year.
+- **The GUI's guide („Instrukcja”) describes 3.10.0**: the cards' English ids in the
+  address, the providers an instance may add (Copernicus Marine, SMHI, Syke, FMI) with
+  their lines in „Licencje i cytowanie”, the operator's start box, the first two years of
+  an hourly series, CAMELS-PL's E-OBS and G2DC-PL+ lines, Gdańskie Wody no longer shown as
+  served, and the install line of 3.10.0.
+- **The working documents (progress note, plans, specs, research, history note, test plan) are
+  kept outside the repository and the documentation is neutral (Nogat ECO-116, DOC-1.9).** The
+  ADRs, this changelog, the documentation, the comments and the tests state facts, decisions and
+  reasons without quoting people or recounting who asked for or approved what, and name no
+  private infrastructure; the session workflow of `CLAUDE.md` names the progress note kept outside
+  the repository. `schemas/nogat/server-1.schema.json` is copied again from Nogat `0eb8fef`
+  (standard 1.10), whose description no longer refers to plans; it validates the same documents.
 
 ## [3.10.1] - 2026-12-17
 
 ### Fixed
 
-- **hydro-back is asked only the `hoursInterval` values it takes (ADR-030 erratum of
+- **hydro-back is asked only the `hoursInterval` values it takes
+  ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) erratum of
   2026-12-17).** Since about 14:20 CET on 2026-12-17 hydro-back.imgw.pl answers
   `station/hydro/status/data`, `discharge` and `water-temperature` only for 25, 73, 169,
   337, 505 and 1009 hours, the range switch of hydro.imgw.pl's station page (its days
@@ -22,14 +98,16 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   answer's: a month of the hourly series takes only the closed days of each answer, the
   answer that came last winning, and the live tail only the hours after the newest
   stored one. A harvest that failed this way is no whole harvest, so the next harvest
-  without `--start` asks its days again (at most 40 days back, ADR-056 D1).
+  without `--start` asks its days again (at most 40 days back,
+  [ADR-056](DECISIONS.md#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule)
+  D1).
 
 ## [3.10.0] - 2026-12-13
 
 ### Added
 
-- **Every scheduled download is one `store sync` call** (Nogat plan
-  `2026-12-12-archiwista-download-schedule.md`, step O1, ADR-056): Archiwista runs them as
+- **Every scheduled download is one `store sync` call**
+  ([ADR-056](DECISIONS.md#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule)): Archiwista runs them as
   its own jobs from its schedule. New options: `--pace-minutes N` (a harvest spread over N
   minutes from its start, the deadline may fall on the next day; excludes
   `--pace-until`), `--dns-wait-minutes N` of `store check` and `store sync` (wait up to N
@@ -42,7 +120,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `gaps`: `missing`, `short`, `asked_again`) into the sidecar of the version of its
   answers, so the raw root keeps what `<state_dir>/obserwator/timers/` held.
 - **ČHMÚ's per-station datasets without `--stations`: every station of the listing**
-  (ADR-056 D9; the author's decision of 2026-12-13). `store check|sync` of
+  ([ADR-056](DECISIONS.md#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) D9; decided 2026-12-13). `store check|sync` of
   `cz.chmu.hydro_hourly`, `cz.chmu.hydro_daily` and the groundwater datasets without
   stations take every station whose files the listing of the dataset's directory names
   (one listing request), `--years` or `--last-years` selecting among their files; an
@@ -68,7 +146,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   directory times, as the backup copies to a CIFS share) and `current`. Its modes
   `evening`, `night` and `weekly`, their units and the stamps and `gaps.json` in
   `<state_dir>/obserwator/timers/` are removed: the downloads are Archiwista's jobs
-  (docs/USAGE.md „Timers” lists their calls; the evening's check of ČHMÚ's validated
+  ([docs/USAGE.md](USAGE.md#timers) „Timers” lists their calls; the evening's check of ČHMÚ's validated
   hourly year gives way to the monthly sync of every station). The compose service
   `jobs` runs `current` only (the image has no rsync). Deployment (USAGE „Timers”, „From
   3.9.8 or earlier”): disable `obserwator-night`, `obserwator-evening` and
@@ -77,8 +155,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   given there.
 - **CI: the gate job may run 45 minutes instead of 30.** The Windows job on Python 3.12
   took 23 to 29 minutes on the branches of new sources and was stopped at 30 on three of
-  them; 45 leaves room for further sources and still stops a hung test (the author's
-  decision of 2026-12-12).
+  them; 45 leaves room for further sources and still stops a hung test (decided
+  2026-12-12).
 
 ### Fixed
 
@@ -109,10 +187,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 ### Changed
 
 - **Kartograf 0.12.0.** The source pin of `[tool.uv.sources]` moves from the tag `v0.10.1`
-  to `v0.12.0`, the member of Nogat's release set after `candidate-21` (the author's patch
-  plan of 2026-12-11); the range of the extra `catchments` (`kartograf>=0.9.0,<1`)
+  to `v0.12.0`, the member of Nogat's release set after `candidate-21`; the range of the
+  extra `catchments` (`kartograf>=0.9.0,<1`)
   holds it. Obserwator calls only `kartograf.store_root` and `kartograf.iter_store` for
-  CAMELS-PL's catchments (`catchments build`, ADR-037), which 0.11.0 and 0.12.0 left as
+  CAMELS-PL's catchments (`catchments build`, [ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)), which 0.11.0 and 0.12.0 left as
   they were for that segment.
 
 ### Fixed
@@ -129,11 +207,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
-- **The scheduled jobs after a boot run in order, one at a time (`deploy/`; ADR-030
+- **The scheduled jobs after a boot run in order, one at a time (`deploy/`; [ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier)
   erratum of 2026-12-11).** A boot starts at once every run whose time passed while the
-  machine was off (`Persistent=true`): after the power cut of 2026-12-11 (02:40 to
-  08:20) the night, the evening, the poll and, after a Saturday, the weekly run and the
-  backup would run side by side, the backup copying the roots the jobs write. The units
+  machine was off (`Persistent=true`): after a power loss the night, the evening, the
+  poll and, after a Saturday, the weekly run and the backup would run side by side, the
+  backup copying the roots the jobs write. The units
   of the evening, the weekly run and the backup now name those before them in `After=`,
   so runs queued together start in the order night, evening, weekly run, backup, the
   poll beside them; and `obserwator-jobs.sh` and `obserwator-backup.sh` share the lock
@@ -147,15 +225,15 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   started with), install the units of the evening, the weekly run and the backup (the
   backup's `ReadWritePaths=` names `<state_dir>/obserwator`, where the lock lies) and
   run `systemctl --user daemon-reload`; an operator's own job joins with a drop-in
-  (USAGE.md „Timers”).
+  ([USAGE.md](USAGE.md#timers) „Timers”).
 
 - **A job waits for the network.** Each job of `obserwator-jobs.sh` first waits until
   the host of its first dataset resolves (`getent hosts` every 10 seconds, up to 10
-  minutes), then runs whether it did or not: on 2026-12-11 the poll of 08:21 asked
-  before name resolution worked, and every source failed.
+  minutes), then runs whether it did or not: after a power loss the poll a boot started
+  asked before name resolution worked, and every source failed.
 
 - **A poll that never reached its source no longer counts (`current poll`).** The poll
-  marks a source before it asks, so the failed poll of 08:21 kept the one of 08:33 from
+  marks a source before it asks, so that failed poll kept the next one from
   asking for an hour (`poll_skipped`). A request that got no answer — its name not
   resolved, the connection refused, reset or closed before an answer, or the connecting
   timed out — now takes the mark back, and the next poll asks at once; an answer of any
@@ -176,7 +254,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   with `;` and write decimal commas; the row pattern took the value as the end of the
   line, so `series build` of `pl.imgw.hydro_subdaily` for any month before 2021 failed
   with „No input of pl.imgw.hydro_subdaily holds a value”. A trailing `;` is now
-  accepted. On the deployment's raw root, 2008-01 builds 611 stations (Władysławowo's
+  accepted. On one raw root, 2008-01 builds 611 stations (Władysławowo's
   first hour 532.6 cm, as in the zip).
 
 ## [3.9.4] - 2026-12-10
@@ -190,10 +268,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   evening skipped the readings, the catalog, both PIG-PIB harvests and their hourly
   series. The evening now goes on and ends with the failed call's code.
 
-- **The Copernicus Marine workflow builds the catalog after the files (USAGE).** The
+- **The Copernicus Marine workflow builds the catalog after the files ([USAGE](USAGE.md)).** The
   guide built `store catalog --provider CMEMS` right after the platform list, before
   any NetCDF file was stored; the catalog reads a platform's name, `data_mode`,
-  `sea_level_datum` and `levels` from its stored files, so the deployment's first
+  `sea_level_datum` and `levels` from its stored files, so one deployment's first
   catalog (2026-12-07) had codes for names and those fields empty for all 433
   platforms. The step now follows the months and the records, and the catalog's
   paragraph says to build it again after a sync that adds files.
@@ -209,8 +287,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
-- **ČHMÚ's missing and short day files are told (Nogat plan
-  `2026-12-09-chmu-recent-gaps.md`, D1; ADR-030 erratum of 2026-12-09).** A harvest of
+- **ČHMÚ's missing and short day files are told
+  ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) erratum of 2026-12-09).** A harvest of
   `cz.chmu.hydro_recent` reported nothing when ČHMÚ had not published a station's day
   file (an answer 404 counts as an answer) or published one that ends hours early: on the
   night of 2026-12-09 21 stations had no file of 2026-12-08, and 20 of them had ended on
@@ -219,10 +297,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   H, Q and T (the forecasts left out) end before 23:00 UTC of their day or hold no time,
   each with its count and its stations by UTC day (a short file with its last time). The
   call stays `ok` with exit code 0; `HarvestReport` and the envelope's fields are
-  unchanged. The adapter protocol gains the hook `harvest_review` (ADR-029 erratum of
+  unchanged. The adapter protocol gains the hook `harvest_review` ([ADR-029](DECISIONS.md#adr-029-provider-adapters) erratum of
   2026-12-09), nothing by default.
 
-- **ČHMÚ's day files published or changed later are asked again (D2).** A missed
+- **ČHMÚ's day files published or changed later are asked again (the same erratum).** A missed
   station-day was never asked again, since the night's marker moves past a day of 404s. A
   harvest of every station into a raw root (`store sync --pace-until` without
   `--stations`, no new option) now reads the listing `hydrology/recent/data/` once after
@@ -246,7 +324,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
-- **SMHI's days published twice no longer stop the daily series (ADR-048 D5, erratum of
+- **SMHI's days published twice no longer stop the daily series ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D5, erratum of
   2026-12-09).** SMHI's metobs archives repeat some days: the same value once `G` and
   once `Y` (58 days of snow depth, 42 of precipitation), and at a few stations a day of
   precipitation both from 06:00 UTC (`G`) and from 07:00 UTC (`Y`) with another sum (12
@@ -260,8 +338,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Changed
 
-- **SMHI's latest months of the daily parameters alone (ADR-048 D3, D7).** By the
-  author's decision of 2026-12-08 („ok, wg reko”) `se.smhi.meteo_recent` holds an active
+- **SMHI's latest months of the daily parameters alone ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D3, D7).** Decided
+  2026-12-08: `se.smhi.meteo_recent` holds an active
   station's last four months of the 5 daily parameters the daily series reads (2 `Tmean`,
   5 `P`, 8 `snow_cover`, 19 `Tmin`, 20 `Tmax`), time unit `day` instead of `hour`; the 9
   hourly parameters (1, 3, 4, 6, 7, 9, 10, 21, 39) wait for the hourly series, and
@@ -271,7 +349,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [3.9.0] - 2026-12-08
 
-Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop` (`aa27570`, the merge of `feature/national-services`), approved by the author on 2026-12-08 („Obserwatora z nowymi zrodlami wydajemy jako v3.9.0”): Sweden's SMHI and Finland's Syke and FMI, their station catalogs and daily series and the analyses of those series; SMHI, Syke and FMI are off until an instance names them (`[obserwator.instance.providers]`). Deployment: install the units of `obserwator-weekly` (Saturday 07:00) and replace `obserwator-jobs.sh`; the first `analyses build` recomputes IMGW-PIB's and ČHMÚ's results once (ADR-046 erratum of 2026-12-08). The minor of the national services (ADR-048; Nogat plans `2026-12-08-obserwator-national-services.md` and `2026-12-08-compute-on-present-hardware.md`, approved by the author on 2026-12-08). First its groundwork: the names the providers of Sweden and Finland need, each additive (ECO-085), the stored Parquet in zstd and the builds' scratch on the data root's disk.
+Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop` (`aa27570`, the merge of `feature/national-services`): Sweden's SMHI and Finland's Syke and FMI, their station catalogs and daily series and the analyses of those series; SMHI, Syke and FMI are off until an instance names them (`[obserwator.instance.providers]`). Deployment: install the units of `obserwator-weekly` (Saturday 07:00) and replace `obserwator-jobs.sh`; the first `analyses build` recomputes IMGW-PIB's and ČHMÚ's results once ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change) erratum of 2026-12-08). The minor of the national services ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)). First its groundwork: the names the providers of Sweden and Finland need, each additive (ECO-085), the stored Parquet in zstd and the builds' scratch on the data root's disk.
 
 ### Added
 
@@ -279,7 +357,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   `dataset_origins` and `provider_origin` are re-exported from `obserwator`, so a consumer
   (Archiwista) gives every provider's lines from the registry instead of its own table.
 
-- **SMHI's meteorology: provider `SMHI` (ADR-048 S1).** Sweden's national service,
+- **SMHI's meteorology: provider `SMHI` ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).** Sweden's national service,
   `metobs` of opendata.smhi.se (CC BY 4.0, lines H and HP of Nogat DEV §20 after CM),
   station codes `SMHI-M<id>`, off in the servers until an instance names it. Datasets
   `se.smhi.meteo_stations` (the station list of each of the 14 parameters, closed stations
@@ -297,7 +375,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   other facts in `smhi`, marked `"border_check": "unchecked"`. `variables list` names
   SMHI's parameter of each variable (`wind_gust`, `dew_point` included);
   `parse_smhi_stations` reads a parameter's list.
-- **SMHI's hydrology (ADR-048 S2).** Provider `SMHI` gains `hydroobs`, its stations
+- **SMHI's hydrology ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).** Provider `SMHI` gains `hydroobs`, its stations
   `SMHI-H<id>` beside metobs' `SMHI-M<id>` (the APIs' ids overlap: `SMHI-H18` is Morjärv,
   `SMHI-M18` Enköping), and serves both kinds (`stations find --kind hydro`, the
   catalog's hydrological stations first). Datasets `se.smhi.hydro_stations` (the station
@@ -312,7 +390,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   The catalog gives a hydrological station its catchment's area and, in `smhi`, its
   catchment and region; each fact comes from the newest list naming it, and SMHI's
   placeholders of an unknown fact (-9999, `-`, an area of 0 km²) are null.
-- **SMHI's daily series (ADR-048 S3).** `series build` builds `se.smhi.meteo_daily`
+- **SMHI's daily series ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).** `series build` builds `se.smhi.meteo_daily`
   (`Tmean`, `P`, `snow_cover`, `Tmin`, `Tmax`) from the metobs archives of the daily
   parameters, then the latest months after each archive's end (`Tidsperiod (t.o.m.)`;
   the days before are the archive's, controlled), and `se.smhi.hydro_daily` (`H`, `Q`,
@@ -324,7 +402,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   parameters and the 15-minute discharge are read by no series yet; the archives of the
   daily parameters and the latest months declare `source_flag`, so `store export` of
   one keeps the codes.
-- **Syke's hydrology: provider `SYKE` (ADR-048 S4).** Finland's Environment Institute
+- **Syke's hydrology: provider `SYKE` ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).** Finland's Environment Institute
   joins as provider `SYKE` (country `FI`, key prefix `fi.syke`, origin `syke`, class
   `state`, off in the servers until an instance names it): its OData API
   Hydrologiarajapinta 1.2 under CC BY 4.0, lines Y and YP of Nogat DEV §20 after SMHI's,
@@ -335,7 +413,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   form `syke-json/1`) and `fi.syke.level_daily`, `fi.syke.discharge_daily` and
   `fi.syke.temperature_daily` (a site's calendar year of water level, discharge or
   surface water temperature, one answer kept gzip-compressed, `operational`).
-  `Havainnointi`, which the intake did not read, gives each site's first and last day and
+  `Havainnointi` gives each site's first and last day and
   so its years. `store check|sync` take the check scope `periods`: the stored tables name
   every year of every site of the dataset's quantity, closed sites included (`years`
   selects among them; SMHI's datasets still refuse it); a closed
@@ -359,7 +437,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   `fi.syke.sites` joins the schema of `stations.geojson`. `variables list` names Syke's
   quantities of `H` (W), `Q` and `T`; `parse_syke_stations` is public. SMHI's pacer is
   `obserwator.fetch`'s, one per provider.
-- **Syke's daily series (ADR-048 S4).** `series build` builds `fi.syke.hydro_daily`
+- **Syke's daily series ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).** `series build` builds `fi.syke.hydro_daily`
   (`H`, `Q`, `T`) from `fi.syke.level_daily`, `fi.syke.discharge_daily` and
   `fi.syke.temperature_daily`: one Parquet file per station (site number), each value of
   the day `Aika` names (whether a Finnish or a UTC day, Syke does not document), `H` in
@@ -367,7 +445,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   of the stored `Lippu`, by `Lippu_id`) verbatim in `<V>_source_flag`; a model's value
   is no observation and is left out (ADR-048 D5): the code `§` or `Simuloitu …`, or a
   description naming a model (the snow model's `Lumimallilaskenta`, 110 and 117, too:
-  the author's decision of 2026-12-08). `operational`, `series
+  decided 2026-12-08). `operational`, `series
   hec` exporting it as ČHMÚ's daily series (`PER-AVER`). The build reads the stored
   `Paikka` and `Lippu` of `fi.syke.sites` (a new version of either rebuilds the series;
   the other five tables do not) and fails naming `store sync fi.syke.sites` without
@@ -375,7 +453,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   dataset's quantity, or for a flag `Lippu` lacks. `SeriesContext.source_files` gives the
   parsers each file of a station source of several files by its server path, and
   `ProviderAdapter.series_reads` also selects the files of `series_sources`.
-- **FMI's weather observations: provider `FMI` (ADR-048 S5).** The Finnish
+- **FMI's weather observations: provider `FMI` ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).** The Finnish
   Meteorological Institute joins as provider `FMI` (country `FI`, key prefix `fi.fmi`,
   origin `fmi`, class `state`, off in the servers until an instance names it): its open
   data WFS under CC BY 4.0, lines F and FP of Nogat DEV §20 after Syke's (order 12),
@@ -400,7 +478,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   its `location_source` `fi.fmi.meteo_stations` joins the schema of `stations.geojson`.
   `variables list` names FMI's daily parameters; `parse_fmi_stations` is public. The
   daily series `fi.fmi.meteo_daily` reads the years (below).
-- **FMI's daily series (ADR-048 S5).** `series build` builds `fi.fmi.meteo_daily` (`P`,
+- **FMI's daily series ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).** `series build` builds `fi.fmi.meteo_daily` (`P`,
   `Tmean`, `snow_cover`, `Tmin`, `Tmax`) from `fi.fmi.daily_archive`: one Parquet file
   per station, each value of the day FMI labels, its bounds in each variable's note
   (FMI's guidance to the observations): precipitation from 06 UTC of the day to 06 UTC
@@ -413,7 +491,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   so the series has no `source_flag`. `operational`, no `series hec` type (as
   `se.smhi.meteo_daily`). The build reads the years only, not the station list, and
   fails naming the file for an answer of another station or year than its path's.
-- **Analyses of SMHI's, Syke's and FMI's daily series (ADR-048, „Analyses as of 3.9.0”).**
+- **Analyses of SMHI's, Syke's and FMI's daily series ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi), „Analyses as of 3.9.0”).**
   The analysis registry reads `se.smhi.hydro_daily` and `fi.syke.hydro_daily` beside
   IMGW-PIB's and ČHMÚ's daily hydrological series, `se.smhi.meteo_daily` and
   `fi.fmi.meteo_daily` beside their daily meteorological ones, so `analyses build`
@@ -425,11 +503,11 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   alone (`snow` from snow cover, no fresh snow). Left out: ČHMÚ's catalog thresholds
   (`threshold_events.{H,Q}.{spa1,spa2,spa3,q50,drought}`) and the half-year
   characteristics (`characteristic.{H,Q,T}.half_years`, `homogeneity.Q.{winter,summer}`),
-  which Obserwator computes for ČHMÚ alone (the author's decision of 2026-11-18) and
+  which Obserwator computes for ČHMÚ alone (decided 2026-11-18) and
   whose winter XI–IV and summer V–X split the Nordic snowmelt flood. The rule of the
   analyses' `station` names the new codes.
 - **`start_box` of `[obserwator.instance]`: the map starts on a box the operator sets
-  (ADR-048 D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
+  ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D11).** `start_box = [west, south, east, north]` (degrees, WGS84) with the new
   start view `start_view = "box"`: the GUI's map fits to the box whatever stations it
   holds (a box keeps the view across screen sizes, as a centre and zoom would not). Four
   numbers, west < east from -180 to 180 and south < north from -90 to 90; anything else,
@@ -439,20 +517,20 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   --json` reports it and `api/session`'s `instance.start` carries it (`view` `box`).
   Without it nothing changes: the default stays `all` and the key, so the ETags, of an
   instance without a box stay the same.
-- **Two variables, `wind_gust` and `dew_point` (ADR-048 D4).** The registry of variables
+- **Two variables, `wind_gust` and `dew_point` ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D4).** The registry of variables
   (`variables list`, `obserwator-variables/1`) gains the wind gust, `wind_gust` [m/s], CF
   `wind_speed_of_gust`, beside the wind's speed and direction, and the dew point
   temperature, `dew_point` [degC], CF `dew_point_temperature`, beside the humidity, both of
   the kind `meteo` and defined in English and Polish. No provider names them yet: SMHI's
   and FMI's codes come with their adapters, so both list an empty `providers`.
-- **The time unit `fifteen_minutes` (ADR-048 D3).** `DatasetDescriptor.time_unit` gains
+- **The time unit `fifteen_minutes` ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D3).** `DatasetDescriptor.time_unit` gains
   the value of quarter-hour records, beside `ten_minutes`, for SMHI's 15-minute discharge
   archive (`se.smhi.hydro_quarter_archive`, which its adapter adds): a raw stored archive
   that `store check` and `store sync` keep as archive versions and from which `series
-  build` builds no series of its own (its full hours feed `se.smhi.hydro_subdaily`, ADR-031
+  build` builds no series of its own (its full hours feed `se.smhi.hydro_subdaily`, [ADR-031](DECISIONS.md#adr-031-hourly-series)
   D3). It is no series unit: `SERIES_TIME_UNITS` and `obserwator-series-export/1` keep their
   values, and no dataset of today changes.
-- **Each provider declares the floor of its paced requests (ADR-048 D7, open question 7).**
+- **Each provider declares the floor of its paced requests ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D7, open question 7).**
   `ProviderAdapter.min_spacing` is the shortest spacing in seconds of two requests of a
   `store sync --pace-until` harvest, whatever the deadline; `fetch.PacedSession` takes it
   as `min_spacing` (`captures.harvest` passes the adapter's), `fetch.MIN_SPACING` (5 s)
@@ -460,7 +538,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   `ValueError` below it, or for a floor that is no finite number). Syke's adapter will
   declare 2 s; no existing provider's spacing changes: IMGW-PIB, ČHMÚ, Gdańskie Wody,
   PIG-PIB, CAMELS-PL and Copernicus Marine all stay at 5 s.
-- **The catalog property `border_check` (ADR-048 D9).** `ProviderAdapter.border_unchecked`
+- **The catalog property `border_check` ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D9).** `ProviderAdapter.border_unchecked`
   (False by default) declares a provider of one country whose official border is not
   packaged yet (SMHI until Sweden's border exists): with `border` None, its catalog checks no
   border and every feature of its `stations.geojson` carries `"border_check": "unchecked"`,
@@ -469,7 +547,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   provider with a border carry no such property: no existing catalog changes. The feature
   properties of `stations.geojson` (both copies of `contract_schemas.json`) and of
   `obserwator-stations-export/1` gain the optional `border_check`, `{"enum": ["unchecked"]}`.
-- **The catalog property `owner` and the national services' location sources (ADR-048
+- **The catalog property `owner` and the national services' location sources ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)
   question 2).** A national provider's catalog gives each station's operator as the source
   names it in `owner` (SMHI's `SMHI`, `Försvarsmakten`, `Extern`…; null where it names
   none), at the top of the feature's properties beside the provider's own object (`smhi`);
@@ -478,7 +556,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   `obserwator-stations-export/1` gain the optional `owner` (a string or null), and the
   catalog's `location_source` gains `se.smhi.meteo_stations`, `se.smhi.hydro_stations` and
   Copernicus Marine's `xx.cmems.platforms`, which its catalog has written since 3.7.0.
-- **The weekly timer of the national services (ADR-048 D7; the author's decision of
+- **The weekly timer of the national services ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D7; decided
   2026-12-08: SMHI once a week).** `deploy/obserwator-jobs.sh weekly [--provider
   SMHI|SYKE|FMI] [--check]` and `deploy/systemd/obserwator-weekly.{service,timer}`
   (Saturdays 07:00 local, after the night and before the backup, `Persistent=true`,
@@ -487,11 +565,11 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   call, resumed by a later run where a run stopped) and `series build` of those series;
   every step runs when one before it failed. The datasets are the bash array `WEEKLY`,
   which `tests/unit/test_deploy_jobs.py` keeps equal to the registry. A deployment copies
-  the script and installs and enables the timer (USAGE.md „Timers”).
+  the script and installs and enables the timer ([USAGE.md](USAGE.md#timers) „Timers”).
 
 ### Changed
 
-- **A version records new adapter fields of the same bytes (ADR-048 D7).**
+- **A version records new adapter fields of the same bytes ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D7).**
   `write_archive` writes the same bytes again as a new version (`relabeled`) when the
   fields an adapter gives of the download (`DownloadResult.extra`) differ from those the
   version holds, as it does for a new HTTP signal; `store sync` adds to them what the
@@ -500,7 +578,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   their versions are unchanged.
 
 - **A station's analyses are fingerprinted with its own provider's datasets alone
-  (ADR-046 D1 as changed by ADR-048, „Analyses as of 3.9.0”).**
+  ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change) D1 as changed by [ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi), „Analyses as of 3.9.0”).**
   `definition_digest(analysis, provider)` (was `definition_digest(analysis)`) lists in
   each input of the analysis and of those it depends on only the datasets of the
   station's provider, so a dataset of another provider added to the registry changes
@@ -512,15 +590,14 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   they are; `analyses build --stations <codes>` builds the new providers' stations and
   leaves IMGW-PIB and ČHMÚ unchanged. `definitions_digest()` (the registry's, only
   information) still names every dataset.
-- **SMHI's station lists ignore each station's `updated` (ADR-048 D3).** The datasets
+- **SMHI's station lists ignore each station's `updated` ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D3).** The datasets
   `se.smhi.meteo_stations` and `se.smhi.hydro_stations` take the content form
   `smhi-json/1` (method `station-rows`): a list is compared without the per-station
   `updated`, which moves with every new observation (195 of 697 stations of a hydroobs
   list within an hour, ~1.3 MB of new versions a sync of the 18 lists). The file stays
   stored as published; an answer that differs only there is `unchanged`. The first sync
   after the change stores each list once more, its old version having no `content_sha256`.
-- **Every Parquet file the store writes is zstd (ADR-048 D13; Nogat plan
-  `2026-12-08-compute-on-present-hardware.md`, decision E, step E1).** The station files of
+- **Every Parquet file the store writes is zstd ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D13).** The station files of
   a daily series, of a month of a sub-daily series and of a month's profiles were snappy,
   pyarrow's default; they are written in zstd at pyarrow's default level, one helper for
   the three (`store/series._write_parquet`), smaller on the data root's disk and in its
@@ -533,11 +610,11 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   sub-daily series or of profiles, while its inputs, lines and method are unchanged: the
   versions of 3.8 stay current, in snappy, until their inputs change. The first version a
   build then writes of a series is zstd for all its stations, and the next
-  `analyses build` computes every analysis reading that series once (ADR-046: a result's
+  `analyses build` computes every analysis reading that series once ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change): a result's
   fingerprint holds the station file's SHA-256); a series or a month whose inputs never
   change keeps its snappy version.
 - **The builds' scratch is on the data root's disk where no temporary directory is set
-  (ADR-048 D13; the same plan, decision E).** `series build` (the records it spills and
+  ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) D13).** `series build` (the records it spills and
   each station's Parquet before it is copied into the version, of every kind of series and
   of the profiles) and `analyses build` (the series files Hydrolog reads) made their
   temporary directories in tempfile's directory, `/tmp` on Linux, on the system's disk.
@@ -574,7 +651,7 @@ Changes since 3.8.2, in 3.9.0, released from `chore/release-3.9.0` off `develop`
   `series …`) keep their `enum` with titles; `AGENTS.md` and `llms.txt` are unchanged.
 ## [3.8.2] - 2026-12-08
 
-Changes since 3.8.1, in the patch 3.8.2, released from `hotfix/night-schedule` off `v3.8.1` (REL-2.4; Nogat plan `2026-12-08-compute-on-present-hardware.md`, F; the author on 2026-12-08: „Wydaj te zmiane jako patch. Uklad 22:00 / 00:30 UTC jest ok. Kopia zapasowa moze isc w sobote wieczorem”). Only the deployment's script and units change: no command, option, route, schema, REST or MCP name changes. Deployment: replace `obserwator-telemetry.{service,timer}` with `obserwator-evening.{service,timer}` and install the new script and the night's and backup's timers (docs/USAGE.md „Timers”, „From 3.8.1 or earlier”).
+Changes since 3.8.1, in the patch 3.8.2, released from `hotfix/night-schedule` off `v3.8.1` (REL-2.4). Only the deployment's script and units change: no command, option, route, schema, REST or MCP name changes. Deployment: replace `obserwator-telemetry.{service,timer}` with `obserwator-evening.{service,timer}` and install the new script and the night's and backup's timers ([docs/USAGE.md](USAGE.md#timers) „Timers”, „From 3.8.1 or earlier”).
 
 ### Changed
 
@@ -595,7 +672,7 @@ Changes since 3.8.1, in the patch 3.8.2, released from `hotfix/night-schedule` o
 
 ## [3.8.1] - 2026-12-08
 
-Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4; requested by the author on 2026-12-08: „zajmij sie tym. Dzialaj autonomicznie az do wydania i wdrozenia na produkcje poprawki Obserwatora”). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` (every month, without `--start`) writes each month of the moorings' profiles again once (method 2) and the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on the author's data root); `series build --check` reports the months of 3.8.0 `outdated`. The other CMEMS datasets do not change.
+Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-levels` off `v3.8.0` (REL-2.4). No command, option, route, schema, REST or MCP name changes. Deployment: `obserwator series build --dataset xx.cmems.mooring_profiles` (every month, without `--start`) writes each month of the moorings' profiles again once (method 2) and the months the failed build of 2026-12-07 left out (2026-10 and 2026-11 on one data root); `series build --check` reports the months of 3.8.0 `outdated`. The other CMEMS datasets do not change.
 
 ### Fixed
 
@@ -607,7 +684,7 @@ Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-
   station's rows could not be sorted and `series build --dataset xx.cmems.mooring_profiles`
   stopped with `internal_error` (`TypeError: '<' not supported between instances of 'float'
   and 'NoneType'`) at that month, writing none after it. A profile now has one record per
-  hour and depth, as ADR-047 D6 says of `obserwator-profile/1`: of levels giving one depth
+  hour and depth, as [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D6 says of `obserwator-profile/1`: of levels giving one depth
   at an hour, the first level's record, unless only a later one has a value.
 - **The moorings' profiles are built again once (method 2).** The same rule changes months
   that built without failing: W26TS's record (`history/MO/BO_TS_MO_W26TS.nc`) repeats its
@@ -619,13 +696,12 @@ Changes since 3.8.0, in the patch 3.8.1, released from `hotfix/profile-repeated-
 
 ## [3.8.0] - 2026-12-07
 
-Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop` (`6ee7dd9`, the merge of `feature/sea-map`; ADR-047 erratum of 2026-12-07, requested by the author on 2026-12-07: „czy mozna juz na produkcje wrzucic chociaz lokalizacje?”): Copernicus Marine's platforms on the GUI's map with a minimal panel, ahead of step O3's cards and analyses of the sea, and the records of use's permission tests skipped on Windows. CMEMS stays off by default: the platforms appear where an instance names it (`[obserwator.instance.providers] CMEMS = "visible"`) and the data root holds its catalog. Hydrolog >= 0.12.0 and, for a data root holding `profiles/`, Archiwista 0.6.0, as in 3.7.0.
+Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop` (`6ee7dd9`, the merge of `feature/sea-map`; [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) erratum of 2026-12-07): Copernicus Marine's platforms on the GUI's map with a minimal panel, ahead of the cards and analyses of the sea, and the records of use's permission tests skipped on Windows. CMEMS stays off by default: the platforms appear where an instance names it (`[obserwator.instance.providers] CMEMS = "visible"`) and the data root holds its catalog. Hydrolog >= 0.12.0 and, for a data root holding `profiles/`, Archiwista 0.6.0, as in 3.7.0.
 
 ### Added
 
-- **Copernicus Marine's platforms on the GUI's map (ADR-047 erratum of 2026-12-07;
-  requested by the author on 2026-12-07 („czy mozna juz na produkcje wrzucic chociaz
-  lokalizacje?”)).** Where the deployment serves CMEMS (`[obserwator.instance.providers]
+- **Copernicus Marine's platforms on the GUI's map ([ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) erratum of 2026-12-07).**
+  Where the deployment serves CMEMS (`[obserwator.instance.providers]
   CMEMS = "visible"`; still off by default), the GUI draws its 433 fixed platforms (kind
   `sea`) as an upright rounded square, the frame of Nogat's marks, in a sea colour of its
   own (`--station-sea`, #0b8794 light, #35b3bf dark; icons `st-sea-<0|1>-<state|other>`),
@@ -659,7 +735,7 @@ Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop`
 
 - **„Dane” first reads an hourly series' last 2 years** and the earlier years only when the
   person asks for them („Wczytano godziny od {year} r.; wybierz wcześniejsze lata, aby
-  wczytać też je.”). On the production root the whole read of CMEMS-Ystad's record
+  wczytać też je.”). On one data root the whole read of CMEMS-Ystad's record
   (`history/` months 1886–1980) took 46 s, 825,480 rows, 31.8 MB of JSON (2.9 MB gzipped)
   and 370 MB of peak RSS, and 181 of 436 history records start before 2000.
 - The unit `deg` (a direction) is shown as „°”.
@@ -681,11 +757,11 @@ Changes since 3.7.0, in 3.8.0, released from `chore/release-3.8.0` off `develop`
 
 ## [3.7.0] - 2026-12-07
 
-Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop` (`e02bbd3`, the merge of `feature/cmems`; Nogat plan `2026-12-06-computation-tools.md`, step O2, approved by Fable for the author on 2026-12-06, ADR-047; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”, decision 5 of `fable-pending-2026-12-06.md`): Copernicus Marine's Baltic in situ platforms and the CI's test isolation of 3.6.0. **A data root holding `profiles/` needs a consumer that knows the tree:** Archiwista 0.6.0 or later (ECO-085), on the deployment before the first profiles version is written. Hydrolog >= 0.12.0, as in 3.6.0.
+Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop` (`e02bbd3`, the merge of `feature/cmems`; [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems)): Copernicus Marine's Baltic in situ platforms and the CI's test isolation of 3.6.0. **A data root holding `profiles/` needs a consumer that knows the tree:** Archiwista 0.6.0 or later (ECO-085), on the deployment before the first profiles version is written. Hydrolog >= 0.12.0, as in 3.6.0.
 
 ### Added
 
-- **Copernicus Marine's Baltic in situ platforms, provider `CMEMS` (ADR-047).** The product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032` (DOI 10.48670/moi-00032) from CloudFerro's public S3: the platform list `xx.cmems.platforms`, the collections `xx.cmems.monthly`, `xx.cmems.history` (each platform's record, kept once) and `xx.cmems.latest`, named by S3's listing (check scope `folders`) and checked by HEAD. Every fixed platform (433 on 2026-12-06) is a station `CMEMS-<platform_code>` of the new kind `sea` in `store catalog --provider CMEMS`, with its datum, types and levels in `platform`; no state border is checked. The NetCDF reader needs the extra `cmems` (netCDF4).
+- **Copernicus Marine's Baltic in situ platforms, provider `CMEMS` ([ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems)).** The product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032` (DOI 10.48670/moi-00032) from CloudFerro's public S3: the platform list `xx.cmems.platforms`, the collections `xx.cmems.monthly`, `xx.cmems.history` (each platform's record, kept once) and `xx.cmems.latest`, named by S3's listing (check scope `folders`) and checked by HEAD. Every fixed platform (433 on 2026-12-06) is a station `CMEMS-<platform_code>` of the new kind `sea` in `store catalog --provider CMEMS`, with its datum, types and levels in `platform`; no state border is checked. The NetCDF reader needs the extra `cmems` (netCDF4).
 - **Hourly series and profiles of the sea.** A value counts with the QC flag 1 or 2 only and goes to the nearest full hour within half an hour. A parameter at one level is an `obserwator-series/1` series (`xx.cmems.tide_gauge_hourly`, `xx.cmems.mooring_hourly`); one at two or more levels a profile (`xx.cmems.mooring_profiles`, `xx.cmems.adcp_profiles`, time unit `profile`): `series build` writes one version a month under the data root's new tree `profiles/` (`obserwator-profiles/1`), and the new command **`profiles read`** (`read_profile`, `ProfileReading`, `ProfileRow`; `GET /api/v1/profiles/read`, MCP `obserwator_profiles_read`; 44 commands) returns one station's rows as `obserwator-profile/1` (`schemas/obserwator-profile-1.schema.json`), each with its depth, value, flag and QC flag. `iter_store` yields their versions as entries of the kind `profiles` (slot `profiles:<key>:<YYYY-MM>`), and `current_version` resolves that slot.
 - **`current read --provider CMEMS --kind sea --station CMEMS-<code>`**: a platform's newest single-level values of today's (else yesterday's) `latest/` directory; nothing is captured.
 - **Line CM** (Nogat DEV-20.14): „Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032” with every product of the data, after W and before G; the regulamin's block `cmems` and CM in the GUI's strip only where the deployment serves the provider.
@@ -694,7 +770,7 @@ Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop`
 
 ### Changed
 
-- CMEMS is off in both servers until an instance names it (`served_by_default` False), and the GUI draws none of its platforms until step O3 (`ProviderAdapter.drawn`). Without `[obserwator.instance]` the regulamin and the session's lines name only the providers served by default.
+- CMEMS is off in both servers until an instance names it (`served_by_default` False), and the GUI draws none of its platforms yet (`ProviderAdapter.drawn`). Without `[obserwator.instance]` the regulamin and the session's lines name only the providers served by default.
 
 ### Fixed
 
@@ -705,19 +781,19 @@ Changes since 3.6.0, in 3.7.0, released from `chore/release-3.7.0` off `develop`
   decide nothing. The contract case `hms_hourly` of `series hec` gives its own
   `nogat.toml` with the inputs of `pl.imgw.hydro_subdaily` (`pl.imgw.hydro_telemetry`,
   `pl.imgw.hydro_operational`) public, which the REST server needs to answer for the
-  series (private by default, ADR-031). The tests writing a DSS file (three of
+  series (private by default, [ADR-031](DECISIONS.md#adr-031-hourly-series)). The tests writing a DSS file (three of
   `tests/unit/test_hec.py`, the cases `series hec output` of
   `test_a_writing_option_writes_its_file`) are skipped without `hecdss`, as the others
   were: the extra `hec` does not install it on macOS.
 
 ## [3.6.0] - 2026-12-06
 
-Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop` (`26b220b`, the merge of `integration/3.6.0-feedback`; Nogat plan `2026-12-05-obserwator-feedback.md`, step O2, approved by the author on 2026-12-05; Nogat plan `2026-12-05-obserwator-providers-api.md`, step O1, approved by the author on 2026-12-05, ADR-043; the release approved by the author's delegation to Fable on 2026-12-06: „Wszystkie pytania rozwiaz wg rekomendacji Fable.”). **Requires Hydrolog >= 0.12.0** (was 0.10.0; „Changed”).
+Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop` (`26b220b`, the merge of `integration/3.6.0-feedback`; [ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)). **Requires Hydrolog >= 0.12.0** (was 0.10.0; „Changed”).
 
 ### Added
 
-- **`obserwator server` for clients outside the machine (ADR-044; Nogat plan
-  `2026-11-24-qgis-plugin.md`, O1 S1–S4).** OGC API – Features at `/ogcapi/` (Part 1:
+- **`obserwator server` for clients outside the machine ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document)).**
+  OGC API – Features at `/ogcapi/` (Part 1:
   Core, GeoJSON, OpenAPI 3.0 at `/ogcapi/api`, CRS84): `stations-<provider>` of each served
   provider's current station catalog (flat properties, `datasets`) and
   `latest-<provider>-<kind>` of `current read`'s snapshot (each pair read whole and not
@@ -739,9 +815,8 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   answer's ends with `-gzip`; `304` on `If-None-Match` of either form), `Vary:
   Accept-Encoding, Accept-Language` (each field once) and `Cache-Control` by class
   (`public` only with `api_public`); errors are `no-store`. With a clipping instance
-  `current read` keeps only the rows of the stations served (ADR-025 D3).
-- **„Pomiary bieżące” hides a kind of station (report #16; Nogat plan
-  `2026-12-05-obserwator-feedback.md`, R1).** The left panel's switch „Rodzaj stacji”, which
+  `current read` keeps only the rows of the stations served ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance) D3).
+- **„Pomiary bieżące” hides a kind of station.** The left panel's switch „Rodzaj stacji”, which
   the view already showed above the station list, now chooses its points too: „Hydrologiczne”
   leaves only the hydrological stations on the map, „Meteorologiczne” only the meteorological
   ones, „Wszystkie” both. It is one choice for both views, as every filter of the list (the
@@ -749,8 +824,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   view changes. In this view the switch offers only the kinds the current measurements hold;
   „Podziemne” chosen in „Stacje” reads as „Wszystkie” here and is back in „Stacje”. No new
   text: the switch keeps the list's words and look.
-- **A table of the station panel as CSV (report #18, point 8; Nogat plan
-  `2026-12-05-obserwator-feedback.md`, R2).** „Pobierz tabelę” (CSV) under every table of the
+- **A table of the station panel as CSV.** „Pobierz tabelę” (CSV) under every table of the
   analysis cards, among them the winters and the months of „Śnieg”, the years of „Stany
   charakterystyczne” in each period (the year, the winter or the summer half-year) with the
   matrix of its characteristic values, the quantiles, fits and tests of „Ekstrema”, the tables of
@@ -761,15 +835,14 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   private API; it writes nothing): its name comes from `_file_names`
   (`obserwator_table_<code>_<table>.csv`, e.g. `obserwator_table_350150500_snow-winters.csv`;
   Nogat DEV-19.21) and its columns `attribution` and `terms_notice` carry the lines of the stored
-  analyses or the series the table shows, one per cell from the first row down (ADR-012, Nogat
+  analyses or the series the table shows, one per cell from the first row down ([ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product), Nogat
   DEV-20.5), as the other CSVs of Obserwator: UTF-8, a comma, a decimal dot, CRLF. The columns
   are English names with units (`Q_max [m3/s]`, `max_depth_cm`) and hold the values as
   Hydrolog's result holds them, not as the page rounds them. Server-side rather than in the
   page, so the naming and the lines stay in one place. The tables drawn as coloured grids
   (temperature anomalies, hydrothermal coefficients, relative precipitation) and those of a
   station's information, of „Pobierz” and of „Dane”'s daily page have no such file.
-- **Trends and homogeneity of the half-years (report #18 of 2026-12-05; Nogat plan
-  `2026-12-05-obserwator-feedback.md`, R7).** The registry gains 14 analyses (101: 73 hydro,
+- **Trends and homogeneity of the half-years.** The registry gains 14 analyses (101: 73 hydro,
   28 meteo): `mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}`, the Mann–Kendall test with
   Sen's slope of the maxima, means and minima of the winter (XI–IV) and summer (V–X)
   half-years of the daily series' `characteristic.{Q,H}` (`/years/*/winter|summer/<statistic>`,
@@ -786,7 +859,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   median of each part); a result without them shows none. Deployment: the registry's digest
   changes, so the next `obserwator analyses build` computes every station again (`--check`
   first); the parts appear once a build runs Hydrolog 0.12.0.
-- **Two periods of snow side by side (report #18).** The card „Śnieg” has the part „Dwa
+- **Two periods of snow side by side.** The card „Śnieg” has the part „Dwa
   okresy”: two ranges of winters („Okres 1”, „Okres 2”, at first the halves of the record),
   each computed on request on „Przelicz” (`snow` with `first_year` and `last_year`; the whole
   record is the stored result), and a table of the complete winters and the means (not
@@ -794,8 +867,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   none of them. A server without Hydrolog's program says so and asks nothing. The new tables
   have their CSV as every other: `trends-<V>-winter|summer`, `extremes-homogeneity-winter|summer`
   with `…-parts`, and `snow-periods`.
-- **The loggers' water temperature in the GUI (ADR-041's erratum of 2026-12-06; Nogat plan
-  `2026-11-30-pig-logger-table.md`, „The GUI step”).** The GUI now serves
+- **The loggers' water temperature in the GUI ([ADR-041](DECISIONS.md#adr-041-pig-pibs-logger-table)'s erratum of 2026-12-06).** The GUI now serves
   `pl.pig.groundwater_logger_subdaily`, which 3.5.0 left out of its session (`GUI_LATER` is
   gone). At a PIG-PIB point that has the series, „Dane” offers the dataset „Temperatura”
   („Godzinowa temperatura wody (PIG-PIB)”): `T` [°C] hourly with its chart and table, labelled
@@ -805,8 +877,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   „Hydrogeologia” that the logger also measures the water temperature and where its series is
   (the GUI catalog's new `words.dataset.<key>.card`). A point without the series shows nothing
   new. The guide's groundwater parts describe both.
-- **A station's H and Q in the forms of HEC-RAS and HEC-HMS (`series hec`, ADR-045; Nogat plan
-  `2026-11-24-qgis-plugin.md`, S5).** The catalog command `series hec` (CLI, REST
+- **A station's H and Q in the forms of HEC-RAS and HEC-HMS (`series hec`, [ADR-045](DECISIONS.md#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms)).** The catalog command `series hec` (CLI, REST
   `GET /api/v1/series/hec`, MCP `obserwator_series_hec`, Python `export_hec` with the result
   `HecExport`, `obserwator-hec/1`) gives Q, H or H and Q of one station as a table to paste
   into HEC-RAS's (6.6, 7.0) or HEC-HMS's (4.14) editor — tab-separated, SI, decimal point, no
@@ -828,7 +899,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   `missing_dependency`.
 - **`hec_type` in the dataset registry** (`DatasetDescriptor.hec_type`, in `datasets list`
   only where set): `PER-AVER` or `INST-VAL` on the four series above.
-- **`variables list`: the registry of variables (report #19, point 2; ADR-043 D1 to D5).** The
+- **`variables list`: the registry of variables ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D1 to D5).** The
   new group `variables` has one offline command, `obserwator variables list` (`GET
   /api/v1/variables/list`, MCP `obserwator_variables_list`, `list_variables()`), which returns
   `obserwator-variables/1` (`schemas/obserwator-variables-1.schema.json`): each of the 71
@@ -840,7 +911,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   `Tmean` in `cz.chmu.meteo_daily` and `Tair` in `cz.chmu.meteo_current`). `get_variable(id)`
   returns one entry; `Variable`, `SourceCode` and `VariablesDocument` are public. No unit
   string, file or `datasets list` field changes.
-- **`current read`: the current values of any provider (report #19, point 1; ADR-043 D6 to
+- **`current read`: the current values of any provider ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D6 to
   D13).** `obserwator current read --provider IMGW|CHMU|PIG|GDANSKIEWODY --kind
   hydro|meteo|groundwater [--station CODE] [--variables H,Q]` (`GET /api/v1/current/read`, MCP
   `obserwator_current_read`, `read_current()`) returns `obserwator-current/1`
@@ -855,7 +926,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   Over REST the provider is filtered by `[obserwator.instance]` and a `private` source is
   refused (`not_found`, `details.reason` `private`). `CurrentReading` and `CurrentRow` are
   public. The five other `current` commands are unchanged.
-- **`cz.chmu.meteo_current` (ADR-043 D11).** ČHMÚ's 10-minute climate `now` files
+- **`cz.chmu.meteo_current` ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D11).** ČHMÚ's 10-minute climate `now` files
   (`meteorology/climate/now/data/10m-<WIGOS>-<YYYYMMDD>.json`) that `current read` asks are kept
   in the capture spool as a new capture dataset: tier `operational`, `public` by default (CC BY
   4.0), `archive_scope` `country_day`, `time_unit` `ten_minutes`; `store sync` seals it as every
@@ -863,13 +934,13 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   deployment copies the script again.
 - **Schemas `obserwator-variables-1` and `obserwator-current-1`** in `schemas/`, beside the two
   export schemas.
-- **`analyses build --analyses ID[,ID…]` (ADR-046).** The new option `analyses` (CLI, REST,
+- **`analyses build --analyses ID[,ID…]` ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change)).** The new option `analyses` (CLI, REST,
   MCP, `build_analyses(…, analyses=)`, `check_analyses`) computes only the analyses named and
   those they depend on, where their fingerprint changed; every other result is carried as it
   stands, even when stale, and keeps its own fingerprint, so the next build without the option
   computes what is stale. It combines with `--stations`; an id outside the registry is
   `validation_error` (`details.option` `analyses`). The sidecar's `request` names it.
-- **Counts of analyses (ADR-046).** `ProviderAnalyses` (`obserwator-analyses-report/1`) gains
+- **Counts of analyses ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change)).** `ProviderAnalyses` (`obserwator-analyses-report/1`) gains
   `results_computed` and `results_carried`, the plan action of `analyses build --check` the
   optional `counts` (`computed`, `carried`, `resumed`, `results_computed`,
   `results_carried`, as the build counts them; `PlanAction.counts`) and its `detail` says both
@@ -884,8 +955,8 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   Hydrolog without the deprecated aliases of its English identifiers (Nogat ECO-101; Obserwator
   calls none of them). The gate of 3.6.0 ran with Hydrolog 0.12.0; the deployment points
   `OBSERWATOR_HYDROLOG_COMMAND` at it. Nothing checks the version, as before.
-- **`analyses build` computes again only the analyses whose inputs changed (ADR-046; the
-  author's decision of 2026-12-06).** Each result of `stations/<code>.json` keeps a
+- **`analyses build` computes again only the analyses whose inputs changed ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change); decided
+  2026-12-06).** Each result of `stations/<code>.json` keeps a
   `fingerprint` (its definition and those it depends on, its variant and the station files that
   variant reads, the catalog values its picks read, Hydrolog's version and the fingerprints of
   the results it reads) and the record the `not_called` fingerprints of the analyses left out
@@ -902,8 +973,7 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   stations with and without an analysis computed. **Deployment:** the first build of 3.6.0
   computes every station once (the stored records have no fingerprints; the deployment also
   moves to Hydrolog ≥ 0.12.0); `obserwator analyses build --check` first.
-- **„Śnieg” names the short months of each winter it leaves out (report #18, points 3 and 4;
-  Nogat plan `2026-12-05-obserwator-feedback.md`, R5).** The notice of the left-out winters
+- **„Śnieg” names the short months of each winter it leaves out.** The notice of the left-out winters
   now says what makes a winter incomplete — a month of October–May counts with at most 10
   days of snow cover missing, fewer than 5 of them in a row (WMO-No. 1203) — and, when
   Hydrolog's result carries a winter's `short_months` (Hydrolog 0.12.0), names them next to
@@ -917,8 +987,8 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   because this release serves no Copernicus Marine data, and the accents of Statystyk,
   Meteorolog, Oceanolog and Szkarpawa. The kit stays 1.5.0.
 - **The base map's choice leaves the legend for a map control, and the legend is the kit's
-  card (Nogat plan `2026-12-05-map-controls.md`, step O1; kit 1.5.0, DEV-15.19, ECO-103;
-  ADR-040 erratum of 2026-12-06).** Nogat's kit 1.5.0 is copied byte for byte from Nogat
+  card (kit 1.5.0, DEV-15.19, ECO-103;
+  [ADR-040](DECISIONS.md#adr-040-the-maps-base-maps-are-nogats-shared-catalogue) erratum of 2026-12-06).** Nogat's kit 1.5.0 is copied byte for byte from Nogat
   `develop` (`a63189b`): `nogat-basemaps.js` and `.css` with the control, the new
   `nogat-map-legend.js` and `.css`, and `nogat-kit.json` (still without the command form). The
   legend's group „Podkłady kartograficzne” is gone: the switcher is in the kit's base-map
@@ -937,49 +1007,49 @@ Changes since 3.5.2, in 3.6.0, released from `chore/release-3.6.0` off `develop`
   `obserwator/map-legend`) and wins at the next visit. New texts `stations.map.basemaps.control`
   and `.close`; `stations.map.basemaps.group` is gone. The CSP is unchanged. The guide's
   „Podkład mapy” and its screenshots of the map follow.
-- **The export schemas' station code is opaque (report #19, point 3; ADR-043 D14).**
+- **The export schemas' station code is opaque ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D14).**
   `station` of `schemas/obserwator-series-export-1.schema.json` and `station_code` of
   `schemas/obserwator-stations-export-1.schema.json` take `^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`,
   and their description names the provider's `station_code_pattern` of `obserwator datasets
   providers` as the code's grammar. Every code valid before stays valid (`/1`, ECO-085).
-- **The parsers read their providers' code tables from the registry of variables** (ADR-043
+- **The parsers read their providers' code tables from the registry of variables** ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)
   D3): ČHMÚ's elements and series, IMGW-PIB's columns, telemetry parameters and API fields,
   Gdańskie Wody's symbols, PIG-PIB's fields and CAMELS-PL's columns come from
   `obserwator.variables.source_codes`, so each code is written once, in the registry.
 - **The group `current` describes both kinds of command:** „Current data: the current values
   of every provider and IMGW-PIB's own views” (was „Current data from the IMGW API”).
-- **The dataset key's first part for a source with no single country is `xx`** (report #19,
-  point 4; ADR-001's erratum of 2026-12-06): a convention for later keys such as
+- **The dataset key's first part for a source with no single country is `xx`**
+  ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store)'s erratum of 2026-12-06): a convention for later keys such as
   `xx.grdc.discharge_daily`; `eu` is not used. No key or pattern changes.
 
 ### Fixed
 
-- **The published export schemas accept `<ID>-<code>` station codes (ADR-043 D14).** Their
+- **The published export schemas accept `<ID>-<code>` station codes ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D14).** Their
   pattern listed IMGW-PIB's, ČHMÚ's and PIG-PIB's grammars only, so an export of a Gdańskie Wody
-  station (`GDANSKIEWODY-<no>`) or of a provider fed by files (ADR-033) failed Obserwator's own
+  station (`GDANSKIEWODY-<no>`) or of a provider fed by files ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)) failed Obserwator's own
   schema.
 
-- **A negative snow depth of IMGW-PIB's daily meteorological files is missing (ADR-001 and
-  ADR-022 errata of 2026-12-06; the author's decision of 2026-12-06).** A negative
+- **A negative snow depth of IMGW-PIB's daily meteorological files is missing ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) and
+  [ADR-022](DECISIONS.md#adr-022-daily-synoptic-data-and-the-stations-joined-daily-record) errata of 2026-12-06).** A negative
   `snow_cover` (`k_d`, `o_d`, `s_d`), `fresh_snow` (`o_d`) or `snow_water_equivalent` (`s_d`)
   was read as a value, and Hydrolog's `meteo snow` refuses a negative depth, so the whole
   `snow` analysis of the station failed: Sukowice 250180380 (-1 cm on 1969-08-01) and
-  Sanok-Trepcza 249220080 (-16 cm on 1964-10-13), the only two such rows of the deployment's
+  Sanok-Trepcza 249220080 (-16 cm on 1964-10-13), the only two such rows of one deployment's
   archives, both in climate files. Such a value is now `None` flagged `missing`; the
   temperatures and the other quantities are read as before. What IMGW-PIB means by it is an
   open question to IMGW-PIB (ADR-001's erratum). The series method rises
   (`pl.imgw.meteo_climate_daily` 2, `pl.imgw.meteo_precip_daily` 3,
-  `pl.imgw.meteo_synop_daily` 2), so on the deployment `obserwator series build --check`
+  `pl.imgw.meteo_synop_daily` 2), so on a deployment `obserwator series build --check`
   reports the three series `outdated` (action `newer`) although no archive changed, and the
   next `series build` writes each again once; then `analyses build`.
 
 ## [3.5.2] - 2026-12-05
 
-Changes since 3.5.1, in the patch 3.5.2, released from `hotfix/snow-series` off `v3.5.1` (REL-2.4; Nogat plan `2026-12-05-obserwator-feedback.md`, step O1, approved by the author on 2026-12-05, the release the same day: „Zatwierdzam 4 kroki.”): the snow of report #18 („Zgłoś uwagę” of 2026-12-05). No command, option, route, REST or MCP name changes. Deployment (the plan's D1): `obserwator series build --dataset pl.imgw.meteo_precip_daily --check` reports the series `outdated` (action `newer`) although no archive changed, then the build writes it again; then `obserwator analyses build --check` and `obserwator analyses build`, which computes every station of every provider again, because the registry's digest changed (the last full build took about 7.9 h, 28,334 s, on 2026-11-23).
+Changes since 3.5.1, in the patch 3.5.2, released from `hotfix/snow-series` off `v3.5.1` (REL-2.4): the snow reported through „Zgłoś uwagę” on 2026-12-05. No command, option, route, REST or MCP name changes. Deployment: `obserwator series build --dataset pl.imgw.meteo_precip_daily --check` reports the series `outdated` (action `newer`) although no archive changed, then the build writes it again; then `obserwator analyses build --check` and `obserwator analyses build`, which computes every station of every provider again, because the registry's digest changed (the last full build took about 7.9 h, 28,334 s, on 2026-11-23).
 
 ### Fixed
 
-- **The snow of a station with climate and precipitation series spans both (#18; ADR-022
+- **The snow of a station with climate and precipitation series spans both ([ADR-022](DECISIONS.md#adr-022-daily-synoptic-data-and-the-stations-joined-daily-record)
   erratum of 2026-12-05).** The analysis `snow` reads snow cover and fresh snow, and only the
   precipitation series has fresh snow, so at 73 IMGW-PIB stations that series alone was the
   snow record and the earlier climate (72) or synoptic (1) snow cover was dropped: Karpacz
@@ -990,8 +1060,8 @@ Changes since 3.5.1, in the patch 3.5.2, released from `hotfix/snow-series` off 
   registry's digest. „Śnieg” says over which winters the means of fresh snow are taken when
   they are fewer than the winters counted („Śnieg świeży: średnie z 8 z 50 sezonów z jego
   pomiarami, 2015/16–2022/23.”). No other analysis changes its inputs.
-- **A day missing from a precipitation file has no snow where the month reads it (#18;
-  ADR-001 erratum of 2026-12-05).** IMGW-PIB lists no row for a day without precipitation and
+- **A day missing from a precipitation file has no snow where the month reads it
+  ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) erratum of 2026-12-05).** IMGW-PIB lists no row for a day without precipitation and
   without snow; the parser gave such a day `P` 0 but left its snow cover and fresh snow
   `missing`, so Hydrolog's completeness rule (WMO-No. 1203) dropped whole winters of the
   precipitation posts („0 sezonów”, „bez dość pomiarów”; Karpacz's 2016/17: 71 of 243 days
@@ -1001,18 +1071,18 @@ Changes since 3.5.1, in the patch 3.5.2, released from `hotfix/snow-series` off 
   `series build` follow it; a precipitation series records its method in its sidecar
   (`extra.method` 2, absent in the sidecars of every other series, which keep their bytes),
   so the series of 3.5.1 is built again once.
-- **„Przelicz” says why it is disabled (#18).** When a year typed into the years of a card
+- **„Przelicz” says why it is disabled.** When a year typed into the years of a card
   lies outside the station's record, a line under the fields names the record's years
   („Poza zapisem stacji, 1961–2023: wybierz lata z tego okresu.”), in every card with years.
 
 ## [3.5.1] - 2026-12-03
 
-Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (approved by the author on 2026-12-03; Nogat plan `2026-12-02-english-identifiers.md`, steps O1 and R1; Nogat standard 1.7, DEV-2.6 and ECO-101; ADR-042; and Nogat plan `2026-12-02-social-preview-images.md`, step O1s; DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.
+Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifiers` off `v3.5.0` (REL-2.4) in Nogat's release set v0.7.1 (Nogat standard 1.7, DEV-2.6 and ECO-101; [ADR-042](DECISIONS.md#adr-042-english-identifiers); DEV-15.18 and ECO-102), with Kartograf 0.10.1 for the extra `catchments`. No command, option, route, REST or MCP name changes. Every address 3.5.0 served keeps working: an old card id, a guide anchor and the paths `instrukcja/` and `regulamin.html` open what they opened, and the address bar then shows the English form. Upgrade notes: no store import and no catchments build; „Otwórz Hydrologa” needs Hydrolog 0.11.1 for its `#statistics`, so deploy Hydrolog first.
 
 ### Added
 
 - **The GUI's start page carries the social preview tags of Nogat standard 1.7 (DEV-15.18,
-  ECO-102; ADR-013 erratum of 2026-12-02),** so a link to it on LinkedIn shows Obserwator's
+  ECO-102; [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) erratum of 2026-12-02),** so a link to it on LinkedIn shows Obserwator's
   card: a `description`, `og:type`, `og:site_name`, `og:title`, `og:description` (English, the
   image's name and tagline „Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP”) and
   `twitter:card` `summary_large_image`. With Obserwator's own address in `[nogat.gui]` the server
@@ -1025,7 +1095,7 @@ Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifie
 
 ### Changed
 
-- **The GUI's addresses are English (ADR-042).** Ten cards of the station panel have English ids
+- **The GUI's addresses are English ([ADR-042](DECISIONS.md#adr-042-english-identifiers)).** Ten cards of the station panel have English ids
   in `section=`: `stacja` → `info`, `dane` → `data`, `teraz` → `current`, `zlewnia` →
   `catchment`, `pobierz` → `download`, and the meteorological `opady` → `precipitation`,
   `susze` → `drought`, `temperatura` → `temperature`, `snieg` → `snow`, `trendy` → `trends`.
@@ -1060,11 +1130,11 @@ Changes since 3.5.0, in the patch 3.5.1, released from `hotfix/english-identifie
 
 ## [3.5.0] - 2026-12-01
 
-Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop` (the merge of `integration/3.5.0`) in Nogat's release set v0.7.0 (approved by the author on 2026-12-01): the card „Zlewnia”'s two choices (#5, #6), the charts drawn by Nogat's kit chart module (Nogat plan `2026-11-24-unified-charts.md` step 2, ADR-039), Nogat's shared base maps (Nogat plan `2026-11-24-shared-base-maps.md` step 2, ADR-040), PIG-PIB's logger table (Nogat plan `2026-11-30-pig-logger-table.md` steps O1 to O4, ADR-041), CAMELS-PL's full citation (Nogat standard 1.6, ECO-100) and Kartograf 0.10.0 for the extra `catchments`. Upgrade notes: the GUI carries Nogat's kit 1.4.1, whose `nogat-basemaps.js` comes from Nogat's `fix/kit-basemaps-first-tile` (`844898e`, approved by the author and merged into Nogat's `develop` on 2026-11-30, `1a32045`; „Changed”); `gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` are deprecated but still accepted: each is translated at start into `basemaps` or `basemap_mirrors` with a warning in the app log and in `config show` („Deprecated”); a deployment that sets nothing now offers GUGiK's two base maps beside OpenFreeMap and its CSP names `https://mapy.geoportal.gov.pl` (`basemaps = ["openfreemap"]` keeps OpenFreeMap alone). `deploy/obserwator-jobs.sh` changed (the night harvests PIG-PIB's table 2 until 02:40, then the logger table until 02:45): a deployment copies it again (USAGE „Timers”), and imports S0's staging of the logger table (`store import --staging /mnt/magazyn/agent-tmp/obserwator-staging/pig/`) before its first night on 3.5.0, else the window rule may warn `rows_removed` wrongly (ADR-041). No rebuild and no new dependency: stored CAMELS-PL products keep their bytes and are read with the full L, and the build's method is unchanged (2), so `catchments build` on the same Kartograf files answers `unchanged`; the deployment is the author's.
+Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop` (the merge of `integration/3.5.0`) in Nogat's release set v0.7.0: the card „Zlewnia”'s two choices (#5, #6), the charts drawn by Nogat's kit chart module ([ADR-039](DECISIONS.md#adr-039-the-charts-are-nogats-kit-chart-module)), Nogat's shared base maps ([ADR-040](DECISIONS.md#adr-040-the-maps-base-maps-are-nogats-shared-catalogue)), PIG-PIB's logger table ([ADR-041](DECISIONS.md#adr-041-pig-pibs-logger-table)), CAMELS-PL's full citation (Nogat standard 1.6, ECO-100) and Kartograf 0.10.0 for the extra `catchments`. Upgrade notes: the GUI carries Nogat's kit 1.4.1, whose `nogat-basemaps.js` comes from Nogat's `fix/kit-basemaps-first-tile` (`844898e`, merged into Nogat's `develop` on 2026-11-30, `1a32045`; „Changed”); `gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` are deprecated but still accepted: each is translated at start into `basemaps` or `basemap_mirrors` with a warning in the app log and in `config show` („Deprecated”); a deployment that sets nothing now offers GUGiK's two base maps beside OpenFreeMap and its CSP names `https://mapy.geoportal.gov.pl` (`basemaps = ["openfreemap"]` keeps OpenFreeMap alone). `deploy/obserwator-jobs.sh` changed (the night harvests PIG-PIB's table 2 until 02:40, then the logger table until 02:45): a deployment copies it again ([USAGE](USAGE.md#timers) „Timers”), and imports the interim capture of the logger table (`store import --staging /mnt/staging/pig/`) before its first night on 3.5.0, else the window rule may warn `rows_removed` wrongly (ADR-041). No rebuild and no new dependency: stored CAMELS-PL products keep their bytes and are read with the full L, and the build's method is unchanged (2), so `catchments build` on the same Kartograf files answers `unchanged`.
 
 ### Added
 
-- **The card „Zlewnia” hides the catchment and shows only the gauges upstream (#5, #6; ADR-037
+- **The card „Zlewnia” hides the catchment and shows only the gauges upstream (#5, #6; [ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)
   erratum of 2026-11-30).** It opens with two choices that hold while the person moves between
   gauges and live in the address beside `section`. „Pokaż zlewnię” (on by default; `catchment=0`
   while off) hides the chosen gauge's catchment: the map draws nothing of it, the legend names
@@ -1076,8 +1146,8 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
   without a catchment, or of another kind, shows only itself. Turning it on turns the list's
   filters off; turning it off, in the card or with „Pokaż pozostałe stacje” above the list's
   counts, gives them back as they were. The private API is unchanged.
-- **Shared base maps of Nogat's kit (Nogat plan 2026-11-24-shared-base-maps, step 2; DEV-15.15;
-  ADR-040).** The map offers the base maps of the kit's catalogue `nogat-basemaps.json` (kit
+- **Shared base maps of Nogat's kit (DEV-15.15;
+  [ADR-040](DECISIONS.md#adr-040-the-maps-base-maps-are-nogats-shared-catalogue)).** The map offers the base maps of the kit's catalogue `nogat-basemaps.json` (kit
   1.4.1, copied byte for byte with `nogat-basemaps.js` and `.css`) in the legend's switcher
   „Podkłady kartograficzne”: „OpenFreeMap szary” (the default), „OSM GUGiK szary (tylko
   Polska)”, „Ortofotomapa GUGiK” and „bez podkładu”, in English „OpenFreeMap grey”, „GUGiK's OSM
@@ -1093,7 +1163,7 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
   (a copy's in its entry's place), the regulamin keeps their blocks (`osm`, `gugik`), and
   `config show` lists both keys and the problems `invalid_basemaps` and
   `deprecated_basemap_setting`.
-- **PIG-PIB's logger table (ADR-041; Nogat plan 2026-11-30-pig-logger-table.md).**
+- **PIG-PIB's logger table ([ADR-041](DECISIONS.md#adr-041-pig-pibs-logger-table)).**
   `pl.pig.groundwater_logger` keeps `mwp_auto` table 1, the loggers' raw water temperature, air
   pressure and sensor pressure, as each night's capture. The harvest is `store sync --datasets
   pl.pig.groundwater_logger --pace-until HH:MM`: the table's count, every row after the last
@@ -1105,7 +1175,7 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
   `date_mismatch`, plus table 2's `hour_revised`, `hour_unresolved`, `hour_future`,
   `point_without_id` and `station_unknown` in the logger's own words. The CLI, the library and
   REST serve it; the GUI does not until its own step. `store import --staging` takes each answer
-  to the dataset with the longest source address, so S0's `mwp_auto-1-appended` answers go to
+  to the dataset with the longest source address, so the interim capture's `mwp_auto-1-appended` answers go to
   the logger capture of their run's UTC day instead of `staging_left_out`. The night job
   harvests table 2 until 02:40 and table 1 until 02:45, then builds each hourly series from its
   own stored rows. The fixture variant `groundwater_pl` holds table 1's real rows of five
@@ -1113,8 +1183,8 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
 
 ### Changed
 
-- **The charts are Nogat's kit chart module (Nogat plan `2026-11-24-unified-charts.md` step 2,
-  DEV-15.16, ECO-090; ADR-039).** The GUI's own SVG engine (`gui/web/src/charts/`) gives way to
+- **The charts are Nogat's kit chart module (DEV-15.16, ECO-090;
+  [ADR-039](DECISIONS.md#adr-039-the-charts-are-nogats-kit-chart-module)).** The GUI's own SVG engine (`gui/web/src/charts/`) gives way to
   `nogat-chart.js` and `nogat-chart.css` of kit 1.4.0 (Nogat `v0.6.0`, equal in kit 1.4.1),
   copied byte for byte and listed in `nogat-kit.json`; the `Chart` component remains and gives
   every chart the page's words (`charts.*`) and language (`pl-PL`, `en-GB`). A chart whose x is
@@ -1129,7 +1199,7 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
   range”) and „Widoczne: od – do” the range alone; the readout's digits by magnitude, the live
   tail of „Wykres godzinowy” and the 68 % bands and captions are unchanged. The circle of the
   year and the warming stripes stay the GUI's own; no other chart is offered as an image.
-- **The base map's credit is in the map's corner (ADR-040).** The catalogue's Polish wording, on
+- **The base map's credit is in the map's corner ([ADR-040](DECISIONS.md#adr-040-the-maps-base-maps-are-nogats-shared-catalogue)).** The catalogue's Polish wording, on
   both pages, is now in MapLibre's attribution control at the map's bottom right (folded behind
   „i” at the first drag up to 860 px) instead of „Podkład mapy: …” in the sources strip. A
   deployment that sets nothing now offers GUGiK's two entries beside OpenFreeMap and its CSP
@@ -1159,7 +1229,7 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
   2.1.0, CC BY 4.0”, with „CAMELS-PL 2.1.0” linked to the release's DOI and „CC BY 4.0” to the
   licence. Stored products keep their bytes until rebuilt: every reader takes the old L as the
   full L of the release its DOI names, so versions built by 3.4 and Kartograf 0.9's sidecar are
-  served, listed, exported and built with the full L, without a migration (ADR-036 and ADR-037
+  served, listed, exported and built with the full L, without a migration ([ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments) and [ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)
   errata of 2026-11-30).
 - **The extras `catchments` and `full` install Kartograf 0.10.0** (Nogat release set v0.7.0,
   REL-5.1): `[tool.uv.sources]` pins the tag `v0.10.0` instead of `v0.9.0`; the range
@@ -1171,7 +1241,7 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
 ### Deprecated
 
 - **`gui_basemap_url`, `gui_basemap_attribution`, `OBSERWATOR_GUI_BASEMAP_URL` and
-  `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` (ADR-040 D5).** They are still accepted and translated at
+  `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION` ([ADR-040](DECISIONS.md#adr-040-the-maps-base-maps-are-nogats-shared-catalogue) D5).** They are still accepted and translated at
   start, with a warning in the app log and in `config show` (no line on standard error), naming
   `basemaps` and `basemap_mirrors`: `none`, `off` or empty become `basemaps = []`; OpenFreeMap's
   address changes nothing; another address becomes `basemap_mirrors = { openfreemap = … }`; the
@@ -1193,7 +1263,7 @@ Changes since 3.4.1, in 3.5.0, released from `chore/release-3.5.0` off `develop`
 
 ## [3.4.1] - 2026-11-30
 
-Changes since 3.4.0, in 3.4.1: the fixes of #7, #8 and #9 and the labels of the 68 % intervals, released from `chore/release-3.4.1` off `develop`, outside Nogat's release set (approved by the author on 2026-11-30). A deployment needs shapely 2.2 or later with GEOS 3.14 or later in its environment and one `catchments build` after the upgrade („Changed”); the deployment is the author's.
+Changes since 3.4.0, in 3.4.1: the fixes of #7, #8 and #9 and the labels of the 68 % intervals, released from `chore/release-3.4.1` off `develop`, outside Nogat's release set. A deployment needs shapely 2.2 or later with GEOS 3.14 or later in its environment and one `catchments build` after the upgrade („Changed”).
 
 ### Changed
 
@@ -1215,9 +1285,9 @@ Changes since 3.4.0, in 3.4.1: the fixes of #7, #8 and #9 and the labels of the 
   whose `PSH_MONITORING_ID` is empty or below 1 now stays in the capture and out of the series
   and of those counts, and is not matched to a point by its name. Each month's build warns
   `point_without_id` (`pig.point_without_id`) with the number of rows and their location names,
-  the most frequent first (ADR-035 erratum of 2026-11-30).
-- **The 68 % of the quantiles' intervals names its upper bound (the author's question „skąd
-  68 %? nie powinno być 84 %?”, ADR-038 erratum of 2026-11-30).** The interval at 68 % is
+  the most frequent first ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) erratum of 2026-11-30).
+- **The 68 % of the quantiles' intervals names its upper bound
+  ([ADR-038](DECISIONS.md#adr-038-intervals-of-the-quantiles-and-of-the-median-annual-duration-curve) erratum of 2026-11-30).** The interval at 68 % is
   two-sided, the 16th to the 84th percentile, so its upper bound is the one-sided 84 % bound of
   the regulation and KZGW (c = 2β − 1). In „Ekstrema” (maxima and NQ_T) and „Opady” the switch
   reads „Poziom ufności: 95 % | 68 % (górna granica 84 %)”, and at 68 % the quantile tables'
@@ -1235,14 +1305,14 @@ Changes since 3.4.0, in 3.4.1: the fixes of #7, #8 and #9 and the labels of the 
   downloads (GeoJSON, GeoPackage). A version built by 3.4.0 keeps its bytes and is read with LP;
   the build of method 2 (#7 below) writes LP into its new version. The GUI's strip shows LP in
   full after „CAMELS-PL 2.1.0, CC BY 4.0” while a catchment is drawn, and „Źródła i warunki”
-  shows every line. ADR-037 erratum.
+  shows every line. [ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store) erratum.
 - **No unfilled CAMELS-PL line in „Źródła i warunki” (#8).** Without a CAMELS-PL release in the
   data root, `api/session` held L with `<version>`, `<year>` and `<doi>`, and the welcome window
   and the sources dialog showed it. Now such a root lists neither the provider `CAMELS` nor its
   origins, and no line or formula with these placeholders is served. Where the root holds
   catchments, their filled L stands for the table's L. With a release the session is unchanged.
-  ADR-036 erratum.
-- **The map outlines of nested catchments share their boundaries (#7; ADR-037 erratum of
+  [ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments) erratum.
+- **The map outlines of nested catchments share their boundaries (#7; [ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store) erratum of
   2026-11-30).** `catchments build` simplified each catchment's map outline on its own, so a
   boundary two nested catchments share drifted apart by up to the tolerance: over CAMELS-PL
   2.1.0's 11,597 nested pairs, up to 20.6 m at 20 m and 280 m at 200 m (Krzyżanowice and
@@ -1260,7 +1330,7 @@ Changes since 3.4.0, in 3.4.1: the fixes of #7, #8 and #9 and the labels of the 
 
 ## [3.4.0] - 2026-11-29
 
-Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2026-11-22-camels-pl.md` step 3, approved by the author on 2026-11-22): its data as the provider `CAMELS` (ADR-036) and its catchments of IMGW-PIB's gauges (ADR-037); and (Nogat plan `2026-11-24-interval-estimation.md` step O1, approved by the author on 2026-11-24) intervals beside Hydrolog's point estimates (ADR-038, Nogat ECO-091). Released from `chore/release-3.4.0` off `develop`, outside Nogat's release set (approved by the author on 2026-11-29). The deployment's rebuild of the stored analyses with Hydrolog 0.10.x (the plan's step D1) is the author's.
+Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL: its data as the provider `CAMELS` ([ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)) and its catchments of IMGW-PIB's gauges ([ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)); and intervals beside Hydrolog's point estimates ([ADR-038](DECISIONS.md#adr-038-intervals-of-the-quantiles-and-of-the-median-annual-duration-curve), Nogat ECO-091). Released from `chore/release-3.4.0` off `develop`, outside Nogat's release set. A deployment rebuilds the stored analyses with Hydrolog 0.10.x.
 
 ### Added
 
@@ -1283,7 +1353,7 @@ Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2
   request, with an (i) per view and the guide's part „Przedziały ufności kwantyli i mediany
   rocznej”. The notice `interval_not_computed` is worded in Polish by its `details.reason`.
   A result stored before Hydrolog 0.10.0 shows no band, no brackets and no switch.
-- **CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037; Nogat plan 2026-11-22, step 3).**
+- **CAMELS-PL's catchments of IMGW-PIB's gauges ([ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)).**
   The extra `catchments` (Kartograf 0.9 from its tag, shapely, pyproj, pyogrio) and
   `build_catchments`/`check_catchments` read the catchments and gauging stations of a
   CAMELS-PL release from Kartograf's store (`kartograf hydro download --product camels
@@ -1305,9 +1375,9 @@ Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2
   (`_file_names.catchment_file_name`, shared with the GUI). A REST server reads Kartograf's
   store of `KARTOGRAF_ROOT` and refuses `kartograf_root`; an instance refuses
   `catchments build` while IMGW-PIB is `off` and serves only the gauges it keeps (filter and
-  clip, ADR-025). `store scan --kind catchments`; `command_for_version` gives
+  clip, [ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)). `store scan --kind catchments`; `command_for_version` gives
   `catchments build` for a catchments version or one of its gauge files.
-- **The GUI shows a gauge's catchment (ADR-037 C9).** In „Stacje” the chosen IMGW-PIB gauge's
+- **The GUI shows a gauge's catchment ([ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store) C9).** In „Stacje” the chosen IMGW-PIB gauge's
   catchment (an outline with a light fill) and, faint, the catchments of the gauges upstream,
   none downstream, at the level a budget of 100,000 vertices allows (20 m, else 200 m); the
   panel's section „Zlewnia” gives the area, „Wodowskazy powyżej” as links, „Granice zlewni:
@@ -1316,7 +1386,7 @@ Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2
   strip carries CAMELS-PL's citation („CAMELS-PL 2.1.0, CC BY 4.0” on screen); the private API
   adds `root.catchments` to the session, `api/catchments/{code}` and
   `api/files/catchment/{code}`; the guide adds „Zlewnia”, its files and CAMELS-PL.
-- **CAMELS-PL (ADR-036; Nogat plan `2026-11-22-camels-pl.md`, step 3).** The provider `CAMELS`
+- **CAMELS-PL ([ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)).** The provider `CAMELS`
   (CAMELS-PL, keys `pl.camels.*`, IMGW-PIB's gauges, joined to their stations) with
   `pl.camels.release`, the ZIP of a release as Zenodo publishes it (2.0.0 and 2.1.0 supported,
   the newest the default, 1.0.0 refused), and three daily series built from the stored release
@@ -1384,7 +1454,7 @@ Changes since 3.3.2, in 3.4.0, the release dedicated to CAMELS-PL (Nogat plan `2
 
 ## [3.3.2] - 2026-11-29
 
-Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches, approved by the author on 2026-11-29).
+Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.3.2` off the tag `v3.3.1` (REL-2.4; the Nogat release set with member patches).
 
 ### Changed
 
@@ -1403,7 +1473,7 @@ Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.
 - **Nogat's kit 1.4.0 (Nogat `3c2d7dc`, ECO-099).** The GUI's `nogat/nogat-kit.json` is kit
   1.4.0's without the files the GUI does not use (the base maps, the charts and the command
   form), as before; the 11 files it lists, those the GUI carries, are byte for byte those of
-  kit 1.3.0, which kit 1.4.0 did not change (its chart readout and the K1 fix of
+  kit 1.3.0, which kit 1.4.0 did not change (its chart readout and a fix of
   `nogat-command-form.js` are in files the GUI does not carry). `drift` names the manifest
   `modified` for the files it leaves out.
 
@@ -1439,14 +1509,14 @@ Changes since 3.3.1, in 3.3.2: fixes and the Nogat copies, released from `fix/3.
 
 ## [3.3.1] - 2026-11-27
 
-Changes since 3.3.0, in 3.3.1: the source classes and one fix of the night's timer, released from `fix/state-services-class` off the tag `v3.3.0` (REL-2.4; Nogat plan `2026-11-27-state-services-class.md`, step O1, approved by the author on 2026-11-27; the fix approved by him the same day).
+Changes since 3.3.0, in 3.3.1: the source classes and one fix of the night's timer, released from `fix/state-services-class` off the tag `v3.3.0` (REL-2.4; decided 2026-11-27).
 
 ### Changed
 
 - **The source classes are state services and other sources; PIG-PIB is a state service
-  (ADR-034 and ADR-035, errata of 2026-11-27).** After 3.3.0 was deployed the author reported
-  that PIG-PIB's groundwater data stood under „Inne źródła”, though PIG-PIB is the state
-  hydrogeological service, and chose „Służby państwowe vs inne”. The classes now tell who runs
+  ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) and [ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater), errata of 2026-11-27).** In 3.3.0
+  PIG-PIB's groundwater data stood under „Inne źródła”, though PIG-PIB is the state
+  hydrogeological service. The classes now tell who runs
   the network: `state`, a state service set up by statute and run by a state body or state
   research institute (IMGW-PIB, ČHMÚ, PIG-PIB), and `other`, every other operator (Gdańskie
   Wody, every provider fed by files). The identifier `nmhs` becomes `state`, with no alias:
@@ -1459,7 +1529,7 @@ Changes since 3.3.0, in 3.3.1: the source classes and one fix of the night's tim
   are unchanged. The GUI: the switch „Wszystkie | Służby państwowe | Inne źródła” („All |
   State services | Other sources”), the heading „Służby państwowe”, the legend's „Służba
   państwowa”; „Inne źródła” and „Inne źródło” stay. PIG-PIB's points have the solid outline
-  and no chip „Inne źródło”, and keep P8's notice („…nie od państwowej służby
+  and no chip „Inne źródło”, and keep the source notice („…nie od państwowej służby
   hydrologiczno-meteorologicznej”) under the station panel's tags and in every product; its
   lines and tiers are unchanged. The hand-off to Hydrolog is offered for a station of a state
   service, so a PIG-PIB point, with neither Q nor H nor a flood frequency, still offers none.
@@ -1467,10 +1537,10 @@ Changes since 3.3.0, in 3.3.1: the source classes and one fix of the night's tim
 
 ### Fixed
 
-- **The night builds PIG-PIB's hourly series only from the rows its harvest stored (ADR-035
+- **The night builds PIG-PIB's hourly series only from the rows its harvest stored ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)
   erratum of 2026-11-27).** `deploy/obserwator-jobs.sh night` ran `series build --dataset
   pl.pig.groundwater_subdaily` without bounds, so every night rebuilt every month any capture
-  holds; the backfill imported from S0 reaches back to 2000-01-02, and on the deployment the
+  holds; the backfill imported from the interim capture reaches back to 2000-01-02, and on one deployment the
   step walked 323 months (about 75 s and 5.2 GB of memory each, some 6.5 hours). The harvest
   now runs with `--json`, and the build takes `--start` the earliest first day of
   `extra.capture.period` of the capture versions it reported `new` or `relabeled` (their
@@ -1480,15 +1550,15 @@ Changes since 3.3.0, in 3.3.1: the source classes and one fix of the night's tim
 
 ## [3.3.0] - 2026-11-25
 
-Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` step 6, decision I13, moved to 3.3.0 by the author on 2026-11-22; Nogat plan `2026-11-20-hydromet-providers.md` P1, P3 to P13, P15): providers fed by files, an operator's own network declared as data beside `nogat.toml` (ADR-033), and Gdańskie Wody, the registry's first provider that is no national hydro-meteorological service, with the source classes in the GUI (ADR-034; the plan's step 5). By the author's decision of 2026-11-25 („Nie czekamy na Gdańskie Wody z licencją, najwyżej wycofamy tę funkcjonalność - ale nie pobieramy danych historycznych. Dopiero wskażę zakres po przygotowaniu kodu.”) its code is built and tested on recorded answers, no history is downloaded, and the provider stays off until he names the range; its terms are unknown, so its lines are drafts and no server may serve it. PIG-PIB's groundwater monitoring joins them (Nogat plan `2026-11-24-pig-groundwater.md`, ADR-035): each monthly publication of its readings and every hourly row of its automatic points captured before the service replaces them, the catalog `pig_stations`, the readings and hourly series, the GUI's „Podziemne” with PIG-PIB's points and the import of the interim capture S0.
+Changes since 3.2.1, in 3.3.0: providers fed by files, an operator's own network declared as data beside `nogat.toml` ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)), and Gdańskie Wody, the registry's first provider that is no national hydro-meteorological service, with the source classes in the GUI ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other)). Decided 2026-11-25: its code is built and tested on recorded answers, no history is downloaded, and the provider stays off until the range to download is decided; its terms are unknown, so its lines are drafts and no server may serve it. PIG-PIB's groundwater monitoring joins them ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)): each monthly publication of its readings and every hourly row of its automatic points captured before the service replaces them, the catalog `pig_stations`, the readings and hourly series, the GUI's „Podziemne” with PIG-PIB's points and the import of the interim capture.
 
 ### Added
 
-- **Guide: opening a CSV file in Excel (#14).** The GUI guide gains section 06 „Plik CSV w arkuszu
+- **Guide: opening a CSV file in Excel.** The GUI guide gains section 06 „Plik CSV w arkuszu
   Excel” (`#csv-excel`): Obserwator's CSV is UTF-8, comma-separated, dot decimal; import it via
   Dane → Z tekstu/CSV with UTF-8 (65001) and the comma delimiter, or in LibreOffice Calc. The
   glossary entry „CSV” links to it.
-- **Providers fed by files (ADR-033 D1 to D3, D7, D8; I13).** `[obserwator] provider_files` of
+- **Providers fed by files ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files) D1 to D3, D7, D8).** `[obserwator] provider_files` of
   `nogat.toml` lists provider files, TOML files whose paths are relative to the directory of
   `nogat.toml` (paths inside a file to that file). A provider file declares `id`
   (`[A-Z][A-Z0-9]{1,15}`), `short_name`, `name`, `country` (`PL` or `CZ`), `source_class`
@@ -1497,7 +1567,7 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   (a GeoJSON station file); `[license]` `id`, `url`, `terms_url`; `[attribution]` `line`,
   `processed`, `short`, `links`; and its daily datasets `[datasets.<hydro|meteo|groundwater>_daily]`
   with `directory`, `variables` (`{name = unit}`, the registry's daily variables and units) and
-  `year_type`. Each adds a provider to the registry, served by one `FileFedAdapter` (ADR-029):
+  `year_type`. Each adds a provider to the registry, served by one `FileFedAdapter` ([ADR-029](DECISIONS.md#adr-029-provider-adapters)):
   datasets `<cc>.<acronym>.station_list` and `<cc>.<acronym>.<kind>_daily`, station codes
   `<ID>-<code>`, the catalog `stations/versions/<acronym>_stations`, and its attribution line
   after the standard's lines in every product with its data. The station file has the documented
@@ -1505,7 +1575,7 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   series in the form of `series export` (`obserwator-series-csv`) or its Parquet. Both are read
   strictly (`parse_series_export` and the station-file reader). A file with a problem registers
   nothing and fails closed (below).
-- **`store import --provider-file PATH` (ADR-033 D4, D5): the 37th command.** `import_files`
+- **`store import --provider-file PATH` ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files) D4, D5): the 37th command.** `import_files`
   (check `check_import`; `POST /api/v1/store/import`, MCP `obserwator_store_import`) reads and
   checks every file a provider file names before it writes, keeps each in the raw root as it
   came (`archives/versions/files/<acronym>/…`), then builds the provider's series and catalog
@@ -1517,19 +1587,19 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   and its datasets are no choices of `datasets files|download` and `store check|sync`.
   `stations find`, `series *`, `store scan` and `stations export` take its provider and codes
   like IMGW-PIB's and ČHMÚ's.
-- **`config show`: the section `provider_files` (ADR-033 D8).** `obserwator-config/1` gains
+- **`config show`: the section `provider_files` ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files) D8).** `obserwator-config/1` gains
   `provider_files`, `[{path, provider}]` (`provider` null for a file with a problem), and the
   problem `invalid_provider_file` (`option` `provider_file.<field>`, `path`, `message`);
   `provider_files` is no longer an ignored key. The REST server and the GUI refuse to start
   while a provider file has a problem.
-- **P15 on every surface (ADR-033 D6; ADR-030 D5 erratum).** A dataset of a provider file of a
+- **The publication state on every surface ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files) D6; [ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D5 erratum).** A dataset of a provider file of a
   tier other than `verified` is a source of `[obserwator.capture]` whose default is the file's
   `publication`. While it is `private` the GUI serves none of its series, and REST refuses
   `series/versions/<slug>/…` and a `dataset` naming it (`not_found`, `details.reason`
   `private`); the GUI now also leaves out every other private series with a publication state
   (the sub-daily series). A daily series of an unverified source records `tier` and
   `publication` in its sidecar; verified series keep their bytes.
-- **The GUI's session describes providers and datasets (ADR-033 D9).** `api/session` gains
+- **The GUI's session describes providers and datasets ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files) D9).** `api/session` gains
   `providers[id].key_prefix`, `origin`, `border` and `source_class`, `datasets` (each served
   series dataset with `provider`, `kind`, `step`, `tier`, `title`, `short`) and
   `attribution.screen_lines` (the declared line of each provider fed by files shown); the page
@@ -1539,25 +1609,25 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   dataset is labelled „dane operacyjne, niezweryfikowane” in the record and by its series. A
   station without current data answers `gui.errors.no_current_provider` (it replaces
   `no_current_chmu`). The hand-off to Hydrolog stays IMGW-PIB's and ČHMÚ's.
-- **Gdańskie Wody (ADR-034 D1 to D3, D9; the plan's step 5).** The provider `GDANSKIEWODY`
+- **Gdańskie Wody ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D1 to D3, D9).** The provider `GDANSKIEWODY`
   (short name „Gdańskie Wody”, Gdańskie Wody Sp. z o.o., `PL`, key prefix `pl.gdanskiewody`,
   adapter `obserwator.providers.pl.gdanskiewody`, source class `other`): the hourly values of 131
   stations of the Gdańsk agglomeration (rain gauges, water-level gauges, weather and water-quality
   stations) from `https://pomiary.gdanskiewody.pl/rest/`, raw data without verification by the
   provider's word; station codes `GDANSKIEWODY-<no>`. Its key is `OBSERWATOR_GDANSKIE_WODY_API_KEY`
-  or the file of `OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE` (P3), sent as `Authorization: Bearer` and
+  or the file of `OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE`, sent as `Authorization: Bearer` and
   reported `present`/`missing` by `config show`; its requests go one at a time, at least
   `OBSERWATOR_GDANSKIE_WODY_REQUEST_INTERVAL` seconds apart (`gdanskie_wody_request_interval`,
-  default and minimum 1.0; P10), both in `.env.example`. Six datasets: the station source
+  default and minimum 1.0), both in `.env.example`. Six datasets: the station source
   `pl.gdanskiewody.station_list`, the month files `pl.gdanskiewody.measurements` and the series
   `pl.gdanskiewody.hydro_hourly`, `meteo_hourly`, `hydro_daily` and `meteo_daily`. Variables: `H_asl`
   [m] (the level in metres above sea level, never `H`), `Q`, `T`, `P`, `Tair` and `Tmean`,
   `wind_speed`, `wind_direction` [deg], `pressure` [hPa], `humidity` and `irradiance` [W/m2], with
   the units of the provider's public tables; the water-quality quantities are kept and read by no
   series. Its catalog `stations/versions/gdanskiewody_stations` (`store catalog --provider
-  GDANSKIEWODY`) comes from the stored list. The intake note `docs/providers/gdanskiewody.md`
-  answers every row of the plan's intake with its date and evidence; the terms stay unknown.
-- **Month files named by the stored station list (ADR-034 D6).** `pl.gdanskiewody.measurements`
+  GDANSKIEWODY`) comes from the stored list. The intake note [`docs/providers/gdanskiewody.md`](providers/gdanskiewody.md)
+  answers every row of the intake with its date and evidence; the terms stay unknown.
+- **Month files named by the stored station list ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D6).** `pl.gdanskiewody.measurements`
   keeps one file per station, quantity and calendar month,
   `rest/measurements/<no>/<symbol>/<YYYY-MM>.json` (`archive_scope` `station_element_month`, tier
   `operational`, from 2005): the answers of the month's days up to today (UTC) in canonical JSON.
@@ -1571,15 +1641,15 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   files|download` refuse the dataset (`stored_list`), and so does a plain `store sync`
   (`store_only_dataset`); `command_for_version` of a month file is `store sync --stations <code>
   --years <year> --months <month>`.
-- **Hours labelled by their start, days of the provider (ADR-034 D4, D5, D8).** The plan's open
-  question 2, answered on 2026-11-25: a label names the UTC hour it starts (its value changed
+- **Hours labelled by their start, days of the provider ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D4, D5, D8).** Observed on
+  2026-11-25: a label names the UTC hour it starts (its value changed
   while the hour ran). The hourly series hold every hour as labelled, the hour in progress as a
   running partial value, one version per calendar month (`series build --start/--end`); the
   daily series hold the provider's day D (06:00 of D to 05:59 of D+1, UTC): the sum of `P`, the
   mean of the others, three decimals, `missing` without all 24 hours. Both read the month files
   (`inputs`), never one series the other, and `ProviderAdapter.series_reads` gives each series
   the files of its variables only (a hydrological station's rain lies in `meteo_*`).
-- **The error code `no_data` (ADR-034 D7).** The code of Nogat's registry joins `ERROR_CODES`
+- **The error code `no_data` ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D7).** The code of Nogat's registry joins `ERROR_CODES`
   (exit 14, HTTP 404, title „No data” / „Brak danych”; both copies of `contract_schemas.json`).
   Gdańskie Wody reports its errors in HTTP 200 answers: `-100` is `forbidden`
   (`invalid_credentials`), `-11` `not_found` (`unknown_station`), `-12` and `-13` `no_data`
@@ -1589,7 +1659,7 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   and the package root): the station list as `StationListEntry` rows, and a stored month file
   (named `rest/measurements/<no>/<symbol>/<YYYY-MM>.json`) as the daily records of the provider's
   day; a day outside the named month is `data_error`.
-- **The source classes in the GUI (ADR-034 D12; the plan's P11 to P13).** The class switch „Rodzaj
+- **The source classes in the GUI ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D12).** The class switch „Rodzaj
   źródła” (Wszystkie / Służby / Inne źródła; `NO_FILTERS.class` `all`, `nmhs`, `other`) replaces the
   provider switch and shows when the stations hold both classes; the dataset chips stand under
   the class headings „Służby hydrologiczno-meteorologiczne” and „Inne źródła” with each provider
@@ -1601,10 +1671,10 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   PNG exports); without a station the panel counts the stations by class. `api/session`'s
   `providers[id]` gains `country` and `source_notice`. New catalog keys: `stations.list.class*`,
   `stations.legend.source_*`, `words.source_class.*`, `words.country.*`.
-- **PIG-PIB groundwater (ADR-035 W1 to W3, W10; Nogat plan `2026-11-24-pig-groundwater.md`,
+- **PIG-PIB groundwater ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W1 to W3, W10; Nogat
   ECO-092).** The provider `PIG` (short name „PIG-PIB”, Państwowy Instytut Geologiczny – Państwowy
   Instytut Badawczy, `PL`, key prefix `pl.pig`, adapter `obserwator.providers.pl.pig`, source
-  class `other` with P8's notice in its words, served by default): the Monitoring Wód Podziemnych
+  class `other` with the source notice in its words, served by default): the Monitoring Wód Podziemnych
   of the state geological service from the open ArcGIS REST services
   `cbdgmapa.pgi.gov.pl/arcgis/rest/services/hydrogeologia/{mwp,mwp_auto}/MapServer`, CC BY 4.0 by
   dane.gov.pl's dataset 170. Six datasets: `pl.pig.groundwater_stations` (3,505 points, a station
@@ -1613,8 +1683,8 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   `verified`; `pl.pig.groundwater_operational` (the automatic points' hourly depths, „bez
   walidacji”, `operational`, `public` by default in `[obserwator.capture]`) and the hourly series
   `pl.pig.groundwater_subdaily`. Station codes are PIG-PIB's `ID`, `^[1-9][0-9]{0,5}$`. The intake
-  note `docs/providers/pig.md` answers every row of the intake with its date and evidence.
-- **Each publication kept before the service replaces it (ADR-035 W4, W5, D2, D3).** A sync of an
+  note [`docs/providers/pig.md`](providers/pig.md) answers every row of the intake with its date and evidence.
+- **Each publication kept before the service replaces it ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W4, W5, D2, D3).** A sync of an
   `mwp` dataset pages its layer or table in one run (counts before and after, `resultOffset`,
   POST, at least 2 s apart; a count that changes is retried once, then `partial` with nothing
   written) and keeps the run's answers in Obserwator's container, one version per run unless its
@@ -1626,14 +1696,14 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   `month_republished` counting the readings changed, added and removed; `store check` names each
   month between captured ones without a version `not_captured`. An `{"error"}` answer or one that
   is not JSON is `source_unavailable`, nothing written.
-- **The night's harvest by watermark (ADR-035 W9, D4).** `store sync --datasets
+- **The night's harvest by watermark ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W9, D4).** `store sync --datasets
   pl.pig.groundwater_operational --pace-until HH:MM` asks the automatic points, the table's count
   and every row appended after the last `OBJECTID` the raw root holds, page by page, and the page
   of the stored hour 02 of each summer-time start day among them; it refuses `--start`, `--end`
   and `--stations` (reason `watermark`) and keeps no state file: the watermark, the count and the
   period of the rows are in the capture's sidecar (`extra.capture`). A count smaller than before
   is the notice `rows_removed`.
-- **The catalog `pig_stations` and two series (ADR-035 W6 to W8, D6 to D8).** `store catalog
+- **The catalog `pig_stations` and two series ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W6 to W8, D6 to D8).** `store catalog
   --provider PIG` builds the points with kind `groundwater` (`spring` for „źródło”, `bore`
   otherwise), `active`, `elevation_m`, the server's WGS84 location and `hydrogeology` (the type as
   published, confinement, stratigraphy, lithology, depths, years observed, JCWPd, the PSH, CBDH
@@ -1644,25 +1714,25 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   of the captured months. `pl.pig.groundwater_subdaily` holds the automatic points' hours, the
   stored wall-clock time read as UTC and floored to the hour, one version per month, never joined
   to the readings; notices `hour_revised`, `hour_unresolved` and `hour_future`.
-- **`store import --staging DIR` (ADR-035 W15, D11).** Takes PIG-PIB's interim capture (the plan's
-  S0) into the raw root: every file checked against its manifest's size and SHA-256 before any
+- **`store import --staging DIR` ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W15, D11).** Takes PIG-PIB's interim capture
+  into the raw root: every file checked against its manifest's size and SHA-256 before any
   write, each complete table run a version dated by its run (compared with the version current
   then, so a second import is `unchanged`), the harvest's answers merged into the capture of their
   UTC day; `--check` plans it; no series or catalog is built. `staging` is no REST parameter.
   Notices `staging_left_out`, `staging_failed`, `staging_incomplete`, `staging_open`.
-- **PIG-PIB's lines W, WP and RW (ADR-035 W14, D5; Nogat DEV §20, DEV-20.13).** W names the period
+- **PIG-PIB's lines W, WP and RW ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W14, D5; Nogat DEV §20, DEV-20.13).** W names the period
   of the data and the day they were obtained (`<period>`, `<date>`), filled in every product from
   the versions it reads (`attribution.fill`, `fillable`, `filled`) and merged into one line where
   a product reads several; WP is fixed; RW links PIG-PIB's terms of reuse. Every envelope, export,
   stored series and catalog, `ATTRIBUTION.txt` and GUI view with its data carries them.
-- **PIG-PIB in the GUI (ADR-035 W12, D12).** Its points in „Podziemne” beside ČHMÚ's objects with
+- **PIG-PIB in the GUI ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W12, D12).** Its points in „Podziemne” beside ČHMÚ's objects with
   the dashed outline, the panel's „Numer PSH”, „Typ według dostawcy” and a section
   „Hydrogeologia”, „Dane” with „Odczyty” (`H_asl` first for a bore, `spring_yield` for a spring)
   and „Godzinowe” labelled „dane operacyjne, niezweryfikowane”, the strip's WK and the dialog's W,
   WP and RW with W filled, „Regulamin PIG-PIB” in „Pobierz”; the guide's chapter on PIG-PIB. The
   private session gains `providers[id].kinds`, `datasets[key].unverified` and
   `attribution.fillable`.
-- **The telemetry timer asks PIG-PIB (ADR-035 W11, D13).** `deploy/obserwator-jobs.sh telemetry`
+- **The telemetry timer asks PIG-PIB ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) W11, D13).** `deploy/obserwator-jobs.sh telemetry`
   syncs PIG-PIB's points and readings every day (the service holds one month of readings), its
   chemistry and watch list on Mondays, builds its catalog while the points are held and its
   readings series when the points or the readings got a new version; the night harvests `mwp_auto`
@@ -1688,7 +1758,7 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   area.”, then the providers it searches, now with the providers fed by files), `commands list`
   and `commands guide` (their words moved to the next sentence). The station option's help names
   `<ID>-<code>`.
-- **The author's decision of 2026-11-25: Gdańskie Wody built, nothing downloaded, off (ADR-034 D1,
+- **Decided 2026-11-25: Gdańskie Wody built, nothing downloaded, off ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D1,
   D9, D11).** The provider is off in both servers by default (`ProviderAdapter.served_by_default`
   False): without `[obserwator.instance]` they apply an undeclared `Instance`
   (`instance.default_instance()`, `declared` False) that leaves out only such providers, with no
@@ -1699,14 +1769,14 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   `off` in `[obserwator.instance.providers]` refuses the start (`validation_error`,
   `details.reason` `terms_unknown`; `config show` reports `invalid_instance`), and its source
   `pl.gdanskiewody.measurements` is `private` in `[obserwator.capture]`. No history was
-  downloaded: a backfill waits for the range the author names and for the provider's consent.
-- **P8's notice in every product of a provider of the class `other` (ADR-034 D10; ADR-012 and
-  ADR-033 errata).** The notice that the data do not come from a national hydro-meteorological
+  downloaded: a backfill waits for its range to be decided and for the provider's consent.
+- **The source notice in every product of a provider of the class `other` ([ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D10; [ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product) and
+  [ADR-033](DECISIONS.md#adr-033-providers-fed-by-files) errata).** The notice that the data do not come from a national hydro-meteorological
   service (`ProviderAdapter.source_notice`; Gdańskie Wody's adds that it publishes them as raw
   data without verification) is one more attribution line after the provider's own in
   envelopes, CLI summaries, exports, stored series and catalogs, for the providers fed by files
   too (`declare_origin(…, notice=)`); before, only the GUI showed a note.
-- **„Pokaż pozostałych dostawców” and fading (ADR-025 and ADR-013 errata of 2026-11-25).** „Pokaż
+- **„Pokaż pozostałych dostawców” and fading ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance) and [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) errata of 2026-11-25).** „Pokaż
   inne źródła” of an operator's instance is „Pokaż pozostałych dostawców” („Show the other
   providers”) with the same role; a hidden provider also shows while a class is chosen, and the
   providers beside the featured one are not faded while a dataset is chosen by its chip. ČHMÚ's
@@ -1714,22 +1784,22 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   providers from the stations (no IMGW-PIB and ČHMÚ fallback). Catalog keys renamed:
   `stations.list.provider*` → `station.none.files_provider*`, `station.none.provider_kinds*` →
   `station.none.catalog_kinds*` (with `{name}`).
-- **The provider protocol (ADR-029 erratum of 2026-11-25).** `ProviderAdapter` gains
+- **The provider protocol ([ADR-029](DECISIONS.md#adr-029-provider-adapters) erratum of 2026-11-25).** `ProviderAdapter` gains
   `source_class`, `source_notice` and `served_by_default`, the check scope `months` with
   `month_files` and `settled`, and `held_period`, `series_reads` and `hourly_points`, each with a
   default that leaves IMGW-PIB and ČHMÚ unchanged. `DatasetDescriptor.inputs` also names the files
-  a daily series' parser reads (ADR-031 erratum), and `archive_scope` gains
+  a daily series' parser reads ([ADR-031](DECISIONS.md#adr-031-hourly-series) erratum), and `archive_scope` gains
   `station_element_month`.
 - **`AGENTS.md` and `llms.txt`** carry Gdańskie Wody's facts (`*.station_list` among the station
   sources; `GDANSKIEWODY-<no>` and `pl.*` in the stations, years and months bullets; the provider
   line names `OBSERWATOR_GDANSKIE_WODY_API_KEY`, off by default in the servers and `stations find`,
   and its draft lines), shorter in both languages to stay within 16 KiB (no Plan column, the
   variables in one code span, the CLI-output line merged).
-- **A bare code of one to six digits names PIG-PIB (ADR-035 D14).** `STATION_CODE_PATTERN`, the
+- **A bare code of one to six digits names PIG-PIB ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) D14).** `STATION_CODE_PATTERN`, the
   station keys and catalog fields of both copies of `contract_schemas.json` and both export
   schemas accept `^[1-9][0-9]{0,5}$`; such a code, refused before, is now a PIG-PIB point. A
   station search without a provider also searches PIG-PIB's points.
-- **The provider protocol (ADR-029 erratum of 2026-11-25; ADR-035 D15).** `ProviderAdapter` gains
+- **The provider protocol ([ADR-029](DECISIONS.md#adr-029-provider-adapters) erratum of 2026-11-25; [ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) D15).** `ProviderAdapter` gains
   the check scope `publication` with `published`, `publication_gaps` and `replaced`,
   `series_sources`, `series_read`, `capture_extra`, `run_file`, `harvest_answer`, the attributes
   `watermarked` and `staged`, `SeriesContext` for `normalize` and `hourly_points`, and
@@ -1737,7 +1807,7 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   `obserwator.fetch` gains an ArcGIS client (`arcgis_query`, `arcgis_pages`), POST and follow-up
   requests in `PacedRequest` and `DownloadResult.archive`; `write_archive(downloaded_at=,
   provenance=)`, `write_capture(data=Path, extra=)` and `captures.encode_into`/`Sealer` are new.
-- **The GUI's analyses table lists only providers whose kinds an analysis applies to** (ADR-035
+- **The GUI's analyses table lists only providers whose kinds an analysis applies to** ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)
   D12): PIG-PIB has none; the panel without a station counts each provider's catalog by the kinds
   it publishes („PIG-PIB: podziemne …”).
 - **Nogat's kit 1.3.0 files (Nogat `ff18ee8`):** `nogat-sources.js` with W, WP and WK, and the
@@ -1760,7 +1830,7 @@ Changes since 3.2.1, in 3.3.0 (Nogat plan `2026-11-21-obserwator-instance.md` st
   could pre-empt, so the window opened again; the button, ×, a click beside it and Escape
   (`cancel`) now remember it as they close it.
 - **The weekly definition in the GUI is no longer ČHMÚ's:** „zwykle w środy” moved into the note
-  of ČHMÚ's weekly dataset, since PIG-PIB's weekly readings fall on Mondays (ADR-035 D12).
+  of ČHMÚ's weekly dataset, since PIG-PIB's weekly readings fall on Mondays ([ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater) D12).
 - **`store catalog --provider` and the providers' option help** named only IMGW-PIB and ČHMÚ,
   though Gdańskie Wody's catalog was built the same way; they now name the ids of `datasets
   providers`.
@@ -1778,7 +1848,7 @@ Changes since 3.2.0, in 3.2.1: one defect fix, released from `hotfix/3.2.1` off 
 
 ### Fixed
 
-- **„Progi i dni poza nimi” after „Zmienna” switches to Q (feedback 10 of 2026-11-23).** The
+- **„Progi i dni poza nimi” after „Zmienna” switches to Q.** The
   section drew the daily chart from the series of the previous variable until the new one
   answered, so a station with thresholds of both H and Q failed with „Sekcja nie działa:
   can't access property 0, values is undefined”. The chart now waits for the chosen
@@ -1786,12 +1856,12 @@ Changes since 3.2.0, in 3.2.1: one defect fix, released from `hotfix/3.2.1` off 
 
 ## [3.2.0] - 2026-11-23
 
-Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` and `2026-11-20-hydromet-providers.md`, approved 2026-11-23): provider adapters, provider credentials, captures of every answer of current data, the operational tier with IMGW-PIB's telemetry and ČHMÚ's validated hourly set, hourly series, ČHMÚ's groundwater, the meteorological station details of hydro.imgw.pl, the hourly chart of the current readings, and the deployment's timers and backups. Deployment order (ECO-085; the plan's step D1): Archiwista 0.4.0 is deployed before Obserwator 3.2.0 writes captures or hourly series to a root Archiwista shares; the sources of hydro.imgw.pl's backend stay `private` by default (`[obserwator.capture]`), so REST and the GUI serve neither their captures nor IMGW-PIB's hourly series until the operator sets them `public`.
+Changes since 3.1.0, in 3.2.0: provider adapters, provider credentials, captures of every answer of current data, the operational tier with IMGW-PIB's telemetry and ČHMÚ's validated hourly set, hourly series, ČHMÚ's groundwater, the meteorological station details of hydro.imgw.pl, the hourly chart of the current readings, and the deployment's timers and backups. Deployment order (ECO-085): Archiwista 0.4.0 is deployed before Obserwator 3.2.0 writes captures or hourly series to a root Archiwista shares; the sources of hydro.imgw.pl's backend stay `private` by default (`[obserwator.capture]`), so REST and the GUI serve neither their captures nor IMGW-PIB's hourly series until the operator sets them `public`.
 
 ### Added
 
-- **Captures: every answer of a source of current data kept as it came (ADR-030 D3, D7 and
-  its errata of 2026-11-23; Nogat plan `2026-11-20-hydromet-providers.md` P14, step H2a).**
+- **Captures: every answer of a source of current data kept as it came ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D3, D7 and
+  its errata of 2026-11-23).**
   The library's request paths (`fetch._get`, `_archive_response` and their async twins, the
   map and station pages of `pl.imgw.hydro_details`) hand every answer whose address belongs to
   a capture dataset to its provider's adapter, which writes it to the capture spool
@@ -1801,10 +1871,10 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `current hydro|meteo|synop|warnings|hydro-states` and their functions, the GUI's snapshots,
   IMGW-PIB's live station search and `store sync` of `pl.imgw.hydro_now`, `pl.imgw.meteo_now`
   and `pl.imgw.hydro_details` keep what they receive (hydro.imgw.pl's station pages for the
-  declared `pl.imgw.hydro_operational`, which O2 serves and seals). A spool that cannot be
+  declared `pl.imgw.hydro_operational`, which this release serves and seals). A spool that cannot be
   written is one warning record (event `capture_failed`) and the `config show` problem
   `capture_spool`; the answer is served all the same. New module `obserwator.captures`.
-- **Six capture datasets, sealed by `store sync` (ADR-030 D3, D4, D8; step H2a).**
+- **Six capture datasets, sealed by `store sync` ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D3, D4, D8).**
   `pl.imgw.hydro_current`, `pl.imgw.meteo_current`, `pl.imgw.meteo_synop_current`,
   `pl.imgw.warnings_hydro_current`, `pl.imgw.warnings_meteo_current` and
   `pl.imgw.hydro_states_current` (tier `operational`, `time_unit` `snapshot`, `archive_scope`
@@ -1825,8 +1895,8 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   them (`archive_files` refuses one, `details.reason` `capture`), and `command_for_version`
   refuses a capture version (`unsupported`, `command_not_rebuildable`): no request gives a past
   day's answers again.
-- **`store check|sync --start/--end`: the days of the captures (ADR-030 D9, D10 and its erratum
-  of 2026-11-23, step O3).** Both commands (`check_store`, `sync_store`: `start`, `end` as
+- **`store check|sync --start/--end`: the days of the captures ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D9, D10 and its erratum
+  of 2026-11-23).** Both commands (`check_store`, `sync_store`: `start`, `end` as
   `datetime.date`; CLI ISO dates; REST and MCP parameters; store mode only) choose UTC days of
   a capture dataset. Without `--pace-until` they narrow the closed spool days a run checks or
   seals (none: every closed day, as before). With it they are the harvest's days: `--end`
@@ -1837,14 +1907,14 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   (`day_not_closed`, `details.last`), `--end` before `--start`, a harvest reaching further
   (`harvest_reach`, `details.earliest`), the options for a dataset that is no capture
   (`not_capture`), and with `--plan` or `--output-dir` (`store_only_option`).
-- **One `store sync` seals captures at a time (ADR-030 D10, step O3).** A store-mode
+- **One `store sync` seals captures at a time ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D10).** A store-mode
   `store sync` that seals captures (a capture dataset, a harvest, or a plan holding capture
   days) takes `flock` on `<state_dir>/obserwator/store-sync.lock` (`store.sync.sync_lock_path()`)
   for the whole run, the harvest included. A run finding it held retries every second for
   `store.sync.LOCK_WAIT` (600 s), then fails with `conflict` (exit 4, HTTP 409),
   `details.reason` `sync_locked` with `path` and `waited`, and a hint. Syncs of archives,
   station sources and catalogs, every check, plain writes and Windows take no lock.
-- **`current poll`: the hourly poll (ADR-030 D9, P16; step H2a).** The 36th catalog command
+- **`current poll`: the hourly poll ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D9).** The 36th catalog command
   (`poll_current`, public with `PollReport` and `PolledAnswer`; `obserwator current poll
   [--check]`, MCP `obserwator_current_poll` on stdio, no REST route) asks once each source an
   adapter declares (`ProviderAdapter.polled`: IMGW-PIB's `api/data/hydro`, `meteo`, `synop`,
@@ -1859,9 +1929,9 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `cancelled`, `http_status`, `path`, `sha256`, `polled_at`, `error`, `error_code`),
   `cancelled` and `files[]`; a failed source makes the envelope `partial` or `failed`.
   `--check` plans each source `unverifiable` (asked) or `current` (skipped). Effects: `writes`
-  `add`, `network`, not idempotent. The deployment's `obserwator-current.timer` (A2) runs it at
+  `add`, `network`, not idempotent. The deployment's `obserwator-current.timer` runs it at
   :15 every hour.
-- **`[obserwator.capture]`: whether each source is served (ADR-030 D5, P15; step H2a).**
+- **`[obserwator.capture]`: whether each source is served ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D5).**
   `nogat.toml` sets `"<dataset>" = "public"` or `"private"` for each source of a tier other than
   `verified` (ten, the declared ones included; a dotted key is read as the dataset's key); the
   defaults follow the sources' terms (hydro.imgw.pl's backend `private`, danepubliczne.imgw.pl
@@ -1873,18 +1943,18 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   an option `dataset` or `datasets`, or a `store sync` plan item, names a capture whose state in
   force is `private`, or a `version` lies under its slot; the CLI, the library and MCP on stdio
   read every capture.
-- **Sidecar fields `tier` and `publication` (ADR-030 D6; Nogat ECO-085; step H2a).** A version
+- **Sidecar fields `tier` and `publication` ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D6; Nogat ECO-085).** A version
   of a dataset whose tier is not `verified` carries both in its `obserwator-meta/1` sidecar
   (`publication`: its source's state when it was written); `read_meta` and the scans give them
   as `Meta.tier` and `Meta.publication`, written to `obserwator-store-entry/1` only when set,
   and a sidecar with one without the other or another value is `invalid_meta`. A verified
   dataset's sidecar has neither and keeps its bytes.
-- **Provider credentials and their errors (Nogat plan `2026-11-20-hydromet-providers.md`,
-  P3, P4, step H3).** A provider whose requests need an API key declares it in the new
+- **Provider credentials and their errors.** A provider whose requests need an API key
+  declares it in the new
   optional field `ProviderDescriptor.credential` (type `ProviderCredential`, public), written
   to `obserwator-provider/1` only when set (ECO-085); IMGW-PIB and ČHMÚ need none, so their
   documents keep their bytes. The key comes from `OBSERWATOR_<PROVIDER>_API_KEY` or the file
-  named by `OBSERWATOR_<PROVIDER>_API_KEY_FILE` (as the admin key of ADR-020), from the
+  named by `OBSERWATOR_<PROVIDER>_API_KEY_FILE` (as the admin key of [ADR-020](DECISIONS.md#adr-020-the-guis-admin-panel)), from the
   environment or `.env` only, never from `nogat.toml` (a key there is listed in
   `config_file.ignored` as `credential`; `config.credential_keys()` adds both keys to
   `CREDENTIAL_KEYS`), and is never logged. `config show` reports both variables of such a
@@ -1894,14 +1964,14 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `config.credential_error(provider, "invalid_credentials")` is the error of a refused one,
   both with `details.provider` and a hint naming the variable (pl/en). `.env.example`
   documents the variables.
-- **Dataset tiers (ADR-030; Nogat ECO-084, ECO-085).** `DatasetDescriptor.tier` says what a
+- **Dataset tiers ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier); Nogat ECO-084, ECO-085).** `DatasetDescriptor.tier` says what a
   dataset's data are: `verified` (a published archive or a validated set), `telemetry`
   (IMGW-PIB's monthly telemetry) or `operational` (what a source gives as current or
   unverified data). It is set in the registry and never inferred from the values; every
   dataset of 3.1.0 is `verified`. The `obserwator-dataset/1` documents of `datasets list`
   (Python, CLI, REST, MCP) gain the field `tier` after their other fields, which are unchanged
   (an optional field, AGI-4.1).
-- **Declared datasets, served by their steps (ADR-030 D4, D8).** The registry can hold
+- **Declared datasets, served by their steps ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D4, D8).** The registry can hold
   datasets that no command, MCP tool, REST route or GUI view lists or accepts (`get_dataset`
   refuses their keys as unknown) and that only `datasets(pending=True)` lists, after the
   served ones, with their tiers. The datasets of the operational series were declared so
@@ -1912,10 +1982,10 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `pl.imgw.warnings_meteo_current` and `pl.imgw.hydro_states_current`, and ČHMÚ's
   `cz.chmu.hydro_recent`, `cz.chmu.hydro_current` and `cz.chmu.hydro_hourly` (validated, from
   1905). New values: `time_unit` `hour`, `ten_minutes` and `snapshot`, `archive_scope`
-  `country_day`. Each dataset was served by its step of 3.2.0 (the captures by H2a, the
-  others by O2); in 3.2.0 only `cz.chmu.groundwater_current` stays declared.
-- **Meteorological station details of hydro.imgw.pl (`pl.imgw.meteo_details`; GEO-03 Q2, the
-  author's decision of 2026-11-21; ADR-021 erratum of 2026-11-23).** A new station source
+  `country_day`. Each dataset was served later in 3.2.0 (the captures first, the others with
+  the operational series); in 3.2.0 only `cz.chmu.groundwater_current` stays declared.
+- **Meteorological station details of hydro.imgw.pl (`pl.imgw.meteo_details`; decided
+  2026-11-21; [ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl) erratum of 2026-11-23).** A new station source
   (slug `imgw_meteo_details`, kind `meteo`, `time_unit` `station_list`, no update signal,
   licence = the hydro.imgw.pl terms, lines S, P, RH): `store sync --datasets
   pl.imgw.meteo_details` reads hydro.imgw.pl's map of meteorological stations
@@ -1928,7 +1998,7 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   never its precipitation, sums, records or notes. It is an optional source of the IMGW-PIB
   catalog: a meteorological station with a page gets `elevation_m` from it and
   `details_source` `"meteo_details"`, and one the current-data API does not locate gets the
-  page's point with the new `location_source` value `pl.imgw.meteo_details` (ADR-028; after
+  page's point with the new `location_source` value `pl.imgw.meteo_details` ([ADR-028](DECISIONS.md#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns); after
   the API's point, before the static and the user file). The catalog's sidecar has the
   source `meteo_details` (`available` false without it, with an `info` notice
   `source_missing` naming the sync), the build reports these details in step 5 after the hydrological ones (still 7
@@ -1936,16 +2006,16 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   export or station panel with such a station. A catalog of a raw root without these details,
   or whose details name none of its stations, keeps its bytes (`unchanged`). The GUI names
   the location source in „Informacje o stacji”.
-- **Two more capture datasets of hydro.imgw.pl's backend (ADR-030 D4, D8; erratum of
+- **Two more capture datasets of hydro.imgw.pl's backend ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D4, D8; erratum of
   2026-11-23).** The answers that `pl.imgw.meteo_details` receives belong to captures of
   their own, `private` by default
   like every answer of hydro.imgw.pl's backend: `pl.imgw.meteo_operational` (every answer of
   hydro-back's `station/meteo/…`, tier `operational`, `time_unit` `hour`) and
   `pl.imgw.meteo_states_current` (the map of meteorological stations, `snapshot`). Both are
   declared (`datasets(pending=True)`, `[obserwator.capture]`, `config show`) and their answers
-  are spooled; they are served, and sealed, with `pl.imgw.hydro_operational` (O2).
-- **The operational series served (ADR-030 D2, D4, D8, D9 and its errata of 2026-11-23;
-  step O2).** Seven datasets leave the declared ones: hydro-back's hourly H, Q and T
+  are spooled; they are served, and sealed, with `pl.imgw.hydro_operational` (below).
+- **The operational series served ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D2, D4, D8, D9 and its errata of 2026-11-23).**
+  Seven datasets leave the declared ones: hydro-back's hourly H, Q and T
   `pl.imgw.hydro_operational` with `pl.imgw.meteo_operational` and
   `pl.imgw.meteo_states_current` (captures, `private` by default), IMGW-PIB's monthly
   telemetry `pl.imgw.hydro_telemetry` (tier `telemetry`, `Hydro_<YYYY-MM>.zip` from 2008),
@@ -1959,7 +2029,7 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `listing`): listed and stored is `current` (`--force` downloads again and compares the
   bytes), listed and not stored `missing`, unlisted or in a year not published `unverifiable`
   with `not published`; `store sync` makes no HEAD for it.
-- **`store sync --pace-until HH:MM`: the night's harvest (ADR-030 D9; step O2).** With one
+- **`store sync --pace-until HH:MM`: the night's harvest ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D9).** With one
   harvest dataset alone (`pl.imgw.hydro_operational` or `cz.chmu.hydro_recent`; stations
   optional, every station of the provider's list without them; no `years`, `months` or plan;
   store only), `store sync` first asks the source for the last closed UTC day: hydro-back's
@@ -1979,12 +2049,12 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `store_only_option`. The option is local: REST has no parameter; MCP on stdio has it. New:
   `obserwator.captures.harvest(dataset, start, end)`, `obserwator.fetch.PacedSession` and
   `pace_deadline`.
-- **ADR-030 „Captures and the operational tier”** records the tiers, the scope (ČHMÚ's
+- **[ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) „Captures and the operational tier”** records the tiers, the scope (ČHMÚ's
   `recent`, `now` and `historical/hourly`), the captures as archive versions
   (`archive:<key>:<YYYY-MM-DD>`), the publication state per source and its defaults, the
   sidecar fields `tier` and `publication`, the GUI's spool in `state_dir`, the polling and the
-  lock of the raw root, and amends ADR-003 D4, ADR-013 D5 and D6 and ADR-015 D5.
-- **Hourly series of the tiers (ADR-031; step O4 with P5 and step 4 of the providers plan).**
+  lock of the raw root, and amends [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) D4, [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) D5 and D6 and [ADR-015](DECISIONS.md#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline) D5.
+- **Hourly series of the tiers ([ADR-031](DECISIONS.md#adr-031-hourly-series)).**
   `pl.imgw.hydro_subdaily` (from `pl.imgw.hydro_telemetry` and `pl.imgw.hydro_operational`)
   and `cz.chmu.hydro_subdaily` (from `cz.chmu.hydro_hourly` and `cz.chmu.hydro_recent`):
   `time_unit` `hour`, H, Q and T, tier `operational` (the lowest of their `inputs`, a new
@@ -2006,8 +2076,8 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   night builds the months of its harvests, the telemetry job those of the zips it stored.
   Tested on answers recorded on 2026-11-23 (`tests/fixtures/operational/october/`): 744 of
   744 operational hours equal to the telemetry's for H and Q of 151160060 and 150160180, 22
-  of 22 of Głogów's T. ČHMÚ groundwater's `recent` stays without a series (ADR-032 erratum).
-- **The hourly chart of „teraz” (step O6; ADR-013, ADR-029, ADR-030 and ADR-031 errata of
+  of 22 of Głogów's T. ČHMÚ groundwater's `recent` stays without a series ([ADR-032](DECISIONS.md#adr-032-čhmú-groundwater) erratum).
+- **The hourly chart of „teraz” ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve), [ADR-029](DECISIONS.md#adr-029-provider-adapters), [ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) and [ADR-031](DECISIONS.md#adr-031-hourly-series) errata of
   2026-11-23).** A hydrological station's card „Pomiary bieżące” gains „Wykres godzinowy”:
   H, Q or T hour by hour over 3, 7 or 30 days or every stored hour, from its provider's
   hourly series of the data root up to the newest stored hour, then the hours after it that
@@ -2030,15 +2100,14 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `public`. New: `ProviderAdapter.live_source` (the capture dataset of `live_tail`) and
   `obserwator.store.subdaily.tail_hours` (the full hours of a live tail's answers, today's
   included). No public function, command, envelope or store schema changes.
-- **ČHMÚ groundwater (ADR-032; Nogat plans `2026-11-16-operational-series.md` row H5a and
-  `2026-11-20-hydromet-providers.md` P7, step 5a).** ČHMÚ's bores and springs of
+- **ČHMÚ groundwater ([ADR-032](DECISIONS.md#adr-032-čhmú-groundwater)).** ČHMÚ's bores and springs of
   `opendata.chmi.cz/hydrology/groundwater/` (CC BY 4.0, attribution lines C and CP as before):
   - Datasets: `cz.chmu.groundwater_daily` (from 1960) and `cz.chmu.groundwater_weekly` (from
     1933), one file `H_<WIGOS>_{D|W}_<YYYY>.json` per object and calendar year of
     `historical/data`, stored, built into the series `chmu_groundwater_daily` and
     `chmu_groundwater_weekly`; `cz.chmu.groundwater_recent` (`recent/data`, one file per
     object and month from 2025-01), tier `operational` (its sidecars carry `tier` and
-    `publication`, ADR-030 D6), stored as archive versions and built into no series (ADR-032
+    `publication`, [ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D6), stored as archive versions and built into no series ([ADR-032](DECISIONS.md#adr-032-čhmú-groundwater)
     erratum of 2026-11-23); `cz.chmu.groundwater_characteristic`
     (`characteristic/data/GCHAR_<WIGOS>.json`, the 5–95 % quantiles of an object's level or
     yield per week or month of the year), stored and read by the store readers;
@@ -2068,14 +2137,14 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   - GUI: groundwater objects on the map and in the legend with a symbol of their own (a brown
     rounded diamond), a third choice in the kind filter where a catalog holds one, and in the
     station's row and panel what the object is (a bore or a spring) and its series.
-  - Fixture variant `groundwater` of `obserwator.testing.build_fixture_store` (ADR-032 D9):
+  - Fixture variant `groundwater` of `obserwator.testing.build_fixture_store` ([ADR-032](DECISIONS.md#adr-032-čhmú-groundwater) D9):
     `complete_pl_cz` plus ČHMÚ's real bore `0-203-1-VP0624` „Rakousy” and spring
     `0-203-1-PP0744` „Želechy” (files and server headers recorded on 2026-11-23, the
     listings and object lists cut to their rows; `chmu_groundwater_recordings.json`): their
     daily, weekly, recent and characteristic files, the object list and `now` metadata,
     both series and one ČHMÚ catalog. `complete` and `complete_pl_cz` are unchanged.
-- **Timers of the deployment (Nogat plan `2026-11-16-operational-series.md` step A2, E9;
-  ADR-030 D9, D10).** `deploy/systemd/` holds user systemd templates of three `Type=oneshot`
+- **Timers of the deployment ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D9, D10).**
+  `deploy/systemd/` holds user systemd templates of three `Type=oneshot`
   services and their `Persistent=true` timers, run through `deploy/obserwator-jobs.sh`:
   `obserwator-night` (02:30: `store sync` of `pl.imgw.hydro_operational --pace-until 05:00`,
   then of `cz.chmu.hydro_recent --pace-until 06:30`, each from the UTC day after its last
@@ -2085,14 +2154,14 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   the listing check of `cz.chmu.hydro_hourly` for `CHMU_HOURLY_STATIONS`) and
   `obserwator-current` (hourly at :15: `current poll`). Each step runs even after a failure
   and the service ends with the first failure's code; `night --start` and `--check` serve a
-  backfill and a dry run. The units are confined by the install contract's unit rule
+  backfill and a dry run. The units are confined
   (`NoNewPrivileges`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`,
   `SystemCallArchitectures=native`, `PrivateTmp`, `ProtectHome=read-only`,
   `ProtectSystem=strict`, `ReadWritePaths=` for the roots and `<state_dir>/obserwator`;
   `User=`/`Group=` commented for a system unit). `docker/docker-compose.yml` has the service
-  `jobs` (profile `jobs`) that the same units start with `docker compose run`. USAGE.md
+  `jobs` (profile `jobs`) that the same units start with `docker compose run`. [USAGE.md](USAGE.md#timers)
   „Timers”.
-- **Backups of both roots (step A4, D10, review decision 16; Nogat DEV-18.5).**
+- **Backups of both roots (Nogat DEV-18.5).**
   `deploy/obserwator-backup.sh` and `obserwator-backup.timer` (Sundays at 07:00): weekly
   snapshots `<target>/obserwator/weekly/<YYYY-MM-DD>/{raw,data}/` by `rsync -aH --no-perms`
   with `--link-dest` to the newest snapshot, the month's first run a full copy under
@@ -2104,14 +2173,13 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   their sidecars, one `series read`, a sample of 100 raw version directories) writes
   `restore-test.log` beside the snapshot and one `backup_restore_test` record to
   `<state_dir>/obserwator/logs/app-<day>.jsonl`. The unit writes only the target and that
-  directory. USAGE.md „Backups”, README.
+  directory. [USAGE.md](USAGE.md#backups) „Backups”, README.
 
 ### Changed
 
-- **The scope of 3.2.0 (the author's decision of 2026-11-22).** The provider fed by files
-  (step 6 of ADR-025's plan) and Gdańskie Wody move to 3.3.0 (ADR-025 erratum of 2026-11-23;
-  `docs/PROGRESS.md`, „Release 3.3.0”).
-- **Provider adapters (ADR-029; Nogat plan `2026-11-20-hydromet-providers.md` P1, P2).**
+- **The scope of 3.2.0 (decided 2026-11-22).** The provider fed by files and Gdańskie Wody
+  move to 3.3.0 ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance) erratum of 2026-11-23).
+- **Provider adapters ([ADR-029](DECISIONS.md#adr-029-provider-adapters)).**
   `obserwator.providers` with one adapter per provider (`pl.imgw`, `cz.chmu`) behind the
   protocol `ProviderAdapter`; `ProviderDescriptor.adapter` and `ProviderDescriptor.acronym`.
   The archive enumeration, downloads, store checks, live station search, station catalog,
@@ -2124,15 +2192,15 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   series, catalogs and envelopes keep their bytes. `_borders.PROVIDERS` is gone (`BORDERS`
   lists the packaged borders).
 - **The Docker image installs the `store` extra** (pyarrow: the series the jobs build) and
-  carries `obserwator-jobs.sh` for the compose service `jobs` (step A2).
-- **Fetching current data writes the capture spool (ADR-030 D7; step H2a).** Every `fetch_*`
+  carries `obserwator-jobs.sh` for the compose service `jobs`.
+- **Fetching current data writes the capture spool ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D7).** Every `fetch_*`
   and live `find_stations` call, `obserwator current …`, the GUI and `store sync` of IMGW-PIB's
   station sources write each answer of a capture source to `<state_dir>/obserwator/captures`
-  (above). `ProviderAdapter.capture` (ADR-029) writes the spool and returns its file instead of
+  (above). `ProviderAdapter.capture` ([ADR-029](DECISIONS.md#adr-029-provider-adapters)) writes the spool and returns its file instead of
   doing nothing, and the protocol gains `publication_default` and `polled` (ADR-029 erratum of
   2026-11-23). `obserwator.testing`'s recorded answers never reach the spool, so
   `build_fixture_store` leaves a real one alone.
-- **`AGENTS.md` and `llms.txt` follow the catalog (steps H2a, H5a, O2):** they are regenerated with
+- **`AGENTS.md` and `llms.txt` follow the catalog:** they are regenerated with
   `current poll`, the six capture datasets and the groundwater datasets. To keep `AGENTS.md`
   within 16 KiB (DOC-1.7), the station sources (`*_stations`, `*_now`,
   `pl.imgw.hydro_details`) and the captures (`pl.imgw.*_current`) are each one line naming
@@ -2141,20 +2209,20 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
   `<group> <command> --schema` beside `commands schema` (also in the MCP instructions), and
   the check rule, the example years and the first sentences of `datasets list` and
   `datasets providers` are shorter.
-  In step O2 one pattern line names every capture (`pl.imgw.*_{current,operational}`,
+  Later in 3.2.0 one pattern line names every capture (`pl.imgw.*_{current,operational}`,
   `cz.chmu.hydro_{current,recent}`) with what `pace_until` does, and the detail of eight
   command descriptions (`datasets list`, `providers`, `download`, `pmaxtp sync`, `store
   sync`, `series build`, `summary`, `export`) moves from their first sentence, which the guide
-  prints, to the second. In step O3 the captures' line names `start`/`end` and the harvest's
-  default day, and principle 4 drops „ — without downloading again”. In step O4 the table
+  prints, to the second. Then the captures' line names `start`/`end` and the harvest's
+  default day, and principle 4 drops „ — without downloading again”. Last, the table
   gains the two hourly series; the rule on `commands schema` no longer lists the fields of
   `options`, the dataset key's sentence no longer points to `datasets list` and the flows'
   sentence on symbols is shorter.
-- **REST hides every private source, not only the captures (ADR-030 D5 erratum; step O2).**
+- **REST hides every private source, not only the captures ([ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier) D5 erratum).**
   Every dataset of a tier other than `verified` set `private` in `[obserwator.capture]` (the
   telemetry, `cz.chmu.groundwater_recent` included) is `not_found` (`details.reason`
   `private`) by its option and by a version path below its server directory.
-- **The ČHMÚ catalog with groundwater objects (ADR-032 D8).** `store catalog --provider
+- **The ČHMÚ catalog with groundwater objects ([ADR-032](DECISIONS.md#adr-032-čhmú-groundwater) D8).** `store catalog --provider
   CHMU` reads `cz.chmu.groundwater_stations` and `cz.chmu.groundwater_now` when the raw root
   holds them; without them it builds the same catalog as before and, when the data root
   holds a groundwater series, an `info` notice names the `store sync` that stores them. Its
@@ -2162,8 +2230,8 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
 - **`datasets list`** lists the six served groundwater datasets after the other ČHMÚ ones;
   `datasets(kind=…)` and `--kind` accept `groundwater`. No existing document, archive,
   series or catalog changes: nothing breaks.
-- **The GUI's texts on current data (step O6).** The snapshots' note no longer says their
-  answers are never stored (the spool keeps them since H2a), the ČHMÚ note says that a
+- **The GUI's texts on current data.** The snapshots' note no longer says their
+  answers are never stored (the spool keeps them), the ČHMÚ note says that a
   hydrological station's hours are drawn where the server serves them, and the guide
   `instrukcja/` describes „Wykres godzinowy” (chapter 02 and the cards' table), the providers
   its server asks and ČHMÚ's chart in place of „no current data of ČHMÚ”.
@@ -2172,23 +2240,23 @@ Changes since 3.1.0, in 3.2.0 (Nogat plans `2026-11-16-operational-series.md` an
 
 - **The documents describe 3.2.0.** The README counted 33 datasets (27 of IMGW-PIB) and said
   Obserwator reads no current data of ČHMÚ; it counts 49 (33 of IMGW-PIB, 16 of ČHMÚ) and
-  names the tag `v3.2.0`, as USAGE, CLAUDE.md and the guide's part 06 do. CODEBASE lists
+  names the tag `v3.2.0`, as [USAGE](USAGE.md), CLAUDE.md and the guide's part 06 do. [CODEBASE](CODEBASE.md) lists
   the two hourly series in the dataset registry (49 descriptors, 12 series datasets, the
-  tiers of 49), ARCHITECTURE counts 33 `pl.imgw.*` descriptors, PRD adds the captures, the
+  tiers of 49), [ARCHITECTURE](ARCHITECTURE.md) counts 33 `pl.imgw.*` descriptors, [PRD](PRD.md) adds the captures, the
   hourly series, the private sources and „Wykres godzinowy” with the test counts of
-  2026-11-23, TESTING's second total agrees with its first, and SECURITY's scope adds the
+  2026-11-23, [TESTING](TESTING.md)'s second total agrees with its first, and SECURITY's scope adds the
   capture spool and the publication of the sources, the providers' API keys and the
-  deployment's scripts. USAGE „Timers” gives the order of the first deployment: Archiwista
+  deployment's scripts. [USAGE](USAGE.md#timers) „Timers” gives the order of the first deployment: Archiwista
   0.4.0 before Obserwator 3.2.0 writes captures or hourly series to a shared root.
 
 ## [3.1.0] - 2026-11-22
 
-Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-18, the analyses of Hydrolog 0.9.0 (Nogat plan `2026-11-19-hydrolog-0.9.0-consumers.md`, step 3), the findings of the release round of 2026-11-21, an operator's instance (ADR-025) and ČHMÚ's national identifiers (ADR-028).
+Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-18, the analyses of Hydrolog 0.9.0, the findings of the release round of 2026-11-21, an operator's instance ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)) and ČHMÚ's national identifiers ([ADR-028](DECISIONS.md#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns)).
 
 ### Added
 
-- **The versions of Hydrolog's formulas with every stored analysis (Nogat CMP-2.8, plan
-  `2026-11-18-computation-standard.md` step 6; ADR-016 erratum of 2026-11-21).** Hydrolog
+- **The versions of Hydrolog's formulas with every stored analysis (Nogat CMP-2.8;
+  [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog) erratum of 2026-11-21).** Hydrolog
   0.9.0 names in `formula_versions` of its envelope the `formula_version` of every formula
   with a spec that gave a result. Each result of a station's record
   (`obserwator-station-analyses/1`) keeps them (`{}` for a failed analysis or a result
@@ -2231,7 +2299,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   the view's strip keeps PMAXTP's line PP („…zostały przetworzone”) beside PS, which
   `api/pmaxtp` already carried; no image export (the module's other charts have none). The
   guide's part 05 describes the chart.
-- **ČHMÚ's daily snow in `cz.chmu.meteo_daily` (the author's decision of 2026-11-18; ADR-003
+- **ČHMÚ's daily snow in `cz.chmu.meteo_daily` (decided 2026-11-18; [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store)
   erratum of 2026-11-21).** The dataset reads two more element files of ČHMÚ's
   `historical_csv/data/daily/snow/` folder: `SCE`, the total snow depth at the morning term
   (06:00Z) of day D, as `snow_cover` [cm], and `SNO`, the new snow from the morning of D to the
@@ -2246,11 +2314,11 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   (`obserwator store sync --datasets cz.chmu.meteo_daily --stations …`) and rebuilds the series
   and the analyses. ČHMÚ's water equivalent `SVH` [mm] is not IMGW-PIB's
   `snow_water_equivalent` [mm/cm] (water per centimetre of snow) and is not read.
-- **`analyses build` resumes an interrupted build (Nogat ECO-073; ADR-016 erratum of
+- **`analyses build` resumes an interrupted build (Nogat ECO-073; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog) erratum of
   2026-11-21).** A build that ends before it publishes a provider's version (cancelled, an
   error, Ctrl+C, a killed process) keeps the stations it computed in its staging directory
   `.incoming/<host>_<pid>_<token>/` of the data root, where the next build's cleanup used to
-  remove them (on 2026-11-15 the deployment lost 2,332 of 3,240 stations, about 2 hours). The
+  remove them (on 2026-11-15 a deployment lost 2,332 of 3,240 stations, about 2 hours). The
   next build takes them by hard links, without a Hydrolog call, before the 24-hour cleanup:
   each station whose record is whole, whose result files match their SHA-256 and whose series
   versions, station Parquet files, catalog thresholds, Hydrolog version and registry digest are
@@ -2261,7 +2329,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   resume, and the CLI's summary of the providers shows `computed`, `carried` and `resumed`;
   `results_ok` and `results_failed` count the analyses of the computed and resumed stations.
 - **ČHMÚ stations get half-year characteristics, computed by Obserwator from their daily
-  series** (the author's decision of 2026-11-18, ADR-016 erratum 2026-11-21). ČHMÚ publishes
+  series** (decided 2026-11-18, [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog) erratum 2026-11-21). ČHMÚ publishes
   none, so `characteristic.{H,Q,T}.half_years` of a ČHMÚ station read the file Obserwator
   computes of `cz.chmu.hydro_daily` with the definitions and columns of IMGW-PIB's
   `pl.imgw.hydro_semiannual`: per hydrological year the winter (XI–IV) and summer (V–X)
@@ -2275,8 +2343,8 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   its CSV the column `derived` after `value`. The GUI's „Stany charakterystyczne” says that
   such half-years are computed from ČHMÚ's daily series, not published, and the titles of
   `characteristic.{H,Q,T}.half_years` name both sources.
-- **An operator's instance: `[obserwator.instance]` of `nogat.toml` (ADR-025, Nogat plan
-  `2026-11-21-obserwator-instance.md` steps 2 to 5).** One section describes what a
+- **An operator's instance: `[obserwator.instance]` of `nogat.toml` ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).**
+  One section describes what a
   deployment serves: the state of each provider (`visible`, `hidden`, `off`), a featured
   provider, an area (one WGS84 Polygon or MultiPolygon, `focus` or `clip`), the start view
   (`all`, `featured`, `area`), PMAXTP (`on`, `off`), the operator's title, logo and
@@ -2291,8 +2359,8 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   mark and serves the operator's regulamin (`terms`, Markdown built as the kit's) with the
   source blocks of the served providers only. `api/session` gains `instance`; `api/area`
   serves the area. Without the section nothing changes.
-- **`others_opacity` of `[obserwator.instance]` (ADR-025 erratum of 2026-11-21, the
-  author's decision).** How faded the other providers' stations are beside the featured
+- **`others_opacity` of `[obserwator.instance]` ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance) erratum of 2026-11-21).**
+  How faded the other providers' stations are beside the featured
   one while „Pokaż inne źródła” is off: a number from 0.1 to 1.0, 0.4 by default (the
   opacity the GUI used); it needs `featured_provider`. A wrong value, a boolean, a text or
   the field without a featured provider refuses the start (`validation_error`, exit 2,
@@ -2309,14 +2377,14 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   exported, a server's instance filter (no catalog option).
 - Both servers refuse at start a root whose marker names a layout this version does not
   read (`store_unavailable`, `details.reason` `unsupported_layout`, with a hint).
-- `SECURITY.md`: a threat model of an instance on someone else's infrastructure; USAGE
-  „Deploying an instance for an operator”; CODEBASE's configuration (`[obserwator.instance]`,
+- `SECURITY.md`: a threat model of an instance on someone else's infrastructure; [USAGE](USAGE.md#deploying-an-instance-for-an-operator)
+  „Deploying an instance for an operator”; [CODEBASE](CODEBASE.md)'s configuration (`[obserwator.instance]`,
   `OBSERWATOR_STORE_WRITE_TOKEN_FILE`); the guide's part 02 „Serwis prowadzony przez
   operatora” (the operator's logo and title, the featured provider, „Pokaż inne źródła”,
   the area's outline, the views and sources served, the operator's regulamin).
 - Nogat's kit: the operator's draft regulamin `nogat-terms-operator.md` (ECO-079), copied
   byte for byte with `nogat-kit.json` from Nogat's kit, now 1.1.0 (see "Changed").
-- **`stations find` gives IMGW-PIB coordinates live and filters by area (GEO-04).** A live
+- **`stations find` gives IMGW-PIB coordinates live and filters by area (end-to-end test of 2026-11-15).** A live
   IMGW-PIB search now reads the current-data API (`api/data/hydro`, `api/data/meteo`) after
   each station list and gives every listed station the `latitude`/`longitude` the API
   publishes for it (as published, like the live ČHMÚ coordinates); a station the API does
@@ -2328,9 +2396,9 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   invalid box is a `validation_error` with `details.option` `bbox`. List options of the
   catalog accept number items (`float`, order and repeats kept). The `hydrographic_code` of
   a live IMGW-PIB row stays the number the list publishes (`"14"` for the Barycz)
-  (ADR-024).
-- **`series build` builds a subset of chosen stations and years (E3-01 of the scenario test
-  of 2026-11-15/16, ADR-026).** A data root for a dozen stations needed the national series
+  ([ADR-024](DECISIONS.md#adr-024-coordinates-and-an-area-filter-in-the-live-station-search)).
+- **`series build` builds a subset of chosen stations and years (scenario test
+  of 2026-11-15/16, [ADR-026](DECISIONS.md#adr-026-series-of-chosen-stations-and-years)).** A data root for a dozen stations needed the national series
   (`pl.imgw.hydro_daily` 763 s for 1,372 stations; 479 MB of series for the 12 key
   stations). `series build`, `build_series` and `check_series` take `stations` (`-s`, codes
   of the dataset's provider) and `years` (`-y`, hydrological years for `pl.imgw.hydro_*`,
@@ -2353,7 +2421,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
 ### Changed
 
 - **Every file Obserwator names for a user is `obserwator_<content>_<qualifiers>.<extension>`
-  (Nogat DEV-19.21, ECO-083; plan `2026-11-21-download-file-names.md` step 2).** One module,
+  (Nogat DEV-19.21, ECO-083).** One module,
   `obserwator._file_names`, names the GUI's downloads and the REST attachments alike:
 
   | File | Before | Now |
@@ -2376,8 +2444,8 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
 
 - **ČHMÚ is `CHMU` and IMGW-PIB `IMGW` in every identifier, every slug and store directory of
   a provider starts with its acronym, a location's source is named by its dataset, and the
-  CSV's attribution columns are `attribution` and `terms_notice` (ADR-028 and its errata; the
-  author's decisions of 2026-11-21, Nogat ECO-082).** The provider `CHMI` is `CHMU`, the keys
+  CSV's attribution columns are `attribution` and `terms_notice` ([ADR-028](DECISIONS.md#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) and its errata;
+  decided 2026-11-21, Nogat ECO-082).** The provider `CHMI` is `CHMU`, the keys
   `cz.chmi.*` are `cz.chmu.*` with the slugs `chmu_*` and the data root's directories
   `series/versions/chmu_*`, `stations/versions/chmu_stations` and `analyses/versions/cz.chmu`,
   the content form `chmi-json/1` is `chmu-json/1`, the modules are `_parsing/chmu.py` and
@@ -2416,7 +2484,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   --provider IMGW` and `--provider CHMU`, then `obserwator analyses build --root DATA`.
 
 - **GUI: one symbol per kind of station for every provider, and the legend of „Stacje”
-  (ADR-025 and ADR-013 errata of 2026-11-21, the author's decision).** No provider has a
+  ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance) and [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) errata of 2026-11-21).** No provider has a
   symbol of its own: ČHMÚ's dashed outline is gone from the map, the list, the dataset
   chips, the legend and the guide, and a station is a triangle (hydrological) or a circle
   (meteorological) whoever provides it; a hollow centre, a faded inactive station and the
@@ -2431,7 +2499,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   warunki”; the basemap's credit runs on after the strip above 860 px only and takes the
   line below it on a phone. The foot of „Stacje” on an iPhone 13 is 76 px instead of
   127 px. The kit's draft `nogat-terms-operator.md` is unchanged.
-- **The analyses need Hydrolog 0.9.0 or later (ADR-016 erratum of 2026-11-21).** The GUI's
+- **The analyses need Hydrolog 0.9.0 or later ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog) erratum of 2026-11-21).** The GUI's
   explanations and the guide describe what Hydrolog 0.9.0 computes: a dry or wet spell over
   1 January counts in the year it ends, and a year inside a longer spell has no longest
   spell („–”); the hydrothermal season is the days of April–September above 10 °C („k
@@ -2450,7 +2518,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
 - **The recorded answers of the tests are Hydrolog 0.9.0.dev4's** (`tests/fixtures/hydrolog/
   answers.json`, with `formula_versions`), but for `stats harmonics`, which 0.9.0 refuses
   on the fixture's short series.
-- **Honest request headers to hydro-back.imgw.pl (ADR-021 erratum of 2026-11-21).** The map of
+- **Honest request headers to hydro-back.imgw.pl ([ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl) erratum of 2026-11-21).** The map of
   `fetch_hydro_states` (`current hydro-states`, the GUI's water states) and the station pages
   of `store sync --datasets pl.imgw.hydro_details` no longer send `Referer:
   https://hydro.imgw.pl/`, which passed Obserwator off as IMGW-PIB's own page, and their
@@ -2458,13 +2526,13 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   (+https://github.com/Daldek/Obserwator)`, never the person running it. The backend answers
   both without the `Referer` (checked on 2026-11-14 and 2026-11-21); the docstrings and docs that
   said it requires one are corrected.
-- **The GUI's current data refresh in the background and in parallel (ADR-013 erratum of
+- **The GUI's current data refresh in the background and in parallel ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) erratum of
   2026-11-21).** When a snapshot of IMGW-PIB's current data expires (10 minutes), the requests
   get the last good one while one refresh runs in a background thread, instead of all waiting
   on the lock for IMGW-PIB (up to 30 s per source); only a source that never answered is waited
   for. The sources of one answer are fetched at the same time, so the first `api/current`
   after a start waits for the slowest of `states`, `hydro` and `meteo`, not for their sum
-  (measured on a local instance, see `docs/PROGRESS.md`). Still at most one request per source
+  (measured on a local instance). Still at most one request per source
   at a time and one per 10 minutes, a failure kept beside the last snapshot and retried after a
   minute.
 - **`api/current` and `api/current/{code}` answer `304 Not Modified`.** They carry a strong
@@ -2485,11 +2553,11 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   that finds the read older than a minute starts one re-read in a thread and every request
   takes the last snapshot until it is replaced.
 - **The GUI's `api/stations` answers `304` without building its answer and keeps the built
-  one.** The station layer (1.63 MB of JSON, 141 KB gzipped on the deployment's root) was
+  one.** The station layer (1.63 MB of JSON, 141 KB gzipped on a deployment's root) was
   assembled and compressed on every request, about 220 ms, and a `304` still took about
   100 ms. The request's `If-None-Match` is now checked against the layer's ETag first, and
   the answer is built and gzipped once per layer and kept in memory (`GuiState.layer`,
-  `gui/_http.py` `Prebuilt`) until the snapshot changes: on a local copy of the deployment's
+  `gui/_http.py` `Prebuilt`) until the snapshot changes: on a local copy of that deployment's
   root a `200` takes about 3 ms and a `304` about 2 ms, against 0.9 s and 0.3–0.6 s before on
   the same, loaded machine.
 - **The GUI serves `favicon.ico`, `robots.txt` and `apple-touch-icon.png`.** Browsers and
@@ -2502,7 +2570,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
 - **The GUI's page starts without a chain of requests and its files are cached for a year.**
   The start was a chain: the HTML and 71 files (63 modules imported level by level), then
   `api/texts`, then `api/session` and `api/stations`, every file `Cache-Control: no-cache`, so
-  each visit asked again for all of them and MapLibre's module crossed the tunnel every time.
+  each visit asked again for all of them and MapLibre's module crossed the network every time.
   `index.html` is now served rendered (`gui/_page.py`): its own files (`theme-init.js`,
   `src/`, `css/`, `nogat/`, `vendor/`) at `v/<build>/`, `<build>` a digest of those files,
   MapLibre's module, worker, stylesheet and the glyphs at `vendor/…?v=<version>` of
@@ -2513,7 +2581,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   `theme-init.js` asks for `api/texts?lang=…`, `api/session` and `api/stations` before the
   modules load, with the headers of `src/api.js`, whose answers `i18n.js` and `api.js` take
   once (`src/start.js`; a `<link rel="preload">` cannot send the page's `Accept-Language`).
-  The packaged borders are asked for relative to the page. Measured on a local copy of the
+  The packaged borders are asked for relative to the page. Measured on a local copy of a
   deployment's root with an emulated iPhone 13 on Fast 3G with a 4× slower CPU, without a
   basemap (median of 3 visits, a loaded machine): the three API answers at 8.4–8.5 s against
   8.8–9.7 s on a first visit and at 1.8–2.2 s against 8.2–9.0 s on the next one, the station
@@ -2539,11 +2607,11 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
 
 ### Fixed
 
-- **An area saved with a BOM is read (ADR-025).** The `area` of `[obserwator.instance]`
+- **An area saved with a BOM is read ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).** The `area` of `[obserwator.instance]`
   refused a GeoJSON file that begins with a UTF-8 BOM (Notepad, some Windows tools) as
   not JSON; the BOM is now ignored (RFC 8259 §8.1). The logo already accepted an SVG
   with one, and the regulamin does too since the fix below.
-- **A secret file saved on Windows is read, or named when it cannot be (ADR-025).**
+- **A secret file saved on Windows is read, or named when it cannot be ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).**
   `OBSERWATOR_STORE_WRITE_TOKEN_FILE` and `OBSERWATOR_ADMIN_API_KEY_FILE` kept a UTF-8 BOM
   (Notepad) in the key, so no client could match it. A file in another encoding, such as
   UTF-16 from Windows PowerShell 5.1's `>`, counted silently as no key. Both are read by
@@ -2552,13 +2620,13 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   panel with 401. It is now also the problem `secret_file_encoding`: `config show`
   reports it naming the variable and the encoding found, a server warns of it at start,
   and an instance refuses to start (`details.reason` `secret_file_encoding`).
-- **A regulamin saved on Windows reads as the same text (ADR-025).** The `terms` of
+- **A regulamin saved on Windows reads as the same text ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).** The `terms` of
   `[obserwator.instance]` kept the CRLF line ends of a file written on Windows in its text
   and its SHA-256, and a UTF-8 BOM (older Notepad) refused it as having no `# ` title. The
   file now loses a BOM and its CRLF (or CR) line ends become LF before it is checked, so
   `config show` reports, the page shows and the ETags use the same text and digest
   whatever editor wrote it.
-- **„Opady” no longer asks for PMAXTP on an instance with PMAXTP off (ADR-025).** The
+- **„Opady” no longer asks for PMAXTP on an instance with PMAXTP off ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).** The
   quantiles of an IMGW-PIB station requested `api/pmaxtp` beside them even with
   `pmaxtp = "off"`, which answers 404 (two console errors per station). The card now reads
   `instance.pmaxtp` of `api/session`: with PMAXTP off it neither asks nor shows the PMAXTP
@@ -2567,17 +2635,17 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   trend of fewer than 10 years read „(0 … 0)” in „Trendy i bilans” (null times 10 is 0) and
   „– … –” in „Trendy”, and a monthly confidence interval of one year „–––”; each is now
   „–” (Sen's slope alone in „Trendy i bilans”).
-- **The GUI no longer holds over a gigabyte once idle (E7-11).** On a full data root an idle
+- **The GUI no longer holds over a gigabyte once idle.** On a full data root an idle
   `obserwator gui serve` held 1.5 GB after a typical set of requests, mostly the gap ranges
   of the precipitation series' index (shown only as a count) and memory Python could not
   return after reading large indexes. It now keeps a summary of each series index, copies
   what a large read keeps once the read is over, holds at most 2 million cells of series
   documents as well as 32 documents, and imports pyarrow's Parquet modules at start (about
-  50 MB more right after start). Measured on the deployed root with the same 554 requests:
+  50 MB more right after start). Measured on a deployed root with the same 554 requests:
   1,490 → 722 MB RSS when idle, peak 2,258 → 1,127 MB, snapshot of the root 724 → 113 MB;
-  the answers are unchanged (ADR-027).
+  the answers are unchanged ([ADR-027](DECISIONS.md#adr-027-the-guis-memory-what-it-keeps-of-the-data-root)).
 - **`store catalog` says which inputs left IMGW-PIB stations without a location or a `meteo_kind`
-  (GEO-03 of the 2026-11-15 end-to-end test).** Without the reference file
+  (the 2026-11-15 end-to-end test).** Without the reference file
   `hydro_stations_locations.csv` (the coordinates of the hydro.imgw.pl map; IMGW-PIB data are
   not shipped with Obserwator, `python -m obserwator.reference_data` downloads it) the build said
   so only as one `catalog_problem` line among the rejected points. It is now a `source_missing`
@@ -2597,7 +2665,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   „Trend liczby dni przymrozkowych”, but the series counts the days with Tmin < 0 °C (FD of
   the ETCCDI), while IMGW-PIB's „dzień przymrozkowy” has Tmin < 0 °C and Tmax > 0 °C
   (Hydrolog ADR-0044); it now reads „Trend liczby dni z przymrozkiem”, as the GUI's labels.
-- **The GUI's charts no longer hang on values a few ulps apart (T25 of the formula audit of
+- **The GUI's charts no longer hang on values a few ulps apart (the formula audit of
   2026-11-18).** `niceDomain` of `gui/web/src/charts/scale.js` widened only a span of 0, so
   two values that differ by float noise alone (`0.3` and `0.30000000000000004`, e.g. annual
   means of a constant record) on an axis without `zero` (the H, Q and T charts of a station,
@@ -2609,7 +2677,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   0 and rounded both ends of the domain to one number; and `linearTicks` counts from 0 and
   gives no ticks rather than more than 1,000, so it ends for every domain.
 - **A precipitation total after missing days at the end of the previous monthly archive is
-  `accumulated` (T24 of the formula audit of 2026-11-18).** `pl.imgw.meteo_precip_daily`
+  `accumulated` (the formula audit of 2026-11-18).** `pl.imgw.meteo_precip_daily`
   flags a daily total `accumulated` when it directly follows a listed day without a
   measurement (status 8; `o_d_format.txt`: such a total is a collective sum of the days
   without one), but every IMGW-PIB `o_d` archive since 2001 is one month and was parsed
@@ -2627,14 +2695,14 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   version whose input archives are unchanged, so the flags of a stored
   `pl.imgw.meteo_precip_daily` series, and the precipitation analyses built from it, change
   with its next version (the next new or changed archive of the dataset).
-- **PMAXTP is named as IMGW-PIB names it, with IMGW-PIB's own advice on POT and AMP (T26 of
-  the formula audit of 2026-11-18).** The title of `pl.imgw.pmaxtp`, the PMAXTP view's hint,
-  `docs/USAGE.md` and the agent guide called PMAXTP „probable maximum precipitation” /
+- **PMAXTP is named as IMGW-PIB names it, with IMGW-PIB's own advice on POT and AMP (the
+  formula audit of 2026-11-18).** The title of `pl.imgw.pmaxtp`, the PMAXTP view's hint,
+  [`docs/USAGE.md`](USAGE.md) and the agent guide called PMAXTP „probable maximum precipitation” /
   „opady maksymalne prawdopodobne”, which is PMP (WMO-No. 1045), the physical upper bound of
   precipitation with no probability, not a quantile; the dataset's title is now „Maximum
   precipitation of a given duration and probability of exceedance (PMAXTP)” / „Maksymalne
   opady o określonym czasie trwania i prawdopodobieństwie przewyższenia (PMAXTP)”, the name of
-  the PMAXTP monograph (ed. B. Ozga-Zieliński, IMGW-PIB 2022), and the docstrings, the PRD
+  the PMAXTP monograph (ed. B. Ozga-Zieliński, IMGW-PIB 2022), and the docstrings, the [PRD](PRD.md)
   and the GUI's guide use it. `fetch_pmaxtp` said POT „is recommended for most
   applications” without a source: the monograph (p. 23) recommends POT for p ≥ 50 % (e.g.
   drainage design, on the safe side) and holds AMP and POT equivalent for p < 50 %, as the
@@ -2644,7 +2712,7 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   same place (the PMAXTP view, the PMAXTP column of „Opady”, the guide). Texts only: no value
   changes.
 - **The GUI's „Przepływy minimalne” shows the low-flow results of Hydrolog's corrected
-  maximum likelihood (follow-up of Hydrolog's `hotfix/ml-fits`, T28 of the formula audit of
+  maximum likelihood (follow-up of Hydrolog's `hotfix/ml-fits`, the formula audit of
   2026-11-18).** Hydrolog's `stats low-flow` gives a discharge quantile that would fall below
   0 m³/s as `null`, with the warning `negative_quantiles` (`details.return_periods`,
   `details.zero_return_period`), and ends a sample it cannot fit with `calculation_error`
@@ -2658,13 +2726,13 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   analyses build reads no number of it. Tested on Hydrolog's own answers
   (`tests/fixtures/hydrolog/low_flow_negative_quantiles.json`). The stored `low_flow.Q`
   analyses change only when they are built again with that Hydrolog.
-- **The option `percentiles` of `precipitation.heavy` refuses 100 (T32 of the formula audit of
+- **The option `percentiles` of `precipitation.heavy` refuses 100 (the formula audit of
   2026-11-18).** The registry declared it with the inclusive `maximum` 100, so the GUI's
   `api/analysis/<station>/precipitation.heavy?percentiles=50,100` passed it on to Hydrolog,
   whose range is (0, 100) and which now refuses 100 (`validation_error`, `details.reason`
   `exclusive_maximum`). The option has `exclusive_maximum` 100, as `AnalysisOption` already
   allows: 100 is a `validation_error` naming `percentiles` before Hydrolog runs.
-- **`current hydro` tells a stale flow from a current one (a tester's report of 2026-11-19).**
+- **`current hydro` tells a stale flow from a current one (found on 2026-11-19).**
   IMGW-PIB keeps publishing the last flow of a station that no longer computes one, next to a
   current water level: on 2026-11-19 Ujście Nysy Kłodzkiej (150170130, Odra) gave 1,550 m³/s
   of 2024-09-17 09:50, the peak of the September 2024 flood, with 274 cm of 10:50 that day, and
@@ -2687,11 +2755,11 @@ Changes since 3.0.1, in 3.1.0: defect fixes of Nogat's formula audit of 2026-11-
   `dd` (axe-core: serious): each note is now a `dd` of its tile. The browser tests run
   axe-core (`tests/e2e/vendor/`, test files only) on the start page and a station's panel.
 - **The GUI's guide and the documents describe 3.1.0.** The guide's part 06 said Obserwator
-  installs from PyPI; it names the Git tag `v3.1.0`, as the README and USAGE do. Part 05 no
+  installs from PyPI; it names the Git tag `v3.1.0`, as the README and [USAGE](USAGE.md) do. Part 05 no
   longer puts PMAXTP's lines under the chart (they are in the view's strip), part 08 sends
   a report to whoever runs the service (the author or an operator) and lists every setting
   the browser keeps, and parts 01, 02 and 07 describe the one-line strip on a phone and
-  `others_opacity`. USAGE, CODEBASE and ARCHITECTURE add the GUI's `api/logo` and
+  `others_opacity`. USAGE, [CODEBASE](CODEBASE.md) and [ARCHITECTURE](ARCHITECTURE.md) add the GUI's `api/logo` and
   `api/area`, `OBSERWATOR_STORE_WRITE_TOKEN_FILE`, `config show`'s `instance` and
   `problems`, and the deprecated `obserwator admin`.
 
@@ -2734,7 +2802,7 @@ Changes since 3.0.0, to be released as 3.0.1: defect fixes only.
 
 ### Fixed
 
-- **ČHMÚ daily meteo at older observation terms (ADR-003, erratum of 2026-11-17).**
+- **ČHMÚ daily meteo at older observation terms ([ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store), erratum of 2026-11-17).**
   `parse_chmi_meteo_daily` took only today's terms (`SRA` at `06:00`, `TMA` and `TMI` at
   `20:00`, `T` as `AVG` with its term rows `06:00`, `13:00` and `20:00`), so `series build
   --dataset cz.chmi.meteo_daily` failed as a whole (`data_error`, exit 11) at the first row of
@@ -2745,22 +2813,22 @@ Changes since 3.0.0, to be released as 3.0.1: defect fixes only.
   date are one record when they are equal and an error otherwise. All 3,351 files parse
   (53,407,676 days). The `variable_notes` of `cz.chmi.meteo_daily` name the older terms.
 - **The plan of a plain write into a store lists `ATTRIBUTION.txt` as a conflict too
-  (DEV-19.10, DEV-19.11; C4 of Nogat's integration run of candidate-5).** `--check` with an
+  (DEV-19.10, DEV-19.11; Nogat's integration run of candidate-5).** `--check` with an
   `--output-dir` that is or lies in a store of any tool listed every data file as `conflict`
   (`output_in_store`) but the directory's `ATTRIBUTION.txt` as `write`, while the run refuses
   every target before any request. The attribution file is now a `conflict` with the same
   reason, and `obserwator.output.write_attribution` refuses such a directory the same way.
-- **The hint of a layout without a marker names the root (DEV-19.13; C5 of Nogat's
+- **The hint of a layout without a marker names the root (DEV-19.13; Nogat's
   integration run of candidate-5).** `store_unavailable` with `details.reason="no_marker"` gave
   the hint `Run obserwator store init with the same --root` (a raw root) or `... --kind data
   with the same --root` (a data root) without the path. The hint is now `obserwator store init
   --root <path>` or `obserwator store init --kind data --root <path>`, in English and Polish.
-- **The test of the MCP instructions below 2 KiB no longer depends on `TMPDIR` (C7 of Nogat's
+- **The test of the MCP instructions below 2 KiB no longer depends on `TMPDIR` (Nogat's
   integration run of candidate-5).** `test_instructions_are_english_and_hold_the_rules_and_the_mode_below_2_kib`
   put `tmp_path` paths into the instructions, so a long `TMPDIR` took the `read` case past 2,048
   bytes; it now names fixed paths, and the docstring of `_instructions` says the text is below
   2 KiB besides the paths it names. The instructions themselves are unchanged.
-- **`obserwator server` without the extra `api` ends with `missing_dependency` (E3-06 of the
+- **`obserwator server` without the extra `api` ends with `missing_dependency` (the
   scenario test of 2026-11-15/16).** Without FastAPI or uvicorn the command ended with a
   `ModuleNotFoundError` traceback (exit code 1). It now checks both before it imports the
   server and ends with the error line `missing_dependency` (exit code 6, `details`
@@ -2771,34 +2839,31 @@ Changes since 3.0.0, to be released as 3.0.1: defect fixes only.
 
 Changes since 2.1.1, to be released as 3.0.0, a member of the first joint release of the Nogat
 ecosystem (release set candidate-6, Nogat ECO-074). The tool released as IMGWTools 2.1.1 is called
-Obserwator from this release (ADR-009): the distribution, the import package, the command and
+Obserwator from this release ([ADR-009](DECISIONS.md#adr-009-the-tool-is-called-obserwator)): the distribution, the import package, the command and
 every name derived from the tool change (the entry "The tool is called Obserwator" below). A
-versioned store of IMGW data replaces the optional SQLite cache (ADR-001), and Python, the CLI,
+versioned store of IMGW data replaces the optional SQLite cache ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store)), and Python, the CLI,
 REST and MCP use one command catalog with one result envelope and one registry of error codes
-(ADR-002). The second provider beside IMGW-PIB is the Czech ČHMÚ (opendata.chmi.cz, ADR-003): the
+([ADR-002](DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces)). The second provider beside IMGW-PIB is the Czech ČHMÚ (opendata.chmi.cz, [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store)): the
 `cz.chmi.*` datasets in the same contracts, store and commands; the value domains of the `/1`
-contracts were opened before the tag (C01). AI agents get the guide `AGENTS.md`/`llms.txt`,
-English descriptions of the catalog, effect metadata of the commands and an MCP server (ADR-004).
+contracts were opened before the tag. AI agents get the guide `AGENTS.md`/`llms.txt`,
+English descriptions of the catalog, effect metadata of the commands and an MCP server ([ADR-004](DECISIONS.md#adr-004-ai-agent-support-in-release-300)).
 Later work brings the repository in line with the Nogat standard 1.0 (then the draft 2.1): the
-user environment (ADR-005), the message catalog and English machine output (ADR-006), data output
-in plain mode and in the store with a default root (ADR-007), and projects moved to Archiwista
-(ADR-008). The downloads write raw data only, into a raw root, and the series, catalogs and
-analyses built from them live in a data root of their own (ADR-015, ADR-017). The stations'
-analyses are computed by Hydrolog and stored as its answers (ADR-016). Every product carries the
-providers' attribution lines (ADR-012), and the web GUI `obserwator gui serve` (ADR-013) shows
+user environment ([ADR-005](DECISIONS.md#adr-005-user-environment-dev-18)), the message catalog and English machine output ([ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)), data output
+in plain mode and in the store with a default root ([ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root)), and projects moved to Archiwista
+([ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista)). The downloads write raw data only, into a raw root, and the series, catalogs and
+analyses built from them live in a data root of their own ([ADR-015](DECISIONS.md#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline), [ADR-017](DECISIONS.md#adr-017-the-data-root)). The stations'
+analyses are computed by Hydrolog and stored as its answers ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)). Every product carries the
+providers' attribution lines ([ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product)), and the web GUI `obserwator gui serve` ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)) shows
 the stations, series and stored analyses of the data root. The registry has 27 datasets of two
-providers (18 of them in the store; ADR-022, ADR-023), and the catalog 35 commands. Decisions:
-`docs/DECISIONS.md`; contracts:
-`docs/superpowers/specs/2026-10-17-versioned-store-design.md` (§13: consistency of the interfaces,
-§13.11: full migration tables), `2026-10-18-chmi-provider-design.md` (ČHMÚ) and
-`2026-10-19-agent-support-design.md` (agents). The release has no aliases or shims of old names.
+providers (18 of them in the store; [ADR-022](DECISIONS.md#adr-022-daily-synoptic-data-and-the-stations-joined-daily-record), [ADR-023](DECISIONS.md#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data)), and the catalog 35 commands. Decisions:
+[`docs/DECISIONS.md`](DECISIONS.md). The release has no aliases or shims of old names.
 The versions 2.2.0 (2026-08-22) and 3.0.0 (2026-10-19) of earlier drafts of this file were never
 tagged; their changes are part of this section. What a caller of 2.1.1 changes closes "Changed":
 "Migration from 2.1.1".
 
 ### Added
 
-- **Daily synoptic data in the store, `pl.imgw.meteo_synop_daily` (ADR-022).** The
+- **Daily synoptic data in the store, `pl.imgw.meteo_synop_daily` ([ADR-022](DECISIONS.md#adr-022-daily-synoptic-data-and-the-stations-joined-daily-record)).** The
   per-station archives of `dane_meteorologiczne/dobowe/synop` (alias `meteo/dobowe/synop`,
   no longer refused as `per_station`): one file per station and folder (`1966_1970` …
   `1996_2000`, then yearly; the running year as monthly files of the whole country).
@@ -2815,7 +2880,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
 - **`meteo_kind` `synop`.** A station in the current synop series is `synop`, before
   `climate` and `precipitation`; the `stations.geojson` schema has the value and the GUI says
   „stacja synoptyczna”.
-- **The station's joined daily record (ADR-022).** The daily meteorological analyses read
+- **The station's joined daily record ([ADR-022](DECISIONS.md#adr-022-daily-synoptic-data-and-the-stations-joined-daily-record)).** The daily meteorological analyses read
   the station's synoptic, climate and precipitation series joined by day and variable, the
   earlier dataset taking precedence, so no day is counted twice (`AnalysisInput.joined`; the
   CSV Hydrolog reads is `<code>_meteo_synop_daily+meteo_climate_daily.csv`); the results'
@@ -2828,7 +2893,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   `J/cm2` shows as `J/cm²`.
 - **Agent guide.** The dataset table names up to six variables of a dataset, else the
   first three and the number of all (DOC-1.7); `AGENTS.md` and `llms.txt` regenerated.
-- **Download-only datasets for the rest of IMGW-PIB's public data (ADR-023).**
+- **Download-only datasets for the rest of IMGW-PIB's public data ([ADR-023](DECISIONS.md#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data)).**
   `pl.imgw.meteo_synop_terms` (alias `meteo/terminowe/synop`, no longer refused as
   `per_station`): one file per station and folder selected by 9-digit `stations` (the file
   names carry the last three digits), or the running year's monthly country files by `months`;
@@ -2845,7 +2910,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   keys as `pl.imgw.{…}`. Publications (`Roczniki/`, `Biuletyn_PSHM/`, the current warning PDFs)
   and `api/data/product` are no datasets. Tests replay real files recorded on 2026-11-14.
 
-- **Station details of hydro.imgw.pl (ADR-021).** Added: the store dataset
+- **Station details of hydro.imgw.pl ([ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl)).** Added: the store dataset
   `pl.imgw.hydro_details` (slug `hydro_details`, `time_unit`
   `station_list`, no update signal, licence = the hydro.imgw.pl terms, lines S, P, RH):
   `store sync --datasets pl.imgw.hydro_details` reads the hydro.imgw.pl map for the codes and
@@ -2869,14 +2934,14 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   (EVRF2007)”), „Powierzchnia zlewni”, „Województwo”, „Powiat” and the section „Progi i stany
   ekstremalne IMGW-PIB” (warning and alarm levels, absolute extremes, „H [cm]” and „Data”).
   Changed: IMGW-PIB `gauge_zero_m`, `river_km` and `established_year`, always null since
-  ADR-015 D5, are filled from the details (a gauge zero or catchment area of 0 is null); the
+  [ADR-015](DECISIONS.md#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline) D5, are filled from the details (a gauge zero or catchment area of 0 is null); the
   warning and alarm levels count as station reference data, not operational data; `store
   catalog` of IMGW-PIB reports 7 progress steps (was 6; step 5 the details) and its check one
   more action (`current`, `newer` or `missing`); the lines of the catalog, of `stations
   export` and of the `store catalog` envelope add RH when a feature has details, the GUI's
   station panel too (not its map layer); the hydro levels card's info points to „Informacje o
   stacji” for IMGW-PIB's levels. Rebuild the IMGW-PIB catalog after the sync to fill them.
-- **GUI admin panel (Nogat DEV-15.13, ECO-067, kit 0.7.0, ADR-020).** `admin/` (`admin` answers
+- **GUI admin panel (Nogat DEV-15.13, ECO-067, kit 0.7.0, [ADR-020](DECISIONS.md#adr-020-the-guis-admin-panel)).** `admin/` (`admin` answers
   `308`) is the kit's `<nogat-admin>` with „Zgłoszenia”, „Statystyki” and „Stan”. Its API under
   `api/admin/` checks `X-Admin-Key` in constant time against `OBSERWATOR_ADMIN_API_KEY` or the
   file named by `OBSERWATOR_ADMIN_API_KEY_FILE`, read on every request (environment only;
@@ -2892,13 +2957,13 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   statistics. The deviation from DEV-15.12 and the `jq` instructions are gone. Deployment: set the
   key (a file of mode 0600 named by the unit) and protect `/admin`, `/admin/*`, `/api/admin/*`.
   The REST API keys of `obserwator admin` are unchanged and separate.
-- **Server logs of Nogat ECO-066 (ADR-019).** `obserwator server` and `obserwator gui serve`
+- **Server logs of Nogat ECO-066 ([ADR-019](DECISIONS.md#adr-019-nogat-server-logs)).** `obserwator server` and `obserwator gui serve`
   write `nogat-log/1` records (access, app, lifecycle) to `<state_dir>/obserwator/logs`
   through Nogat's reference module `obserwator.nogat_logging`, deleted after 14 days, without
   client addresses; uvicorn keeps no access log. New setting `OBSERWATOR_STATE_DIR`;
   `OBSERWATOR_LOG_LEVEL` is removed (fixed levels, DEV-12.7). Docker: state volume, logging
   driver `local`, nginx without logs.
-- **Web GUI: `obserwator gui serve` (ADR-013, GUI plan S1 and S2).** A Starlette app of its own
+- **Web GUI: `obserwator gui serve` ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)).** A Starlette app of its own
   (extra `gui`: Starlette and uvicorn; entry point `nogat.gui` → `obserwator.gui:gui_module`;
   `create_app`, `serve`) serves the page and a private API relative to it, GET and HEAD only:
   `api/session`, `api/texts?lang=pl|en`, `api/stations`, `api/stations/{code}`,
@@ -2910,7 +2975,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   and runs Hydrolog's program (`OBSERWATOR_HYDROLOG_COMMAND`) for a person's choices on
   request: at most two processes of 30 s, 500 results in memory. Errors are
   `obserwator-error/1` in the page's language; every answer
-  carries the GUI plan's Content-Security-Policy (D16). A public deployment (`[nogat.operator]`
+  carries the Content-Security-Policy of ADR-013 D15. A public deployment (`[nogat.operator]`
   in `nogat.toml`) follows Nogat's terms: a rate limit per client address
   (`OBSERWATOR_REQUEST_LIMIT` requests in `OBSERWATOR_REQUEST_WINDOW` s, `429` with
   `Retry-After`), daily access logs without the address deleted after 14 days, daily totals in
@@ -2921,7 +2986,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   the area `gui` of the message catalog. Settings: `OBSERWATOR_GUI_BASEMAP_URL` (empty: the
   packaged borders only) and `OBSERWATOR_GUI_BASEMAP_ATTRIBUTION`. The page vendors Preact,
   htm and MapLibre GL JS (Archiwista's bytes) and copies Nogat's kit and tokens byte for byte.
-  The page (GUI plan S2 to S7): every station of the catalogs on a MapLibre map with
+  The page: every station of the catalogs on a MapLibre map with
   hydro.imgw.pl's symbols and legend, the list with search ignoring case and diacritics and
   filters, „Pomiary bieżące” of IMGW-PIB's hydrological and meteorological stations, the station
   panel („Informacje o stacji”, „Pomiary bieżące”, „Dane pomiarowo-obserwacyjne” with chart and
@@ -2929,12 +2994,12 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   Parquet, the stations as GeoJSON and CSV and the stored analyses as JSON and CSV, each with
   its command line), the hand-off to Hydrolog (`nogat-handoff/1`), PMAXTP of a point with its
   CSV and JSON, an SVG chart module with date axis, band, zoom and readout by keys, „PL | EN”
-  and both themes. Every analysis is an id of the stored analyses' registry (ADR-016): a card
+  and both themes. Every analysis is an id of the stored analyses' registry ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)): a card
   shows the stored result, and Hydrolog computes a person's choice on request; the climate
-  stripes (M15) are a labelled prototype of their colour scale only. A deployment whose state
+  stripes are a labelled prototype of their colour scale only. A deployment whose state
   directory overlaps the root writes none of the GUI's files.
 
-- **The GUI on the stored analyses of the data root (ADR-013 D7, ADR-016, ADR-017).**
+- **The GUI on the stored analyses of the data root ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) D7, [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), [ADR-017](DECISIONS.md#adr-017-the-data-root)).**
   `api/analyses/{code}` lists the analyses `obserwator analyses build` stored for a station
   (`list_analyses`, with the options a person may change) and `api/analysis/{code}/{id}`
   answers the stored result (`read_analysis`, `source: stored`); only a person's options are
@@ -2951,7 +3016,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   result computed on request (a person's choices, also when repeated from the server's memory,
   and the climate stripes), no longer stored results.
 
-- **Provider attribution in every product (ADR-012, Nogat DEV §20, ECO-060; the author's order of
+- **Provider attribution in every product ([ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product), Nogat DEV §20, ECO-060; decided
   2026-11-13).** One module, `obserwator.attribution` (`attribution(*origins, processed=True)`,
   `Attribution` with `attribution`, `terms_notice`, `|`, `fields()`, `from_lines()`), composes the
   lines of `obserwator.messages.legal`, byte for byte as the standard quotes them: IMGW-PIB S and
@@ -2995,10 +3060,10 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   scope (REST and MCP servers, store writes, the `--allow-dir` sandbox, API keys); `CONTRIBUTING.md`
   points to it (Nogat DEV-13.7).
 - The web pages show Nogat's app menu „Aplikacje” (`<nogat-app-menu>`, kit 0.1.0, DEV-15.4, ECO-058,
-  ADR-011) at the right end of the top bar: it lists the GUIs of the table `gui` of `[nogat]` in
+  [ADR-011](DECISIONS.md#adr-011-nogats-app-menu-in-the-web-pages)) at the right end of the top bar: it lists the GUIs of the table `gui` of `[nogat]` in
   `nogat.toml` (e.g. `[nogat.gui]` `hydrolog = "http://127.0.0.1:8070/"`) and is not drawn without
   it. The kit's menu files and the marks are copied byte for byte into `web/static/nogat/`.
-- **Harmonized exports (ADR-014, Obserwator GUI plan S0, Nogat plan O3):** `export_stations` and
+- **Harmonized exports ([ADR-014](DECISIONS.md#adr-014-harmonized-exports)):** `export_stations` and
   the command `stations export` (`GET /api/v1/stations/export`, MCP `obserwator_stations_export`)
   export the stations of the current catalogs of the chosen providers as GeoJSON
   (`obserwator-stations-export/1`, an RFC 7946 FeatureCollection with the members `schema`,
@@ -3013,7 +3078,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   both documents in `schemas/`. IMGW-PIB variables carry the definitions of IMGW-PIB's format
   descriptions (`variable_notes`), also in the metadata of newly built IMGW-PIB series.
   MCP over HTTP answers a JSON or GeoJSON export as a stream (no longer taken for an envelope).
-- **Stored analyses computed by Hydrolog (ADR-016, Nogat ECO-059, plan 2026-11-12 step O2):**
+- **Stored analyses computed by Hydrolog ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), Nogat ECO-059):**
   every number of an analysis is Hydrolog's; Obserwator exports the series, runs Hydrolog's
   catalog calls and keeps each answer line byte for byte with its provenance.
   - Registry `analysis_definitions(kind=None)` of 87 analyses (59 hydrological, among them the
@@ -3037,7 +3102,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
     row per value with its JSON Pointer and the attribution columns).
   - `compute_analysis(root=None, /, *, station, analysis, options=None, timeout=30.0, cancel=None)`:
     one analysis with a person's overridable options, computed on the fly and never stored
-    (Python only, for the GUI server; Obserwator's GUI plan D8).
+    (Python only, for the GUI server; [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) D7).
   - Catalog commands `analyses build|list|read|export` (CLI, REST `/api/v1/analyses/*`, MCP
     `obserwator_analyses_*`): the catalog has 35 commands, REST 33 routes.
   - Setting `hydrolog_command` (`OBSERWATOR_HYDROLOG_COMMAND`, `[obserwator] hydrolog_command`):
@@ -3046,12 +3111,12 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
     `source_unavailable` (`hydrolog_failed`, `timeout`).
 
   Additive: new documents and a new directory; no existing contract changes. The analyses live in
-  the data root (`obserwator-data/1`, ADR-017, under "Changed"), where `store scan --kind
+  the data root (`obserwator-data/1`, [ADR-017](DECISIONS.md#adr-017-the-data-root), under "Changed"), where `store scan --kind
   analyses`, `iter_store` and `current_version` find them. Hydrolog's development builds all
   report one development version (`0.8.0.dev0` on its `develop`), so a Hydrolog change within
   one development version does not trigger a recomputation. Pinned and recorded against
   Hydrolog develop `14e8f06` (ADR-0033 names).
-- **`command_for_version(version, *, root=None)` (ADR-008, Nogat ECO-054, plan 2026-10-31 step 3):**
+- **`command_for_version(version, *, root=None)` ([ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista), Nogat ECO-054):**
   the data command that fetches a stored version again, rebuilt offline and read-only from its
   sidecar (`obserwator-meta/1`) and the store layout, as the `CommandCall` that `parse_command` reads
   from the canonical line of `format_command` (options as texts, `root` the absolute store root,
@@ -3074,7 +3139,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   "Nieobsługiwane", a valid request outside what the tool can do; `command_for_version` is its
   first user. `ERROR_CODES`, the CLI, REST (problem+json, OpenAPI `4XX`), MCP, `contract_schemas.json`
   (`problem+json`, `cli-error`) and the error tables of `AGENTS.md` carry it.
-- **`parse_command(line)` and `format_command(..., run=)` (AGI-2.1, request of Archiwista):**
+- **`parse_command(line)` and `format_command(..., run=)` (AGI-2.1):**
   `parse_command` reads an `obserwator` command line, a text or its words with or without the leading
   `obserwator`, into `CommandCall(command, options, run)`, so a pasted line becomes a call. The flags are
   those the CLI has for the catalog command (the `flags` of its `commands-1` options, and
@@ -3127,7 +3192,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
 - **`obserwator config show [--json]` (DEV-18.6):** document `obserwator-config/1` with every setting, its value
   and source, each credential as `present` or `missing`, and the store root with its source and
   size (hard-linked files counted once). README and `.env.example` list all 18 `OBSERWATOR_*` variables.
-- **Message catalog (AGI-9.1, AGI-9.2, DEV-2.3, ADR-006):** `obserwator.messages` holds the texts
+- **Message catalog (AGI-9.1, AGI-9.2, DEV-2.3, [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):** `obserwator.messages` holds the texts
   for a person in English with a Polish variant (`Text(en, pl)` under the key `<area>.<name>` in
   `obserwator.messages.<area>`). `message(key, lang="en", **values)` renders one as a `Message`: a
   `str` that remembers its key and values, so the adapter of a caller who asked for Polish
@@ -3135,13 +3200,13 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   `CommandResult.to_json(lang=)`, `jsonable(..., lang=)`) instead of parsing text.
   `tests/unit/test_messages.py` checks both languages of every entry, every `message("…")` call
   against its entry, unused entries and Polish literals outside the catalog.
-- **`StoreInfo.problem_codes` (request of Archiwista):** every text of `StoreInfo.problems` has its
+- **`StoreInfo.problem_codes`:** every text of `StoreInfo.problems` has its
   machine-readable code at the same index: `missing_store`, `missing_marker`, `invalid_marker` or
   `unsupported_store`, the codes `iter_store` already gives the entry of the same problem
   (`StoreEntry.problem_code`). A consumer decides by the code and shows the text. The field is
   optional (default `()`), so `obserwator-store/1` and the constructor of `StoreInfo` do not change; it is
   part of the document of `store info` in every interface.
-- **`Meta.producer` and `Meta.producer_version` (DEV-19.16, request of Archiwista):** the typed
+- **`Meta.producer` and `Meta.producer_version` (DEV-19.16):** the typed
   sidecar that `read_meta`, `iter_store` (`StoreEntry.meta`) and `current_version` return keeps the
   two fields of the sidecar core that the reader validated and dropped. They are what the sidecar
   says: `producer` is `obserwator` (the only name a reader accepts) and `producer_version` the version
@@ -3150,7 +3215,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   start, so a sidecar without one is still `invalid_meta`, refused and not filled in. The fields are
   optional (defaults `"obserwator"` and `None`), so `obserwator-meta/1` and the constructor of `Meta` do
   not change.
-- **`iter_store(skip_versions=)` and `StoreEntry.skipped` (request of Archiwista):** an incremental
+- **`iter_store(skip_versions=)` and `StoreEntry.skipped`:** an incremental
   scan. A consumer that keeps what it has read passes the versions it knows, the path of each
   version directory relative to the root (with `/`) mapped to the names of its data files
   (`{"archives/versions/…/<label>_<sha8>": ("codz_2024.zip",)}`; the shape of
@@ -3213,9 +3278,9 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   `unsupported` (15/422), `method_not_allowed` (405), `internal_error` (1/500). Every `ObserwatorError`
   has `code` and `details` (e.g. `option`, `allowed`, `reason`); new `ObserwatorCancelledError`.
 - **Command catalog** `obserwator.commands`: 35 commands in the groups `datasets`, `stations`,
-  `current`, `pmaxtp`, `store`, `series`, `analyses` and `commands` (27 of ADR-002, `datasets
-  providers` of ADR-003, `commands guide` of ADR-004, `commands list` of AGI-5.9, `stations
-  export` of ADR-014 and the four `analyses` commands of ADR-016);
+  `current`, `pmaxtp`, `store`, `series`, `analyses` and `commands` (27 of [ADR-002](DECISIONS.md#adr-002-one-command-catalog-and-consistent-interfaces), `datasets
+  providers` of [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store), `commands guide` of [ADR-004](DECISIONS.md#adr-004-ai-agent-support-in-release-300), `commands list` of AGI-5.9, `stations
+  export` of [ADR-014](DECISIONS.md#adr-014-harmonized-exports) and the four `analyses` commands of [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog));
   `command_schema(command=None)` (the document `obserwator-commands/1`: per command a Nogat
   `commands-1` entry with the function, check twin, result type, options with CLI flags, REST
   route, rules, effects, errors and exit codes), `data_commands`, `validate_command`,
@@ -3244,7 +3309,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   `normalize_archive`, `NormalizedRecord` records with the flags
   `value|missing|no_phenomenon|accumulated`; `summarize_coverage` (coverage per station ×
   variable, gaps).
-- **Open value domains of the `/1` contracts (ADR-003, C01)**, the base of the ČHMÚ provider
+- **Open value domains of the `/1` contracts ([ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) D2)**, the base of the ČHMÚ provider
   without changing the IMGW bytes: the dataset key `^[a-z]{2}\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$`
   (`obserwator-meta/1`, `obserwator-series/1`), `country` `^[A-Z]{2}$`, `provider` and `license.id` as any
   non-empty text (`License.id: str`), the station code as 9 IMGW digits or a WIGOS identifier
@@ -3254,11 +3319,11 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   ČHMÚ in `stations.geojson`. The sidecar of a dataset known to the registry must have the
   `country` and `provider` of the registry (otherwise `invalid_meta`); a valid key of an unknown
   dataset gives `unknown_entry`.
-- **Canonical content** (ADR-003 D17): the optional fields `content_sha256` (64 hex) and
+- **Canonical content** ([ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) D17): the optional fields `content_sha256` (64 hex) and
   `content_form`, always together, in the sidecar `obserwator-meta/1` (`Meta.content_sha256`,
   `Meta.content_form`); one field without the other → `invalid_meta`. The IMGW datasets do not
   write them.
-- **Dataset key convention (IMGW-20, ADR-001 errata 2026-10-18)**: the pattern
+- **Dataset key convention (IMGW-20, [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) errata 2026-10-18)**: the pattern
   `obserwator.datasets.DATASET_KEY_PATTERN` (tested on the whole registry and on
   `pl.imgw.stations`), published keys never change, and the table of renamed keys
   `DATASET_KEY_ALIASES` (old → current key; empty in 3.0.0, every entry recorded in this
@@ -3266,7 +3331,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   the table. Beside the raw `dataset`, `read_meta` returns the field `Meta.dataset_key` (also in
   the CLI/REST envelopes): the current key, or `null` for a valid but unknown key, without an
   exception and without `invalid_meta` in the scan.
-- **Observation register `obserwator-observation/1`** (ADR-003 D18): the `observations/` directory in an
+- **Observation register `obserwator-observation/1`** ([ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store) D18): the `observations/` directory in an
   archive slot (files `<YYYY-MM-DD>_<sha8>.json`) is no version: `current_version`, `read_meta`,
   the series readers and the choice of a slot's version in `write_archive`, `build_catalog` and
   `build_series` skip it; `iter_store` returns valid observations as
@@ -3286,7 +3351,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
 - **Extra** `obserwator[store]` = `pyarrow>=15` (only the Parquet paths; importing the core needs
   neither pyarrow nor fastapi nor typer).
 
-#### ČHMÚ provider (ADR-003, C02–C09)
+#### ČHMÚ provider (ADR-003)
 
 - **Provider registry**: `ProviderDescriptor` (`id`, `short_name`, `name`, `country`,
   `key_prefix`, `base_url`, `license`, `processed_attribution`, `notice`,
@@ -3368,7 +3433,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   code grammar of the dataset's provider, and a year outside the periods of the series, also an
   unpublished one, gives `validation_error`); `current *` and `pmaxtp *` stay IMGW-PIB only.
 
-#### AI agent support (ADR-004, A01–A05)
+#### AI agent support (ADR-004)
 
 - **English descriptions and language**: the catalog has English texts (descriptions and rules
   of the commands, help of the options, descriptions of the groups, titles of the errors and of the
@@ -3426,7 +3491,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   current series: `climate` for a station in the series of `pl.imgw.meteo_climate_daily`,
   otherwise `precipitation` for one in the series of `pl.imgw.meteo_precip_daily`, and `null`
   without such a series (ČHMÚ always `null`); `check_catalog` reports a change of `meteo_kind` as
-  `newer` in the action of the series indexes (ADR-001, errata 2026-10-19).
+  `newer` in the action of the series indexes ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), errata 2026-10-19).
 - `summarize_coverage` and `series.json`: in the monthly and semi-annual datasets, a month or
   period of an archive held in which a station is missing (while other stations are present) is a
   gap in `gaps`, like the days in the daily datasets; for the half-year, a unit counts as held per
@@ -3448,7 +3513,7 @@ tagged; their changes are part of this section. What a caller of 2.1.1 changes c
   with hard links). A file system without them (FAT, exFAT, some NAS and FUSE, the macOS SMB
   client) gives `ObserwatorStoreConflictError` (`details.reason="not_atomic"`) in `init_store` and in
   every write; reading needs no links. The `fsync` of a directory is skipped on Windows and on file
-  systems that do not support it (ADR-001, errata 2026-10-19).
+  systems that do not support it ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), errata 2026-10-19).
 - A version directory without the sidecar of its main file is an interrupted publication, not a
   version: `current_version` and writes skip it, `iter_store` reports it as `missing_sidecar`
   (also when the main file is missing), and the next write of the same content under the same
@@ -3535,8 +3600,7 @@ release have the same bytes as without the ČHMÚ provider.
 ### Changed
 
 - **Breaking — the data root: downloads write a raw root, and the series, catalogs and analyses
-  built from it a data root of their own (ADR-017, Nogat ECO-059, plan 2026-11-12 D2, D3 and
-  step O1):**
+  built from it a data root of their own ([ADR-017](DECISIONS.md#adr-017-the-data-root), Nogat ECO-059):**
   - Two roots, two markers. The raw root keeps `obserwator-store.json` (`obserwator-store/1`,
     unchanged), `archives/` and `pmaxtp/`; the data root has the new marker `obserwator-data.json`
     (`obserwator-data/1`, the same fields) and `series/`, `stations/` and `analyses/`. Downloads
@@ -3585,7 +3649,7 @@ release have the same bytes as without the ČHMÚ provider.
 
   Migration: "Breaking changes and migration from 2.1.1", "Two roots".
 - **Breaking — `store sync` writes raw data only; the station sources are archived and the
-  catalogs are built offline (ADR-015, Nogat ECO-059, plan 2026-11-12 step R1):**
+  catalogs are built offline ([ADR-015](DECISIONS.md#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline), Nogat ECO-059):**
   - `sync_store`/`store sync` lose `series` (`--series/--no-series`); `SyncReport` has no `series`
     and is `obserwator-sync-report/1` (`items`, `cancelled`, `files`, archive versions only). Build
     the series with `build_series`/`series build` after a sync. Migration: drop `series=…`, read
@@ -3597,7 +3661,7 @@ release have the same bytes as without the ČHMÚ provider.
     the eight station sources (lists and metadata) in a call of their own (no `years`, `months`,
     `stations`; store only): lists by HEAD, the `now` metadata without a signal always downloaded
     and compared by bytes or canonical content, the ČHMÚ meteo file by its listing.
-  - Operational data are never archived (the author's decision of 2026-11-13, Nogat DEV-20.8):
+  - Operational data are never archived (decided 2026-11-13, Nogat DEV-20.8):
     of an IMGW-PIB current-data answer the store keeps a derived JSON list of each station's code,
     name, river and coordinates (`DatasetDescriptor.kept_fields`, sidecar `extra.kept_fields`),
     never the measurements, their times or the warning and alarm levels; the sync lines are S and P
@@ -3611,7 +3675,7 @@ release have the same bytes as without the ČHMÚ provider.
   - `command_for_version` of a station list or station metadata gives `store sync --datasets
     <key>`; `read_archive` of a `now` version is a `validation_error`. The fixture stores hold the
     station sources; the contract schemas accept every major version of a result document.
-- **Breaking — projects move to Archiwista (ADR-008, Nogat ECO-054, ECO-020):** Obserwator keeps no
+- **Breaking — projects move to Archiwista ([ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista), Nogat ECO-054, ECO-020):** Obserwator keeps no
   projects any more; Archiwista owns them (`archiwista-project/1`) and pins store versions by the
   `sha256` and `content_sha256` that the store already records. Removed without aliases: the
   catalog group `project` and its eight commands `project init`, `project add`, `project remove`,
@@ -3628,7 +3692,7 @@ release have the same bytes as without the ČHMÚ provider.
   Unchanged: the store and its read API, `content_sha256` and `content_form` in the sidecars
   (`obserwator-meta/1`), the observation register (`obserwator-observation/1`), `run_command`,
   `check_command`, the read-only `series select` and `obserwator.testing`. Projects were never
-  released, so existing `imgw-project.json` manifests are not migrated (Nogat plan decision D4).
+  released, so existing `imgw-project.json` manifests are not migrated (ADR-008 D4).
   Migration: keep a project in Archiwista; the command of a stored version comes from
   `command_for_version` (Added).
 - **Breaking — `IMGW_DATA_DIR` no longer names the reference data (DEV-18.2):** its successor `OBSERWATOR_DATA_DIR`
@@ -3697,7 +3761,7 @@ release have the same bytes as without the ČHMÚ provider.
   release; a series built earlier keeps its Polish notes and is not rewritten). The web GUI
   shows the Polish titles as before. Migration: `descriptor.title_en` → `descriptor.title`, the
   former Polish `descriptor.title` → `localize(descriptor.title, "pl")`.
-- **Breaking — `help_en`, `description_en` and `rules_en` of the catalog are gone (AGI-9.1, ADR-006):**
+- **Breaking — `help_en`, `description_en` and `rules_en` of the catalog are gone (AGI-9.1, [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):**
   `CommandOption.help`, `DataCommand.description` and `DataCommand.rules` hold the English catalog
   `Message` (the texts of `commands.py` are the entries of `messages/commands.py`, 143 of them,
   English first) and `CommandOption.help_en`, `DataCommand.description_en` and
@@ -3708,7 +3772,7 @@ release have the same bytes as without the ČHMÚ provider.
   `obserwator.messages`. Migration: `option.help_en` → `option.help`, the former Polish
   `option.help` → `localize(option.help, "pl")` (the same for `description` and `rules`).
 - **Breaking — `IMGW_STORE_ROOT` is `OBSERWATOR_ROOT` and the store has a default location (DEV-19.2,
-  ADR-007 D2, D9):** the variable is renamed without an alias, `Settings.store_root` is
+  [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) D2, D9):** the variable is renamed without an alias, `Settings.store_root` is
   `Settings.root` and `root` in `[obserwator]` of `nogat.toml` sets it too. A command without `--root`
   uses the store at `OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator` (`obserwator.store_root()`):
   `root` is optional in every store command and `validate_command` fills it in (not for a command
@@ -3720,14 +3784,14 @@ release have the same bytes as without the ČHMÚ provider.
   (`forbidden`, `details.reason="outside_allowed_dirs"`) and a write without any directory is
   `forbidden` (`no_allowed_dir`), while a plan needs none. Migration: rename `IMGW_STORE_ROOT`; pass
   `--allow-dir` to `obserwator mcp --allow-writes`.
-- **Breaking — the store status `created` is `new` (DEV-19.19, ADR-007 D7):** `VersionResult`,
+- **Breaking — the store status `created` is `new` (DEV-19.19, [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) D7):** `VersionResult`,
   `OperationResult`, `SeriesReport`, `CatalogReport`, `PMaXTPStoreResult` and the fixture builder
   say `new` where they said `created`, and a series version built from the same inputs is
   `unchanged` (it was `reused`); `relabeled` stays. The
   statuses of plain files, `written` and `replaced`, come with plain mode. Migration:
   `status == "created"` → `"new"`, and `"reused"` → `"unchanged"` for a series.
 - **Breaking — the store marker, the first write and nested stores (DEV-19.12 to DEV-19.14,
-  ADR-007 D5, D6):** `obserwator-store.json` always has `schema`, `tool` (`obserwator`), `created_at` and
+  [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) D5, D6):** `obserwator-store.json` always has `schema`, `tool` (`obserwator`), `created_at` and
   `producer_version` besides `created_by` (an older marker gains the missing fields on the next
   write). The first write into an empty or new root creates it (`write_archive`, `sync_pmaxtp`,
   `build_catalog` and so `store sync`); only `api_keys.json` of the server may lie in an empty
@@ -3745,7 +3809,7 @@ release have the same bytes as without the ČHMÚ provider.
   target list, the staging directory with SIGTERM handling, `FileResult`) is added for the plain
   mode that follows.
 - **Breaking — `datasets download` writes plain files with `--output-dir` or the store
-  (DEV-19.1, DEV-19.5 to DEV-19.11, DEV-19.19, ADR-007 D1, D3, D4, D5, D7):** `download_archives(...,
+  (DEV-19.1, DEV-19.5 to DEV-19.11, DEV-19.19, [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) D1, D3, D4, D5, D7):** `download_archives(...,
   output=)` and the CLI `--output`/`-o` (default `./data/downloaded`) are gone without an alias:
   `output_dir` (`--output-dir`, `-o`) writes ordinary files named like the server paths
   (`<dir>/<server_path>`), `root` (`--root`) publishes versions in the store, and a call with
@@ -3772,7 +3836,7 @@ release have the same bytes as without the ČHMÚ provider.
   included. Migration: `--output DIR` → `--output-dir DIR`; `output=` → `output_dir=`; read
   `report.output_dir`, `report.files[].path` and `status`.
 - **`store sync` and `pmaxtp sync` write plain files too; the options that act on versions are
-  store-only (DEV-19.9, DEV-19.17, DEV-19.18, DEV-19.19, ADR-007 D3, D7, D8):** `sync_store`,
+  store-only (DEV-19.9, DEV-19.17, DEV-19.18, DEV-19.19, [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) D3, D7, D8):** `sync_store`,
   `sync_pmaxtp` and `check_pmaxtp` take `output_dir` and `force` and an optional `root` (the
   default root when neither is given). `store sync --output-dir` writes the selected archives
   as `<dir>/<server_path>` with the rules of `datasets download` (preflight, staging,
@@ -3790,7 +3854,7 @@ release have the same bytes as without the ČHMÚ provider.
   files); `obserwator.FileResult` is exported. The plain `--check` plan of both commands is
   `write`, `replace` or `conflict` per target.
 - **Breaking — the exports write one plain file with `--output` (DEV-19.1, DEV-19.5 to DEV-19.11,
-  DEV-19.19, ADR-007 D1, D3, D7):** `export_archive`, `export_series` and `agent_guide` (the
+  DEV-19.19, [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) D1, D3, D7):** `export_archive`, `export_series` and `agent_guide` (the
   commands `store export`, `series export` and `commands guide`) take `output` and `force` instead of
   `path`; the CLI `--path` and `-p` are gone without an alias (`--output` has no short form).
   Without `output` they still return the lines (stdout, REST attachment, MCP text). With it the one
@@ -3818,7 +3882,7 @@ release have the same bytes as without the ČHMÚ provider.
   `Path` → `report.output`, the envelope `result` `"<path>"` → `{"output", "files"}`.
 - File-system errors (`describe_os_error`, `io_error`) and the default text of
   `ObserwatorStoreDependencyError` are English; `ObserwatorError.localized("pl")` gives the Polish text.
-- **Breaking — the `detail` of every error is English (AGI-9.2, ADR-006):** every raise site of
+- **Breaking — the `detail` of every error is English (AGI-9.2, [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):** every raise site of
   `ObserwatorError` and its subclasses (and of the validators whose text another message embeds) gives
   a catalog message (`obserwator.messages.<area>`, about 570 entries) instead of an inline Polish
   sentence, so `str(exc)`, `exc.detail`, the `--json` error line, the plan and item errors of
@@ -3831,7 +3895,7 @@ release have the same bytes as without the ČHMÚ provider.
   `exc.detail.key`.
 - The text of a cancelled plan item and of a cancelled version write is English (`cancelled`, "The
   write of the archive was cancelled"); the plan item error `anulowano` became `cancelled`.
-- **Breaking — notices, progress lines and plan lines are English (AGI-9.2, ADR-006):** the
+- **Breaking — notices, progress lines and plan lines are English (AGI-9.2, [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):** the
   `text` (now `message`) of every `Notice`, the `message` of every `Progress`, the `detail` of
   every `PlanAction`,
   the `error` of a plan item or a result item and the problems of a catalog or series report are
@@ -3847,7 +3911,7 @@ release have the same bytes as without the ČHMÚ provider.
   that English text. Migration: match `not published` and the English texts, or the language-free
   `Message.key` of an item that has one.
 - **Breaking — the `detail` (now `message`) of the CLI error line is English (AGI-9.2,
-  ADR-006):** the last line of
+  [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):** the last line of
   stderr was Polish for a syntax error (unknown option or command, a missing option or value), an
   interrupt, a program error and `OBSERWATOR_LANG` outside `pl` and `en`; it is English whatever
   `OBSERWATOR_LANG` says, like the envelope of `--json`. The human-readable output follows `OBSERWATOR_LANG`
@@ -3856,7 +3920,7 @@ release have the same bytes as without the ČHMÚ provider.
   are catalog messages (`obserwator.messages.cli`, `obserwator.messages.reference`), and
   `obserwator.config.human_language()` is the one reader of the setting. Migration: clients that
   matched the Polish `detail` of a usage error match the English text or `details.option`.
-- **Breaking — the MCP server speaks English only (AGI-9.2, ADR-006):** `obserwator mcp --lang` and the
+- **Breaking — the MCP server speaks English only (AGI-9.2, [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):** `obserwator mcp --lang` and the
   `lang` argument of `create_server`, `run_stdio` and `http_app` are removed, and `OBSERWATOR_LANG` no
   longer reaches the server or `/mcp` (the REST server stopped refusing an `OBSERWATOR_LANG` outside
   `pl` and `en` for `/mcp`; the CLI still refuses it). The tool descriptions and rules, the
@@ -3865,7 +3929,7 @@ release have the same bytes as without the ČHMÚ provider.
   (an explicit `lang: "pl"` still gives Polish texts). `docker-compose.yml` no longer passes
   `OBSERWATOR_LANG` to the server. Migration: drop `--lang` and `OBSERWATOR_LANG` from MCP client
   configurations.
-- **Breaking — the description commands default to English (AGI-9.2, ADR-006):**
+- **Breaking — the description commands default to English (AGI-9.2, [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):**
   `command_schema()`, `list_commands()`, `agent_guide()` and the `lang` option of `commands list`,
   `commands schema` and `commands guide` default to `en` in Python and the CLI (REST answers
   follow `Accept-Language`, English without it). `OBSERWATOR_LANG` is no longer the default of
@@ -3878,7 +3942,7 @@ release have the same bytes as without the ČHMÚ provider.
   or `--lang pl` where the Polish descriptions were meant; regenerate the guide files with
   `obserwator commands guide --format agents --output AGENTS.md --force` (and `--format llms --output llms.txt --force`).
 - **Breaking — REST answers in English by default and the OpenAPI document is English (AGI-6.4,
-  AGI-9.2, ADR-006):** without `Accept-Language`, or with one that names neither `en` nor `pl`, a
+  AGI-9.2, [ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)):** without `Accept-Language`, or with one that names neither `en` nor `pl`, a
   REST answer is English: the `title` and `detail` of problem+json, the notices, the texts of
   failed items and plan actions, and the `lang` of the three description commands (it was Polish).
   `Accept-Language: pl` gives Polish. The language now decides every command answer, not only
@@ -3907,7 +3971,7 @@ release have the same bytes as without the ČHMÚ provider.
   `datasets(provider="IMGW-PIB")`, and the station search asks `provider="IMGW-PIB"`.
 - `obserwator --help`, the OpenAPI description and the `datasets` group ("Registry of providers and
   datasets: list, files and download") name both providers; `obserwator --help` lists `obserwator mcp`.
-- A manual CLA process (`docs/CLA.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`, the pull request
+- A manual [CLA](CLA.md) process (`docs/CLA.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`, the pull request
   template).
 - The module `obserwator.reference_data` (`python -m obserwator.reference_data`); the IMGW data are
   removed from the repository.
@@ -3936,11 +4000,11 @@ release have the same bytes as without the ČHMÚ provider.
   `nogat-sources.js` knows CP and shows an old one as CP, and the regulamin stays 1.0, corrected in
   place with the ČHMÚ block's CP without parentheses (no new `terms_effective`). Tests: the CP line of the standard, an old CP read
   as CP once (from `Attribution`, `from_lines`, `carried` and a merge), a ČHMÚ series with an
-  old CP kept current; the golden CSV of ČHMÚ series exports regenerated. ADR-003, ADR-012
-  and ADR-013 errata.
+  old CP kept current; the golden CSV of ČHMÚ series exports regenerated. [ADR-003](DECISIONS.md#adr-003-čhmú-provider-in-the-imgw-store), [ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product)
+  and [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) errata.
 
-- **GUI: the kind filter in two rows; „tylko czynne” checked on a first visit (the author's
-  request of 2026-11-14).** „Rodzaj stacji” in the left panel shows „Hydrologiczne” and
+- **GUI: the kind filter in two rows; „tylko czynne” checked on a first visit
+  (2026-11-14).** „Rodzaj stacji” in the left panel shows „Hydrologiczne” and
   „Meteorologiczne” side by side with a full-width „Wszystkie” under them, at every width;
   it stays one radio group (arrow keys in that order, one tab stop, the same chosen state).
   „tylko czynne” is checked on a first visit, so the list and the map start with the active
@@ -3951,7 +4015,7 @@ release have the same bytes as without the ČHMÚ provider.
   on a desktop and a phone.
 
 - **GUI: no footer statement; „Regulamin” at the bottom of the left panel (Nogat DEV-15.7,
-  DEV-15.8, the author's decision of 2026-11-14).** A public deployment no longer shows
+  DEV-15.8, decided 2026-11-14).** A public deployment no longer shows
   „Regulamin” and the service's statement under the strip of provider lines: the statement
   stays as the opening of § 3 of the regulamin (unchanged, 1.0). `regulamin.html` is linked,
   in a new tab, by a small quiet „Regulamin” at the bottom of the left panel of every view
@@ -3960,15 +4024,15 @@ release have the same bytes as without the ČHMÚ provider.
   gone; the strip `<nogat-sources>` and „Źródła i warunki” are unchanged. Tests: the e2e test
   of the footer gives way to one of the left panel's link (desktop and phone, new tab, none
   in a private deployment) and one of the welcome window's (one link, new tab, none in a
-  private deployment); ADR-013 erratum.
+  private deployment); [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) erratum.
 
 - **Info texts by Nogat DEV-15.14 (2026-11-14).** Every explanation of the GUI, the „(i)” of the
   analysis parts, of „Informacje o stacji”, „Pomiary bieżące”, „Pobierz” and the station list and
   the PMAXTP methods, is rewritten in Polish and English in the shape of DEV-15.14 (ECO-069): a
   definition, the formula with its symbols and units, how to read the value and the sources,
   impersonal, at most about 400 characters without the formula and the sources. Gone from them:
-  the author's past work („metoda autora z 2024 r.”, the Baltic buoys), plan steps (M12, M15,
-  H14), development status, the programs and commands behind a value (Hydrolog's `stats …`,
+  references to earlier work („metoda autora z 2024 r.”, the Baltic buoys), plan steps,
+  development status, the programs and commands behind a value (Hydrolog's `stats …`,
   `obserwator series export`), schema ids, dataset keys, file names and column lists; the
   licence credits of Ed Hawkins's stripes (CC BY 4.0) and ColorBrewer's acknowledgment stay in
   the sources. The method detail moved to a new chapter of the guide, „04 Metody analiz”
@@ -3986,25 +4050,24 @@ release have the same bytes as without the ČHMÚ provider.
   tests no longer expect the chip.
 
 - **Documentation audited against the code (2026-11-14).** README, `SECURITY.md`, `CLAUDE.md`,
-  `.env.example` and `docs/` (USAGE, ARCHITECTURE, CODEBASE, PRD, TEST_PLAN, TESTING, RULES,
-  PROGRESS, DECISIONS) checked against `develop` `bee65bb`. `SECURITY.md` no longer scopes a web
-  GUI of `obserwator server` (its Jinja pages are gone since ADR-013): the GUI is its own server,
+  `.env.example` and `docs/` ([USAGE](USAGE.md), [ARCHITECTURE](ARCHITECTURE.md), [CODEBASE](CODEBASE.md), [PRD](PRD.md), [TESTING](TESTING.md), [RULES](RULES.md),
+  [DECISIONS](DECISIONS.md)) checked against `develop` `bee65bb`. `SECURITY.md` no longer scopes a web
+  GUI of `obserwator server` (its Jinja pages are gone since [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)): the GUI is its own server,
   `obserwator gui serve`, with its private API, rate limit, „Zgłoś uwagę”, daily totals and the
   admin panel and its key, and the servers' logs are in scope; the help of `obserwator server`
   says REST and `/mcp` only. `.env.example`, USAGE, CODEBASE and `CLAUDE.md` name the admin key
   `OBSERWATOR_ADMIN_API_KEY`/`_FILE` among the credentials, which come from the environment or
   `.env`, never from `nogat.toml`; `OBSERWATOR_RATE_LIMIT` is documented as read by no component.
   Also corrected: Nogat's kit 0.7.0 (not 0.6.0), the check of locations against the PRG and
-  RÚIAN borders with lines G and Z (ADR-018), the logs of ADR-019 in the architecture,
+  RÚIAN borders with lines G and Z ([ADR-018](DECISIONS.md#adr-018-state-borders-from-prg-and-rúian)), the logs of [ADR-019](DECISIONS.md#adr-019-nogat-server-logs) in the architecture,
   `feedback.next_id`, the five streaming exports and the one-file outputs of `stations export`
   and `analyses export`, the CI matrix and `pip-audit`, the code maps (`nogat_logging.py`,
-  `_borders.py`, `_environment.py`, `cli/admin.py`, `cli/config_cmd.py`), the counts of PRD,
+  `_borders.py`, `_environment.py`, `cli/admin.py`, `cli/config_cmd.py`) and the counts of PRD,
   RULES and TESTING (3499 tests: 3427 offline, 148 of them in `tests/e2e`, and 72 live; 35
-  commands; 22 datasets), a dated note in TEST_PLAN on the removed Jinja GUI and helpers, and the
-  merges into `develop` up to `bee65bb` in PROGRESS. DECISIONS: the preamble reads the standard
+  commands; 22 datasets). DECISIONS: the preamble reads the standard
   drafts 2.0 and 2.1 of older entries as Nogat standard 1.0 (ECO-056), the index states the
-  superseded parts, and dated errata of 2026-11-14 bring ADR-001 to ADR-009, ADR-012, ADR-013 and
-  ADR-020 up to the code. `AGENTS.md` and `llms.txt` regenerated: unchanged.
+  superseded parts, and dated errata of 2026-11-14 bring [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) to [ADR-009](DECISIONS.md#adr-009-the-tool-is-called-obserwator), [ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product), ADR-013 and
+  [ADR-020](DECISIONS.md#adr-020-the-guis-admin-panel) up to the code. `AGENTS.md` and `llms.txt` regenerated: unchanged.
 
 - **Dead and duplicated code removed (2026-11-14).** No public interface, output or store
   byte changes. Removed code without callers: `_parsing.common.is_missing_value`,
@@ -4023,7 +4086,7 @@ release have the same bytes as without the ČHMÚ provider.
   when the run was slow; it now waits for the sheet's `transform: none` first, as the
   shell's sheet test does.
 
-- **State borders from PRG and RÚIAN (ADR-018).** The packaged borders of Poland and Czechia
+- **State borders from PRG and RÚIAN ([ADR-018](DECISIONS.md#adr-018-state-borders-from-prg-and-rúian)).** The packaged borders of Poland and Czechia
   come from PRG (GUGiK) and RÚIAN (ČÚZK) instead of Natural Earth, built by
   `scripts/build_borders.py` (simplified to 50 m). A catalog keeps a location within the
   border's tolerance (50 m) plus its uncertainty (at least 150 m) instead of 1,500 m. Catalogs
@@ -4053,25 +4116,25 @@ release have the same bytes as without the ČHMÚ provider.
   the sheets stop above it. A first visit opens a welcome window with the same full content.
   Files, PNG and SVG images, hand-offs and the API's `attribution` and `terms_notice` keep the
   full lines.
-- **Removed: the Jinja2 and HTMX pages of `obserwator server` (GUI plan S8, D18).** The web GUI
+- **Removed: the Jinja2 and HTMX pages of `obserwator server` ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) D18).** The web GUI
   is `obserwator gui serve`; `GET /` of `obserwator server` redirects to `/docs`, `/static` is
   gone, and the `api` extra no longer installs Jinja2 or python-multipart (the `mcp` extra still
   brings python-multipart).
 
-- **Documentation of the GUI (GUI plan S8, S9).** `README.md`: the GUI among the interfaces,
+- **Documentation of the GUI.** `README.md`: the GUI among the interfaces,
   `pip install "obserwator[cli,gui]"` (the command needs the CLI too; `create_app` and `serve`
   only the extra `gui`) and a quick start that names what each daily total counts (Nogat
-  DEV-15.11). `docs/USAGE.md` „GUI” replaces „Web GUI”: starting it, the page, what it reads and
+  DEV-15.11). [`docs/USAGE.md`](USAGE.md#gui) „GUI” replaces „Web GUI”: starting it, the page, what it reads and
   writes, the settings, the private API, hosting under a prefix and as Nogat's module, „Behind
   an authenticating proxy” (the headers and the CSP, `FORWARDED_ALLOW_IPS`, a systemd user unit,
   journald kept 14 days) and „Public deployment” (DEV-15.7 to DEV-15.12, a `nogat.toml` example
   with `[nogat.operator]` of kit 0.4.0 and `[nogat.gui]`, reading `feedback.jsonl` with `jq`).
-  `docs/ARCHITECTURE.md` section 5, the component diagram and the file tree; `docs/CODEBASE.md`:
+  [`docs/ARCHITECTURE.md` section 5](ARCHITECTURE.md#5-gui-layer), the component diagram and the file tree; [`docs/CODEBASE.md`](CODEBASE.md):
   the `gui/` and `messages/gui/` trees, the five settings, `[nogat.gui]`, `[nogat.operator]` and
-  the deployment notes; `docs/PRD.md` section 5 and the visualization and export rows;
+  the deployment notes; [`docs/PRD.md` section 5](PRD.md#5-gui--requirements) and the visualization and export rows;
   `CLAUDE.md` with the deviations from AGI-6.1 (the private API) and DEV-15.12 (no admin routes);
-  ADR-013 in `docs/DECISIONS.md`; `docs/TESTING.md` with the GUI's tests and markers;
-  `docs/PROGRESS.md` with the GUI's status and open gaps; a GUI block in `.env.example`. The GUI
+  [ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve) in [`docs/DECISIONS.md`](DECISIONS.md); [`docs/TESTING.md`](TESTING.md) with the GUI's tests and markers;
+  a GUI block in `.env.example`. The GUI
   serves its guide in Polish at `instrukcja/`, and `tests/e2e/test_smoke.py` opens every view.
 
 - Repository URLs point to `github.com/Daldek/Obserwator` (the repository was renamed from IMGWTools).
@@ -4084,11 +4147,11 @@ What a caller of 2.1.1 changes; no alias or shim keeps an old name. Writing data
 `--root`, `--output` and the default store) is described in "Data output" at the end of this
 list, the two roots below. Every other breaking change is an entry of "Changed" above
 whose title starts with **Breaking —** and ends with its migration: `store sync` writes raw data
-only (ADR-015), projects moved to Archiwista (ADR-008), `IMGW_DATA_DIR` no longer names the
+only ([ADR-015](DECISIONS.md#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline)), projects moved to Archiwista ([ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista)), `IMGW_DATA_DIR` no longer names the
 reference data, the MCP tool names and `operationId`s, the `title_en`, `help_en`,
 `description_en` and `rules_en` fields, `IMGW_STORE_ROOT` and the default store, the status
 `created`, the store marker and nested stores, `datasets download` and the exports, and the
-English texts of errors, notices, the MCP server, the description commands and REST (ADR-006).
+English texts of errors, notices, the MCP server, the description commands and REST ([ADR-006](DECISIONS.md#adr-006-message-catalog-and-english-machine-output)).
 
 ##### Two roots: raw data and the data built from it (ADR-015, ADR-017)
 
@@ -4109,13 +4172,12 @@ rest concerns stores and code written against development builds of 3.0.0.
 - Take the stations of the store from the catalogs (`store catalog` first); `stations find
   --source store` reads them.
 - In tests call `build_fixture_store(raw, data_root=data)` and use `.raw` and `.data` of its result.
-- Split a store written before ADR-017 once, as `docs/USAGE.md` "Splitting a store" shows: move a
+- Split a store written before [ADR-017](DECISIONS.md#adr-017-the-data-root) once, as [`docs/USAGE.md`](USAGE.md#splitting-a-store) "Splitting a store" shows: move a
   store at `<data_dir>/obserwator` aside, then `mkdir RAW DATA`, `cp -al OLD/archives OLD/pmaxtp
   RAW/` and `cp -al OLD/series OLD/stations OLD/analyses DATA/` (the trees it has; in Python
   `shutil.copytree(src, dst, copy_function=os.link)`), `obserwator store init --root RAW` and
   `obserwator store init --kind data --root DATA`; `obserwator store scan --root RAW --kind
-  problem` and the same of `DATA` list nothing. Archiwista and Retman follow in the Nogat plan's
-  step R2.
+  problem` and the same of `DATA` list nothing. Archiwista and Retman follow.
 
 ##### The tool is called Obserwator (ADR-009, Nogat ECO-057)
 
@@ -4166,12 +4228,12 @@ Migration:
   `imgw-store.json`, ids `imgw-*/1`) is neither read nor converted, as no release wrote one:
   download the data again into new roots (`obserwator store sync` into the raw root, default
   `<data_dir>/obserwator-raw`, then `series build` and `store catalog` into the data root, default
-  `<data_dir>/obserwator`; ADR-017).
+  `<data_dir>/obserwator`; [ADR-017](DECISIONS.md#adr-017-the-data-root)).
 
 ##### Result, error and catalog documents follow the Nogat standard 1.0 (ADR-010)
 
 The documents of every interface follow the Nogat standard 1.0 (AGI-2.4, AGI-3.2–3.4,
-AGI-4.1–4.4, AGI-5.6, AGI-6.3, AGI-6.5, ERR-3; Nogat plan `2026-11-04-obserwator-agent-contracts`).
+AGI-4.1–4.4, AGI-5.6, AGI-6.3, AGI-6.5, ERR-3).
 `schemas/nogat/` holds copies of Nogat's `result-1`, `error-1`, `commands-1` and the error
 registry, and contract tests validate the CLI, REST, MCP and Python documents against them.
 
@@ -4306,7 +4368,7 @@ route `GET /api/v1/current/hydro-states` replace `/download/hydro|meteo[/generat
 ##### Installation
 
 - **`obserwator[full]`** covers `store` (`pyarrow>=15`) and `mcp` beside `api`, `cli`, `pandas`.
-- The new extra **`obserwator[mcp]`** = `obserwator[cli]` + `mcp>=2.3,<3` (the MCP server, ADR-004).
+- The new extra **`obserwator[mcp]`** = `obserwator[cli]` + `mcp>=2.3,<3` (the MCP server, [ADR-004](DECISIONS.md#adr-004-ai-agent-support-in-release-300)).
 - **`obserwator` is not on PyPI yet:** install and pin the tag from Git,
   `obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.0.0` (README "Install",
   Nogat REL-5.1); `imgwtools` on PyPI stays at 2.1.1.
@@ -4321,7 +4383,7 @@ the unreleased 3.0.0, so no earlier release has to keep working and no alias exi
 `root` (`--root`, `-r`) writes the versioned store, `output` (`--output`, no short form) writes the one
 file of an export; `--force` replaces existing plain files. `output_dir` and `root` exclude each other
 (`validation_error`, `exclusive_options`). A writing command given neither writes the root of its kind
-(ADR-017): a download the raw root at the first of `--root`, `OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` of
+([ADR-017](DECISIONS.md#adr-017-the-data-root)): a download the raw root at the first of `--root`, `OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` of
 `nogat.toml` and `<data_dir>/obserwator-raw`, a build the data root at the first of `--root`, `OBSERWATOR_ROOT`,
 `[obserwator] root` and `<data_dir>/obserwator` (`obserwator config show --json` names both and their sources),
 never the working directory. A REST server writes only to its own `OBSERWATOR_RAW_ROOT` and
@@ -4330,7 +4392,7 @@ a request; `obserwator mcp` writes only inside its `--allow-dir` directories and
 
 | Old | New |
 |---|---|
-| `IMGW_STORE_ROOT`, `Settings.store_root` | `OBSERWATOR_ROOT`, `Settings.root` (the data root since ADR-017; the raw root is `OBSERWATOR_RAW_ROOT`, `Settings.raw_root`); `root` is optional in every store command (the default root of its kind) |
+| `IMGW_STORE_ROOT`, `Settings.store_root` | `OBSERWATOR_ROOT`, `Settings.root` (the data root since [ADR-017](DECISIONS.md#adr-017-the-data-root); the raw root is `OBSERWATOR_RAW_ROOT`, `Settings.raw_root`); `root` is optional in every store command (the default root of its kind) |
 | `IMGW_DATA_DIR` as the directory of the reference data | `OBSERWATOR_REFERENCE_DIR` (`OBSERWATOR_DATA_DIR` is the user data directory) |
 | `download_archives(output=DIR)`, `datasets download --output/-o DIR` (default `./data/downloaded`) | `output_dir=DIR`, `--output-dir/-o DIR` for plain files; `root=`, `--root` for versions in the raw root; neither: the default raw root |
 | `DownloadReport.output` | `DownloadReport.mode` (`plain`/`store`), `.output_dir` or `.root`, `.files` |
@@ -4398,7 +4460,7 @@ routes and `operationId`s, the MCP tool names.
 - **Hydrolog:** no package dependency (the registry says `file`, `obserwator-series-csv`), and the CSV of
   `series export` is unchanged. Its documents already name `imgw series export … --output FILE`
   (`docs/INTEGRATION.md:391`, `docs/USAGE.md:665-678`, `AGENTS.md:139`, `src/hydrolog/agent_guide.py:217`,
-  `README.md:21,256`): that form is real now (as `obserwator series export`, see the rename), so item 3 of its PROGRESS can be closed. Add `--force` to
+  `README.md:21,256`): that form is real now (as `obserwator series export`, see the rename). Add `--force` to
   the example where the file may exist and read `files[].path` of the `--json` result.
 - **Hydraulik, Hydrograf:** only `fetch_pmaxtp(latitude, longitude, method=…)` (Hydraulik
   `src/hydraulik/data.py:347` in the proof-of-concept worktree, pin `v2.1.1`; Hydrograf
@@ -4425,7 +4487,7 @@ routes and `operationId`s, the MCP tool names.
   now lists one action `conflict` with `reason="nested_store"`, the root as `path` and status
   `unverifiable`; the plan is `ok` (exit 0), like the plain plan for `output_in_store`, and nothing
   is requested. `PlanAction.reason` gains `nested_store`; a saved plan keeps the action.
-- **A root with other files, `--check` and the run (DEV-19.10, ADR-007 erratum):** the plan of
+- **A root with other files, `--check` and the run (DEV-19.10, [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) erratum):** the plan of
   every store write listed a root that holds other files and is no store (or is a file) as
   `check_failed`, or raised `store_unavailable`, while the run of `datasets download`, `store init`,
   `store sync`, `series build`, `store catalog` and `pmaxtp sync` refused it with `conflict`
@@ -4438,7 +4500,7 @@ routes and `operationId`s, the MCP tool names.
   (`no_marker`), and an unreadable marker (invalid JSON, no `schema`) is `data_error`
   (`details.reason="invalid_marker"`; the writer said `store_unavailable`), in the plan and the
   run; the reader keeps its `invalid_marker` problem code.
-- **A plain output directory in a store is refused by the directory (DEV-19.6, DEV-19.11, ADR-007
+- **A plain output directory in a store is refused by the directory (DEV-19.6, DEV-19.11, [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root)
   erratum):** the run of `datasets download`, `store sync` and `pmaxtp sync` listed every target of
   an `output_dir` that is or lies in a store in `details.paths`, and `pmaxtp sync` without cell
   indices asked for the cell first. The directory is checked before any request now:
@@ -4451,7 +4513,7 @@ routes and `operationId`s, the MCP tool names.
   library stubs or py.typed marker`). `src/obserwator/py.typed` is part of the wheel now; a test
   checks the built wheel for it and type-checks a consumer snippet with strict mypy against the
   installed package, without `ignore_missing_imports`.
-- **A marker without `created_by` (DEV-19.12, ADR-007 erratum):** `store_info`, `iter_store` and
+- **A marker without `created_by` (DEV-19.12, [ADR-007](DECISIONS.md#adr-007-data-output-plain-mode-the-store-and-the-default-root) erratum):** `store_info`, `iter_store` and
   `current_version` refused a marker that lacks a `created_by` text (`invalid_marker`), although
   `open_store` opened it and DEV-19.12 asks of a marker only `schema`, `tool`, `created_at` and
   `producer_version`; a store the writer had completed (it adds those three fields, never
@@ -4460,8 +4522,8 @@ routes and `operationId`s, the MCP tool names.
   but is an optional field in the packaged `obserwator-store/1` schema, and the message
   `reader.marker_has_no_valid_created` is gone. A reader only accepts more: the contract stays
   `obserwator-store/1`.
-- **`PMaXTPData` takes fractional probabilities and refuses unpublished ones (request of
-  Hydrograf):** `get_precipitation`, `get_confidence_bound` and `get_estimation_error` were
+- **`PMaXTPData` takes fractional probabilities and refuses unpublished ones:**
+  `get_precipitation`, `get_confidence_bound` and `get_estimation_error` were
   annotated `probability_percent: int`, but the tables hold 27 probabilities from `"0.01"` to
   `"99.9"` (`"98.5"`, `"99.5"`) and the key was `str(value)`: a caller that asked for 0.01 to 98.5
   had to silence the type checker, `1.0` looked for the key `"1.0"`, and a number the tables never
@@ -4491,7 +4553,7 @@ routes and `operationId`s, the MCP tool names.
 - Invalid JSON from the IMGW API: `fetch_*` raise `ObserwatorDataError` (`data_error`) instead of a raw
   `JSONDecodeError`.
 - `read_meta` refuses a sidecar whose `dataset` field does not match the key pattern of the
-  registry (spec §11.2).
+  registry.
 - `fetch_pmaxtp`/`fetch_pmaxtp_async` no longer return empty `ks/sg/rb` tables as a success: an
   answer with an `error` field or without the `ks` table raises an exception. A point inside the
   coordinate frame but outside the PMAXTP grid (e.g. Kaliningrad, Lviv, the Baltic; the API
@@ -4621,5 +4683,3 @@ routes and `operationId`s, the MCP tool names.
   quoted rows.
 - Meteo URLs follow the actual layout of the IMGW server.
 - Compatibility with pyright; documentation audit.
-
-Older releases: `docs/HISTORY.md` (section "Released versions").

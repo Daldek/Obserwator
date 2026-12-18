@@ -1,4 +1,4 @@
-"""Canonical content ``content_sha256`` (spec 2026-10-18 §3.1, ADR-003 D17)."""
+"""Canonical content ``content_sha256`` (ADR-003 D17)."""
 
 import hashlib
 import json
@@ -10,7 +10,7 @@ from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.store.content import CONTENT_FORMS, ContentForm, content_sha256
 
 FORM = "chmu-json/1"
-# Envelope of a ČHMÚ metadata file (fictional values, spec §1.1 "Koperta").
+# Envelope of a ČHMÚ metadata file (fictional values).
 ENVELOPE = {
     "zaznamID": "11111111-1111-1111-1111-111111111111",
     "datovyZdrojID": "H",

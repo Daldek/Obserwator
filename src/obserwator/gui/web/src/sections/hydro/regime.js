@@ -1,5 +1,5 @@
-// „Reżim i sezonowość” (Nogat plan H10 to H13): the daily regime (Hydrolog's `stats daily`,
-// O2's ids `daily.{H,Q,T}`) and the monthly statistics (`stats monthly`, `monthly.{H,Q,T}`) of
+// „Reżim i sezonowość”: the daily regime (Hydrolog's `stats daily`,
+// the registry's ids `daily.{H,Q,T}`) and the monthly statistics (`stats monthly`, `monthly.{H,Q,T}`) of
 // the station's whole record; Pardé's coefficients with Dynowska's regime type (`stats
 // regime`, `regime.Q`) and the dates of the annual extremes of the discharge or the water
 // level on the circle of the year (`stats seasonality`, `seasonality.{Q,H}.{max,min}`, a

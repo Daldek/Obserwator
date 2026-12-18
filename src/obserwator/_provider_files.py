@@ -1,7 +1,7 @@
 """
 Provider files: an operator's own network declared as data, not code (ADR-033).
 
-Decision I13 of Nogat's plan ``2026-11-21-obserwator-instance.md``: a provider fed by
+A provider fed by
 files is declared in a TOML file beside ``nogat.toml`` and its stations and series
 reach the stores by ``store import`` (`obserwator.store.import_files`); one adapter
 of ADR-029 (`obserwator.providers.files.FileFedAdapter`) serves every such provider,
@@ -21,7 +21,7 @@ A provider file (paths in it relative to its own directory)::
     short_name = "Sieć Testowa"       # its name in texts
     name = "Sieć Testowa Operatora"   # its full name
     country = "PL"                    # PL or CZ: the border its stations are checked against
-    source_class = "other"            # P11, S1: no state service is fed by files
+    source_class = "other"            # no state service is fed by files
     tier = "operational"              # verified, telemetry or operational (default)
     publication = "public"            # public or private (default) of an unverified tier
     stations = "siec/stations.geojson"
@@ -120,11 +120,11 @@ DATASET_KINDS: Mapping[str, Literal["hydro", "meteo", "groundwater"]] = (
 COUNTRIES: tuple[str, ...] = ("PL", "CZ")
 """The countries whose packaged border checks the stations (ADR-018)."""
 SOURCE_CLASSES: tuple[str, ...] = ("other",)
-"""The source class of a provider fed by files (Nogat plan 2026-11-20, P11)."""
+"""The source class of a provider fed by files (ADR-034 D12)."""
 TIERS: tuple[str, ...] = ("verified", "telemetry", "operational")
 """The tiers of ADR-030 D1."""
 PUBLICATIONS: tuple[str, ...] = ("public", "private")
-"""The publication states of P15 (ADR-030 D5)."""
+"""The publication states of ADR-030 D5."""
 YEAR_TYPES: tuple[str, ...] = ("calendar", "hydrological")
 """How the years of a dataset's series are counted."""
 STATIONS_FILE = "stations.geojson"
@@ -175,7 +175,7 @@ class FileDataset:
 @dataclass(frozen=True)
 class ProviderFile:
     """
-    A valid provider file: one provider fed by files (I13).
+    A valid provider file: one provider fed by files (ADR-033).
 
     Attributes
     ----------
@@ -190,12 +190,12 @@ class ProviderFile:
     country : {"PL", "CZ"}
         Its country: the packaged border its stations are checked against.
     source_class : {"other"}
-        Its source class (P11; ``other``, its only value, S2).
+        Its source class (``other``, its only value).
     tier : {"verified", "telemetry", "operational"}
         The tier of its data (ADR-030 D1).
     publication : {"public", "private"} or None
         The publication state of its data when ``[obserwator.capture]`` says nothing
-        (P15); None for the tier ``verified``, which has none.
+        (ADR-030 D5); None for the tier ``verified``, which has none.
     stations : str
         Its station file as the provider file names it.
     stations_path : pathlib.Path

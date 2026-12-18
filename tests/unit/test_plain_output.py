@@ -185,7 +185,7 @@ def test_a_marker_of_kartograf_counts_as_a_store_too(respx_mock, tmp_path):
 def test_the_plan_into_a_store_lists_every_target_and_the_attribution_as_a_conflict(
     respx_mock, tmp_path, marker
 ):
-    # C4 of Nogat's integration run of candidate-5: the plan listed ATTRIBUTION.txt
+    # Found by an integration run of candidate-5: the plan listed ATTRIBUTION.txt
     # as `write` while the run refuses every target (DEV-19.10, DEV-19.11).
     store = tmp_path / "store"
     store.mkdir()

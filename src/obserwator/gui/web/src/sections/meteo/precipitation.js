@@ -1,4 +1,4 @@
-// „Opady” (Nogat plan M1 to M5, M7, M9): sums and normals, the monthly regime, days with
+// „Opady”: sums and normals, the monthly regime, days with
 // precipitation and the intensity, heavy precipitation, the maxima of 1 to 10 days and their
 // quantiles beside PMAXTP of the station's point, with Hydrolog's intervals of the quantiles
 // at the stored level the person chooses (ADR-038, sections/intervals.js). Every number is a

@@ -78,11 +78,11 @@ gui = [
 
 # CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037): Kartograf
 # is a Git tag, not on PyPI, so `[tool.uv.sources]` pins its tag (REL-5.1); the name on
-# PyPI is another project's, which the bound <1 keeps out. The build calls the geometry
-# libraries itself (GeoPackage, WGS84, repair, simplification), declared here as well;
-# shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared boundaries.
+# PyPI is another project's, which the range >=0.13.0,<0.14 keeps out. The build calls the
+# geometry libraries itself (GeoPackage, WGS84, repair, simplification), declared here as
+# well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared boundaries.
 catchments = [
-    "kartograf>=0.9.0,<1",
+    "kartograf>=0.13.0,<0.14",
     "pyogrio>=0.10",
     "pyproj>=3.6",
     "shapely>=2.2",
@@ -120,12 +120,11 @@ Repository = "https://github.com/Daldek/Obserwator"
 Issues = "https://github.com/Daldek/Obserwator/issues"
 
 [tool.uv.sources]
-# Kartograf 0.12.0, the tag of Nogat's release set v0.8.0 (the group `sea` and the state
-# territories of ADR-066/067; `store_root` and `iter_store` of CAMELS-PL's segment as in
-# 0.10.x); its CAMELS-PL sidecars carry the release's full citation as line L since 0.10.0
-# (its ADR-062 erratum 2, Nogat ECO-100; `kartograf.testing.build_camels_store`); within
-# the range of the extra.
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.12.0" }
+# Kartograf 0.13.0, the member of Nogat's release set candidate-26 (`store_root` and
+# `iter_store` of CAMELS-PL's segment as in 0.10.x); its CAMELS-PL sidecars carry the
+# release's full citation as line L since 0.10.0 (its ADR-062 erratum 2, Nogat ECO-100;
+# `kartograf.testing.build_camels_store`); the range of the extra is its minor (REL-5.6).
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.13.0" }
 
 [tool.hatch.version]
 path = "src/obserwator/_version.py"

@@ -1,4 +1,4 @@
-"""find_stations for ČHMÚ: live current metadata and stored catalogs (spec 2026-10-18 §9.1).
+"""find_stations for ČHMÚ: live current metadata and stored catalogs (ADR-003).
 
 Recorded answers of ``chmu_catalog_recordings.json`` only (respx refuses every
 other request); synthetic stations, e.g. ``0-203-1-900001`` Špindlerův Mlýn.

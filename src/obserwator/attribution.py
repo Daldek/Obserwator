@@ -70,12 +70,11 @@ holds it as CP, once.
 A provider fed by files (ADR-033) declares its own origin, named by its acronym, with
 the line of its provider file and its optional processed line (`declare_origin`): its
 lines follow every line of the standard (S … Z), in the order the deployment declares
-them, its text before its processed line (DEV-20.4 and Nogat's table of provider lines,
-P9).
+them, its text before its processed line (DEV-20.4 and Nogat's table of provider lines).
 
-A provider of the class ``other`` (Nogat plan 2026-11-20, P8, P11; Gdańskie Wody and
+A provider of the class ``other`` (ADR-034 D10; Gdańskie Wody and
 every provider fed by files) and PIG-PIB, a state service but no hydro-meteorological
-one (Nogat plan 2026-11-27, S5), have one more line after their own: the notice that
+one (ADR-035 W2 and its erratum), have one more line after their own: the notice that
 the data do not come from a national hydro-meteorological service (and, in the
 provider's words, that they are unverified where it says so). It is no line of DEV
 §20, yet every product with the provider's data carries it beside them, so a file keeps
@@ -186,12 +185,12 @@ _YP = str(message("legal.syke_processed_attribution"))
 _F = str(message("legal.fmi_attribution"))
 _FP = str(message("legal.fmi_processed_attribution"))
 # Gdańskie Wody (ADR-034): drafts of its line, its processed line and its terms line,
-# and P8's notice of a provider of the class "other" in its words (always Polish).
+# and the notice of a provider of the class "other" in its words (always Polish).
 _GW = str(message("legal.gdanskiewody_attribution"))
 _GWP = str(message("legal.gdanskiewody_processed_attribution"))
 _GWN = localize(message("datasets.source_notice_gdanskiewody"), "pl")
 _RG = str(message("legal.gdanskiewody_terms"))
-# PIG-PIB's P8 notice of the class "other", after its lines (always Polish).
+# PIG-PIB's notice of the class "other", after its lines (always Polish).
 _WN = localize(message("datasets.source_notice_pig"), "pl")
 # CAMELS-PL (ADR-036, Nogat DEV-20.12, ECO-100): L in the form of the table, its
 # placeholders kept (each product fills them with the citation of its release), LP; E and
@@ -262,7 +261,7 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     "camels_pl": ((_S, _P, _L), (_LP,), (_RD,)),
     "e_obs": ((_E,), (), (_RE,)),
     "g2dc_pl": ((_D,), (), ()),
-    # W with its placeholders: `attribution` fills them per product (ADR-035). P8's
+    # W with its placeholders: `attribution` fills them per product (ADR-035). The
     # notice of the class "other" follows the lines, verbatim or processed.
     "pig": ((_W, _WN), (_WP,), (_RW,)),
     # CM credits every product, a verbatim copy and processed data alike (2.4(a)).
@@ -270,7 +269,8 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     "smhi": ((_H,), (_HP,), ()),
     "syke": ((_Y,), (_YP,), ()),
     "fmi": ((_F,), (_FP,), ()),
-    # P8's notice is carried with the data, verbatim or processed, after the lines.
+    # The notice of the class "other" is carried with the data, verbatim or processed,
+    # after the lines.
     "gdanskiewody": ((_GW, _GWN), (_GWP,), (_RG,)),
 }
 # The origins whose lines are drafts: the provider's terms, and so the wording they
@@ -304,7 +304,7 @@ def declare_origin(
     processed : str or None, optional
         The line a product of its processed data carries after ``line``.
     notice : str or None, optional
-        P8's notice of a provider of the class ``other`` (its adapter's
+        The notice of a provider of the class ``other`` (its adapter's
         ``source_notice`` in Polish), which every product with its data carries after
         its lines, verbatim or processed.
 
@@ -339,8 +339,8 @@ def provisional(origin: Origin, /) -> bool:
     """
     Whether the lines of an origin are drafts: its provider's terms are not known yet.
 
-    Gdańskie Wody's regulamin is shown only to a signed-in user (ADR-034, the providers
-    plan's question 1): its line, processed line and terms line are drafts until the
+    Gdańskie Wody's regulamin is shown only to a signed-in user (ADR-034 D9): its
+    line, processed line and terms line are drafts until the
     terms give their wording. Its data are stored and read by the CLI and the library
     with these drafts, and no server serves them (`obserwator.instance`).
 
@@ -387,14 +387,14 @@ def _attribution_order() -> tuple[str, ...]:
 
     S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, H, HP, Y, YP, F, FP, G, Z.
 
-    PIG-PIB's P8 notice follows WP and CM follows it (Nogat DEV-20.14: order 9, before
+    PIG-PIB's notice follows WP and CM follows it (Nogat DEV-20.14: order 9, before
     the geodata), SMHI's H and HP follow CM (order 10, ECO-109), Syke's Y and YP follow
     them (order 11), FMI's F and FP follow Syke's (order 12), a filled W takes the
     place of the table's W, a filled L that of the
     table's L (`_key`). Gdańskie Wody's drafts follow (Nogat's
     table of provider lines holds no row of it yet), then the lines of the providers fed
     by files, in the order they were declared (`declare_origin`): of each its text, its
-    processed line, then P8's notice of its class, each line once.
+    processed line, then the notice of its class, each line once.
     """
     borders = _border_lines()
     after = tuple(

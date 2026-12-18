@@ -7,7 +7,7 @@ Every :class:`ObserwatorError` carries a machine-readable ``code`` from
 (`obserwator.messages`) can be rendered in Polish with `ObserwatorError.localized`.
 Each class has a default code; a raise site may pass another registered code
 with ``code=``. The registry maps every code to its title, CLI exit code and
-HTTP status (spec §13.5), so the CLI, REST and web adapters report the same
+HTTP status, so the CLI, REST and web adapters report the same
 error the same way.
 """
 
@@ -90,7 +90,7 @@ ERROR_CODES: Mapping[ErrorCode, ErrorSpec] = MappingProxyType(
             ErrorSpec("cancelled", message("errors.title_cancelled"), 130, None),
             ErrorSpec("forbidden", message("errors.title_forbidden"), 12, 403),
             # The request is valid, the source has no data of it (Nogat's registry):
-            # Gdańskie Wody's station does not measure the quantity (P4, ADR-034).
+            # Gdańskie Wody's station does not measure the quantity (ADR-034 D7).
             ErrorSpec("no_data", message("errors.title_no_data"), 14, 404),
             ErrorSpec("unsupported", message("errors.title_unsupported"), 15, 422),
             ErrorSpec(
@@ -106,7 +106,7 @@ ERROR_CODES: Mapping[ErrorCode, ErrorSpec] = MappingProxyType(
         )
     }
 )
-"""Closed registry of error codes (spec §13.5), keyed by code."""
+"""Closed registry of error codes, keyed by code."""
 
 
 class ObserwatorError(Exception):
@@ -304,7 +304,7 @@ _OS_REASONS = {
 
 def describe_os_error(exc: OSError, /) -> tuple[Message, dict[str, object]]:
     """
-    Describe a file-system error as an ``io_error`` (spec §13.5).
+    Describe a file-system error as an ``io_error``.
 
     The CLI error line, the REST problem document and `io_error` share this
     text, so every interface reports the same file-system error alike.

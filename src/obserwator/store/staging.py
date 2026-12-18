@@ -1,12 +1,12 @@
 """
 ``store import --staging``: an interim capture into the raw root (ADR-035 W15).
 
-Before the release that captures PIG-PIB's services, its interim capture (S0 of the
-Nogat plan 2026-11-24) kept their answers outside any store (`ProviderAdapter.staged`):
+Before the release that captures PIG-PIB's services, its interim capture (ADR-035 W15)
+kept their answers outside any store (`ProviderAdapter.staged`):
 a directory of runs ``<YYYY-MM-DDTHHMMSSZ>/`` (the run's UTC start), each with the
 answers as they came, one file each, and ``manifest.jsonl``, one line per answer (its
 time, address, HTTP status, size and SHA-256). The probe's capture, the first run,
-names GET addresses; S0's own runs name the URL POSTed and its form (``params``), the
+names GET addresses; the interim capture's own runs name the URL POSTed and its form (``params``), the
 part of the run each answer belongs to and the events of the run (``part_end`` with
 ``complete``, ``run_end``).
 
@@ -19,7 +19,7 @@ that day (W4, W5, W9):
   watch list) are one version, Obserwator's container of answers
   (`obserwator.store.captures.encode`), when they are a complete run: every answer
   200 without an ArcGIS error, the pages by ``resultOffset`` up to a short page, the
-  counts before and after equal to the rows read, and, in S0's runs, ``complete`` in
+  counts before and after equal to the rows read, and, in the interim capture's runs, ``complete`` in
   the part's end. The file is named by what the answers hold
   (`ProviderAdapter.run_file`: the readings by the month of their rows); the run's
   time dates the version (``downloaded_at``, the label and the observation of an
@@ -352,7 +352,7 @@ def _record_answer(
     if params is None:
         address = url
     elif isinstance(params, dict):
-        # The address of a POST: its URL with its form as the query, as S0 sent it.
+        # The address of a POST: its URL with its form as the query, as the interim capture sent it.
         address = arcgis_address(url, {str(k): str(v) for k, v in params.items()})
     else:
         raise bad("params")
@@ -412,7 +412,7 @@ def _read_run(directory: Path, time: datetime, sources: Sequence[Source]) -> _Ru
                 run.ended = True
             continue
         if record.get("file") is None:
-            # A request S0 made without an answer to keep (a network failure).
+            # A request the interim capture made without an answer to keep (a network failure).
             run.failed += 1
             continue
         answer, part = _record_answer(manifest, number, record, run.name)
@@ -650,7 +650,7 @@ class _Stored:
     """
     The current version of a day's capture, read a line at a time.
 
-    A day of S0's backfill holds about 500 MB of answers: the version is read for
+    A day of the interim capture's backfill holds about 500 MB of answers: the version is read for
     its identities first, then again in order with the bodies.
 
     Raises

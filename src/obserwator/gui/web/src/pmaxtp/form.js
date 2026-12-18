@@ -1,6 +1,6 @@
-// The left panel of the view „PMAXTP” (plan D12): the method and the point, typed or picked
+// The left panel of the view „PMAXTP” (ADR-013 D11): the method and the point, typed or picked
 // on the map, the box `fetch_pmaxtp` accepts, and the examples and the methods'
-// description of the old Jinja page (download/pmaxtp.html, removed with the GUI's S8).
+// description of the old Jinja page (download/pmaxtp.html, removed by ADR-013 D18).
 
 import { fmt, html, t, useEffect, useState } from "../lib.js";
 import { Seg } from "../ui/seg.js";

@@ -1,11 +1,11 @@
 """
-Climate stripes (Nogat plan M15): the prototype of their colour scale, until Hydrolog has it.
+Climate stripes: the prototype of their colour scale, until Hydrolog has it.
 
 Ed Hawkins's warming stripes (showyourstripes.info) colour each year of a station by its
 annual mean air temperature. Hydrolog gives the annual means, the normal of the reference
 period and each year's anomaly from it (the analysis ``temperature.means`` with
 ``reference_first_year`` and ``reference_last_year``): the normal is the scale's centre.
-This module computes only the rest of the scale, which moves to Hydrolog (M15): the
+This module computes only the rest of the scale, which moves to Hydrolog: the
 spread, the sample standard deviation of the annual means of a period; the ±k standard
 deviations the 16 colours span; and the colour of each year's anomaly.
 
@@ -542,7 +542,7 @@ def _period(
 
 async def stripes(request: Request) -> Response:
     """
-    ``GET api/prototype/stripes/{code}``: the climate stripes of a station (M15 prototype).
+    ``GET api/prototype/stripes/{code}``: the climate stripes of a station (prototype).
 
     Hydrolog's ``temperature.means`` with the centre as its reference period gives the
     annual means, the normal and the anomalies (over the whole record when the centre

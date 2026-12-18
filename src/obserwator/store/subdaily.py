@@ -8,7 +8,7 @@ A sub-daily series (`obserwator.datasets.monthly_series`: ``pl.imgw.hydro_subdai
 month M,
 ``series/versions/<slug>/<YYYY-MM>/<label>_<sha8>/``, holds the full hours (UTC) of
 the datasets of its ``inputs`` (highest tier first) in M, read from the current
-versions of the raw root (the plan's D9):
+versions of the raw root (ADR-031 D3):
 
 - a capture dataset (``pl.imgw.hydro_operational``, ``cz.chmu.hydro_recent``): every
   capture day from the day after M's first day to 43 days after its last; of each
@@ -43,7 +43,7 @@ inputs and lines as the month's current version give ``unchanged``, nothing writ
 `obserwator.store.series.build_series` and `obserwator.store.series.check_series`
 hand a sub-daily series to `build_months` and `check_months`. `tail_hours` reads the
 answers of a station's live tail as a month reads their captures, every full hour of
-them, today's included (the GUI's chart of „teraz”, O6).
+them, today's included (the GUI's chart of „teraz”, ADR-030's step O6).
 """
 
 from __future__ import annotations
@@ -146,7 +146,7 @@ from obserwator.store.writer import (
 from obserwator.variables import source_codes
 
 _REACH: Final = 43
-"""Days before a capture day whose hours its answers may hold (the plan's D9)."""
+"""Days before a capture day whose hours its answers may hold (ADR-031 D3)."""
 _TIERS: Final[tuple[Tier, ...]] = ("verified", "telemetry", "operational")
 """The tiers, highest first: the dictionary of the ``<V>_tier`` columns."""
 # The tier index of an hour without a value, and the states of an input's hour: no
@@ -445,7 +445,7 @@ def _put_points(
     Put the ``(time, value)`` points at full hours of the month; whether any was.
 
     ``before`` keeps only the hours of the days before it: the closed days of an
-    answer (the plan's D9).
+    answer (ADR-031 D3).
     """
     held = False
     for when, raw in points:
@@ -770,7 +770,7 @@ def tail_hours(
     answers: Iterable[Answer], code: str, /
 ) -> dict[str, dict[datetime, float]]:
     """
-    The full hours of one station in the answers of its live tail (the GUI's chart, O6).
+    The full hours of one station in the answers of its live tail (the GUI's chart, ADR-030's step O6).
 
     The answers of `ProviderAdapter.live_tail`: hydro-back's ``status/data``,
     ``discharge`` and ``water-temperature`` (``pl.imgw.hydro_operational``) and ČHMÚ's

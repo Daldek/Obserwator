@@ -1,10 +1,10 @@
 """
-The chart of „teraz” (O6): the stored hourly series joined with the live tail.
+The chart of „teraz” (ADR-030's step O6): the stored hourly series joined with the live tail.
 
 ``api/station/{code}/subdaily`` serves the stored hours from ``from`` on and the hours
 after the newest stored one that the provider gives now (`LiveTail`, here `FakeTail`
 answering as hydro-back and ČHMÚ's ``now`` do), each labelled with its tier; a station
-whose sources are ``private`` (P15, ADR-030 D5) is ``not_found`` before any request.
+whose sources are ``private`` (ADR-030 D5) is ``not_found`` before any request.
 """
 
 from __future__ import annotations

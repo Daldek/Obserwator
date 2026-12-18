@@ -1,6 +1,6 @@
 """Contract of the ČHMÚ provider: IMGW-15..IMGW-19 on complete_pl_cz and recordings.
 
-Spec 2026-10-18 §14 and §16 (C09). Every row of the acceptance table is a test
+ADR-003. Every row of the acceptance table is a test
 whose name carries the row: the ``complete_pl_cz`` roots of
 ``obserwator.testing`` (built at the frozen clock of the contract suite) and the
 recorded ČHMÚ answers of ``chmu_recordings.json``,
@@ -82,7 +82,7 @@ from tests.contract.test_interface_contract import (
 from tests.contract.test_interface_contract import serve as serve_roots
 
 HYDRO, METEO = "cz.chmu.hydro_daily", "cz.chmu.meteo_daily"
-# Fictional stations of the fixtures (spec 2026-10-18 §13.2).
+# Fictional stations of the fixtures.
 S1, S2 = "0-203-1-900001", "0-203-1-900002"  # 2023-2024 / 2004 and 2006 (2005 unknown)
 FULL, RAIN = "0-203-0-90001", "0-203-0-90000000002"  # four elements / SRA only
 ONLY_LISTED = "0-203-1-CB900003"  # in the station metadata, no daily files
@@ -693,7 +693,7 @@ def test_imgw_17_k2_codes_stay_text_and_coordinates_equal_the_published_decimals
             "GEOGR1",
             "GEOGR2",
         ),
-        # Meteo GEOGR1 is the longitude (spec §7.2).
+        # Meteo GEOGR1 is the longitude.
         "cz.chmu.meteo_now": ((_rows("meteo_now_get", "WSI"),), "GEOGR2", "GEOGR1"),
         "cz.chmu.meteo_stations": (
             (_rows("meteo_stations_get", "WSI"),),
@@ -853,7 +853,7 @@ def meteo_by_hand(root: Path, code: str) -> Station:
 
 
 def coverage_by_hand(station: Station, name: str) -> dict[str, object]:
-    """first, last, with_value and gaps of a variable (spec §6.4)."""
+    """first, last, with_value and gaps of a variable."""
     valued = sorted(
         day for day, value in station.values[name].items() if value is not None
     )
@@ -1121,7 +1121,7 @@ RUNS = [
         "served",
         ("precipitation_listing", "temperature_listing", "snow_listing"),
     ),
-    # An unreadable listing: check_failed items, no exception (spec §15).
+    # An unreadable listing: check_failed items, no exception.
     Run(
         "store check",
         {"datasets": [HYDRO], "stations": [S1, ONLY_LISTED]},
@@ -1442,7 +1442,7 @@ def test_imgw_19_k1_chmu_commands_answer_alike_in_python_cli_rest_and_mcp(
     if run.status is not None:
         assert python.result.status == run.status
     if roots is not None and not stream:
-        # Every slot paired with a version names a current_version (§13.7) in
+        # Every slot paired with a version names a current_version in
         # the root of its kind; an unpublished ČHMÚ file is a result with
         # version null.
         document = python.to_json(root=root)

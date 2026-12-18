@@ -1,6 +1,6 @@
 # Obserwator
 
-> Python library, CLI, REST API and MCP server for public hydrological and meteorological data: a versioned raw root of archives and a data root of station series, catalogs and analyses, current data and PMAXTP. Version 3.10.1. Providers: IMGW-PIB — Poland, ČHMÚ — Czechia, Gdańskie Wody — Poland, PIG-PIB — Poland, CAMELS-PL — Poland, Copernicus Marine — no single country, SMHI — Sweden, Syke — Finland, FMI — Finland. Datasets in the registry: 93. Commands of the catalog shared by every interface: 44 (groups: 11).
+> Python library, CLI, REST API and MCP server for public hydrological and meteorological data: a versioned raw root of archives and a data root of station series, catalogs and analyses, current data and PMAXTP. Version 3.11.0. Providers: IMGW-PIB — Poland, ČHMÚ — Czechia, Gdańskie Wody — Poland, PIG-PIB — Poland, CAMELS-PL — Poland, Copernicus Marine — no single country, SMHI — Sweden, Syke — Finland, FMI — Finland. Datasets in the registry: 93. Commands of the catalog shared by every interface: 44 (groups: 11).
 
 1. **Learn the commands:** `obserwator commands list --json`, then `obserwator commands schema --command … --json`: options in `options`, other rules in `rules`, effects in `effects` (`writes`, `network`, `idempotent`).
 2. **Check without writing:** `--check` (CLI), `?check=true` (REST, POST), `check: true` (MCP; the default of writing commands), `check_command()` (Python) → an `obserwator-plan/1` plan, nothing written or downloaded. `store check` is a check itself. Ask the user about a large plan.
@@ -16,10 +16,11 @@
 ## Docs
 
 - [AGENTS.md](https://raw.githubusercontent.com/Daldek/Obserwator/main/AGENTS.md): guide for agents in English (Polish: `obserwator commands guide --lang pl`) — commands, datasets, flags, error codes, flows, what not to do
-- [README.md](https://raw.githubusercontent.com/Daldek/Obserwator/main/README.md): installation and examples for Python, CLI, REST, MCP
+- [README.md](https://raw.githubusercontent.com/Daldek/Obserwator/main/README.md): what Obserwator is, installation from the release tag and a first use
+- [Usage](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/USAGE.md): examples for Python, CLI, REST, MCP and the GUI; installation extras, configuration, store
 - [Architecture](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/ARCHITECTURE.md): modules, store, data flow
 - [Changes](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/CHANGELOG.md): changes and migration from 2.x
 
 ## Optional
 
-- [Decision log](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/DECISIONS.md): ADR-001–ADR-034
+- [Decision log](https://raw.githubusercontent.com/Daldek/Obserwator/main/docs/DECISIONS.md): ADR-001–ADR-048, ADR-056

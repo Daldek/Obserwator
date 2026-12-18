@@ -1,6 +1,6 @@
-"""``write_archive`` for ČHMÚ files: registry sidecars and the §3.1 decision table.
+"""``write_archive`` for ČHMÚ files: registry sidecars and the decision table of versions.
 
-Spec 2026-10-18 §3, §3.1, §3.2 (ADR-003 D6, D17, D18). Synthetic files only;
+ADR-003 D6, D17, D18. Synthetic files only;
 codes 0-203-1-9… and 0-203-0-9… are not published by ČHMÚ.
 """
 
@@ -349,7 +349,7 @@ def test_other_content_than_the_current_version_is_a_new_version(root):
     )
     entry = current_version(root, slot=SLOT)
     assert entry is not None and entry.version == corrected.path
-    # The content of an older version is not the current content (§3.1).
+    # The content of an older version is not the current content.
     back = write_archive(
         root, archive=HYDRO, response=response(HYDRO, RESERIALIZED, LATER)
     )

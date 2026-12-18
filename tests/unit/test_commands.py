@@ -1,4 +1,4 @@
-"""Command catalog (spec §13.3, §13.6): 42 commands, validation, envelope, paging, checks."""
+"""Command catalog (ADR-002): 42 commands, validation, envelope, paging, checks."""
 
 import functools
 import importlib

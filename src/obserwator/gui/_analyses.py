@@ -4,8 +4,8 @@ The analyses of a station: Hydrolog's stored results, and a person's choices on 
 ``obserwator analyses build`` stores Hydrolog's result of every analysis of every station
 over its whole record in the data root (ADR-016); the GUI lists and shows them
 (`list_analyses`, `read_analysis`). With a person's choices (a period, a distribution, a
-threshold) it asks Hydrolog to compute the analysis on the fly (`compute_analysis`, GUI
-plan D8): at most two computations at a time, 30 s each, the result held in this server's
+threshold) it asks Hydrolog to compute the analysis on the fly (`compute_analysis`,
+ADR-013 D7): at most two computations at a time, 30 s each, the result held in this server's
 memory only (500 results, per series versions, id, options and Hydrolog version) and
 never written to the data root or to disk; requests for a result being computed wait for
 that computation. Hydrolog's program is the one ``analyses build`` runs
@@ -129,7 +129,7 @@ def option_schema(option: AnalysisOption) -> dict[str, object]:
 
 
 def _names(value: object) -> object:
-    """Hydrolog's ``inputs`` with each absolute path written as its file name (D6)."""
+    """Hydrolog's ``inputs`` with each absolute path written as its file name (ADR-013 D4)."""
     if isinstance(value, Mapping):
         return {key: _names(item) for key, item in value.items()}
     if isinstance(value, list):
@@ -144,7 +144,7 @@ def document(result: AnalysisResult | AnalysisSummary) -> dict[str, Any]:
     The JSON document of a stored or computed analysis (``obserwator-analysis/1``).
 
     Hydrolog's envelope echoes the absolute paths of the series files it read, in a
-    scratch directory of the server: only their file names are shown (D6).
+    scratch directory of the server: only their file names are shown (ADR-013 D4).
     """
     found = cast(dict[str, Any], jsonable(result))
     envelope = found.get("envelope")
@@ -237,7 +237,7 @@ class Analyses:
 
     def overrides(self, analysis: str, query: Mapping[str, str]) -> dict[str, Any]:
         """
-        A person's options of an id, typed and checked against the registry (D6).
+        A person's options of an id, typed and checked against the registry (ADR-013 D4).
 
         Raises
         ------

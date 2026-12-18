@@ -195,7 +195,7 @@ export function Select({ value, options, onChange, label }) {
 }
 
 /**
- * The hand-off to Hydrolog beside an analysis (plan D13): Panel's `HandoffButtons`.
+ * The hand-off to Hydrolog beside an analysis (ADR-013 D12): Panel's `HandoffButtons`.
  *
  * @param {object} props `{code, session, variable, resolution, from, to, analysis, overrides, doc}`:
  *   a daily series of the years `from`–`to` with the analysis' document `doc` beside it, or

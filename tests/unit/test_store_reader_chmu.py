@@ -1,4 +1,4 @@
-"""Offline reading of roots holding IMGW-PIB and ČHMÚ data (spec 2026-10-18 §3, §7, §9).
+"""Offline reading of roots holding IMGW-PIB and ČHMÚ data (ADR-003).
 
 Archives, observations and station sources lie in the raw root; catalogs in the
 data root built from it (ADR-017).

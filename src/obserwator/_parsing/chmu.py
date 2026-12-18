@@ -1,7 +1,7 @@
 """
 ČHMÚ (opendata.chmi.cz) parsers: daily hydro JSON, groundwater JSON, daily meteo CSV and metadata.
 
-Formats follow the live survey of 2026-10-18 (spec 2026-10-18 §4.1 and §5) and, for
+Formats follow the live survey of 2026-10-18 and, for
 groundwater, that of 2026-11-23 (ADR-032):
 
 - ``hydrology/historical/data/daily/H_<WIGOS>_DQ_<YYYY>.json`` — compact JSON
@@ -47,7 +47,7 @@ GROUNDWATER_WEEKLY_DATASET = "cz.chmu.groundwater_weekly"
 PROVIDER = "CHMU"
 
 HYDRO_FILE = re.compile(rf"^H_({_WIGOS_CODE})_DQ_([0-9]{{4}})\.json$")
-"""Name of a daily hydro file: group 1 the station code, group 2 the year (§2.3)."""
+"""Name of a daily hydro file: group 1 the station code, group 2 the year."""
 HOURLY_FILE = re.compile(rf"^H_({_WIGOS_CODE})_HQ_([0-9]{{4}})\.json$")
 """Name of a validated hourly hydro file: the station code, then the year (ADR-030)."""
 ELEMENT_VARIABLES: Mapping[str, str] = source_codes(PROVIDER, METEO_DATASET)
@@ -55,7 +55,7 @@ ELEMENT_VARIABLES: Mapping[str, str] = source_codes(PROVIDER, METEO_DATASET)
 METEO_FILE = re.compile(
     rf"^dly-({_WIGOS_CODE})-({'|'.join(map(re.escape, ELEMENT_VARIABLES))})\.csv$"
 )
-"""Name of a daily meteo file: group 1 the station code, group 2 the element (§2.3)."""
+"""Name of a daily meteo file: group 1 the station code, group 2 the element."""
 GROUNDWATER_FILE = re.compile(rf"^H_({_WIGOS_CODE})_([DW])_([0-9]{{4}})\.json$")
 """
 Name of a groundwater file of ``historical`` (ADR-032): group 1 the object's code,
@@ -84,7 +84,7 @@ _HYDRO_VARIABLES = ("H", "Q", "T")
 # tsConID → (variable of the registry, unit required by ČHMÚ) of the groundwater files
 # by their letter: ``D`` the daily series, ``W`` the weekly ones
 # (``historical/metadata/meta2.json``). The level is in metres above sea level
-# (``MNM``), so it is H_asl, never H (P7).
+# (``MNM``), so it is H_asl, never H.
 _GROUNDWATER_UNITS: Mapping[str, tuple[str, Mapping[str, str]]] = {
     "D": (GROUNDWATER_DAILY_DATASET, {"HD": "MNM", "YD": "L_S", "TD": "0C"}),
     "W": (GROUNDWATER_WEEKLY_DATASET, {"HT": "MNM", "YT": "L_S", "TT": "0C"}),

@@ -1,11 +1,11 @@
-"""store import --staging: PIG-PIB's interim capture (S0) into the raw root (ADR-035).
+"""store import --staging: PIG-PIB's interim capture into the raw root (ADR-035).
 
-The runs are written here as S0 writes them (each answer a file, a manifest line with
-its time, address, status, size and SHA-256, the events of the run) or as the probe
+The runs are written here as the interim capture writes them (each answer a file, a
+manifest line with its time, address, status, size and SHA-256, the events of the run) or as the probe
 did (GET addresses, no part, no events), their answers those of the rows recorded on
 2026-11-24 (``pig_recordings.json``), served by `obserwator.testing._PigService`. One
 cut of the real staging (``tests/fixtures/pig_staging``) checks the import against
-answers as S0 kept them.
+answers as the interim capture kept them.
 """
 
 import gzip
@@ -68,7 +68,7 @@ def raw(tmp_path):
 
 
 class Run:
-    """One run of the interim capture, written as S0 writes it, or as the probe did."""
+    """One run of the interim capture, written as it writes it, or as the probe did."""
 
     def __init__(self, staging, name, service, *, probe=False):
         self.dir = staging / name
@@ -130,7 +130,7 @@ class Run:
     def offset(
         self, table, part, *, geometry=False, where="1=1", size=1000, between=None
     ):
-        """A table by ``resultOffset``, with S0's counts before and after."""
+        """A table by ``resultOffset``, with the capture's counts before and after."""
         self.event(event="part_start", part=part)
         count = {"where": where, "returnCountOnly": "true", "f": "json"}
         before = None
@@ -230,7 +230,7 @@ def probe_run(staging, service, name="2026-11-24T221607Z"):
 
 
 def normal_run(staging, service, name, *, between=None):
-    """S0's daily run: the points, the readings and mwp_auto's points."""
+    """The interim capture's daily run: the points, the readings and mwp_auto's points."""
     run = Run(staging, name, service)
     run.offset(POINTS, "mwp-0-points", geometry=True)
     run.offset(READINGS, "mwp-1-readings", between=between)
@@ -664,14 +664,15 @@ def test_a_cut_of_the_real_staging_imports_as_kept(raw, tmp_path):
     statuses = [(item.slot, item.status) for item in report.items]
     watchlist = "archive:pl.pig.groundwater_watchlist:MWP_watchlist.jsonl.gz"
     day = f"archive:{OPERATIONAL}:2026-11-24.jsonl.gz"
-    # The probe's watch list and S0's equal run of it; one capture of the day.
+    # The probe's watch list and the interim capture's equal run of it; one capture of
+    # the day.
     assert statuses == [(watchlist, "new"), (watchlist, "unchanged"), (day, "new")]
     meta = sidecar(report.items[0].version)
     assert meta["downloaded_at"] == "2026-11-24T22:16:07Z"
     assert meta["extra"]["staging"] == {"run": "2026-11-24T221607Z"}
     capture = sidecar(report.items[2].version)["extra"]["capture"]
-    # The last OBJECTID of S0's page 0009 of 2026-11-24T232301Z (as its manifest
-    # says), the 503 and the timed-out request left out.
+    # The last OBJECTID of the interim capture's page 0009 of 2026-11-24T232301Z (as its
+    # manifest says), the 503 and the timed-out request left out.
     assert capture["watermark"] == 53586301
     assert "count" not in capture
     failed = sorted(n.message for n in notices if n.code == "staging_failed")

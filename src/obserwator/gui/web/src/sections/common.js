@@ -1,9 +1,9 @@
 // Building blocks of the station panel's sections, shared by the hydrological and the
 // meteorological views. The shell styles them (css/app.css); their props are fixed.
 //
-// An analysis is read by its id (one call of Hydrolog's program, the registry of the Nogat
-// plan's O2): `useAnalysis(code, "characteristic.Q", overrides)` gives the stored result
-// without overrides and one computed on request with them (GUI plan D8). The result is
+// An analysis is read by its id (one call of Hydrolog's program, the registry of ADR-016
+// D4): `useAnalysis(code, "characteristic.Q", overrides)` gives the stored result
+// without overrides and one computed on request with them (ADR-013 D7). The result is
 // `obserwator-analysis/1`: `status` ("ok" | "failed"), `envelope` (Hydrolog's
 // `hydrolog-result/1`: `result`, `notices`, `inputs`, `attribution`, `terms_notice`) or
 // `error` (`hydrolog-error/1`), `command`, `options`, `inputs` [{dataset, series_version,
@@ -13,7 +13,7 @@
 // The view's strip shows the lines of the results a card shows: a card's body sits in a
 // `ResultLines` provider whose value is called with each document with lines its sections get.
 // Every table, like every chart, carries the badge the panel gives (`BadgeLine` of
-// charts/chart.js: the class of a station of another source, hydromet P11).
+// charts/chart.js: the class of a station of another source, ADR-034).
 
 import { api } from "../api.js";
 import { has } from "../i18n.js";
@@ -39,7 +39,7 @@ const TableSource = createContext(null);
 
 /**
  * „dane operacyjne, niezweryfikowane” beside a dataset whose series are not verified data
- * (hydromet P11, Nogat DEV-20.8; words.js `unverified`): in the station's record and by the
+ * (Nogat DEV-20.8; words.js `unverified`): in the station's record and by the
  * title of „Dane pomiarowo-obserwacyjne”; nothing for any other.
  *
  * @param {{dataset: string}} props the dataset's key
@@ -289,15 +289,15 @@ export function Seg({ value, options, onChange, label }) {
   </div>`;
 }
 
-/** The shortest period statistics should rest on, in years (the author's answer 5). */
+/** The shortest period statistics should rest on, in years. */
 export const MIN_YEARS = 30;
 
 /**
  * The range of (hydrological) years an analysis uses; applied on „Przelicz”. Analyses start
- * from the station's whole record (the author's answer 5). Where the range feeds statistics
+ * from the station's whole record. Where the range feeds statistics
  * (`recommend`), it says that 30 years is the recommended minimum and warns, without
  * refusing, of a range shorter than that. A year outside the record disables „Przelicz”, and
- * a line names the record's years (#18).
+ * a line names the record's years.
  *
  * @param {{first: number, last: number, from: number, to: number,
  *   onApply: (from: number, to: number) => void, label?: string, recommend?: boolean}} props

@@ -1,4 +1,4 @@
-"""Provider registry, ČHMÚ descriptors and per-station files (spec 2026-10-18 §2)."""
+"""Provider registry, ČHMÚ descriptors and per-station files (ADR-003)."""
 
 import re
 from datetime import date
@@ -50,7 +50,7 @@ CHMU_KEYS = [
     "cz.chmu.meteo_now",
     *GROUNDWATER_KEYS,
     # The operational day files, the live tail's now files, the climate now files of
-    # current read (ADR-043) and the validated hourly set (ADR-030, O2), then the
+    # current read (ADR-043) and the validated hourly set (ADR-030's step O2), then the
     # hourly series built per month from them (ADR-031).
     "cz.chmu.hydro_recent",
     "cz.chmu.hydro_current",

@@ -1,4 +1,4 @@
-"""Hydrological sections: „Stany charakterystyczne”, „Krzywa natężenia przepływu”, „Przepływy maksymalne i minimalne” (Nogat plan H1 to H6, H16)."""
+"""Hydrological sections: „Stany charakterystyczne”, „Krzywa natężenia przepływu”, „Przepływy maksymalne i minimalne”."""
 
 from obserwator.messages import Text
 

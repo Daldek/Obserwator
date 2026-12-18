@@ -1,5 +1,5 @@
 """
-The station panel and its common sections on the fixture root (GUI plan S4, D11).
+The station panel and its common sections on the fixture root (ADR-013 D9).
 
 The header names the station; „Informacje o stacji”, „Pomiary bieżące” and „Dane
 pomiarowo-obserwacyjne” come first and „Pobierz” last, in both languages, both themes and
@@ -118,7 +118,7 @@ def row_of(rows: list[Row], date: str) -> Row:
 @pytest.mark.parametrize("lang", ["pl", "en"])
 @pytest.mark.parametrize("width", WIDTHS)
 @pytest.mark.parametrize("theme", THEMES)
-def test_the_panel_names_the_station_and_keeps_the_authors_order(
+def test_the_panel_names_the_station_and_keeps_its_order(
     open_page: Any, theme: str, width: int, lang: str
 ) -> None:
     page = open_page(f"?station={HYDRO}", theme=theme, width=width, lang=lang)
@@ -285,8 +285,8 @@ def test_a_chmu_station_shows_its_catalog_data_and_its_chart_without_current_val
     covered = info.locator(".coverage tbody tr").all_inner_texts()
     assert [row.split()[0] for row in covered] == ["H", "Q", "T"]
 
-    # No current values of ČHMÚ, but the chart of its hours (O6): the root holds no
-    # hourly series, so only today's hours of its now file, fetched now
+    # No current values of ČHMÚ, but the chart of its hours (ADR-030's step O6): the
+    # root holds no hourly series, so only today's hours of its now file, fetched now
     now = card(page, "current")
     figure = now.locator(".now-figure")
     expect(figure.locator("svg.nogat-chart-svg")).to_be_visible()

@@ -86,7 +86,7 @@ __all__ = ["Scope", "check_start", "scope_of", "served_instance"]
 @functools.cache
 def served_instance() -> Instance | None:
     """
-    The instance this process serves: ``[obserwator.instance]``, read once (I7).
+    The instance this process serves: ``[obserwator.instance]``, read once (ADR-025 D1).
 
     Returns
     -------
@@ -104,7 +104,7 @@ def served_instance() -> Instance | None:
 
 def check_start(*, warn: bool = True) -> Instance | None:
     """
-    Check what the REST server serves as it starts (ADR-025, ADR-033, I7, I10, I12).
+    Check what the REST server serves as it starts (ADR-025 D1, D10, D11, ADR-033).
 
     Parameters
     ----------

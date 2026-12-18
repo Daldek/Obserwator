@@ -1,4 +1,4 @@
-"""The data root as the GUI reads it (GUI plan D7): versions asked again in the background."""
+"""The data root as the GUI reads it (ADR-013 D5): versions asked again in the background."""
 
 from __future__ import annotations
 

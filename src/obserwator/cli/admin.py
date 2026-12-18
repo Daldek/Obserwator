@@ -1,5 +1,5 @@
 """
-Admin commands for API key management, deprecated (ADR-025, I10).
+Admin commands for API key management, deprecated (ADR-025 D10).
 
 Nothing checks the keys of ``api_keys.json``: REST writes use the store write token and
 the GUI's admin panel its own key. Every call says so on standard error; the command and

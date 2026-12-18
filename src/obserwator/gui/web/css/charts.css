@@ -7,7 +7,7 @@
  */
 
 /* The badge above a chart or a table of the station panel (chart.js `BadgeLine`): the class
-   of a station of another source (hydromet P11), kept by a screenshot of either */
+   of a station of another source (ADR-034), kept by a screenshot of either */
 .data-badge { display: flex; justify-content: flex-end; margin: 0 0 4px; }
 .data-badge .chip { font-size: var(--text-xs); }
 
@@ -15,7 +15,7 @@
 .chart .ser.tier-verified { stroke-dasharray: none; }
 .chart .ser.tier-telemetry { stroke-dasharray: 6 3; stroke-linecap: butt; }
 .chart .ser.tier-operational { stroke-dasharray: 1 3; stroke-linecap: round; }
-/* The live tail of the chart of „teraz” (O6): apart from the stored tiers, solid in its own colour (the series class s3) */
+/* The live tail of the chart of „teraz” (ADR-030's step O6): apart from the stored tiers, solid in its own colour (the series class s3) */
 .chart .ser.tier-live { stroke-dasharray: none; stroke-width: 2.4; }
 /* Readings standing alone on the chart of „teraz”: a captured one hollow, telemetry's ring dashed */
 .chart .emp.tier-operational circle { fill: var(--surface); }

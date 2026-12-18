@@ -1,4 +1,4 @@
-// PMAXTP of a point (plan D12): the box `fetch_pmaxtp` accepts, the point as IMGW-PIB's URL
+// PMAXTP of a point (ADR-013 D11): the box `fetch_pmaxtp` accepts, the point as IMGW-PIB's URL
 // rounds it (four decimals, Obserwator `urls.py`), and the result from the server
 // (api/pmaxtp: `fetch_pmaxtp`, kept there for 24 hours and asked of IMGW-PIB one point at a
 // time, never stored).

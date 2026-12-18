@@ -1,10 +1,10 @@
-// „Niżówki” (Nogat plan H7): low-flow periods of the discharge and low-water periods of the
-// water level by the threshold level method, Hydrolog's `stats low-flow-sequences` (O2's ids
+// „Niżówki”: low-flow periods of the discharge and low-water periods of the
+// water level by the threshold level method, Hydrolog's `stats low-flow-sequences` (the registry's ids
 // `low_flow_sequences.Q` and `low_flow_sequences.H`, chosen by a „Q | H” switch where the
 // station has both), stored over the station's whole record and computed on request for the
 // years, threshold and limits the person chooses; the periods per year, one year's daily
 // series with its periods drawn, and the hand-off of the daily series to Hydrolog beside
-// them (plan D13). Every number is Hydrolog's.
+// them (ADR-013 D12). Every number is Hydrolog's.
 
 import { Chart, dayNumber, fmt, html, t, tn, useEffect, useMemo, useState } from "../../lib.js";
 import { Figures, Notices, Section, Seg, Table, useAnalysis } from "../common.js";

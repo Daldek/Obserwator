@@ -2,7 +2,7 @@
 The only CLI adapter: ``obserwator`` groups and commands generated from the catalog.
 
 Every command of `obserwator.commands.data_commands` becomes ``obserwator <group>
-<name>`` (spec §13.10): its help is the catalog description, its flags are the
+<name>``: its help is the catalog description, its flags are the
 catalog flags with their short aliases, and Click validates nothing, so the raw
 text of the given options reaches `run_command` (`check_command` with
 ``--check``) and validation, defaults and the called public function are those
@@ -17,7 +17,7 @@ modes. stderr carries progress, in ``--json`` mode every distinct notice once
 and, on an error, the ``obserwator-error/1`` document (`obserwator.error_report`:
 ``schema, code, title, message, hint?, details, exit_code, command?``) as
 compact JSON on its last line, in the human mode after one readable line. Exit
-codes follow the error registry and the envelope status (spec §13.5). The first
+codes follow the error registry and the envelope status. The first
 Ctrl+C requests cancellation, the second aborts at once.
 
 The help is in the language of ``OBSERWATOR_LANG`` (``Settings.lang``, ``pl`` by
@@ -26,7 +26,7 @@ Click (panels, ``--help``, the usage line with its ``[OPTIONS]`` and ``COMMAND
 [ARGS]...`` placeholders, the environment and default markers, the abort
 message); the progress and notice lines, the human rendering and the readable
 error line follow ``--lang`` too. Another value of ``OBSERWATOR_LANG`` ends every
-call with ``validation_error`` (spec 2026-10-19 §4.2–§4.3). The JSON error line
+call with ``validation_error``. The JSON error line
 is English whatever the setting (AGI-9.2), as is the envelope of ``--json``;
 ``--lang`` of the description commands defaults to English with ``--json`` and
 to the language of the call without it.
@@ -85,7 +85,7 @@ _LANG_ENV = "OBSERWATOR_LANG"
 
 @dataclass(frozen=True)
 class _HelpTexts:
-    """Help texts of the CLI in one language (spec 2026-10-19 §4.3)."""
+    """Help texts of the CLI in one language."""
 
     required_panel: str
     optional_panel: str
@@ -433,7 +433,7 @@ class ObserwatorGroup(TyperGroup):
     included, with the ``validation_error`` line (``details.option`` is
     ``OBSERWATOR_LANG``, ``details.allowed`` the languages, exit code 2). An unknown
     flag or command, a missing option value or a missing command is the
-    ``validation_error`` of spec §13.5: stdout stays empty, the last stderr
+    ``validation_error``: stdout stays empty, the last stderr
     line is the English ``obserwator-error/1`` document with the original Click
     message in ``details.click``, a ``hint`` naming ``--help`` (or the similar
     flag) and the ``command`` when it is a catalog command, and the exit code is 2. The

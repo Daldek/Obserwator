@@ -1,4 +1,4 @@
-"""Both languages of the catalog texts (spec 2026-10-19 §3.3, §4.1, §9; ADR-006)."""
+"""Both languages of the catalog texts (ADR-004, ADR-006)."""
 
 import json
 from typing import Any

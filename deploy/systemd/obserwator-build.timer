@@ -1,7 +1,7 @@
-# Starts obserwator-build.service (docs/USAGE.md "Timers"; Nogat plan
-# 2026-12-12-archiwista-download-schedule, D6): after each download window of
-# Archiwista, 06:30 and 23:45 local, and the weekly build on Saturday 12:00. A
-# download still running leaves its older versions; the next build takes the rest.
+# Starts obserwator-build.service (docs/USAGE.md "Timers"; ADR-056 D8): after each
+# download window of Archiwista, 06:30 and 23:45 local, and the weekly build on
+# Saturday 12:00. A download still running leaves its older versions; the next build
+# takes the rest.
 # Persistent=true: a run missed while the machine was off happens at the next boot;
 # a run still going when the next one is due is not started twice.
 

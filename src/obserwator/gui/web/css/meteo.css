@@ -125,7 +125,7 @@
 .me-trend .chart { margin: 0; }
 .me-sig { color: var(--text); font-weight: var(--weight-bold); }
 
-/* Warming stripes (M15): Hawkins's ColorBrewer colours are fixed in both themes, as the
+/* Warming stripes: Hawkins's ColorBrewer colours are fixed in both themes, as the
    original's; only the axis, the cursor and the texts follow the theme. */
 .stripes-host { margin: 0 0 var(--space-2); }
 .stripes { display: block; max-width: 100%; border-radius: var(--radius-xs); }

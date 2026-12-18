@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Obserwator's scheduled jobs on the computing host (Nogat plan
-# 2026-12-12-archiwista-download-schedule, R1, R2, R3, D1, D5, D6): the user systemd
+# Obserwator's scheduled jobs on the computing host (ADR-056 D8): the user systemd
 # units of deploy/systemd/ and the docker-compose service `jobs` run this script;
 # docs/USAGE.md "Timers" describes it.
 #
@@ -19,12 +18,12 @@
 #              lock nor waits for it (below).
 #
 # Every download, scheduled or by hand, is a job of Archiwista on the host of the data,
-# the only writer of the raw root (R1, D1): no job here downloads. The captures of
-# current data stay on this host (D5): `current` polls hourly into the capture spool
+# the only writer of the raw root (ADR-056): no job here downloads. The captures of
+# current data stay on this host: `current` polls hourly into the capture spool
 # <state_dir>/obserwator/captures, as the GUI's live fetches do; no job seals them
 # (`obserwator store sync --datasets <capture datasets>` by hand still can).
 #
-# The build (D6) follows by time, not by signal: each step is incremental and
+# The build follows by time, not by signal: each step is incremental and
 # idempotent, so a download still running leaves its older versions and the next
 # build takes the rest. It needs no network. Its steps:
 #   1. the hourly series of the harvests and the telemetry (ADR-031) from today (UTC)
@@ -40,10 +39,10 @@
 #      provider after the other (ADR-048 D7), its catalog then its daily series;
 #      Copernicus Marine's catalog and its series and profiles from 1 January of the
 #      year before (ADR-047); then `analyses build`;
-#   4. the capture spool's daily copy, a backup, not a store (D5):
+#   4. the capture spool's daily copy, a backup, not a store:
 #      `rsync -a --no-perms --omit-dir-times <state_dir>/obserwator/captures/
 #      <SPOOL_TARGET>/`, nothing deleted;
-#   5. with PUSH_TARGET only, the push of the data root (R3): `rsync -aH --no-perms
+#   5. with PUSH_TARGET only, the push of the data root: `rsync -aH --no-perms
 #      --omit-dir-times --exclude=/.incoming/ <data root>/ <PUSH_TARGET>/`, nothing
 #      deleted (the data root is append-only). Neither keeps permissions nor
 #      directory times: a CIFS share fixes them by its mount options, as
@@ -189,7 +188,7 @@ spool_target() {
 }
 
 # Wait until the host of the job given (HOSTS) resolves: a boot's catch-up starts
-# before the network (2026-12-11: every request of the poll at 08:21 failed with
+# before the network (after a power loss every request of the poll failed with
 # "Temporary failure in name resolution"). Still unresolved, the job runs all the same.
 network() {
   local entry owner address host="" waited=0
@@ -316,7 +315,7 @@ weekly() {
   step "$OBSERWATOR" analyses build "${check[@]}"
 }
 
-# The capture spool's daily copy (D5): a backup, nothing in it ever deleted.
+# The capture spool's daily copy: a backup, nothing in it ever deleted.
 spool() {
   local captures target
   captures="$(state_dir)/obserwator/captures" ||
@@ -334,7 +333,7 @@ spool() {
   step rsync -a --no-perms --omit-dir-times "$captures/" "$target/"
 }
 
-# The push of the data root (R3), with PUSH_TARGET only.
+# The push of the data root, with PUSH_TARGET only.
 push() {
   local root
   if [[ -z ${PUSH_TARGET:-} ]]; then

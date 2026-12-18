@@ -1,4 +1,4 @@
-// „Trendy” (Nogat plan M13): Hydrolog's Mann–Kendall test with Sen's slope (`stats
+// „Trendy”: Hydrolog's Mann–Kendall test with Sen's slope (`stats
 // mann-kendall`) of the annual series of other analyses, one id each: the annual
 // precipitation total, the highest daily precipitation, the days with precipitation of at
 // least 10 mm, the longest dry spell, the annual mean temperature, the frost days and the
@@ -10,7 +10,7 @@ import { Notices, Section, Table, YearRange, pValueMethod, refusal } from "../co
 import { IntervalCaption, withInterval } from "../intervals.js";
 import { num, recordYears, useMeteo, useOptions, yearAxis, yearReadout } from "./util.js";
 
-/** The series in the mockup's order: the id, the store's variable and the unit (null = days). */
+/** The series in the card's order: the id, the store's variable and the unit (null = days). */
 const SERIES = [
   ["mann_kendall.precipitation.sums", "P", "mm"],
   ["mann_kendall.precipitation.maxima", "P", "mm"],

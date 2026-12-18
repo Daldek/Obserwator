@@ -1,4 +1,4 @@
-"""The GUI's private API, page and headers (GUI plan D4 to D8, D16) on the fixture root."""
+"""The GUI's private API, page and headers (ADR-013 D4 to D7, D15) on the fixture root."""
 
 from __future__ import annotations
 
@@ -212,9 +212,9 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
     assert session["providers"]["CHMU"]["attribution"] == list(
         attribution("chmu").attribution
     )
-    # state services: their countries; IMGW-PIB and ČHMÚ without a notice (P8, P11);
-    # PIG-PIB, the state geological service, is a state service too (Nogat plan
-    # 2026-11-27, S1) and says in its own words that it is no hydro-meteorological one
+    # state services: their countries; IMGW-PIB and ČHMÚ without a notice (ADR-034);
+    # PIG-PIB, the state geological service, is a state service too and says in its own
+    # words that it is no hydro-meteorological one
     pig_notice = message("datasets.source_notice_pig").localized("pl")
     assert {
         provider: (found["country"], found["source_class"], found["source_notice"])
@@ -243,7 +243,7 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
 def test_the_session_gives_the_notice_of_another_source_in_the_pages_language(
     client, monkeypatch
 ):
-    # ČHMÚ's adapter made a source of the class "other" with P8's notice of the files'
+    # ČHMÚ's adapter made a source of the class "other" with the notice of the files'
     # providers: the page shows the notice in its language, beside the class
     adapter = get_provider("CHMU").adapter
     notice = message("datasets.source_notice_other")
@@ -1276,7 +1276,7 @@ def test_the_page_names_its_address_from_nogat_gui_with_a_stations_query(
     assert start.headers["content-type"] == "text/html; charset=utf-8"
     assert start.headers["cache-control"] == "no-cache"
     assert "<!-- og:address -->" not in start.text
-    # Plan Test 4: a station's address keeps its query, its & escaped
+    # A station's address keeps its query, its & escaped
     assert (
         f'<meta property="og:url" content="https://obserwator.example/?station={HYDRO}'
         '&amp;section=data">'
@@ -1595,3 +1595,42 @@ def test_the_app_mounted_under_a_prefix_serves_the_page_and_the_api(
     assert "Disallow: /m/obserwator/api/" in robots.text.splitlines()
     for answer in (page, station, missing, refused, file):
         assert csp(answer) == OWN_ORIGIN_ONLY
+
+
+@pytest.mark.parametrize("prefix", ["", "/m/obserwator"])
+def test_health_answers_an_uptime_monitor_never_limited_nor_counted(
+    read_only_root, tmp_path, prefix
+):
+    # Nogat DEV-15.21 (standard 1.11): a public instance, two requests a minute
+    from obserwator.gui._app import build_app
+    from tests.unit.gui.conftest import gui_config
+
+    config = gui_config(
+        read_only_root, tmp_path / "state", operator=OPERATOR, request_limit=2
+    )
+    gui = build_app(config)
+    traffic = gui.state.gui.traffic
+    host = Starlette(routes=[Mount(prefix, app=gui)]) if prefix else gui
+
+    with TestClient(host) as client:
+        before = traffic.snapshot()
+        answers = [client.get(f"{prefix}/health") for _ in range(50)]
+        answers += [client.head(f"{prefix}/health?probe=1") for _ in range(50)]
+        after = traffic.snapshot()
+        pages = [client.get(f"{prefix}/").status_code for _ in range(3)]
+
+    for answer in answers:
+        assert answer.status_code == 200
+        assert answer.headers["cache-control"] == "no-store"
+        assert answer.headers["content-type"] == "application/json"
+    assert answers[0].json() == {
+        "status": "ok",
+        "app": "obserwator",
+        "version": obserwator.__version__,
+    }
+    assert answers[-1].content == b""
+    assert after == before
+    assert after["visitors"] == after["page_views"] == 0
+    # The limit still lets the first two pages in: none of the 100 was counted
+    assert pages == [200, 200, 429]
+    assert traffic.snapshot()["page_views"] == 2

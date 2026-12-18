@@ -2,8 +2,8 @@
 The CAMELS-PL catchments of IMGW-PIB's gauges in the data root (ADR-037).
 
 CAMELS-PL's catchment boundaries were made to IMGW-PIB's order: they are the boundaries
-of its gauges (Nogat plan ``2026-11-22-camels-pl.md``, the author's decision 1).
-Kartograf fetches them, not Obserwator (decision 6): its product ``hydro``/``camels``
+of its gauges.
+Kartograf fetches them, not Obserwator (ADR-037 C2): its product ``hydro``/``camels``
 (Kartograf ADR-062) keeps the two GeoPackages of a release as published, in EPSG:2180,
 in the segment ``hydro/pl_camels`` of its store: ``country/pl_catchments.gpkg`` (the
 layer ``CAMELS_PL_catchments``) and ``country/pl_gauging-stations.gpkg``

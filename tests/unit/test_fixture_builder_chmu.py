@@ -1,6 +1,6 @@
 """build_fixture_store(variant="complete_pl_cz"): the IMGW-PIB fixture plus ČHMÚ.
 
-Spec 2026-10-18 §13.3: ČHMÚ archives in versions (first, ``relabeled``,
+ADR-003: ČHMÚ archives in versions (first, ``relabeled``,
 corrected), a slot with the observation of scenario (8) in the raw root, the
 series of both ČHMÚ datasets and the ČHMÚ catalog in the data root (ADR-017),
 built offline from ``chmu_builder_recordings.json``. Synthetic files,
@@ -266,7 +266,7 @@ def test_the_groundwater_variant_adds_the_groundwater_files_to_complete_pl_cz(
     "recordings", ["chmu_builder_recordings.json", "chmu_groundwater_recordings.json"]
 )
 def test_builder_recordings_follow_the_nginx_signals_of_the_source(recordings):
-    """ETag = "<hex mtime>-<hex size>" of Last-Modified and Content-Length (§13.1)."""
+    """ETag = "<hex mtime>-<hex size>" of Last-Modified and Content-Length."""
     document = json.loads(fixture_files().joinpath(recordings).read_text("utf-8"))
     signals = [
         entry for entry in document["interactions"] if "ETag" in entry["headers"]

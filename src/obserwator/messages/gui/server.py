@@ -108,7 +108,7 @@ MESSAGES: dict[str, Text] = {
         "IMGW-PIB {source}: failed after {duration_ms} ms, {code}: {reason}",
         "IMGW-PIB {source}: błąd po {duration_ms} ms, {code}: {reason}",
     ),
-    # The live tail of a station's chart in „teraz” (O6), of either provider
+    # The live tail of a station's chart in „teraz” (ADR-030's step O6), of either provider
     "server.tail_hours": Text(
         "{provider} live tail: answered in {duration_ms} ms, {hours} hours",
         "{provider} ostatnie godziny: odpowiedź w {duration_ms} ms, godzin: {hours}",

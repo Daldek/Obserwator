@@ -5,7 +5,7 @@ Each month file is stored as a sync stores it: `encode_month` of the answers of 
 ``rest/measurements/<no>/<symbol>/<YYYY-MM>.json``, here the recorded answers of
 2026-11-01..03 (``gdanskiewody_recordings.json``), so November is a month asked on
 2026-11-03, while it runs. The daily series hold the provider's day (06:00 to 05:59
-UTC, plan P5), the hourly series each hour at the UTC start of its label (D4).
+UTC), the hourly series each hour at the UTC start of its label (D4).
 """
 
 import json

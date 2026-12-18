@@ -1,5 +1,5 @@
 """
-Captures (P14-P16, ADR-030 D3, D5-D7, D9): the spool, the request hook, the hourly poll.
+Captures (ADR-030 D3, D5-D7, D9): the spool, the request hook, the hourly poll.
 
 Each test has a spool (``OBSERWATOR_STATE_DIR``) and a clock (``obserwator.captures._now``)
 of its own and reads no variable, ``.env`` or ``nogat.toml`` of the machine. The sealing
@@ -528,8 +528,8 @@ def test_a_source_answering_no_success_is_failed_but_kept_one_not_answering_keep
 
 
 def test_a_poll_whose_names_did_not_resolve_lets_the_next_poll_ask_at_once(clock):
-    # 2026-12-11: after a power cut the poll of 08:21 ran before name resolution
-    # worked; every source failed, and the poll of 08:33 was skipped for an hour.
+    # After a power loss the poll a boot started ran before name resolution worked;
+    # every source failed, and the next poll was skipped for an hour.
     clock(at(1, 15))
     with respx.mock(assert_all_mocked=True) as router:
         serve(router)
@@ -625,7 +625,7 @@ def test_an_equal_answer_is_sealed_once_as_seen_and_a_changed_one_again(
     assert [answer.content for answer in decode(data)] == bodies
 
 
-# --- publication state (P15) ------------------------------------------------------------
+# --- publication state (ADR-030 D5) -----------------------------------------------------
 
 
 def test_config_show_lists_every_source_with_its_state_and_where_it_comes_from(

@@ -3,7 +3,7 @@ Entry point of the ``obserwator`` command line.
 
 The groups ``datasets``, ``stations``, ``current``, ``pmaxtp``, ``store``,
 ``series`` and ``commands`` are generated from the command catalog
-by `obserwator.cli._dispatch` (spec §13.10); ``obserwator version``, ``obserwator server``,
+by `obserwator.cli._dispatch`; ``obserwator version``, ``obserwator server``,
 ``obserwator mcp``, ``obserwator gui`` and ``obserwator admin`` stay outside the catalog.
 Examples::
 
@@ -17,8 +17,8 @@ Examples::
     obserwator gui serve --root /dane/obserwator --no-browser
     obserwator admin create --name "User1"
 
-``obserwator mcp`` serves the catalog to AI agents over MCP on stdin and stdout
-(spec 2026-10-19 §6.2): the SDK of the ``mcp`` extra is imported only by that
+``obserwator mcp`` serves the catalog to AI agents over MCP on stdin and stdout:
+the SDK of the ``mcp`` extra is imported only by that
 command, which writes nothing to stdout, the channel of the protocol.
 """
 

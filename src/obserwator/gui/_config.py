@@ -69,7 +69,7 @@ class GuiConfig:
         ``<data_dir>/obserwator`` is both the GUI's directory and the default data root
         (ADR-017; the default raw root, ``<data_dir>/obserwator-raw``, lies beside it and
         the GUI never reads it), and the server never writes under the root it serves
-        (GUI plan D7): when one of the two directories is the other or holds it, the GUI
+        (ADR-013 D16): when one of the two directories is the other or holds it, the GUI
         writes none of its files.
         """
         return not _overlap(self.gui_dir, self.root)
@@ -100,8 +100,8 @@ class GuiConfig:
             (`load_instance`) and, with that section, a weak admin key
             (`check_credentials`) or an operator's regulamin the deployment cannot
             fill; ``store_unavailable`` for a data root of a layout this version does
-            not read (`check_root_layout`). The server does not start (ADR-025, I7,
-            I10, I12).
+            not read (`check_root_layout`). The server does not start (ADR-025 D1,
+            D10, D11).
         """
         check_provider_files()
         settings = Settings()

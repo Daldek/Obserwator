@@ -151,7 +151,7 @@ _SIMULATIONS = "pl.camels.simulations_daily"
 _CMEMS = ("xx.cmems.latest", "xx.cmems.monthly", "xx.cmems.history")
 # SMHI's metobs (ADR-048 D4): a parameter's number, in its archive of hourly or daily
 # values, and of a daily one in its last four months (the hourly ones' last months wait
-# for the hourly series, the author's decision of 2026-12-08); hydroobs: a parameter's
+# for the hourly series, decided 2026-12-08); hydroobs: a parameter's
 # number in its archive of daily or 15-minute values.
 _SMHI_HOURLY = "se.smhi.meteo_hourly_archive"
 _SMHI_DAILY = "se.smhi.meteo_daily_archive"

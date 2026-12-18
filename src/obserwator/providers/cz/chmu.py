@@ -7,8 +7,7 @@ daily and weekly groundwater readings, one per station and element of the daily
 meteorological data, one per groundwater object and month of its operational data,
 one per object of its characteristics), the station metadata of ``historical`` and
 ``now``, the operational day files of ``recent`` (the night's harvest) and ``now``
-(the live tail, ADR-030) and the station catalog built from them (spec 2026-10-18,
-ADR-032).
+(the live tail, ADR-030) and the station catalog built from them (ADR-032).
 """
 
 from __future__ import annotations
@@ -167,8 +166,8 @@ _RECENT = "cz.chmu.hydro_recent"
 _CURRENT = "cz.chmu.hydro_current"
 # A ``recent`` day file, ``<YYYYMMDD>_<WIGOS>.json``: one station's UTC day.
 _DAY_FILE = re.compile(r"([0-9]{8})_([^/]+)\.json")
-# A day file whose H, Q and T end before this time of its UTC day ends early (Nogat
-# plan 2026-12-09-chmu-recent-gaps, D1: 23:00 UTC, proposed).
+# A day file whose H, Q and T end before this time of its UTC day ends early (23:00
+# UTC; ADR-030 erratum of 2026-12-09).
 _FULL_DAY = timedelta(hours=23)
 # The listing gives a file's time to the minute: a file listed in the minute of an
 # answer, or after it, may have changed since (D2).
@@ -189,7 +188,7 @@ def _file_parts(
     """
     The station, year, month and element a per-station file name of a dataset gives.
 
-    By the grammar of the dataset's files (spec 2026-10-18 §2.3, ADR-032); None for
+    By the grammar of the dataset's files (ADR-032); None for
     a name of another dataset or of none.
     """
     key = descriptor.key
@@ -342,7 +341,7 @@ def _newest(url: str, content: bytes) -> str:
 
 
 # --------------------------------------------------------------------------
-# The station catalog (spec 2026-10-18 §7)
+# The station catalog
 # --------------------------------------------------------------------------
 
 
@@ -502,7 +501,7 @@ def _metadata(
 
 def _thresholds(source: _Metadata, code: str) -> dict[str, Any] | None:
     """
-    SPA thresholds of a station's row (spec 2026-10-18 §7.4).
+    SPA thresholds of a station's row.
 
     ``drought`` = ``DRY*``, ``spa1``…``spa3`` = ``SPA1*``…``SPA3*`` and ``q50`` =
     ``SPA4*`` (stage or flow of the 50-year flow, not a fourth degree), numbers
@@ -851,7 +850,7 @@ def _build_chmu(build: CatalogBuild) -> CatalogReport:
             )
             | {"available": True}
         )
-    # ČHMÚ publishes no station class: meteo_kind stays null (spec 2026-10-18 §7.3).
+    # ČHMÚ publishes no station class: meteo_kind stays null.
     series, series_sources, _ = _series_codes(build.root, problems, provider=owner)
     records.extend(series_sources)
     data, count, without, used, series_only, conflicts = _chmu_catalog_bytes(
@@ -902,7 +901,7 @@ def _build_chmu(build: CatalogBuild) -> CatalogReport:
 
 def _now_file(client: httpx.Client, url: str, *, source: str) -> bytes | None:
     """
-    One ``now`` file, kept as a capture of its dataset (P14); None when not published.
+    One ``now`` file, kept as a capture of its dataset (ADR-030 D3); None when not published.
 
     An answer 404 or 410 is no file of the station (a station without ``now`` data,
     a day not begun); any other HTTP error or a failed request is
@@ -1067,7 +1066,7 @@ def _last_time(content: bytes, station: str) -> datetime | None:
 
 class _DayFile:
     """
-    The ``follow`` of the request of one day file (Nogat plan 2026-12-09-chmu-recent-gaps).
+    The ``follow`` of the request of one day file (ADR-030 erratum of 2026-12-09).
 
     `obserwator.fetch.PacedSession.run` calls it with the file's answer when that is
     a success: it asks for nothing after it and keeps the last time of the station's
@@ -1178,7 +1177,7 @@ def _asked_again(
     raw: Path,
 ) -> tuple[PacedRequest, ...]:
     """
-    The day files to ask again after a harvest's own (Nogat plan 2026-12-09, D2).
+    The day files to ask again after a harvest's own (ADR-030 erratum of 2026-12-09).
 
     Of the 40 closed UTC days up to ``end`` (`obserwator.captures.HARVEST_DAYS`)
     those before ``start``, each a day the raw root holds answers of its files
@@ -1308,7 +1307,7 @@ class ChmuAdapter(ProviderAdapter):
         per station and day, ``<YYYYMMDD>_<WIGOS>.json``, the days of a station
         together. A station without the file of a day answers 404 (not published).
         Each request keeps the last time of its file's H, Q and T for
-        `harvest_review` (Nogat plan ``2026-12-09-chmu-recent-gaps.md``, D1). A run
+        `harvest_review` (ADR-030 erratum of 2026-12-09). A run
         of every station into a raw root then asks again the files of the 40 days up
         to ``end`` before ``start`` that the listing ``hydrology/recent/data/`` has
         published or changed since the answers the raw root holds (D2,
@@ -1364,8 +1363,8 @@ class ChmuAdapter(ProviderAdapter):
         """
         The day files ČHMÚ has not published, those ending early, those asked again.
 
-        Of the requests of ``cz.chmu.hydro_recent`` (Nogat plan
-        ``2026-12-09-chmu-recent-gaps.md``, D1, D2): an answer 404 or 410 is a file
+        Of the requests of ``cz.chmu.hydro_recent`` (ADR-030 erratum of
+        2026-12-09): an answer 404 or 410 is a file
         ČHMÚ has not published (``day_files_missing``), and an answer 2xx whose H, Q
         and T end before 23:00 UTC of the file's day, or hold no time, a file that
         ends early (``day_files_short``, with its last time), both warnings; the
@@ -1615,11 +1614,11 @@ class ChmuAdapter(ProviderAdapter):
     # --- the store's checks ----------------------------------------------------
 
     def check_scope(self, descriptor: DatasetDescriptor, /) -> CheckScope:
-        """A station's files by the listing of their directory (spec 2026-10-18 §4)."""
+        """A station's files by the listing of their directory."""
         return "country" if descriptor.archive_scope == "country" else "stations"
 
     def listed_station(self, descriptor: DatasetDescriptor, name: str, /) -> str | None:
-        """The station of a listed file by the grammar of the dataset's files (§2.3)."""
+        """The station of a listed file by the grammar of the dataset's files."""
         parts = _file_parts(descriptor, name)
         return None if parts is None else parts[0]
 
@@ -1641,7 +1640,7 @@ class ChmuAdapter(ProviderAdapter):
 
     def _live(self, kind: Kind) -> tuple[str, bool]:
         """
-        The current metadata of a family, the first source of the catalog (§7.2).
+        The current metadata of a family, the first source of the catalog.
 
         The hydro and groundwater ``now`` files have a fixed name; the meteo one
         is the newest ``meta1-<YYYYMMDD>.json`` of its directory's listing (True).

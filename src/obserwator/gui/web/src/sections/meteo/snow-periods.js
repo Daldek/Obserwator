@@ -1,4 +1,4 @@
-// „Dwa okresy” of the card „Śnieg” (report #18 of 2026-12-05): Hydrolog's snow cover (`meteo
+// „Dwa okresy” of the card „Śnieg”: Hydrolog's snow cover (`meteo
 // snow`, the id `snow`) of two periods the person chooses, side by side: the number of
 // complete winters and the means of the days with snow cover and of the winter's largest
 // depth over them. Each period is Hydrolog's computation on request with its first and last

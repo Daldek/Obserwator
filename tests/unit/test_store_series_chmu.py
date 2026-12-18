@@ -1,7 +1,7 @@
 """build_series of ČHMÚ per-station files: known periods, meteo fields, reuse.
 
-Spec 2026-10-18 §6.1-§6.3 (calendar, per-station periods, Parquet columns and
-``series.json``) and the §13.2 scenarios (1)-(3) and (8): ``sync_store`` writes
+ADR-003 (calendar, per-station periods, Parquet columns and
+``series.json``) and the recorded scenarios (1)-(3) and (8): ``sync_store`` writes
 the archives, ``build_series`` builds from them; replayed from
 ``chmu_recordings.json`` with respx.
 Synthetic files only; codes 0-203-1-9… and 0-203-0-9… are not published by
@@ -72,7 +72,7 @@ CHMU_LICENSE = {
     "url": "https://creativecommons.org/licenses/by/4.0/",
     "terms_url": "https://www.chmi.cz/vylou%C4%8Den%C3%AD-odpov%C4%9Bdnosti",
 }
-# Spec 2026-10-18 §6.3 verbatim, with the lines of ADR-012 added below; its
+# The example document, with the lines of ADR-012 added below; its
 # Parquet SHA-256 is a placeholder.
 EXAMPLE_900002 = (
     '{"schema":"obserwator-series/1","dataset":"cz.chmu.hydro_daily","year_type":"calendar",'

@@ -1,6 +1,6 @@
 // The station symbols of hydro.imgw.pl, IMGW-PIB's hydrological service (version 2.1.13.1
 // of 2026-11-12, read on 2026-11-13), so that a person who knows IMGW-PIB's map reads this
-// one at once (plan D9). Taken from its icon service and its CSS:
+// one at once (ADR-013 D8). Taken from its icon service and its CSS:
 // - a hydrological station is a downward triangle with rounded corners, 16 px tall (its
 //   viewBox 39 × 34); a meteorological one a circle 16 px across (viewBox 38 × 38); both
 //   with a grey outline, #777, 2 units wide (getStrokeStyle()); the selected station is the
@@ -22,7 +22,7 @@
 // stations, ADR-047) an upright square with rounded corners, the frame of Nogat's marks
 // (viewBox 38 × 38), in a sea colour of its own, --station-sea, each with the same
 // outline. A station is drawn by its kind and the class of its source, never by its
-// provider (ADR-025, erratum of 2026-11-21; hydromet P13; state services S4): the outline
+// provider (ADR-025, erratum of 2026-11-21; ADR-034): the outline
 // tells the class, solid grey for a state service (IMGW-PIB, ČHMÚ, PIG-PIB, Copernicus
 // Marine), as hydro.imgw.pl draws every station, and dashed (`DASH`) and a little wider for
 // any other source. Two outline styles stay readable at 16 px, a third would not.
@@ -182,7 +182,7 @@ export function kindShape(kind) {
   return Object.hasOwn(SHAPES, kind) ? kind : "hydro";
 }
 
-/** The dashes of the outline of another source's station [units]: 5 drawn, 3 left out (hydromet P13). */
+/** The dashes of the outline of another source's station [units]: 5 drawn, 3 left out. */
 export const DASH = Object.freeze([5, 3]);
 
 /** Whether the class of a station's source draws the dashed outline: every class but a state service's ("state"). */

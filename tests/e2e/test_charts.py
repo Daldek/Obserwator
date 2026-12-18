@@ -317,7 +317,7 @@ def _evaluate_within(page: Any, expression: str, seconds: float) -> Any:
 
 def test_linear_domains_of_values_a_few_ulps_apart_are_padded_and_ticked(open_page):
     # Values that differ by float noise only (annual means of a constant record) made
-    # linearTicks count past 2^53, where k + 1 === k: the tab hung (T25)
+    # linearTicks count past 2^53, where k + 1 === k: the tab hung
     page = _open(open_page)
     found = _evaluate_within(
         page,

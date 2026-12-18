@@ -157,8 +157,8 @@ MESSAGES = {
         "Licencja CC BY 4.0 dopuszcza kopiowanie, zmiany i użycie komercyjne pod "
         "warunkiem uznania autorstwa ČHMÚ, podania licencji i oznaczenia zmian.",
     ),
-    # Gdańskie Wody's terms are not known yet (ADR-034, the providers plan's question
-    # 1): its terms notice says so, and no server serves its data until they are.
+    # Gdańskie Wody's terms are not known yet (ADR-034 D9): its terms notice says so,
+    # and no server serves its data until they are.
     "provider_notice_gdanskiewody": Text(
         "The terms of use of Gdańskie Wody's data are not known yet: they are shown "
         "only to a signed-in user of pomiary.gdanskiewody.pl, so storing, serving and "
@@ -196,9 +196,9 @@ MESSAGES = {
         "Dostawca {provider} nie publikuje wykazu stacji: jego stacje należą do innego "
         "dostawcy, którego katalog uzupełnia jego własny katalog",
     ),
-    # P8 (Nogat plan 2026-11-20): the notice of a provider of the class "other", in the
+    # The notice of a provider of the class "other" (ADR-034 D10), in the
     # provider's own words where it says more, and PIG-PIB's, a state service but no
-    # hydro-meteorological one (Nogat plan 2026-11-27, S5). Every product with its data
+    # hydro-meteorological one. Every product with its data
     # carries the Polish text after the provider's lines (obserwator.attribution); the GUI
     # shows it in the page's language.
     "source_notice_other": Text(

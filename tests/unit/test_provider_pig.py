@@ -1,6 +1,6 @@
 """PIG-PIB's answers as its adapter reads them: readings, points and their search (ADR-035).
 
-Plan tests 1, 5, 6 and 16 of ``2026-11-24-pig-groundwater.md`` on the rows recorded
+Tests on the rows recorded
 from cbdgmapa.pgi.gov.pl on 2026-11-24 and 2026-11-25 (``pig_recordings.json``): the
 fixture variant ``groundwater_pl`` (`groundwater_pl_roots`), and roots synchronized
 here from `obserwator.testing._PigService`, which answers with ArcGIS's semantics. The
@@ -123,7 +123,7 @@ def actions(data, raw):
 
 
 # --------------------------------------------------------------------------
-# The readings' day: a text with a leading space (test 1)
+# The readings' day: a text with a leading space
 # --------------------------------------------------------------------------
 
 
@@ -149,7 +149,7 @@ def test_a_reading_is_dated_without_the_leading_space_the_capture_keeps(
 
 
 # --------------------------------------------------------------------------
-# The points: place, kind and activity (tests 5 and 6)
+# The points: place, kind and activity
 # --------------------------------------------------------------------------
 
 
@@ -269,7 +269,7 @@ def test_each_new_capture_of_the_automatic_points_rebuilds_the_catalog(
 
 
 # --------------------------------------------------------------------------
-# stations find (test 16)
+# stations find
 # --------------------------------------------------------------------------
 
 

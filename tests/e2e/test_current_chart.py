@@ -1,5 +1,6 @@
 """
-The chart of „teraz” in Chromium (O6): stored hours, the live tail, ranges, a phone.
+The chart of „teraz” in Chromium (ADR-030's step O6): stored hours, the live tail,
+ranges, a phone.
 
 ``chart_url`` serves a copy of the fixture roots whose IMGW-PIB station has hydro.imgw.pl's
 details (warning level 160 cm, alarm level 240 cm) and whose two hydrological stations
@@ -62,7 +63,7 @@ def chart_url(fixture_raw_root, fixture_root, tmp_path_factory) -> Iterator[str]
 
 @pytest.fixture
 def public(tmp_path, monkeypatch) -> None:
-    """hydro-back ``public`` in the ``nogat.toml`` every request reads (P15)."""
+    """hydro-back ``public`` in the ``nogat.toml`` every request reads (ADR-030 D5)."""
     config = tmp_path / "nogat.toml"
     config.write_text(PUBLIC, encoding="utf-8")
     monkeypatch.setenv("NOGAT_CONFIG", str(config))

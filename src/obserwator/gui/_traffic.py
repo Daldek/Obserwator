@@ -17,6 +17,8 @@ the manual, the admin page) or a static file, by its path relative to the mount.
   ``downloads``), rewritten atomically every `FLUSH_INTERVAL_S`, at the day's end and at
   shutdown; a restart adds to the day's line. The requests of the admin panel
   (DEV-15.13, `is_admin`) stay under the rate limit but are not counted.
+- ``health`` (`HEALTH`, Nogat DEV-15.21) is an uptime monitor's: neither limited nor
+  counted, not a visitor, not a page view.
 
 The access log is not this module's: ``obserwator gui serve`` wraps the app in
 `obserwator.nogat_logging.AccessLog`, outside `Traffic`, so the answers of the rate
@@ -66,6 +68,9 @@ guide and the regulamin (``instrukcja/``, ``regulamin.html``) only redirect to t
 ADMIN_PAGES = frozenset({"/admin", "/admin/", "/admin/index.html"})
 """The paths of the admin page (Nogat DEV-15.13), relative to the mount: pages the rate
 limit counts and the statistics do not (`is_admin`)."""
+HEALTH = "/health"
+"""The uptime path relative to the mount (Nogat DEV-15.21, standard 1.11): `Traffic`
+passes it through, neither limited nor counted in any total of DEV-15.11."""
 STATS_FILE = "stats.jsonl"
 FLUSH_INTERVAL_S = 300.0
 """How often the day's statistics line is rewritten [s] (DEV-15.11: at most 10 min)."""
@@ -237,8 +242,8 @@ class TrafficState:
         The GUI's own directory, ``<data_dir>/obserwator``: ``stats.jsonl`` goes there.
     writes : bool, optional
         Keep ``stats.jsonl`` (default); False keeps it off, so nothing under
-        ``directory`` is read or written and the day's numbers stay in memory (GUI plan
-        D7: ``directory`` overlaps the data root).
+        ``directory`` is read or written and the day's numbers stay in memory (ADR-013
+        D16: ``directory`` overlaps the data root).
     clock : callable, optional
         Wall-clock time in seconds since the epoch (the UTC day).
     monotonic : callable, optional
@@ -554,7 +559,11 @@ class Traffic:
         self.state = state
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Serve one request: refused over the limit, else counted (not the admin panel's)."""
+        """
+        Serve one request: refused over the limit, else counted (not the admin panel's).
+
+        `HEALTH` goes straight to the app: an uptime monitor is no visitor.
+        """
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -562,6 +571,9 @@ class Traffic:
         path: str = scope["path"]
         root: str = scope.get("root_path", "")
         relative = path[len(root) :] if root and path.startswith(root) else path
+        if relative == HEALTH:
+            await self.app(scope, receive, send)
+            return
         kind = classify(relative)
         counted = not is_admin(relative)
         status = 0

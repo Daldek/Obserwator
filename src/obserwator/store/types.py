@@ -403,7 +403,7 @@ class StorePlan:
 
     def _document(self) -> dict[str, Any]:
         """
-        Build the fields of the ``obserwator-plan/1`` document (spec §11.5).
+        Build the fields of the ``obserwator-plan/1`` document.
 
         Archive descriptors are flattened into the items without their
         publication periods (`from_json` restores them from the registry)
@@ -620,7 +620,7 @@ class OperationResult:
     Attributes
     ----------
     slot : str or None
-        Slot (spec §13.7) of the processed file, e.g.
+        Slot of the processed file, e.g.
         ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``; None when the item
         has no slot.
     status : {"new", "relabeled", "unchanged", "failed", "stale_plan", "cancelled"}
@@ -796,7 +796,7 @@ class DownloadItem:
     Attributes
     ----------
     slot : str
-        Slot of the archive file (§13.7 grammar), e.g.
+        Slot of the archive file, e.g.
         ``archive:pl.imgw.hydro_daily:2023/codz_2023.zip``.
     url : str
         Source URL on the provider's server.
@@ -898,7 +898,7 @@ class ImportReport:
     Result of importing the files of a provider fed by files (``store import``, ADR-033).
 
     The station file and each station's series file of the provider file are kept in
-    the raw root as they came (P14), then the provider's series and its catalog are
+    the raw root as they came (ADR-030 D3), then the provider's series and its catalog are
     built into the data root, as ``series build`` and ``store catalog`` build them.
 
     Attributes
@@ -1075,7 +1075,7 @@ class StoreEntry:
         ``analyses``, ``catchments`` and ``profiles`` entries; both have
         ``problem`` entries.
     slot : str or None
-        Slot (spec §13.7), e.g.
+        Slot, e.g.
         ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,
         ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,
         ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,

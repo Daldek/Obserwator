@@ -1,7 +1,7 @@
-// „Temperatura” (Nogat plan M11, M12, M14, M15): Hydrolog's monthly and annual means, the
+// „Temperatura”: Hydrolog's monthly and annual means, the
 // normal of a reference period and the anomalies, the extremes and the daily range
 // (`temperature.means`, `temperature.range`), the characteristic days and degree days
-// (`temperature.days`, `temperature.degree_days`), the climate stripes (stripes.js: the M15
+// (`temperature.days`, `temperature.degree_days`), the climate stripes (stripes.js: the
 // prototype's colour scale on Hydrolog's annual means), the harmonics of the annual cycle
 // (`harmonics.Tmean`) and Sielianinov's hydrothermal coefficient (`hydrothermal`). Every
 // number is a field of Hydrolog's result: the page picks, sorts for display, formats and

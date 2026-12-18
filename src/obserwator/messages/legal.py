@@ -52,8 +52,8 @@ _TERMS_HYDRO = (
 )
 _TERMS_PMAXTP = f"Regulamin danych PMAXTP: {_PMAXTP_PAGE}"
 # Gdańskie Wody's lines are drafts (ADR-034): its regulamin is shown only to a
-# signed-in user, so neither the wording it requires nor its terms are known (the
-# providers plan's question 1, P9). `obserwator.attribution.provisional` marks them, and
+# signed-in user, so neither the wording it requires nor its terms are known (ADR-034
+# D9). `obserwator.attribution.provisional` marks them, and
 # no server serves the data they come with until the provider's terms replace them.
 _GDANSKIEWODY_SHORT = "Gdańskie Wody"
 _GDANSKIEWODY_NAME = f"{_GDANSKIEWODY_SHORT} Sp. z o.o."
@@ -149,7 +149,7 @@ _CMEMS_NAME = (
     "(INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)"
 )
 _CMEMS_SHORT = "Copernicus Marine"
-# SMHI (ADR-048): H and HP of Nogat DEV §20 (step N, ECO-109; order 10, after CM), the
+# SMHI (ADR-048): H and HP of Nogat DEV §20 (ECO-109; order 10, after CM), the
 # institute's names. No terms line (H names the licence) and no short form.
 _SMHI_SHORT = "SMHI"
 _SMHI_NAME = "Sveriges meteorologiska och hydrologiska institut"
@@ -158,7 +158,7 @@ _SMHI_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _SMHI_PROCESSED = "Dane SMHI zostały przetworzone"
-# Syke (ADR-048): Y and YP of Nogat DEV §20 (step N, ECO-109; order 11, after SMHI), the
+# Syke (ADR-048): Y and YP of Nogat DEV §20 (ECO-109; order 11, after SMHI), the
 # institute's names and the data's (Syke asks both). No terms line, no short form.
 _SYKE_SHORT = "Syke"
 _SYKE_NAME = "Suomen ympäristökeskus"
@@ -167,7 +167,7 @@ _SYKE_ATTRIBUTION = (
     "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 )
 _SYKE_PROCESSED = "Dane Syke zostały przetworzone"
-# FMI (ADR-048): F and FP of Nogat DEV §20 (step N, ECO-109; order 12, after Syke), the
+# FMI (ADR-048): F and FP of Nogat DEV §20 (ECO-109; order 12, after Syke), the
 # institute's names. No terms line (F names the licence) and no short form.
 _FMI_SHORT = "FMI"
 _FMI_NAME = "Ilmatieteen laitos"
@@ -223,7 +223,7 @@ MESSAGES = {
     "imgw_terms_hydro": Text(_TERMS_HYDRO, _TERMS_HYDRO),
     "imgw_terms_pmaxtp": Text(_TERMS_PMAXTP, _TERMS_PMAXTP),
     # Gdańskie Wody's names (ADR-034), then its line, processed line and terms line:
-    # drafts until its terms give their wording (Nogat DEV §20 holds no row of it, P9).
+    # drafts until its terms give their wording (Nogat DEV §20 holds no row of it, ADR-034 D9).
     "gdanskiewody_name": Text(_GDANSKIEWODY_NAME, _GDANSKIEWODY_NAME),
     "gdanskiewody_short_name": Text(_GDANSKIEWODY_SHORT, _GDANSKIEWODY_SHORT),
     "gdanskiewody_attribution": Text(

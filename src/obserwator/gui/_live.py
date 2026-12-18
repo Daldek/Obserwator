@@ -1,5 +1,5 @@
 """
-Live data through the server only, kept in memory, never in a root (GUI plan D8).
+Live data through the server only, kept in memory, never in a root (ADR-013 D6).
 
 Every answer of a provider's current data the server fetches also goes, as it came, to
 the capture spool of ``state_dir`` (``<state_dir>/obserwator/captures``, ADR-030 D7):
@@ -18,7 +18,7 @@ is served all the same.
 - PMAXTP of a point (`fetch_pmaxtp`; `Pmaxtp` over `PointCache`): per method and point
   at the four decimals of IMGW-PIB's address, 24 hours, at most 1,000 points, one live
   request at a time.
-- The live tail of a station's chart in „teraz” (O6, `LiveTail`): the hours after its
+- The live tail of a station's chart in „teraz” (ADR-030's step O6, `LiveTail`): the hours after its
   newest stored hour, asked of its provider's adapter (`ProviderAdapter.live_tail`:
   hydro-back with the smallest ``hoursInterval`` it takes that reaches the hours since
   then and one, at most 1,009; ČHMÚ's ``now`` file) when that hour is older than the
@@ -79,7 +79,7 @@ PmaxtpMethod = Literal["POT", "AMP"]
 FETCH_EVENT = "upstream_fetch"
 """The ``event`` of the app record of a request to a provider (`log_fetch`, `log_tail`)."""
 TAIL_TTL_S = CURRENT_TTL_S
-"""How long a station's live tail is served before it is asked again (O6)."""
+"""How long a station's live tail is served before it is asked again (ADR-030's step O6)."""
 TAIL_RETRY_S = CURRENT_RETRY_S
 """How long a failed live tail keeps its station from being asked again."""
 TAIL_STATIONS = 500
@@ -793,7 +793,7 @@ class Pmaxtp:
         }
 
 
-# --- the live tail of a station's chart in „teraz” (O6) -----------------------------------
+# --- the live tail of a station's chart in „teraz” (ADR-030's step O6) -----------------
 
 
 def _utc() -> datetime:
@@ -994,7 +994,7 @@ def _adapter_tail(provider: str, code: str, hours: int) -> tuple[Answer, ...]:
 
 class LiveTail:
     """
-    The live tails of stations for the chart of „teraz” (O6), kept in memory.
+    The live tails of stations for the chart of „teraz” (ADR-030's step O6), kept in memory.
 
     A station's tail is asked when the newest stored hour of its series is older than
     the current hour, at most once per `TAIL_TTL_S` while it reaches that hour (a

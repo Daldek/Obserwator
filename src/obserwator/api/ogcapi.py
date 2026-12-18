@@ -1,9 +1,6 @@
 """
 OGC API – Features of ``obserwator server`` at ``/ogcapi/`` (ADR-044).
 
-Nogat plan ``2026-11-24-qgis-plugin.md`` S1, amended by plan
-``2026-12-05-obserwator-providers-api.md`` G0.
-
 Part 1, Core, in GeoJSON with an OpenAPI 3.0 definition, every coordinate in CRS84 (WGS 84
 longitude and latitude): the landing page ``/ogcapi/``, ``conformance``, ``api``,
 ``collections``, ``collections/{collectionId}``, its ``items`` and

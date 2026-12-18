@@ -1,9 +1,9 @@
 """
-MCP server of Obserwator: the commands of the catalog as tools (spec 2026-10-19 §6).
+MCP server of Obserwator: the commands of the catalog as tools.
 
 Built on the low-level ``Server`` of the official SDK (``mcp`` 2.x): the tool
 schemas are exactly those of the catalog and `validate_command` stays the only
-validator. Modes (spec §6.3): ``read`` (default of ``obserwator mcp``) offers every
+validator. Modes: ``read`` (default of ``obserwator mcp``) offers every
 command, writing ones only as a plan, ``write`` (``obserwator mcp --allow-writes``)
 plans by default and writes with ``check: false``, ``http`` (``/mcp`` of ``obserwator
 server``) offers the REST routes, POST ones only as a plan. The tool list is

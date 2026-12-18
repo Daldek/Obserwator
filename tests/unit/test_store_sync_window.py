@@ -1,4 +1,4 @@
-"""The days of ``store check|sync`` of the captures and the lock of the raw root (O3).
+"""The days of ``store check|sync`` of the captures and the lock of the raw root.
 
 ``--start``/``--end`` (UTC dates, AGI-3.4) choose the closed spool days a sync seals and
 a check plans, and with ``--pace-until`` the days the harvest asks for: by default the

@@ -1158,7 +1158,7 @@ def _scan_register(
 
 
 # --------------------------------------------------------------------------
-# Slots (spec §13.7)
+# Slots
 # --------------------------------------------------------------------------
 
 _SLOT_GRAMMAR = message(
@@ -1779,7 +1779,7 @@ def _invalid_slot(slot: object, reason: str) -> ObserwatorValidationError:
 def _slot_location(
     root: Path, slot: str
 ) -> tuple[EntryKind, Path, str, dict[str, Any]]:
-    """Kind, slot directory, main file name and `_entry` options of a §13.7 slot."""
+    """Kind, slot directory, main file name and `_entry` options of a slot."""
     if not isinstance(slot, str):
         raise _invalid_slot(slot, message("reader.slot_must_text"))
     kind, _, rest = slot.partition(":")
@@ -1891,7 +1891,7 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
     root : str, os.PathLike or StoreHandle
         Root directory of the slot's kind or an open handle.
     slot : str
-        Slot in the §13.7 grammar: ``archive:<key>:<server path without the
+        Slot: ``archive:<key>:<server path without the
         dataset server directory>`` (e.g.
         ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``),
         ``series:<key>``, of a sub-daily series ``series:<key>:<YYYY-MM>``
@@ -2324,7 +2324,7 @@ def _catalog_features(path: Path) -> tuple[StationFeature, ...]:
             ):
                 raise ValueError(message("reader.invalid_station_object", code=code))
             properties = feature["properties"]
-            # Objects: ČHMÚ hydro stations' SPA thresholds (§7.4), PIG-PIB points'
+            # Objects: ČHMÚ hydro stations' SPA thresholds, PIG-PIB points'
             # hydrogeological description (ADR-035 W6).
             if not isinstance(properties, dict) or not all(
                 _plain(value, depth=_NESTED.get(key, 0))

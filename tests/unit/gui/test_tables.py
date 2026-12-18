@@ -1,5 +1,5 @@
 """
-A table of the station panel as a CSV file: ``POST api/files/table/{code}`` (R2, #18).
+A table of the station panel as a CSV file: ``POST api/files/table/{code}``.
 
 The page sends the cells; the server names the file (`table_file_name`) and adds the
 lines of the analyses or datasets the table names, as every other CSV of Obserwator.

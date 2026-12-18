@@ -11,7 +11,7 @@ MESSAGES: dict[str, Text] = {
         "Search stations by name, river or code",
         "Szukaj stacji po nazwie, rzece albo kodzie",
     ),
-    # The class switch of the sources (hydromet P11, P12; state services S1, S3), shown only
+    # The class switch of the sources (ADR-034 D12), shown only
     # where the stations' sources hold both classes: state services and every other source
     "stations.list.class": Text("Source type", "Rodzaj źródła"),
     "stations.list.class_all": Text("All", "Wszystkie"),
@@ -30,7 +30,7 @@ MESSAGES: dict[str, Text] = {
         "Series in the data root", "Szeregi w katalogu danych"
     ),
     "stations.list.active_only": Text("active only", "tylko czynne"),
-    # „Pokaż pozostałych dostawców” of an operator's instance (ADR-025, I6): the providers
+    # „Pokaż pozostałych dostawców” of an operator's instance (ADR-025 D7): the providers
     # beside the featured one back at full strength, a hidden one too
     "stations.list.others": Text(
         "Show the other providers", "Pokaż pozostałych dostawców"
@@ -137,7 +137,7 @@ MESSAGES: dict[str, Text] = {
     "stations.legend.selected": Text("selected", "wybrana"),
     "stations.legend.others": Text("Other sources", "Pozostałe źródła"),
     "stations.legend.area": Text("service area", "obszar serwisu"),
-    # The outline of the class of a station's source (hydromet P13; state services S3, S4),
+    # The outline of the class of a station's source (ADR-034 D12),
     # where a catalog holds a station of another source
     "stations.legend.source_state": Text("State service", "Służba państwowa"),
     "stations.legend.source_other": Text("Other source", "Inne źródło"),

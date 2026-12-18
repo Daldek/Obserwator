@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Backups of Obserwator's two roots (Nogat plan 2026-11-16-operational-series,
-# step A4, "Backups (D10)"; Nogat DEV-18.5): deploy/systemd/obserwator-backup.*
-# runs it every Sunday at 07:00; docs/USAGE.md "Backups" describes it.
+# Backups of Obserwator's two roots (ADR-030's step A4; Nogat DEV-18.5):
+# deploy/systemd/obserwator-backup.* runs it every Sunday at 07:00; docs/USAGE.md
+# "Backups" describes it.
 #
 # Usage: obserwator-backup.sh --raw-root DIR --data-root DIR --target DIR
 #          [--mode auto|weekly|monthly] [--date YYYY-MM-DD] [--log-dir DIR]

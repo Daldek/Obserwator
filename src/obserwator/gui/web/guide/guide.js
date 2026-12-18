@@ -13,7 +13,7 @@
 
 import { THEME_KEY, setTheme, storedTheme } from "../src/ui/theme.js";
 
-/** The guide's former anchors and the ids of their parts (the plan's Appendix A). */
+/** The guide's former anchors and the ids of their parts. */
 const ANCHORS = {
   "tresc": "content",
   "na-start": "getting-started",

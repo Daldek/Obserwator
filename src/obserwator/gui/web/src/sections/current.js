@@ -1,4 +1,4 @@
-// „Pomiary bieżące” (GUI plan D8, D11): the latest values of an IMGW-PIB station from the
+// „Pomiary bieżące” (ADR-013): the latest values of an IMGW-PIB station from the
 // server's snapshots (api/current/{code}: fetched at most once in ten minutes, every answer
 // kept in the server's captures, ADR-030 D7), drawn with the map's symbols (symbols.js):
 // - a hydrological station: its water state as hydro.imgw.pl classes and draws it, and the
@@ -9,7 +9,7 @@
 //   direction, humidity, the precipitation total, pressure).
 // IMGW-PIB's API gives its times in UTC, shown as such (current.js `measuredAt`).
 // Under them, a hydrological station whose chart the server serves (`subdaily` of
-// api/stations/{code}: its sources public, O6) has the chart of its hours
+// api/stations/{code}: its sources public, ADR-030's step O6) has the chart of its hours
 // (api/station/{code}/subdaily): the hourly series of the data root, one line per tier in
 // the tier's style, and the hours after it that the provider gives now (the live tail,
 // green), H with IMGW-PIB's warning and alarm levels, Q or T on a switch, over 3, 7 or 30
@@ -180,7 +180,7 @@ function hasValue(doc, name) {
 
 /**
  * Whether most values stand alone, without one in the hour before or after: a daily water
- * temperature (one reading at 06:00 UTC, the plan's R7) is drawn as points, not joined.
+ * temperature (one reading at 06:00 UTC) is drawn as points, not joined.
  */
 function standsAlone(points) {
   let valued = 0;
@@ -260,9 +260,10 @@ function LiveNote({ live }) {
 }
 
 /**
- * The chart of „teraz” (O6): the station's hourly series of the data root and the hours its
- * provider gives after it (api/station/{code}/subdaily), H, Q or T over 3, 7 or 30 days or
- * every stored hour; asked again for another range and by „Odśwież” (`round`).
+ * The chart of „teraz” (ADR-030's step O6): the station's hourly series of the data root
+ * and the hours its provider gives after it (api/station/{code}/subdaily), H, Q or T over
+ * 3, 7 or 30 days or every stored hour; asked again for another range and by „Odśwież”
+ * (`round`).
  */
 function NowChart({ station, round }) {
   const [range, setRange] = useState("7");

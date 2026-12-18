@@ -1,4 +1,4 @@
-// The view „Pomiary bieżące” (plan D8, D9): IMGW-PIB's current measurements from the
+// The view „Pomiary bieżące” (ADR-013 D6): IMGW-PIB's current measurements from the
 // server's snapshots (api/current), asked for when the view opens and again every ten
 // minutes while it stays open; the server asks IMGW-PIB at most once in ten minutes and
 // keeps nothing. Also the times of these measurements as the page's language writes them:
@@ -6,7 +6,7 @@
 // (at 08:14 UTC on 2026-11-13 the newest water level of the API was stamped 08:00), so
 // they stay in UTC; the server's own times (a snapshot's) are the reader's clock.
 //
-// The kind switch of the left panel („Rodzaj stacji”, list.js; #16) chooses the view's
+// The kind switch of the left panel („Rodzaj stacji”, list.js) chooses the view's
 // points too: one choice for both views (main.js keeps the list's filters), offering here
 // only the kinds the current measurements hold (`currentKinds`), a groundwater or sea
 // choice of „Stacje” reading as „Wszystkie” while this view is shown (`viewFilters`).

@@ -1,8 +1,8 @@
-// Obserwator's GUI (plan 2026-11-12-obserwator-gui): every station of the catalogs on a
+// Obserwator's GUI (ADR-013): every station of the catalogs on a
 // map, the chosen station in the right panel (Hydrograf's form), in Nogat's shell (design/
 // README.md): the top bar, „Stacje” | map | „Stacja”, bottom sheets on a phone. The map's
 // bar switches the views: „Stacje” (the catalogs), „Pomiary bieżące” (IMGW-PIB's current
-// measurements, current.js) and „PMAXTP” (plan D12: the form takes the left panel and the
+// measurements, current.js) and „PMAXTP” (ADR-013 D11: the form takes the left panel and the
 // results the right one; no layer of the PMAXTP grid). The address keeps the station, its
 // open section, the view, the PMAXTP point and the choices of the card „Zlewnia”
 // (state.js). Every view shows the lines of its data in one compact strip across the page
@@ -22,7 +22,7 @@
 // `UPSTREAM_FILTERS`; the list's filters are kept as they were when it was turned on and
 // come back when it is off. The list's filters are one state of the page, not of a view:
 // „Pomiary bieżące” keeps the list in the left panel, and its points follow the list's
-// „Rodzaj stacji” (#16), which there offers only the kinds of its points (current.js
+// „Rodzaj stacji”, which there offers only the kinds of its points (current.js
 // `currentKinds`). On a phone the sheets stop above the strip. A first visit
 // opens the welcome window with every line and, in a public deployment, „Regulamin
 // serwisu” (ui/welcome.js); a public deployment also links „Regulamin” at the bottom of
@@ -73,7 +73,7 @@ function views() {
   ];
 }
 
-/** What the bar says in „Pomiary bieżące”: the snapshot's time (plan D9). */
+/** What the bar says in „Pomiary bieżące”: the snapshot's time. */
 function currentHint(current) {
   if (current.doc) {
     const times = Object.values(current.doc.snapshots)
@@ -161,11 +161,11 @@ function App({ lang: language }) {
   const byCode = useMemo(() => new Map(all.map((station) => [station.code, station])), [all]);
   // The kinds the switch offers and the legend names: groundwater only where a catalog has
   // it; the classes of the stations' sources: the class switch and the legend's outlines
-  // only where a station of another source is held (hydromet P12, P13)
+  // only where a station of another source is held
   const kinds = useMemo(() => shownKinds(all), [all]);
   const classes = useMemo(() => shownClasses(all), [all]);
-  // „Pomiary bieżące” offers the kinds of its points, and its points follow the list's kind
-  // (#16): one choice for both views, as every filter of the list is; a kind the view does
+  // „Pomiary bieżące” offers the kinds of its points, and its points follow the list's kind:
+  // one choice for both views, as every filter of the list is; a kind the view does
   // not offer reads as „Wszystkie” there and is kept for „Stacje”
   const viewKinds = useMemo(() => (view === "current" ? currentKinds(current.doc) : kinds), [view, current.doc, kinds]);
   const shownFilters = useMemo(() => viewFilters(filters, viewKinds), [filters, viewKinds]);
@@ -187,12 +187,12 @@ function App({ lang: language }) {
     () => (scope ? chosenProvider(all, filters, scope) : null),
     [all, scope, filters.class, filters.datasets, filters.others],
   );
-  // The other providers' stations faded beside the featured one (I6); the instance's start
-  // box (I5) unless the address names a station or a PMAXTP point of a view it serves
+  // The other providers' stations faded beside the featured one; the instance's start
+  // box unless the address names a station or a PMAXTP point of a view it serves
   const fade = scope !== null && fadesOthers(filters, scope);
   const named = start.station || (start.point && start.view === "pmaxtp" && pmaxtpServed);
   const startBox = scope && scope.instance && !named ? scope.instance.start.box : null;
-  // A link to a station of a hidden provider (I2) shows the other providers' stations, as
+  // A link to a station of a hidden provider shows the other providers' stations, as
   // they were when it was copied, also once the option that was on at the start is off
   useEffect(() => {
     const linked = start.station ? byCode.get(start.station) : null;

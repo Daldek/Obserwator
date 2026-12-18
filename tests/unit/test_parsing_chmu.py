@@ -1,4 +1,4 @@
-"""ČHMÚ parsers (spec 2026-10-18 §4.1, §5): hydro JSON, meteo CSV, metadata, listings."""
+"""ČHMÚ parsers (ADR-003): hydro JSON, meteo CSV, metadata, listings."""
 
 import json
 from datetime import UTC, date, datetime, timedelta
@@ -86,7 +86,7 @@ def envelope(header: str, rows: str) -> bytes:
 
 
 # --------------------------------------------------------------------------
-# §5.1 hydro daily JSON
+# Hydro daily JSON
 # --------------------------------------------------------------------------
 
 
@@ -288,7 +288,7 @@ def test_hydro_rejects_a_name_that_is_not_a_daily_hydro_file():
 
 
 # --------------------------------------------------------------------------
-# §5.2 meteo daily CSV
+# Meteo daily CSV
 # --------------------------------------------------------------------------
 
 
@@ -624,7 +624,7 @@ def test_meteo_rejects_elements_outside_the_dataset():
 
 
 # --------------------------------------------------------------------------
-# §5.3 station metadata
+# Station metadata
 # --------------------------------------------------------------------------
 
 
@@ -827,7 +827,7 @@ def test_stations_reject_an_unknown_kind():
 
 
 # --------------------------------------------------------------------------
-# §4.1 listings
+# Listings
 # --------------------------------------------------------------------------
 
 LISTING_URL = "https://opendata.chmi.cz/hydrology/read_me/"

@@ -1,6 +1,6 @@
 """Contract between interfaces: Python, ``obserwator`` and REST answer every command alike.
 
-Spec §13 (ADR-002), plan U14. Every catalog command with a REST route runs on the
+ADR-002. Every catalog command with a REST route runs on the
 fixture roots against recorded IMGW answers through ``run_command``, the ``obserwator``
 CLI and the REST API (``store import``, which needs a provider fed by files, in
 tests/contract/test_file_provider.py). A command works on the root of its kind
@@ -10,8 +10,8 @@ as ``raw_root``. The CLI prints
 ``CommandResult.to_json(root)`` and REST answers ``to_json(root, server=True)`` (the
 root as ``"."``), so the three documents are equal after a canonical JSON dump;
 writes leave identical trees after identical requests. Every registered error code
-is reported with the code, exit code and HTTP status of §13.5, a root of the other
-kind too; every envelope and error document satisfies the §13.5–§13.6 schemas of
+is reported with the code, exit code and HTTP status of its registry entry, a root of
+the other kind too; every envelope and error document satisfies the schemas of
 ``contract_schemas.json``; the same ``limit``/``cursor`` gives the same page
 everywhere; slots and versions taken from answers work in ``current_version`` and as
 ``obserwator --version`` with ``--root``. No request leaves the recordings.
@@ -92,7 +92,7 @@ POST_COMMANDS = [
     name for name in IN_PROCESS if ROUTES[name]["rest"]["method"] == "POST"
 ]
 INTERFACES = ("python", "cli", "rest")
-# Notice labels of the CLI stderr (spec §13.10); its lines are for a person, so they
+# Notice labels of the CLI stderr; its lines are for a person, so they
 # are in the language of OBSERWATOR_LANG, Polish by default.
 LABELS = {"info": "Informacja", "warning": "Ostrzeżenie"}
 
@@ -518,7 +518,7 @@ def answer(
 
 
 def compact(document: object) -> str:
-    """The one-line JSON the CLI prints and REST sends (spec §13.10)."""
+    """The one-line JSON the CLI prints and REST sends."""
     return json.dumps(document, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -550,7 +550,7 @@ def assert_alike(
             assert printed.stderr.count(line_of(notice)) == 1
         return
     local = python.to_json(root=root)
-    # REST hides every server directory (T21): the root, and the temporary directory
+    # REST hides every server directory: the root, and the temporary directory
     # of the series files whose paths Hydrolog's stored envelopes echo; it serves
     # what the servers' filter keeps (a provider off by default, ADR-034).
     served = as_served(
@@ -569,7 +569,7 @@ def assert_alike(
         if served == local:
             expected = printed.stdout_bytes
         assert answered.content + b"\n" == expected
-    else:  # REST never shows the server's roots (spec §13.1 p. 4)
+    else:  # REST never shows the server's roots
         assert in_json(str(root)) not in answered.text
         if raw_root is not None:
             assert in_json(str(raw_root)) not in answered.text
@@ -614,7 +614,7 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
         options = case.options if writes else resolved(case.options, root)
         local = options
         if ROUTES[command]["result"] == "list" and "limit" not in options:
-            # REST pages by OBSERWATOR_API_MAX_LIMIT when no limit is given (spec §13.6).
+            # REST pages by OBSERWATOR_API_MAX_LIMIT when no limit is given.
             local = {"limit": server.api_max_limit, **options}
         given = {"python": local, "cli": local, "rest": options}
         before = [stamps_of(kept) for kept in shared.values()]
@@ -655,7 +655,7 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
         assert [stamps_of(kept) for kept in shared.values()] == before
         if roots is not None and ROUTES[command]["result"] != "stream":
             # Every slot of an answer names a version current_version finds in the
-            # root of its kind (§13.7, ADR-017 D2).
+            # root of its kind (ADR-017 D2).
             for slot in slots(python.to_json(root=root)):
                 assert current_version(roots.of_slot(slot), slot=slot).slot == slot
 
@@ -704,7 +704,7 @@ def test_every_write_is_planned_alike_by_check_in_python_cli_and_rest(
 
 
 # --------------------------------------------------------------------------
-# Paging: the same limit and cursor give the same page (spec §13.6)
+# Paging: the same limit and cursor give the same page
 # --------------------------------------------------------------------------
 
 
@@ -858,7 +858,7 @@ def test_scanned_versions_work_as_obserwator_version_with_the_root_of_their_kind
 
 
 # --------------------------------------------------------------------------
-# Error codes (spec §13.5): the same code, exit code and HTTP status
+# Error codes: the same code, exit code and HTTP status
 # --------------------------------------------------------------------------
 
 
@@ -909,7 +909,7 @@ class Setting:
 
 
 def _validation_error(setting: Setting) -> Scenario:
-    # One validator of the library writes the detail of every interface (§13.1).
+    # One validator of the library writes the detail of every interface.
     return Scenario("pmaxtp fetch", {"latitude": "1", "longitude": "21.01"})
 
 
@@ -1030,7 +1030,7 @@ SCENARIOS = {
 
 
 def same_text(local: object, remote: object, temporary: Path) -> None:
-    """REST repeats the local text, except that it hides server directories (T21)."""
+    """REST repeats the local text, except that it hides server directories."""
     local_text, remote_text = canonical(local), canonical(remote)
     directory = in_json(str(temporary))
     if directory in local_text:
@@ -1062,7 +1062,7 @@ def assert_reported_alike(
             envelope = run_command(scenario.command, options=options)
         except (ObserwatorError, OSError) as exc:
             raised = exc
-        if code == "cancelled":  # an envelope without a report (spec §13.6)
+        if code == "cancelled":  # an envelope without a report
             assert raised is None
             assert (envelope.status, envelope.result) == ("cancelled", None)
         elif code == "io_error":  # a plain OSError, mapped by every adapter
@@ -1206,7 +1206,7 @@ def test_a_root_of_the_other_kind_is_store_unavailable_in_every_interface(
 
 
 # --------------------------------------------------------------------------
-# File-system errors (spec §13.5): io_error, a Polish reason and details.path
+# File-system errors: io_error, a Polish reason and details.path
 # --------------------------------------------------------------------------
 
 
@@ -1290,7 +1290,7 @@ def assert_io_error_alike(scenario: Scenario, *, cli, rest, headers=None):
         "io_error",
         spec.title,
     )
-    # The CLI text with the server root hidden (paths relative to it, T21, POSIX).
+    # The CLI text with the server root hidden (paths relative to it, POSIX).
     assert canonical([body["detail"], body["details"]]) == hide_root(
         canonical(expected), root
     )
@@ -1346,7 +1346,7 @@ def test_a_failed_write_is_the_same_io_error_in_obserwator_and_rest(
 
 
 # --------------------------------------------------------------------------
-# Error documents of the adapters' own paths (spec §13.5)
+# Error documents of the adapters' own paths
 # --------------------------------------------------------------------------
 
 
