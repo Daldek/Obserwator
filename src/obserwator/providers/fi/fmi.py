@@ -220,26 +220,29 @@ def _refused(response: httpx.Response, url: str) -> ObserwatorDataError:
     FMI's refusal of a query (HTTP 400): its exception report's texts in the detail.
 
     An unknown ``fmisid`` has ``details.reason`` ``nothing_published`` (a file the
-    source does not publish), any other refusal ``query_refused``: a request
-    Obserwator should not make.
+    source does not publish) and ``details.unknown_station`` True: FMI publishes no
+    year of the station, so ``store sync`` asks none of its other years in the run.
+    Any other refusal has ``query_refused``: a request Obserwator should not make.
     """
     refusal = read_refusal(response.content)
     texts = refusal.texts if refusal is not None else ()
+    unknown = refusal is not None and refusal.unknown_station
+    details: dict[str, Any] = {
+        "url": url,
+        "status": 400,
+        "reason": "nothing_published" if unknown else "query_refused",
+        "exception_code": refusal.code if refusal is not None else None,
+        "exception_texts": list(texts),
+    }
+    if unknown:
+        details["unknown_station"] = True
     return ObserwatorDataError(
         message(
             "fmi.query_refused",
             url=url,
             problem=" ".join(texts) or response.reason_phrase,
         ),
-        details={
-            "url": url,
-            "status": 400,
-            "reason": "nothing_published"
-            if refusal is not None and refusal.unknown_station
-            else "query_refused",
-            "exception_code": refusal.code if refusal is not None else None,
-            "exception_texts": list(texts),
-        },
+        details=details,
     )
 
 
