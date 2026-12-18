@@ -3775,6 +3775,9 @@ def _sync_plan(
 
     results: list[OperationResult] = []
     stop = False
+    # The stations a source refused as unknown in this run (FMI's fmisid, ADR-048):
+    # the first refusal is the station's one item, its other files are not asked.
+    unknown: set[tuple[str, str | None]] = set()
     # ČHMÚ requests name obserwator/<version>, also those
     # of its station sources, which have no listing signal.
     identify = any(
@@ -3801,6 +3804,8 @@ def _sync_plan(
         headers=_IDENTIFY if identify else None,
     ) as client:
         for index, item in enumerate(plan.items, start=1):
+            if (item.archive.dataset, item.archive.station_code) in unknown:
+                continue
             stop = stop or cancelled()
             if stop:
                 results.append(_result(item, "cancelled", error=CANCELLED))
@@ -3826,6 +3831,7 @@ def _sync_plan(
                         force=force,
                         cancel=cancel,
                         on_notice=on_notice,
+                        unknown=unknown,
                     )
                 )
             if on_progress is not None:
@@ -4136,7 +4142,15 @@ def _sync_one(
     force: bool,
     cancel: Cancel | None,
     on_notice: NoticeHook | None,
+    unknown: set[tuple[str, str | None]],
 ) -> OperationResult:
+    """
+    Sync one planned file into the raw root.
+
+    A file of a station the source does not know (``details.unknown_station``, FMI's
+    refusal of an unknown ``fmisid``) is not published: ``unchanged`` with the
+    source's text, and the station joins ``unknown``, whose other files the run skips.
+    """
     local = root / item.local_path if item.local_path is not None else None
     descriptor = get_dataset(item.archive.dataset)
     # Station metadata without an HTTP signal are compared after the download, and
@@ -4250,6 +4264,9 @@ def _sync_one(
             # A file the station lists name but the source does not publish (no
             # request asked it before: a missing file is planned without one).
             return _result(item, "unchanged", version=local, error=UNPUBLISHED)
+        if isinstance(exc, ObserwatorError) and exc.details.get("unknown_station"):
+            unknown.add((item.archive.dataset, item.archive.station_code))
+            return _result(item, "unchanged", version=local, error=reason(exc))
         if on_notice is not None:
             on_notice(
                 Notice(

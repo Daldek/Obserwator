@@ -4,6 +4,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [3.11.1] - 2026-12-18
+
+### Fixed
+
+- **`store sync` asks FMI one year of a station it does not know, not every year
+  ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi)).**
+  The station list `fmi::ef::stations` names, in its weather networks, stations that the
+  daily query `fmi::observations::weather::daily::multipointcoverage` does not serve: it
+  refuses each of them with 400 „Unknown 'fmisid' value!” whatever the year. 3.11.0 asked
+  every year of operation of such a station, about 5 s apart, so a sync of
+  `fi.fmi.daily_archive` sent thousands of queries all refused, and recorded each year as
+  a failed item. Now the first refusal of an unknown `fmisid` is the station's one item,
+  `unchanged` with FMI's text (a file the source does not publish, as an answer 404 of a
+  period file), and the run asks none of the station's other years; the next run asks
+  its first year again. Every other refusal of FMI fails its year as before. FMI's error
+  of an unknown station carries `details.unknown_station` true beside `details.reason`
+  `nothing_published`.
+
 ## [3.11.0] - 2026-12-18
 
 ### Added

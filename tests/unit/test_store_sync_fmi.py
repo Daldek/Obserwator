@@ -233,6 +233,33 @@ def test_a_refused_year_fails_with_fmis_texts_and_the_others_are_stored(raw, ser
     assert paced(server.asked)
 
 
+def test_a_station_fmi_does_not_know_is_asked_once_and_a_known_one_every_year(
+    raw, server
+):
+    store_list(raw, server)
+    years = [2023, 2024, 2025]
+    for year in years:
+        serve(server, daily_url(100971, year), empty_year(year))
+        serve(
+            server, daily_url(101003, year), fixture("refused-unknown-fmisid.xml"), 400
+        )
+
+    report = sync_store(
+        raw, datasets=[DAILY], stations=[KAISANIEMI, MAJAKKA], years=years
+    )
+
+    assert [str(request.url) for _, request in server.asked] == [
+        *(daily_url(100971, year) for year in years),
+        daily_url(101003, 2023),
+    ]
+    assert [(item.slot.rsplit(":", 1)[1], item.status) for item in report.items] == [
+        *((f"100971/{year}.xml.gz", "new") for year in years),
+        ("101003/2023.xml.gz", "unchanged"),
+    ]
+    assert "Unknown 'fmisid' value!" in report.items[-1].error
+    assert report.items[-1].version is None
+
+
 def test_settled_years_are_kept_and_recent_ones_asked_again_after_28_days(
     raw, server, clock
 ):
