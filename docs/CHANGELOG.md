@@ -6,7 +6,53 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Added
+
+- **The GUI answers `GET` and `HEAD` `health` for an uptime monitor, never counted (Nogat
+  DEV-15.21, standard 1.11).** `health` beside the page (`<prefix>/health` under a mount
+  prefix) answers `200` with `{"status": "ok", "app": "obserwator", "version": "<version>"}`
+  and `Cache-Control: no-store`, in every deployment, public or not; it reads nothing of the
+  data root and asks no provider. The rate limit does not count it and the daily totals of
+  `stats.jsonl` do not see it (neither a visitor nor a page view), so a monitor that asks
+  every minute leaves them as they were; the access log records it as any request. No
+  other path answers otherwise. The REST server's `/health` answers the same way (under
+  „Changed”).
+
+- **The API page at `/api/v1/docs/` (Nogat AGI-6.12, standard 1.11)** replaces Swagger UI
+  and ReDoc: `obserwator server` answers Nogat's kit 1.6.0 page of the OpenAPI document,
+  `nogat-api-docs.html`, with `nogat-api-docs.js` and `nogat-api-docs.css` beside it,
+  copied byte for byte into `src/obserwator/api/nogat/` (package data; `api/api_docs.py`).
+  `GET` and `HEAD` answer them with `Cache-Control: no-cache`, an ETag (`304` when the
+  browser holds it) and a Content-Security-Policy that names no other origin; the page
+  draws `/api/v1/openapi.json` by a relative address, so it reads right under a prefix,
+  and calls no operation. The three files need no key, are no operation of the document,
+  are outside the limit of each address of the public mode (static files, Nogat
+  DEV-15.9) and are logged only from status `400`. `/api/v1/docs` answers `308` to
+  `docs/`, and `GET /` redirects to the page (it redirected to `/docs`). FastAPI's
+  `docs_url` and `redoc_url` are `None`, so the server loads nothing from a CDN: `/docs`
+  and `/redoc` answer `308` with `Location: api/v1/docs/` (relative) for `GET` and `HEAD`,
+  and `/docs/oauth2-redirect` is `404`. `docker/nginx.conf` drops its `/docs` and
+  `/redoc` locations; `location /` passes them.
+
 ### Changed
+
+- **The OpenAPI document is also at `/api/v1/openapi.json` (Nogat AGI-6.2)**, where it
+  answered `404`; `/openapi.json` stays. Both carry a relative `servers` URL naming the
+  server's root from their own path (`.` and `../..`), so the document reads right behind a
+  prefix; the rest of the document is the same at both paths.
+
+- **`/health` of `obserwator server` is the uptime path of Nogat AGI-6.11 (standard 1.11)**:
+  `GET` and `HEAD` answer `200` with `Cache-Control: no-store`, without an `ETag` or `304`
+  (it was `no-cache` with an ETag, in the class `server`), and the body gains
+  `"app": "obserwator"` beside `status` and `version` (a field added to `HealthCheck`,
+  backward compatible). It reads no data, is outside the limit of each address of the
+  public mode and is logged as any other request (no longer among the static content of
+  the access log). `/api/v1/server` keeps its caching; monitors check `/health` only.
+
+- **Public REST uptime and API-page files stay outside the per-address request limit
+  under a mount or `--root-path`**, as at the server root. The middleware compares the
+  path relative to the mount, so repeated monitor and static-page requests neither
+  consume limit slots nor return `429`.
 
 - **The README is one screen**: what Obserwator is and who it is for, the installation of
   release 3.10.0 from its tag with uv

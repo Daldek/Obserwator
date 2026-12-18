@@ -30,7 +30,7 @@ scripts/gate.sh                                    # gate: ruff format --check, 
 uv run pytest tests/unit/test_models.py -v         # one test file (add -k <expr> for one test)
 uv run pytest tests/live -m live                   # live tests (network, outside the gate)
 uv run pytest tests/e2e                            # the GUI in Chromium (once: uv run playwright install chromium)
-obserwator server --reload                         # REST API, /mcp with OBSERWATOR_MCP_ENABLED=true (GET / redirects to /docs)
+obserwator server --reload                         # REST API, /mcp with OBSERWATOR_MCP_ENABLED=true (GET / redirects to the API page /api/v1/docs/)
 obserwator gui serve --no-browser                  # web GUI on 127.0.0.1:8060 (extras cli and gui)
 obserwator config show --json                      # every setting with its source
 obserwator commands guide --format agents --output AGENTS.md --force  # regenerate AGENTS.md (English)
@@ -59,7 +59,7 @@ src/obserwator/
 ├── _parsing/             # IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB, Copernicus Marine (NetCDF, extra cmems), SMHI (smhi.py: station lists, archive CSVs, latest months), Syke (syke.py: OData tables and year files) and FMI (fmi.py: WFS station list and daily years) parsers (ADR-048); files.py: the station and series files of a provider fed by files
 ├── _data/                # borders, agents/ templates, packaged fixtures
 ├── store/                # versioned store, raw and data roots (ADR-017): writer, sync (each scheduled download one call: a harvest's days from the raw root, --pace-minutes, --last-years, the DNS wait, ADR-056), captures (sealing the spool, ADR-030; a harvest's record beside its answers, ADR-056), files (store import, ADR-033), staging (store import --staging, ADR-035), series, profiles (profiles/ of the data root, profiles read, ADR-047), catalog, pmaxtp, reader, export, hec (series hec: HEC-RAS and HEC-HMS forms, ADR-045), analyses (Hydrolog's results, ADR-016), catchments (CAMELS-PL's, read from Kartograf's store, ADR-037)
-├── api/                  # FastAPI REST (routes generated from the catalog)   [obserwator[api]]
+├── api/                  # FastAPI REST (routes generated from the catalog); nogat/ = Nogat's kit API page, byte copies, never edited (Nogat AGI-6.12)   [obserwator[api]]
 ├── cli/                  # Typer CLI (_dispatch.py = only catalog adapter)    [obserwator[cli]]
 ├── mcp/                  # MCP adapter (stdio and /mcp)                       [obserwator[mcp]]
 └── gui/                  # web GUI server (Starlette), web/ (the page; admin/ the admin panel)  [obserwator[gui]]

@@ -8,7 +8,8 @@ relative to the page, so the app works at ``/`` and mounted under any prefix (AD
 D4). They serve this GUI only: no ``/api/v1``, no OpenAPI, no stability promise (a
 deviation from AGI-6.1 recorded in ``CLAUDE.md``). Every parameter is checked before
 the data root or Hydrolog is touched; an error is ``obserwator-error/1`` with the
-registry's status, in the page's language, without server paths.
+registry's status, in the page's language, without server paths. ``health`` answers an
+uptime monitor (Nogat DEV-15.21), never limited nor counted.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ from starlette.routing import Mount, Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 import obserwator
+from obserwator import _environment as environment
 from obserwator._borders import CZECHIA, POLAND
 from obserwator._file_names import (
     analyses_file_name,
@@ -59,6 +61,7 @@ from obserwator._file_names import (
     table_file_name,
 )
 from obserwator._http_headers import security_headers
+from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
     Origin,
@@ -2375,6 +2378,22 @@ async def robots(request: Request) -> Response:
     )
 
 
+async def health(request: Request) -> Response:
+    """
+    ``health``: ``200`` with the state, the tool and its version, for an uptime monitor.
+
+    Nogat DEV-15.21 (standard 1.11): it reads nothing of the data root and asks no
+    provider, its query is ignored, its answer is never kept (``no-store``), and
+    `Traffic` neither limits nor counts it (`obserwator.gui._traffic.HEALTH`); the access
+    log records it as any request. Under a prefix it is ``<prefix>/health``.
+    """
+    return Response(
+        dumps({"status": "ok", "app": environment.TOOL, "version": __version__}),
+        media_type="application/json",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @_route
 async def logo(request: Request) -> Response:
     """
@@ -2713,6 +2732,7 @@ def build_app(
         Route("/data/{name}", border),
         Route("/apple-touch-icon-precomposed.png", touch_icon),
         Route("/robots.txt", robots),
+        Route("/health", health),
         Route("/", site.index),
         Route("/index.html", site.index),
         Mount("/", WebFiles(site=site, directory=WEB, html=True)),

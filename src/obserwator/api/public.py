@@ -11,8 +11,9 @@ server is open to clients outside the machine:
   ``request_window`` seconds, Nogat DEV-15.9), over the limit ``429`` ``rate_limited``
   with ``Retry-After``; uvicorn takes the address from ``X-Forwarded-For`` only from the
   local proxy, and it stays in memory for the window only, in no log (DEV-15.10).
-  Every ``POST``, ``?check=true`` included, and ``/mcp`` are ``403`` ``forbidden``
-  (``details.reason`` ``public_read_only``) before their body is read.
+  ``/health`` and the three static files of the API page (`obserwator.api.api_docs`)
+  are not counted. Every ``POST``, ``?check=true`` included, and ``/mcp`` are ``403``
+  ``forbidden`` (``details.reason`` ``public_read_only``) before their body is read.
 - `refuse`: ``stations find`` with ``source=live`` (its default) and ``store check``,
   which ask a provider on every request, are ``403`` ``forbidden`` (``public_live``);
   so is ``current read`` of a pair read per station only (`LiveCache.answer`).
@@ -43,6 +44,7 @@ from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from obserwator.api import _current
+from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.errors import problem_response
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
@@ -64,6 +66,10 @@ __all__ = ["Fresh", "LiveCache", "PublicMode", "log_upstream", "refuse"]
 
 PUBLIC_PATHS_REFUSED = ("/mcp",)
 """Paths the public mode refuses whatever the method: the MCP server over HTTP."""
+
+PUBLIC_PATHS_UNLIMITED = ("/health", *PAGE_FILES)
+"""Paths outside the limit of each address (Nogat DEV-15.9): the uptime path (AGI-6.11)
+and the API page's static files (AGI-6.12)."""
 
 
 # --------------------------------------------------------------------------
@@ -104,6 +110,12 @@ class PublicMode:
         if scope["type"] != "http" or not settings.api_public:
             await self.app(scope, receive, send)
             return
+        path: str = scope["path"]
+        root: str = scope.get("root_path", "")
+        relative = path[len(root) :] if root and path.startswith(root) else path
+        if relative in PUBLIC_PATHS_UNLIMITED:
+            await self.app(scope, receive, send)
+            return
         client = scope.get("client")
         wait = self._limit().admit(str(client[0]) if client else "")
         request = Request(scope)
@@ -117,10 +129,9 @@ class PublicMode:
             )
             await refused(scope, receive, send)
             return
-        path: str = scope["path"]
         method: str = scope["method"]
         if method == "POST" or any(
-            path == refused or path.startswith(f"{refused}/")
+            relative == refused or relative.startswith(f"{refused}/")
             for refused in PUBLIC_PATHS_REFUSED
         ):
             answer = problem_response(

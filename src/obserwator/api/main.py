@@ -2,20 +2,23 @@
 Main FastAPI application of Obserwator: catalog routes, system routes, OGC API, MCP.
 
 The catalog routes ``/api/v1/<group>/<command>`` come from
-`obserwator.api.routes.commands`; ``GET /health``, ``GET /api/v1`` and ``GET
-/api/v1/server`` (``nogat-server/1``, `obserwator.api.discovery`) describe the server,
-``GET /llms.txt`` is the agent guide in the llms.txt format in the language of
+`obserwator.api.routes.commands`; ``GET /api/v1`` and ``GET /api/v1/server``
+(``nogat-server/1``, `obserwator.api.discovery`) describe the server, ``GET|HEAD
+/health`` is the uptime path of monitors (Nogat AGI-6.11, ``no-store``, outside the
+limit), ``GET /llms.txt`` is the agent guide in the llms.txt format in the language of
 ``Accept-Language``, ``/ogcapi/`` the OGC API – Features of the
-station collections (`obserwator.api.ogcapi`), and ``GET /`` redirects to the
-documentation ``/docs``. With ``OBSERWATOR_MCP_ENABLED=true`` and the ``mcp`` extra,
-``/mcp`` serves the MCP server in mode ``http`` (Streamable HTTP), in
-English like every MCP server; its session manager runs in the lifespan of this
-application. The web GUI is a server of its own, ``obserwator gui serve`` (ADR-013),
+station collections (`obserwator.api.ogcapi`), ``/api/v1/docs/`` the kit's API page of
+the OpenAPI document (Nogat AGI-6.12, `obserwator.api.api_docs`; FastAPI's Swagger UI
+and ReDoc are off, their paths ``/docs`` and ``/redoc`` answer ``308`` to it), and
+``GET /`` redirects to that page. With ``OBSERWATOR_MCP_ENABLED=true`` and the ``mcp``
+extra, ``/mcp`` serves the MCP server in mode ``http`` (Streamable HTTP), in English
+like every MCP server; its session manager runs in the lifespan of this application.
+The web GUI is a server of its own, ``obserwator gui serve`` (ADR-013),
 which this application does not serve. A browser page of another origin may call it
 only from an origin of ``OBSERWATOR_CORS_ORIGINS`` (`cors_options`; none by default),
 never with credentials.
 
-The answers under ``/health``, ``/api/v1`` and ``/ogcapi`` carry an ETag and the
+The answers under ``/api/v1`` and ``/ogcapi`` carry an ETag and the
 ``Cache-Control`` of their class (`obserwator.api.caching`, ADR-044). With
 ``OBSERWATOR_API_PUBLIC=true`` the server is public and read-only (`PublicMode`,
 `obserwator.api.public`): each client address is limited, every POST and ``/mcp`` are
@@ -53,7 +56,7 @@ from obserwator import _environment as environment
 from obserwator._http_headers import security_headers
 from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
-from obserwator.api import discovery, ogcapi
+from obserwator.api import api_docs, discovery, ogcapi
 from obserwator.api.caching import Caching, DistinctVary, EncodedTag, cached
 from obserwator.api.errors import EXCEPTION_HANDLERS, accept_language
 from obserwator.api.instance import check_start, served_instance
@@ -70,12 +73,14 @@ _LOG = logging.getLogger(__name__)
 SERVER_LOG = ServerLog(environment.TOOL, __version__, settings.log_dir)
 """The server's logs in ``<state_dir>/obserwator/logs`` (Nogat DEV-12.6)."""
 QUIET = (
-    r"^/(docs|redoc)(/|$)|^/openapi\.json$|^/llms\.txt$|^/health$"
+    r"^/(docs|redoc|api/v1/docs)$|^/api/v1/docs/(nogat-api-docs\.(js|css))?$"
+    r"|^/(api/v1/)?openapi\.json$|^/llms\.txt$"
     r"|^/api/v1(/commands/schema|/server)?$|^/ogcapi/(conformance|api)?$"
 )
-"""The static content of the access log (Nogat DEV-12.5): the documentation, the OpenAPI
+"""The static content of the access log (Nogat DEV-12.5): the API page, its files and
+the redirects to it, the OpenAPI
 document, the guide, the list of routes, the catalog's schema, the server's document,
-the OGC API's landing page, conformance and definition, and the health answer, the
+the OGC API's landing page, conformance and definition, the
 same for every client, are logged only when answered with 400 or more."""
 
 # API metadata
@@ -244,10 +249,10 @@ class SecurityHeaders:
     The security headers of both servers (`security_headers`) on every answer.
 
     ``X-Content-Type-Options: nosniff``, ``Referrer-Policy: no-referrer`` and a
-    ``Permissions-Policy`` that denies the browser features the API's pages (``/docs``,
-    ``/redoc``) never use; a header a route set itself is kept. No
-    Content-Security-Policy: the documentation pages load Swagger UI and ReDoc from
-    their CDN.
+    ``Permissions-Policy`` that denies the browser features the API's page
+    (``/api/v1/docs/``) never uses; a header a route set itself is kept. The page's
+    files carry their own Content-Security-Policy (`obserwator.api.api_docs`); the
+    JSON answers load nothing.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -282,9 +287,12 @@ app = FastAPI(
     title=API_TITLE,
     description=API_DESCRIPTION,
     version=API_VERSION,
-    docs_url="/docs",
-    redoc_url="/redoc",
+    # The kit's API page at /api/v1/docs/ is the only documentation page (Nogat
+    # AGI-6.12, obserwator.api.api_docs): no Swagger UI, no ReDoc
+    docs_url=None,
+    redoc_url=None,
     openapi_url="/openapi.json",
+    root_path_in_servers=False,
     openapi_tags=[
         *(
             {"name": group, "description": text}
@@ -301,6 +309,29 @@ app = FastAPI(
     lifespan=_lifespan,
     generate_unique_id_function=_operation_id,
 )
+
+_OPENAPI = app.openapi
+
+
+def _openapi_here() -> dict[str, Any]:
+    """The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2)."""
+    if app.openapi_schema is None:
+        app.openapi_schema = {**_OPENAPI(), "servers": [{"url": "."}]}
+    return app.openapi_schema
+
+
+app.openapi = _openapi_here  # type: ignore[method-assign]
+
+
+@app.get("/api/v1/openapi.json", include_in_schema=False)
+async def versioned_openapi() -> JSONResponse:
+    """The OpenAPI document at its versioned path (Nogat AGI-6.2).
+
+    The same document as ``/openapi.json``; its relative ``servers`` URL names the
+    server's root from this path too, so it reads right behind a prefix.
+    """
+    return JSONResponse({**app.openapi(), "servers": [{"url": "../.."}]})
+
 
 # Middleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -323,6 +354,8 @@ app.state.live = LiveCache(log=SERVER_LOG)
 app.include_router(commands.router)
 # OGC API – Features at /ogcapi/ (ADR-044 D4)
 app.include_router(ogcapi.router)
+# The API page at /api/v1/docs/ and the redirects of /docs and /redoc (Nogat AGI-6.12)
+app.include_router(api_docs.router)
 
 if _MCP is not None:
     # Only the /mcp route: a mount at "/" would answer unknown paths with a
@@ -332,20 +365,26 @@ if _MCP is not None:
 
 @app.get("/", include_in_schema=False)
 async def root() -> RedirectResponse:
-    """The start page is the API's documentation (the web GUI is `obserwator gui serve`)."""
-    return RedirectResponse("/docs")
+    """The start page is the API's page (the web GUI is `obserwator gui serve`)."""
+    return RedirectResponse(api_docs.PAGE.removeprefix("/"))
 
 
-@app.get("/health", response_model=HealthCheck, tags=["System"], summary="Server state")
+@app.get("/health", response_model=HealthCheck, tags=["System"], summary="Uptime path")
 async def health_check(request: Request) -> Response:
-    """State of the server and the version of the package."""
-    response = JSONResponse(
-        HealthCheck(status="ok", version=API_VERSION).model_dump(mode="json")
-    )
+    """The uptime path of monitors (Nogat AGI-6.11): the state, the tool and its version.
+
+    It reads no data and asks no provider; never kept by a cache (``no-store``), outside
+    the limit of the public mode. ``HEAD`` gets the same headers without the body.
+    """
+    response = JSONResponse(HealthCheck(version=API_VERSION).model_dump(mode="json"))
+    response.headers["Cache-Control"] = "no-store"
     response.headers["Content-Language"] = "en"
-    instance = served_instance()
-    key = None if instance is None else instance.key
-    return cached(request, response, Caching("server", (key,)))
+    if request.method == "HEAD":
+        return Response(status_code=200, headers=dict(response.headers))
+    return response
+
+
+app.add_api_route("/health", health_check, methods=["HEAD"], include_in_schema=False)
 
 
 @app.get("/api/v1", tags=["System"], summary="API routes")

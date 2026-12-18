@@ -65,7 +65,8 @@ src/obserwator/
 │   ├── analysis_registry.py # The 101 analyses: AnalysisDefinition (variants, picks, overridable, locked, rounds), definitions_digest
 │   └── plain.py          # plain_actions: the obserwator-plan/1 actions of a plain write
 ├── api/                  # FastAPI REST API [optional: obserwator[api]]
-│   ├── main.py           # App entry point (/health, /api/v1, /api/v1/server, /llms.txt, /docs, /ogcapi/, /mcp; GET / redirects to /docs); middleware: GZip, EncodedTag, CORS, DistinctVary, PublicMode, security headers, access log; the lifespan keeps the server's records of use (UseRecords.for_server, ADR-047)
+│   ├── main.py           # App entry point (/health, /api/v1, /api/v1/server, /llms.txt, /ogcapi/, /mcp; GET / redirects to /api/v1/docs/); middleware: GZip, EncodedTag, CORS, DistinctVary, PublicMode, security headers, access log; the lifespan keeps the server's records of use (UseRecords.for_server, ADR-047)
+│   ├── api_docs.py       # The API page at /api/v1/docs/ (Nogat AGI-6.12): Nogat's kit 1.6.0 nogat-api-docs.html, .js, .css, byte copies in nogat/, no-cache, ETag, CSP 'self'; /api/v1/docs, /docs and /redoc 308 to it
 │   ├── routes/commands.py# Routes generated from the catalog (commands._input_schemas, x-obserwator.rest), Accept-Language (English by default), the resource class of each GET answer (_caching); a successful answer serving a CMEMS dataset counted in the records of use (ADR-047)
 │   ├── instance.py       # [obserwator.instance] on the REST routes (ADR-025): check_start (the instance, the roots' layouts, the write token), Scope of each request (current read reduced to the rows of the stations served)
 │   ├── publication.py    # [obserwator.capture] on the REST routes (ADR-030 D5): guard, refuse_version (a private source of a tier other than verified → not_found; current read of a private pair)
@@ -614,7 +615,7 @@ Application hosted on a private server. Components:
 ### Rate limiting
 - Nginx: `limit_req_zone` `api_limit` (10 req/s per IP, burst 20) on `/api/` and `/mcp`; the zone `key_limit` (100 req/min per `X-API-Key`) is declared but used by no location
 - API keys carry a rate limit (`obserwator admin create --limit`, default 100, stored in JSON), not enforced (see below)
-- GUI, and `obserwator server` with `OBSERWATOR_API_PUBLIC` ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document)): per client address in the app, 300 requests in 60 s by default (`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`; Nogat DEV-15.9), over it 429 `rate_limited` with `Retry-After`; the GUI's static files not counted; behind a proxy uvicorn's `FORWARDED_ALLOW_IPS` names the proxy
+- GUI, and `obserwator server` with `OBSERWATOR_API_PUBLIC` ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document)): per client address in the app, 300 requests in 60 s by default (`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`; Nogat DEV-15.9), over it 429 `rate_limited` with `Retry-After`; the GUI's static files, `/health` and the API page's three files not counted; behind a proxy uvicorn's `FORWARDED_ALLOW_IPS` names the proxy
 
 ### Authorization
 API keys in a JSON file (`api_keys.json`). Header: `X-API-Key: <token>`
@@ -751,7 +752,7 @@ Directory tree from the README (moved unchanged); the detailed module tree: "Pac
 
 ```
 src/obserwator/
-├── api/          # REST API (FastAPI): routes/commands.py (routes from the catalog), errors.py (problem+json), main.py (/health, /api/v1, /api/v1/server, /llms.txt, /mcp), ogcapi.py (/ogcapi/), public.py (api_public), caching.py (ETag, Cache-Control), discovery.py (nogat-server/1)
+├── api/          # REST API (FastAPI): routes/commands.py (routes from the catalog), errors.py (problem+json), main.py (/health, /api/v1, /api/v1/server, /llms.txt, /mcp), api_docs.py and nogat/ (the API page /api/v1/docs/), ogcapi.py (/ogcapi/), public.py (api_public), caching.py (ETag, Cache-Control), discovery.py (nogat-server/1)
 ├── cli/          # CLI: _dispatch.py (commands from the catalog), admin.py, config_cmd.py (config show), gui_cmd.py (gui serve), main.py (version, server, mcp, admin, config, gui)
 ├── mcp/          # MCP server (extra obserwator[mcp]): tools from the catalog, stdio and /mcp
 ├── _parsing/     # Parsers of IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB and Copernicus Marine files, listings and station lists (public: obserwator.parsers)
