@@ -1,0 +1,3137 @@
+{
+  "schema": "obserwator-mcp/1",
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator analyses build"
+      },
+      "description": "Compute and store the analyses of every station with Hydrolog. An analysis whose series, thresholds, Hydrolog version, definition and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH; no option chooses it\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "analyses": {
+            "description": "Compute only these analyses (comma-separated ids) and those they depend on, where their inputs changed; the other results are carried forward as they are, even when stale, until a build without this option",
+            "items": {
+              "enum": [
+                "characteristic.H",
+                "characteristic.H.half_years",
+                "characteristic.Q",
+                "characteristic.Q.half_years",
+                "characteristic.T",
+                "characteristic.T.half_years",
+                "threshold_events.H.swx",
+                "threshold_events.H.ssx",
+                "threshold_events.H.snx",
+                "threshold_events.Q.swx",
+                "threshold_events.Q.ssx",
+                "threshold_events.Q.snx",
+                "threshold_events.H.spa1",
+                "threshold_events.H.spa2",
+                "threshold_events.H.spa3",
+                "threshold_events.H.q50",
+                "threshold_events.H.drought",
+                "threshold_events.Q.spa1",
+                "threshold_events.Q.spa2",
+                "threshold_events.Q.spa3",
+                "threshold_events.Q.q50",
+                "threshold_events.Q.drought",
+                "rating_curve",
+                "rating_curve.periods",
+                "flood_frequency.Q",
+                "low_flow.Q",
+                "homogeneity.Q",
+                "homogeneity.Q.winter",
+                "homogeneity.Q.summer",
+                "low_flow_sequences.Q",
+                "low_flow_sequences.H",
+                "duration_curve.H",
+                "duration_curve.Q",
+                "water_level_zones.H",
+                "daily.H",
+                "monthly.H",
+                "daily.Q",
+                "monthly.Q",
+                "daily.T",
+                "monthly.T",
+                "regime.Q",
+                "seasonality.Q.max",
+                "seasonality.Q.min",
+                "seasonality.H.max",
+                "seasonality.H.min",
+                "harmonics.T",
+                "threshold_events.T.ge15",
+                "threshold_events.T.ge20",
+                "threshold_events.T.ge25",
+                "threshold_events.T.lt1",
+                "runoff_volume.Q",
+                "baseflow.Q",
+                "mann_kendall.Q.max",
+                "mann_kendall.Q.mean",
+                "mann_kendall.Q.min",
+                "mann_kendall.H.max",
+                "mann_kendall.H.mean",
+                "mann_kendall.H.min",
+                "mann_kendall.T.max",
+                "mann_kendall.T.mean",
+                "mann_kendall.T.min",
+                "mann_kendall.Q.winter.max",
+                "mann_kendall.Q.winter.mean",
+                "mann_kendall.Q.winter.min",
+                "mann_kendall.Q.summer.max",
+                "mann_kendall.Q.summer.mean",
+                "mann_kendall.Q.summer.min",
+                "mann_kendall.H.winter.max",
+                "mann_kendall.H.winter.mean",
+                "mann_kendall.H.winter.min",
+                "mann_kendall.H.summer.max",
+                "mann_kendall.H.summer.mean",
+                "mann_kendall.H.summer.min",
+                "precipitation.sums",
+                "precipitation.maxima",
+                "precipitation.days",
+                "precipitation.intensity",
+                "precipitation.heavy",
+                "precipitation.seasonality",
+                "precipitation_quantiles",
+                "precipitation_quantiles.2d",
+                "precipitation_quantiles.3d",
+                "precipitation_quantiles.5d",
+                "precipitation_quantiles.10d",
+                "spells.dry",
+                "spells.wet",
+                "spi",
+                "temperature.means",
+                "temperature.days",
+                "temperature.degree_days",
+                "temperature.range",
+                "harmonics.Tmean",
+                "hydrothermal",
+                "snow",
+                "mann_kendall.precipitation.sums",
+                "mann_kendall.precipitation.maxima",
+                "mann_kendall.precipitation.days",
+                "mann_kendall.spells.dry",
+                "mann_kendall.temperature.means",
+                "mann_kendall.temperature.frost_days",
+                "mann_kendall.temperature.summer_days"
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Compute only these stations (comma-separated codes); the others are carried forward as they are",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "workers": {
+            "default": 1,
+            "description": "Hydrolog processes run at a time",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_analyses_build"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator analyses export"
+      },
+      "description": "Export the stored analyses of a station as JSON or CSV. The file carries the attribution.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "analyses": {
+            "description": "Ids of the analyses to export (default: every stored one)",
+            "items": {
+              "enum": [
+                "characteristic.H",
+                "characteristic.H.half_years",
+                "characteristic.Q",
+                "characteristic.Q.half_years",
+                "characteristic.T",
+                "characteristic.T.half_years",
+                "threshold_events.H.swx",
+                "threshold_events.H.ssx",
+                "threshold_events.H.snx",
+                "threshold_events.Q.swx",
+                "threshold_events.Q.ssx",
+                "threshold_events.Q.snx",
+                "threshold_events.H.spa1",
+                "threshold_events.H.spa2",
+                "threshold_events.H.spa3",
+                "threshold_events.H.q50",
+                "threshold_events.H.drought",
+                "threshold_events.Q.spa1",
+                "threshold_events.Q.spa2",
+                "threshold_events.Q.spa3",
+                "threshold_events.Q.q50",
+                "threshold_events.Q.drought",
+                "rating_curve",
+                "rating_curve.periods",
+                "flood_frequency.Q",
+                "low_flow.Q",
+                "homogeneity.Q",
+                "homogeneity.Q.winter",
+                "homogeneity.Q.summer",
+                "low_flow_sequences.Q",
+                "low_flow_sequences.H",
+                "duration_curve.H",
+                "duration_curve.Q",
+                "water_level_zones.H",
+                "daily.H",
+                "monthly.H",
+                "daily.Q",
+                "monthly.Q",
+                "daily.T",
+                "monthly.T",
+                "regime.Q",
+                "seasonality.Q.max",
+                "seasonality.Q.min",
+                "seasonality.H.max",
+                "seasonality.H.min",
+                "harmonics.T",
+                "threshold_events.T.ge15",
+                "threshold_events.T.ge20",
+                "threshold_events.T.ge25",
+                "threshold_events.T.lt1",
+                "runoff_volume.Q",
+                "baseflow.Q",
+                "mann_kendall.Q.max",
+                "mann_kendall.Q.mean",
+                "mann_kendall.Q.min",
+                "mann_kendall.H.max",
+                "mann_kendall.H.mean",
+                "mann_kendall.H.min",
+                "mann_kendall.T.max",
+                "mann_kendall.T.mean",
+                "mann_kendall.T.min",
+                "mann_kendall.Q.winter.max",
+                "mann_kendall.Q.winter.mean",
+                "mann_kendall.Q.winter.min",
+                "mann_kendall.Q.summer.max",
+                "mann_kendall.Q.summer.mean",
+                "mann_kendall.Q.summer.min",
+                "mann_kendall.H.winter.max",
+                "mann_kendall.H.winter.mean",
+                "mann_kendall.H.winter.min",
+                "mann_kendall.H.summer.max",
+                "mann_kendall.H.summer.mean",
+                "mann_kendall.H.summer.min",
+                "precipitation.sums",
+                "precipitation.maxima",
+                "precipitation.days",
+                "precipitation.intensity",
+                "precipitation.heavy",
+                "precipitation.seasonality",
+                "precipitation_quantiles",
+                "precipitation_quantiles.2d",
+                "precipitation_quantiles.3d",
+                "precipitation_quantiles.5d",
+                "precipitation_quantiles.10d",
+                "spells.dry",
+                "spells.wet",
+                "spi",
+                "temperature.means",
+                "temperature.days",
+                "temperature.degree_days",
+                "temperature.range",
+                "harmonics.Tmean",
+                "hydrothermal",
+                "snow",
+                "mann_kendall.precipitation.sums",
+                "mann_kendall.precipitation.maxima",
+                "mann_kendall.precipitation.days",
+                "mann_kendall.spells.dry",
+                "mann_kendall.temperature.means",
+                "mann_kendall.temperature.frost_days",
+                "mann_kendall.temperature.summer_days"
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "json",
+            "description": "Export format: json (one document) or csv (one row per value)",
+            "enum": [
+              "json",
+              "csv"
+            ]
+          },
+          "root": {
+            "description": "Data root: base of a relative version or the root whose current analyses are read; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "version": {
+            "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_analyses_export"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator analyses list"
+      },
+      "description": "List the stored analyses of a station. Each names its command, options, status and versions.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "root": {
+            "description": "Data root: base of a relative version or the root whose current analyses are read; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "version": {
+            "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_analyses_list"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator analyses read"
+      },
+      "description": "Read one stored analysis of a station. Hydrolog's result comes with its provenance.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "description": "Id of the analysis, e.g. flood_frequency.Q",
+            "enum": [
+              "characteristic.H",
+              "characteristic.H.half_years",
+              "characteristic.Q",
+              "characteristic.Q.half_years",
+              "characteristic.T",
+              "characteristic.T.half_years",
+              "threshold_events.H.swx",
+              "threshold_events.H.ssx",
+              "threshold_events.H.snx",
+              "threshold_events.Q.swx",
+              "threshold_events.Q.ssx",
+              "threshold_events.Q.snx",
+              "threshold_events.H.spa1",
+              "threshold_events.H.spa2",
+              "threshold_events.H.spa3",
+              "threshold_events.H.q50",
+              "threshold_events.H.drought",
+              "threshold_events.Q.spa1",
+              "threshold_events.Q.spa2",
+              "threshold_events.Q.spa3",
+              "threshold_events.Q.q50",
+              "threshold_events.Q.drought",
+              "rating_curve",
+              "rating_curve.periods",
+              "flood_frequency.Q",
+              "low_flow.Q",
+              "homogeneity.Q",
+              "homogeneity.Q.winter",
+              "homogeneity.Q.summer",
+              "low_flow_sequences.Q",
+              "low_flow_sequences.H",
+              "duration_curve.H",
+              "duration_curve.Q",
+              "water_level_zones.H",
+              "daily.H",
+              "monthly.H",
+              "daily.Q",
+              "monthly.Q",
+              "daily.T",
+              "monthly.T",
+              "regime.Q",
+              "seasonality.Q.max",
+              "seasonality.Q.min",
+              "seasonality.H.max",
+              "seasonality.H.min",
+              "harmonics.T",
+              "threshold_events.T.ge15",
+              "threshold_events.T.ge20",
+              "threshold_events.T.ge25",
+              "threshold_events.T.lt1",
+              "runoff_volume.Q",
+              "baseflow.Q",
+              "mann_kendall.Q.max",
+              "mann_kendall.Q.mean",
+              "mann_kendall.Q.min",
+              "mann_kendall.H.max",
+              "mann_kendall.H.mean",
+              "mann_kendall.H.min",
+              "mann_kendall.T.max",
+              "mann_kendall.T.mean",
+              "mann_kendall.T.min",
+              "mann_kendall.Q.winter.max",
+              "mann_kendall.Q.winter.mean",
+              "mann_kendall.Q.winter.min",
+              "mann_kendall.Q.summer.max",
+              "mann_kendall.Q.summer.mean",
+              "mann_kendall.Q.summer.min",
+              "mann_kendall.H.winter.max",
+              "mann_kendall.H.winter.mean",
+              "mann_kendall.H.winter.min",
+              "mann_kendall.H.summer.max",
+              "mann_kendall.H.summer.mean",
+              "mann_kendall.H.summer.min",
+              "precipitation.sums",
+              "precipitation.maxima",
+              "precipitation.days",
+              "precipitation.intensity",
+              "precipitation.heavy",
+              "precipitation.seasonality",
+              "precipitation_quantiles",
+              "precipitation_quantiles.2d",
+              "precipitation_quantiles.3d",
+              "precipitation_quantiles.5d",
+              "precipitation_quantiles.10d",
+              "spells.dry",
+              "spells.wet",
+              "spi",
+              "temperature.means",
+              "temperature.days",
+              "temperature.degree_days",
+              "temperature.range",
+              "harmonics.Tmean",
+              "hydrothermal",
+              "snow",
+              "mann_kendall.precipitation.sums",
+              "mann_kendall.precipitation.maxima",
+              "mann_kendall.precipitation.days",
+              "mann_kendall.spells.dry",
+              "mann_kendall.temperature.means",
+              "mann_kendall.temperature.frost_days",
+              "mann_kendall.temperature.summer_days"
+            ]
+          },
+          "root": {
+            "description": "Data root: base of a relative version or the root whose current analyses are read; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "version": {
+            "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station",
+          "analysis"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_analyses_read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator catchments build"
+      },
+      "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "kartograf_root": {
+            "description": "Kartograf's store to read CAMELS-PL's catchments and gauges from; default: Kartograf's default store (KARTOGRAF_ROOT)",
+            "type": "string"
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_catchments_build"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator catchments export"
+      },
+      "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "geojson",
+            "description": "Export format: geojson or gpkg (a GeoPackage, needs output)",
+            "enum": [
+              "geojson",
+              "gpkg"
+            ]
+          },
+          "root": {
+            "description": "Data root: base of a relative version or the root whose current catchments are read; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
+            "minLength": 1,
+            "pattern": "^[0-9]{9}$",
+            "type": "string"
+          },
+          "version": {
+            "description": "Catchments version: version directory, catchments.json or sidecar; absolute or relative to root (default: the current version)",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_catchments_export"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator catchments list"
+      },
+      "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the CAMELS-PL release.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "root": {
+            "description": "Data root: base of a relative version or the root whose current catchments are read; default: the MCP server's data root",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
+            "items": {
+              "minLength": 1,
+              "pattern": "^[0-9]{9}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "description": "Catchments version: version directory, catchments.json or sidecar; absolute or relative to root (default: the current version)",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_catchments_list"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator commands guide"
+      },
+      "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "agents",
+            "description": "Guide format: agents (AGENTS.md) or llms (llms.txt)",
+            "enum": [
+              "agents",
+              "llms"
+            ]
+          },
+          "lang": {
+            "default": "en",
+            "description": "Language of the descriptions: en (default) or pl (REST: by Accept-Language; CLI without --json: OBSERWATOR_LANG)",
+            "enum": [
+              "en",
+              "pl"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_commands_guide"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator commands list"
+      },
+      "description": "List the catalog commands. Each gives its tool name, effects and routes; start here, then get the options of one command with commands schema.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "default": "en",
+            "description": "Language of the descriptions: en (default) or pl (REST: by Accept-Language; CLI without --json: OBSERWATOR_LANG)",
+            "enum": [
+              "en",
+              "pl"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_commands_list"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator commands schema"
+      },
+      "description": "Describe a command or the whole catalog as obserwator-commands/1. Each command has its options, effects, rules, examples and errors.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "Name of a catalog command; none = the whole obserwator-commands/1 catalog",
+            "enum": [
+              "datasets list",
+              "datasets files",
+              "datasets download",
+              "datasets providers",
+              "variables list",
+              "stations find",
+              "stations export",
+              "current read",
+              "current hydro",
+              "current meteo",
+              "current synop",
+              "current warnings",
+              "current hydro-states",
+              "current poll",
+              "pmaxtp fetch",
+              "pmaxtp url",
+              "pmaxtp check",
+              "pmaxtp sync",
+              "pmaxtp read",
+              "store init",
+              "store info",
+              "store scan",
+              "store check",
+              "store sync",
+              "store catalog",
+              "store import",
+              "store export",
+              "series build",
+              "series select",
+              "series read",
+              "series summary",
+              "series export",
+              "series hec",
+              "profiles read",
+              "analyses build",
+              "analyses list",
+              "analyses read",
+              "analyses export",
+              "catchments build",
+              "catchments list",
+              "catchments export",
+              "commands list",
+              "commands schema",
+              "commands guide"
+            ]
+          },
+          "lang": {
+            "default": "en",
+            "description": "Language of the descriptions: en (default) or pl (REST: by Accept-Language; CLI without --json: OBSERWATOR_LANG)",
+            "enum": [
+              "en",
+              "pl"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_commands_schema"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator current hydro"
+      },
+      "description": "Fetch current hydrological data from the IMGW API.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "station": {
+            "description": "Station code (9 digits); none = all stations",
+            "minLength": 1,
+            "pattern": "^[0-9]{9}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_current_hydro"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator current hydro-states"
+      },
+      "description": "Fetch the water states of hydrological stations with coordinates (hydro.imgw.pl map).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "main_only": {
+            "default": false,
+            "description": "Main stations only",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_current_hydro_states"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator current meteo"
+      },
+      "description": "Fetch current meteorological data from the IMGW API.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "station": {
+            "description": "Station code (9 digits); none = all stations",
+            "minLength": 1,
+            "pattern": "^[0-9]{9}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_current_meteo"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator current poll"
+      },
+      "description": "Poll the sources of current data into the capture spool. Each source is asked once and its answer kept; the spool lies in state_dir, never in a root; store sync seals each closed UTC day of it into one version. The deployment's timer runs it hourly.\n\nRules:\n- a source asked less than its declared interval ago (less a tenth) is skipped without a request\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_current_poll"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator current read"
+      },
+      "description": "Read the current values of a provider's stations (obserwator-current/1). One row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).\n\nRules:\n- kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind\n- station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "Kind of station: hydro, meteo or groundwater, one the provider has",
+            "enum": [
+              "hydro",
+              "meteo",
+              "groundwater",
+              "sea"
+            ]
+          },
+          "provider": {
+            "description": "Provider of the current values, an ID of datasets providers: IMGW, CHMU, GDANSKIEWODY or PIG",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CMEMS"
+            ]
+          },
+          "station": {
+            "description": "One station's code, of the provider's station_code_pattern (datasets providers); none = all its stations",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Comma-separated variables of the registry (variables list), e.g. H,Q (default: all the provider gives of the kind)",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "provider",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_current_read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator current synop"
+      },
+      "description": "Fetch current synoptic data from the IMGW API.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "station": {
+            "description": "Synoptic station code (5 digits); none = all stations",
+            "minLength": 1,
+            "pattern": "^[0-9]{5}$",
+            "type": "string"
+          },
+          "station_name": {
+            "description": "Fragment of the synoptic station name (case-insensitive)",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_current_synop"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator current warnings"
+      },
+      "description": "Fetch the current IMGW hydrological and meteorological warnings.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Warning kind: hydro or meteo; none = both",
+            "enum": [
+              "hydro",
+              "meteo"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_current_warnings"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator datasets download"
+      },
+      "description": "Download the source files of a dataset as plain files or into the raw root. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "dataset": {
+            "description": "Archive dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily, hydro/dobowe or cz.chmu.hydro_daily",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_monthly",
+              "pl.imgw.hydro_semiannual",
+              "pl.imgw.meteo_climate_daily",
+              "pl.imgw.meteo_precip_daily",
+              "pl.imgw.meteo_synop_daily",
+              "pl.imgw.hydro_telemetry",
+              "pl.imgw.hydro_phenomena",
+              "pl.imgw.meteo_climate_monthly",
+              "pl.imgw.meteo_precip_monthly",
+              "pl.imgw.meteo_synop_monthly",
+              "pl.imgw.meteo_climate_terms",
+              "pl.imgw.meteo_synop_terms",
+              "pl.imgw.warnings_hydro_archive",
+              "pl.imgw.warnings_meteo_archive",
+              "pl.imgw.actinometric",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.meteo_daily",
+              "cz.chmu.groundwater_daily",
+              "cz.chmu.groundwater_weekly",
+              "cz.chmu.groundwater_recent",
+              "cz.chmu.groundwater_characteristic",
+              "cz.chmu.hydro_hourly",
+              "pl.gdanskiewody.measurements",
+              "pl.pig.groundwater_readings",
+              "pl.pig.groundwater_chemistry",
+              "pl.pig.groundwater_watchlist",
+              "pl.camels.release",
+              "xx.cmems.latest",
+              "xx.cmems.monthly",
+              "xx.cmems.history",
+              "se.smhi.meteo_hourly_archive",
+              "se.smhi.meteo_daily_archive",
+              "se.smhi.meteo_recent",
+              "se.smhi.hydro_daily_archive",
+              "se.smhi.hydro_quarter_archive",
+              "fi.syke.level_daily",
+              "fi.syke.discharge_daily",
+              "fi.syke.temperature_daily",
+              "fi.fmi.daily_archive"
+            ]
+          },
+          "months": {
+            "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
+            "items": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "params": {
+            "description": "Semi-annual parameters H, Q, T (pl.imgw.hydro_semiannual only; default: all)",
+            "items": {
+              "enum": [
+                "H",
+                "Q",
+                "T"
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "release": {
+            "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+            "minLength": 1,
+            "type": "string"
+          },
+          "root": {
+            "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "years": {
+            "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic (not allowed there)",
+            "items": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "pattern": "^[0-9]{1,4}-[0-9]{1,4}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_datasets_download"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator datasets files"
+      },
+      "description": "List the source files of a dataset for given years or stations. Offline, no download.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "dataset": {
+            "description": "Archive dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily, hydro/dobowe or cz.chmu.hydro_daily",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_monthly",
+              "pl.imgw.hydro_semiannual",
+              "pl.imgw.meteo_climate_daily",
+              "pl.imgw.meteo_precip_daily",
+              "pl.imgw.meteo_synop_daily",
+              "pl.imgw.hydro_telemetry",
+              "pl.imgw.hydro_phenomena",
+              "pl.imgw.meteo_climate_monthly",
+              "pl.imgw.meteo_precip_monthly",
+              "pl.imgw.meteo_synop_monthly",
+              "pl.imgw.meteo_climate_terms",
+              "pl.imgw.meteo_synop_terms",
+              "pl.imgw.warnings_hydro_archive",
+              "pl.imgw.warnings_meteo_archive",
+              "pl.imgw.actinometric",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.meteo_daily",
+              "cz.chmu.groundwater_daily",
+              "cz.chmu.groundwater_weekly",
+              "cz.chmu.groundwater_recent",
+              "cz.chmu.groundwater_characteristic",
+              "cz.chmu.hydro_hourly",
+              "pl.gdanskiewody.measurements",
+              "pl.pig.groundwater_readings",
+              "pl.pig.groundwater_chemistry",
+              "pl.pig.groundwater_watchlist",
+              "pl.camels.release",
+              "xx.cmems.latest",
+              "xx.cmems.monthly",
+              "xx.cmems.history",
+              "se.smhi.meteo_hourly_archive",
+              "se.smhi.meteo_daily_archive",
+              "se.smhi.meteo_recent",
+              "se.smhi.hydro_daily_archive",
+              "se.smhi.hydro_quarter_archive",
+              "fi.syke.level_daily",
+              "fi.syke.discharge_daily",
+              "fi.syke.temperature_daily",
+              "fi.fmi.daily_archive"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "months": {
+            "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
+            "items": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "params": {
+            "description": "Semi-annual parameters H, Q, T (pl.imgw.hydro_semiannual only; default: all)",
+            "items": {
+              "enum": [
+                "H",
+                "Q",
+                "T"
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "release": {
+            "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+            "minLength": 1,
+            "type": "string"
+          },
+          "stations": {
+            "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "years": {
+            "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic (not allowed there)",
+            "items": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "pattern": "^[0-9]{1,4}-[0-9]{1,4}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_datasets_files"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator datasets list"
+      },
+      "description": "List the datasets of the registry. Each gives its key, provider, variables and first year.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Dataset family: hydro, meteo or groundwater; none = all",
+            "enum": [
+              "hydro",
+              "meteo",
+              "groundwater",
+              "sea"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "provider": {
+            "description": "Dataset provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CAMELS",
+              "CMEMS",
+              "SMHI",
+              "SYKE",
+              "FMI"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_datasets_list"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator datasets providers"
+      },
+      "description": "List the data providers. Each gives its country, license, station code pattern and datasets.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_datasets_providers"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator pmaxtp check"
+      },
+      "description": "Check the PMAXTP cell in the raw root without downloading data.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "dependentRequired": {
+          "ind_x": [
+            "ind_y"
+          ],
+          "ind_y": [
+            "ind_x"
+          ]
+        },
+        "properties": {
+          "ind_x": {
+            "description": "X index of the PMAXTP grid cell (together with --ind-y)",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ind_y": {
+            "description": "Y index of the PMAXTP grid cell (together with --ind-x)",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "latitude": {
+            "description": "WGS84 latitude of the point (49.0–55.0)",
+            "maximum": 55.0,
+            "minimum": 49.0,
+            "type": "number"
+          },
+          "longitude": {
+            "description": "WGS84 longitude of the point (14.0–24.5)",
+            "maximum": 24.5,
+            "minimum": 14.0,
+            "type": "number"
+          },
+          "method": {
+            "default": "POT",
+            "description": "PMAXTP method: POT or AMP",
+            "enum": [
+              "POT",
+              "AMP"
+            ]
+          },
+          "root": {
+            "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_pmaxtp_check"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator pmaxtp fetch"
+      },
+      "description": "Fetch the PMAXTP maximum precipitation of a point. Live, without saving.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "latitude": {
+            "description": "WGS84 latitude of the point (49.0–55.0)",
+            "maximum": 55.0,
+            "minimum": 49.0,
+            "type": "number"
+          },
+          "longitude": {
+            "description": "WGS84 longitude of the point (14.0–24.5)",
+            "maximum": 24.5,
+            "minimum": 14.0,
+            "type": "number"
+          },
+          "method": {
+            "default": "POT",
+            "description": "PMAXTP method: POT or AMP",
+            "enum": [
+              "POT",
+              "AMP"
+            ]
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_pmaxtp_fetch"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator pmaxtp read"
+      },
+      "description": "Read a saved PMAXTP cell from the raw root. It works offline.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "ind_x": {
+            "description": "X index of the PMAXTP grid cell",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ind_y": {
+            "description": "Y index of the PMAXTP grid cell",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "method": {
+            "default": "POT",
+            "description": "PMAXTP method: POT or AMP",
+            "enum": [
+              "POT",
+              "AMP"
+            ]
+          },
+          "root": {
+            "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "version": {
+            "description": "Cell version: version directory or cell.json; absolute or relative to root (default: the current one)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ind_x",
+          "ind_y"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_pmaxtp_read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator pmaxtp sync"
+      },
+      "description": "Download the PMAXTP cell of a point into the raw root or as plain files. The plain files (--output-dir) are cell.json and response.json.\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "dependentRequired": {
+          "ind_x": [
+            "ind_y"
+          ],
+          "ind_y": [
+            "ind_x"
+          ]
+        },
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "ind_x": {
+            "description": "X index of the PMAXTP grid cell (together with --ind-y)",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ind_y": {
+            "description": "Y index of the PMAXTP grid cell (together with --ind-x)",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "latitude": {
+            "description": "WGS84 latitude of the point (49.0–55.0)",
+            "maximum": 55.0,
+            "minimum": 49.0,
+            "type": "number"
+          },
+          "longitude": {
+            "description": "WGS84 longitude of the point (14.0–24.5)",
+            "maximum": 24.5,
+            "minimum": 14.0,
+            "type": "number"
+          },
+          "method": {
+            "default": "POT",
+            "description": "PMAXTP method: POT or AMP",
+            "enum": [
+              "POT",
+              "AMP"
+            ]
+          },
+          "root": {
+            "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_pmaxtp_sync"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator pmaxtp url"
+      },
+      "description": "Build the PMAXTP API URL of a point. Offline, without downloading.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "latitude": {
+            "description": "WGS84 latitude of the point (49.0–55.0)",
+            "maximum": 55.0,
+            "minimum": 49.0,
+            "type": "number"
+          },
+          "longitude": {
+            "description": "WGS84 longitude of the point (14.0–24.5)",
+            "maximum": 24.5,
+            "minimum": 14.0,
+            "type": "number"
+          },
+          "method": {
+            "default": "POT",
+            "description": "PMAXTP method: POT or AMP",
+            "enum": [
+              "POT",
+              "AMP"
+            ]
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_pmaxtp_url"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator profiles read"
+      },
+      "description": "Read one platform's profiles (obserwator-profile/1)\n\nRules:\n- The profiles are built by series build of the profile dataset, one version per month; only QC flags 1 and 2 give a value, every flag stays beside it",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "dataset": {
+            "description": "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+            "enum": [
+              "xx.cmems.mooring_profiles",
+              "xx.cmems.adcp_profiles"
+            ]
+          },
+          "end": {
+            "description": "Last UTC day (YYYY-MM-DD); no bound by default",
+            "format": "date",
+            "type": "string"
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "start": {
+            "description": "First UTC day (YYYY-MM-DD); no bound by default",
+            "format": "date",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code of the platform, e.g. CMEMS-DrogdenCU",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Variables to read (comma-separated ids of the dataset); every one by default",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset",
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_profiles_read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator series build"
+      },
+      "description": "Build the Parquet series of a dataset from the raw root. It reads the current archives, the series go into the data root; stations or years build a subset, start and end the months of an hourly series.\n\nRules:\n- stations or years build a subset, recorded as subset in series.json and as the request of its sidecar; a data root holding the full series of the dataset refuses a subset (conflict, full_series): build it into another root\n- an hourly series (pl.imgw.hydro_subdaily, cz.chmu.hydro_subdaily) is built per calendar month, one version each: start and end choose the months they touch, each reported (a month whose inputs hold no value fails); without both, every month an input holds; stations and years are refused for it (monthly), start and end for any other dataset (not_monthly)\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "dataset": {
+            "description": "Dataset whose series or profiles to build: key, slug or alias",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_monthly",
+              "pl.imgw.hydro_semiannual",
+              "pl.imgw.meteo_climate_daily",
+              "pl.imgw.meteo_precip_daily",
+              "pl.imgw.meteo_synop_daily",
+              "pl.imgw.hydro_subdaily",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.meteo_daily",
+              "cz.chmu.groundwater_daily",
+              "cz.chmu.groundwater_weekly",
+              "cz.chmu.hydro_subdaily",
+              "pl.gdanskiewody.hydro_hourly",
+              "pl.gdanskiewody.meteo_hourly",
+              "pl.gdanskiewody.hydro_daily",
+              "pl.gdanskiewody.meteo_daily",
+              "pl.pig.groundwater_readings",
+              "pl.pig.groundwater_subdaily",
+              "pl.pig.groundwater_logger_subdaily",
+              "pl.camels.forcing_eobs_daily",
+              "pl.camels.forcing_g2dc_daily",
+              "pl.camels.simulations_daily",
+              "xx.cmems.tide_gauge_hourly",
+              "xx.cmems.mooring_hourly",
+              "se.smhi.meteo_daily",
+              "se.smhi.hydro_daily",
+              "fi.syke.hydro_daily",
+              "fi.fmi.meteo_daily",
+              "xx.cmems.mooring_profiles",
+              "xx.cmems.adcp_profiles"
+            ]
+          },
+          "end": {
+            "description": "Last day of the months to build of an hourly series (ISO YYYY-MM-DD; its whole month; default: to the last month an input holds)",
+            "format": "date",
+            "type": "string"
+          },
+          "raw_root": {
+            "description": "Raw root the build reads and never writes; default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "start": {
+            "description": "First day of the months to build of an hourly series (ISO YYYY-MM-DD; its whole month; default: from the first month an input holds)",
+            "format": "date",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Build only these stations: comma-separated codes of the dataset's provider (default: every station); a subset",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "years": {
+            "description": "Build only these years: numbers or ranges, e.g. 2020-2025, hydrological years of the pl.imgw.hydro_* datasets, else calendar years (default: every year); a subset",
+            "items": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "pattern": "^[0-9]{1,4}-[0-9]{1,4}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_series_build"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator series export"
+      },
+      "description": "Export one station's series as CSV, JSON or Parquet. The provider's attribution goes with it.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- a semi-annual series only with year_type=hydrological\n- output is one file: an existing file needs force and a file in a store is a conflict\n- format=parquet needs output; REST answers every format as an attachment",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "version"
+            ]
+          },
+          {
+            "required": [
+              "dataset"
+            ]
+          }
+        ],
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "dataset": {
+            "description": "Series dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_monthly",
+              "pl.imgw.hydro_semiannual",
+              "pl.imgw.meteo_climate_daily",
+              "pl.imgw.meteo_precip_daily",
+              "pl.imgw.meteo_synop_daily",
+              "pl.imgw.hydro_subdaily",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.meteo_daily",
+              "cz.chmu.groundwater_daily",
+              "cz.chmu.groundwater_weekly",
+              "cz.chmu.hydro_subdaily",
+              "pl.gdanskiewody.hydro_hourly",
+              "pl.gdanskiewody.meteo_hourly",
+              "pl.gdanskiewody.hydro_daily",
+              "pl.gdanskiewody.meteo_daily",
+              "pl.pig.groundwater_readings",
+              "pl.pig.groundwater_subdaily",
+              "pl.pig.groundwater_logger_subdaily",
+              "pl.camels.forcing_eobs_daily",
+              "pl.camels.forcing_g2dc_daily",
+              "pl.camels.simulations_daily",
+              "xx.cmems.tide_gauge_hourly",
+              "xx.cmems.mooring_hourly",
+              "se.smhi.meteo_daily",
+              "se.smhi.hydro_daily",
+              "fi.syke.hydro_daily",
+              "fi.fmi.meteo_daily"
+            ]
+          },
+          "end": {
+            "description": "Last day of the record range (ISO YYYY-MM-DD, inclusive)",
+            "format": "date",
+            "type": "string"
+          },
+          "format": {
+            "default": "csv",
+            "description": "Export format: csv, json or parquet (parquet needs output)",
+            "enum": [
+              "csv",
+              "json",
+              "parquet"
+            ]
+          },
+          "root": {
+            "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset); default: the MCP server's data root",
+            "type": "string"
+          },
+          "start": {
+            "description": "First day of the record range (ISO YYYY-MM-DD, inclusive)",
+            "format": "date",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Comma-separated dataset variables, e.g. H,Q (default: all)",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
+            "type": "string"
+          },
+          "year_type": {
+            "description": "Year type: hydrological (November–October) or calendar; default from series.json",
+            "enum": [
+              "hydrological",
+              "calendar"
+            ]
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_series_export"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator series hec"
+      },
+      "description": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "version"
+            ]
+          },
+          {
+            "required": [
+              "dataset"
+            ]
+          }
+        ],
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "dataset": {
+            "description": "Daily or hourly series with a HEC type: pl.imgw.hydro_daily, cz.chmu.hydro_daily, pl.imgw.hydro_subdaily or cz.chmu.hydro_subdaily (key, slug or legacy alias)",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_subdaily",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.hydro_subdaily",
+              "se.smhi.hydro_daily",
+              "fi.syke.hydro_daily"
+            ]
+          },
+          "end": {
+            "description": "Last day of the record range (ISO YYYY-MM-DD, inclusive)",
+            "format": "date",
+            "type": "string"
+          },
+          "form": {
+            "default": "table",
+            "description": "Form: table (to paste into the program's editor) or dss (a HEC-DSS file in a ZIP; needs output and the extra hec)",
+            "enum": [
+              "table",
+              "dss"
+            ]
+          },
+          "program": {
+            "description": "Program: ras (HEC-RAS) or hms (HEC-HMS)",
+            "enum": [
+              "ras",
+              "hms"
+            ]
+          },
+          "root": {
+            "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset); default: the MCP server's data root",
+            "type": "string"
+          },
+          "stage": {
+            "description": "Stage: elevation (m in the datum of the gauge zero, H plus the zero; the default where the station catalog has a zero) or gauge (m above the zero; the default elsewhere)",
+            "enum": [
+              "elevation",
+              "gauge"
+            ]
+          },
+          "start": {
+            "description": "First day of the record range (ISO YYYY-MM-DD, inclusive)",
+            "format": "date",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "tz": {
+            "default": "UTC",
+            "description": "Zone of the stamps: UTC or UTC+01:00 (without summer time; an hourly series only)",
+            "enum": [
+              "UTC",
+              "UTC+01:00"
+            ]
+          },
+          "variables": {
+            "description": "Q (flow), H (stage) or H,Q (stage and flow, the stage first)",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station",
+          "variables",
+          "program"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_series_hec"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator series read"
+      },
+      "description": "Read the values and flags of one station's series from the data root.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "version"
+            ]
+          },
+          {
+            "required": [
+              "dataset"
+            ]
+          }
+        ],
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "dataset": {
+            "description": "Series dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_monthly",
+              "pl.imgw.hydro_semiannual",
+              "pl.imgw.meteo_climate_daily",
+              "pl.imgw.meteo_precip_daily",
+              "pl.imgw.meteo_synop_daily",
+              "pl.imgw.hydro_subdaily",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.meteo_daily",
+              "cz.chmu.groundwater_daily",
+              "cz.chmu.groundwater_weekly",
+              "cz.chmu.hydro_subdaily",
+              "pl.gdanskiewody.hydro_hourly",
+              "pl.gdanskiewody.meteo_hourly",
+              "pl.gdanskiewody.hydro_daily",
+              "pl.gdanskiewody.meteo_daily",
+              "pl.pig.groundwater_readings",
+              "pl.pig.groundwater_subdaily",
+              "pl.pig.groundwater_logger_subdaily",
+              "pl.camels.forcing_eobs_daily",
+              "pl.camels.forcing_g2dc_daily",
+              "pl.camels.simulations_daily",
+              "xx.cmems.tide_gauge_hourly",
+              "xx.cmems.mooring_hourly",
+              "se.smhi.meteo_daily",
+              "se.smhi.hydro_daily",
+              "fi.syke.hydro_daily",
+              "fi.fmi.meteo_daily"
+            ]
+          },
+          "end": {
+            "description": "Last day of the record range (ISO YYYY-MM-DD, inclusive)",
+            "format": "date",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "root": {
+            "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset); default: the MCP server's data root",
+            "type": "string"
+          },
+          "start": {
+            "description": "First day of the record range (ISO YYYY-MM-DD, inclusive)",
+            "format": "date",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Comma-separated dataset variables, e.g. H,Q (default: all)",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_series_read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator series select"
+      },
+      "description": "Select stations, variables and years of the current series. Nothing is written.\n\nRules:\n- variables only from the variables of the dataset\n- a semi-annual series only with year_type=hydrological\n- stations and years only of the current series\n- stations codes in the grammar of the dataset's provider (IMGW-PIB: 9 digits, ČHMÚ: a WIGOS identifier)",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset": {
+            "description": "Series dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_monthly",
+              "pl.imgw.hydro_semiannual",
+              "pl.imgw.meteo_climate_daily",
+              "pl.imgw.meteo_precip_daily",
+              "pl.imgw.meteo_synop_daily",
+              "pl.imgw.hydro_subdaily",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.meteo_daily",
+              "cz.chmu.groundwater_daily",
+              "cz.chmu.groundwater_weekly",
+              "cz.chmu.hydro_subdaily",
+              "pl.gdanskiewody.hydro_hourly",
+              "pl.gdanskiewody.meteo_hourly",
+              "pl.gdanskiewody.hydro_daily",
+              "pl.gdanskiewody.meteo_daily",
+              "pl.pig.groundwater_readings",
+              "pl.pig.groundwater_subdaily",
+              "pl.pig.groundwater_logger_subdaily",
+              "pl.camels.forcing_eobs_daily",
+              "pl.camels.forcing_g2dc_daily",
+              "pl.camels.simulations_daily",
+              "xx.cmems.tide_gauge_hourly",
+              "xx.cmems.mooring_hourly",
+              "se.smhi.meteo_daily",
+              "se.smhi.hydro_daily",
+              "fi.syke.hydro_daily",
+              "fi.fmi.meteo_daily"
+            ]
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "variables": {
+            "description": "Comma-separated dataset variables, e.g. H,Q (default: all)",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "year_type": {
+            "description": "Year type: hydrological (November–October) or calendar; default from series.json",
+            "enum": [
+              "hydrological",
+              "calendar"
+            ]
+          },
+          "years": {
+            "description": "Years: numbers or ranges (default: all years of the series)",
+            "items": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "pattern": "^[0-9]{1,4}-[0-9]{1,4}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset",
+          "stations"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_series_select"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator series summary"
+      },
+      "description": "Show the coverage of stations and variables of a series. It reads series.json and needs no pyarrow.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "version"
+            ]
+          },
+          {
+            "required": [
+              "dataset"
+            ]
+          }
+        ],
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "dataset": {
+            "description": "Series dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily",
+            "enum": [
+              "pl.imgw.hydro_daily",
+              "pl.imgw.hydro_monthly",
+              "pl.imgw.hydro_semiannual",
+              "pl.imgw.meteo_climate_daily",
+              "pl.imgw.meteo_precip_daily",
+              "pl.imgw.meteo_synop_daily",
+              "pl.imgw.hydro_subdaily",
+              "cz.chmu.hydro_daily",
+              "cz.chmu.meteo_daily",
+              "cz.chmu.groundwater_daily",
+              "cz.chmu.groundwater_weekly",
+              "cz.chmu.hydro_subdaily",
+              "pl.gdanskiewody.hydro_hourly",
+              "pl.gdanskiewody.meteo_hourly",
+              "pl.gdanskiewody.hydro_daily",
+              "pl.gdanskiewody.meteo_daily",
+              "pl.pig.groundwater_readings",
+              "pl.pig.groundwater_subdaily",
+              "pl.pig.groundwater_logger_subdaily",
+              "pl.camels.forcing_eobs_daily",
+              "pl.camels.forcing_g2dc_daily",
+              "pl.camels.simulations_daily",
+              "xx.cmems.tide_gauge_hourly",
+              "xx.cmems.mooring_hourly",
+              "se.smhi.meteo_daily",
+              "se.smhi.hydro_daily",
+              "fi.syke.hydro_daily",
+              "fi.fmi.meteo_daily"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "root": {
+            "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset); default: the MCP server's data root",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers; default: all)",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "variables": {
+            "description": "Comma-separated dataset variables, e.g. H,Q (default: all)",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_series_summary"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator stations export"
+      },
+      "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "geojson",
+            "description": "Export format: geojson or csv",
+            "enum": [
+              "geojson",
+              "csv"
+            ]
+          },
+          "kind": {
+            "description": "Station kind; none = every kind",
+            "enum": [
+              "hydro",
+              "meteo",
+              "groundwater",
+              "sea"
+            ]
+          },
+          "provider": {
+            "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CAMELS",
+              "CMEMS",
+              "SMHI",
+              "SYKE",
+              "FMI"
+            ]
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "series": {
+            "default": true,
+            "description": "Name the current series that hold each station (--no-series leaves them out)",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_stations_export"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator stations find"
+      },
+      "description": "Find stations by name, river, code prefix or area. It searches the stations of IMGW-PIB, of ČHMÚ and of the providers fed by files.\n\nRules:\n- root is required with source=store and not allowed with source=live\n- source=store without provider skips the providers without a station catalog; with an explicit provider a missing catalog is a not_found error\n- bbox is west,south,east,north in WGS84 degrees, bounds included; a station without coordinates (live: an IMGW-PIB station absent from the current-data API; store: a catalog station with geometry null) is left out of an area search",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "bbox": {
+            "description": "Area: west,south,east,north in WGS84 degrees (e.g. 16.5,51.3,17.9,51.7); stations without coordinates are left out",
+            "items": {
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "type": "number"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Station kind; none = every kind",
+            "enum": [
+              "hydro",
+              "meteo",
+              "groundwater",
+              "sea"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "provider": {
+            "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CAMELS",
+              "CMEMS",
+              "SMHI",
+              "SYKE",
+              "FMI"
+            ]
+          },
+          "query": {
+            "description": "Fragment of the name or river, or a code prefix",
+            "minLength": 1,
+            "type": "string"
+          },
+          "root": {
+            "description": "Data root whose current catalogs are read (with source=store); default with source=store: the MCP server's data root",
+            "type": "string"
+          },
+          "source": {
+            "default": "live",
+            "description": "live: the providers' station lists, live (IMGW-PIB coordinates from its current-data API); store: the current station catalogs of the data root",
+            "enum": [
+              "live",
+              "store"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_stations_find"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator store catalog"
+      },
+      "description": "Build the station catalog stations.geojson of one provider. Offline: from the station lists and metadata that store sync stored in the raw root; the catalog goes into the data root.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "provider": {
+            "default": "IMGW",
+            "description": "Catalog provider, an id of datasets providers (e.g. IMGW for IMGW-PIB, CHMU for ČHMÚ, PIG for PIG-PIB); one catalog version of one provider per call",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CAMELS",
+              "CMEMS",
+              "SMHI",
+              "SYKE",
+              "FMI"
+            ]
+          },
+          "raw_root": {
+            "description": "Raw root the build reads and never writes; default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "user_locations": {
+            "description": "User's UTF-8 CSV file with the columns station_code,latitude,longitude[,source]",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_store_catalog"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator store check"
+      },
+      "description": "Check the freshness of the dataset archives without downloading data. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "datasets": {
+            "description": "Comma-separated store datasets: key, slug or legacy alias (titles: datasets list); datasets of one kind: pl.imgw.* or cz.chmu.*; station sources (*_stations, *_now, pl.imgw.*_details) alone; captures (*_current, *_operational, cz.chmu.hydro_recent) alone",
+            "items": {
+              "enum": [
+                "pl.imgw.hydro_daily",
+                "pl.imgw.hydro_monthly",
+                "pl.imgw.hydro_semiannual",
+                "pl.imgw.meteo_climate_daily",
+                "pl.imgw.meteo_precip_daily",
+                "pl.imgw.meteo_synop_daily",
+                "pl.imgw.hydro_telemetry",
+                "cz.chmu.hydro_daily",
+                "cz.chmu.meteo_daily",
+                "cz.chmu.groundwater_daily",
+                "cz.chmu.groundwater_weekly",
+                "cz.chmu.groundwater_recent",
+                "cz.chmu.groundwater_characteristic",
+                "cz.chmu.hydro_hourly",
+                "pl.gdanskiewody.measurements",
+                "pl.pig.groundwater_readings",
+                "pl.pig.groundwater_chemistry",
+                "pl.pig.groundwater_watchlist",
+                "pl.camels.release",
+                "xx.cmems.latest",
+                "xx.cmems.monthly",
+                "xx.cmems.history",
+                "se.smhi.meteo_hourly_archive",
+                "se.smhi.meteo_daily_archive",
+                "se.smhi.meteo_recent",
+                "se.smhi.hydro_daily_archive",
+                "se.smhi.hydro_quarter_archive",
+                "fi.syke.level_daily",
+                "fi.syke.discharge_daily",
+                "fi.syke.temperature_daily",
+                "fi.fmi.daily_archive",
+                "pl.imgw.hydro_stations",
+                "pl.imgw.meteo_stations",
+                "pl.imgw.hydro_now",
+                "pl.imgw.meteo_now",
+                "pl.imgw.hydro_details",
+                "pl.imgw.meteo_details",
+                "cz.chmu.hydro_stations",
+                "cz.chmu.meteo_stations",
+                "cz.chmu.hydro_now",
+                "cz.chmu.meteo_now",
+                "cz.chmu.groundwater_stations",
+                "cz.chmu.groundwater_now",
+                "pl.gdanskiewody.station_list",
+                "pl.pig.groundwater_stations",
+                "xx.cmems.platforms",
+                "se.smhi.meteo_stations",
+                "se.smhi.hydro_stations",
+                "fi.syke.sites",
+                "fi.fmi.meteo_stations",
+                "pl.imgw.hydro_current",
+                "pl.imgw.meteo_current",
+                "pl.imgw.meteo_synop_current",
+                "pl.imgw.warnings_hydro_current",
+                "pl.imgw.warnings_meteo_current",
+                "pl.imgw.hydro_states_current",
+                "pl.imgw.hydro_operational",
+                "pl.imgw.meteo_operational",
+                "pl.imgw.meteo_states_current",
+                "cz.chmu.hydro_recent",
+                "cz.chmu.hydro_current",
+                "cz.chmu.meteo_current",
+                "pl.pig.groundwater_operational",
+                "pl.pig.groundwater_logger"
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "dns_wait_minutes": {
+            "description": "Wait up to this many minutes (0 to 60) for the hosts of the sources to resolve before the first request, asking every 10 s; then run either way (a run started at boot before the network)",
+            "maximum": 60,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "end": {
+            "description": "Capture datasets: the last closed UTC day of the spool checked (ISO YYYY-MM-DD; default none, every closed day)",
+            "format": "date",
+            "type": "string"
+          },
+          "last_years": {
+            "description": "In place of --years: this calendar year (UTC) and the years before it, this many in all (2: this year and the last), so a scheduled call names no year that goes stale",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "months": {
+            "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
+            "items": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "release": {
+            "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+            "minLength": 1,
+            "type": "string"
+          },
+          "root": {
+            "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "start": {
+            "description": "Capture datasets: the first closed UTC day of the spool checked (ISO YYYY-MM-DD; default none, every closed day)",
+            "format": "date",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "years": {
+            "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required for pl.imgw.*, optional for the ČHMÚ files of a year or month (cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly, _recent; none = the published years), not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic",
+            "items": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "pattern": "^[0-9]{1,4}-[0-9]{1,4}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "datasets"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_store_check"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator store export"
+      },
+      "description": "Export the records of one archive version as CSV or JSONL. Offline, SHA-256 verified.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "csv",
+            "description": "Result format: csv or jsonl",
+            "enum": [
+              "csv",
+              "jsonl"
+            ]
+          },
+          "root": {
+            "description": "Raw root: base of the version; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "version": {
+            "description": "Archive version: version directory, archive file or sidecar; absolute or relative to root",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_store_export"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator store import"
+      },
+      "description": "Import the files of a provider fed by files. Offline: each file its provider file names goes into the raw root as it came, then its series and its catalog are built into the data root. With staging instead, a provider's interim capture (PIG-PIB) goes into the raw root, each run as the store would have kept it that day.\n\nRules:\n- every file is read and checked before anything is written; a provider file that nogat.toml does not list or that has a problem, a missing file or a file not of the documented form is refused (validation_error)\n- with staging, a file that does not match its manifest's size and SHA-256 is refused before anything is written; a table's run is kept only when complete, an answer that is not 200 is left out, and a second import of the same runs is unchanged\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "provider_file"
+            ]
+          },
+          {
+            "required": [
+              "staging"
+            ]
+          }
+        ],
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "provider_file": {
+            "description": "Provider file of a provider fed by files: one of the files [obserwator] provider_files of nogat.toml lists; a relative path lies in the directory of nogat.toml",
+            "type": "string"
+          },
+          "raw_root": {
+            "description": "Raw root the build reads and never writes; default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "staging": {
+            "description": "Instead of provider_file: the directory of a provider's interim capture (PIG-PIB), runs <YYYY-MM-DDTHHMMSSZ>/ with manifest.jsonl; only the raw root is written",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_store_import"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator store info"
+      },
+      "description": "Show the state of a raw or data root and the supported contracts. Offline, without writing.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "root": {
+            "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator); default: the MCP server's data root",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_store_info"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator store init"
+      },
+      "description": "Create a raw root or, with --kind data, a data root. Its marker is obserwator-store.json or obserwator-data.json; the trees of its kind already in the directory (a split store) are verified first.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "kind": {
+            "default": "raw",
+            "description": "Root kind: raw (obserwator-store.json: archives, station sources, PMAXTP) or data (obserwator-data.json: series, catalogs, analyses)",
+            "enum": [
+              "raw",
+              "data"
+            ]
+          },
+          "root": {
+            "description": "Directory of the new root; default: the default root of --kind ($OBSERWATOR_RAW_ROOT or $OBSERWATOR_ROOT, else <data_dir>/obserwator-raw or <data_dir>/obserwator); default: the MCP server's raw root, with kind=data the MCP server's data root",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_store_init"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator store scan"
+      },
+      "description": "List the versions and problems of a raw or data root. Offline, without writing.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Entry kind: archive, series, catalog, pmaxtp, analyses, catchments, observation or problem; none = all",
+            "enum": [
+              "archive",
+              "series",
+              "catalog",
+              "pmaxtp",
+              "analyses",
+              "catchments",
+              "observation",
+              "problem"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "provider": {
+            "description": "Entry provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers (problems without a slot always)",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CAMELS",
+              "CMEMS",
+              "SMHI",
+              "SYKE",
+              "FMI"
+            ]
+          },
+          "root": {
+            "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator); default: the MCP server's data root",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_store_scan"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator store sync"
+      },
+      "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and store catalog build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-minutes or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_minutes and release\n- pace_minutes or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_minutes or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "plan"
+            ]
+          },
+          {
+            "required": [
+              "datasets"
+            ]
+          }
+        ],
+        "properties": {
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
+          },
+          "datasets": {
+            "description": "Comma-separated store datasets: key, slug or legacy alias (titles: datasets list); datasets of one kind: pl.imgw.* or cz.chmu.*; station sources (*_stations, *_now, pl.imgw.*_details) alone; captures (*_current, *_operational, cz.chmu.hydro_recent) alone",
+            "items": {
+              "enum": [
+                "pl.imgw.hydro_daily",
+                "pl.imgw.hydro_monthly",
+                "pl.imgw.hydro_semiannual",
+                "pl.imgw.meteo_climate_daily",
+                "pl.imgw.meteo_precip_daily",
+                "pl.imgw.meteo_synop_daily",
+                "pl.imgw.hydro_telemetry",
+                "cz.chmu.hydro_daily",
+                "cz.chmu.meteo_daily",
+                "cz.chmu.groundwater_daily",
+                "cz.chmu.groundwater_weekly",
+                "cz.chmu.groundwater_recent",
+                "cz.chmu.groundwater_characteristic",
+                "cz.chmu.hydro_hourly",
+                "pl.gdanskiewody.measurements",
+                "pl.pig.groundwater_readings",
+                "pl.pig.groundwater_chemistry",
+                "pl.pig.groundwater_watchlist",
+                "pl.camels.release",
+                "xx.cmems.latest",
+                "xx.cmems.monthly",
+                "xx.cmems.history",
+                "se.smhi.meteo_hourly_archive",
+                "se.smhi.meteo_daily_archive",
+                "se.smhi.meteo_recent",
+                "se.smhi.hydro_daily_archive",
+                "se.smhi.hydro_quarter_archive",
+                "fi.syke.level_daily",
+                "fi.syke.discharge_daily",
+                "fi.syke.temperature_daily",
+                "fi.fmi.daily_archive",
+                "pl.imgw.hydro_stations",
+                "pl.imgw.meteo_stations",
+                "pl.imgw.hydro_now",
+                "pl.imgw.meteo_now",
+                "pl.imgw.hydro_details",
+                "pl.imgw.meteo_details",
+                "cz.chmu.hydro_stations",
+                "cz.chmu.meteo_stations",
+                "cz.chmu.hydro_now",
+                "cz.chmu.meteo_now",
+                "cz.chmu.groundwater_stations",
+                "cz.chmu.groundwater_now",
+                "pl.gdanskiewody.station_list",
+                "pl.pig.groundwater_stations",
+                "xx.cmems.platforms",
+                "se.smhi.meteo_stations",
+                "se.smhi.hydro_stations",
+                "fi.syke.sites",
+                "fi.fmi.meteo_stations",
+                "pl.imgw.hydro_current",
+                "pl.imgw.meteo_current",
+                "pl.imgw.meteo_synop_current",
+                "pl.imgw.warnings_hydro_current",
+                "pl.imgw.warnings_meteo_current",
+                "pl.imgw.hydro_states_current",
+                "pl.imgw.hydro_operational",
+                "pl.imgw.meteo_operational",
+                "pl.imgw.meteo_states_current",
+                "cz.chmu.hydro_recent",
+                "cz.chmu.hydro_current",
+                "cz.chmu.meteo_current",
+                "pl.pig.groundwater_operational",
+                "pl.pig.groundwater_logger"
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "dns_wait_minutes": {
+            "description": "Wait up to this many minutes (0 to 60) for the hosts of the sources to resolve before the first request, asking every 10 s; then run either way (a run started at boot before the network)",
+            "maximum": 60,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "end": {
+            "description": "Capture datasets: the last closed UTC day of the spool sealed and, with --pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD); without it every closed day is sealed and the harvest ends with the last closed day",
+            "format": "date",
+            "type": "string"
+          },
+          "last_years": {
+            "description": "In place of --years: this calendar year (UTC) and the years before it, this many in all (2: this year and the last), so a scheduled call names no year that goes stale",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "months": {
+            "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
+            "items": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "pace_minutes": {
+            "description": "Harvest first, as --pace-until, the requests spread evenly over this many minutes from the start (0 to 1440; the end may fall on the next day; 0 gives the provider's floor)",
+            "maximum": 1440,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pace_until": {
+            "description": "Harvest first: ask the source for the UTC days of --start and --end (by default since the last whole harvest), the requests spread evenly until this local time HH:MM, at least the provider's floor apart (5 s by default; a time already passed gives the floor), then seal the spool with today's day",
+            "minLength": 1,
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "type": "string"
+          },
+          "plan": {
+            "description": "obserwator-plan/1 plan file of the store check command (instead of datasets, years, months and stations)",
+            "type": "string"
+          },
+          "release": {
+            "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+            "minLength": 1,
+            "type": "string"
+          },
+          "root": {
+            "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw; default: the MCP server's raw root",
+            "type": "string"
+          },
+          "start": {
+            "description": "Capture datasets: the first closed UTC day of the spool sealed and, with --pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); without it every closed day is sealed and the harvest starts the day after the last whole harvest the raw root records (--end without one)",
+            "format": "date",
+            "type": "string"
+          },
+          "stations": {
+            "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
+            "items": {
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "years": {
+            "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required for pl.imgw.*, optional for the ČHMÚ files of a year or month (cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly, _recent; none = the published years), not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic",
+            "items": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "pattern": "^[0-9]{1,4}-[0-9]{1,4}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_store_sync"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator variables list"
+      },
+      "description": "List the registry of variables (obserwator-variables/1). Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "obserwator_variables_list"
+    }
+  ]
+}

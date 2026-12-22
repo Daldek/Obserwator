@@ -1,0 +1,138 @@
+{
+  "keys": {
+    "OBSERWATOR_ADMIN_API_KEY": {
+      "secret": true
+    },
+    "OBSERWATOR_ADMIN_API_KEY_FILE": {
+      "secret": true
+    },
+    "OBSERWATOR_GDANSKIE_WODY_API_KEY": {
+      "secret": true
+    },
+    "OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE": {
+      "secret": true
+    },
+    "OBSERWATOR_STORE_WRITE_TOKEN": {
+      "secret": true
+    },
+    "OBSERWATOR_STORE_WRITE_TOKEN_FILE": {
+      "secret": true
+    },
+    "api_keys_file": {
+      "default": "<data_dir>/obserwator/api_keys.json",
+      "secret": false
+    },
+    "api_max_limit": {
+      "default": 1000,
+      "secret": false
+    },
+    "api_public": {
+      "default": false,
+      "secret": false
+    },
+    "basemap_mirrors": {
+      "default": null,
+      "secret": false
+    },
+    "basemaps": {
+      "default": null,
+      "secret": false
+    },
+    "cache_dir": {
+      "default": "<cache_dir>",
+      "secret": false
+    },
+    "cors_origins": {
+      "default": [],
+      "secret": false
+    },
+    "data_dir": {
+      "default": "<data_dir>",
+      "secret": false
+    },
+    "env": {
+      "default": "development",
+      "secret": false
+    },
+    "gdanskie_wody_request_interval": {
+      "default": 1.0,
+      "secret": false
+    },
+    "gui_basemap_attribution": {
+      "default": null,
+      "secret": false
+    },
+    "gui_basemap_url": {
+      "default": null,
+      "secret": false
+    },
+    "host": {
+      "default": "0.0.0.0",
+      "secret": false
+    },
+    "hydrolog_command": {
+      "default": null,
+      "secret": false
+    },
+    "lang": {
+      "default": "pl",
+      "secret": false
+    },
+    "mcp_allow_writes": {
+      "default": false,
+      "secret": false
+    },
+    "mcp_allowed_hosts": {
+      "default": [
+        "127.0.0.1",
+        "localhost"
+      ],
+      "secret": false
+    },
+    "mcp_enabled": {
+      "default": false,
+      "secret": false
+    },
+    "port": {
+      "default": 8000,
+      "secret": false
+    },
+    "rate_limit": {
+      "default": 100,
+      "secret": false
+    },
+    "raw_root": {
+      "default": null,
+      "secret": false
+    },
+    "reference_dir": {
+      "default": "<cache_dir>/obserwator/reference",
+      "secret": false
+    },
+    "request_limit": {
+      "default": 300,
+      "secret": false
+    },
+    "request_window": {
+      "default": 60,
+      "secret": false
+    },
+    "root": {
+      "default": null,
+      "secret": false
+    },
+    "state_dir": {
+      "default": "<state_dir>",
+      "secret": false
+    },
+    "store_writes_enabled": {
+      "default": false,
+      "secret": false
+    },
+    "user_locations_dir": {
+      "default": null,
+      "secret": false
+    }
+  },
+  "schema": "obserwator-config/1"
+}
