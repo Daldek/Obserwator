@@ -1,0 +1,821 @@
+{
+  "exports": [
+    {
+      "name": "AnalysesReport",
+      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], hydrolog_version: str | None, providers: tuple[obserwator.store.analyses.ProviderAnalyses, ...], problems: tuple[str, ...] = (), files: tuple[obserwator.output.FileResult, ...] = ())"
+    },
+    {
+      "name": "AnalysisDefinition",
+      "signature": "class (id: str, kind: Literal['hydro', 'meteo'], title: str, command: str, options: collections.abc.Mapping[str, typing.Any], variants: tuple[obserwator.store.analysis_registry.AnalysisVariant, ...], picks: tuple[obserwator.store.analysis_registry.AnalysisPick, ...] = (), overridable: tuple[obserwator.store.analysis_registry.AnalysisOption, ...] = (), depends_on: tuple[str, ...] = (), level: int = 0, locked: tuple[str, ...] = ())"
+    },
+    {
+      "name": "AnalysisInput",
+      "signature": "class (option: str, datasets: tuple[str, ...], variables: tuple[str, ...], joined: tuple[str, ...] = (), derived: str | None = None, partial: tuple[str, ...] = ())"
+    },
+    {
+      "name": "AnalysisOption",
+      "signature": "class (name: str, type: Literal['integer', 'number', 'boolean', 'string', 'array'], items: Literal['integer', 'number'] | None = None, enum: tuple[str, ...] = (), minimum: float | None = None, maximum: float | None = None, exclusive_minimum: float | None = None, exclusive_maximum: float | None = None, min_items: int | None = None, max_items: int | None = None)"
+    },
+    {
+      "name": "AnalysisPick",
+      "signature": "class (option: str, pointer: str, analysis: str | None = None, each: str | None = None, where: str | None = None, offset: int = 0)"
+    },
+    {
+      "name": "AnalysisResult",
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, typing.Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, envelope: collections.abc.Mapping[str, Any] | None, error: collections.abc.Mapping[str, Any] | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
+    },
+    {
+      "name": "AnalysisSource",
+      "signature": "class (dataset: str, series_version: str, series_sha256: str, station_sha256: str, export_sha256: str)"
+    },
+    {
+      "name": "AnalysisSummary",
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, typing.Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
+    },
+    {
+      "name": "AnalysisVariant",
+      "signature": "class (inputs: tuple[obserwator.store.analysis_registry.AnalysisInput, ...], options: collections.abc.Mapping[str, typing.Any] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+    },
+    {
+      "name": "ArchiveFile",
+      "signature": "class (dataset: str, server_path: str, url: str, year: int | None, month: int | None, param: str | None, year_type: Literal['hydrological', 'calendar', 'none'], period_start: datetime.date | None, period_end: datetime.date | None, station_code: str | None = None)"
+    },
+    {
+      "name": "Attribution",
+      "signature": "class (attribution: tuple[str, ...] = (), terms_notice: tuple[str, ...] = ())"
+    },
+    {
+      "name": "Cancel",
+      "signature": "(*args, **kwargs)"
+    },
+    {
+      "name": "CatalogReport",
+      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, station_count: int, without_location: int, from_series: int, problems: tuple[str, ...], provider: str = 'IMGW', files: tuple[obserwator.output.FileResult, ...] = ())"
+    },
+    {
+      "name": "CatchmentSummary",
+      "signature": "class (station_code: str, name: str | None, water_body: str | None, area_km2: float, upstream: tuple[str, ...], repaired: str | None, release: str, catchments_version: pathlib.Path)"
+    },
+    {
+      "name": "CatchmentsReport",
+      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, release: str | None, catchments: int, gauges: int, repaired: tuple[str, ...], upstream_pairs: int, files: tuple[obserwator.output.FileResult, ...] = ())"
+    },
+    {
+      "name": "CommandCall",
+      "signature": "class (command: str, options: dict[str, object], run: dict[str, object])"
+    },
+    {
+      "name": "CommandOption",
+      "signature": "class (name: str, type: Literal['str', 'int', 'float', 'bool', 'date', 'path', 'list', 'choice'], required: bool, flag: str, choices: tuple[str, ...], help: str, default: object = None, aliases: tuple[str, ...] = (), items: Literal['str', 'int', 'float', 'year', 'choice'] | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, rest: Literal['param', 'server', 'local'] = 'param', writes: Literal['none', 'add', 'replace'] = 'none', path_role: Literal['input', 'output', 'root'] | None = None, store_only: bool = False)"
+    },
+    {
+      "name": "CommandResult",
+      "signature": "class (command: 'str', check: 'bool', status: \"Literal['ok', 'partial', 'failed', 'cancelled']\", result: 'T | None', notices: 'tuple[Notice, ...]', page: 'Page | None' = None, attribution: 'tuple[str, ...]' = (), terms_notice: 'tuple[str, ...]' = ())"
+    },
+    {
+      "name": "CurrentReading",
+      "signature": "class (provider: str, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'], rows: tuple[obserwator.current.CurrentRow, ...], attribution: tuple[str, ...], terms_notice: tuple[str, ...])"
+    },
+    {
+      "name": "CurrentRow",
+      "signature": "class (*, provider: str, station: str, variable: str, value: float, unit: str, time: datetime.datetime, flag: Literal['value', 'missing', 'no_phenomenon', 'accumulated'], tier: Literal['verified', 'telemetry', 'operational'], period: str | None = None)"
+    },
+    {
+      "name": "DataCommand",
+      "signature": "class (name: str, description: str, options: tuple[obserwator.store.types.CommandOption, ...], function: str, check: str | None, result: Literal['object', 'list', 'stream'], method: Literal['GET', 'POST'] | None, requires: collections.abc.Mapping[str, tuple[str, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, one_of: tuple[tuple[str, ...], ...] = (), rules: tuple[str, ...] = (), writes: Literal['none', 'add', 'replace'] = 'none', network: bool = False, idempotent: bool = True, env_root_when: collections.abc.Mapping[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, exclusive: tuple[tuple[str, ...], ...] = (), store_only: bool = False)"
+    },
+    {
+      "name": "DatasetDescriptor",
+      "signature": "class (key: str, slug: str, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'] | None, title: str, server_dir: str | None, parser: str | None, variables: collections.abc.Mapping[str, str], time_unit: Literal['day', 'week', 'month', 'half_year', 'term', 'hour', 'ten_minutes', 'fifteen_minutes', 'profile', 'station_list', 'cell', 'snapshot', 'statistics', 'release'], year_type: Literal['hydrological', 'calendar', 'none'], first_year: int | None, update_signal: Literal['http', 'listing', 'none'], license: obserwator.datasets.License, legacy_alias: str | None, in_store: bool, provider: str = 'IMGW', archive_scope: Literal['country', 'station_year', 'station_month', 'station', 'station_element', 'station_element_month', 'country_day'] = 'country', variable_notes: collections.abc.Mapping[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, measurement_fields: tuple[typing.Literal['quality', 'source_flag'], ...] = (), content_form: str | None = None, volatile_fields: tuple[str, ...] = (), base_url: str | None = None, kept_fields: tuple[str, ...] = (), tier: Literal['verified', 'telemetry', 'operational'] = 'verified', inputs: tuple[str, ...] | None = None, hec_type: Literal['PER-AVER', 'INST-VAL'] | None = None)"
+    },
+    {
+      "name": "DownloadItem",
+      "signature": "class (slot: 'str', url: 'str', status: \"Literal['downloaded', 'not_published', 'failed', 'cancelled']\", path: 'Path | None', error: 'str | None', error_code: 'ErrorCode | None')"
+    },
+    {
+      "name": "DownloadReport",
+      "signature": "class (mode: Literal['plain', 'store'], output_dir: pathlib.Path | None, root: pathlib.Path | None, items: tuple[obserwator.store.types.DownloadItem, ...], files: tuple[obserwator.output.FileResult, ...], cancelled: bool)"
+    },
+    {
+      "name": "DownloadResult",
+      "signature": "class (data: bytes, url: str, etag: str | None, last_modified: str | None, content_length: int | None, archive: obserwator.datasets.ArchiveFile | None = None, file: pathlib.Path | None = None, extra: collections.abc.Mapping[str, object] | None = None)"
+    },
+    {
+      "name": "ERROR_CODES",
+      "signature": "constant: builtins.mappingproxy"
+    },
+    {
+      "name": "ErrorCode",
+      "signature": "(*args, **kwargs)"
+    },
+    {
+      "name": "ErrorSpec",
+      "signature": "class (code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'], title: obserwator.messages.Message, exit_code: int | None, http_status: int | None)"
+    },
+    {
+      "name": "FileResult",
+      "signature": "class (path: pathlib.Path, size_bytes: int, sha256: str, status: Literal['written', 'replaced', 'new', 'unchanged', 'relabeled'])"
+    },
+    {
+      "name": "Flag",
+      "signature": "(*args, **kwargs)"
+    },
+    {
+      "name": "HarvestReport",
+      "signature": "class (dataset: 'str', start: 'date', end: 'date', stations: 'int', planned: 'int', requests: 'int', answers: 'int', failed: 'int', skipped: 'tuple[str, ...]', stopped: 'bool', cancelled: 'bool', deadline: 'datetime | None', started_at: 'datetime', ended_at: 'datetime', seconds: 'float', error: 'str | None' = None, error_code: 'ErrorCode | None' = None)"
+    },
+    {
+      "name": "HecColumn",
+      "signature": "class (variable: Literal['H', 'Q'], parameter: Literal['STAGE', 'FLOW'], unit: Literal['m', 'm3/s'], first: str, last: str, count: int, tiers: tuple[typing.Literal['verified', 'telemetry', 'operational'], ...], pathname: str | None = None)"
+    },
+    {
+      "name": "HecExport",
+      "signature": "class (dataset: str, station: str, name: str | None, river: str | None, series_versions: tuple[str, ...], program: Literal['ras', 'hms'], form: Literal['table', 'dss'], hec_type: Literal['PER-AVER', 'INST-VAL'], interval: Literal['1DAY', '1HOUR'], time_zone: Literal['UTC', 'UTC+01:00'], start: str, end: str, start_date: str, start_time: str, end_date: str, end_time: str, count: int, columns: tuple[obserwator.store.hec.HecColumn, ...], tiers: tuple[typing.Literal['verified', 'telemetry', 'operational'], ...], stage: Literal['elevation', 'gauge'] | None, gauge_zero_m: float | None, gauge_zero_datum: str | None, gauge_zero_date: datetime.date | None, table: str | None = None, output: pathlib.Path | None = None, files: tuple[obserwator.output.FileResult, ...] = ())"
+    },
+    {
+      "name": "HydroCurrentData",
+      "signature": "class (*, station_code: str, station_name: str, river: str | None = None, province: str | None = None, latitude: float | None = None, longitude: float | None = None, water_level_cm: float | None = None, water_level_date: str | None = None, flow_m3s: float | None = None, flow_date: str | None = None, water_temp_c: float | None = None, water_temp_date: str | None = None, ice_phenomenon: str | None = None, overgrowth: str | None = None)"
+    },
+    {
+      "name": "HydroState",
+      "signature": "class (*, station_code: str, name: str, river: str | None = None, latitude: float | None = None, longitude: float | None = None, water_state: str | None = None)"
+    },
+    {
+      "name": "IMGW_API_URL",
+      "signature": "constant: builtins.str"
+    },
+    {
+      "name": "IMGW_ENCODING",
+      "signature": "constant: builtins.str"
+    },
+    {
+      "name": "IMGW_PMAXTP_URL",
+      "signature": "constant: builtins.str"
+    },
+    {
+      "name": "IMGW_PUBLIC_DATA_URL",
+      "signature": "constant: builtins.str"
+    },
+    {
+      "name": "ImportReport",
+      "signature": "class (provider: str, items: tuple[obserwator.store.types.OperationResult, ...], series: tuple[obserwator.store.types.SeriesReport, ...], catalog: obserwator.store.types.CatalogReport | None, cancelled: bool, files: tuple[obserwator.output.FileResult, ...] = ())"
+    },
+    {
+      "name": "License",
+      "signature": "class (id: str, attribution: str, url: str, terms_url: str | None = None)"
+    },
+    {
+      "name": "Measurement",
+      "signature": "class (value: float | None, flag: Literal['value', 'missing', 'no_phenomenon', 'accumulated'], quality: int | None = None, source_flag: str | None = None, tier: Literal['verified', 'telemetry', 'operational'] | None = None)"
+    },
+    {
+      "name": "Meta",
+      "signature": "class (schema: 'str', dataset: 'str', dataset_key: 'str | None', sha256: 'str', size_bytes: 'int', downloaded_at: 'datetime', license: 'License', request: 'Mapping[str, object]', extra: 'Mapping[str, object]', content_sha256: 'str | None' = None, content_form: 'str | None' = None, provider: 'str' = 'IMGW', country: 'str' = 'PL', producer: 'str' = 'obserwator', producer_version: 'str | None' = None, tier: \"Literal['telemetry', 'operational'] | None\" = None, publication: \"Literal['public', 'private'] | None\" = None)"
+    },
+    {
+      "name": "MeteoCurrentData",
+      "signature": "class (*, station_code: str, station_name: str, latitude: float | None = None, longitude: float | None = None, air_temp_c: float | None = None, air_temp_date: str | None = None, wind_speed_ms: float | None = None, humidity_percent: float | None = None, precipitation_10min_mm: float | None = None)"
+    },
+    {
+      "name": "MonthsArg",
+      "signature": "constant: typing.Union"
+    },
+    {
+      "name": "NormalizedRecord",
+      "signature": "class (station_code: str, dataset: str, date: datetime.date, hydro_year: int, period: Literal['winter', 'summer', 'annual'] | None, measurements: collections.abc.Mapping[str, obserwator.models.Measurement], attributes: collections.abc.Mapping[str, str | None] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, extrema_dates: collections.abc.Mapping[str, tuple[datetime.datetime | None, datetime.datetime | None]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, extrema_occurrences: collections.abc.Mapping[str, int] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, time: datetime.datetime | None = None)"
+    },
+    {
+      "name": "Notice",
+      "signature": "class (level: Literal['info', 'warning'], code: str, message: str)"
+    },
+    {
+      "name": "NoticeHook",
+      "signature": "(*args, **kwargs)"
+    },
+    {
+      "name": "ObserwatorCancelledError",
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "ObserwatorConnectionError",
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "ObserwatorDataError",
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "ObserwatorError",
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "ObserwatorStoreConflictError",
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "ObserwatorStoreDependencyError",
+      "signature": "class (detail: str = <obserwator.messages.Message>, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "ObserwatorStoreError",
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "ObserwatorValidationError",
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+    },
+    {
+      "name": "OperationResult",
+      "signature": "class (slot: 'str | None', status: \"Literal['new', 'relabeled', 'unchanged', 'failed', 'stale_plan', 'cancelled']\", version: 'Path | None', error: 'str | None', error_code: 'ErrorCode | None' = None)"
+    },
+    {
+      "name": "OutputReport",
+      "signature": "class (output: pathlib.Path, files: tuple[obserwator.output.FileResult, ...])"
+    },
+    {
+      "name": "PMaXTPData",
+      "signature": "class (*, ks: dict[str, dict[str, float]] = <pydantic._internal._signature._HAS_DEFAULT_FACTORY_CLASS>, sg: dict[str, dict[str, float]] = <pydantic._internal._signature._HAS_DEFAULT_FACTORY_CLASS>, rb: dict[str, dict[str, float]] = <pydantic._internal._signature._HAS_DEFAULT_FACTORY_CLASS>)"
+    },
+    {
+      "name": "PMaXTPResult",
+      "signature": "class (*, method: str, latitude: float, longitude: float, data: obserwator.models.PMaXTPData)"
+    },
+    {
+      "name": "PMaXTPStoreResult",
+      "signature": "class (status: \"Literal['new', 'unchanged', 'cancelled', 'failed']\", version: 'Path | None', ind_x: 'int | None', ind_y: 'int | None', result: 'PMaXTPResult | None', files: 'tuple[FileResult, ...]' = ())"
+    },
+    {
+      "name": "PMaXTPUrl",
+      "signature": "class (url: str)"
+    },
+    {
+      "name": "Page",
+      "signature": "class (total: int, next_cursor: str | None, truncated: bool)"
+    },
+    {
+      "name": "PathArg",
+      "signature": "constant: typing.Union"
+    },
+    {
+      "name": "PlanAction",
+      "signature": "class (command: str, status: Literal['current', 'newer', 'missing', 'unverifiable', 'check_failed'], detail: str, action: Literal['write', 'replace', 'conflict'] | None = None, path: pathlib.Path | None = None, reason: Literal['duplicate_output_name', 'output_exists', 'output_in_store', 'nested_store', 'not_empty', 'full_series'] | None = None, counts: collections.abc.Mapping[str, int] | None = None)"
+    },
+    {
+      "name": "PlanItem",
+      "signature": "class (archive: 'ArchiveFile', status: \"Literal['current', 'newer', 'missing', 'unverifiable', 'check_failed']\", local_path: 'Path | None', local_sha256: 'str | None', remote_etag: 'str | None', remote_last_modified: 'str | None', content_length: 'int | None', error: 'str | None', station_code: 'str | None' = None, signal: \"Literal['head', 'listing']\" = 'head', remote_listed_at: 'str | None' = None, local_observation: 'Path | None' = None)"
+    },
+    {
+      "name": "PollReport",
+      "signature": "class (answers: tuple[obserwator.captures.PolledAnswer, ...], cancelled: bool = False, files: tuple[obserwator.output.FileResult, ...] = ())"
+    },
+    {
+      "name": "PolledAnswer",
+      "signature": "class (dataset: str, url: str, status: Literal['captured', 'skipped', 'failed', 'cancelled'], http_status: int | None = None, path: pathlib.Path | None = None, sha256: str | None = None, polled_at: str | None = None, error: str | None = None, error_code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None)"
+    },
+    {
+      "name": "ProfileReading",
+      "signature": "class (dataset: str, station: str, variables: collections.abc.Mapping[str, str], months: tuple[str, ...], rows: tuple[obserwator.store.profiles.ProfileRow, ...], attribution: tuple[str, ...] = (), terms_notice: tuple[str, ...] = ())"
+    },
+    {
+      "name": "ProfileRow",
+      "signature": "class (time: datetime.datetime, depth: float, variable: str, value: float | None, flag: Literal['value', 'missing'], qc: int | None)"
+    },
+    {
+      "name": "Progress",
+      "signature": "class (current: int, total: int, unit: str, status: str, message: str)"
+    },
+    {
+      "name": "ProgressHook",
+      "signature": "(*args, **kwargs)"
+    },
+    {
+      "name": "ProviderAnalyses",
+      "signature": "class (provider: str, status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, stations: int, computed: int, carried: int, results_ok: int, results_failed: int, problems: tuple[str, ...] = (), resumed: int = 0, results_computed: int = 0, results_carried: int = 0)"
+    },
+    {
+      "name": "ProviderCredential",
+      "signature": "class (stem: str)"
+    },
+    {
+      "name": "ProviderDescriptor",
+      "signature": "class (id: str, short_name: str, name: str, country: str, key_prefix: str, base_url: str, license: obserwator.datasets.License, processed_attribution: str, notice: str, station_code_pattern: str, datasets: tuple[str, ...], credential: obserwator.datasets.ProviderCredential | None = None)"
+    },
+    {
+      "name": "RootArg",
+      "signature": "constant: typing.Union"
+    },
+    {
+      "name": "RootKind",
+      "signature": "(*args, **kwargs)"
+    },
+    {
+      "name": "STATION_CODE_PATTERN",
+      "signature": "constant: builtins.str"
+    },
+    {
+      "name": "SeriesIndex",
+      "signature": "class (schema: Literal['obserwator-series/1'], dataset: str, year_type: Literal['hydrological', 'calendar'], periods: tuple[tuple[datetime.date, datetime.date], ...], stations: collections.abc.Mapping[str, obserwator.store.types.StationSeriesIndex], subset: obserwator.store.types.SeriesSubset | None = None, month: str | None = None, tiers: tuple[Literal['verified', 'telemetry', 'operational'], ...] | None = None)"
+    },
+    {
+      "name": "SeriesReport",
+      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, stations: int, source_files: tuple[pathlib.Path, ...], problems: tuple[str, ...], files: tuple[obserwator.output.FileResult, ...] = (), months: tuple[obserwator.store.types.SeriesReport, ...] | None = None)"
+    },
+    {
+      "name": "SeriesSelection",
+      "signature": "class (dataset: str, version: pathlib.Path, stations: tuple[str, ...], variables: tuple[str, ...], years: tuple[int, ...], year_type: Literal['hydrological', 'calendar'])"
+    },
+    {
+      "name": "SeriesSubset",
+      "signature": "class (stations: tuple[str, ...] | None = None, years: tuple[int, ...] | None = None)"
+    },
+    {
+      "name": "SourceCode",
+      "signature": "class (code: str, datasets: tuple[str, ...])"
+    },
+    {
+      "name": "StationCoverage",
+      "signature": "class (station_code: str, variable: str, unit: str, period: Literal['winter', 'summer', 'annual'] | None, first: datetime.date | None, last: datetime.date | None, with_value: int, accumulated: int, gaps: tuple[tuple[datetime.date, datetime.date], ...])"
+    },
+    {
+      "name": "StationFeature",
+      "signature": "class (station_code: str, geometry: tuple[float, float] | None, properties: collections.abc.Mapping[str, str | int | float | bool | collections.abc.Mapping[str, object] | None], provider: str = 'IMGW')"
+    },
+    {
+      "name": "StationListEntry",
+      "signature": "class (kind: Literal['hydro', 'meteo', 'groundwater', 'sea'], station_code: str, name: str, river: str | None = None, hydrographic_code: str | None = None, river_order: int | None = None, short_code: str | None = None, latitude: float | None = None, longitude: float | None = None, provider: str = 'IMGW', groundwater_kind: Literal['bore', 'spring'] | None = None, hydrogeology: collections.abc.Mapping[str, object] | None = None)"
+    },
+    {
+      "name": "StationSeriesIndex",
+      "signature": "class (file: pathlib.Path, sha256: str, rows: int, variables: collections.abc.Mapping[str, obserwator.store.types.StationCoverage], periods: tuple[tuple[datetime.date, datetime.date], ...] | None = None)"
+    },
+    {
+      "name": "StoreEntry",
+      "signature": "class (kind: Literal['archive', 'series', 'catalog', 'pmaxtp', 'analyses', 'catchments', 'profiles', 'observation', 'problem'], slot: str | None, version: pathlib.Path | None, meta: obserwator.store.types.Meta | None, problem_code: str | None, problem: str | None, observation: obserwator.store.types.Observation | None = None, provider: str | None = None, skipped: bool = False)"
+    },
+    {
+      "name": "StoreHandle",
+      "signature": "class (root: pathlib.Path, schema: Literal['obserwator-store/1', 'obserwator-data/1'])"
+    },
+    {
+      "name": "StoreInfo",
+      "signature": "class (root: 'Path', exists: 'bool', store_schema: 'str | None', supported: 'bool', contracts: 'Mapping[str, str]', problems: 'tuple[str, ...]', providers: 'tuple[ProviderDescriptor, ...]' = (), problem_codes: 'tuple[str, ...]' = ())"
+    },
+    {
+      "name": "StorePlan",
+      "signature": "class (schema: Literal['obserwator-plan/1'], root: pathlib.Path, checked_at: datetime.datetime, items: tuple[obserwator.store.types.PlanItem, ...], series_state: collections.abc.Mapping[str, typing.Literal['current', 'outdated', 'missing']], actions: tuple[obserwator.store.types.PlanAction, ...] = (), cancelled: bool = False, requests: collections.abc.Mapping[str, int] | None = None)"
+    },
+    {
+      "name": "StoreRoot",
+      "signature": "class (root: pathlib.Path, source: str, name: str | None, marker_exists: bool)"
+    },
+    {
+      "name": "SyncReport",
+      "signature": "class (items: tuple[obserwator.store.types.OperationResult, ...], cancelled: bool, files: tuple[obserwator.output.FileResult, ...] = (), harvest: obserwator.store.types.HarvestReport | None = None)"
+    },
+    {
+      "name": "SynopData",
+      "signature": "class (*, station_code: str, station_name: str, measurement_date: str | None = None, measurement_hour: int | None = None, temperature_c: float | None = None, wind_speed_ms: float | None = None, wind_direction: int | None = None, humidity_percent: float | None = None, precipitation_mm: float | None = None, pressure_hpa: float | None = None, visibility_m: int | None = None, cloud_cover: int | None = None)"
+    },
+    {
+      "name": "Variable",
+      "signature": "class (*, id: str, unit: str, ucum: str | None, standard_name: str | None = None, kinds: tuple[typing.Literal['hydro', 'meteo', 'groundwater', 'sea'], ...], definition: str, providers: collections.abc.Mapping[str, tuple[obserwator.variables.SourceCode, ...]])"
+    },
+    {
+      "name": "VariablesDocument",
+      "signature": "class (variables: tuple[obserwator.variables.Variable, ...])"
+    },
+    {
+      "name": "VersionResult",
+      "signature": "class (status: Literal['new', 'unchanged', 'relabeled'], path: pathlib.Path, sha256: str, label: str, observed_sha256: str | None = None, observation: pathlib.Path | None = None)"
+    },
+    {
+      "name": "WarningData",
+      "signature": "class (*, id: str, kind: Literal['hydro', 'meteo'], event: str | None = None, level: int | None = None, region: str | None = None, description: str | None = None, valid_from: str | None = None, valid_to: str | None = None, probability: int | None = None)"
+    },
+    {
+      "name": "YearsArg",
+      "signature": "constant: typing.Union"
+    },
+    {
+      "name": "__version__",
+      "signature": "constant: builtins.str"
+    },
+    {
+      "name": "agent_guide",
+      "signature": "(*, format: Literal['agents', 'llms'] = 'agents', lang: Literal['en', 'pl'] = 'en', output: str | os.PathLike[str] | None = None, force: bool = False) -> collections.abc.Iterator[str] | obserwator.output.OutputReport"
+    },
+    {
+      "name": "analysis_definitions",
+      "signature": "(kind: Literal['hydro', 'meteo'] | None = None) -> tuple[obserwator.store.analysis_registry.AnalysisDefinition, ...]"
+    },
+    {
+      "name": "archive_files",
+      "signature": "(dataset: str, /, *, years: int | str | collections.abc.Iterable[int | str] | None = None, months: int | str | collections.abc.Iterable[int | str] | None = None, params: collections.abc.Iterable[Literal['H', 'Q', 'T']] | None = None, stations: collections.abc.Iterable[str] | None = None, release: str | None = None) -> tuple[obserwator.datasets.ArchiveFile, ...]"
+    },
+    {
+      "name": "attribution",
+      "signature": "(*origins: str, processed: bool = True, period: str | None = None, date: str | None = None, release: str | None = None) -> obserwator.attribution.Attribution"
+    },
+    {
+      "name": "build_analyses",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, stations: collections.abc.Iterable[str] | None = None, analyses: collections.abc.Iterable[str] | None = None, workers: int = 1, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.analyses.AnalysesReport"
+    },
+    {
+      "name": "build_api_url",
+      "signature": "(endpoint: str, /, *, station: str | None = None, station_name: str | None = None) -> str"
+    },
+    {
+      "name": "build_catalog",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, raw_root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, provider: str = 'IMGW', user_locations: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.CatalogReport"
+    },
+    {
+      "name": "build_catchments",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, kartograf_root: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.catchments.CatchmentsReport"
+    },
+    {
+      "name": "build_pmaxtp_url",
+      "signature": "(latitude: float, longitude: float, *, method: Literal['POT', 'AMP'] = 'POT') -> str"
+    },
+    {
+      "name": "build_series",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, raw_root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, dataset: str, stations: collections.abc.Iterable[str] | None = None, years: int | str | collections.abc.Iterable[int | str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.SeriesReport"
+    },
+    {
+      "name": "check_analyses",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, stations: collections.abc.Iterable[str] | None = None, analyses: collections.abc.Iterable[str] | None = None, workers: int = 1, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.StorePlan"
+    },
+    {
+      "name": "check_catalog",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, raw_root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, provider: str = 'IMGW', user_locations: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.StorePlan"
+    },
+    {
+      "name": "check_catchments",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, kartograf_root: str | os.PathLike[str] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None) -> obserwator.store.types.StorePlan"
+    },
+    {
+      "name": "check_command",
+      "signature": "(command: str, /, *, options: collections.abc.Mapping[str, object], on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.CommandResult[obserwator.store.types.StorePlan]"
+    },
+    {
+      "name": "check_import",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, raw_root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, provider_file: str | os.PathLike[str] | None = None, staging: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.StorePlan"
+    },
+    {
+      "name": "check_pmaxtp",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, output_dir: str | os.PathLike[str] | None = None, force: bool = False, latitude: float, longitude: float, method: Literal['POT', 'AMP'] = 'POT', ind_x: int | None = None, ind_y: int | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.StorePlan"
+    },
+    {
+      "name": "check_series",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, raw_root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, dataset: str, stations: collections.abc.Iterable[str] | None = None, years: int | str | collections.abc.Iterable[int | str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.StorePlan"
+    },
+    {
+      "name": "check_store",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, datasets: collections.abc.Iterable[str], years: int | str | collections.abc.Iterable[int | str] | None = None, last_years: int | None = None, months: int | str | collections.abc.Iterable[int | str] | None = None, stations: collections.abc.Iterable[str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, pace_until: str | None = None, pace_minutes: int | None = None, release: str | None = None, plan: str | os.PathLike[str] | None = None, dns_wait_minutes: int | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.StorePlan"
+    },
+    {
+      "name": "command_for_version",
+      "signature": "(version: str | os.PathLike[str], *, root: str | os.PathLike[str] | None = None, raw_root: str | os.PathLike[str] | None = None) -> obserwator.store.types.CommandCall"
+    },
+    {
+      "name": "command_schema",
+      "signature": "(command: str | None = None, /, *, lang: Literal['en', 'pl'] = 'en') -> dict[str, object]"
+    },
+    {
+      "name": "compute_analysis",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, station: str, analysis: str, options: collections.abc.Mapping[str, Any] | None = None, timeout: float = 30.0, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.analyses.AnalysisResult"
+    },
+    {
+      "name": "current_version",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, slot: str) -> obserwator.store.types.StoreEntry | None"
+    },
+    {
+      "name": "data_commands",
+      "signature": "(*, provider: str | None = None) -> tuple[obserwator.store.types.DataCommand, ...]"
+    },
+    {
+      "name": "dataset_origins",
+      "signature": "(key: str, /) -> tuple[str, ...]"
+    },
+    {
+      "name": "datasets",
+      "signature": "(*, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'] | None = None, provider: str | None = None, pending: bool = False) -> tuple[obserwator.datasets.DatasetDescriptor, ...]"
+    },
+    {
+      "name": "download_archives",
+      "signature": "(dataset: 'str', /, *, years: 'YearsArg | None' = None, months: 'MonthsArg | None' = None, params: \"Iterable[Literal['H', 'Q', 'T']] | None\" = None, stations: 'Iterable[str] | None' = None, release: 'str | None' = None, output_dir: 'PathArg | None' = None, root: 'PathArg | None' = None, force: 'bool' = False, timeout: 'float' = 120.0, on_progress: 'ProgressHook | None' = None, on_notice: 'NoticeHook | None' = None, cancel: 'Cancel | None' = None) -> 'DownloadReport'"
+    },
+    {
+      "name": "download_hydro_data",
+      "signature": "(interval: Literal['dobowe', 'miesieczne', 'polroczne_i_roczne'], year: int, month: int | None = None, param: Literal['T', 'Q', 'H'] | None = None, *, timeout: float = 120.0) -> obserwator.fetch.DownloadResult"
+    },
+    {
+      "name": "download_hydro_data_async",
+      "signature": "(interval: Literal['dobowe', 'miesieczne', 'polroczne_i_roczne'], year: int, month: int | None = None, param: Literal['T', 'Q', 'H'] | None = None, *, timeout: float = 120.0) -> obserwator.fetch.DownloadResult"
+    },
+    {
+      "name": "download_meteo_data",
+      "signature": "(interval: Literal['dobowe', 'miesieczne', 'terminowe'], subtype: Literal['klimat', 'opad', 'synop'], year: int, month: int | None = None, *, timeout: float = 120.0) -> obserwator.fetch.DownloadResult"
+    },
+    {
+      "name": "download_meteo_data_async",
+      "signature": "(interval: Literal['dobowe', 'miesieczne', 'terminowe'], subtype: Literal['klimat', 'opad', 'synop'], year: int, month: int | None = None, *, timeout: float = 120.0) -> obserwator.fetch.DownloadResult"
+    },
+    {
+      "name": "export_analyses",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, station: str, analyses: collections.abc.Iterable[str] | None = None, format: Literal['json', 'csv'] = 'json', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+    },
+    {
+      "name": "export_archive",
+      "signature": "(version: str | os.PathLike[str], /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, format: Literal['csv', 'jsonl'] = 'csv', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+    },
+    {
+      "name": "export_catchments",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, station: str | None = None, format: Literal['geojson', 'gpkg'] = 'geojson', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+    },
+    {
+      "name": "export_hec",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, dataset: str | None = None, station: str, variables: collections.abc.Iterable[str], program: Literal['ras', 'hms'], form: Literal['table', 'dss'] = 'table', stage: Literal['elevation', 'gauge'] | None = None, tz: Literal['UTC', 'UTC+01:00'] = 'UTC', start: datetime.date | None = None, end: datetime.date | None = None, output: str | os.PathLike[str] | None = None, force: bool = False, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.hec.HecExport"
+    },
+    {
+      "name": "export_series",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, dataset: str | None = None, station: str, variables: collections.abc.Iterable[str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, year_type: Literal['hydrological', 'calendar'] | None = None, format: Literal['csv', 'json', 'parquet'] = 'csv', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+    },
+    {
+      "name": "export_stations",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, provider: str | None = None, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'] | None = None, series: bool = True, format: Literal['geojson', 'csv'] = 'geojson', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+    },
+    {
+      "name": "fetch_hydro_current",
+      "signature": "(*, station: str | None = None, timeout: float = 30.0) -> list[obserwator.models.HydroCurrentData]"
+    },
+    {
+      "name": "fetch_hydro_current_async",
+      "signature": "(*, station: str | None = None, timeout: float = 30.0) -> list[obserwator.models.HydroCurrentData]"
+    },
+    {
+      "name": "fetch_hydro_states",
+      "signature": "(*, main_only: bool = False, timeout: float = 30.0) -> list[obserwator.models.HydroState]"
+    },
+    {
+      "name": "fetch_hydro_states_async",
+      "signature": "(*, main_only: bool = False, timeout: float = 30.0) -> list[obserwator.models.HydroState]"
+    },
+    {
+      "name": "fetch_meteo_current",
+      "signature": "(*, station: str | None = None, timeout: float = 30.0) -> list[obserwator.models.MeteoCurrentData]"
+    },
+    {
+      "name": "fetch_meteo_current_async",
+      "signature": "(*, station: str | None = None, timeout: float = 30.0) -> list[obserwator.models.MeteoCurrentData]"
+    },
+    {
+      "name": "fetch_pmaxtp",
+      "signature": "(latitude: float, longitude: float, *, method: Literal['POT', 'AMP'] = 'POT', timeout: float = 30.0, validate_coords: bool = True) -> obserwator.models.PMaXTPResult"
+    },
+    {
+      "name": "fetch_pmaxtp_async",
+      "signature": "(latitude: float, longitude: float, *, method: Literal['POT', 'AMP'] = 'POT', timeout: float = 30.0, validate_coords: bool = True) -> obserwator.models.PMaXTPResult"
+    },
+    {
+      "name": "fetch_synop",
+      "signature": "(*, station: str | None = None, station_name: str | None = None, timeout: float = 30.0) -> list[obserwator.models.SynopData]"
+    },
+    {
+      "name": "fetch_synop_async",
+      "signature": "(*, station: str | None = None, station_name: str | None = None, timeout: float = 30.0) -> list[obserwator.models.SynopData]"
+    },
+    {
+      "name": "fetch_warnings",
+      "signature": "(*, kind: Literal['hydro', 'meteo'] | None = None, timeout: float = 30.0) -> list[obserwator.models.WarningData]"
+    },
+    {
+      "name": "fetch_warnings_async",
+      "signature": "(*, kind: Literal['hydro', 'meteo'] | None = None, timeout: float = 30.0) -> list[obserwator.models.WarningData]"
+    },
+    {
+      "name": "find_stations",
+      "signature": "(*, kind: 'Kind | None' = None, query: 'str | None' = None, source: \"Literal['live', 'store']\" = 'live', root: 'RootArg | None' = None, provider: 'str | None' = None, bbox: 'Sequence[float] | None' = None, timeout: 'float' = 30.0) -> 'tuple[StationListEntry, ...]'"
+    },
+    {
+      "name": "find_stations_async",
+      "signature": "(*, kind: 'Kind | None' = None, query: 'str | None' = None, source: \"Literal['live', 'store']\" = 'live', root: 'RootArg | None' = None, provider: 'str | None' = None, bbox: 'Sequence[float] | None' = None, timeout: 'float' = 30.0) -> 'tuple[StationListEntry, ...]'"
+    },
+    {
+      "name": "format_command",
+      "signature": "(command: str, /, *, options: collections.abc.Mapping[str, object], run: collections.abc.Mapping[str, object] | None = None) -> str"
+    },
+    {
+      "name": "get_dataset",
+      "signature": "(dataset: str, /) -> obserwator.datasets.DatasetDescriptor"
+    },
+    {
+      "name": "get_provider",
+      "signature": "(provider: str, /) -> obserwator.datasets.ProviderDescriptor"
+    },
+    {
+      "name": "get_variable",
+      "signature": "(id_: str, /) -> obserwator.variables.Variable"
+    },
+    {
+      "name": "import_files",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, raw_root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, provider_file: str | os.PathLike[str] | None = None, staging: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.ImportReport"
+    },
+    {
+      "name": "init_store",
+      "signature": "(root: str | os.PathLike[str], /, *, kind: Literal['raw', 'data'] = 'raw', created_at: datetime.datetime | None = None) -> obserwator.store.types.StoreHandle"
+    },
+    {
+      "name": "iter_store",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, kind: str | None = None, provider: str | None = None, skip_versions: collections.abc.Mapping[str, collections.abc.Collection[str]] | None = None) -> collections.abc.Iterator[obserwator.store.types.StoreEntry]"
+    },
+    {
+      "name": "list_analyses",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, station: str) -> tuple[obserwator.store.analyses.AnalysisSummary, ...]"
+    },
+    {
+      "name": "list_catchments",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, stations: collections.abc.Iterable[str] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> tuple[obserwator.store.catchments.CatchmentSummary, ...]"
+    },
+    {
+      "name": "list_commands",
+      "signature": "(*, lang: Literal['en', 'pl'] = 'en') -> dict[str, object]"
+    },
+    {
+      "name": "list_variables",
+      "signature": "() -> obserwator.variables.VariablesDocument"
+    },
+    {
+      "name": "normalize_archive",
+      "signature": "(archive: obserwator.datasets.ArchiveFile, /, *, data: bytes) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "open_store",
+      "signature": "(root: str | os.PathLike[str], /, *, kind: Literal['raw', 'data'] | None = None) -> obserwator.store.types.StoreHandle"
+    },
+    {
+      "name": "parse_chmu_groundwater",
+      "signature": "(content: bytes | str, /, *, filename: str) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_chmu_hydro_daily",
+      "signature": "(content: bytes | str, /, *, filename: str) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_chmu_meteo_daily",
+      "signature": "(content: bytes | str, /, *, filename: str) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_chmu_stations",
+      "signature": "(content: bytes | str, /, *, kind: Literal['hydro', 'meteo', 'groundwater', 'sea']) -> collections.abc.Iterator[obserwator.models.StationListEntry]"
+    },
+    {
+      "name": "parse_command",
+      "signature": "(line: str | collections.abc.Sequence[str], /) -> obserwator.store.types.CommandCall"
+    },
+    {
+      "name": "parse_daily_csv",
+      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord]]"
+    },
+    {
+      "name": "parse_gdanskiewody_month",
+      "signature": "(content: bytes, /, *, filename: str, dataset: str = 'pl.gdanskiewody.measurements') -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_gdanskiewody_stations",
+      "signature": "(content: bytes | str, /, *, filename: str = 'stations') -> list[obserwator.models.StationListEntry]"
+    },
+    {
+      "name": "parse_meteo_climate_daily",
+      "signature": "(content: bytes | str, /, *, filename: str) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_meteo_precip_daily",
+      "signature": "(content: bytes | str, /, *, filename: str) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_meteo_synop_daily",
+      "signature": "(content: bytes | str, /, *, filename: str) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_monthly_csv",
+      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroMonthlyRecord]]"
+    },
+    {
+      "name": "parse_semi_annual_csv",
+      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroSemiAnnualRecord]]"
+    },
+    {
+      "name": "parse_series_export",
+      "signature": "(data: bytes, /, *, dataset: str, station: str, filename: str = '<series>') -> list[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "parse_stations_csv",
+      "signature": "(content: str | bytes, /, *, kind: Literal['hydro', 'meteo'], encoding: str = 'cp1250') -> collections.abc.Iterator[obserwator.models.StationListEntry]"
+    },
+    {
+      "name": "parse_zip_file",
+      "signature": "(zip_data: bytes, interval: str) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord | obserwator.models.HydroMonthlyRecord | obserwator.models.HydroSemiAnnualRecord]]"
+    },
+    {
+      "name": "poll_current",
+      "signature": "(*, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.captures.PollReport"
+    },
+    {
+      "name": "provider_origin",
+      "signature": "(provider: str, /) -> str"
+    },
+    {
+      "name": "providers",
+      "signature": "() -> tuple[obserwator.datasets.ProviderDescriptor, ...]"
+    },
+    {
+      "name": "read_analysis",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, station: str, analysis: str) -> obserwator.store.analyses.AnalysisResult"
+    },
+    {
+      "name": "read_archive",
+      "signature": "(version: str | os.PathLike[str], /) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "read_catalog",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, provider: str | None = None) -> tuple[obserwator.store.types.StationFeature, ...]"
+    },
+    {
+      "name": "read_current",
+      "signature": "(*, provider: str, kind: str, station: str | None = None, variables: str | collections.abc.Sequence[str] | None = None, timeout: float = 30.0) -> obserwator.current.CurrentReading"
+    },
+    {
+      "name": "read_meta",
+      "signature": "(path: str | os.PathLike[str], /) -> obserwator.store.types.Meta"
+    },
+    {
+      "name": "read_pmaxtp",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, ind_x: int, ind_y: int, method: Literal['POT', 'AMP'] = 'POT', version: str | os.PathLike[str] | None = None) -> obserwator.models.PMaXTPResult"
+    },
+    {
+      "name": "read_profile",
+      "signature": "(root: str | os.PathLike[str], *, dataset: str, station: str, variables: str | collections.abc.Sequence[str] | None = None, start: datetime.date | str | None = None, end: datetime.date | str | None = None) -> obserwator.store.profiles.ProfileReading"
+    },
+    {
+      "name": "read_series",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, dataset: str | None = None, station: str, variables: collections.abc.Iterable[str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
+    },
+    {
+      "name": "read_series_index",
+      "signature": "(version: str | os.PathLike[str], /) -> obserwator.store.types.SeriesIndex"
+    },
+    {
+      "name": "read_station_list",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, kind: Literal['hydro', 'meteo'], provider: str = 'IMGW') -> tuple[obserwator.models.StationListEntry, ...]"
+    },
+    {
+      "name": "run_command",
+      "signature": "(command: str, /, *, options: collections.abc.Mapping[str, object], on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.store.types.CommandResult[object]"
+    },
+    {
+      "name": "select_series",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, dataset: str, stations: collections.abc.Iterable[str], variables: collections.abc.Iterable[str] | None = None, years: int | str | collections.abc.Iterable[int | str] | None = None, year_type: Literal['hydrological', 'calendar'] | None = None) -> obserwator.store.types.SeriesSelection"
+    },
+    {
+      "name": "series_months",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, dataset: str, start: datetime.date | None = None, end: datetime.date | None = None) -> tuple[obserwator.store.types.StoreEntry, ...]"
+    },
+    {
+      "name": "station_source_files",
+      "signature": "(*, provider: str = 'IMGW') -> tuple[obserwator.datasets.ArchiveFile, obserwator.datasets.ArchiveFile]"
+    },
+    {
+      "name": "store_info",
+      "signature": "(root: str | os.PathLike[str], /) -> obserwator.store.types.StoreInfo"
+    },
+    {
+      "name": "store_root",
+      "signature": "(*, kind: 'RootKind' = 'data') -> obserwator.config.StoreRoot"
+    },
+    {
+      "name": "summarize_coverage",
+      "signature": "(records: collections.abc.Iterable[obserwator.models.NormalizedRecord], /, *, dataset: str, station_periods: collections.abc.Mapping[str, collections.abc.Sequence[tuple[datetime.date, datetime.date]]] | None = None) -> list[obserwator.store.types.StationCoverage]"
+    },
+    {
+      "name": "summarize_series",
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, dataset: str | None = None, stations: collections.abc.Iterable[str] | None = None, variables: collections.abc.Iterable[str] | None = None) -> tuple[obserwator.store.types.StationCoverage, ...]"
+    },
+    {
+      "name": "sync_pmaxtp",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, output_dir: str | os.PathLike[str] | None = None, force: bool = False, latitude: float, longitude: float, method: Literal['POT', 'AMP'] = 'POT', ind_x: int | None = None, ind_y: int | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.PMaXTPStoreResult"
+    },
+    {
+      "name": "sync_store",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, output_dir: str | os.PathLike[str] | None = None, force: bool = False, datasets: collections.abc.Iterable[str] | None = None, years: int | str | collections.abc.Iterable[int | str] | None = None, last_years: int | None = None, months: int | str | collections.abc.Iterable[int | str] | None = None, stations: collections.abc.Iterable[str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, pace_until: str | None = None, pace_minutes: int | None = None, release: str | None = None, plan: obserwator.store.types.StorePlan | str | os.PathLike[str] | None = None, dns_wait_minutes: int | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.types.SyncReport"
+    },
+    {
+      "name": "validate_command",
+      "signature": "(command: str, /, *, options: collections.abc.Mapping[str, object]) -> dict[str, object]"
+    },
+    {
+      "name": "write_archive",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, archive: obserwator.datasets.ArchiveFile, response: obserwator.fetch.DownloadResult, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, downloaded_at: datetime.datetime | None = None, provenance: collections.abc.Mapping[str, object] | None = None) -> obserwator.store.types.VersionResult"
+    }
+  ],
+  "schema": "obserwator-library/1"
+}
