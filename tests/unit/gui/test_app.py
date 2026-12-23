@@ -859,14 +859,14 @@ def test_pmaxtp_of_a_point_with_its_tables_its_source_and_command(client):
     )
     assert answer["durations"] == ["15"]
     assert answer["probabilities"] == ["50"]
-    assert answer["data"]["ks"] == {"15": {"50": 13.34}}
+    assert answer["data"]["ks"] == {"15": {"50": 13.93}}
     assert answer["unit"] == "mm"
     assert answer["source_url"] == obserwator.build_pmaxtp_url(
         latitude, longitude, method="POT"
     )
     assert obserwator.parse_command(answer["command"]).command == "pmaxtp fetch"
     assert answer["attribution"] == list(attribution("pmaxtp").attribution)
-    assert amp["data"]["ks"] == {"15": {"50": 12.8}}
+    assert amp["data"]["ks"] == {"15": {"50": 12.05}}
 
 
 def test_pmaxtp_of_a_point_is_fetched_once_per_method(make_client, live):
@@ -935,20 +935,24 @@ def test_pmaxtp_files_hold_the_tables_and_pmaxtp_lines(client):
         "table",
         "duration [min]",
         "p=50% [mm]",
+        "edition",
+        "fetched_at",
         "attribution",
         "terms_notice",
     ]
-    assert [row[:6] for row in rows[1:]] == [
-        ["POT", "52.2300", "21.0100", "ks", "15", "13.34"],
-        ["POT", "52.2300", "21.0100", "sg", "15", "14.1"],
-        ["POT", "52.2300", "21.0100", "rb", "15", "0.3"],
+    exported = json.loads(document.content)
+    fetched = exported["fetched_at"]
+    assert [row[:8] for row in rows[1:]] == [
+        ["POT", "52.2300", "21.0100", "ks", "15", "13.93", "1996-2025", fetched],
+        ["POT", "52.2300", "21.0100", "sg", "15", "14.47", "1996-2025", fetched],
+        ["POT", "52.2300", "21.0100", "rb", "15", "0.55", "1996-2025", fetched],
     ]
     lines = attribution("pmaxtp")
-    assert [row[6] for row in rows[1:]] == list(lines.attribution)
-    assert [row[7] for row in rows[1:]] == [*lines.terms_notice, "", ""]
-    exported = json.loads(document.content)
+    assert [row[8] for row in rows[1:]] == list(lines.attribution)
+    assert [row[9] for row in rows[1:]] == [*lines.terms_notice, "", ""]
     assert exported["schema"] == "obserwator-pmaxtp-export/1"
-    assert exported["data"]["rb"] == {"15": {"50": 0.3}}
+    assert exported["edition"] == "1996-2025"
+    assert exported["data"]["rb"] == {"15": {"50": 0.55}}
     assert exported["terms_notice"] == list(lines.terms_notice)
     bad_parameter(
         client.get("/api/files/pmaxtp", params={**query, "format": "xlsx"}), "format"

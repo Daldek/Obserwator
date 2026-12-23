@@ -125,6 +125,7 @@ export function PmaxtpResult({ point, method, state }) {
       <tbody>
         <tr><th>${t("pmaxtp.result.method")}</th><td>${doc.method} (${methodName(doc.method)})</td></tr>
         <tr><th>${t("pmaxtp.result.point")}</th><td>${pointLabel({ lat: doc.latitude, lon: doc.longitude })}</td></tr>
+        <tr><th>${t("pmaxtp.result.edition")}</th><td>${t("pmaxtp.result.edition_years", { years: doc.edition.replace("-", "–") })}</td></tr>
         <tr>
           <th>${t("pmaxtp.result.fetched")}</th>
           <td>${fmtDateTime(doc.fetched_at)}<span class="row-sub">${t("pmaxtp.result.cache")}</span></td>
@@ -137,7 +138,7 @@ export function PmaxtpResult({ point, method, state }) {
       options=${Object.entries(TABLES).map(([key, names]) => [key, t(names.label)])}
       onChange=${setTable}
     />
-    <p class="note">${t(TABLES[table].title, { unit: doc.unit })} ${t("pmaxtp.result.axes")}</p>
+    <p class="note">${t(TABLES[table].title, { unit: doc.unit })} ${t("pmaxtp.result.axes")} ${t("pmaxtp.result.rare")}</p>
     <div class="table-wrap pm-table-wrap">
       <table class="tbl pm-table" aria-label=${t(TABLES[table].title, { unit: doc.unit })}>
         <thead>

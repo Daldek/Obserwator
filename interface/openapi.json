@@ -4575,6 +4575,30 @@
             "$ref": "#/components/schemas/PMaXTPData",
             "description": "PMAXTP precipitation data (ks, sg, rb)"
           },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Edition of the PMAXTP atlas: the years of the series its values come from, e.g. 1996-2025",
+            "title": "Edition"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When IMGW-PIB gave the values (UTC, ISO 8601 with Z)",
+            "title": "Fetched At"
+          },
           "latitude": {
             "description": "Latitude of the point (WGS84)",
             "title": "Latitude",

@@ -69,7 +69,11 @@ from obserwator.store.writer import (
     root_conflict_plan,
     version_file,
 )
-from obserwator.urls import build_pmaxtp_url
+from obserwator.urls import (
+    IMGW_PMAXTP_EDITION,
+    IMGW_PMAXTP_FIRST_EDITION,
+    build_pmaxtp_url,
+)
 
 CELL_FILE = "cell.json"
 RESPONSE_FILE = "response.json"
@@ -173,6 +177,7 @@ def _cell_document(
     return {
         "schema": CELL_SCHEMA,
         "method": method,
+        "edition": IMGW_PMAXTP_EDITION,
         "ind_x": ind_x,
         "ind_y": ind_y,
         "center": center,
@@ -182,7 +187,11 @@ def _cell_document(
 
 
 def _result(
-    document: Mapping[str, Any], *, latitude: float, longitude: float
+    document: Mapping[str, Any],
+    *,
+    latitude: float,
+    longitude: float,
+    fetched_at: datetime,
 ) -> PMaXTPResult:
     data = document["data"]
     return PMaXTPResult(
@@ -190,7 +199,14 @@ def _result(
         latitude=latitude,
         longitude=longitude,
         data=PMaXTPData(ks=data["ks"], sg=data["sg"], rb=data["rb"]),
+        edition=document.get("edition", IMGW_PMAXTP_FIRST_EDITION),
+        fetched_at=_fetched(fetched_at),
     )
+
+
+def _fetched(moment: datetime) -> str:
+    """The time of an answer to the second, as `fetch_pmaxtp` gives it."""
+    return f"{moment.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}"
 
 
 def _provider() -> ProviderDescriptor:
@@ -203,11 +219,25 @@ def _license() -> dict[str, str]:
     return license_
 
 
-def _current_cell(
+def cell_edition(extra: Mapping[str, Any]) -> str:
+    """
+    The edition of the atlas a stored cell is of, from its sidecar's ``extra``.
+
+    A cell stored before the editions were named is of the first one.
+    """
+    return str(extra.get("edition", IMGW_PMAXTP_FIRST_EDITION))
+
+
+def _stored_cell(
     root: Path, method: Method, ind_x: int, ind_y: int
-) -> tuple[Path, dict[str, Any]] | None:
+) -> tuple[tuple[Path, dict[str, Any]] | None, tuple[Path, dict[str, Any]] | None]:
+    """The newest version of the current edition and the newest of another one."""
     slot = _validate_slot(root, _slot(method, ind_x, ind_y))
-    return _newest_downloaded(_existing(slot, CELL_FILE))
+    current, other = [], []
+    for entry in _existing(slot, CELL_FILE):
+        same = cell_edition(entry[1]["extra"]) == IMGW_PMAXTP_EDITION
+        (current if same else other).append(entry)
+    return _newest_downloaded(current), _newest_downloaded(other)
 
 
 def _fetch_cell(
@@ -366,14 +396,15 @@ def _sync_plain(
     response, document, cell = _fetch_cell(latitude, longitude, method, expected)
     names = _plain_names(method, *cell)
     refuse(plan_plain(directory, list(names), force=force) + extra)
-    result = _result(document, latitude=latitude, longitude=longitude)
+    now = datetime.now(UTC)
+    result = _result(document, latitude=latitude, longitude=longitude, fetched_at=now)
     if _cancelled(cancel):
         return PMaXTPStoreResult("cancelled", None, cell[0], cell[1], None)
     written = []
+    # A plain file has no sidecar, so the cell itself says when it was fetched.
+    plain = _canonical({**document, "fetched_at": _fetched(now)})
     with Staging(directory) as staging:
-        for name, content in zip(
-            names, (_canonical(document), response.content), strict=True
-        ):
+        for name, content in zip(names, (plain, response.content), strict=True):
             staged, size, sha256 = staging.write(chunks_of(content))
             target = directory.joinpath(*name.split("/"))
             written.append(staging.commit(staged, target, size, sha256))
@@ -515,15 +546,21 @@ def check_pmaxtp(
             longitude=longitude,
         )
     else:
-        current = _current_cell(handle.root, method, *cell)
-        where = (
-            message(
+        current, other = _stored_cell(handle.root, method, *cell)
+        if current is not None:
+            where = message(
                 "pmaxtp.local_version",
                 current=current[0].relative_to(handle.root).as_posix(),
             )
-            if current
-            else message("pmaxtp.no_local_version")
-        )
+        elif other is not None:
+            where = message(
+                "pmaxtp.other_edition_only",
+                edition=IMGW_PMAXTP_EDITION,
+                stored=cell_edition(other[1]["extra"]),
+                version=other[0].relative_to(handle.root).as_posix(),
+            )
+        else:
+            where = message("pmaxtp.no_local_version")
         detail = message(
             "pmaxtp.cell_cannot_check",
             method=method,
@@ -565,7 +602,9 @@ def sync_pmaxtp(
 
     Points in the same cell and method share one version; identical ``cell.json`` is
     ``unchanged`` and writes nothing. Given ``ind_x``/``ind_y`` must match the response
-    or nothing is written. A new version also keeps the raw API response byte for byte
+    or nothing is written. The cell and its sidecar name the edition of the atlas; a
+    stored cell of another edition stays beside the new version and is never compared
+    with it. A new version also keeps the raw API response byte for byte
     as ``response.json``; its SHA-256 and size are recorded in the ``cell.json`` sidecar
     under ``extra.response`` (the version identity remains the ``cell.json`` SHA-256).
 
@@ -653,12 +692,13 @@ def sync_pmaxtp(
     if _cancelled(cancel):
         return PMaXTPStoreResult("cancelled", None, ind_x, ind_y, None)
     response, document, cell = _fetch_cell(latitude, longitude, method, expected)
-    result = _result(document, latitude=latitude, longitude=longitude)
+    now = datetime.now(UTC)
+    result = _result(document, latitude=latitude, longitude=longitude, fetched_at=now)
     if _cancelled(cancel):
         return PMaXTPStoreResult("cancelled", None, cell[0], cell[1], None)
     data = _canonical(document)
     sha = hashlib.sha256(data).hexdigest()
-    current = _current_cell(handle.root, method, *cell)
+    current, _ = _stored_cell(handle.root, method, *cell)
     if current is not None and current[1]["sha256"] == sha:
         if on_progress is not None:
             on_progress(
@@ -678,7 +718,6 @@ def sync_pmaxtp(
             result,
             (version_file(current[0], "unchanged"),),
         )
-    now = datetime.now(UTC)
     label = now.date().isoformat()
     meta = {
         "schema": "obserwator-meta/1",
@@ -702,6 +741,7 @@ def sync_pmaxtp(
         "extra": {
             "version": {"label": label, "label_source": "downloaded"},
             "derived": "pmaxtp",
+            "edition": IMGW_PMAXTP_EDITION,
             "response": {
                 "name": RESPONSE_FILE,
                 "sha256": hashlib.sha256(response.content).hexdigest(),
@@ -761,7 +801,10 @@ def read_pmaxtp(
     Read a stored cell offline; ``version`` selects a version directory or its ``cell.json``.
 
     ``latitude``/``longitude`` of the result are the cell centre (the stored document keeps
-    no requested point). No network access and no pyarrow are needed.
+    no requested point), ``edition`` the edition of the atlas and ``fetched_at`` the time
+    of the download. Without ``version`` only a cell of the current edition is read; one
+    of an earlier edition is read by its ``version``. No network access and no pyarrow
+    are needed.
 
     Parameters
     ----------
@@ -775,7 +818,8 @@ def read_pmaxtp(
         PMAXTP estimation method; default ``"POT"``.
     version : str, os.PathLike or None, optional
         Version directory or its ``cell.json``, absolute or relative to the
-        root; ``None`` reads the current version of the cell.
+        root; ``None`` reads the current version of the cell, of the atlas's
+        current edition.
 
     Returns
     -------
@@ -790,7 +834,9 @@ def read_pmaxtp(
     ObserwatorStoreError
         If the root is not a supported raw root (code ``store_unavailable``;
         ``details.reason`` ``wrong_root`` for a data root), no version of the
-        cell (or the given version) is stored (code ``not_found``), or a path
+        cell (or the given version) is stored (code ``not_found``; with
+        ``details.reason`` ``other_edition``, ``details.edition`` and
+        ``details.version`` when only an earlier edition is), or a path
         contains a symbolic link.
     ObserwatorStoreConflictError
         If a stored version of the cell is corrupted.
@@ -804,16 +850,33 @@ def read_pmaxtp(
     cell = (_validate_index("ind_x", ind_x), _validate_index("ind_y", ind_y))
     slot = _validate_slot(handle.root, _slot(method, *cell))
     if version is None:
-        current = _current_cell(handle.root, method, *cell)
+        current, other = _stored_cell(handle.root, method, *cell)
         if current is None:
+            detail = message(
+                "pmaxtp.no_stored_pmaxtp_cell",
+                method=method,
+                cell_x=cell[0],
+                cell_y=cell[1],
+            )
+            details: dict[str, object] = {}
+            if other is not None:
+                stored = cell_edition(other[1]["extra"])
+                relative = other[0].relative_to(handle.root).as_posix()
+                detail = f"{detail}: " + message(
+                    "pmaxtp.other_edition_only",
+                    edition=IMGW_PMAXTP_EDITION,
+                    stored=stored,
+                    version=relative,
+                )
+                details = {
+                    "reason": "other_edition",
+                    "edition": stored,
+                    "version": relative,
+                }
             raise ObserwatorStoreError(
-                message(
-                    "pmaxtp.no_stored_pmaxtp_cell",
-                    method=method,
-                    cell_x=cell[0],
-                    cell_y=cell[1],
-                ),
+                detail,
                 code="not_found",
+                details=details,
                 hint=message(
                     "errors.hint_pmaxtp_sync",
                     method=method,
@@ -821,7 +884,7 @@ def read_pmaxtp(
                     cell_y=cell[1],
                 ),
             )
-        path = current[0]
+        path, meta = current
     else:
         given = Path(version)
         given = given if given.is_absolute() else handle.root / given
@@ -842,7 +905,7 @@ def read_pmaxtp(
                 message("pmaxtp.no_version_pmaxtp_cell", version=version),
                 code="not_found",
             )
-        path = matches[0][0]
+        path, meta = matches[0]
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
         if document.get("schema") != CELL_SCHEMA:
@@ -856,7 +919,10 @@ def read_pmaxtp(
             raise ValueError(message("pmaxtp.method_indices_do_not_match"))
         center = document["center"]
         return _result(
-            document, latitude=float(center["lat"]), longitude=float(center["lon"])
+            document,
+            latitude=float(center["lat"]),
+            longitude=float(center["lon"]),
+            fetched_at=datetime.fromisoformat(meta["downloaded_at"]),
         )
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise ObserwatorDataError(

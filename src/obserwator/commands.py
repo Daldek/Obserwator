@@ -100,7 +100,7 @@ from obserwator.store.analysis_registry import analysis_definitions, get_definit
 from obserwator.store.catalog import _NESTED_CATALOGS, CATALOG_FILE
 from obserwator.store.catalog import _catalog_lines as _catalog_attribution
 from obserwator.store.plain import plain_actions
-from obserwator.store.pmaxtp import CELL_FILE, RESPONSE_FILE
+from obserwator.store.pmaxtp import CELL_FILE, RESPONSE_FILE, cell_edition
 from obserwator.store.types import (
     Cancel,
     CatalogReport,
@@ -128,7 +128,7 @@ from obserwator.store.types import (
     cursor_index,
     page_cursor,
 )
-from obserwator.urls import build_api_url, build_pmaxtp_url
+from obserwator.urls import IMGW_PMAXTP_EDITION, build_api_url, build_pmaxtp_url
 from obserwator.variables import variables
 
 if TYPE_CHECKING:
@@ -3354,7 +3354,24 @@ def _catalog_call(relative: str, meta: Meta, key: str) -> tuple[str, Options]:
 
 
 def _pmaxtp_call(relative: str, meta: Meta, slot: str) -> tuple[str, Options]:
-    """``pmaxtp sync`` of the point and the cell a PMAXTP version was fetched for."""
+    """
+    ``pmaxtp sync`` of the point and the cell a PMAXTP version was fetched for.
+
+    A cell of another edition of the atlas is refused: the command would fetch the
+    current one.
+    """
+    stored = cell_edition(meta.extra)
+    if stored != IMGW_PMAXTP_EDITION:
+        _not_rebuildable(
+            message(
+                "commands.version_command_other_edition",
+                version=relative,
+                stored=stored,
+                edition=IMGW_PMAXTP_EDITION,
+            ),
+            relative,
+            edition=stored,
+        )
     method, cell = slot.rsplit(":", 1)[1].split("/")
     ind_x, ind_y = (int(index) for index in cell.split("_"))
     request = meta.request

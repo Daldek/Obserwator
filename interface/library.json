@@ -242,7 +242,7 @@
     },
     {
       "name": "PMaXTPResult",
-      "signature": "class (*, method: str, latitude: float, longitude: float, data: obserwator.models.PMaXTPData)"
+      "signature": "class (*, method: str, latitude: float, longitude: float, data: obserwator.models.PMaXTPData, edition: str | None = None, fetched_at: str | None = None)"
     },
     {
       "name": "PMaXTPStoreResult",

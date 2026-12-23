@@ -1779,8 +1779,9 @@ def pmaxtp_csv(document: Mapping[str, Any]) -> str:
     """
     PMAXTP of a point as CSV: a row per table and duration, a column per probability.
 
-    The columns ``attribution`` and ``terms_notice`` carry PMAXTP's lines one per cell
-    from the first data row down (DEV-20.5). UTF-8, comma, decimal dot, CRLF.
+    The columns ``edition`` and ``fetched_at`` say which atlas the values are of and when
+    they were fetched; ``attribution`` and ``terms_notice`` carry PMAXTP's lines one per
+    cell from the first data row down (DEV-20.5). UTF-8, comma, decimal dot, CRLF.
     """
     probabilities = document["probabilities"]
     out = io.StringIO()
@@ -1793,6 +1794,8 @@ def pmaxtp_csv(document: Mapping[str, Any]) -> str:
             "table",
             "duration [min]",
             *(f"p={p}% [mm]" for p in probabilities),
+            "edition",
+            "fetched_at",
             "attribution",
             "terms_notice",
         ]
@@ -1815,6 +1818,8 @@ def pmaxtp_csv(document: Mapping[str, Any]) -> str:
                 table,
                 duration,
                 *(row.get(p, "") for p in probabilities),
+                document["edition"],
+                document["fetched_at"],
                 first[index],
                 terms[index],
             ]
@@ -1845,6 +1850,7 @@ async def pmaxtp_file(request: Request) -> Response:
                         "durations",
                         "probabilities",
                         "data",
+                        "edition",
                         "fetched_at",
                         "source_url",
                     )

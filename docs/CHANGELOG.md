@@ -35,9 +35,59 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   another name `403` `forbidden` (`invalid_host`), but for `health`. **Before the upgrade:**
   a GUI reached under a name that `[nogat.gui]` does not give needs that name in
   `OBSERWATOR_ALLOWED_HOSTS`.
+- **Every PMAXTP product names its atlas and the time of the answer**, in optional fields:
+  `edition` (`1996-2025`) and `fetched_at` (UTC) of `PMaXTPResult`
+  (`obserwator-pmaxtp-result/1`), so also of the results of `pmaxtp fetch|sync|read`;
+  `edition` of a stored `cell.json` (`obserwator-pmaxtp/1`) and `extra.edition` of its
+  sidecar, whose `downloaded_at` is the time; both in a plain `cell.json`, in the GUI's
+  JSON file and in the columns `edition` and `fetched_at` of its CSV, before `attribution`;
+  the row „Atlas” of the GUI's results. A reader that takes the CSV's columns by number
+  finds the lines two columns further.
+- `IMGW_PMAXTP_EDITION` and `IMGW_PMAXTP_FIRST_EDITION` in `obserwator.urls`.
+- A live test compares the address Obserwator asks with the one IMGW-PIB's page asks
+  (`tests/live/test_pmaxtp_live.py`), so the next change of the atlas is noticed.
+- The GUI and the documentation say that IMGW-PIB's page shows the probabilities from
+  0.1 % up, and that the four rarer ones its service still gives may be out of order.
 
 ### Changed
 
+- **PMAXTP gives the present atlas, and design depths change
+  ([ADR-057](DECISIONS.md#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)).** In
+  November 2026 IMGW-PIB replaced the atlas on its page: the values now come from the
+  precipitation series of 1996–2025, before from those of 1986–2015, and they have an
+  address of their own (`tpmax-api-2026`). The former address goes on answering with the
+  former values, so Obserwator up to 3.12.0 gave a depth that IMGW-PIB's page no longer
+  shows, without saying so. `pmaxtp fetch|url|sync`, `fetch_pmaxtp`, the REST and MCP
+  commands and the GUI („PMAXTP”, the PMAXTP beside the quantiles of „Opady”) now ask the
+  present one.
+
+  The difference depends on the duration, the probability and the place, and goes both
+  ways. Method POT [mm]:
+
+  | Point | Duration, p | 1986–2015 | 1996–2025 | Change |
+  |---|---|---|---|---|
+  | 51.0154° N, 15.8898° E | 5 min, 1 % | 21.02 | 20.69 | −1.6 % |
+  | | 30 min, 1 % | 37.13 | 35.36 | −4.8 % |
+  | | 1 h, 1 % | 46.28 | 45.46 | −1.8 % |
+  | | 12 h, 1 % | 101.82 | 111.41 | +9.4 % |
+  | | 24 h, 1 % | 128.58 | 145.00 | +12.8 % |
+  | | 24 h, 50 % | 49.53 | 58.65 | +18.4 % |
+  | 52.23° N, 21.01° E | 1 h, 1 % | 39.16 | 46.52 | +18.8 % |
+  | | 24 h, 1 % | 87.75 | 103.96 | +18.5 % |
+
+  These are two points, not a rule for the country.
+
+  **Results computed earlier** stay correct for the atlas they were made from, and are not
+  the present design rainfall. Fetch the point again, compute again, and say in the report
+  which atlas the depth is of. Never set a depth from one atlas beside one from the other:
+  a difference between them is the atlas's, not the place's.
+- A PMAXTP cell stored by 3.12.0 or earlier is of the atlas of 1986–2015 and is no longer
+  taken for the current one: `pmaxtp read` without `--version`, `pmaxtp check`, its plan and
+  `current_version` pass it over (`not_found` with `details.reason` `other_edition`,
+  `details.edition` and `details.version`). Nothing is removed: `pmaxtp read --version`
+  reads it with `edition` `1986-2015`, and `pmaxtp sync` writes the present atlas's version
+  beside it. `command_for_version` refuses it (`unsupported`, `command_not_rebuildable`),
+  since the former atlas can no longer be fetched by a command.
 - Nogat's copies for standard 1.12, in preparation (`uv run scripts/ecosystem.py sync
   Obserwator --no-computes` of Nogat): `error_registry.json`, `handoff-1`, `record-1`
   (`site`, written by a front only), `server-1`, `nogat_interface.py`, `nogat_logging.py`
@@ -74,6 +124,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   within 60 s is given up.
 - An answer of a provider is read up to 64 MB (an archive up to 512 MB), unpacked, and at
   most 300 s; past it the request is `source_unavailable` (`details.reason` `too_large`).
+- A point outside the grid is again `validation_error` and not `data_error`: the present
+  service names it in other words („Brak danych dla wskazanego punktu”).
 
 ## [3.12.0] - 2026-12-23
 
