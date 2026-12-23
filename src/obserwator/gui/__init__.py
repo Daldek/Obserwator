@@ -15,7 +15,7 @@ never writes it; live data (current measurements, PMAXTP) pass through the serve
   the entry point group ``nogat.gui`` (stage 2, B6).
 
 Importing this package imports neither Starlette nor uvicorn: `create_app` and `serve`
-raise ``missing_dependency`` without the ``gui`` extra (``pip install "obserwator[gui]"``).
+raise ``missing_dependency`` without the ``gui`` extra; the hint is the install command.
 """
 
 from __future__ import annotations

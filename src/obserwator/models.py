@@ -14,6 +14,7 @@ from typing import Any, ClassVar, Literal, cast
 
 from pydantic import BaseModel, Field, computed_field
 
+from obserwator._install import install_command
 from obserwator.datasets import Kind
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.messages import message
@@ -332,7 +333,9 @@ class PMaXTPData(BaseModel):
         try:
             import pandas as pd
         except ImportError as e:
-            raise ImportError(message("models.pandas_required")) from e
+            raise ImportError(
+                message("models.pandas_required", install=install_command("pandas"))
+            ) from e
 
         rows = []
         for duration, probs in self.ks.items():

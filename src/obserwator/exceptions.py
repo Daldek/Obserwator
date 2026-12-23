@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import ClassVar, Literal
 
+from obserwator._install import install_command
 from obserwator.messages import Lang, Message, localize, message
 
 ErrorCode = Literal[
@@ -269,7 +270,7 @@ class ObserwatorStoreDependencyError(ObserwatorStoreError):
 
     def __init__(
         self,
-        detail: str = message("errors.store_extra"),
+        detail: str = message("errors.store_extra", install=install_command("store")),
         /,
         *,
         code: ErrorCode | None = None,

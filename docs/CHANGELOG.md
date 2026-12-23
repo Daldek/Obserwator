@@ -32,6 +32,15 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   (a log record with `exc_info=False` is written instead of lost), `tokens.css` and the
   kit's manifest `nogat-kit.json` (kit 1.6.0). `schemas/nogat/README.md` lists every copy
   with its SHA-256.
+- Install commands are exact (Nogat REL-5.1). A missing extra's hint or message gives the Git
+  address with the release tag of the running version, `pip install "obserwator[store] @
+  git+https://github.com/Daldek/Obserwator.git@v<version>"`, instead of the bare name.
+- The extra `catchments` (and `full`) requires Kartograf by address,
+  `kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0`, instead of the range
+  `kartograf>=0.14.0,<0.15` with the address in `[tool.uv.sources]`: pip installs the right
+  package too, and no `--with` is needed.
+- `tests/contract/test_install_commands.py` reads every install command of the messages,
+  the guides, the metadata and the documents.
 
 ## [3.12.0] - 2026-12-23
 
