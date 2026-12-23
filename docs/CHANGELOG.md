@@ -40,6 +40,9 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `kartograf>=0.14.0,<0.15` with the address in `[tool.uv.sources]`: pip installs the right
   package too, and no `--with` is needed.
 - The README, USAGE and the GUI's guide install the release 3.12.0, no longer 3.10.0.
+- The illustrated Polish GUI guide now starts with the station code, distinguishes stored
+  hourly series from live readings, and explains how to open and read the PMAXTP results
+  on a phone. The README and USAGE point readers to the current guide.
 - `tests/contract/test_install_commands.py` reads every install command of the messages,
   the guides, the metadata and the documents, and compares the tag of the three documents
   above with the version.
