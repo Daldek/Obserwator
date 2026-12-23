@@ -34,18 +34,22 @@ Features:
     - Data command catalog shared by Python, CLI, REST and MCP
     - Guide for AI agents (``AGENTS.md``, ``llms.txt``) generated from the catalog
 
-Installation:
-    pip install obserwator           # Core library only
-    pip install obserwator[cli]      # With CLI
-    pip install obserwator[api]      # With REST API server
-    pip install obserwator[store]    # With Parquet versioned store (pyarrow)
-    pip install obserwator[pandas]   # With DataFrame export
-    pip install obserwator[hec]      # With HEC-DSS files (x86-64 Linux, Windows)
-    pip install obserwator[full]     # All features
+Installation from a release tag of the Git repository (not PyPI), the core library alone or
+with extras in brackets (``obserwator[cli,store]``):
+    pip install "obserwator @ git+https://github.com/Daldek/Obserwator.git@v<version>"
 
-Importing ``obserwator`` never imports ``pyarrow``; only Parquet paths of the
-store load it on demand. Offline test fixtures live in ``obserwator.testing``
-and are intentionally not re-exported here.
+Extras:
+    cli      The command line
+    api      REST API server
+    store    Parquet versioned store (pyarrow)
+    pandas   DataFrame export
+    hec      HEC-DSS files (x86-64 Linux, Windows)
+    full     All features
+
+The public API is ``obserwator.__all__`` and that of the one other public module,
+``obserwator.testing`` (offline test fixtures for consumers), which importing
+``obserwator`` does not load (Nogat AGI-7.1). Importing ``obserwator`` never imports
+``pyarrow`` either; only Parquet paths of the store load it on demand.
 """
 
 from obserwator._version import __version__
@@ -115,10 +119,12 @@ from obserwator.exceptions import (
     ObserwatorStoreDependencyError,
     ObserwatorStoreError,
     ObserwatorValidationError,
+    describe_os_error,
 )
 
 # Fetch functions
 from obserwator.fetch import (
+    UNPUBLISHED,
     DownloadResult,
     download_archives,
     download_hydro_data,
@@ -153,7 +159,7 @@ from obserwator.models import (
 )
 
 # Plain output
-from obserwator.output import FileResult, OutputReport
+from obserwator.output import DATA_MARKER, STORE_MARKER, FileResult, OutputReport
 
 # Parsers
 from obserwator.parsers import (
@@ -311,6 +317,9 @@ __all__ = [
     # The default root of a kind, data or raw, without reading it (DEV-19.2, ADR-017)
     "store_root",
     "StoreRoot",
+    # File names of the markers of a raw and a data root (DEV-19.12, ADR-017)
+    "STORE_MARKER",
+    "DATA_MARKER",
     # Exceptions
     "ObserwatorError",
     "ObserwatorConnectionError",
@@ -323,6 +332,7 @@ __all__ = [
     "ErrorCode",
     "ErrorSpec",
     "ERROR_CODES",
+    "describe_os_error",
     # Models
     "PMaXTPData",
     "PMaXTPResult",
@@ -365,6 +375,8 @@ __all__ = [
     "DownloadReport",
     "FileResult",
     "OutputReport",
+    # The error text of a file the provider does not publish (PlanItem.error)
+    "UNPUBLISHED",
     # Station functions
     "find_stations",
     "find_stations_async",

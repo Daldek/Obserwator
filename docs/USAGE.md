@@ -53,7 +53,7 @@ obserwator version
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 
-Kartograf is installed from its tag, not from PyPI (a project of that name there is another one): with `catchments` (or `full`) add `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
+Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Up to release 3.12.0 add it yourself: `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
 
 Hydrolog is a program Obserwator calls, not an extra: from 3.6.0 on, `analyses build` and the GUI's choices computed on request require Hydrolog >= 0.12.0 ([v0.12.0](https://github.com/Daldek/Hydrolog/releases/tag/v0.12.0); `OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`). Reading the stored analyses needs no Hydrolog.
 
@@ -112,11 +112,13 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | CAMELS-PL catchments of IMGW-PIB's gauges | `catchments build`, `catchments list`, `catchments export` | `build_catchments`, `list_catchments`, `export_catchments` | CAMELS-PL (CC BY 4.0) read from Kartograf's store |
 | The catalog itself | `commands list`, `commands schema`, `commands guide` | `list_commands`, `command_schema`, `agent_guide` | none |
 
-The full list with effects is `obserwator commands list --json`; Python names are in `obserwator.__all__`.
+The full list with effects is `obserwator commands list --json`; Python names are in `obserwator.__all__` and, for tests, in `obserwator.testing.__all__`.
 
 ## Using as a Python library
 
 Obserwator can be used as a library in other Python projects (e.g. HydroLOG). Functions take the first object positionally and every further argument by name; a station code is always the string `station_code` (IMGW-PIB: 9 digits, ČHMÚ: a WIGOS identifier, e.g. `0-203-1-001000`, PIG-PIB: 1 to 6 digits, e.g. `6495`).
+
+The public names are those of `obserwator.__all__` and of one more public module, `obserwator.testing`: fixtures for the offline tests of a project that uses Obserwator ([Versioned store](#versioned-store-requires-obserwatorstore-for-parquet)), which `import obserwator` does not load. Import from no other module: it may change in any release.
 
 ### PMAXTP data (maximum precipitation of a given duration and probability of exceedance)
 
@@ -366,7 +368,7 @@ for station in read_station_list(raw, kind="meteo")[:3]:
     print(station.station_code, station.name, station.short_code)
 ```
 
-For offline tests use `obserwator.testing.build_fixture_store(raw_dir, data_root=data_dir)` — it builds a small raw root and the data root built from it from recorded responses, without internet access (fictitious stations, e.g. `149190310`), and returns `FixtureRoots(raw, data)`, the handles of both; the `variant="complete_pl_cz"` variant adds ČHMÚ data (stations `0-203-1-900001`, `0-203-1-900002`, `0-203-0-90001`, `0-203-0-90000000002`, series, catalog and an observation), `variant="groundwater"` adds to that ČHMÚ's real bore `0-203-1-VP0624` and spring `0-203-1-PP0744` (their groundwater files, the daily and weekly series and the groundwater objects in the ČHMÚ catalog; [ADR-032](DECISIONS.md#adr-032-čhmú-groundwater)), and `variant="groundwater_pl"` adds to that PIG-PIB's real rows of eleven points recorded on 2026-11-24 (the points, October 2026's readings, a night's automatic measurements, the readings and hourly series and the PIG catalog, e.g. the bore `6495` and the spring `1247`; [ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)) and the loggers' rows of five points (a capture of `pl.pig.groundwater_logger` and the series `pl.pig.groundwater_logger_subdaily`; [ADR-041](DECISIONS.md#adr-041-pig-pibs-logger-table)).
+For offline tests use the public module `obserwator.testing`: `build_fixture_store(raw_dir, data_root=data_dir)` — it builds a small raw root and the data root built from it from recorded responses, without internet access (fictitious stations, e.g. `149190310`), and returns `FixtureRoots(raw, data)`, the handles of both; the `variant="complete_pl_cz"` variant adds ČHMÚ data (stations `0-203-1-900001`, `0-203-1-900002`, `0-203-0-90001`, `0-203-0-90000000002`, series, catalog and an observation), `variant="groundwater"` adds to that ČHMÚ's real bore `0-203-1-VP0624` and spring `0-203-1-PP0744` (their groundwater files, the daily and weekly series and the groundwater objects in the ČHMÚ catalog; [ADR-032](DECISIONS.md#adr-032-čhmú-groundwater)), and `variant="groundwater_pl"` adds to that PIG-PIB's real rows of eleven points recorded on 2026-11-24 (the points, October 2026's readings, a night's automatic measurements, the readings and hourly series and the PIG catalog, e.g. the bore `6495` and the spring `1247`; [ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)) and the loggers' rows of five points (a capture of `pl.pig.groundwater_logger` and the series `pl.pig.groundwater_logger_subdaily`; [ADR-041](DECISIONS.md#adr-041-pig-pibs-logger-table)).
 
 ### ČHMÚ data (Czechia)
 
@@ -1253,7 +1255,7 @@ curl -OJ 'http://127.0.0.1:8000/api/v1/series/hec?dataset=pl.imgw.hydro_daily&st
 
 ## REST API
 
-After starting the server (`obserwator server`; it needs the extra `api`, and without FastAPI or uvicorn it ends with `missing_dependency`, exit code 6, `details` `{"extra": "api", "module": ...}` and the hint `pip install "obserwator[api]"`):
+After starting the server (`obserwator server`; it needs the extra `api`, and without FastAPI or uvicorn it ends with `missing_dependency`, exit code 6, `details` `{"extra": "api", "module": ...}` and the hint `pip install "obserwator[api] @ git+https://github.com/Daldek/Obserwator.git@v<version>"`, the tag of the running version):
 - The API page: http://localhost:8000/api/v1/docs/ — Nogat's page of the OpenAPI document (Nogat AGI-6.12, standard 1.11), drawn from `/api/v1/openapi.json` (also at `/openapi.json`): every operation by tag with its parameters, request body, responses and schemas, a filter, no „try it out”. It loads nothing from another server (Content-Security-Policy `default-src 'self'`) and its addresses are relative, so it reads right behind a proxy under any prefix. Its three files (`/api/v1/docs/`, `nogat-api-docs.js`, `nogat-api-docs.css` beside it) are answered with `Cache-Control: no-cache` and an ETag, need no key and are outside the limit of the public mode. `/api/v1/docs`, `/` and the former pages `/docs` (Swagger UI) and `/redoc` (ReDoc) redirect to it
 - `GET /api/v1` — version and list of catalog routes, `GET|HEAD /health` — the uptime path of monitors (Nogat AGI-6.11, standard 1.11): `{"status": "ok", "app": "obserwator", "version": …}`, `Cache-Control: no-store`, no data read, outside the limit of the public mode, `GET /llms.txt` — guide for agents (llms.txt) in the language from `Accept-Language` (English by default)
 - `/mcp` — MCP server (Streamable HTTP) when `OBSERWATOR_MCP_ENABLED=true` (section "AI agents")
@@ -1321,7 +1323,7 @@ A `latest-*` feature names the period of a sum as `<variable>_period` (ISO 8601:
 
 ## GUI
 
-`obserwator gui serve` serves a browser GUI of Obserwator's data root ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)): every located station of IMGW-PIB, ČHMÚ and PIG-PIB on one map, a station's description, series and current IMGW-PIB measurements, the analyses Hydrolog computed, downloads, and PMAXTP of a point. It is a server of its own that reads Obserwator's data only through its public functions (and uses the internal helpers `_environment`, `_jsonable` and `_hydrolog` for the settings, JSON and Hydrolog's program); `obserwator server` serves the REST API, and its `GET /` redirects to the API page `/api/v1/docs/`. The command needs `pip install "obserwator[cli,gui]"`; the Python API (`obserwator.gui.create_app`, `serve`) needs only the extra `gui` (pyarrow, Starlette, uvicorn). The page is Polish by default and English through „PL | EN”; its texts are the area `gui` of the message catalog. A guide in Polish is served at `instrukcja/` („Instrukcja” in the top bar).
+`obserwator gui serve` serves a browser GUI of Obserwator's data root ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)): every located station of IMGW-PIB, ČHMÚ and PIG-PIB on one map, a station's description, series and current IMGW-PIB measurements, the analyses Hydrolog computed, downloads, and PMAXTP of a point. It is a server of its own that reads Obserwator's data only through its public functions (and uses the internal helpers `_environment`, `_jsonable` and `_hydrolog` for the settings, JSON and Hydrolog's program); `obserwator server` serves the REST API, and its `GET /` redirects to the API page `/api/v1/docs/`. The command needs the extras `cli` and `gui`; the Python API (`obserwator.gui.create_app`, `serve`) needs only the extra `gui` (pyarrow, Starlette, uvicorn). The page is Polish by default and English through „PL | EN”; its texts are the area `gui` of the message catalog. A guide in Polish is served at `instrukcja/` („Instrukcja” in the top bar).
 
 ```bash
 obserwator gui serve [--host 127.0.0.1] [--port 8060] [--root PATH] [--no-browser]

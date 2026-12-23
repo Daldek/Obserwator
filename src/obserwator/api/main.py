@@ -54,6 +54,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from obserwator import _environment as environment
 from obserwator._http_headers import security_headers
+from obserwator._install import install_command
 from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
 from obserwator.api import api_docs, discovery, ogcapi
@@ -196,8 +197,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         if settings.mcp_enabled and _MCP is None:
             _LOG.warning(
-                "OBSERWATOR_MCP_ENABLED=true, but the MCP server needs the extra: pip "
-                "install obserwator[mcp]; the route /mcp does not exist"
+                "OBSERWATOR_MCP_ENABLED=true, but the MCP server needs the extra: %s; "
+                "the route /mcp does not exist",
+                install_command("mcp"),
             )
         check_config()  # an unusable settings file stops the server instead of being ignored
         check_start()  # the instance, the roots' layouts, the write token (ADR-025)

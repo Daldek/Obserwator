@@ -5,10 +5,11 @@ from __future__ import annotations
 import importlib
 from typing import Final
 
+from obserwator._install import install_command
 from obserwator.exceptions import ObserwatorError
 from obserwator.messages import message
 
-INSTALL_HINT: Final = 'pip install "obserwator[gui]"'
+INSTALL_HINT: Final = install_command("gui")
 """The command that installs the extra, as the ``missing_dependency`` error shows it."""
 _MODULES: Final = ("starlette", "uvicorn", "pyarrow")
 

@@ -47,6 +47,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 from xml.etree import ElementTree
 
+from obserwator._install import install_command
 from obserwator.exceptions import ObserwatorDataError, ObserwatorError
 from obserwator.messages import message
 from obserwator.models import StationListEntry
@@ -530,7 +531,7 @@ def _netcdf4() -> Any:
             message("cmems.needs_extra"),
             code="missing_dependency",
             details={"extra": "cmems"},
-            hint=message("cmems.hint_extra"),
+            hint=message("cmems.hint_extra", install=install_command("cmems")),
         ) from exc
     return netCDF4
 

@@ -209,7 +209,13 @@ def test_nogat_copies_keep_the_bytes_of_their_manifests():
     identity = json.loads((nogat / "nogat.json").read_text(encoding="utf-8"))
     kit = json.loads((nogat / "nogat-kit.json").read_text(encoding="utf-8"))
     files = {name: entry["sha256"] for name, entry in identity["files"].items()}
-    files.update(kit["files"])
+    # The kit's manifest covers its API page too, which the REST server serves
+    # (tests/unit/test_api_docs.py)
+    files.update(
+        (name, sha)
+        for name, sha in kit["files"].items()
+        if not name.startswith("nogat-api-docs.")
+    )
     changed = sorted(
         name for name, sha in files.items() if _sha256(nogat / name) != sha
     )

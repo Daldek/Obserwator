@@ -76,6 +76,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
+from obserwator._install import install_command
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.config import store_root
@@ -410,7 +411,7 @@ def _missing(module: str) -> ObserwatorError:
         message("catchments.needs_extra", module=module),
         code="missing_dependency",
         details={"reason": "catchments_extra"},
-        hint=message("catchments.hint_extra"),
+        hint=message("catchments.hint_extra", install=install_command("catchments")),
     )
 
 

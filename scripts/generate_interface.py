@@ -12,7 +12,8 @@ DEV-15.6):
   read-only mode;
 * ``openapi.json`` and ``routes.json``: the OpenAPI document of the REST API and the
   routes of its app (``api``) and of the GUI (``gui``);
-* ``library.json``: the signatures of ``obserwator.__all__``;
+* ``library.json``: the signatures of ``obserwator.__all__`` and of the ``__all__`` of
+  each module named public (``PUBLIC_MODULES``, AGI-7.1);
 * ``config.json``: ``obserwator config show --json`` at its defaults, the default
   directories written ``<data_dir>``, ``<cache_dir>``, ``<state_dir>``, credentials
   without values;
@@ -34,6 +35,7 @@ Usage::
 import argparse
 import contextlib
 import filecmp
+import importlib
 import importlib.util
 import json
 import os
@@ -49,6 +51,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DIRECTORY = ROOT / "interface"
 COMMAND = "uv run scripts/generate_interface.py"
 PREFIXES = ("OBSERWATOR_", "NOGAT_")
+# The modules public beside the top-level package (AGI-7.1); docs/USAGE.md says what
+# each is for.
+PUBLIC_MODULES = ("obserwator.testing",)
 
 
 def _reference() -> ModuleType:
@@ -198,7 +203,9 @@ def snapshot() -> tuple[dict[str, Any], dict[str, str]]:
         ),
         "routes.json": lambda: _routes(reference),
         "library.json": lambda: reference.read_library(
-            __import__("obserwator"), "obserwator"
+            __import__("obserwator"),
+            "obserwator",
+            modules=[importlib.import_module(name) for name in PUBLIC_MODULES],
         ),
         "config.json": lambda: _config(reference),
         "errors.json": _errors,
