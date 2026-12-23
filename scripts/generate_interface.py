@@ -129,7 +129,7 @@ def _config(reference: ModuleType) -> dict[str, Any]:
         shown,
         "obserwator",
         placeholders={
-            keys[name]["value"]: f"<{name}>"
+            f"<{name}>": keys[name]["value"]
             for name in ("data_dir", "cache_dir", "state_dir")
         },
     )

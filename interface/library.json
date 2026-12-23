@@ -6,7 +6,7 @@
     },
     {
       "name": "AnalysisDefinition",
-      "signature": "class (id: str, kind: Literal['hydro', 'meteo'], title: str, command: str, options: collections.abc.Mapping[str, typing.Any], variants: tuple[obserwator.store.analysis_registry.AnalysisVariant, ...], picks: tuple[obserwator.store.analysis_registry.AnalysisPick, ...] = (), overridable: tuple[obserwator.store.analysis_registry.AnalysisOption, ...] = (), depends_on: tuple[str, ...] = (), level: int = 0, locked: tuple[str, ...] = ())"
+      "signature": "class (id: str, kind: Literal['hydro', 'meteo'], title: str, command: str, options: collections.abc.Mapping[str, Any], variants: tuple[obserwator.store.analysis_registry.AnalysisVariant, ...], picks: tuple[obserwator.store.analysis_registry.AnalysisPick, ...] = (), overridable: tuple[obserwator.store.analysis_registry.AnalysisOption, ...] = (), depends_on: tuple[str, ...] = (), level: int = 0, locked: tuple[str, ...] = ())"
     },
     {
       "name": "AnalysisInput",
@@ -22,7 +22,7 @@
     },
     {
       "name": "AnalysisResult",
-      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, typing.Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, envelope: collections.abc.Mapping[str, Any] | None, error: collections.abc.Mapping[str, Any] | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, envelope: collections.abc.Mapping[str, Any] | None, error: collections.abc.Mapping[str, Any] | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
     },
     {
       "name": "AnalysisSource",
@@ -30,11 +30,11 @@
     },
     {
       "name": "AnalysisSummary",
-      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, typing.Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
     },
     {
       "name": "AnalysisVariant",
-      "signature": "class (inputs: tuple[obserwator.store.analysis_registry.AnalysisInput, ...], options: collections.abc.Mapping[str, typing.Any] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (inputs: tuple[obserwator.store.analysis_registry.AnalysisInput, ...], options: collections.abc.Mapping[str, Any] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "ArchiveFile",
@@ -86,7 +86,7 @@
     },
     {
       "name": "DatasetDescriptor",
-      "signature": "class (key: str, slug: str, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'] | None, title: str, server_dir: str | None, parser: str | None, variables: collections.abc.Mapping[str, str], time_unit: Literal['day', 'week', 'month', 'half_year', 'term', 'hour', 'ten_minutes', 'fifteen_minutes', 'profile', 'station_list', 'cell', 'snapshot', 'statistics', 'release'], year_type: Literal['hydrological', 'calendar', 'none'], first_year: int | None, update_signal: Literal['http', 'listing', 'none'], license: obserwator.datasets.License, legacy_alias: str | None, in_store: bool, provider: str = 'IMGW', archive_scope: Literal['country', 'station_year', 'station_month', 'station', 'station_element', 'station_element_month', 'country_day'] = 'country', variable_notes: collections.abc.Mapping[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, measurement_fields: tuple[typing.Literal['quality', 'source_flag'], ...] = (), content_form: str | None = None, volatile_fields: tuple[str, ...] = (), base_url: str | None = None, kept_fields: tuple[str, ...] = (), tier: Literal['verified', 'telemetry', 'operational'] = 'verified', inputs: tuple[str, ...] | None = None, hec_type: Literal['PER-AVER', 'INST-VAL'] | None = None)"
+      "signature": "class (key: str, slug: str, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'] | None, title: str, server_dir: str | None, parser: str | None, variables: collections.abc.Mapping[str, str], time_unit: Literal['day', 'week', 'month', 'half_year', 'term', 'hour', 'ten_minutes', 'fifteen_minutes', 'profile', 'station_list', 'cell', 'snapshot', 'statistics', 'release'], year_type: Literal['hydrological', 'calendar', 'none'], first_year: int | None, update_signal: Literal['http', 'listing', 'none'], license: obserwator.datasets.License, legacy_alias: str | None, in_store: bool, provider: str = 'IMGW', archive_scope: Literal['country', 'station_year', 'station_month', 'station', 'station_element', 'station_element_month', 'country_day'] = 'country', variable_notes: collections.abc.Mapping[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, measurement_fields: tuple[Literal['quality', 'source_flag'], ...] = (), content_form: str | None = None, volatile_fields: tuple[str, ...] = (), base_url: str | None = None, kept_fields: tuple[str, ...] = (), tier: Literal['verified', 'telemetry', 'operational'] = 'verified', inputs: tuple[str, ...] | None = None, hec_type: Literal['PER-AVER', 'INST-VAL'] | None = None)"
     },
     {
       "name": "DownloadItem",
@@ -126,11 +126,11 @@
     },
     {
       "name": "HecColumn",
-      "signature": "class (variable: Literal['H', 'Q'], parameter: Literal['STAGE', 'FLOW'], unit: Literal['m', 'm3/s'], first: str, last: str, count: int, tiers: tuple[typing.Literal['verified', 'telemetry', 'operational'], ...], pathname: str | None = None)"
+      "signature": "class (variable: Literal['H', 'Q'], parameter: Literal['STAGE', 'FLOW'], unit: Literal['m', 'm3/s'], first: str, last: str, count: int, tiers: tuple[Literal['verified', 'telemetry', 'operational'], ...], pathname: str | None = None)"
     },
     {
       "name": "HecExport",
-      "signature": "class (dataset: str, station: str, name: str | None, river: str | None, series_versions: tuple[str, ...], program: Literal['ras', 'hms'], form: Literal['table', 'dss'], hec_type: Literal['PER-AVER', 'INST-VAL'], interval: Literal['1DAY', '1HOUR'], time_zone: Literal['UTC', 'UTC+01:00'], start: str, end: str, start_date: str, start_time: str, end_date: str, end_time: str, count: int, columns: tuple[obserwator.store.hec.HecColumn, ...], tiers: tuple[typing.Literal['verified', 'telemetry', 'operational'], ...], stage: Literal['elevation', 'gauge'] | None, gauge_zero_m: float | None, gauge_zero_datum: str | None, gauge_zero_date: datetime.date | None, table: str | None = None, output: pathlib.Path | None = None, files: tuple[obserwator.output.FileResult, ...] = ())"
+      "signature": "class (dataset: str, station: str, name: str | None, river: str | None, series_versions: tuple[str, ...], program: Literal['ras', 'hms'], form: Literal['table', 'dss'], hec_type: Literal['PER-AVER', 'INST-VAL'], interval: Literal['1DAY', '1HOUR'], time_zone: Literal['UTC', 'UTC+01:00'], start: str, end: str, start_date: str, start_time: str, end_date: str, end_time: str, count: int, columns: tuple[obserwator.store.hec.HecColumn, ...], tiers: tuple[Literal['verified', 'telemetry', 'operational'], ...], stage: Literal['elevation', 'gauge'] | None, gauge_zero_m: float | None, gauge_zero_datum: str | None, gauge_zero_date: datetime.date | None, table: str | None = None, output: pathlib.Path | None = None, files: tuple[obserwator.output.FileResult, ...] = ())"
     },
     {
       "name": "HydroCurrentData",
@@ -362,7 +362,7 @@
     },
     {
       "name": "StorePlan",
-      "signature": "class (schema: Literal['obserwator-plan/1'], root: pathlib.Path, checked_at: datetime.datetime, items: tuple[obserwator.store.types.PlanItem, ...], series_state: collections.abc.Mapping[str, typing.Literal['current', 'outdated', 'missing']], actions: tuple[obserwator.store.types.PlanAction, ...] = (), cancelled: bool = False, requests: collections.abc.Mapping[str, int] | None = None)"
+      "signature": "class (schema: Literal['obserwator-plan/1'], root: pathlib.Path, checked_at: datetime.datetime, items: tuple[obserwator.store.types.PlanItem, ...], series_state: collections.abc.Mapping[str, Literal['current', 'outdated', 'missing']], actions: tuple[obserwator.store.types.PlanAction, ...] = (), cancelled: bool = False, requests: collections.abc.Mapping[str, int] | None = None)"
     },
     {
       "name": "StoreRoot",
@@ -378,7 +378,7 @@
     },
     {
       "name": "Variable",
-      "signature": "class (*, id: str, unit: str, ucum: str | None, standard_name: str | None = None, kinds: tuple[typing.Literal['hydro', 'meteo', 'groundwater', 'sea'], ...], definition: str, providers: collections.abc.Mapping[str, tuple[obserwator.variables.SourceCode, ...]])"
+      "signature": "class (*, id: str, unit: str, ucum: str | None, standard_name: str | None = None, kinds: tuple[Literal['hydro', 'meteo', 'groundwater', 'sea'], ...], definition: str, providers: collections.abc.Mapping[str, tuple[obserwator.variables.SourceCode, ...]])"
     },
     {
       "name": "VariablesDocument",
