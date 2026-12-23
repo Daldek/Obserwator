@@ -1,0 +1,2735 @@
+{
+  "programs": [
+    {
+      "commands": [
+        {
+          "name": "admin",
+          "options": []
+        },
+        {
+          "name": "admin create",
+          "options": [
+            {
+              "default": 100,
+              "name": "--limit",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "name": "--name",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "admin delete",
+          "options": [
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "key-id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "admin keys",
+          "options": []
+        },
+        {
+          "name": "admin revoke",
+          "options": [
+            {
+              "name": "key-id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "admin stats",
+          "options": [
+            {
+              "default": null,
+              "name": "key-id",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "analyses",
+          "options": []
+        },
+        {
+          "name": "analyses build",
+          "options": [
+            {
+              "default": null,
+              "name": "--analyses",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--workers",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "analyses export",
+          "options": [
+            {
+              "default": null,
+              "name": "--analyses",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "analyses list",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "analyses read",
+          "options": [
+            {
+              "default": null,
+              "name": "--analysis",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "catchments",
+          "options": []
+        },
+        {
+          "name": "catchments build",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kartograf-root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "catchments export",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "catchments list",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands",
+          "options": []
+        },
+        {
+          "name": "commands guide",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands list",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands schema",
+          "options": [
+            {
+              "default": null,
+              "name": "--command",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "config",
+          "options": []
+        },
+        {
+          "name": "config show",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "current",
+          "options": []
+        },
+        {
+          "name": "current hydro",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "current hydro-states",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--main-only",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "current meteo",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "current poll",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "current read",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "current synop",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--station-name",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "current warnings",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "datasets",
+          "options": []
+        },
+        {
+          "name": "datasets download",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--params",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--release",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "datasets files",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--params",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--release",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "datasets list",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "datasets providers",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "gui",
+          "options": []
+        },
+        {
+          "name": "gui serve",
+          "options": [
+            {
+              "default": "127.0.0.1",
+              "name": "--host",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-browser",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 8060,
+              "name": "--port",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "mcp",
+          "options": [
+            {
+              "default": [],
+              "name": "--allow-dir",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--allow-writes/--no-allow-writes",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "obserwator",
+          "options": []
+        },
+        {
+          "name": "pmaxtp",
+          "options": []
+        },
+        {
+          "name": "pmaxtp check",
+          "options": [
+            {
+              "default": null,
+              "name": "--ind-x",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--ind-y",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--longitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "pmaxtp fetch",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--longitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "pmaxtp read",
+          "options": [
+            {
+              "default": null,
+              "name": "--ind-x",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--ind-y",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "pmaxtp sync",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--ind-x",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--ind-y",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--longitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "pmaxtp url",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--longitude",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "profiles",
+          "options": []
+        },
+        {
+          "name": "profiles read",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "series",
+          "options": []
+        },
+        {
+          "name": "series build",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--raw-root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "series export",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "series hec",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--form",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--program",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stage",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--tz",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "series read",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "series select",
+          "options": [
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "series summary",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "server",
+          "options": [
+            {
+              "default": "0.0.0.0",
+              "name": "--host",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 8000,
+              "name": "--port",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": false,
+              "name": "--reload",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "stations",
+          "options": []
+        },
+        {
+          "name": "stations export",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--series/--no-series",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "stations find",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--query",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--source",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store",
+          "options": []
+        },
+        {
+          "name": "store catalog",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--raw-root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--user-locations",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store check",
+          "options": [
+            {
+              "default": null,
+              "name": "--datasets",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--dns-wait-minutes",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--last-years",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--release",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "store export",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store import",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--raw-root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--staging",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store info",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "store init",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "store scan",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "store sync",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--datasets",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--dns-wait-minutes",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--last-years",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--pace-minutes",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--pace-until",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--release",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "variables",
+          "options": []
+        },
+        {
+          "name": "variables list",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "version",
+          "options": []
+        }
+      ],
+      "name": "obserwator"
+    }
+  ],
+  "schema": "obserwator-cli/1"
+}
