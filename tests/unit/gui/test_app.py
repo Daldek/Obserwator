@@ -1305,7 +1305,7 @@ def test_the_page_names_its_address_from_nogat_gui_with_a_stations_query(
 
 @pytest.mark.parametrize("gui", [{}, {"hydrolog": "https://hydrolog.example/"}])
 def test_the_page_without_its_own_address_names_none(make_client, gui):
-    client = make_client(gui=gui)
+    client = make_client(gui=gui, allowed_hosts=("obserwator.example",))
 
     start = client.get(f"/?station={HYDRO}", headers={"Host": "obserwator.example"})
 

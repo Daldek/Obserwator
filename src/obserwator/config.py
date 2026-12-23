@@ -291,6 +291,19 @@ class Settings(BaseSettings):
     gui_basemap_attribution: str | None = None
     request_limit: int = Field(default=300, ge=1)
     request_window: int = Field(default=60, ge=1)
+    # The bounds of what one request may start: new points of PMAXTP of one client and of
+    # all in request_window seconds (the GUI, and obserwator server with api_public; a
+    # point kept in memory is free), the computations of a person's choices waiting for
+    # Hydrolog (half of them of one client), the reports of all clients in a UTC day and
+    # the size of feedback.jsonl.
+    pmaxtp_limit: int = Field(default=30, ge=1)
+    pmaxtp_total_limit: int = Field(default=120, ge=1)
+    analyses_queue: int = Field(default=32, ge=1)
+    feedback_daily_limit: int = Field(default=200, ge=1)
+    feedback_max_mb: int = Field(default=10, ge=1)
+    # More names the GUI answers to (OBSERWATOR_ALLOWED_HOSTS: comma-separated), beside
+    # localhost, any IP address and the hosts of [nogat.gui]; another Host is 403.
+    allowed_hosts: Annotated[list[str], NoDecode] = []
     # The key of the GUI's admin panel (Nogat DEV-15.13, ADR-020): the header X-Admin-Key
     # of api/admin/... must equal OBSERWATOR_ADMIN_API_KEY or, without it, the text of the
     # file OBSERWATOR_ADMIN_API_KEY_FILE names (a secret file of the service). Credentials:
@@ -352,7 +365,9 @@ class Settings(BaseSettings):
         """
         return (self.state_dir / environment.TOOL / "logs").expanduser().absolute()
 
-    @field_validator("mcp_allowed_hosts", "cors_origins", mode="before")
+    @field_validator(
+        "mcp_allowed_hosts", "allowed_hosts", "cors_origins", mode="before"
+    )
     @classmethod
     def _split_list(cls, value: object) -> object:
         """Split the comma-separated text of a list setting given as one text."""

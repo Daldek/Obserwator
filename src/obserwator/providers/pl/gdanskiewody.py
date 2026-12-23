@@ -41,6 +41,7 @@ import httpx
 
 from obserwator import fetch as _fetch
 from obserwator._borders import POLAND
+from obserwator._client import Client
 from obserwator._parsing.gdanskiewody import (
     PROVIDER,
     GdanskieWodyStation,
@@ -540,7 +541,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         address = _source_address(get_dataset(MEASUREMENTS))
         source = self.server_name
         found: list[CurrentValue] = []
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             listing = self._list_url()
             stations = read_stations(
                 _canonical(_ask(client, listing, source=source)), filename=listing
@@ -679,7 +680,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
     def live_stations(self, kind: Kind, /, *, timeout: float) -> list[StationListEntry]:
         """The list's stations of one family, asked now with the key (one GET)."""
         url = self._list_url()
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             payload = _ask(client, url, source=self.server_name)
         return self.parse_station_list(_canonical(payload), kind=kind, filename=url)
 

@@ -34,6 +34,12 @@ from zipfile import BadZipFile, ZipFile
 import httpx
 from pydantic import ValidationError
 
+from obserwator._client import (
+    ARCHIVE_MAX_BYTES,
+    AnswerTooLargeError,
+    AsyncClient,
+    Client,
+)
 from obserwator._version import __version__
 from obserwator.attribution import (
     attribution,
@@ -195,8 +201,8 @@ def _source_error(
     Returns
     -------
     ObserwatorConnectionError
-        Error with ``details`` ``url``, ``reason`` (``timeout``, ``network``
-        or ``http_status``) and, for an HTTP status, ``status``.
+        Error with ``details`` ``url``, ``reason`` (``timeout``, ``too_large``,
+        ``network`` or ``http_status``) and, for an HTTP status, ``status``.
     """
     if isinstance(exc, httpx.TimeoutException):
         return ObserwatorConnectionError(
@@ -215,7 +221,12 @@ def _source_error(
         message(
             "fetch.connection_error_server", source=source, exc=reason(exc), url=url
         ),
-        details={"url": url, "reason": "network"},
+        details={
+            "url": url,
+            "reason": "too_large"
+            if isinstance(exc, AnswerTooLargeError)
+            else "network",
+        },
     )
 
 
@@ -242,7 +253,7 @@ def _get(
 ) -> httpx.Response:
     """GET a URL of the ``source`` provider; failures become ``source_unavailable``."""
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with Client(timeout=timeout) as client:
             response = client.get(url, headers=headers)
             _keep(response)
             response.raise_for_status()
@@ -260,7 +271,7 @@ async def _get_async(
 ) -> httpx.Response:
     """Async twin of `_get`."""
     try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
+        async with AsyncClient(timeout=timeout) as client:
             response = await client.get(url, headers=headers)
             await asyncio.to_thread(_keep, response)
             response.raise_for_status()
@@ -987,7 +998,12 @@ def download_hydro_data(
     ...     print(f"{station.station_name}: {record.water_level_cm} cm")
     """
     archive = _hydro_archive(interval, year, month, param)
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    with Client(
+        timeout=timeout,
+        follow_redirects=True,
+        answer_max_bytes=ARCHIVE_MAX_BYTES,
+        answer_seconds=None,
+    ) as client:
         return _archive_response(client, archive.url)
 
 
@@ -1005,7 +1021,12 @@ async def download_hydro_data_async(
     See `download_hydro_data` for full documentation.
     """
     archive = _hydro_archive(interval, year, month, param)
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+    async with AsyncClient(
+        timeout=timeout,
+        follow_redirects=True,
+        answer_max_bytes=ARCHIVE_MAX_BYTES,
+        answer_seconds=None,
+    ) as client:
         return await _archive_response_async(client, archive.url)
 
 
@@ -1064,7 +1085,12 @@ def download_meteo_data(
     b'PK'
     """
     archive = _meteo_archive(interval, subtype, year, month)
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    with Client(
+        timeout=timeout,
+        follow_redirects=True,
+        answer_max_bytes=ARCHIVE_MAX_BYTES,
+        answer_seconds=None,
+    ) as client:
         return _archive_response(client, archive.url)
 
 
@@ -1082,7 +1108,12 @@ async def download_meteo_data_async(
     See `download_meteo_data` for full documentation.
     """
     archive = _meteo_archive(interval, subtype, year, month)
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+    async with AsyncClient(
+        timeout=timeout,
+        follow_redirects=True,
+        answer_max_bytes=ARCHIVE_MAX_BYTES,
+        answer_seconds=None,
+    ) as client:
         return await _archive_response_async(client, archive.url)
 
 
@@ -1477,7 +1508,9 @@ def _download_loop(
         _origin(archive)[1] or _origin(archive)[0].adapter.identifies
         for archive in files
     )
-    with httpx.Client(
+    with Client(
+        answer_max_bytes=ARCHIVE_MAX_BYTES,
+        answer_seconds=None,
         timeout=timeout,
         follow_redirects=True,
         headers=_IDENTIFY if listed else None,
@@ -2257,7 +2290,12 @@ class PacedSession:
 
     def __enter__(self) -> PacedSession:
         """Open the client of the run (gzip-compressed answers)."""
-        self._client = httpx.Client(timeout=self._timeout, headers=dict(_GZIP))
+        self._client = Client(
+            timeout=self._timeout,
+            headers=dict(_GZIP),
+            answer_max_bytes=ARCHIVE_MAX_BYTES,
+            answer_seconds=None,
+        )
         return self
 
     def __exit__(self, *exc: object) -> None:

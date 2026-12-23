@@ -6,10 +6,15 @@ import threading
 import time
 from types import SimpleNamespace
 
+import pytest
+
+from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
     CURRENT_RETRY_S,
     CURRENT_TTL_S,
+    PMAXTP_RETRY_S,
     PMAXTP_TTL_S,
+    PMAXTP_WAITING,
     CurrentData,
     Pmaxtp,
     synop_indices,
@@ -272,3 +277,75 @@ def test_pmaxtp_tables_are_ordered_by_duration_and_probability():
     assert document["probabilities"] == ["0.1", "1", "10", "50"]
     assert document["method"] == "AMP"
     assert document["command"].startswith("obserwator pmaxtp fetch")
+
+
+# --- the bounds of new points --------------------------------------------------------------
+
+
+def refused(pmaxtp, latitude, client="") -> ObserwatorError:
+    with pytest.raises(ObserwatorError) as caught:
+        pmaxtp.get("POT", latitude, 21.0, client=client)
+    return caught.value
+
+
+def test_a_point_that_failed_is_asked_again_only_after_a_minute(live):
+    clock = Clock()
+    source = Source([])
+    source.error = live.outage
+    pmaxtp = Pmaxtp(lambda *_, **__: source(), clock=clock)
+
+    first = refused(pmaxtp, 52.0)
+    clock.now += PMAXTP_RETRY_S - 1
+    kept = refused(pmaxtp, 52.0)
+    assert source.calls == 1
+    clock.now += 2
+    refused(pmaxtp, 52.0)
+
+    assert source.calls == 2
+    assert (kept.code, kept.detail) == (first.code, first.detail)
+
+
+def test_new_points_are_bounded_per_client_and_for_all_and_kept_ones_are_free(live):
+    clock = Clock()
+    pmaxtp = Pmaxtp(live.fetch, clock=clock, limit=2, total=3, window=60)
+
+    for latitude in (50.0, 50.1):
+        pmaxtp.get("POT", latitude, 21.0, client="2001:db8::1")
+    own = refused(pmaxtp, 50.2, "2001:db8::2")
+    pmaxtp.get("POT", 50.2, 21.0, client="192.0.2.1")
+    everyone = refused(pmaxtp, 50.3, "192.0.2.2")
+    for _ in range(5):
+        pmaxtp.get("POT", 50.0, 21.0, client="2001:db8::1")
+
+    for error in (own, everyone):
+        assert error.code == "rate_limited"
+        assert error.details == {"reason": "pmaxtp_limit", "retry_after": 60}
+    clock.now += 60
+    pmaxtp.get("POT", 50.3, 21.0, client="2001:db8::1")
+
+
+def test_only_so_many_new_points_wait_for_the_live_request(live):
+    release = threading.Event()
+
+    def fetch(latitude, longitude, *, method):
+        release.wait(20)
+        return live.fetch(latitude, longitude, method=method)
+
+    pmaxtp = Pmaxtp(fetch, limit=1000, total=1000)
+    waiting = [
+        threading.Thread(target=pmaxtp.get, args=("POT", 50.0 + i / 100, 21.0))
+        for i in range(PMAXTP_WAITING)
+    ]
+    for thread in waiting:
+        thread.start()
+    until = time.monotonic() + 20
+    while pmaxtp._points._waiting < PMAXTP_WAITING and time.monotonic() < until:
+        time.sleep(0.01)
+
+    error = refused(pmaxtp, 51.0)
+    release.set()
+    for thread in waiting:
+        thread.join(20)
+
+    assert (error.code, error.details["reason"]) == ("rate_limited", "pmaxtp_busy")
+    assert pmaxtp.get("POT", 51.0, 21.0)["latitude"] == 51.0

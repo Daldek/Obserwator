@@ -19,6 +19,7 @@ import contextlib
 import csv
 import functools
 import io
+import ipaddress
 import logging
 import mimetypes
 import re
@@ -38,10 +39,11 @@ from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 from anyio import CapacityLimiter, to_thread
 from starlette.applications import Starlette
+from starlette.datastructures import Headers
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
@@ -153,7 +155,7 @@ from obserwator.gui._root import (
 from obserwator.gui._state import GuiState
 from obserwator.gui._stripes import stripes as stripes_prototype
 from obserwator.gui._terms import terms_page
-from obserwator.gui._traffic import Traffic, TrafficState, is_admin
+from obserwator.gui._traffic import HEALTH, Traffic, TrafficState, client_of, is_admin
 from obserwator.instance import Instance
 from obserwator.messages import LANGS, Lang, localize, message
 from obserwator.messages.gui import MESSAGES as TEXTS
@@ -1168,7 +1170,9 @@ async def analysis(request: Request) -> Response:
     code = _station(request, snapshot)
     name = request.path_params["analysis"]
     overrides = state.analyses.overrides(name, params.single(request.query_params))
-    result, etag = await state.analyses.get(snapshot, code, name, overrides)
+    result, etag = await state.analyses.get(
+        snapshot, code, name, overrides, client=client_of(request)
+    )
     if result["source"] == "computed":
         state.traffic.count("analyses_run")
     response = json_response(request, result, etag=_etag(request, etag))
@@ -1183,7 +1187,9 @@ async def analysis_file(request: Request) -> Response:
     code = _station(request, snapshot)
     name = request.path_params["analysis"]
     overrides = state.analyses.overrides(name, params.single(request.query_params))
-    result, etag = await state.analyses.get(snapshot, code, name, overrides)
+    result, etag = await state.analyses.get(
+        snapshot, code, name, overrides, client=client_of(request)
+    )
     state.traffic.count("downloads")
     response = attachment(
         request,
@@ -1250,6 +1256,13 @@ async def analyses_file(request: Request) -> Response:
     return _used(request, response, "analyses", station_analyses_key(code))
 
 
+def _too_large(request: Request, exc: GuiError) -> Response:
+    """The error answer of a table past a bound: its document with the status ``413``."""
+    response = error_response(request, exc)
+    response.status_code = 413
+    return response
+
+
 @_route
 async def table_file(request: Request) -> Response:
     """
@@ -1260,8 +1273,9 @@ async def table_file(request: Request) -> Response:
     lines of those stored analyses (as `export_analyses` carries them) and of those
     datasets (as their series files). ``forbidden`` from another site,
     ``validation_error`` for a body not as `tables.parse_table` describes (``413``
-    above `tables.BODY_MAX_BYTES`), ``not_found`` for an analysis the station has not
-    stored or a dataset it has no series of.
+    above `tables.BODY_MAX_BYTES`, or for a file above `tables.FILE_MAX_BYTES`),
+    ``not_found`` for an analysis the station has not stored or a dataset it has no
+    series of.
     """
     if not _same_origin(request):
         raise GuiError("forbidden", message("gui.errors.table_forbidden"))
@@ -1277,7 +1291,7 @@ async def table_file(request: Request) -> Response:
     code = _station(request, snapshot)
     body = await read_body(request, tables.BODY_MAX_BYTES)
     if body is None:
-        response = error_response(
+        return _too_large(
             request,
             GuiError(
                 "validation_error",
@@ -1287,9 +1301,8 @@ async def table_file(request: Request) -> Response:
                 details={"reason": "too_large", "maximum": tables.BODY_MAX_BYTES},
             ),
         )
-        response.status_code = 413
-        return response
-    table = tables.parse_table(body)
+    # Reading a large body and writing its file take a second: never on the event loop
+    table = await _thread(partial(tables.parse_table, body))
     lines = Attribution()
     if table.analyses:
         stored = await _thread(lambda: state.analyses.list(code))
@@ -1316,7 +1329,12 @@ async def table_file(request: Request) -> Response:
             )
         served = await _thread(partial(_served_w, snapshot, dataset))
         lines |= attribution(*dataset_origins(dataset)) | served
-    body = tables.table_csv(table.columns, table.rows, lines).encode("utf-8")
+    try:
+        body = await _thread(
+            lambda: tables.table_csv(table.columns, table.rows, lines).encode("utf-8")
+        )
+    except GuiError as exc:
+        return _too_large(request, exc)
     state.traffic.count("downloads")
     response = attachment(
         request,
@@ -1717,15 +1735,33 @@ def _pmaxtp_query(query: Mapping[str, str]) -> tuple[PmaxtpMethod, float, float]
     return method, round(latitude, 4), round(longitude, 4)
 
 
+async def _pmaxtp_document(
+    request: Request, method: PmaxtpMethod, latitude: float, longitude: float
+) -> dict[str, Any]:
+    """
+    PMAXTP of a point, its new points bounded (`obserwator.gui._live.PointCache`).
+
+    Its thread is none of the `READERS`: a point waits for IMGW-PIB, and the reads of
+    the data root never wait for a point.
+    """
+    return await to_thread.run_sync(
+        partial(
+            _gui(request).pmaxtp.get,
+            method,
+            latitude,
+            longitude,
+            client=client_of(request),
+        )
+    )
+
+
 @_route
 @_needs_pmaxtp
 async def pmaxtp(request: Request) -> Response:
     """PMAXTP of a point: the three tables, IMGW-PIB's address of the answer, the lines."""
     params.only(request.query_params, ("latitude", "longitude", "method"))
     method, latitude, longitude = _pmaxtp_query(request.query_params)
-    document = await _thread(
-        lambda: _gui(request).pmaxtp.get(method, latitude, longitude)
-    )
+    document = await _pmaxtp_document(request, method, latitude, longitude)
     return json_response(request, {**document, **attribution("pmaxtp").fields()})
 
 
@@ -1794,9 +1830,7 @@ async def pmaxtp_file(request: Request) -> Response:
     params.only(query, ("latitude", "longitude", "method", "format"))
     fmt = params.choice(query.get("format"), "format", ("csv", "json"), "csv")
     method, latitude, longitude = _pmaxtp_query(query)
-    document = await _thread(
-        lambda: _gui(request).pmaxtp.get(method, latitude, longitude)
-    )
+    document = await _pmaxtp_document(request, method, latitude, longitude)
     name = pmaxtp_file_name(method, latitude, longitude, fmt)
     if fmt == "json":
         body = dumps(
@@ -2214,7 +2248,9 @@ async def handoff(request: Request) -> Response:
         )
         result = None
     else:
-        result_doc, _ = await state.analyses.get(snapshot, code, analysis_id, overrides)
+        result_doc, _ = await state.analyses.get(
+            snapshot, code, analysis_id, overrides, client=client_of(request)
+        )
         found = (result_doc.get("envelope") or {}).get("result") or {}
         years, maxima = found.get("hydrological_years"), found.get("annual_maxima")
         if (
@@ -2525,17 +2561,59 @@ def _security(policy: str) -> list[tuple[bytes, bytes]]:
     ]
 
 
+def host_name(host: str) -> str:
+    """The name of a ``Host`` header or an address's host: lower case, without the port."""
+    try:
+        return urlsplit(f"//{host.strip()}").hostname or ""
+    except ValueError:
+        return ""
+
+
+def served_hosts(config: GuiConfig) -> frozenset[str]:
+    """
+    The names the GUI answers to (`GuiConfig.allowed_hosts`).
+
+    ``localhost``, the hosts of the deployment's GUIs (``[nogat.gui]``, the GUI's own
+    among them) and those of ``allowed_hosts``. An IP address needs no name here
+    (`_answers`).
+    """
+    addresses = (urlsplit(address).netloc for address in config.gui.values())
+    names = {host_name(host) for host in (*addresses, *config.allowed_hosts)}
+    return frozenset({"localhost", *names} - {""})
+
+
+def _answers(host: str, names: frozenset[str]) -> bool:
+    """
+    Whether a request's ``Host`` is one the GUI answers to: an IP address or a name.
+
+    A page of another site reaches this computer only by a name of its own that it
+    points here, never by an address, which would be another origin to the browser.
+    """
+    name = host_name(host)
+    if name in names:
+        return True
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return True
+
+
 class SecurityHeaders:
     """
-    The methods of each path (`methods`) and the headers of ADR-013 D15 on every answer.
+    The names, the methods of each path (`methods`) and the headers of ADR-013 D15.
+
+    A request whose ``Host`` is none of the GUI's names (`served_hosts`) is ``403``
+    ``forbidden`` (``details.reason`` ``invalid_host``) but at ``health``.
 
     An answer of the admin panel (`is_admin`, Nogat DEV-15.13) carries `ADMIN_CSP`
     and ``Cache-Control: no-store`` whatever its route set; any other answer the
     page's policy and ``Cache-Control: no-cache`` unless its route set another.
     """
 
-    def __init__(self, app: ASGIApp, *, policy: str) -> None:
+    def __init__(self, app: ASGIApp, *, policy: str, hosts: frozenset[str]) -> None:
         self.app = app
+        self.hosts = hosts
         self.headers = _security(policy)
         self.admin_headers = _security(ADMIN_CSP)
 
@@ -2568,6 +2646,15 @@ class SecurityHeaders:
                 message["headers"] = given
             await send(message)
 
+        host = Headers(scope=scope).get("host", "")
+        if path != HEALTH and not _answers(host, self.hosts):
+            refused = GuiError(
+                "forbidden",
+                message("gui.errors.invalid_host", host=host[: params.MAX_TEXT]),
+                details={"reason": "invalid_host"},
+            )
+            await error_response(Request(scope), refused)(scope, receive, wrapped)
+            return
         if scope["method"] not in allowed:
             request = Request(scope, receive)
             lang = page_lang(request)
@@ -2644,6 +2731,8 @@ def build_app(
         )
         for _, notice in config.basemaps.notices:
             LOG.warning("%s", notice)
+        if config.operator is not None and served_hosts(config) == {"localhost"}:
+            LOG.warning("%s", message("gui.server.no_name"))
         writes = config.writes_own_files
         if not writes:
             LOG.warning(
@@ -2657,9 +2746,14 @@ def build_app(
         state = GuiState(
             config=config,
             root=DataRoot(config.root, scope=config.instance),
-            analyses=Analyses(config.root),
+            analyses=Analyses(config.root, queue=config.analyses_queue),
             current=CurrentData(log=log),
-            pmaxtp=Pmaxtp(log=log),
+            pmaxtp=Pmaxtp(
+                log=log,
+                limit=config.pmaxtp_limit,
+                total=config.pmaxtp_total_limit,
+                window=config.request_window,
+            ),
             tail=LiveTail(log=log),
             traffic=TrafficState(
                 limit=config.request_limit,
@@ -2667,7 +2761,12 @@ def build_app(
                 directory=config.gui_dir,
                 writes=writes,
             ),
-            feedback=Feedback(config.gui_dir / "feedback.jsonl", writes=writes),
+            feedback=Feedback(
+                config.gui_dir / "feedback.jsonl",
+                writes=writes,
+                daily=config.feedback_daily_limit,
+                max_bytes=config.feedback_max_mb * 1024 * 1024,
+            ),
             terms=terms_page(config, WEB),
             use_records=UseRecords(
                 config.gui_dir / USE_RECORDS_FILE if writes else None
@@ -2739,7 +2838,7 @@ def build_app(
     ]
     middleware = [
         Middleware(Traffic, state=state.traffic),
-        Middleware(SecurityHeaders, policy=csp(config)),
+        Middleware(SecurityHeaders, policy=csp(config), hosts=served_hosts(config)),
         Middleware(GZipMiddleware, minimum_size=1024),
     ]
     if log is not None:

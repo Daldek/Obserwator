@@ -25,6 +25,7 @@ from urllib.parse import quote, unquote, urlsplit
 import httpx
 
 from obserwator._borders import POLAND
+from obserwator._client import Client
 from obserwator._parsing import CARRY_DATASETS
 from obserwator._parsing.hydro import normalize_hydro_archive
 from obserwator._parsing.meteo import normalize_meteo_archive, normalize_synop_archive
@@ -647,7 +648,7 @@ def _indexed_archives(
     selected = set(years)
     base = f"{get_provider(descriptor.provider).base_url}{descriptor.server_dir}/"
     found: list[ArchiveFile] = []
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    with Client(timeout=timeout, follow_redirects=True) as client:
 
         def walk(relative: str) -> None:
             for name in _index_names(client, base + quote(relative)):
@@ -1571,7 +1572,7 @@ class ImgwAdapter(ProviderAdapter):
             raise ValueError(f"hours must be at least 1, not {hours}")
         descriptor = get_dataset(_OPERATIONAL)
         answers: list[Answer] = []
-        with httpx.Client(timeout=timeout, headers={**_GZIP, **_MAP_HEADERS}) as client:
+        with Client(timeout=timeout, headers={**_GZIP, **_MAP_HEADERS}) as client:
             for variable in _SERIES:
                 url = _series_url(descriptor, variable, code, hours)
                 try:

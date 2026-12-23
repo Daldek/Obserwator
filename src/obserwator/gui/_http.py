@@ -340,6 +340,8 @@ def error_response(
     else:
         spec = ERROR_CODES[exc.code]
         status, headers = spec.http_status or 500, {}
+        if "retry_after" in exc.details:
+            headers = {"Retry-After": str(exc.details["retry_after"])}
     return Response(
         dumps(body),
         status_code=status,

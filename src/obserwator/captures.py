@@ -50,6 +50,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import httpx
 
 from obserwator import _environment as environment
+from obserwator._client import Client
 from obserwator.config import Settings, _provider_secret
 from obserwator.datasets import (
     CAPTURE_SCOPE,
@@ -1168,7 +1169,7 @@ def _poll_one(
     asked = _now()
     _mark_poll(source.dataset, asked)
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with Client(timeout=timeout) as client:
             response = client.get(source.url, headers=dict(source.headers))
     except httpx.HTTPError as exc:
         if not _reached(exc):

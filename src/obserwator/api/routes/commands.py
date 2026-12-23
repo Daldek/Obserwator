@@ -849,7 +849,11 @@ def _respond(
             if settings.api_public and LiveCache.serves(route.spec.name):
                 # From the server's own cache, never one provider request per request.
                 live: LiveCache = request.app.state.live
-                whole, fresh = live.answer(route.spec.name, normalized)
+                whole, fresh = live.answer(
+                    route.spec.name,
+                    normalized,
+                    client=request.client.host if request.client else "",
+                )
                 run = partial(LiveCache.narrowed, whole)
             envelope = (
                 run(route.spec.name, options=normalized)
