@@ -348,7 +348,14 @@ app.add_middleware(AccessLog, log=SERVER_LOG, quiet=QUIET)
 
 # The server's own cache of the commands that ask a provider (ADR-044 D2) and of the latest-*
 # collections: in memory, for the life of the process.
-app.state.live = LiveCache(log=SERVER_LOG)
+app.state.live = LiveCache(
+    log=SERVER_LOG,
+    limits=(
+        settings.pmaxtp_limit,
+        settings.pmaxtp_total_limit,
+        settings.request_window,
+    ),
+)
 
 # Catalog routes /api/v1/<group>/<command>
 app.include_router(commands.router)

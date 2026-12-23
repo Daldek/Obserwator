@@ -357,6 +357,9 @@ class LiveCache:
         Runs a snapshot's refresh in the background: a daemon thread by default.
     run : callable, optional
         Runs a command for its whole answer (`run_command`'s signature).
+    limits : tuple of int, optional
+        The new points of PMAXTP of one client and of all, and their window in seconds
+        (``pmaxtp_limit``, ``pmaxtp_total_limit``, ``request_window``; `PointCache`).
     """
 
     def __init__(
@@ -366,12 +369,20 @@ class LiveCache:
         log: ServerLog | None = None,
         start: Callable[[Callable[[], None]], None] = _in_thread,
         run: Callable[..., CommandResult[object]] = run_command,
+        limits: tuple[int, int, int] = (30, 120, 60),
     ) -> None:
         self.snapshots: Snapshots[CommandResult[object]] = Snapshots(
             clock=clock, log=log, start=start, record=log_upstream, count=_records
         )
+        limit, total, window = limits
         self.points: PointCache[CommandResult[object]] = PointCache(
-            clock=clock, log=log, record=log_upstream, source=PMAXTP
+            limit=limit,
+            total=total,
+            window=window,
+            clock=clock,
+            log=log,
+            record=log_upstream,
+            source=PMAXTP,
         )
         self._run = run
 
@@ -381,7 +392,7 @@ class LiveCache:
         return command == PMAXTP or command in _LIVE
 
     def answer(
-        self, command: str, options: Mapping[str, object]
+        self, command: str, options: Mapping[str, object], *, client: str = ""
     ) -> tuple[CommandResult[object], Fresh]:
         """
         The whole answer a request is narrowed from, from the cache.
@@ -392,6 +403,8 @@ class LiveCache:
             ``current *``, ``current read`` or ``pmaxtp fetch``.
         options : Mapping of str to object
             The request's normalized options (`validate_command`).
+        client : str, optional
+            Who asks: the client's address, whose new points of PMAXTP are counted.
 
         Returns
         -------
@@ -403,10 +416,11 @@ class LiveCache:
         ------
         ObserwatorError
             ``forbidden`` (``public_live``) for ``current read`` of a pair read per
-            station only; the provider's error when its source never answered.
+            station only; ``rate_limited`` for a new point of PMAXTP past the bounds;
+            the provider's error when its source never answered.
         """
         if command == PMAXTP:
-            return self._point(options)
+            return self._point(options, client)
         if command == _current.COMMAND:
             provider, kind = str(options.get("provider")), str(options.get("kind"))
             if _current.by_station(provider, kind):
@@ -430,7 +444,7 @@ class LiveCache:
         return snapshot.items, fresh
 
     def _point(
-        self, options: Mapping[str, object]
+        self, options: Mapping[str, object], client: str
     ) -> tuple[CommandResult[object], Fresh]:
         """PMAXTP of the point at the four decimals of IMGW-PIB's address, a day."""
         latitude = float(cast(float, options["latitude"]))
@@ -442,7 +456,9 @@ class LiveCache:
         if "method" in options:
             point["method"] = options["method"]
         key = (options.get("method"), f"{latitude:.4f}", f"{longitude:.4f}")
-        kept = self.points.get(key, partial(self._run, PMAXTP, options=point))
+        kept = self.points.get(
+            key, partial(self._run, PMAXTP, options=point), client=client
+        )
         fresh = Fresh((kept.serial,), int(self.points.remaining(kept)), kept.fetched_at)
         return kept.value, fresh
 

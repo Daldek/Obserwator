@@ -364,3 +364,53 @@ def test_at_most_two_computations_run_at_once_and_one_per_result(
     assert results[-1] == results[-2] == results[-3]
     assert calls == len(different) + 1
     assert most == _analyses.PROCESSES == 2
+
+
+def test_computations_past_the_queue_are_refused_and_one_client_takes_half_of_it(
+    stored_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    release = threading.Event()
+
+    def compute(root: Path, /, **asked: Any) -> Any:
+        release.wait(20)
+        return read_analysis(
+            root=stored_root, station=asked["station"], analysis=asked["analysis"]
+        )
+
+    monkeypatch.setattr(_analyses, "compute_analysis", compute)
+    monkeypatch.setenv(
+        "OBSERWATOR_HYDROLOG_COMMAND", command_line(sys.executable, str(FAKE_HYDROLOG))
+    )
+    analyses = Analyses(stored_root, queue=4)
+    snapshot = DataRoot(stored_root).snapshot()
+
+    async def run() -> tuple[list[object], list[object]]:
+        def ask(year: int, client: str) -> asyncio.Task[Any]:
+            choice = {"first_year": year}
+            return asyncio.create_task(
+                analyses.get(snapshot, CZ_HYDRO, "daily.Q", choice, client=client)
+            )
+
+        async def refused(tasks: list[asyncio.Task[Any]]) -> list[object]:
+            """The first two of the tasks that end while nothing is computed."""
+            done: set[asyncio.Task[Any]] = set()
+            async with asyncio.timeout(20):
+                while len(done) < 2:
+                    done = {task for task in tasks if task.done()}
+                    await asyncio.sleep(0.01)
+            return [task.exception() for task in done]
+
+        # Two run and two wait of the first client's; then two of the others'
+        one = [ask(1900 + i, "one") for i in range(6)]
+        errors = await refused(one)
+        others = [ask(1950 + i, f"other-{i}") for i in range(4)]
+        errors += await refused(others)
+        release.set()
+        return errors, await asyncio.gather(*one, *others, return_exceptions=True)
+
+    errors, results = asyncio.run(run())
+
+    assert [(e.code, e.details["reason"]) for e in errors] == [  # type: ignore[attr-defined]
+        ("rate_limited", "analyses_busy")
+    ] * 4
+    assert sum(isinstance(result, tuple) for result in results) == 6

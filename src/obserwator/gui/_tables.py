@@ -32,6 +32,9 @@ from obserwator.store.export import _csv_line, _csv_lines, _with_lines
 
 BODY_MAX_BYTES = 2 * 1024 * 1024
 """The largest body of ``POST api/files/table/{code}`` [bytes]; above it ``413``."""
+FILE_MAX_BYTES = 8 * 1024 * 1024
+"""The largest file made of a table [bytes]; above it ``413``. A table's text is as long in
+the file as in the body, but a number written with an exponent there is longer here."""
 MAX_COLUMNS = 100
 """The most columns of a table."""
 MAX_ROWS = 20_000
@@ -129,7 +132,7 @@ def parse_table(body: bytes) -> TableFile:
     """
     try:
         document = json.loads(body.decode("utf-8"), parse_constant=_no_constant)
-    except (UnicodeDecodeError, ValueError):
+    except (ValueError, RecursionError):
         raise _invalid(message("gui.errors.table_not_json"), reason="json") from None
     if (
         not isinstance(document, dict)
@@ -209,10 +212,28 @@ def table_csv(
     -------
     str
         The header and the rows, comma-separated, CRLF.
+
+    Raises
+    ------
+    GuiError
+        ``validation_error`` (``details.reason`` ``too_large``) for a file larger than
+        `FILE_MAX_BYTES`, before the rest of it is made.
     """
     cells = ([_cell(value) for value in row] for row in rows)
-    head = _csv_line([*columns, "attribution", "terms_notice"])
-    return head + "".join(_csv_lines(_with_lines(cells, lines)))
+    found = [_csv_line([*columns, "attribution", "terms_notice"])]
+    size = 0
+    for line in _csv_lines(_with_lines(cells, lines)):
+        size += len(line.encode("utf-8"))
+        if size > FILE_MAX_BYTES:
+            raise _invalid(
+                message(
+                    "gui.errors.table_file_too_large", limit=FILE_MAX_BYTES // 1024
+                ),
+                reason="too_large",
+                maximum=FILE_MAX_BYTES,
+            )
+        found.append(line)
+    return "".join(found)
 
 
 def lines_of(

@@ -429,6 +429,27 @@ def test_public_pmaxtp_fetch_keeps_a_day_per_point_at_four_decimals(
     assert again.headers["etag"] != first.headers["etag"]
 
 
+def test_public_pmaxtp_fetch_bounds_the_new_points_of_a_client(
+    public, upstream, monkeypatch
+):
+    FakeImgw(upstream).publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
+    path = "/api/v1/pmaxtp/fetch?latitude=52.23&longitude=21.01&method="
+    served = app.state.live
+    app.state.live = LiveCache(clock=lambda: 0.0, limits=(1, 3, 60))
+    try:
+        first = public.get(f"{path}POT")
+        refused = public.get(f"{path}AMP")
+        kept = public.get(f"{path}POT")
+    finally:
+        app.state.live = served
+
+    assert (first.status_code, refused.status_code, kept.status_code) == (200, 429, 200)
+    assert refused.json()["code"] == "rate_limited"
+    assert refused.json()["details"] == {"reason": "pmaxtp_limit", "retry_after": 60}
+    assert refused.headers["retry-after"] == "60"
+    assert len(asked(upstream)) == 1
+
+
 # --------------------------------------------------------------------------
 # Caching headers
 # --------------------------------------------------------------------------

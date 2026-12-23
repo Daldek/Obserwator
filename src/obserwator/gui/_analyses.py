@@ -8,7 +8,9 @@ threshold) it asks Hydrolog to compute the analysis on the fly (`compute_analysi
 ADR-013 D7): at most two computations at a time, 30 s each, the result held in this server's
 memory only (500 results, per series versions, id, options and Hydrolog version) and
 never written to the data root or to disk; requests for a result being computed wait for
-that computation. Hydrolog's program is the one ``analyses build`` runs
+that computation. At most ``analyses_queue`` computations wait for a place, half of them
+of one client; past that the answer is ``rate_limited``. Hydrolog's program is the one
+``analyses build`` runs
 (``OBSERWATOR_HYDROLOG_COMMAND``, else ``hydrolog`` on ``PATH``), looked for once when the
 app starts: without it only stored results are served. A station without stored results
 lists no analyses; an id asked without stored result is computed on request.
@@ -17,10 +19,11 @@ lists no analyses; an id asked without stored result is computed on request.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 import threading
-from collections import OrderedDict
-from collections.abc import Mapping
+from collections import Counter, OrderedDict
+from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
 from typing import Any, cast
 
@@ -53,6 +56,8 @@ TIMEOUT_S = 30.0
 """The longest computation of one id [s]."""
 RESULTS = 500
 """Results computed on request kept in memory."""
+BUSY_S = 10
+"""The ``Retry-After`` of a computation that finds the queue full."""
 
 DEFINITIONS: Mapping[str, AnalysisDefinition] = {
     definition.id: definition for definition in analysis_definitions()
@@ -170,10 +175,15 @@ class Analyses:
     ----------
     root : Path
         The data root, read only.
+    queue : int, optional
+        The most computations waiting for one of the `PROCESSES` places, at most half
+        of them (at least one) of one client.
     """
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, queue: int = 32) -> None:
         self.root = root
+        self._queue = queue
+        self._waiting: Counter[str] = Counter()
         self._missing: ObserwatorError | None = None
         try:
             program_words()
@@ -283,6 +293,8 @@ class Analyses:
         station: str,
         analysis: str,
         overrides: Mapping[str, Any],
+        *,
+        client: str = "",
     ) -> tuple[dict[str, Any], str]:
         """
         One id of a station: the stored result, else one computed now.
@@ -297,6 +309,8 @@ class Analyses:
             The id.
         overrides : Mapping
             Checked overrides (`overrides`); empty for the stored result.
+        client : str, optional
+            Who asks: the client's address, whose waiting computations are counted.
 
         Returns
         -------
@@ -310,7 +324,8 @@ class Analyses:
             ``not_found`` for an id that does not apply, ``missing_dependency``
             without Hydrolog's program when the app started, ``source_unavailable``
             when it fails or exceeds `TIMEOUT_S`, ``data_error`` when an analysis
-            the id takes a number from gave none.
+            the id takes a number from gave none, ``rate_limited``
+            (``details.retry_after``) when too many computations wait.
         """
         definition_of(analysis)
         if not overrides:
@@ -341,7 +356,7 @@ class Analyses:
             running = asyncio.get_running_loop().create_future()
             self._running[key] = running
             try:
-                result = await self._compute(station, analysis, overrides)
+                result = await self._compute(station, analysis, overrides, client)
             except BaseException as exc:
                 running.set_exception(exc)
                 running.exception()  # retrieved: no warning when nobody else waits
@@ -356,12 +371,35 @@ class Analyses:
             return result, key
         return await asyncio.shield(running), key
 
-    async def _compute(
-        self, station: str, analysis: str, overrides: Mapping[str, Any]
-    ) -> dict[str, Any]:
+    @contextlib.asynccontextmanager
+    async def _slot(self, client: str) -> AsyncIterator[None]:
+        """One of the `PROCESSES` places, waited for in a queue of a bounded length."""
         if self._slots is None:
             self._slots = asyncio.Semaphore(PROCESSES)
-        async with self._slots:
+        if self._slots.locked() and (
+            self._waiting.total() >= self._queue
+            or self._waiting[client] >= max(1, self._queue // 2)
+        ):
+            raise ObserwatorError(
+                message("gui.errors.analyses_busy", seconds=BUSY_S),
+                code="rate_limited",
+                details={"reason": "analyses_busy", "retry_after": BUSY_S},
+            )
+        self._waiting[client] += 1
+        try:
+            await self._slots.acquire()
+        finally:
+            self._waiting[client] -= 1
+            self._waiting += Counter()  # forgets the clients that wait for nothing
+        try:
+            yield
+        finally:
+            self._slots.release()
+
+    async def _compute(
+        self, station: str, analysis: str, overrides: Mapping[str, Any], client: str
+    ) -> dict[str, Any]:
+        async with self._slot(client):
             result = await to_thread.run_sync(
                 lambda: compute_analysis(
                     self.root,

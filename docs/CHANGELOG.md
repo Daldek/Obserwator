@@ -4,6 +4,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [Unreleased]
+
+### Added
+
+- **Bounds of the servers' work, with settings.** `pmaxtp_limit` (30) and
+  `pmaxtp_total_limit` (120): new points of PMAXTP one client, and all, may ask for in the
+  window of the rate limit, in the GUI and in a public REST server; `analyses_queue` (32):
+  the GUI's computations waiting for a place, half of them of one client;
+  `feedback_daily_limit` (200) and `feedback_max_mb` (10): the reports of all clients in a
+  day and the size of `feedback.jsonl`. Past a bound the answer is `429` `rate_limited`
+  with `Retry-After` and `details.reason`.
+- **`allowed_hosts`: the names the GUI answers to.** It answers at `localhost`, at any IP
+  address, at the hosts of `[nogat.gui]` and at those of `OBSERWATOR_ALLOWED_HOSTS`; at
+  another name `403` `forbidden` (`invalid_host`), but for `health`. **Before the upgrade:**
+  a GUI reached under a name that `[nogat.gui]` does not give needs that name in
+  `OBSERWATOR_ALLOWED_HOSTS`.
+
+### Changed
+
+- A client of the rate limits is an IPv4 address or the /64 network of an IPv6 one.
+- The GUI answers at most 16 API calls of one client at a time; its further ones wait.
+- `docker/docker-compose.yml` publishes the API's own port on `127.0.0.1:8000` only;
+  clients of other computers come through nginx.
+
+### Fixed
+
+- PMAXTP of a point waits in threads of its own, so the GUI's other answers do not wait for
+  IMGW-PIB; a point that failed is asked again after 60 s, not on every request.
+- A table of a card is turned into CSV off the event loop and is at most 8 MB (`413`
+  `too_large`); a body nested too deep is `validation_error`, and one that does not arrive
+  within 60 s is given up.
+- An answer of a provider is read up to 64 MB (an archive up to 512 MB), unpacked, and at
+  most 300 s; past it the request is `source_unavailable` (`details.reason` `too_large`).
+
 ## [3.12.0] - 2026-12-23
 
 ### Added

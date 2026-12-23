@@ -39,6 +39,7 @@ from urllib.parse import quote, urlencode
 import httpx
 
 from obserwator import fetch as _fetch
+from obserwator._client import Client
 from obserwator._parsing.cmems import (
     FIXED_TYPES,
     PROVIDER,
@@ -465,7 +466,7 @@ class CmemsAdapter(ProviderAdapter):
         assert descriptor.server_dir is not None
         today = _fetch._clock().now().astimezone(UTC).date()
         found: dict[str, CurrentValue] = {}
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             for day in (today, today - timedelta(days=1)):
                 directory = f"{descriptor.server_dir}/{day:%Y%m%d}"
                 try:

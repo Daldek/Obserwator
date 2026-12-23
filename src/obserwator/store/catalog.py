@@ -25,6 +25,7 @@ from typing import Any, Literal
 import httpx
 
 from obserwator._borders import BORDERS, POLAND, border
+from obserwator._client import Client
 from obserwator._parsing.stations import parse_stations_csv
 from obserwator._version import __version__
 from obserwator.attribution import (
@@ -424,7 +425,7 @@ def _http(
     headers: Mapping[str, str] | None = None,
 ) -> httpx.Response:
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with Client(timeout=timeout) as client:
             response = client.request(method, url, headers=headers)
             response.raise_for_status()
             return response

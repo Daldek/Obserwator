@@ -18,6 +18,14 @@
     "OBSERWATOR_STORE_WRITE_TOKEN_FILE": {
       "secret": true
     },
+    "allowed_hosts": {
+      "default": [],
+      "secret": false
+    },
+    "analyses_queue": {
+      "default": 32,
+      "secret": false
+    },
     "api_keys_file": {
       "default": "<data_dir>/obserwator/api_keys.json",
       "secret": false
@@ -52,6 +60,14 @@
     },
     "env": {
       "default": "development",
+      "secret": false
+    },
+    "feedback_daily_limit": {
+      "default": 200,
+      "secret": false
+    },
+    "feedback_max_mb": {
+      "default": 10,
       "secret": false
     },
     "gdanskie_wody_request_interval": {
@@ -91,6 +107,14 @@
     },
     "mcp_enabled": {
       "default": false,
+      "secret": false
+    },
+    "pmaxtp_limit": {
+      "default": 30,
+      "secret": false
+    },
+    "pmaxtp_total_limit": {
+      "default": 120,
       "secret": false
     },
     "port": {

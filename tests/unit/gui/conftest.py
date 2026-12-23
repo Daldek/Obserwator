@@ -134,6 +134,8 @@ def empty_nogat_toml(tmp_path_factory, monkeypatch) -> None:
     config = tmp_path_factory.mktemp("config") / "nogat.toml"
     config.write_text("", encoding="utf-8")
     monkeypatch.setenv("NOGAT_CONFIG", str(config))
+    # The Host of Starlette's TestClient
+    monkeypatch.setenv("OBSERWATOR_ALLOWED_HOSTS", "testserver")
 
 
 @pytest.fixture(scope="session")
@@ -248,6 +250,7 @@ def gui_config(root: Path, gui_dir: Path, **changes: Any) -> Any:
         gui={},
         operator=None,
         instance=default_instance(),
+        allowed_hosts=("testserver",),
     )
     return replace(config, **changes)
 

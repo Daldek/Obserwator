@@ -33,6 +33,7 @@ from starlette.responses import Response
 
 from obserwator.gui import _params as params
 from obserwator.gui._http import GuiError, error_body, etag_of, json_response, page_lang
+from obserwator.gui._traffic import client_of
 from obserwator.messages import Lang, message
 
 if TYPE_CHECKING:
@@ -588,10 +589,15 @@ async def stripes(request: Request) -> Response:
         ANALYSIS,
         {"reference_first_year": str(centre[0]), "reference_last_year": str(centre[1])},
     )
-    asked, asked_tag = await state.analyses.get(snapshot, code, ANALYSIS, reference)
+    client = client_of(request)
+    asked, asked_tag = await state.analyses.get(
+        snapshot, code, ANALYSIS, reference, client=client
+    )
     used, used_tag = asked, asked_tag
     if normal_of(asked) is None:
-        used, used_tag = await state.analyses.get(snapshot, code, ANALYSIS, {})
+        used, used_tag = await state.analyses.get(
+            snapshot, code, ANALYSIS, {}, client=client
+        )
     state.traffic.count("analyses_run")
     lang = page_lang(request)
     document = stripes_document(

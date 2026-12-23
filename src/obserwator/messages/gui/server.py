@@ -87,6 +87,14 @@ MESSAGES: dict[str, Text] = {
         "Port {port} adresu {host} jest zajęty; zatrzymaj program, który go używa, "
         "albo wybierz inny opcją --port.",
     ),
+    "server.no_name": Text(
+        "This GUI is public ([nogat.operator]) but nogat.toml names no address of it: it "
+        "answers only at localhost and at IP addresses. Give obserwator in [nogat.gui] "
+        "or allowed_hosts (OBSERWATOR_ALLOWED_HOSTS)",
+        "To GUI jest publiczne ([nogat.operator]), a nogat.toml nie podaje jego adresu: "
+        "odpowiada tylko pod localhost i pod adresami IP. Podaj obserwator w [nogat.gui] "
+        "albo allowed_hosts (OBSERWATOR_ALLOWED_HOSTS)",
+    ),
     "server.gui_dir_in_root": Text(
         "The GUI keeps its own files in {gui_dir}, which overlaps the data root "
         "{root}: it writes none of them (no statistics, no reports, records of use "
@@ -146,6 +154,30 @@ MESSAGES: dict[str, Text] = {
     "errors.table_too_large": Text(
         "The table is too large (at most {limit} KiB).",
         "Tabela jest za duża (najwyżej {limit} KiB).",
+    ),
+    "errors.table_file_too_large": Text(
+        "The file of this table would be too large (at most {limit} KiB).",
+        "Plik tej tabeli byłby za duży (najwyżej {limit} KiB).",
+    ),
+    "errors.invalid_host": Text(
+        "This GUI does not answer at the name “{host}”. Its operator gives its address "
+        "as obserwator in [nogat.gui] of nogat.toml, or lists the name in allowed_hosts "
+        "(OBSERWATOR_ALLOWED_HOSTS).",
+        "To GUI nie odpowiada pod nazwą „{host}”. Operator podaje jego adres jako "
+        "obserwator w [nogat.gui] pliku nogat.toml albo wpisuje nazwę do allowed_hosts "
+        "(OBSERWATOR_ALLOWED_HOSTS).",
+    ),
+    "errors.body_timeout": Text(
+        "The request did not arrive whole within {seconds} s.",
+        "Żądanie nie dotarło w całości w ciągu {seconds} s.",
+    ),
+    "errors.pmaxtp_limit": Text(
+        "Too many new points of PMAXTP. Try again in {seconds} s.",
+        "Zbyt wiele nowych punktów PMAXTP. Spróbuj ponownie za {seconds} s.",
+    ),
+    "errors.analyses_busy": Text(
+        "Too many analyses wait to be computed. Try again in {seconds} s.",
+        "Zbyt wiele analiz czeka na obliczenie. Spróbuj ponownie za {seconds} s.",
     ),
     "errors.table_not_json": Text(
         "The table is not valid JSON.", "Tabela nie jest poprawnym JSON-em."

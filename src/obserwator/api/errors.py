@@ -286,7 +286,15 @@ def _option(location: tuple[int | str, ...]) -> str:
 
 async def _obserwator_error(request: Request, exc: ObserwatorError) -> Response:
     hint = error_hint(exc.code, exc.details, exc.hint)
-    return problem_response(request, exc.code, exc.detail, exc.details, hint=hint)
+    wait = exc.details.get("retry_after")
+    return problem_response(
+        request,
+        exc.code,
+        exc.detail,
+        exc.details,
+        hint=hint,
+        headers=None if wait is None else {"Retry-After": str(wait)},
+    )
 
 
 async def _validation_error(request: Request, exc: RequestValidationError) -> Response:

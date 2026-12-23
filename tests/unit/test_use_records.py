@@ -460,6 +460,7 @@ def test_the_gui_counts_an_answer_that_serves_data_not_a_304(tmp_path):
         gui={},
         operator=None,
         instance=default_instance(),
+        allowed_hosts=("testserver",),
     )
     gui = build_app(config)
     day = utc_today()
@@ -491,6 +492,7 @@ def sea_gui(tmp_path):
         gui={},
         operator=None,
         instance=parse_instance({"providers": {"CMEMS": "visible"}}, base=tmp_path),
+        allowed_hosts=("testserver",),
     )
     return build_app(config)
 

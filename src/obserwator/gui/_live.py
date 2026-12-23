@@ -17,7 +17,10 @@ is served all the same.
   snapshot, shown with its time, and the next try waits a minute.
 - PMAXTP of a point (`fetch_pmaxtp`; `Pmaxtp` over `PointCache`): per method and point
   at the four decimals of IMGW-PIB's address, 24 hours, at most 1,000 points, one live
-  request at a time.
+  request at a time. A point not kept is a new one: at most ``pmaxtp_limit`` of one
+  client and ``pmaxtp_total_limit`` of all in ``request_window`` seconds, at most
+  `PMAXTP_WAITING` waiting for the live request, and a point that failed is not asked
+  again for a minute; past a bound the answer is ``rate_limited``.
 - The live tail of a station's chart in „teraz” (ADR-030's step O6, `LiveTail`): the hours after its
   newest stored hour, asked of its provider's adapter (`ProviderAdapter.live_tail`:
   hydro-back with the smallest ``hoursInterval`` it takes that reaches the hours since
@@ -55,6 +58,7 @@ import obserwator
 from obserwator.datasets import get_provider, providers
 from obserwator.exceptions import ObserwatorError
 from obserwator.fetch import DEFAULT_TIMEOUT
+from obserwator.gui._traffic import RateLimit
 from obserwator.messages import Message, message
 from obserwator.store.subdaily import tail_hours
 from obserwator.store.types import StationFeature
@@ -74,6 +78,12 @@ PMAXTP_TTL_S = 86400.0
 """How long PMAXTP of a point is served from memory."""
 PMAXTP_ENTRIES = 1000
 """How many points of PMAXTP stay in memory."""
+PMAXTP_RETRY_S = CURRENT_RETRY_S
+"""How long a point that failed is answered with its error before it is asked again."""
+PMAXTP_WAITING = 16
+"""How many new points may wait for the one live request."""
+PMAXTP_BUSY_S = 5
+"""The ``Retry-After`` of a new point that finds `PMAXTP_WAITING` waiting."""
 PMAXTP_METHODS = ("POT", "AMP")
 PmaxtpMethod = Literal["POT", "AMP"]
 FETCH_EVENT = "upstream_fetch"
@@ -620,10 +630,14 @@ class PointCache[T]:
     At most `PMAXTP_ENTRIES` answers stay, the least recently served going first, and
     one live request runs at a time for the whole cache. The GUI keeps its documents of
     PMAXTP here (`Pmaxtp`), a public REST server the envelopes of ``pmaxtp fetch``
-    (`obserwator.api.public`).
+    (`obserwator.api.public`). An error of the source is kept for `PMAXTP_RETRY_S`, and
+    the keys with no answer kept, the new ones, are bounded.
 
     Parameters
     ----------
+    limit, total, window : int, optional
+        At most ``limit`` new keys of one client and ``total`` of all clients in
+        ``window`` seconds.
     clock : callable, optional
         Monotonic time in seconds.
     log : ServerLog or None, optional
@@ -637,6 +651,9 @@ class PointCache[T]:
     def __init__(
         self,
         *,
+        limit: int = 30,
+        total: int = 120,
+        window: int = 60,
         clock: Callable[[], float] = time.monotonic,
         log: ServerLog | None = None,
         record: FetchRecord = log_fetch,
@@ -647,18 +664,51 @@ class PointCache[T]:
         self._record = record
         self._source = source
         self._points: OrderedDict[Hashable, Kept[T]] = OrderedDict()
+        self._failed: OrderedDict[Hashable, tuple[float, ObserwatorError]] = (
+            OrderedDict()
+        )
         self._cache = threading.Lock()
         self._live = threading.Lock()
+        self._waiting = 0
+        self._clients = RateLimit(limit=limit, window=window, monotonic=clock)
+        self._total = RateLimit(limit=total, window=window, monotonic=clock)
 
     def _hit(self, key: Hashable) -> Kept[T] | None:
+        """The answer kept of a key, or None; the error of one that failed just now."""
         with self._cache:
             hit = self._points.get(key)
             if hit is not None and self._clock() < hit.fresh_until:
                 self._points.move_to_end(key)
                 return hit
-        return None
+            failed = self._failed.get(key)
+            if failed is None or self._clock() >= failed[0]:
+                return None
+            error = failed[1]
+        raise ObserwatorError(
+            error.detail, code=error.code, details=error.details, hint=error.hint
+        )
 
-    def get(self, key: Hashable, fetch: Callable[[], T]) -> Kept[T]:
+    def _admit(self, client: str) -> None:
+        """Take a place among the new keys that wait, or refuse with ``rate_limited``."""
+        wait, reason = None, "pmaxtp_busy"
+        with self._cache:
+            if self._waiting >= PMAXTP_WAITING:
+                wait = PMAXTP_BUSY_S
+            else:
+                wait = self._clients.admit(client) or self._total.admit("")
+                reason = "pmaxtp_limit"
+            if wait is None:
+                self._waiting += 1
+                return
+        raise ObserwatorError(
+            message("gui.errors.pmaxtp_limit", seconds=wait),
+            code="rate_limited",
+            details={"reason": reason, "retry_after": wait},
+        )
+
+    def get(
+        self, key: Hashable, fetch: Callable[[], T], *, client: str = ""
+    ) -> Kept[T]:
         """
         The answer of a key: from memory, else asked by ``fetch`` and kept.
 
@@ -668,6 +718,8 @@ class PointCache[T]:
             What the answer is of (PMAXTP: the method and the point at four decimals).
         fetch : callable
             Asks the source; called only when the key has no answer served.
+        client : str, optional
+            Who asks: the client's address, whose new keys are counted.
 
         Returns
         -------
@@ -677,30 +729,47 @@ class PointCache[T]:
         Raises
         ------
         ObserwatorError
-            When the source refuses or does not answer (nothing is kept).
+            When the source refuses or does not answer, or did so within
+            `PMAXTP_RETRY_S`; ``rate_limited`` (``details.retry_after``) for a new key
+            past the bounds.
         """
         found = self._hit(key)
         if found is not None:
             return found
-        with self._live:
-            found = self._hit(key)
-            if found is not None:
-                return found
-            began = time.perf_counter()
-            try:
-                value = fetch()
-            except ObserwatorError as exc:
-                seconds = time.perf_counter() - began
-                self._record(self._log, self._source, seconds, error=exc)
-                raise
-            self._record(self._log, self._source, time.perf_counter() - began)
-            kept = Kept(value, utc_now(), next(_SERIALS), self._clock() + PMAXTP_TTL_S)
+        self._admit(client)
+        try:
+            with self._live:
+                found = self._hit(key)
+                if found is not None:
+                    return found
+                kept = self._ask(key, fetch)
+        finally:
+            with self._cache:
+                self._waiting -= 1
         with self._cache:
+            self._failed.pop(key, None)
             self._points[key] = kept
             self._points.move_to_end(key)
             while len(self._points) > PMAXTP_ENTRIES:
                 self._points.popitem(last=False)
         return kept
+
+    def _ask(self, key: Hashable, fetch: Callable[[], T]) -> Kept[T]:
+        """One request to the source, logged; its error kept for `PMAXTP_RETRY_S`."""
+        began = time.perf_counter()
+        try:
+            value = fetch()
+        except ObserwatorError as exc:
+            seconds = time.perf_counter() - began
+            self._record(self._log, self._source, seconds, error=exc)
+            with self._cache:
+                self._failed[key] = (self._clock() + PMAXTP_RETRY_S, exc)
+                self._failed.move_to_end(key)
+                while len(self._failed) > PMAXTP_ENTRIES:
+                    self._failed.popitem(last=False)
+            raise
+        self._record(self._log, self._source, time.perf_counter() - began)
+        return Kept(value, utc_now(), next(_SERIALS), self._clock() + PMAXTP_TTL_S)
 
     def remaining(self, kept: Kept[T]) -> float:
         """How long an answer is still served [s]: from 0 to `PMAXTP_TTL_S`."""
@@ -720,6 +789,8 @@ class Pmaxtp:
         Monotonic time in seconds.
     log : ServerLog or None, optional
         Where each request to IMGW-PIB is logged (`log_fetch`), without the point.
+    limit, total, window : int, optional
+        The new points of one client and of all in ``window`` seconds (`PointCache`).
     """
 
     def __init__(
@@ -728,12 +799,22 @@ class Pmaxtp:
         *,
         clock: Callable[[], float] = time.monotonic,
         log: ServerLog | None = None,
+        limit: int = 30,
+        total: int = 120,
+        window: int = 60,
     ) -> None:
         self._fetch = fetch or obserwator.fetch_pmaxtp
-        self._points: PointCache[dict[str, Any]] = PointCache(clock=clock, log=log)
+        self._points: PointCache[dict[str, Any]] = PointCache(
+            limit=limit, total=total, window=window, clock=clock, log=log
+        )
 
     def get(
-        self, method: PmaxtpMethod, latitude: float, longitude: float
+        self,
+        method: PmaxtpMethod,
+        latitude: float,
+        longitude: float,
+        *,
+        client: str = "",
     ) -> dict[str, Any]:
         """
         PMAXTP of a point: the three tables (``ks``, ``sg``, ``rb``) and their axes.
@@ -744,6 +825,8 @@ class Pmaxtp:
             The method of the PMAXTP model.
         latitude, longitude : float
             The point, rounded to the four decimals of IMGW-PIB's address.
+        client : str, optional
+            Who asks: the client's address, whose new points are counted.
 
         Returns
         -------
@@ -756,11 +839,12 @@ class Pmaxtp:
         Raises
         ------
         ObserwatorError
-            When IMGW-PIB refuses the point or does not answer.
+            When IMGW-PIB refuses the point or does not answer; ``rate_limited`` for a
+            new point past the bounds (`PointCache`).
         """
         key = (method, f"{latitude:.4f}", f"{longitude:.4f}")
         return self._points.get(
-            key, partial(self._document, method, latitude, longitude)
+            key, partial(self._document, method, latitude, longitude), client=client
         ).value
 
     def _document(

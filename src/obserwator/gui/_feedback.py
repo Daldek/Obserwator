@@ -5,7 +5,9 @@
 "parameters"}}`` from the GUI's own page only, adds the app's version and stores one
 JSON line ``{"id", "created_at", "message", "context", "is_read"}``: never an IP
 address or a User-Agent. The address serves only the in-memory limit of `RATE_COUNT`
-reports in `RATE_WINDOW_S`. The first report creates the file (directory 0700, file
+reports in `RATE_WINDOW_S`; all clients together give at most ``feedback_daily_limit``
+reports in a UTC day, and a file of ``feedback_max_mb`` takes no more until some are
+deleted. The first report creates the file (directory 0700, file
 0600); a line is written in one ``write`` under the file's lock (``flock``), and ids are
 never reused: `NEXT_ID_FILE` beside it keeps the next one. The admin panel (DEV-15.13,
 ``obserwator.gui._admin``) lists the reports and marks or deletes one: the file is then
@@ -15,6 +17,7 @@ is never lost to a rewrite, also of another process.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import logging
@@ -27,7 +30,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +39,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from obserwator.gui._http import GuiError, error_response, json_response
+from obserwator.gui._traffic import client_key
 from obserwator.messages import message
 
 if sys.platform != "win32":
@@ -56,6 +60,8 @@ VIEWS = ("stations", "current", "pmaxtp")
 RATE_COUNT = 5
 """Reports of one address in `RATE_WINDOW_S`."""
 RATE_WINDOW_S = 600.0
+BODY_SECONDS = 60.0
+"""The longest a body may take to arrive [s]."""
 BODY_KEYS = frozenset({"message", "context"})
 CONTEXT_KEYS = frozenset({"view", "station", "parameters"})
 NEXT_ID_FILE = "feedback.next_id"
@@ -81,6 +87,10 @@ class Feedback:
         Take reports (default); False keeps them off: ``POST api/feedback`` answers
         ``forbidden``, the admin panel sees no report, and the file is neither read
         nor written (ADR-013 D16: the GUI's own directory overlaps the data root).
+    daily : int, optional
+        The most reports of all clients in a UTC day.
+    max_bytes : int, optional
+        The size of the file that takes no more reports [bytes].
     monotonic : callable, optional
         Monotonic time in seconds (the limit's window).
     """
@@ -90,9 +100,13 @@ class Feedback:
         path: Path,
         *,
         writes: bool = True,
+        daily: int = 200,
+        max_bytes: int = 10 * 1024 * 1024,
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         self.path = path
+        self.daily = daily
+        self.max_bytes = max_bytes
         self.next_id = path.with_name(NEXT_ID_FILE)
         self.writes = writes
         self.monotonic = monotonic
@@ -115,6 +129,7 @@ class Feedback:
             None when the report is within the limit (it is then counted); else
             the whole seconds (at least 1) until the next one is accepted.
         """
+        address = client_key(address)
         now = self.monotonic()
         with self._lock:
             self._times = {
@@ -148,20 +163,41 @@ class Feedback:
 
         Raises
         ------
+        GuiError
+            ``rate_limited`` until the next UTC day: the day's reports or the file have
+            reached their bound.
         OSError
             When the file cannot be read or written.
         """
+        now = datetime.now(UTC)
         with self._io:
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             handle = _locked(self.path, os.O_RDWR | os.O_APPEND | os.O_CREAT)
             try:
+                size = os.fstat(handle).st_size
+                if size >= self.max_bytes:
+                    _LOG.warning(
+                        "%s",
+                        message(
+                            "gui.public.feedback_file_full",
+                            file=self.path.name,
+                            size=size,
+                        ),
+                    )
+                    raise _full("feedback_file_full", now)
                 with open(handle, "rb", closefd=False) as file:
                     stored = _reports(file)
+                today = now.date().isoformat()
+                if (
+                    sum(str(r.get("created_at", "")).startswith(today) for r in stored)
+                    >= self.daily
+                ):
+                    raise _full("feedback_daily_limit", now)
                 largest = max((found["id"] for found in stored), default=0)
                 number = max(largest + 1, self._issued())
                 report = {
                     "id": number,
-                    "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                    "created_at": now.isoformat(timespec="seconds"),
                     "message": text,
                     "context": dict(context),
                     "is_read": False,
@@ -357,6 +393,20 @@ class Feedback:
             raise
 
 
+def _full(reason: str, now: datetime) -> GuiError:
+    """The refusal of a report past a bound of all clients: until the next UTC day."""
+    midnight = datetime.combine(
+        now.date() + timedelta(days=1), datetime.min.time(), UTC
+    )
+    wait = max(1, math.ceil((midnight - now).total_seconds()))
+    return GuiError(
+        "rate_limited",
+        message("gui.public.feedback_full"),
+        details={"reason": reason, "retry_after": wait},
+        headers={"Retry-After": str(wait)},
+    )
+
+
 def _locked(path: Path, flags: int, *, shared: bool = False) -> int:
     """
     ``path`` opened with ``flags`` and locked (POSIX ``flock``), the file the path names.
@@ -548,15 +598,30 @@ def _same_origin(request: Request) -> bool:
 
 
 async def read_body(request: Request, limit: int = BODY_MAX_BYTES) -> bytes | None:
-    """The body, read in chunks; None when it is larger than ``limit`` bytes."""
+    """
+    The body, read in chunks; None when it is larger than ``limit`` bytes.
+
+    Raises
+    ------
+    GuiError
+        ``validation_error`` (``details.reason`` ``body_timeout``) for a body that has
+        not arrived whole within `BODY_SECONDS`.
+    """
     length = request.headers.get("content-length", "")
     if length.isdigit() and int(length) > limit:
         return None
     body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > limit:
-            return None
+    try:
+        async with asyncio.timeout(BODY_SECONDS):
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > limit:
+                    return None
+    except TimeoutError:
+        raise _invalid(
+            message("gui.errors.body_timeout", seconds=int(BODY_SECONDS)),
+            reason="body_timeout",
+        ) from None
     return bytes(body)
 
 
@@ -578,8 +643,8 @@ async def post_feedback(request: Request) -> Response:
         ``feedback_off``), ``validation_error`` (400; ``413`` for a body too
         large, ``details.reason`` ``content_type`` for another media type),
         ``rate_limited`` (429 with ``Retry-After``) above `RATE_COUNT` reports of
-        one address in `RATE_WINDOW_S`, ``io_error`` (500) when the file cannot be
-        written.
+        one address in `RATE_WINDOW_S` or past a bound of all clients
+        (`Feedback.append`), ``io_error`` (500) when the file cannot be written.
     """
     state = request.app.state.gui
     try:

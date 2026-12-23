@@ -12,12 +12,17 @@ from datetime import UTC, date, datetime
 import pytest
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
-from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from starlette.responses import (
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    Response,
+)
 from starlette.routing import Mount, Route
 from starlette.testclient import TestClient
 
 from obserwator.gui import _traffic
-from obserwator.gui._traffic import Traffic, TrafficState
+from obserwator.gui._traffic import Traffic, TrafficState, client_key
 
 IP = "203.0.113.77"
 NOON = datetime(2026, 11, 13, 12, 0, tzinfo=UTC).timestamp()
@@ -431,3 +436,86 @@ def test_no_written_file_holds_the_client_address(tmp_path):
     assert [path.name for path in files] == ["stats.jsonl"]
     assert len(stats_lines(tmp_path)) == 2
     assert IP.encode() not in files[0].read_bytes()
+
+
+# --------------------------------------------------------------------------
+# One client: its network and its calls at once
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("address", "key"),
+    [
+        ("198.51.100.1", "198.51.100.1"),
+        ("::ffff:198.51.100.1", "198.51.100.1"),
+        ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2::9", "2001:db8:1:2::/64"),
+        ("2001:db8:1:3::9", "2001:db8:1:3::/64"),
+        ("testclient", "testclient"),
+        ("", ""),
+    ],
+)
+def test_a_client_is_an_ipv4_address_or_a_64_bit_network(address, key):
+    assert client_key(address) == key
+
+
+def test_the_addresses_of_one_network_share_the_limit(tmp_path):
+    app = make_app(make_state(tmp_path, Clock(), limit=3, window=60))
+
+    same = [
+        client_of(app, f"2001:db8:1:2::{i:x}").get("/api/a").status_code
+        for i in range(5)
+    ]
+    other = client_of(app, "2001:db8:1:3::1").get("/api/a").status_code
+
+    assert (same, other) == ([200, 200, 200, 429, 429], 200)
+
+
+async def test_the_calls_of_one_client_past_the_bound_wait_until_an_answer_has_left(
+    tmp_path,
+):
+    """A long answer whose client does not read it holds its turn; no call is refused."""
+    body = b"x" * (2 * _traffic.PIECE_BYTES)
+
+    async def api(request):
+        return Response(body)
+
+    traffic = Traffic(
+        Starlette(routes=[Route("/api/a", api)]),
+        state=make_state(tmp_path, Clock(), limit=1000),
+    )
+    read = asyncio.Event()
+    started: list[str] = []
+
+    async def call(address: str) -> bytes:
+        got = bytearray()
+
+        async def send(event):
+            if event["type"] == "http.response.start":
+                started.append(address)
+            elif got:  # the first piece fills the buffer: the next waits for the reader
+                await read.wait()
+            got.extend(event.get("body", b""))
+
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/api/a",
+            "root_path": "",
+            "query_string": b"",
+            "headers": [],
+            "client": (address, 1),
+        }
+        await traffic(scope, None, send)
+        return bytes(got)
+
+    calls = [asyncio.create_task(call(IP)) for _ in range(_traffic.IN_FLIGHT + 3)]
+    await asyncio.sleep(0.05)
+    assert started == [IP] * _traffic.IN_FLIGHT
+    other = asyncio.create_task(call("198.51.100.1"))
+    await asyncio.sleep(0.05)
+    assert started[-1] == "198.51.100.1"
+    read.set()
+
+    assert await asyncio.gather(*calls, other) == [body] * (len(calls) + 1)
+    assert traffic._turns == {}
