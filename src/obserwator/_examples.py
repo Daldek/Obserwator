@@ -442,7 +442,12 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
     "pmaxtp fetch": (
         Example(
             "obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --json",
-            {**_PMAXTP, "data": {"ks": {}, "sg": {}, "rb": {}}},
+            {
+                **_PMAXTP,
+                "data": {"ks": {}, "sg": {}, "rb": {}},
+                "edition": "1996-2025",
+                "fetched_at": "2026-12-23T21:35:13Z",
+            },
         ),
     ),
     "pmaxtp url": (
@@ -450,7 +455,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             "obserwator pmaxtp url --latitude 52.23 --longitude 21.01 --json",
             {
                 "schema": "obserwator-pmaxtp-url/1",
-                "url": "https://powietrze.imgw.pl/tpmax-api/point/P/KS/52.2300/21.0100",
+                "url": "https://powietrze.imgw.pl/tpmax-api-2026/point/P/KS/52.2300/21.0100",
             },
         ),
     ),
@@ -487,7 +492,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
     "pmaxtp read": (
         Example(
             "obserwator pmaxtp read --root /data/obserwator-raw --ind-x 751 --ind-y 317 --json",
-            _PMAXTP,
+            {**_PMAXTP, "edition": "1996-2025"},
         ),
     ),
     "store init": (

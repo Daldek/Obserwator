@@ -120,7 +120,7 @@ Obserwator can be used as a library in other Python projects (e.g. HydroLOG). Fu
 
 ### PMAXTP data (maximum precipitation of a given duration and probability of exceedance)
 
-PMAXTP is IMGW-PIB's „maksymalne opady o określonym czasie trwania i prawdopodobieństwie przewyższenia” (the PMAXTP project, ed. B. Ozga-Zieliński, 2022): quantiles of precipitation of 16 durations (5 min to 72 h) for 27 probabilities of exceedance, the basis of design storms. It is not the probable maximum precipitation (PMP) of WMO-No. 1045, which is an upper bound and has no probability. IMGW-PIB fitted the models at 100 stations (1986–2015) and interpolated their quantiles over a grid of Poland by kriging; `fetch_pmaxtp` asks for the cell of that grid holding the point, so IMGW-PIB's own answer for one of its stations may differ at the same place. Of the two samples, IMGW-PIB recommends POT for p ≥ 50 % (e.g. drainage design: the result lies on the safe side) and holds AMP and POT equivalent for p < 50 % (the monograph, p. 23).
+PMAXTP is IMGW-PIB's „maksymalne opady o określonym czasie trwania i prawdopodobieństwie przewyższenia” (the PMAXTP project, ed. B. Ozga-Zieliński, 2022): quantiles of precipitation of 16 durations (5 min to 72 h) for 27 probabilities of exceedance, the basis of design storms. It is not the probable maximum precipitation (PMP) of WMO-No. 1045, which is an upper bound and has no probability. IMGW-PIB fitted the models at 100 stations and interpolated their quantiles over a grid of Poland by kriging; `fetch_pmaxtp` asks for the cell of that grid holding the point, so IMGW-PIB's own answer for one of its stations may differ at the same place. Of the two samples, IMGW-PIB recommends POT for p ≥ 50 % (e.g. drainage design: the result lies on the safe side) and holds AMP and POT equivalent for p < 50 % (the monograph, p. 23).
 
 ```python
 from obserwator import fetch_pmaxtp
@@ -140,7 +140,11 @@ rare = result.data.get_precipitation(15, 0.01)  # fractional probability: a numb
 # to get_confidence_bound and get_estimation_error.
 ```
 
-`fetch_pmaxtp` returns a `PMaXTPResult`; the CLI envelope's `result` is the same document.
+`fetch_pmaxtp` returns a `PMaXTPResult`; the CLI envelope's `result` is the same document. Its `edition` names the atlas the values are of, by the years of the precipitation series behind them, and `fetched_at` when IMGW-PIB gave them (UTC).
+
+**The edition of the atlas.** Obserwator asks the atlas IMGW-PIB's page shows, of the series of 1996–2025 (`edition` `"1996-2025"`). Until 3.12.0 it asked the former one, of 1986–2015, whose values differ either way by duration, probability and place ([CHANGELOG](CHANGELOG.md)): two depths may be compared only within one edition. The former atlas can no longer be fetched. A cell stored from it stays in the raw root: `pmaxtp read --version <version>` reads it with `edition` `"1986-2015"`, while `pmaxtp read` without a version, `pmaxtp check` and `current_version` never take it for the current one (`not_found`, `details.reason` `other_edition`); `pmaxtp sync` writes the present atlas's version beside it.
+
+**The rarest probabilities.** IMGW-PIB's page shows 23 probabilities, from 0.1 % up. Its service still gives the four rarer ones (0.01, 0.02, 0.03 and 0.05 %), and Obserwator passes them on as received, but some break the order: a rarer rain smaller than a more frequent one, or a longer rain smaller than a shorter one. Check them before use.
 
 ### Current data
 
@@ -814,7 +818,7 @@ call = command_for_version("series/versions/imgw_hydro_daily/2026-10-19_b85f50c3
 | station list or station metadata (`*_stations`, `*_now`, `pl.imgw.hydro_details`, `pl.imgw.meteo_details`) | `store sync --datasets <key>` |
 | station catalog | `store catalog --raw-root <raw> --provider <provider>` |
 | series version (or its station file) | `series build --raw-root <raw> --dataset <key>` (with `--stations` and `--years` of a subset, [ADR-026](DECISIONS.md#adr-026-series-of-chosen-stations-and-years)) |
-| PMAXTP cell | `pmaxtp sync --latitude --longitude --method --ind-x --ind-y` |
+| PMAXTP cell (of the present atlas; one of 1986–2015 is refused) | `pmaxtp sync --latitude --longitude --method --ind-x --ind-y` |
 | analyses version (or one of its station files) | `analyses build` |
 | catchments version (or one of its gauge files) | `catchments build` |
 
@@ -1385,14 +1389,14 @@ The tables `[nogat.gui]` and `[nogat.operator]` of `nogat.toml` are no settings 
 | `api/catchments/{code}` | an IMGW-PIB gauge's catchment ([ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)): `held`, the release and the version and, when held, its name, water body, area, repair reason, the gauges upstream (`code`, `name`, `river`, `area_km2`), the outlines chosen for the map (`map`: the tolerances, vertices, the catchment and the upstream ones), the files, the licence and the lines; a gauge without a catchment `held: false`; a root without catchments `404` (`no_catchments`); the session names the version in `root.catchments` |
 | `api/current`, `api/current/{code}` | the points of „Pomiary bieżące”; one IMGW-PIB station's current values with their times (and its synoptic report where it pairs) |
 | `api/station/{code}/subdaily?from=YYYY-MM-DD` | „Wykres godzinowy” of „Pomiary bieżące”: `stored`, the hours of the station's hourly series from 00:00 UTC of `from` on (every stored hour without it): `dates`, `values`, `flags`, each variable's `tiers` as runs `[first_row, last_row, tier]`, the months' `versions` and `last`, the newest stored hour; `live`, the hours after it asked of the provider now (`dataset`, `tier`, `dates`, `values`, `hours` asked, `fetched_at`, `error`), null when the stored hours reach the current hour; the lines of the tiers shown and of the live tail. A station that is not hydrological (`details.reason` `kind`), of a provider without an hourly series (`provider`) or whose series or live source is `private` (`private`) is `404` before any request; `api/stations/{code}` says in `subdaily` whether this route serves the station |
-| `api/pmaxtp?latitude=&longitude=&method=POT\|AMP` | PMAXTP of a point: the KS, SG and RB tables, IMGW-PIB's address of its answer and the equivalent `pmaxtp fetch` line |
+| `api/pmaxtp?latitude=&longitude=&method=POT\|AMP` | PMAXTP of a point: the KS, SG and RB tables, the edition of the atlas, IMGW-PIB's address of its answer and the equivalent `pmaxtp fetch` line |
 | `api/downloads/{code}`, `api/downloads/stations?provider=&kind=` | the files offered: a station's series and its stored analyses, or the stations; each format with its file name, address, command line and licence, and the names of each stored analysis's own files (`analyses.each`: `{id: {json, csv}}`). The names follow Nogat DEV-19.21, as REST's: `obserwator_series_<dataset key>_<code>`, `obserwator_stations[_<imgw\|chmu>][_<kind>]`, `obserwator_analyses_<code>[_<id>]`, `obserwator_pmaxtp_<method>_<lat>_<lon>`; the page names the climate stripes `obserwator_climate-stripes_<code>_<first>_<last>[_axis]` and the kit the hand-off `obserwator_handoff_<subject>.json` |
 | `api/files/series/{dataset}/{code}?format=csv\|json\|parquet` | `export_series`: the file `obserwator series export` writes |
 | `api/files/stations?format=geojson\|csv&provider=&kind=` | `export_stations`: the file `obserwator stations export` writes |
 | `api/files/analyses/{code}?format=json\|csv&analysis=` | `export_analyses`: the file `obserwator analyses export` writes, every stored analysis of the station or the one `analysis` |
 | `api/files/analysis/{code}/{id}?<options>` | one analysis result as a JSON file (`obserwator-analysis/1`), stored or computed with the person's options |
 | `api/files/catchment/{code}?format=geojson\|gpkg` | `export_catchments`: the file `obserwator catchments export` writes, `obserwator_catchment_<code>.<format>` |
-| `api/files/pmaxtp?latitude=&longitude=&method=&format=csv\|json` | PMAXTP of a point packed by the server: CSV, or JSON `obserwator-pmaxtp-export/1`, with PMAXTP's lines |
+| `api/files/pmaxtp?latitude=&longitude=&method=&format=csv\|json` | PMAXTP of a point packed by the server: CSV, or JSON `obserwator-pmaxtp-export/1`, with the edition of the atlas, the time of the answer and PMAXTP's lines |
 | `POST api/files/table/{code}` | a table of the station panel as CSV, `obserwator_table_<code>_<table>.csv`: the page sends `{"table": id, "analyses": [ids], "datasets": [keys], "columns": [names], "rows": [[cells]]}` (`application/json`, at most 2 MiB, 20,000 rows and 100 columns, from the page's own site); the server checks that the station has those stored analyses or series, writes the cells and adds the columns `attribution` and `terms_notice` of their lines; `400`, `403`, `404`, `413` otherwise |
 | `api/handoff/{code}?variable=Q\|H&resolution=daily\|annual&…` | `nogat-handoff/1` around `hydrolog-series/1`: Q or H daily over the hydrological years chosen, or the annual maxima of a flood-frequency result with its command, options and numbers |
 | `api/prototype/stripes/{code}` | the climate stripes, a prototype of their colour scale: `obserwator-gui-stripes/1` |

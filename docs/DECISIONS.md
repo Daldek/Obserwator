@@ -55,6 +55,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) | Copernicus Marine's Baltic in situ platforms: provider CMEMS | 2026-12-06 | Accepted (3.7.0; the platforms on the GUI's map in 3.8.0, erratum of 2026-12-07) |
 | [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 |
 | [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) | Every scheduled download as one call: Archiwista's schedule | 2026-12-12 | Accepted (3.10.0; D9 decided 2026-12-13); ADR-049 to ADR-055 are reserved by the branches `feature/sources-*` |
+| [ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named) | PMAXTP: the atlas IMGW-PIB shows, its edition named | 2026-12-23 | Accepted |
 
 ---
 
@@ -2167,3 +2168,26 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Alternatives rejected.** Keeping the stamps in a file of the raw root (`timers/…`): an overwritten file breaks the append-only store and every reader of it, while the sidecar of the answers is written once and read as PIG-PIB's watermark already is ([ADR-035](#adr-035-pig-pib-groundwater) W9). Removing `--pace-until`: a breaking change for a person's runs, not needed by the schedule. A DNS wait by default: a person's or an agent's call would hang for minutes without a network. Monday's tables as a schedule entry of their own: what a source needs goes into its command (D1); a fixed weekday would also miss a week whose Monday the host was off. Several harvest datasets in one call: `SyncReport.harvest` holds one harvest, so PIG-PIB's two tables stay two jobs.
 
 **Tests.** `tests/unit/test_store_harvest_schedule.py` (the default and the resumed days, a record beyond the reach, a harvest of given stations, the pace in minutes, the DNS wait and its bound, `last_years`, a station source beside data); `tests/unit/test_station_sources.py` (station sources beside another provider's datasets refused before their selectors); `tests/unit/test_store_harvest.py` (the record of a whole harvest); `tests/unit/test_store_sync_pig.py` (the chemistry asked every seventh evening); `tests/unit/test_store_sync_chmu.py` (every station of the listing, its years, an unusable listing, the refusals); `tests/unit/test_deploy_jobs.py` (the build, the spool's copy, the push, the units).
+
+---
+
+## ADR-057: PMAXTP: the atlas IMGW-PIB shows, its edition named
+
+**Date:** 2026-12-23  
+**Status:** Accepted
+
+**Context.** IMGW-PIB replaced the PMAXTP atlas on its page in November 2026: the series behind it are of 1996–2025, before of 1986–2015. The page asks another address (`powietrze.imgw.pl/tpmax-api-2026/`), and the former one (`tpmax-api/`) goes on answering with the former values, so nothing failed while Obserwator gave depths the page no longer shows, up to 19 % off either way at the points compared. The grid, the durations, the probabilities and the form of the answer are the same; neither answer names the atlas, and neither did a stored cell, so two editions could not be told apart.
+
+**Decisions.**
+
+- **D1 The atlas the page shows.** `IMGW_PMAXTP_URL` is the address of the atlas of 1996–2025, `IMGW_PMAXTP_EDITION` its name beside it (`"1996-2025"`, the years of the series), changed together. A weekly live test compares the address with the one in the configuration of IMGW-PIB's page.
+- **D2 The edition and the time in every product.** `edition` and `fetched_at` are optional fields of the result, the GUI's document and its files; `edition` is in `cell.json` and in its sidecar (`extra.edition`), whose `downloaded_at` is the time: a time inside the stored cell would make every download a new version. A plain `cell.json` has no sidecar and carries both. The formats stay `/1`.
+- **D3 A cell without an edition is of 1986–2015**, since every version before this one asked that atlas. Only a cell of the current edition is current: `read_pmaxtp` without `version`, `check_pmaxtp`, the comparison of `sync_pmaxtp` and `current_version` pass over any other, a later one written by a newer Obserwator too. The store only grows: `pmaxtp sync` puts the present version beside the former, which `version` reads with its edition. So no output mixes two atlases.
+- **D4 No option for the former atlas.** IMGW-PIB no longer shows it and promises nothing about its address. Who needs its values has them in the stored cells and files; `command_for_version` refuses such a cell instead of naming a command that would fetch other values.
+- **D5 The values as received.** The four probabilities below 0.1 %, which the page no longer shows, stay in the tables; the GUI and the documentation say that they may break the order.
+
+**Alternatives rejected.** An option `edition` of `pmaxtp fetch`: a second set of design depths on offer under one name, from an address that may end any day. Removing the former cells, or rewriting them with an edition: the store never changes what it holds. A new directory level or slot per edition: every reader of the store would change, while the sidecar already tells. Leaving the rare probabilities out: a reader of the table would miss columns it had, and IMGW-PIB still gives them.
+
+**Consequences.** Design depths change with the upgrade ([CHANGELOG](CHANGELOG.md)). Consumers read the tables as before and may show the new fields; a consumer that keeps depths of its own keeps the former atlas's until it fetches them again. Before a next edition, the live test fails; then the answers of both addresses are compared and both constants change.
+
+**Tests.** `tests/unit/test_store_pmaxtp.py` („The editions of the atlas”, on a whole recorded answer), `tests/unit/test_fetch_live.py`, `tests/unit/gui/test_app.py`, `tests/live/test_pmaxtp_live.py`.

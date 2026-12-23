@@ -1620,6 +1620,13 @@ MESSAGES = {
         "{dataset}, czyli tego, co źródło podało w ciągu jednej doby UTC, a żadne "
         "zapytanie nie poda tego ponownie. Przypnij ją jako dane lokalne",
     ),
+    "version_command_other_edition": Text(
+        "The command of {version} cannot be rebuilt: it is of the PMAXTP atlas "
+        "{stored}, and IMGW-PIB is asked for the atlas {edition}. Pin it as local data",
+        "Nie można odtworzyć komendy wersji {version}: to komórka atlasu PMAXTP "
+        "{stored}, a IMGW-PIB podaje teraz atlas {edition}. Przypnij ją jako dane "
+        "lokalne",
+    ),
     "version_command_fed_by_files": Text(
         "The command of {version} cannot be rebuilt: it is a file of {provider}, a "
         "provider fed by files, which its operator delivers. Pin it as local data; "

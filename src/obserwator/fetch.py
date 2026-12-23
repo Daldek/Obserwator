@@ -79,7 +79,7 @@ from obserwator.output import (
     resolve_target,
     write_attribution,
 )
-from obserwator.urls import build_api_url, build_pmaxtp_url
+from obserwator.urls import IMGW_PMAXTP_EDITION, build_api_url, build_pmaxtp_url
 
 if TYPE_CHECKING:
     from obserwator.store.types import (
@@ -357,7 +357,11 @@ def _validate_poland_coords(latitude: float, longitude: float) -> None:
 # PMAXTP (maximum precipitation of a given duration and probability of exceedance)
 # ============================================================================
 
-_PMAXTP_OUTSIDE_GRID = ("poza obszarem", "undefined: lat")
+_PMAXTP_OUTSIDE_GRID = (
+    "wskazanego punktu",
+    "poza obszarem",
+    "undefined: lat",
+)
 """Fragments of the PMAXTP API ``error`` texts for a point outside its grid."""
 
 
@@ -367,8 +371,9 @@ def _check_pmaxtp_payload(payload: object, latitude: float, longitude: float) ->
 
     For points inside the coordinate box but outside its grid (e.g.
     Kaliningrad, Lviv, the Baltic Sea) the API answers HTTP 200 with empty
-    ``data`` and ``"error": "Brak pliku, pradopodobnie poza obszarem PL"``
-    (earlier ``"undefined: lat …, lon: …, type: KS"``).
+    ``data`` and ``"error": "Brak danych dla wskazanego punktu"`` (earlier
+    ``"Brak pliku, pradopodobnie poza obszarem PL"`` and ``"undefined: lat …,
+    lon: …, type: KS"``).
 
     Parameters
     ----------
@@ -415,6 +420,8 @@ def _pmaxtp_result(
             latitude=latitude,
             longitude=longitude,
             data=PMaXTPData.from_api_response(cast(dict[str, Any], raw_data)),
+            edition=IMGW_PMAXTP_EDITION,
+            fetched_at=f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
         )
     except (ValidationError, AttributeError, TypeError, ValueError) as exc:
         raise ObserwatorDataError(
@@ -443,8 +450,9 @@ def fetch_pmaxtp(
     probable maximum precipitation (PMP) of WMO-No. 1045, an upper bound of
     precipitation rather than a quantile. The answer is the cell of IMGW-PIB's
     grid that holds the point, interpolated by kriging from the estimates at
-    100 stations (1986-2015); IMGW-PIB's own answer for one of those stations
-    may differ at the same place.
+    100 stations; IMGW-PIB's own answer for one of those stations may differ at
+    the same place. The values are of the atlas IMGW-PIB's page shows, made from
+    the series of 1996-2025 (``edition``); the atlas of 1986-2015 is not asked.
 
     Parameters
     ----------
@@ -467,7 +475,8 @@ def fetch_pmaxtp(
     -------
     PMaXTPResult
         Precipitation data including ks (quantiles [mm]), sg (upper
-        confidence bounds [mm]) and rb (estimation errors [mm]).
+        confidence bounds [mm]) and rb (estimation errors [mm]), with the
+        ``edition`` of the atlas and ``fetched_at``.
 
     Raises
     ------
@@ -494,7 +503,9 @@ def fetch_pmaxtp(
     2160, 2880, 4320. Probabilities [%]: 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3,
     0.5, 1, 2, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 98, 98.5, 99, 99.5,
     99.9. `PMaXTPData.get_precipitation` takes a probability as a number (``0.01``,
-    ``50``) and refuses a number that is not in this list.
+    ``50``) and refuses a number that is not in this list. IMGW-PIB's page shows the
+    probabilities from 0.1 % up; the rarer ones, which its API still gives, may break
+    the order (a rarer rain smaller than a more frequent one).
     """
     if validate_coords:
         _validate_poland_coords(latitude, longitude)

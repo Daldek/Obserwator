@@ -56,7 +56,12 @@ from obserwator.store.catalog import (
     _timestamp,
 )
 from obserwator.store.content import stored_form
-from obserwator.store.pmaxtp import CELL_FILE, CELL_SCHEMA, RESPONSE_FILE
+from obserwator.store.pmaxtp import (
+    CELL_FILE,
+    CELL_SCHEMA,
+    RESPONSE_FILE,
+    cell_edition,
+)
 from obserwator.store.series import (
     _FLAGS,
     SERIES_SCHEMA,
@@ -95,6 +100,7 @@ from obserwator.store.writer import (
     _validate_slot,
     _wrong_root,
 )
+from obserwator.urls import IMGW_PMAXTP_EDITION
 
 STORE_SCHEMA = "obserwator-store/1"
 DATA_SCHEMA = "obserwator-data/1"
@@ -1880,7 +1886,8 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
 
     Archive versions are ordered by ``Last-Modified``, then ``downloaded_at``,
     then path; derived versions (series, catalog, PMAXTP, analyses, catchments,
-    profiles) by ``downloaded_at``, then path. Staging directories are never
+    profiles) by ``downloaded_at``, then path. A PMAXTP cell of another edition of
+    the atlas than the current one is never current. Staging directories are never
     returned, and the observation register ``observations/`` of an archive slot is
     not a version. The kind of the slot decides the kind of root (ADR-017 D2):
     archive and PMAXTP slots lie in a raw root, series, catalog, analyses,
@@ -1966,6 +1973,8 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
             )
         meta = entry.meta
         if as_of is not None and meta.downloaded_at > as_of:
+            continue
+        if kind == "pmaxtp" and cell_edition(meta.extra) != IMGW_PMAXTP_EDITION:
             continue
         versions.append(
             (

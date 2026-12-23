@@ -61,6 +61,10 @@ MESSAGES = {
         "No stored PMAXTP cell {method} {cell_x}_{cell_y}",
         "Brak zapisanej komórki PMAXTP {method} {cell_x}_{cell_y}",
     ),
+    "other_edition_only": Text(
+        "nothing of the {edition} atlas; the version {version} is of the {stored} one",
+        "nic z atlasu {edition}; wersja {version} jest z atlasu {stored}",
+    ),
     "version_does_not_belong_cell": Text(
         "The version {version} does not belong to the cell {method} {cell_x}_{cell_y}",
         "Wersja {version} nie należy do komórki {method} {cell_x}_{cell_y}",
