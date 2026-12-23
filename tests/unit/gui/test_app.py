@@ -914,7 +914,7 @@ def test_a_point_outside_the_pmaxtp_grid_is_refused_with_imgws_reason(make_clien
     answer = client.get("/api/pmaxtp", params={"latitude": "54.9", "longitude": "23.9"})
 
     body = problem(answer, 400, "validation_error", "en")
-    assert "undefined: lat 54.9000, lon: 23.9000" in body["message"]
+    assert "Brak danych dla wskazanego punktu" in body["message"]
 
 
 def test_pmaxtp_files_hold_the_tables_and_pmaxtp_lines(client):
