@@ -1,12 +1,5 @@
-/* Copied from Nogat design/tokens.css at commit f4f7657 (DEV-15.3). Do not edit here:
+/* Copied from Nogat design/tokens.css at tag std-1.10 (commit 034cfe1, DEV-15.3). Do not edit here:
    change Nogat, then copy again. */
-/*
- * Nogat ecosystem: shared design tokens.
- * Brand from debever.pl (palette, waves favicon, Lato); UI from Archiwista
- * (dense functional UI: status colours, radii, shadows, 32 px controls).
- * Apps link this file before their own stylesheet.
- * No remote fonts: apps run under CSP 'self' and offline on the LAN.
- */
 
 :root {
   color-scheme: light;
@@ -66,6 +59,7 @@
   --tool-meteorolog: #57760f;
   --tool-oceanolog: #1b744f;
   --tool-szkarpawa: #4c5b6b;
+  --tool-koga: #a82455;
 
   /* Type */
   --font-sans: Lato, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "DejaVu Sans", sans-serif;
@@ -184,6 +178,7 @@
     --tool-meteorolog: #b1d45e;
     --tool-oceanolog: #56d29e;
     --tool-szkarpawa: #a8b7c7;
+    --tool-koga: #f0799a;
 
     /* Navigation rail */
     --rail-bg: #010409;
@@ -253,6 +248,7 @@
   --tool-meteorolog: #b1d45e;
   --tool-oceanolog: #56d29e;
   --tool-szkarpawa: #a8b7c7;
+  --tool-koga: #f0799a;
 
   /* Navigation rail */
   --rail-bg: #010409;

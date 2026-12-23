@@ -35,6 +35,7 @@ obserwator gui serve --no-browser                  # web GUI on 127.0.0.1:8060 (
 obserwator config show --json                      # every setting with its source
 obserwator commands guide --format agents --output AGENTS.md --force  # regenerate AGENTS.md (English)
 obserwator commands guide --format llms --output llms.txt --force  # regenerate llms.txt (English)
+uv run scripts/generate_interface.py               # interface/, the snapshot of Nogat AGI-4.5 (--check: stale?); after a change of the catalog, the CLI, the REST API, the GUI's routes, the MCP tools, __all__, the settings, the error codes or the analysis definitions
 ```
 
 Extras: `obserwator[cli|api|store|mcp|gui|catchments|hec|cmems|pandas|full]` (their table: [docs/USAGE.md](docs/USAGE.md) "Installation"). Settings (`OBSERWATOR_*`, `NOGAT_*`, `nogat.toml`): [docs/CODEBASE.md](docs/CODEBASE.md) section "Versioned Store → Configuration". Test layout and markers: [docs/TESTING.md](docs/TESTING.md).

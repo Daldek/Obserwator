@@ -124,7 +124,9 @@ Issues = "https://github.com/Daldek/Obserwator/issues"
 # `iter_store` of CAMELS-PL's segment as in 0.10.x); its CAMELS-PL sidecars carry the
 # release's full citation as line L since 0.10.0 (its ADR-062 erratum 2, Nogat ECO-100;
 # `kartograf.testing.build_camels_store`); the range of the extra is its minor (REL-5.6).
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.13.0" }
+# While its next release is pending: its commit in Nogat's release set candidate-27
+# (REL-5.3); the release pull request puts the tag back (REL-2.1).
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "abc38713f6ae78cfc4c783f1a7419357f86cee93" }
 
 [tool.hatch.version]
 path = "src/obserwator/_version.py"

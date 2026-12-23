@@ -1,0 +1,923 @@
+{
+  "apps": [
+    {
+      "name": "api",
+      "routes": [
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "root",
+          "path": "/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "api_info",
+          "path": "/api/v1"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "obserwator_analyses_build",
+          "path": "/api/v1/analyses/build"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_analyses_export",
+          "path": "/api/v1/analyses/export"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_analyses_list",
+          "path": "/api/v1/analyses/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_analyses_read",
+          "path": "/api/v1/analyses/read"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "obserwator_catchments_build",
+          "path": "/api/v1/catchments/build"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_catchments_export",
+          "path": "/api/v1/catchments/export"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_catchments_list",
+          "path": "/api/v1/catchments/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_commands_guide",
+          "path": "/api/v1/commands/guide"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_commands_list",
+          "path": "/api/v1/commands/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_commands_schema",
+          "path": "/api/v1/commands/schema"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_current_hydro",
+          "path": "/api/v1/current/hydro"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_current_hydro_states",
+          "path": "/api/v1/current/hydro-states"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_current_meteo",
+          "path": "/api/v1/current/meteo"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_current_read",
+          "path": "/api/v1/current/read"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_current_synop",
+          "path": "/api/v1/current/synop"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_current_warnings",
+          "path": "/api/v1/current/warnings"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_datasets_files",
+          "path": "/api/v1/datasets/files"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_datasets_list",
+          "path": "/api/v1/datasets/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_datasets_providers",
+          "path": "/api/v1/datasets/providers"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_folder",
+          "path": "/api/v1/docs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_page",
+          "path": "/api/v1/docs/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_style",
+          "path": "/api/v1/docs/nogat-api-docs.css"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_script",
+          "path": "/api/v1/docs/nogat-api-docs.js"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "versioned_openapi",
+          "path": "/api/v1/openapi.json"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_pmaxtp_check",
+          "path": "/api/v1/pmaxtp/check"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_pmaxtp_fetch",
+          "path": "/api/v1/pmaxtp/fetch"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_pmaxtp_read",
+          "path": "/api/v1/pmaxtp/read"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "obserwator_pmaxtp_sync",
+          "path": "/api/v1/pmaxtp/sync"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_pmaxtp_url",
+          "path": "/api/v1/pmaxtp/url"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_profiles_read",
+          "path": "/api/v1/profiles/read"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "obserwator_series_build",
+          "path": "/api/v1/series/build"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_series_export",
+          "path": "/api/v1/series/export"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_series_hec",
+          "path": "/api/v1/series/hec"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_series_read",
+          "path": "/api/v1/series/read"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_series_select",
+          "path": "/api/v1/series/select"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_series_summary",
+          "path": "/api/v1/series/summary"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "server",
+          "path": "/api/v1/server"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_stations_export",
+          "path": "/api/v1/stations/export"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_stations_find",
+          "path": "/api/v1/stations/find"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "obserwator_store_catalog",
+          "path": "/api/v1/store/catalog"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_store_check",
+          "path": "/api/v1/store/check"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_store_export",
+          "path": "/api/v1/store/export"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "obserwator_store_import",
+          "path": "/api/v1/store/import"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_store_info",
+          "path": "/api/v1/store/info"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_store_scan",
+          "path": "/api/v1/store/scan"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "obserwator_store_sync",
+          "path": "/api/v1/store/sync"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_variables_list",
+          "path": "/api/v1/variables/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "former_page",
+          "path": "/docs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "health_check",
+          "path": "/health"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "HEAD"
+          ],
+          "name": "health_check",
+          "path": "/health"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "llms_txt",
+          "path": "/llms.txt"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "landing",
+          "path": "/ogcapi/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "definition",
+          "path": "/ogcapi/api"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "collections",
+          "path": "/ogcapi/collections"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "collection",
+          "path": "/ogcapi/collections/{collection_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "items",
+          "path": "/ogcapi/collections/{collection_id}/items"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "feature",
+          "path": "/ogcapi/collections/{collection_id}/items/{feature_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "conformance",
+          "path": "/ogcapi/conformance"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "openapi",
+          "path": "/openapi.json"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "former_page",
+          "path": "/redoc"
+        }
+      ]
+    },
+    {
+      "name": "gui",
+      "routes": [
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "index",
+          "path": "/"
+        },
+        {
+          "kind": "mount",
+          "path": "/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "admin_page",
+          "path": "/admin"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "admin_not_found",
+          "path": "/api/admin"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "admin_feedback",
+          "path": "/api/admin/feedback"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE",
+            "PATCH"
+          ],
+          "name": "admin_report",
+          "path": "/api/admin/feedback/{id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "admin_stats",
+          "path": "/api/admin/stats"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "admin_status",
+          "path": "/api/admin/status"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "admin_not_found",
+          "path": "/api/admin/{rest:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "analyses",
+          "path": "/api/analyses/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "analysis",
+          "path": "/api/analysis/{code}/{analysis}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "area_outline",
+          "path": "/api/area"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "catchment",
+          "path": "/api/catchments/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "current",
+          "path": "/api/current"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "current_station",
+          "path": "/api/current/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "stations_downloads",
+          "path": "/api/downloads/stations"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "downloads",
+          "path": "/api/downloads/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "post_feedback",
+          "path": "/api/feedback"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "analyses_file",
+          "path": "/api/files/analyses/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "analysis_file",
+          "path": "/api/files/analysis/{code}/{analysis}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "catchment_file_route",
+          "path": "/api/files/catchment/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "pmaxtp_file",
+          "path": "/api/files/pmaxtp"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "series_file",
+          "path": "/api/files/series/{dataset}/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "stations_file",
+          "path": "/api/files/stations"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "table_file",
+          "path": "/api/files/table/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "handoff",
+          "path": "/api/handoff/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "logo",
+          "path": "/api/logo"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "pmaxtp",
+          "path": "/api/pmaxtp"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "stripes",
+          "path": "/api/prototype/stripes/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "series",
+          "path": "/api/series/{dataset}/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "session",
+          "path": "/api/session"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "subdaily",
+          "path": "/api/station/{code}/subdaily"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "stations",
+          "path": "/api/stations"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "station",
+          "path": "/api/stations/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "texts",
+          "path": "/api/texts"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "api_not_found",
+          "path": "/api/{rest:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "touch_icon",
+          "path": "/apple-touch-icon-precomposed.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "border",
+          "path": "/data/{name}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "health",
+          "path": "/health"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "index",
+          "path": "/index.html"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "guide_moved",
+          "path": "/instrukcja"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "guide_moved",
+          "path": "/instrukcja/{rest:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "terms_moved",
+          "path": "/regulamin.html"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "robots",
+          "path": "/robots.txt"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "terms_html",
+          "path": "/terms.html"
+        }
+      ]
+    }
+  ],
+  "schema": "obserwator-routes/1"
+}
