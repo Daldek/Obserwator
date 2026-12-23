@@ -52,6 +52,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `kartograf>=0.14.0,<0.15` with the address in `[tool.uv.sources]`: pip installs the right
   package too, and no `--with` is needed.
 - The README, USAGE and the GUI's guide install the release 3.12.0, no longer 3.10.0.
+- The illustrated Polish GUI guide now starts with the station code, distinguishes stored
+  hourly series from live readings, and explains how to open and read the PMAXTP results
+  on a phone. It describes the handoff file picker and, with USAGE, how to set up a separate
+  Hydrolog 0.12.0–0.14.x runner for local analyses. The README and USAGE point readers to
+  the current guide. Six updated screenshots show the Polish interface with example data.
 - `tests/contract/test_install_commands.py` reads every install command of the messages,
   the guides, the metadata and the documents, and compares the tag of the three documents
   above with the version.

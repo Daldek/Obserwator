@@ -30,6 +30,7 @@ scripts/gate.sh                                    # gate: ruff format --check, 
 uv run pytest tests/unit/test_models.py -v         # one test file (add -k <expr> for one test)
 uv run pytest tests/live -m live                   # live tests (network, outside the gate)
 uv run pytest tests/e2e                            # the GUI in Chromium (once: uv run playwright install chromium)
+uv run python -m scripts.guide_images              # refresh the Polish guide’s six PNGs (Chromium, OpenFreeMap and IMGW-PIB)
 obserwator server --reload                         # REST API, /mcp with OBSERWATOR_MCP_ENABLED=true (GET / redirects to the API page /api/v1/docs/)
 obserwator gui serve --no-browser                  # web GUI on 127.0.0.1:8060 (extras cli and gui)
 obserwator config show --json                      # every setting with its source

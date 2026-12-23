@@ -27,7 +27,7 @@ Check: `obserwator version`. Start the GUI: `obserwator gui serve` (http://127.0
 ## More
 
 - [User guide](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md): library, CLI, REST API, MCP server, GUI, configuration, store and providers.
-- „Instrukcja”: the GUI's guide in Polish, linked from its top bar.
+- „Instrukcja” in the GUI's top bar: the illustrated Polish guide to the station map, station data and analyses, current measurements, PMAXTP and downloads.
 - [Data sources and their terms](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#data-and-licensing).
 - [Changelog](https://github.com/Daldek/Obserwator/blob/main/docs/CHANGELOG.md).
 - [Licence](https://github.com/Daldek/Obserwator/blob/main/LICENSE).
