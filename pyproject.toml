@@ -126,7 +126,7 @@ Issues = "https://github.com/Daldek/Obserwator/issues"
 # `kartograf.testing.build_camels_store`); the range of the extra is its minor (REL-5.6).
 # While its next release is pending: its commit in Nogat's release set candidate-27
 # (REL-5.3); the release pull request puts the tag back (REL-2.1).
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "7b86a36624f91dd697674a3e61d37812424c4930" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "49dcd1314466d283d606824f661cc9b1e78a316f" }
 
 [tool.hatch.version]
 path = "src/obserwator/_version.py"
