@@ -39,8 +39,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0`, instead of the range
   `kartograf>=0.14.0,<0.15` with the address in `[tool.uv.sources]`: pip installs the right
   package too, and no `--with` is needed.
+- The README, USAGE and the GUI's guide install the release 3.12.0, no longer 3.10.0.
 - `tests/contract/test_install_commands.py` reads every install command of the messages,
-  the guides, the metadata and the documents.
+  the guides, the metadata and the documents, and compares the tag of the three documents
+  above with the version.
 
 ## [3.12.0] - 2026-12-23
 
