@@ -223,6 +223,7 @@ fail_under = 80
 dev = [
     "jsonschema>=4.18",
     "mypy>=1.19",
+    "openapi-spec-validator>=0.7",
     "pandas-stubs>=2.0",
     "playwright>=1.64,<2",
     "pytest>=8",

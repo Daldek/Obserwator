@@ -112,11 +112,13 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | CAMELS-PL catchments of IMGW-PIB's gauges | `catchments build`, `catchments list`, `catchments export` | `build_catchments`, `list_catchments`, `export_catchments` | CAMELS-PL (CC BY 4.0) read from Kartograf's store |
 | The catalog itself | `commands list`, `commands schema`, `commands guide` | `list_commands`, `command_schema`, `agent_guide` | none |
 
-The full list with effects is `obserwator commands list --json`; Python names are in `obserwator.__all__`.
+The full list with effects is `obserwator commands list --json`; Python names are in `obserwator.__all__` and, for tests, in `obserwator.testing.__all__`.
 
 ## Using as a Python library
 
 Obserwator can be used as a library in other Python projects (e.g. HydroLOG). Functions take the first object positionally and every further argument by name; a station code is always the string `station_code` (IMGW-PIB: 9 digits, ČHMÚ: a WIGOS identifier, e.g. `0-203-1-001000`, PIG-PIB: 1 to 6 digits, e.g. `6495`).
+
+The public names are those of `obserwator.__all__` and of one more public module, `obserwator.testing`: fixtures for the offline tests of a project that uses Obserwator ([Versioned store](#versioned-store-requires-obserwatorstore-for-parquet)), which `import obserwator` does not load. Import from no other module: it may change in any release.
 
 ### PMAXTP data (maximum precipitation of a given duration and probability of exceedance)
 
@@ -366,7 +368,7 @@ for station in read_station_list(raw, kind="meteo")[:3]:
     print(station.station_code, station.name, station.short_code)
 ```
 
-For offline tests use `obserwator.testing.build_fixture_store(raw_dir, data_root=data_dir)` — it builds a small raw root and the data root built from it from recorded responses, without internet access (fictitious stations, e.g. `149190310`), and returns `FixtureRoots(raw, data)`, the handles of both; the `variant="complete_pl_cz"` variant adds ČHMÚ data (stations `0-203-1-900001`, `0-203-1-900002`, `0-203-0-90001`, `0-203-0-90000000002`, series, catalog and an observation), `variant="groundwater"` adds to that ČHMÚ's real bore `0-203-1-VP0624` and spring `0-203-1-PP0744` (their groundwater files, the daily and weekly series and the groundwater objects in the ČHMÚ catalog; [ADR-032](DECISIONS.md#adr-032-čhmú-groundwater)), and `variant="groundwater_pl"` adds to that PIG-PIB's real rows of eleven points recorded on 2026-11-24 (the points, October 2026's readings, a night's automatic measurements, the readings and hourly series and the PIG catalog, e.g. the bore `6495` and the spring `1247`; [ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)) and the loggers' rows of five points (a capture of `pl.pig.groundwater_logger` and the series `pl.pig.groundwater_logger_subdaily`; [ADR-041](DECISIONS.md#adr-041-pig-pibs-logger-table)).
+For offline tests use the public module `obserwator.testing`: `build_fixture_store(raw_dir, data_root=data_dir)` — it builds a small raw root and the data root built from it from recorded responses, without internet access (fictitious stations, e.g. `149190310`), and returns `FixtureRoots(raw, data)`, the handles of both; the `variant="complete_pl_cz"` variant adds ČHMÚ data (stations `0-203-1-900001`, `0-203-1-900002`, `0-203-0-90001`, `0-203-0-90000000002`, series, catalog and an observation), `variant="groundwater"` adds to that ČHMÚ's real bore `0-203-1-VP0624` and spring `0-203-1-PP0744` (their groundwater files, the daily and weekly series and the groundwater objects in the ČHMÚ catalog; [ADR-032](DECISIONS.md#adr-032-čhmú-groundwater)), and `variant="groundwater_pl"` adds to that PIG-PIB's real rows of eleven points recorded on 2026-11-24 (the points, October 2026's readings, a night's automatic measurements, the readings and hourly series and the PIG catalog, e.g. the bore `6495` and the spring `1247`; [ADR-035](DECISIONS.md#adr-035-pig-pib-groundwater)) and the loggers' rows of five points (a capture of `pl.pig.groundwater_logger` and the series `pl.pig.groundwater_logger_subdaily`; [ADR-041](DECISIONS.md#adr-041-pig-pibs-logger-table)).
 
 ### ČHMÚ data (Czechia)
 

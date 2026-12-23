@@ -4,6 +4,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [Unreleased]
+
+### Added
+
+- **`obserwator.testing` is a public module (Nogat AGI-7.1, ECO-126).** Its `__all__`
+  is a promise like `obserwator.__all__`, and `interface/library.json` lists it under
+  `modules`. New in it: `Answer` and `write_spool`, which keep a provider's answer in the
+  capture spool for a test of its sealing, and `write_attribution`. `import obserwator`
+  still does not load it.
+- In `obserwator.__all__`: `describe_os_error` (the `detail` and `details` with which the
+  interfaces report an `OSError` as `io_error`), `STORE_MARKER` and `DATA_MARKER` (the
+  file names of the markers of a raw and a data root) and `UNPUBLISHED` (the text of
+  `PlanItem.error` for a file the provider does not publish). The private modules
+  consumers imported these names from (`obserwator.exceptions`, `output`, `fetch`,
+  `captures`, `providers.base`) still have them; import them from `obserwator` or
+  `obserwator.testing`, since a private module may change in any release.
+- Contract tests of the whole OpenAPI documents as served (AGI-6.6; the development
+  dependency `openapi-spec-validator`) and of a consumer's code type-checked by strict
+  mypy against the installed package (AGI-7.1).
+
+### Changed
+
+- Nogat's copies for standard 1.12, in preparation (`uv run scripts/ecosystem.py sync
+  Obserwator --no-computes` of Nogat): `error_registry.json`, `handoff-1`, `record-1`
+  (`site`, written by a front only), `server-1`, `nogat_interface.py`, `nogat_logging.py`
+  (a log record with `exc_info=False` is written instead of lost), `tokens.css` and the
+  kit's manifest `nogat-kit.json` (kit 1.6.0). `schemas/nogat/README.md` lists every copy
+  with its SHA-256.
+
 ## [3.12.0] - 2026-12-23
 
 ### Added

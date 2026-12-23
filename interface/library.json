@@ -81,6 +81,10 @@
       "signature": "class (*, provider: str, station: str, variable: str, value: float, unit: str, time: datetime.datetime, flag: Literal['value', 'missing', 'no_phenomenon', 'accumulated'], tier: Literal['verified', 'telemetry', 'operational'], period: str | None = None)"
     },
     {
+      "name": "DATA_MARKER",
+      "signature": "constant: builtins.str"
+    },
+    {
       "name": "DataCommand",
       "signature": "class (name: str, description: str, options: tuple[obserwator.store.types.CommandOption, ...], function: str, check: str | None, result: Literal['object', 'list', 'stream'], method: Literal['GET', 'POST'] | None, requires: collections.abc.Mapping[str, tuple[str, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, one_of: tuple[tuple[str, ...], ...] = (), rules: tuple[str, ...] = (), writes: Literal['none', 'add', 'replace'] = 'none', network: bool = False, idempotent: bool = True, env_root_when: collections.abc.Mapping[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, exclusive: tuple[tuple[str, ...], ...] = (), store_only: bool = False)"
     },
@@ -313,6 +317,10 @@
       "signature": "constant: builtins.str"
     },
     {
+      "name": "STORE_MARKER",
+      "signature": "constant: builtins.str"
+    },
+    {
       "name": "SeriesIndex",
       "signature": "class (schema: Literal['obserwator-series/1'], dataset: str, year_type: Literal['hydrological', 'calendar'], periods: tuple[tuple[datetime.date, datetime.date], ...], stations: collections.abc.Mapping[str, obserwator.store.types.StationSeriesIndex], subset: obserwator.store.types.SeriesSubset | None = None, month: str | None = None, tiers: tuple[Literal['verified', 'telemetry', 'operational'], ...] | None = None)"
     },
@@ -375,6 +383,10 @@
     {
       "name": "SynopData",
       "signature": "class (*, station_code: str, station_name: str, measurement_date: str | None = None, measurement_hour: int | None = None, temperature_c: float | None = None, wind_speed_ms: float | None = None, wind_direction: int | None = None, humidity_percent: float | None = None, precipitation_mm: float | None = None, pressure_hpa: float | None = None, visibility_m: int | None = None, cloud_cover: int | None = None)"
+    },
+    {
+      "name": "UNPUBLISHED",
+      "signature": "constant: obserwator.messages.Message"
     },
     {
       "name": "Variable",
@@ -499,6 +511,10 @@
     {
       "name": "datasets",
       "signature": "(*, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'] | None = None, provider: str | None = None, pending: bool = False) -> tuple[obserwator.datasets.DatasetDescriptor, ...]"
+    },
+    {
+      "name": "describe_os_error",
+      "signature": "(exc: OSError, /) -> tuple[obserwator.messages.Message, dict[str, object]]"
     },
     {
       "name": "download_archives",
@@ -815,6 +831,49 @@
     {
       "name": "write_archive",
       "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, archive: obserwator.datasets.ArchiveFile, response: obserwator.fetch.DownloadResult, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, downloaded_at: datetime.datetime | None = None, provenance: collections.abc.Mapping[str, object] | None = None) -> obserwator.store.types.VersionResult"
+    }
+  ],
+  "modules": [
+    {
+      "exports": [
+        {
+          "name": "Answer",
+          "signature": "class (url: str, received_at: datetime.datetime, status: int, content: bytes, dataset: str | None = None)"
+        },
+        {
+          "name": "FixtureRoots",
+          "signature": "class (raw: obserwator.store.types.StoreHandle, data: obserwator.store.types.StoreHandle)"
+        },
+        {
+          "name": "FixtureVariant",
+          "signature": "(*args, **kwargs)"
+        },
+        {
+          "name": "build_camels_archive",
+          "signature": "(path: str | os.PathLike[str], /, *, version: str = '2.1.0', gauges: collections.abc.Sequence[str] = ('149180010', '149180020'), first: datetime.date = <datetime.date>, days: int = 4, locations: collections.abc.Mapping[str, tuple[float, float]] | None = None) -> obserwator._camels.Release"
+        },
+        {
+          "name": "build_fixture_store",
+          "signature": "(root: str | os.PathLike[str], *, data_root: str | os.PathLike[str], variant: Literal['complete', 'corrupt', 'unknown_schema', 'complete_pl_cz', 'groundwater', 'groundwater_pl'] = 'complete') -> obserwator.testing.FixtureRoots"
+        },
+        {
+          "name": "camels_releases",
+          "signature": "(*releases: obserwator._camels.Release) -> collections.abc.Iterator[None]"
+        },
+        {
+          "name": "fixture_files",
+          "signature": "() -> importlib.resources.abc.Traversable"
+        },
+        {
+          "name": "write_attribution",
+          "signature": "(directory: pathlib.Path, lines: obserwator.attribution.Attribution) -> obserwator.output.FileResult | None"
+        },
+        {
+          "name": "write_spool",
+          "signature": "(answer: obserwator.providers.base.Answer, /) -> pathlib.Path | None"
+        }
+      ],
+      "name": "obserwator.testing"
     }
   ],
   "schema": "obserwator-library/1"

@@ -459,7 +459,7 @@ Archiwista's schedule ([ADR-056](DECISIONS.md#adr-056-every-scheduled-download-a
 ```
 Obserwator/
 ├── src/obserwator/
-│   ├── __init__.py       # PUBLIC API entry point (single __all__)
+│   ├── __init__.py       # PUBLIC API entry point (obserwator.__all__)
 │   ├── output.py         # Plain output (ADR-007): resolve_target, refuse_directory, plan_plain, refuse, Staging, FileResult, OutputReport; markers STORE_MARKERS, DATA_MARKER
 │   ├── _environment.py   # nogat.toml, NOGAT_* variables, user directories, [nogat.gui] and [nogat.operator]
 │   ├── attribution.py    # Provider attribution and terms lines of every product (ADR-012)
@@ -483,7 +483,7 @@ Obserwator/
 │   ├── coverage.py       # PUBLIC: summarize_coverage
 │   ├── commands.py       # PUBLIC: Command catalog, command_schema, run_command
 │   ├── agent_guide.py    # PUBLIC: agent_guide (AGENTS.md, llms.txt), MCP instructions
-│   ├── testing.py        # PUBLIC: build_fixture_store → FixtureRoots(raw, data), fixture_files
+│   ├── testing.py        # PUBLIC module of its own (Nogat AGI-7.1): build_fixture_store → FixtureRoots(raw, data), fixture_files, write_spool
 │   ├── _jsonable.py      # Single JSON converter (envelope, relative paths)
 │   ├── _examples.py      # Example calls of the catalog (examples of command_schema)
 │   ├── reference_data.py # Fetch IMGW-PIB reference data into reference_dir (OBSERWATOR_REFERENCE_DIR)
