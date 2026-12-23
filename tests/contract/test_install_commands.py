@@ -130,3 +130,13 @@ def test_the_command_names_the_tag_of_the_running_version() -> None:
         'pip install "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git'
         f'@v{obserwator.__version__}"'
     )
+
+
+@pytest.mark.parametrize(
+    "name", ["README.md", "docs/USAGE.md", "src/obserwator/gui/web/guide/index.html"]
+)
+def test_a_document_installs_the_running_release(name: str) -> None:
+    """A release raises the tag here with ``__version__``."""
+    tags = re.findall(r"/Daldek/Obserwator\.git@v([\d.]+)", _text(ROOT / name))
+
+    assert set(tags) == {obserwator.__version__}
