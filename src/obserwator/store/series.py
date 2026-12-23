@@ -21,6 +21,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Final, Literal
 
+from obserwator._install import install_command
 from obserwator._parsing import CARRY_DATASETS, normalize_in_sequence
 from obserwator._version import __version__
 from obserwator.attribution import Attribution, attribution, dataset_origins, fillable
@@ -1094,7 +1095,7 @@ def _pyarrow() -> tuple[Any, Any]:
         raise ObserwatorStoreDependencyError(
             message(
                 "series.building_parquet_series_needs_package",
-                install=message("errors.store_extra"),
+                install=message("errors.store_extra", install=install_command("store")),
             )
         ) from exc
     if int(pyarrow.__version__.split(".")[0]) < 15:
@@ -1102,7 +1103,7 @@ def _pyarrow() -> tuple[Any, Any]:
             message(
                 "series.pyarrow_15_required_version_installed",
                 version=pyarrow.__version__,
-                install=message("errors.store_extra"),
+                install=message("errors.store_extra", install=install_command("store")),
             )
         )
     return pyarrow, pyarrow.parquet

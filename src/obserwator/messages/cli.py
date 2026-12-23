@@ -148,8 +148,8 @@ MESSAGES = {
         "ponowne Ctrl+C przerywa natychmiast",
     ),
     "mcp_needs_extra": Text(
-        "The MCP server needs the extra: pip install obserwator[mcp]",
-        "Serwer MCP wymaga dodatku: pip install obserwator[mcp]",
+        "The MCP server needs the extra: {install}",
+        "Serwer MCP wymaga dodatku: {install}",
     ),
     "server_needs_extra": Text(
         "The API server needs the api extra (FastAPI, uvicorn): cannot import {module}",

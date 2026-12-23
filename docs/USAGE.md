@@ -53,7 +53,7 @@ obserwator version
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 
-Kartograf is installed from its tag, not from PyPI (a project of that name there is another one): with `catchments` (or `full`) add `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
+Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Up to release 3.12.0 add it yourself: `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
 
 Hydrolog is a program Obserwator calls, not an extra: from 3.6.0 on, `analyses build` and the GUI's choices computed on request require Hydrolog >= 0.12.0 ([v0.12.0](https://github.com/Daldek/Hydrolog/releases/tag/v0.12.0); `OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`). Reading the stored analyses needs no Hydrolog.
 
@@ -1255,7 +1255,7 @@ curl -OJ 'http://127.0.0.1:8000/api/v1/series/hec?dataset=pl.imgw.hydro_daily&st
 
 ## REST API
 
-After starting the server (`obserwator server`; it needs the extra `api`, and without FastAPI or uvicorn it ends with `missing_dependency`, exit code 6, `details` `{"extra": "api", "module": ...}` and the hint `pip install "obserwator[api]"`):
+After starting the server (`obserwator server`; it needs the extra `api`, and without FastAPI or uvicorn it ends with `missing_dependency`, exit code 6, `details` `{"extra": "api", "module": ...}` and the hint `pip install "obserwator[api] @ git+https://github.com/Daldek/Obserwator.git@v<version>"`, the tag of the running version):
 - The API page: http://localhost:8000/api/v1/docs/ — Nogat's page of the OpenAPI document (Nogat AGI-6.12, standard 1.11), drawn from `/api/v1/openapi.json` (also at `/openapi.json`): every operation by tag with its parameters, request body, responses and schemas, a filter, no „try it out”. It loads nothing from another server (Content-Security-Policy `default-src 'self'`) and its addresses are relative, so it reads right behind a proxy under any prefix. Its three files (`/api/v1/docs/`, `nogat-api-docs.js`, `nogat-api-docs.css` beside it) are answered with `Cache-Control: no-cache` and an ETag, need no key and are outside the limit of the public mode. `/api/v1/docs`, `/` and the former pages `/docs` (Swagger UI) and `/redoc` (ReDoc) redirect to it
 - `GET /api/v1` — version and list of catalog routes, `GET|HEAD /health` — the uptime path of monitors (Nogat AGI-6.11, standard 1.11): `{"status": "ok", "app": "obserwator", "version": …}`, `Cache-Control: no-store`, no data read, outside the limit of the public mode, `GET /llms.txt` — guide for agents (llms.txt) in the language from `Accept-Language` (English by default)
 - `/mcp` — MCP server (Streamable HTTP) when `OBSERWATOR_MCP_ENABLED=true` (section "AI agents")
@@ -1323,7 +1323,7 @@ A `latest-*` feature names the period of a sum as `<variable>_period` (ISO 8601:
 
 ## GUI
 
-`obserwator gui serve` serves a browser GUI of Obserwator's data root ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)): every located station of IMGW-PIB, ČHMÚ and PIG-PIB on one map, a station's description, series and current IMGW-PIB measurements, the analyses Hydrolog computed, downloads, and PMAXTP of a point. It is a server of its own that reads Obserwator's data only through its public functions (and uses the internal helpers `_environment`, `_jsonable` and `_hydrolog` for the settings, JSON and Hydrolog's program); `obserwator server` serves the REST API, and its `GET /` redirects to the API page `/api/v1/docs/`. The command needs `pip install "obserwator[cli,gui]"`; the Python API (`obserwator.gui.create_app`, `serve`) needs only the extra `gui` (pyarrow, Starlette, uvicorn). The page is Polish by default and English through „PL | EN”; its texts are the area `gui` of the message catalog. A guide in Polish is served at `instrukcja/` („Instrukcja” in the top bar).
+`obserwator gui serve` serves a browser GUI of Obserwator's data root ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)): every located station of IMGW-PIB, ČHMÚ and PIG-PIB on one map, a station's description, series and current IMGW-PIB measurements, the analyses Hydrolog computed, downloads, and PMAXTP of a point. It is a server of its own that reads Obserwator's data only through its public functions (and uses the internal helpers `_environment`, `_jsonable` and `_hydrolog` for the settings, JSON and Hydrolog's program); `obserwator server` serves the REST API, and its `GET /` redirects to the API page `/api/v1/docs/`. The command needs the extras `cli` and `gui`; the Python API (`obserwator.gui.create_app`, `serve`) needs only the extra `gui` (pyarrow, Starlette, uvicorn). The page is Polish by default and English through „PL | EN”; its texts are the area `gui` of the message catalog. A guide in Polish is served at `instrukcja/` („Instrukcja” in the top bar).
 
 ```bash
 obserwator gui serve [--host 127.0.0.1] [--port 8060] [--root PATH] [--no-browser]

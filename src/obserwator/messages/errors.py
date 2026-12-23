@@ -42,8 +42,8 @@ MESSAGES = {
     "os_read_only": Text("read-only file system", "system plików tylko do odczytu"),
     # Default text of ``ObserwatorStoreDependencyError``.
     "store_extra": Text(
-        "Install the extra: pip install obserwator[store]",
-        "Zainstaluj dodatek: pip install obserwator[store]",
+        "Install the extra: {install}",
+        "Zainstaluj dodatek: {install}",
     ),
     # Hints of the error document (``hint``, ``obserwator.error_report``).
     "hint_allowed": Text(

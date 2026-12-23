@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Literal, NoReturn, get_args
 
 from obserwator._file_names import ascii_text, hec_file_name
+from obserwator._install import install_command
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.datasets import (
@@ -416,7 +417,7 @@ def _hecdss() -> Any:
             message("hec.dss_needs_extra"),
             code="missing_dependency",
             details={"extra": "hec"},
-            hint=message("hec.hint_extra"),
+            hint=message("hec.hint_extra", install=install_command("hec")),
         ) from exc
     return hecdss
 
@@ -720,7 +721,7 @@ def _write_dss(
                 message("hec.dss_library_missing", error=str(exc)),
                 code="missing_dependency",
                 details={"extra": "hec"},
-                hint=message("hec.hint_extra"),
+                hint=message("hec.hint_extra", install=install_command("hec")),
             ) from exc
         with dss:
             for record in records:

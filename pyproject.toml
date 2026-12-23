@@ -77,12 +77,15 @@ gui = [
 ]
 
 # CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037): Kartograf
-# is a Git tag, not on PyPI, so `[tool.uv.sources]` pins its tag (REL-5.1); the name on
-# PyPI is another project's, which the range >=0.14.0,<0.15 keeps out. The build calls the
-# geometry libraries itself (GeoPackage, WGS84, repair, simplification), declared here as
-# well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared boundaries.
+# at its release tag (REL-5.1), by address, since the name on PyPI is another project's
+# and pip does not read `[tool.uv.sources]`. 0.14 has `store_root` and `iter_store` of
+# CAMELS-PL's segment, sidecars with the release's full citation as line L (since 0.10.0,
+# its ADR-062 erratum 2, Nogat ECO-100) and `kartograf.testing.build_camels_store`. The
+# build calls the geometry libraries itself (GeoPackage, WGS84, repair, simplification),
+# declared here as well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared
+# boundaries.
 catchments = [
-    "kartograf>=0.14.0,<0.15",
+    "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0",
     "pyogrio>=0.10",
     "pyproj>=3.6",
     "shapely>=2.2",
@@ -119,17 +122,11 @@ Homepage = "https://github.com/Daldek/Obserwator"
 Repository = "https://github.com/Daldek/Obserwator"
 Issues = "https://github.com/Daldek/Obserwator/issues"
 
-[tool.uv.sources]
-# Kartograf 0.13.0, the member of Nogat's release set candidate-26 (`store_root` and
-# `iter_store` of CAMELS-PL's segment as in 0.10.x); its CAMELS-PL sidecars carry the
-# release's full citation as line L since 0.10.0 (its ADR-062 erratum 2, Nogat ECO-100;
-# `kartograf.testing.build_camels_store`); the range of the extra is its minor (REL-5.6).
-# While its next release is pending: its commit in Nogat's release set candidate-27
-# (REL-5.3); the release pull request puts the tag back (REL-2.1).
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.0" }
-
 [tool.hatch.version]
 path = "src/obserwator/_version.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/obserwator"]

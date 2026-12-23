@@ -17,6 +17,7 @@ import pytest
 from starlette.testclient import TestClient
 from typer.testing import CliRunner
 
+from obserwator._install import install_command
 from obserwator.config import store_root
 from obserwator.exceptions import ERROR_CODES, ObserwatorError
 from obserwator.gui import create_app, gui_module, serve
@@ -241,7 +242,7 @@ def test_without_the_gui_extra_the_app_names_what_to_install(monkeypatch):
         create_app()
 
     assert raised.value.code == "missing_dependency"
-    assert raised.value.hint == 'pip install "obserwator[gui]"'
+    assert raised.value.hint == install_command("gui")
 
 
 # --- the module of Nogat's GUI platform ------------------------------------------------------------

@@ -34,14 +34,17 @@ Features:
     - Data command catalog shared by Python, CLI, REST and MCP
     - Guide for AI agents (``AGENTS.md``, ``llms.txt``) generated from the catalog
 
-Installation:
-    pip install obserwator           # Core library only
-    pip install obserwator[cli]      # With CLI
-    pip install obserwator[api]      # With REST API server
-    pip install obserwator[store]    # With Parquet versioned store (pyarrow)
-    pip install obserwator[pandas]   # With DataFrame export
-    pip install obserwator[hec]      # With HEC-DSS files (x86-64 Linux, Windows)
-    pip install obserwator[full]     # All features
+Installation from a release tag of the Git repository (not PyPI), the core library alone or
+with extras in brackets (``obserwator[cli,store]``):
+    pip install "obserwator @ git+https://github.com/Daldek/Obserwator.git@v<version>"
+
+Extras:
+    cli      The command line
+    api      REST API server
+    store    Parquet versioned store (pyarrow)
+    pandas   DataFrame export
+    hec      HEC-DSS files (x86-64 Linux, Windows)
+    full     All features
 
 The public API is ``obserwator.__all__`` and that of the one other public module,
 ``obserwator.testing`` (offline test fixtures for consumers), which importing
