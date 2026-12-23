@@ -44,12 +44,13 @@ Extras: `obserwator[cli|api|store|mcp|gui|catchments|hec|cmems|pandas|full]` (th
 
 ```
 src/obserwator/
-├── __init__.py, fetch.py, models.py, stations.py, datasets.py, urls.py, parsers.py   # PUBLIC API (single __all__)
+├── __init__.py, fetch.py, models.py, stations.py, datasets.py, urls.py, parsers.py   # PUBLIC API (obserwator.__all__)
 ├── commands.py           # command catalog (44 commands), run_command, command_schema
 ├── variables.py          # the registry of variables (ADR-043): units, UCUM, definitions, providers' codes
 ├── current.py            # current read: the current values of any provider (ADR-043)
 ├── agent_guide.py        # AGENTS.md / llms.txt generator, MCP instructions
-├── coverage.py, exceptions.py (ERROR_CODES), error_report.py, output.py, testing.py, config.py, reference_data.py
+├── testing.py            # the other public module (Nogat AGI-7.1; PUBLIC_MODULES of scripts/generate_interface.py): fixtures for consumers' tests
+├── coverage.py, exceptions.py (ERROR_CODES), error_report.py, output.py, config.py, reference_data.py
 ├── captures.py           # captures of current data (ADR-030): the spool in state_dir, [obserwator.capture], current poll
 ├── use_records.py        # records of use of Copernicus Marine's data a server served (licence 2.6, ADR-047): use-records.jsonl
 ├── nogat_logging.py      # Nogat's server logs: reference module, byte copy, never edited (ADR-019)

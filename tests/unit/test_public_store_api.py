@@ -119,6 +119,8 @@ SPEC_FUNCTIONS = (
     "read_current",
     # ADR-047: Copernicus Marine's depth profiles of a mooring or an ADCP.
     "read_profile",
+    # An OSError as the interfaces report it: `io_error`'s text and details.
+    "describe_os_error",
 )
 SPEC_TYPES = (
     "PathArg",
@@ -211,6 +213,9 @@ SPEC_VALUES = (
     "IMGW_PUBLIC_DATA_URL",
     "IMGW_API_URL",
     "IMGW_PMAXTP_URL",
+    "STORE_MARKER",
+    "DATA_MARKER",
+    "UNPUBLISHED",
 )
 SPEC_EXCEPTIONS = (
     "ObserwatorError",

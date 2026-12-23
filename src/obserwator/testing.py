@@ -1,5 +1,8 @@
 """Offline fixture roots for contract tests of Obserwator consumers.
 
+A public module beside the top-level package (Nogat AGI-7.1): its public names are
+``__all__``.
+
 ``build_fixture_store`` builds a small raw root and the data root built from it
 (ADR-017) with the real public writers (``init_store``, ``write_archive``,
 ``sync_store``, ``build_series``, ``build_catalog``) while every HTTP request is
@@ -11,6 +14,11 @@ capture spool of ``state_dir`` (ADR-030 D7).
 real member paths and headers (ADR-036), and ``camels_releases`` pins the supported
 releases to such ZIPs for a block, so the store's release scope, its checks and the
 builds run offline.
+
+``Answer`` with ``write_spool`` puts a provider's answer into the capture spool of
+``state_dir``, as a request would, for a test of its sealing by ``store sync``, and
+``write_attribution`` writes the ``ATTRIBUTION.txt`` of a plain download, for a test
+that stands in for one.
 
 Requires the ``pyarrow`` dependency of series building (``obserwator[store]``).
 """
@@ -41,6 +49,7 @@ import httpx
 from obserwator import _camels
 from obserwator import captures as _captures
 from obserwator import fetch as _fetch
+from obserwator.captures import write_spool
 from obserwator.datasets import archive_files, get_dataset
 from obserwator.exceptions import (
     ObserwatorDataError,
@@ -49,6 +58,8 @@ from obserwator.exceptions import (
 )
 from obserwator.fetch import download_hydro_data, download_meteo_data
 from obserwator.messages import message
+from obserwator.output import write_attribution
+from obserwator.providers.base import Answer
 from obserwator.providers.pl import imgw as _imgw
 from obserwator.store import (
     build_catalog,
@@ -63,12 +74,15 @@ from obserwator.store.types import PathArg, StoreHandle
 from obserwator.store.writer import _canonical
 
 __all__ = [
+    "Answer",
     "FixtureRoots",
     "FixtureVariant",
     "build_camels_archive",
     "build_fixture_store",
     "camels_releases",
     "fixture_files",
+    "write_attribution",
+    "write_spool",
 ]
 
 FixtureVariant = Literal[
