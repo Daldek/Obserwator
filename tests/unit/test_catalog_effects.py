@@ -77,6 +77,7 @@ EFFECTS = {
     "store init": ("add", False, {}),
     "store info": ("none", False, {}),
     "store scan": ("none", False, {}),
+    "store versions": ("none", False, {}),
     "store check": ("none", True, {"plan": "replace"}),
     "store sync": ("add", True, {"output_dir": "add", "force": "replace"}),
     # Offline: the catalog reads the station sources a store sync stored (ADR-015).

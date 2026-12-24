@@ -159,7 +159,13 @@ from obserwator.models import (
 )
 
 # Plain output
-from obserwator.output import DATA_MARKER, STORE_MARKER, FileResult, OutputReport
+from obserwator.output import (
+    DATA_MARKER,
+    REPLICA_MARKER,
+    STORE_MARKER,
+    FileResult,
+    OutputReport,
+)
 
 # Parsers
 from obserwator.parsers import (
@@ -205,6 +211,7 @@ from obserwator.store import (
     CatalogReport,
     CatchmentsReport,
     CatchmentSummary,
+    CurrentVersion,
     HarvestReport,
     HecColumn,
     HecExport,
@@ -250,6 +257,7 @@ from obserwator.store import (
     check_store,
     compute_analysis,
     current_version,
+    current_versions,
     export_analyses,
     export_archive,
     export_catchments,
@@ -320,6 +328,7 @@ __all__ = [
     # File names of the markers of a raw and a data root (DEV-19.12, ADR-017)
     "STORE_MARKER",
     "DATA_MARKER",
+    "REPLICA_MARKER",
     # Exceptions
     "ObserwatorError",
     "ObserwatorConnectionError",
@@ -459,6 +468,7 @@ __all__ = [
     "SeriesReport",
     "CatalogReport",
     "StoreEntry",
+    "CurrentVersion",
     "Meta",
     "StationFeature",
     "StationSeriesIndex",
@@ -504,6 +514,7 @@ __all__ = [
     "import_files",
     "store_info",
     "iter_store",
+    "current_versions",
     "read_meta",
     "current_version",
     "read_catalog",

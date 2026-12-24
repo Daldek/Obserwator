@@ -531,6 +531,21 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             ),
         ),
     ),
+    "store versions": (
+        Example(
+            "obserwator store versions --root /data/obserwator --kind series --json",
+            _page(
+                {
+                    "slot": "series:pl.imgw.hydro_daily",
+                    "kind": "series",
+                    "dataset": "pl.imgw.hydro_daily",
+                    "provider": "IMGW",
+                    "file": "series.json",
+                },
+                "obserwator-current-version/1",
+            ),
+        ),
+    ),
     "store check": (
         Example(
             "obserwator store check --root /data/obserwator-raw --datasets pl.imgw.hydro_daily "

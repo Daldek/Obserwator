@@ -64,6 +64,14 @@ Everything below works in 3.x as before and goes in 4.0.0.
   (`X-Forwarded-Prefix` of a request with a client's key; Nogat AGI-6.9), so its
   collections stand beside other tools' at one address. `/ogcapi` redirects to `/ogcapi/`
   with a relative `Location`.
+- **`obserwator store versions`** (`current_versions`, `GET /api/v1/store/versions`): the
+  version each dataset of a root serves now, with its directory relative to the root, so
+  that a copy takes only the versions in use
+  ([ADR-063](DECISIONS.md#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root)).
+- **A read-only replica of a root.** A file `obserwator-replica.json` in a copied raw or
+  data root makes every command that writes refuse it (`conflict`, `details.reason`
+  `replica`); reads are as before, and `store info` names the file in `replica`.
+  `REPLICA_MARKER` in `obserwator.__all__` is its name.
 - `credential_sources` of `obserwator config show --json`: the two places of each of these
   keys and the one it comes from.
 - `errors` of a validation answer: `{pointer, type, message}` for each option at fault, the

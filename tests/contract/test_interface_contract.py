@@ -223,6 +223,9 @@ CASES: dict[str, list[Case]] = {
     "store scan": [
         Case({"kind": "series", "limit": 2, "cursor": page_cursor(2)}, "served")
     ],
+    "store versions": [
+        Case({"kind": "series", "limit": 1, "cursor": page_cursor(1)}, "served")
+    ],
     "store check": [Case({"datasets": [DAILY], "years": "2024"}, "served")],
     "store sync": [Case({"datasets": ["hydro/dobowe"], "years": [2024]}, "empty")],
     "store catalog": [Case({}, "sources")],

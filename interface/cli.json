@@ -2697,6 +2697,59 @@
           ]
         },
         {
+          "name": "store versions",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
           "name": "variables",
           "options": []
         },

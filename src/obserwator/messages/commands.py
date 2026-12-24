@@ -669,6 +669,14 @@ MESSAGES = {
         "Pokaż stan katalogu surowego lub danych i obsługiwane kontrakty. Offline, "
         "bez zapisu.",
     ),
+    "store_versions_description": Text(
+        "List the version each dataset of a raw or data root serves now. Older "
+        "versions are left out; a sub-daily dataset has one version per month, an "
+        "archive dataset one per file. Offline, without writing.",
+        "Wypisz wersję, którą każdy zbiór katalogu surowego lub danych podaje teraz. "
+        "Starsze wersje są pominięte; zbiór o kroku krótszym niż doba ma jedną wersję "
+        "na miesiąc, zbiór archiwów jedną na plik. Offline, bez zapisu.",
+    ),
     "store_scan_description": Text(
         "List the versions and problems of a raw or data root. Offline, without "
         "writing.",
@@ -1144,6 +1152,18 @@ MESSAGES = {
         "(default: the current one)",
         "Wersja komórki: katalog wersji albo cell.json; bezwzględna albo względna do "
         "root (domyślnie bieżąca)",
+    ),
+    "store_versions_kind_help": Text(
+        "Kind of version: archive, pmaxtp (raw root), series, catalog, analyses, "
+        "catchments or profiles (data root); none = all",
+        "Rodzaj wersji: archive, pmaxtp (katalog surowy), series, catalog, analyses, "
+        "catchments albo profiles (katalog danych); brak = wszystkie",
+    ),
+    "store_versions_provider_help": Text(
+        "Provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = "
+        "all providers",
+        "Dostawca: IMGW (IMGW-PIB), CHMU (ČHMÚ) albo identyfikator z pliku dostawcy; "
+        "brak = wszyscy dostawcy",
     ),
     "store_scan_kind_help": Text(
         "Entry kind: archive, series, catalog, pmaxtp, analyses, catchments, "
@@ -1735,6 +1755,10 @@ MESSAGES = {
     "meaning_kind_catchments": Text(
         "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
         "Zapisana wersja zlewni CAMELS-PL wodowskazów IMGW-PIB",
+    ),
+    "meaning_kind_profiles": Text(
+        "Stored version of a month of a platform's profiles",
+        "Zapisana wersja miesiąca profili platformy",
     ),
     "meaning_kind_series": Text(
         "Stored version of a normalized series",

@@ -98,6 +98,7 @@ GET_CASES = [
     ),
     ("store info", {}, "data"),
     ("store scan", {"kind": "series"}, "data"),
+    ("store versions", {"kind": "series"}, "data"),
     ("store check", {"datasets": DAILY, "years": "2024"}, "raw"),
     (
         "series select",
@@ -324,7 +325,7 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
         for method, operation in operations.items()
     }
 
-    assert len(expected) == 41
+    assert len(expected) == 42
     assert served.keys() == expected.keys()
     assert [
         (route["method"], route["path"])

@@ -61,6 +61,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-060](#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour) | Bounds of a variable, steps of a level, and a month's first hour | 2026-12-24 | Accepted |
 | [ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) | The writing routes leave the REST server | 2026-12-24 | Accepted (deprecated in 3.x, removed in 4.0.0) |
 | [ADR-062](#adr-062-the-rest-server-behind-a-front) | The REST server behind a front: the clients' keys, public caching, the port | 2026-12-24 | Accepted |
+| [ADR-063](#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root) | Current versions as a list, and the read-only replica of a root | 2026-12-24 | Accepted |
 
 ---
 
@@ -2325,3 +2326,27 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** A front's server needs a `request_limit` and `pmaxtp_limit` for all its traffic, since the front counts its own clients. A key file makes the whole server private, so a server that also answers clients without a key is another process with another configuration directory. The extra `api` depends on Tuga, which imports the standard library only.
 
 **Tests.** `tests/unit/test_front_key_cache.py`, with the ecosystem's own suite (`tuga.testing`); `tests/unit/test_ogc_links.py`.
+
+---
+
+## ADR-063: Current versions as a list, and the read-only replica of a root
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat DEV-18.7, DEV-19.10, ECO-113; adds to [ADR-007](#adr-007-data-output-plain-mode-the-store-and-the-default-root) and [ADR-017](#adr-017-the-data-root)
+
+**Context.** A root keeps every version it was given, and a host that only serves or computes needs those in use: the current ones and the pinned ones. `store scan` lists all of them and leaves the choice to its reader. A copy of a root also has the root's own marker, byte for byte, so nothing told the copy from the root, and a build on the copy's host would write versions that the next transfer deletes or, without deletion, leaves beside the true ones.
+
+**Decisions.**
+
+- **D1 `store versions`** (`current_versions`, `GET /api/v1/store/versions`): of every slot with a version the one `current_version` gives, as `obserwator-current-version/1` with the version's directory relative to the root. One scan, no hash, nothing written.
+- **D2 A broken version fails the list.** A list without the slot would read as a dataset that is gone, and a transfer with deletion would remove it from the copy. An interrupted write (no sidecar) is no version, as elsewhere.
+- **D3 `obserwator-replica.json` in a root makes it a read-only replica.** Its presence counts, not its content: an empty, damaged or unreadable file closes the copy too. A file of its own and not a field of the root's marker, since a transfer writes the root's marker again each time.
+- **D4 Whoever makes the copy puts the file there.** Obserwator has no command that writes or removes it, and no read creates it.
+- **D5 Every write into a replica is `conflict`, `details.reason` `replica`,** before any request, and one `conflict` action in a plan, as a nested store is. The check stands where every writer opens its root (`prepare_store`, `init_store`, `refuse_root`, `root_conflict_plan`). Reads do not ask, but for `store info`, whose `replica` names the file. Only the root written to counts: a build may read a raw replica.
+
+**Alternatives rejected.** File permissions: the transfer's account writes the copy, and the same account may run a build. A setting of the host: it stays behind when the copy moves. `store_unavailable`: the root can be read, so the state is not „no store here”. `store scan --current`: its entries are absolute paths with sidecars and problems, another document than a list to copy.
+
+**Consequences.** `StoreInfo` gains `replica`, a plan's action the reason `replica`; both additive. `catchments build` now refuses a root that nests a store before it computes, not after, and its plan says so. An Obserwator older than this one does not know the file: it writes into the copy, and its `store scan` reports an unknown item.
+
+**Tests.** `tests/unit/test_cli_current_versions.py`.
