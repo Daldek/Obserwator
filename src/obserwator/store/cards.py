@@ -1,10 +1,10 @@
 """
-What a page shows of a station, each as one document: its card and its hand-off (ADR-065).
+What a page shows of a station, each as one document: card, recent hours, hand-off (ADR-065).
 
-The GUI's private routes and the commands ``stations read`` and ``series handoff`` give
-the same documents, made here from a `obserwator.store.snapshot.Snapshot`: a server gives
+The GUI's private routes and the commands ``stations read``, ``series subdaily`` and
+``series handoff`` give the same documents, made here from a `obserwator.store.snapshot.Snapshot`: a server gives
 the one it keeps, a command on the reader's own computer reads that station's part of the
-root (`read_station`, `make_handoff`). Every document carries the lines of what it shows
+root (`read_station`, `read_subdaily`, `make_handoff`). Every document carries the lines of what it shows
 (ADR-012), PIG-PIB's W and CAMELS-PL's L filled as the versions read name them.
 """
 
@@ -12,16 +12,19 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import Any, Literal, cast
 
 from obserwator import _environment as environment
-from obserwator._jsonable import utc_now
+from obserwator._jsonable import iso_utc, utc_now
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
     attribution,
     border_origin,
+    dataset_origin,
     dataset_origins,
     fillable,
     filled,
@@ -45,21 +48,25 @@ from obserwator.store.analyses import (
 )
 from obserwator.store.catalog import RootArg
 from obserwator.store.catalog import _catalog_lines as _catalog_attribution
+from obserwator.store.live_tail import LiveTail, Tail, utc_hour
 from obserwator.store.reader import read_meta
 from obserwator.store.series import _version_lines
 from obserwator.store.snapshot import (
+    Held,
     Snapshot,
     read_snapshot,
     record_years,
     series_document,
+    slice_document,
 )
 from obserwator.store.types import Cancel, StationFeature
 
-__all__ = ["make_handoff", "read_station"]
+__all__ = ["make_handoff", "read_station", "read_subdaily"]
 
 CARD_SCHEMA = "obserwator-station-card/1"
 HANDOFF_SCHEMA = "nogat-handoff/1"
 SERIES_SCHEMA = "hydrolog-series/1"
+SUBDAILY_SCHEMA = "obserwator-subdaily/1"
 HYDRO_DAILY = ("pl.imgw.hydro_daily", "cz.chmu.hydro_daily")
 """The daily hydrological series a hand-off takes, the first that holds the station."""
 HANDOFF_VARIABLES = ("Q", "H")
@@ -259,6 +266,207 @@ def serves_chart(feature: StationFeature, *, every: bool = False) -> bool:
     except ObserwatorError:
         return False
     return True
+
+
+# --- the hours of the chart ---------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StoredHours:
+    """
+    A station's stored hours of its chart in „teraz” (`subdaily_stored`), before the live tail.
+
+    Attributes
+    ----------
+    code, provider : str
+        The station and its provider.
+    dataset : str
+        The hourly series read.
+    live : str or None
+        The dataset of the live tail; None for a provider without one.
+    start : date or None
+        The first UTC day asked; None for every stored hour.
+    since : datetime or None
+        The newest stored hour of any variable; None without one.
+    hours : Mapping of str to object
+        ``dates``, ``values``, ``flags``, ``tiers`` and ``versions`` of the hours.
+    """
+
+    code: str
+    provider: str
+    dataset: str
+    live: str | None
+    start: date | None
+    since: datetime | None
+    hours: Mapping[str, Any]
+
+    def wants(self, now: datetime) -> bool:
+        """Whether the provider is asked for later hours: the newest is before this one."""
+        return self.live is not None and (
+            self.since is None or self.since < utc_hour(now)
+        )
+
+
+def _newest_hour(held: Held | None) -> datetime | None:
+    """The newest stored hour of any variable of a station's hourly series (UTC)."""
+    lasts = [] if held is None else [c.last for c in held.variables.values() if c.last]
+    return datetime.fromisoformat(max(lasts)) if lasts else None
+
+
+def subdaily_stored(
+    snapshot: Snapshot,
+    code: str,
+    start: date | None,
+    *,
+    read: Callable[[str, str | None], Mapping[str, Any]],
+) -> StoredHours:
+    """
+    The stored hours of a station's chart, from the months of the range only.
+
+    Parameters
+    ----------
+    snapshot : Snapshot
+        The current versions.
+    code : str
+        The station.
+    start : date or None
+        The first UTC day; None for every stored hour.
+    read : callable
+        ``read(dataset, month)``: the station's series document from ``month``
+        (``YYYY-MM``, None from the first) on.
+
+    Raises
+    ------
+    ObserwatorError
+        ``not_found`` for a station the catalogs do not hold or without the chart
+        (`hourly_chart`).
+    """
+    feature = known_station(snapshot, code)
+    dataset, live = hourly_chart(feature, every=snapshot.every)
+    names = tuple(get_dataset(dataset).variables)
+    series = snapshot.series.get(dataset)
+    held = None if series is None else series.stations.get(code)
+    hours: dict[str, Any] = {
+        "dates": [],
+        "values": {name: [] for name in names},
+        "flags": {name: [] for name in names},
+        "tiers": {name: [] for name in names},
+        "versions": [],
+    }
+    if held is not None:
+        month = None if start is None else f"{start:%Y-%m}"
+        part = slice_document(read(dataset, month), None, start, None)
+        hours = {key: part[key] for key in hours}
+    return StoredHours(
+        code, feature.provider, dataset, live, start, _newest_hour(held), hours
+    )
+
+
+def subdaily_document(
+    snapshot: Snapshot, chart: StoredHours, tail: Tail | None
+) -> dict[str, Any]:
+    """
+    A station's hours of its chart in „teraz” as one document (ADR-030's step O6, ADR-065).
+
+    ``stored``: the hours of the data root's hourly series (ADR-031), each variable's
+    tiers as runs ``[first_row, last_row, tier]``, the months' versions and ``last``, the
+    newest stored hour. ``live``: the hours after it that the provider gives now, with
+    their tier, when they came and the error of a failed request (a catalog message);
+    null when nothing was asked. The lines are those of the tiers served and of the live
+    tail.
+    """
+    descriptor = get_dataset(chart.dataset)
+    since, start = chart.since, chart.start
+    stored = {**chart.hours, "last": None if since is None else iso_utc(since)}
+    tiers = {get_dataset(key).tier: key for key in descriptor.inputs or ()}
+    shown = {tier for runs in stored["tiers"].values() for _, _, tier in runs}
+    found = [dataset_origin(tiers[tier]) for tier in shown if tier in tiers]
+    recent: dict[str, Any] | None = None
+    if tail is not None and chart.live is not None:
+        first = None if start is None else datetime.combine(start, time.min, tzinfo=UTC)
+        times, values = tail.hours_after(since, first)
+        recent = {
+            "dataset": chart.live,
+            "tier": get_dataset(chart.live).tier,
+            "dates": [iso_utc(moment) for moment in times],
+            "values": {
+                name: values.get(name, [None] * len(times))
+                for name in descriptor.variables
+            },
+            "hours": tail.hours,
+            "fetched_at": tail.fetched_at,
+            "error": None if tail.error is None else tail.error.detail,
+        }
+        if times:
+            found.append(dataset_origin(chart.live))
+    lines = attribution(*found)
+    if shown:
+        lines |= served_lines(snapshot, chart.dataset, labels=stored["versions"])
+    return {
+        "schema": SUBDAILY_SCHEMA,
+        "station": chart.code,
+        "provider": chart.provider,
+        "dataset": chart.dataset,
+        "from": None if start is None else start.isoformat(),
+        "units": dict(descriptor.variables),
+        "stored": stored,
+        "live": recent,
+        **lines.fields(),
+    }
+
+
+def read_subdaily(
+    root: RootArg | None = None, /, *, station: str, start: date | None = None
+) -> dict[str, Any]:
+    """
+    Read a hydrological station's hours: the stored ones and those its provider gives now.
+
+    The hourly series of the data root (ADR-031), of a provider that has one, from the
+    day ``start`` on, then, when its newest hour is older than the current one, the
+    later hours, asked of the provider once (hydro-back or ČHMÚ's ``now`` file). Unlike
+    `read_series`, which gives the stored series alone, a provider that fails leaves
+    the stored hours and its error in ``live``. Nothing is written to the root; the
+    answers go to the capture spool, as those of every current value (ADR-030).
+
+    Parameters
+    ----------
+    root : str, os.PathLike, StoreHandle or None, optional
+        The data root; the default one without it.
+    station : str
+        Station code.
+    start : date or None, optional
+        The first UTC day; every stored hour without it.
+
+    Returns
+    -------
+    dict
+        The document ``obserwator-subdaily/1`` (`subdaily_document`).
+
+    Raises
+    ------
+    ObserwatorError
+        ``not_found`` for a station the catalogs do not hold, of another kind than
+        hydrological or of a provider without an hourly series (``details.reason``).
+    ObserwatorStoreError
+        Code ``store_unavailable`` when the root is no data root.
+    """
+    path = _data_root(root)
+    snapshot = read_snapshot(path, station=station, every=True)
+    chart = subdaily_stored(
+        snapshot,
+        station,
+        start,
+        read=lambda dataset, month: series_document(
+            dataset, station, snapshot.series[dataset], since=month
+        ),
+    )
+    tail = LiveTail()
+    asked = (
+        tail.get(chart.provider, station, chart.since)
+        if chart.wants(tail.now())
+        else None
+    )
+    return subdaily_document(snapshot, chart, asked)
 
 
 # --- the card -----------------------------------------------------------------------------

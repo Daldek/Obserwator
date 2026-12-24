@@ -48,16 +48,27 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
-- **Three commands give what until now only the GUI's page got
+- **Five commands give what until now only the GUI's page got
   ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)),** each in Python, the
   CLI, REST (`GET`) and MCP:
   - `stations read` (`read_station`): a station's card, its catalog entry with the series and
     profiles that hold it and the coverage of each variable (`obserwator-station-card/1`);
+  - `series subdaily` (`read_subdaily`): a hydrological station's stored hours with their
+    tiers and the later ones its provider gives now (`obserwator-subdaily/1`);
+  - `instance area` (`read_instance_area`): the area of the operator's instance as GeoJSON
+    (`obserwator-instance-area/1`);
   - `series handoff` (`make_handoff`): a station's daily discharge or water level, or the annual
     maxima of a flood-frequency result, as the file Hydrolog reads (`nogat-handoff/1`);
   - `analyses compute` (`compute_analysis`): one analysis with changed options, computed now
     and not stored: `--options 'first_year=1991;return_periods=10,100'`. `compute_analysis`
     takes the same text beside a mapping.
+- **What a page needs to know of a deployment, without the GUI's private session:**
+  `GET /api/v1/server` names the `providers` and `datasets` shown, the `lines` of each origin
+  with their order, the programs of the analyses and the bounds of a computation (`compute`),
+  and in `instance` its start view, area and states; `store info --contents` the versions a
+  data root serves now with their numbers of stations; `datasets providers` gains `kinds`,
+  `origin`, `border`, `source_class`, `source_notice` and `joins`, `datasets list` gains
+  `unverified` and `model_output`.
 - `overridable` of each analysis in `analyses list`: the options `analyses compute` takes, with
   their types and bounds.
 - `unauthorized` (HTTP 401) is in the error registry: `ERROR_CODES`, `ErrorCode`,

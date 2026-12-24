@@ -792,6 +792,19 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             },
         ),
     ),
+    "series subdaily": (
+        Example(
+            "obserwator series subdaily --root /data/obserwator "
+            "--station 0-203-1-900001 --start 2026-12-01 --json",
+            {
+                "schema": "obserwator-subdaily/1",
+                "station": "0-203-1-900001",
+                "dataset": "cz.chmu.hydro_subdaily",
+                "units": {"H": "cm", "Q": "m3/s", "T": "degC"},
+                "live": {"dataset": "cz.chmu.hydro_current", "tier": "operational"},
+            },
+        ),
+    ),
     "series handoff": (
         Example(
             "obserwator series handoff --root /data/obserwator --station 149190310 "
@@ -948,6 +961,16 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             {
                 "output": _STROZA_GPKG,
                 "files": [{"path": _STROZA_GPKG, "status": "written"}],
+            },
+        ),
+    ),
+    "instance area": (
+        Example(
+            "obserwator instance area --json",
+            {
+                "schema": "obserwator-instance-area/1",
+                "type": "Feature",
+                "properties": {"mode": "focus"},
             },
         ),
     ),

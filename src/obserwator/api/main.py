@@ -410,7 +410,7 @@ app.state.live = LiveCache(
 )
 
 # The snapshot of the data root and the computations on request (ADR-065).
-app.state.computing = Computing()
+app.state.computing = Computing(log=SERVER_LOG)
 
 # Catalog routes /api/v1/<group>/<command>
 app.include_router(commands.router)
@@ -474,7 +474,10 @@ async def api_info(request: Request) -> Response:
             "schemas/exchange/server-1.schema.json): one service, Obserwator's, with "
             "its version, api base, capabilities (stations, current, series, "
             "hec-table, hec-dss, analyses, each only when served), ogcapi, gui, "
-            "instance, terms and the served providers' attribution and terms_notice",
+            "instance, terms and the served providers' attribution and terms_notice; "
+            "then Obserwator's own fields: providers, datasets, lines (each origin's "
+            "lines and their order) and compute (the programs and the bounds of the "
+            "computations)",
             "content": {"application/json": {"schema": {"type": "object"}}},
         }
     },
@@ -482,7 +485,9 @@ async def api_info(request: Request) -> Response:
 def server(request: Request) -> Response:
     """What the server serves: nogat-server/1, one GET for a client such as Goniec."""
     instance = served_instance()
-    document, lines, inputs = discovery.server_document(instance)
+    document, lines, inputs = discovery.server_document(
+        instance, request.app.state.computing
+    )
     response = JSONResponse(document)
     response.headers["Content-Language"] = "en"
     return cached(

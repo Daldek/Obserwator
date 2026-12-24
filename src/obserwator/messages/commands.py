@@ -615,10 +615,8 @@ MESSAGES = {
         "Pobierz bieżące ostrzeżenia hydrologiczne i meteorologiczne IMGW.",
     ),
     "current_hydro_states_description": Text(
-        "Fetch the water states of hydrological stations with coordinates "
-        "(hydro.imgw.pl map).",
-        "Pobierz stany wód stacji hydrologicznych ze współrzędnymi (mapa "
-        "hydro.imgw.pl).",
+        "Fetch the water states of the stations of hydro.imgw.pl's map.",
+        "Pobierz stany wód stacji z mapy hydro.imgw.pl.",
     ),
     "current_poll_description": Text(
         "Poll the sources of current data into the capture spool. Each source is asked "
@@ -677,11 +675,11 @@ MESSAGES = {
         "bez zapisu.",
     ),
     "store_versions_description": Text(
-        "List the version each dataset of a raw or data root serves now. Older "
-        "versions are left out; a sub-daily dataset has one version per month, an "
+        "List the current versions of a raw or data root. The one each dataset serves "
+        "now; a sub-daily dataset has one version per month, an "
         "archive dataset one per file. Offline, without writing.",
-        "Wypisz wersję, którą każdy zbiór katalogu surowego lub danych podaje teraz. "
-        "Starsze wersje są pominięte; zbiór o kroku krótszym niż doba ma jedną wersję "
+        "Wypisz bieżące wersje katalogu surowego lub danych. Ta, którą każdy zbiór "
+        "podaje teraz; zbiór o kroku krótszym niż doba ma jedną wersję "
         "na miesiąc, zbiór archiwów jedną na plik. Offline, bez zapisu.",
     ),
     "store_scan_description": Text(
@@ -962,6 +960,35 @@ MESSAGES = {
         "format=parquet needs output; REST answers every format as an attachment",
         "format=parquet wymaga output; REST zwraca każdy format jako załącznik",
     ),
+    "series_subdaily_description": Text(
+        "Read the hours of one hydrological station up to now. The stored hourly series "
+        "with the tier of each hour, then the hours after it, asked of the provider now "
+        "(series read gives the stored ones only).",
+        "Odczytaj godziny jednej stacji hydrologicznej aż do teraz. Zapisany szereg "
+        "godzinowy z klasą każdej godziny, potem godziny po nim, pobrane teraz od "
+        "dostawcy (series read daje tylko zapisane).",
+    ),
+    "subdaily_start_help": Text(
+        "First UTC day (default: every stored hour)",
+        "Pierwszy dzień UTC (domyślnie każda zapisana godzina)",
+    ),
+    "subdaily_rule_live": Text(
+        "a provider that does not answer leaves the stored hours and its error in live",
+        "gdy dostawca nie odpowiada, zostają zapisane godziny i jego błąd w live",
+    ),
+    "store_info_contents_help": Text(
+        "Also the versions a data root serves now, with their numbers of stations",
+        "Także wersje, które katalog danych udostępnia teraz, z liczbami stacji",
+    ),
+    "instance_area_description": Text(
+        "Read the area of the operator's instance. A GeoJSON Feature of the polygon that "
+        "nogat.toml names; not_found without one.",
+        "Odczytaj obszar instancji operatora. Feature GeoJSON z wielokątem wskazanym w "
+        "nogat.toml; not_found bez niego.",
+    ),
+    "group_instance": Text(
+        "Instance: the operator's settings", "Instancja: ustawienia operatora"
+    ),
     "series_handoff_description": Text(
         "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document "
         "around hydrolog-series/1: the days of the hydrological years chosen, or the "
@@ -1036,12 +1063,12 @@ MESSAGES = {
         "go jako załącznik",
     ),
     "analyses_build_description": Text(
-        "Compute and store the analyses of every station with Hydrolog, Statystyk and "
-        "Meteorolog. An analysis whose series, thresholds, definition, computation "
+        "Compute and store the analyses of every station. Hydrolog, Statystyk and "
+        "Meteorolog compute them. An analysis whose series, thresholds, definition, computation "
         "version of its command and the results it reads are unchanged is carried "
         "forward without a call, and a build resumes an interrupted one from the "
         "analyses it computed.",
-        "Oblicz i zapisz analizy każdej stacji programami Hydrolog, Statystyk i "
+        "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk i "
         "Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji "
         "obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej "
         "wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",

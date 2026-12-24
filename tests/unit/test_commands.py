@@ -95,6 +95,7 @@ SPEC_COMMANDS = [
     "series summary",
     "series export",
     "series hec",
+    "series subdaily",
     "series handoff",
     "profiles read",
     "analyses build",
@@ -105,12 +106,14 @@ SPEC_COMMANDS = [
     "catchments build",
     "catchments list",
     "catchments export",
+    "instance area",
     "commands list",
     "commands schema",
     "commands guide",
 ]
 GROUPS = list(dict.fromkeys(name.split()[0] for name in SPEC_COMMANDS))
 PUBLIC_MODULES = (
+    "obserwator.instance",
     "obserwator.datasets",
     "obserwator.variables",
     "obserwator.fetch",
@@ -303,6 +306,10 @@ VALID: dict[str, list[dict[str, object]]] = {
             "force": True,
         },
     ],
+    "series subdaily": [
+        {"root": ROOT, "station": RABA},
+        {"root": ROOT, "station": RABA, "start": "2026-12-01"},
+    ],
     "series handoff": [
         {
             "root": ROOT,
@@ -362,6 +369,7 @@ VALID: dict[str, list[dict[str, object]]] = {
         {"root": ROOT, "station": RABA},
         {"root": ROOT, "format": "gpkg", "output": "/tmp/zlewnie.gpkg", "force": True},
     ],
+    "instance area": [{}],
     "commands list": [{}, {"lang": "en"}],
     "commands schema": [{}, {"command": "stations find"}],
     "commands guide": [
@@ -498,6 +506,10 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
             "program",
         ),
     ],
+    "series subdaily": [
+        ({"root": ROOT}, "station"),
+        ({"root": ROOT, "station": RABA, "start": "1.12.2026"}, "start"),
+    ],
     "series handoff": [
         ({"root": ROOT, "station": RABA, "variable": "T"}, "variable"),
         ({"root": ROOT, "station": RABA, "first_year": 1500}, "first_year"),
@@ -532,6 +544,7 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT, "format": "shp"}, "format"),
         ({"root": ROOT, "station": "15301"}, "station"),
     ],
+    "instance area": [({"root": ROOT}, "root")],
     "commands list": [({"lang": "de"}, "lang")],
     "commands schema": [({"command": "store delete"}, "command")],
     "commands guide": [({"format": "html"}, "format"), ({"lang": "de"}, "lang")],
@@ -1250,6 +1263,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "form": "dss",
             "output": tmp_path / "hec.zip",
         },
+        "series subdaily": {"root": root, "station": RABA},
         "series handoff": {"root": root, "station": RABA},
         "profiles read": {
             "root": root,
@@ -1287,6 +1301,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "format": "gpkg",
             "output": tmp_path / "catchment.gpkg",
         },
+        "instance area": {},
         "commands list": {"lang": "en"},
         "commands schema": {"command": "store sync"},
         "commands guide": {"format": "llms", "output": tmp_path / "llms.txt"},

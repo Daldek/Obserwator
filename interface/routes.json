@@ -220,6 +220,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_instance_area",
+          "path": "/api/v1/instance/area"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "versioned_openapi",
           "path": "/api/v1/openapi.json"
         },
@@ -318,6 +326,14 @@
           ],
           "name": "obserwator_series_select",
           "path": "/api/v1/series/select"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_series_subdaily",
+          "path": "/api/v1/series/subdaily"
         },
         {
           "kind": "http",

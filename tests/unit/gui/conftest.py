@@ -279,7 +279,8 @@ def make_client(
     ``ServerLog``; none by default) and requests from the client address ``address``.
     """
     from obserwator.gui._app import build_app
-    from obserwator.gui._live import CurrentData, LiveTail, Pmaxtp
+    from obserwator.gui._live import CurrentData, Pmaxtp
+    from obserwator.store.live_tail import LiveTail
 
     opened: list[TestClient] = []
 

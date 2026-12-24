@@ -11,9 +11,11 @@ published in the catalog (``effects`` and the ``writes`` of an option).
 """
 
 import importlib.util
+import json
 import re
 import shutil
 from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -41,6 +43,7 @@ from tests.contract.support import (
     use_fake_programs,
 )
 from tests.contract.test_interface_contract import (
+    AREA,
     BUILDS,
     CASES,
     IMGW_SOURCES,
@@ -93,6 +96,7 @@ EFFECTS = {
     "series summary": ("none", False, {}),
     "series export": ("none", False, {"output": "add", "force": "replace"}),
     "series hec": ("none", False, {"output": "add", "force": "replace"}),
+    "series subdaily": ("none", True, {}),
     # The program of an analysis runs locally and stores nothing (ADR-065).
     "series handoff": ("none", False, {}),
     # ADR-047: a read of the data root, like series read.
@@ -106,6 +110,7 @@ EFFECTS = {
     "catchments build": ("add", False, {}),
     "catchments list": ("none", False, {}),
     "catchments export": ("none", False, {"output": "add", "force": "replace"}),
+    "instance area": ("none", False, {}),
     "commands list": ("none", False, {}),
     "commands schema": ("none", False, {}),
     "commands guide": ("none", False, {"output": "add", "force": "replace"}),
@@ -165,6 +170,15 @@ def programs(monkeypatch):
     use_fake_programs(monkeypatch)
 
 
+@pytest.fixture(autouse=True)
+def area(tmp_path, monkeypatch):
+    """A deployment with an area: instance area."""
+    (tmp_path / "area.geojson").write_text(json.dumps(AREA), encoding="utf-8")
+    config = tmp_path / "nogat.toml"
+    config.write_text('[obserwator.instance]\narea = "area.geojson"\n', "utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
+
+
 @pytest.fixture
 def workdir(tmp_path, monkeypatch):
     """Empty working directory of the commands: relative defaults land here."""
@@ -183,6 +197,7 @@ def recorded():
         imgw.publish_catalog_sources()
         imgw.publish_live()
         imgw.publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
+        imgw.publish_hours(datetime.now(UTC))
         yield imgw
 
 

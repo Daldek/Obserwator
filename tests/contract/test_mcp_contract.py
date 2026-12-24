@@ -61,6 +61,7 @@ from tests.contract.test_interface_contract import (
     Roots,
     Scenario,
     Setting,
+    deploy,  # noqa: F401 (fixture)
     fresh_roots,
     read_only,
     recorded,  # noqa: F401 (fixture)
@@ -152,10 +153,12 @@ def test_every_rest_command_answers_alike_in_mcp_python_and_cli(
     recorded,  # noqa: F811
     frozen,
     relative_reference_dir,  # noqa: F811
+    deploy,  # noqa: F811
 ):
     shared = read_only(Roots(served_root, served_raw_root), profile_roots)
     fixture = Roots(fixture_root, fixture_raw_root)
     for case in CASES[command]:
+        deploy(case)
         writes = case.store in WRITTEN
         if writes:
             roots = written(tmp_path)

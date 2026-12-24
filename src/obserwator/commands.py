@@ -241,6 +241,7 @@ _GROUPS = {
     "profiles": message("commands.group_profiles"),
     "analyses": message("commands.group_analyses"),
     "catchments": message("commands.group_catchments"),
+    "instance": message("commands.group_instance"),
     "commands": message("commands.group_commands"),
 }
 _STORE_FUNCTIONS = (
@@ -268,6 +269,7 @@ _STORE_FUNCTIONS = (
     "export_hec",
     "make_handoff",
     "read_station",
+    "read_subdaily",
     "export_stations",
     "build_analyses",
     "check_analyses",
@@ -296,6 +298,7 @@ _MODULES = {
     "find_stations": "obserwator.stations",
     "fetch_hydro_states": "obserwator.stations",
     "poll_current": "obserwator.captures",
+    "read_instance_area": "obserwator.instance",
     "build_pmaxtp_url": "obserwator.urls",
     **dict.fromkeys(_STORE_FUNCTIONS, "obserwator.store"),
     "command_schema": "obserwator.commands",
@@ -1140,7 +1143,15 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
     _command(
         "store info",
         message("commands.store_info_description"),
-        (_ANY_ROOT,),
+        (
+            _ANY_ROOT,
+            _option(
+                "contents",
+                "bool",
+                message("commands.store_info_contents_help"),
+                default=False,
+            ),
+        ),
         function="store_info",
         result_type="StoreInfo",
         root="data",
@@ -1600,6 +1611,22 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _OUTPUT_RULE,
         ),
     ),
+    # The hours of the chart in „teraz” (ADR-030's step O6, ADR-065).
+    _command(
+        "series subdaily",
+        message("commands.series_subdaily_description"),
+        (
+            _ROOT,
+            replace(_STATION_OPTION, required=True),
+            replace(_START, help=message("commands.subdaily_start_help")),
+        ),
+        function="read_subdaily",
+        result_type="dict",
+        root="data",
+        method="GET",
+        rules=(message("commands.subdaily_rule_live"),),
+        network=True,
+    ),
     # The series a station's page hands over to Hydrolog (ADR-013 D12, ADR-065).
     _command(
         "series handoff",
@@ -1894,6 +1921,16 @@ _GUIDE = _command(
     requires=_NEEDS_OUTPUT,
     result_type="str",
     rules=(_OUTPUT_RULE,),
+)
+_CATALOG += (
+    _command(
+        "instance area",
+        message("commands.instance_area_description"),
+        (),
+        function="read_instance_area",
+        result_type="dict",
+        method="GET",
+    ),
 )
 _CATALOG += (
     _command(
@@ -4227,6 +4264,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "series summary": _series_lines,
     "series export": _series_lines,
     "series hec": _series_lines,
+    "series subdaily": _document_lines,
     "series handoff": _document_lines,
     "analyses build": _analyses_build_lines,
     "analyses list": _analyses_lines,
@@ -5124,6 +5162,7 @@ _CHECKS: dict[str, Checker] = {
     "series summary": _check_series("series summary"),
     "series export": _check_series("series export"),
     "series hec": _check_series("series hec"),
+    "series subdaily": _check_station("series subdaily"),
     "series handoff": _check_station("series handoff"),
     "analyses build": _twin("check_analyses"),
     "analyses list": _check_analyses("analyses list"),
@@ -5133,6 +5172,9 @@ _CHECKS: dict[str, Checker] = {
     "catchments build": _twin("check_catchments"),
     "catchments list": _check_catchments("catchments list"),
     "catchments export": _check_catchments("catchments export"),
+    "instance area": lambda options, hooks: _reading(
+        "instance area", message("commands.instance_area_description")
+    ),
     "commands list": lambda options, hooks: _reading(
         "commands list", message("commands.command_list_description")
     ),

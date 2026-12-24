@@ -6,7 +6,8 @@ root again for each request: one snapshot of the root's current versions (`DataR
 read on the first such request, asked again once a minute, reduced to what the instance
 serves) and the computations on request within the GUI's bounds (`Analyses`: two at a
 time, 30 s each, ``analyses_queue`` waiting and half of them of one client, the last 500
-results in memory). The documents are those of the commands' functions, made by the same
+results in memory); the hours after a station's stored ones come from one `LiveTail`,
+which asks a provider at most once per 10 minutes and station. The documents are those of the commands' functions, made by the same
 code (`obserwator.store.cards`). Nothing a request gives reaches a shell or a path: a
 station is a code of the catalogs, an analysis an id of the registry, its options numbers,
 truth values and words the registry lists, and the programs are those of the settings.
@@ -16,9 +17,10 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Mapping
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from anyio import from_thread
 
@@ -27,26 +29,55 @@ from obserwator.api.instance import served_instance
 from obserwator.commands import _envelope
 from obserwator.config import settings
 from obserwator.datasets import get_dataset
+from obserwator.exceptions import ObserwatorError
 from obserwator.gui._analyses import Analyses
 from obserwator.gui._root import DataRoot
-from obserwator.instance import provider_of_code
+from obserwator.instance import area_document, provider_of_code
+from obserwator.messages import message
 from obserwator.store.analyses import _assignments
 from obserwator.store.analysis_registry import _chain, get_definition
-from obserwator.store.cards import handoff_document, station_card
+from obserwator.store.cards import (
+    StoredHours,
+    handoff_document,
+    station_card,
+    subdaily_document,
+    subdaily_stored,
+)
+from obserwator.store.live_tail import LiveTail, Tail
+from obserwator.store.reader import DATA_SCHEMA, store_info
+from obserwator.store.served import root_contents, served_catchments
 from obserwator.store.snapshot import CATALOG_SLOTS, Snapshot
-from obserwator.store.types import CommandResult
+from obserwator.store.types import CommandResult, StoreInfo
+
+if TYPE_CHECKING:
+    from obserwator.gui._catchments import ServedCatchments
+    from obserwator.nogat_logging import ServerLog
 
 __all__ = ["COMMANDS", "Computing"]
 
-COMMANDS = frozenset({"stations read", "series handoff", "analyses compute"})
-"""The commands answered from what the server keeps of its data root."""
+COMMANDS = frozenset(
+    {
+        "stations read",
+        "series subdaily",
+        "series handoff",
+        "analyses compute",
+        "instance area",
+    }
+)
+"""The commands answered from what the server keeps of its data root and instance."""
+TAILS_WAITING = 16
+"""How many requests may wait for the one live request of the server at a time."""
+TAIL_BUSY_S = 5
+"""The ``Retry-After`` of a request that finds `TAILS_WAITING` waiting."""
 
 
 class Computing:
     """The server's snapshot of its data root and its computations, made when first asked."""
 
-    def __init__(self) -> None:
+    def __init__(self, log: ServerLog | None = None) -> None:
         self._lock = threading.Lock()
+        self._tail = LiveTail(log=log)
+        self._asking = threading.BoundedSemaphore(TAILS_WAITING)
         self._made: tuple[tuple[object, ...], DataRoot, Analyses] | None = None
 
     def _parts(self, root: Path) -> tuple[DataRoot, Analyses]:
@@ -60,6 +91,13 @@ class Computing:
                 self._made = (key, data, Analyses(root, queue=queue))
             return self._made[1], self._made[2]
 
+    @staticmethod
+    def answers(command: str, options: Mapping[str, object]) -> bool:
+        """Whether a request is answered here: `COMMANDS`, and ``store info`` with contents."""
+        return command in COMMANDS or (
+            command == "store info" and bool(options.get("contents"))
+        )
+
     def run(
         self,
         command: str,
@@ -70,7 +108,7 @@ class Computing:
         client: str = "",
     ) -> CommandResult[object]:
         """
-        Answer one of `COMMANDS`, as `run_command` would.
+        Answer a request `answers` names, as `run_command` would.
 
         Called in a worker thread of the server's event loop, as every catalog route.
 
@@ -98,7 +136,12 @@ class Computing:
             too many computations wait.
         """
         given = cast("dict[str, Any]", dict(options))
-        root, station = given["root"], given["station"]
+        if command == "instance area":
+            return _envelope(command, options, area_document(served_instance()))
+        root = given["root"]
+        if command == "store info":
+            return _envelope(command, options, self._info(root))
+        station = given["station"]
         data, analyses = self._parts(root)
 
         def overrides(name: str) -> dict[str, Any]:
@@ -122,6 +165,17 @@ class Computing:
         snapshot = _readable(data.snapshot())
         if command == "stations read":
             return _envelope(command, options, station_card(snapshot, station))
+        if command == "series subdaily":
+            chart = subdaily_stored(
+                snapshot,
+                station,
+                given.get("start"),
+                read=lambda dataset, month: data.series_document(
+                    dataset, station, since=month
+                )[0],
+            )
+            document = subdaily_document(snapshot, chart, self._later(chart))
+            return _envelope(command, options, document)
 
         def analyse(name: str) -> dict[str, Any]:
             found, _ = from_thread.run(
@@ -157,6 +211,52 @@ class Computing:
                 },
             ),
         )
+
+    def _info(self, root: Path) -> StoreInfo:
+        """`store_info` with contents, those of the kept snapshot, of what is served."""
+        info = store_info(root)
+        if not info.supported or info.store_schema != DATA_SCHEMA:
+            return info
+        contents = root_contents(_readable(self.snapshot(root)), served_instance())
+        return replace(info, contents=contents)
+
+    def _later(self, chart: StoredHours) -> Tail | None:
+        """The hours after the stored ones, at most `TAILS_WAITING` requests waiting."""
+        if not chart.wants(self._tail.now()):
+            return None
+        asked = (chart.provider, chart.code, chart.since)
+        found = self._tail.cached(*asked)
+        if found is not None:
+            return found
+        if not self._asking.acquire(blocking=False):
+            raise ObserwatorError(
+                message("api.rate_limited", seconds=TAIL_BUSY_S),
+                code="rate_limited",
+                details={"retry_after": TAIL_BUSY_S},
+            )
+        try:
+            return self._tail.get(*asked)
+        finally:
+            self._asking.release()
+
+    def snapshot(self, root: Path) -> Snapshot:
+        """The current versions of ``root`` as the instance serves them."""
+        return self._parts(root)[0].snapshot()
+
+    def catchments(self, root: Path) -> ServedCatchments | None:
+        """The current catchments served; None without any that can be read."""
+        data = self._parts(root)[0]
+        snapshot = data.snapshot()
+        if served_catchments(snapshot, served_instance()) is None:
+            return None
+        try:
+            return data.catchments(snapshot)
+        except ObserwatorError:
+            return None
+
+    def programs(self, root: Path) -> Mapping[str, str | None]:
+        """The version of each program of the analyses, None for one not usable."""
+        return self._parts(root)[1].versions()
 
 
 def _readable(snapshot: Snapshot) -> Snapshot:

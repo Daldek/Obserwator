@@ -121,8 +121,6 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
     describe_os_error,
 )
-
-# Fetch functions
 from obserwator.fetch import (
     UNPUBLISHED,
     DownloadResult,
@@ -142,6 +140,9 @@ from obserwator.fetch import (
     fetch_warnings,
     fetch_warnings_async,
 )
+
+# Fetch functions
+from obserwator.instance import read_instance_area
 
 # Data models
 from obserwator.models import (
@@ -283,6 +284,7 @@ from obserwator.store import (
     read_series_index,
     read_station,
     read_station_list,
+    read_subdaily,
     select_series,
     series_months,
     store_info,
@@ -537,8 +539,11 @@ __all__ = [
     "export_series",
     "export_stations",
     "export_archive",
-    # What a page shows of a station: its card and its hand-off to Hydrolog (ADR-065)
+    # What a page shows of a station: its card, its hours up to now and its hand-off to
+    # Hydrolog; the area of the operator's instance (ADR-065)
     "read_station",
+    "read_subdaily",
+    "read_instance_area",
     "make_handoff",
     # A station's series in the forms of HEC-RAS and HEC-HMS (ADR-045)
     "HecExport",

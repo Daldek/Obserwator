@@ -332,7 +332,8 @@ def _start(
     """
     from obserwator.gui._app import build_app
     from obserwator.gui._config import GuiConfig
-    from obserwator.gui._live import CurrentData, LiveTail, Pmaxtp
+    from obserwator.gui._live import CurrentData, Pmaxtp
+    from obserwator.store.live_tail import LiveTail
     from tests.unit.gui.hourly import FakeTail
 
     port = _free_port()

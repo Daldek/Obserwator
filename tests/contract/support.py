@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Iterator, Mapping
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from signal import Signals
 from typing import TYPE_CHECKING, Any, cast
@@ -46,6 +46,7 @@ from obserwator.instance import Instance, load_instance
 from obserwator.messages import Lang
 from obserwator.store.types import cursor_index, page_cursor
 from obserwator.testing import fixture_files
+from tests.unit.gui.hourly import HYDRO_CHMU, chmu_now_answer
 from tests.unit.test_parsing_cmems import DROGDEN_CU, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
@@ -266,6 +267,13 @@ class FakeImgw:
             self.router.get(row["url"]).mock(
                 return_value=httpx.Response(row["status"], json=row["json"])
             )
+
+    def publish_hours(self, now: datetime) -> None:
+        """ČHMÚ's file of today's measurements of the fixture's hydrological station."""
+        answer = chmu_now_answer(HYDRO_CHMU, now, lambda moment, variable: 1.5)
+        self.router.get(answer.url).mock(
+            return_value=httpx.Response(200, content=answer.content)
+        )
 
     def traffic(self, start: int = 0) -> list[tuple[str, str]]:
         """Method and URL of every request from call number ``start`` on."""

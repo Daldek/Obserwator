@@ -26,6 +26,15 @@ first lines (``Wersja X.Y``), absent where there is none; ``attribution`` and
 ``terms_notice`` the lines of the served providers: those of their current station
 catalogs, IMGW-PIB's current data and PMAXTP where served. A server that serves a front
 names no ``gui`` and no ``terms``: they are the front's to give (Nogat AGI-6.7).
+
+Beside the standard's fields a page that shows Obserwator's data finds Obserwator's own
+(ADR-065, `obserwator.store.served`): ``providers``, the ids of those shown, the featured
+one first, and ``datasets``, the keys of the series and profiles served (each described by
+``datasets providers`` and ``datasets list``); ``lines``, the attribution lines of each
+origin, their order and those a map's strip shows; ``compute``, the programs of the
+analyses with their versions (null for one that cannot compute) and the bounds of a
+computation; and in ``instance`` its states of the providers, start view, area
+(`instance area` gives its outline), PMAXTP and current data.
 """
 
 from __future__ import annotations
@@ -40,6 +49,7 @@ from obserwator import _environment as environment
 from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
+from obserwator.api.computing import Computing
 from obserwator.api.front import front_keys
 from obserwator.api.ogcapi import data_root, station_providers
 from obserwator.api.publication import guard as publication_guard
@@ -47,9 +57,17 @@ from obserwator.attribution import Attribution, attribution
 from obserwator.commands import _GROUP_PROVIDERS
 from obserwator.datasets import builds_series, datasets, providers
 from obserwator.exceptions import ObserwatorError
+from obserwator.gui._analyses import PROCESSES, TIMEOUT_S
+from obserwator.gui._catchments import screen_lines
 from obserwator.instance import Instance
 from obserwator.messages import message
 from obserwator.store.export import _catalogs
+from obserwator.store.served import (
+    instance_state,
+    shown_datasets,
+    shown_lines,
+    shown_providers,
+)
 
 __all__ = ["SCHEMA", "server_document"]
 
@@ -192,8 +210,32 @@ def _lines(root: Path | None, instance: Instance | None) -> Attribution:
     return lines
 
 
+def _shown(
+    root: Path, instance: Instance | None, computing: Computing
+) -> dict[str, Any]:
+    """Obserwator's own fields of the service, from the kept snapshot of the data root."""
+    snapshot = computing.snapshot(root)
+    held = computing.catchments(root)
+    shown = shown_providers(snapshot, instance)
+    return {
+        "providers": [provider.id for provider in shown],
+        "datasets": list(shown_datasets(shown, instance)),
+        "lines": shown_lines(
+            snapshot,
+            instance,
+            catchments=() if held is None else held.index.lines.attribution,
+            strip=() if held is None else screen_lines(held),
+        ),
+        "compute": {
+            "programs": dict(computing.programs(root)),
+            "processes": PROCESSES,
+            "timeout_s": TIMEOUT_S,
+        },
+    }
+
+
 def server_document(
-    instance: Instance | None,
+    instance: Instance | None, computing: Computing
 ) -> tuple[dict[str, Any], Attribution, tuple[object, ...]]:
     """
     The document ``nogat-server/1`` of this server.
@@ -202,6 +244,8 @@ def server_document(
     ----------
     instance : Instance or None
         The instance the server applies (`obserwator.api.instance.served_instance`).
+    computing : Computing
+        What the server keeps of its data root.
 
     Returns
     -------
@@ -230,6 +274,8 @@ def server_document(
             )
             if value
         }
+        if root is not None:
+            described |= instance_state(instance, computing.snapshot(root)) or {}
         if described:
             service["instance"] = described
     regulamin = None if fronted else terms(instance)
@@ -237,6 +283,8 @@ def server_document(
         service["terms"] = regulamin
     lines = _lines(root, instance)
     service.update(lines.fields())
+    if root is not None:
+        service.update(_shown(root, instance, computing))
     document = {"schema": SCHEMA, "services": [service]}
     key = None if instance is None else instance.key
     version = None if regulamin is None else regulamin["version"]

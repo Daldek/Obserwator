@@ -734,7 +734,7 @@ def _hours_interval(hours: int) -> int:
     The first of `_HOURS_INTERVALS` that reaches ``hours``; above the longest, 1009 (all
     the hours hydro-back gives, 42 days and one), that one. A harvest wants at most 985
     (`harvest_hours`) and the GUI's live tail at most 1009
-    (`obserwator.gui._live.TAIL_HOURS`). The hours an answer gives beyond those wanted
+    (`obserwator.store.live_tail.TAIL_HOURS`). The hours an answer gives beyond those wanted
     are full hours its readers take as from any overlapping answer: a month of the
     series reads only the closed days of an answer, the latest answer of an hour
     winning (`obserwator.store.subdaily`), and the live tail only the hours after the
