@@ -391,7 +391,7 @@ class _Tier:
         bound = self.limits.get(variable)
         if value is None:
             entry[1][hour] = _ABSENT
-        elif bound is not None and bound.holds(value):
+        elif bound is not None and bound.excludes(value):
             entry[1][hour] = _WRONG
         else:
             entry[0][hour] = value

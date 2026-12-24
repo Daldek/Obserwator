@@ -66,7 +66,7 @@ class Bound:
     high: float
     why: Message
 
-    def holds(self, value: float) -> bool:
+    def excludes(self, value: float) -> bool:
         """Whether ``value`` lies beyond the limits."""
         return not self.low <= value <= self.high
 
@@ -252,7 +252,7 @@ def without_errors(
                 (found := record.measurements.get(variable)) is not None
                 and found.value is not None
                 and found.flag != "accumulated"
-                and bound.holds(found.value)
+                and bound.excludes(found.value)
             ):
                 wrong[variable] = Measurement(None, "provider_error")
         yield (
