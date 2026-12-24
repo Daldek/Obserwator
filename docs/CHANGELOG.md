@@ -307,6 +307,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`current hydro` gives `flow_stale` again.** The CLI, REST and MCP left this computed field
+  out although the OpenAPI document requires it (3.12.1 and before too; Python has it), so a
+  front showed a discharge a year old as a current one.
 - **No answer names a directory of the computer that built the analyses.** `analyses read`
   and the errors in `analyses export` gave the path of the series file a program had read
   (`envelope.inputs.input_file`, `half_year_file`); now they give its name. A new build

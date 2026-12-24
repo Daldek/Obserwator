@@ -7,6 +7,7 @@ from datetime import date
 
 import pytest
 
+from obserwator._jsonable import jsonable
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.models import (
     HydroCurrentData,
@@ -265,6 +266,7 @@ class TestHydroCurrentData:
 
         assert data.flow_stale is expected
         assert data.model_dump(mode="json")["flow_stale"] is expected
+        assert jsonable(data)["flow_stale"] is expected
 
     def test_flow_stale_is_none_without_flow_or_level_time(self):
         no_flow = HydroCurrentData.from_api_response(

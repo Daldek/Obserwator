@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from openapi_spec_validator import OpenAPIV30SpecValidator, OpenAPIV31SpecValidator
 
 from obserwator.api.main import app
+from tests.contract.support import answer_errors, complete_server, violations
 
 
 def _references(node: object) -> Iterator[str]:
@@ -64,3 +65,34 @@ def test_the_served_document_is_valid(
     assert document["paths"]
     assert dangling == set()
     assert errors == []
+
+
+def test_the_answers_beside_the_commands_hold_what_the_document_requires(
+    served, rest
+) -> None:
+    complete_server(rest)
+    for path in ("/health", "/api/v1/server"):
+        assert answer_errors(rest.get(path), "GET", path) == [], path
+
+
+def test_the_answers_of_the_ogc_api_hold_what_its_document_requires(
+    served, rest
+) -> None:
+    complete_server(rest)
+    document = rest.get("/ogcapi/api").json()
+    collection = "stations-imgw"
+    item = rest.get(f"/ogcapi/collections/{collection}/items").json()["features"][0]
+    checked = set()
+    for path, operations in document["paths"].items():
+        address = path.replace("{collectionId}", collection)
+        address = address.replace("{featureId}", str(item["id"]))
+        answer = rest.get(f"/ogcapi{address}")
+        assert answer.status_code == 200, (path, answer.text)
+        kind = answer.headers["content-type"]
+        content = operations["get"]["responses"]["200"]["content"][kind]
+        if "schema" not in content:
+            continue
+        schema = {**content["schema"], "components": document["components"]}
+        assert violations(answer.json(), schema) == [], path
+        checked.add(path)
+    assert checked

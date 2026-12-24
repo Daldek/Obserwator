@@ -127,6 +127,9 @@ def _recordings() -> dict[str, dict[str, Any]]:
 
 RECORDINGS = _recordings()
 SCHEMAS: dict[str, Any] = _json("contract_schemas.json")
+OPENAPI: dict[str, Any] = json.loads(
+    (Path(__file__).parents[2] / "interface" / "openapi.json").read_text("utf-8")
+)
 # Recorded answers of every live endpoint (contract_recordings.json, recordings.json).
 LIVE = (
     "hydro_current",
@@ -464,6 +467,8 @@ def _check(
         for part in schema["$ref"].removeprefix("#/").split("/"):
             target = target[part]
         _check(value, target, root, path, errors)
+    if value is None and schema.get("nullable"):  # OpenAPI 3.0
+        return
     if "type" in schema:
         names = [schema["type"]] if isinstance(schema["type"], str) else schema["type"]
         if not any(_TYPES[name](value) for name in names):
@@ -574,6 +579,21 @@ def violations(document: object, schema: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     _check(document, schema, schema, "$", errors)
     return errors
+
+
+def answer_errors(answered: Any, method: str, path: str) -> list[str]:
+    """
+    Violations of the OpenAPI document (``interface/openapi.json``) by a JSON answer.
+
+    ``path`` is the route's as the document names it. A field the document requires and
+    the answer lacks is one: a front reads the answer by that document (Nogat AGI-6).
+    """
+    content = OPENAPI["paths"][path][method.lower()]["responses"][
+        str(answered.status_code)
+    ]["content"]
+    schema = content[answered.headers["content-type"]]["schema"]
+    components = {"components": OPENAPI["components"]}
+    return violations(answered.json(), {**schema, **components})
 
 
 def envelope_errors(document: Any) -> list[str]:
