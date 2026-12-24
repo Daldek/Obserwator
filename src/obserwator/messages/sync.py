@@ -166,9 +166,9 @@ MESSAGES = {
         "kraju",
     ),
     "station_sources_store_only": Text(
-        "Station sources are stored only in a store, where store catalog reads them; "
+        "Station sources are stored only in a store, where stations build reads them; "
         "give root, not output_dir",
-        "Źródła stacji zapisuje się tylko w magazynie, gdzie czyta je store catalog; "
+        "Źródła stacji zapisuje się tylko w magazynie, gdzie czyta je stations build; "
         "podaj root, nie output_dir",
     ),
     "captures_alone": Text(

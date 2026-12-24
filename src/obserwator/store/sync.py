@@ -1595,7 +1595,7 @@ def _selection(
     Validate the selectors of a check offline, before any request.
 
     Shared by `check_store`, `sync_store` and the command catalog
-    (``validate_command`` of ``store check`` and ``store sync``).
+    (``validate_command`` of ``store sync --check`` and ``store sync``).
 
     Returns
     -------
@@ -3269,7 +3269,7 @@ def sync_store(
 
     Downloads write only raw data (ADR-015): the archives, the station lists
     and the station metadata of the catalogs. Series and catalogs are built
-    from the store afterwards by ``series build`` and ``store catalog``. A
+    from the store afterwards by ``series build`` and ``stations build``. A
     capture dataset (ADR-030 D3) downloads nothing: every closed UTC day of its
     spool (those from ``start`` to ``end`` when given) is sealed into one version
     (`obserwator.store.captures.seal_day`), ``new`` or ``unchanged`` when its
@@ -3896,7 +3896,7 @@ def _harvest_plan(
     cancel: Cancel | None,
 ) -> tuple[HarvestReport, list[OperationResult], StorePlan, dict[str, object] | None]:
     """
-    The harvest of ``store sync --pace-until|--pace-minutes``, then the plan sealing it.
+    The harvest of ``store sync --pace-until|--pace-min``, then the plan sealing it.
 
     ``selection`` is validated before any request (`_selection`); the harvest asks
     its days (``selection.days``: ``start`` to ``end``; without ``start`` from the day

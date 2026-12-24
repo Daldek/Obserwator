@@ -11,7 +11,7 @@ station, one PMAXTP cell, ``limit``) through ``run_command``, the installed
 with store writes enabled by a test token. The raw root and the data root
 (ADR-017) are fresh temporary directories restored from snapshots before every
 interface, so each interface starts from the same state; a command gets the root
-of its kind (``series build`` and ``store catalog`` also ``raw_root``), the server
+of its kind (``series build`` and ``stations build`` also ``raw_root``), the server
 both (``OBSERWATOR_ROOT``, ``OBSERWATOR_RAW_ROOT``); requests to IMGW run one at a
 time. Local commands (no REST route) run through Python and ``obserwator``, and
 REST must answer them 404.
@@ -155,7 +155,7 @@ WRITES = {
     "pmaxtp sync",
     "store init",
     "store sync",
-    "store catalog",
+    "stations build",
     "series build",
     "analyses build",
 }
@@ -304,7 +304,7 @@ CASES: dict[str, list[Case]] = {
     "store init": [Case({}, "absent"), Case({"kind": "data"}, "absent")],
     "store info": [Case({}, "full")],
     # The data root of "full": the series of DAILY and the station catalog.
-    "store scan": [Case({"limit": 1, "cursor": page_cursor(1)}, "full")],
+    "store list": [Case({"limit": 1, "cursor": page_cursor(1)}, "full")],
     "store check": [
         Case({"datasets": [DAILY], "years": str(YEAR), "months": [MONTH]}, "full")
     ],
@@ -313,8 +313,8 @@ CASES: dict[str, list[Case]] = {
             {"datasets": ["hydro/dobowe"], "years": [YEAR], "months": [MONTH]}, "empty"
         )
     ],
-    "store catalog": [Case({}, "synced")],
-    "store export": [Case({"version": ARCHIVE}, "full")],
+    "stations build": [Case({}, "synced")],
+    "store export": [Case({"version_path": ARCHIVE}, "full")],
     "series build": [Case({"dataset": PRECIP}, "full")],
     "series select": [
         Case(
@@ -336,7 +336,7 @@ CASES: dict[str, list[Case]] = {
         )
     ],
     "series summary": [
-        Case({"version": SERIES, "stations": [STATION], "limit": 5}, "full")
+        Case({"version_path": SERIES, "stations": [STATION], "limit": 5}, "full")
     ],
     "series export": [
         Case(
@@ -371,7 +371,7 @@ FAILURES: dict[str, Failure] = {
     "missing_archive_version": Failure(
         "store export",
         {
-            "version": f"archives/versions/{_MONTH_DIR}/2000-01-01_00000000/"
+            "version_path": f"archives/versions/{_MONTH_DIR}/2000-01-01_00000000/"
             f"codz_{YEAR}_{MONTH:02d}.zip"
         },
         "not_found",
@@ -380,7 +380,7 @@ FAILURES: dict[str, Failure] = {
     "missing_series_version": Failure(
         "series read",
         {
-            "version": "series/versions/imgw_hydro_daily/2000-01-01_00000000/series.json",
+            "version_path": "series/versions/imgw_hydro_daily/2000-01-01_00000000/series.json",
             "station": STATION,
         },
         "not_found",

@@ -97,7 +97,7 @@ GET_CASES = [
         "raw",
     ),
     ("store info", {}, "data"),
-    ("store scan", {"kind": "series"}, "data"),
+    ("store list", {"kind": "series"}, "data"),
     ("store versions", {"kind": "series"}, "data"),
     ("store check", {"datasets": DAILY, "years": "2024"}, "raw"),
     (
@@ -110,8 +110,8 @@ GET_CASES = [
         {"dataset": DAILY, "station": RABA, "variables": "H,Q", "start": "2024-01-01"},
         "data",
     ),
-    ("series read", {"version": SERIES, "station": RABA, "limit": "1"}, "data"),
-    ("series summary", {"version": SERIES, "stations": RABA}, "data"),
+    ("series read", {"version_path": SERIES, "station": RABA, "limit": "1"}, "data"),
+    ("series summary", {"version_path": SERIES, "stations": RABA}, "data"),
     ("commands schema", {"command": "stations find"}, None),
 ]
 # Write commands (POST): command, body, the kind of the root the command writes:
@@ -119,7 +119,7 @@ GET_CASES = [
 POST_CASES = [
     ("pmaxtp sync", {"latitude": 52.23, "longitude": 21.01}, "raw"),
     ("store sync", {"datasets": ["hydro/dobowe"], "years": [2024]}, "raw"),
-    ("store catalog", {}, "data"),
+    ("stations build", {}, "data"),
     ("series build", {"dataset": PRECIP}, "data"),
     ("analyses build", {"stations": [RABA]}, "data"),
 ]
@@ -309,6 +309,11 @@ def relative(entry, root):
 # --------------------------------------------------------------------------
 
 
+OLD_NAMES = {
+    name for spec in data_commands() for o in spec.options for name in o.old_names
+}
+
+
 def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
     expected = {}
     for schema in input_schemas():
@@ -325,8 +330,16 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
         for method, operation in operations.items()
     }
 
-    assert len(expected) == 48
-    assert served.keys() == expected.keys()
+    assert len(expected) == 46
+    # The old names keep their routes until 4.0.0, said to be deprecated (AGI-3.20).
+    old = {
+        ("GET", "/api/v1/store/scan"),
+        ("GET", "/api/v1/store/check"),
+        ("GET", "/api/v1/pmaxtp/check"),
+        ("POST", "/api/v1/store/catalog"),
+    }
+    assert served.keys() == expected.keys() | old
+    assert all(served[key]["deprecated"] for key in old)
     assert [
         (route["method"], route["path"])
         for route in client.get("/api/v1").json()["routes"]
@@ -352,7 +365,8 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
             )
             # The write needs the run key, its plan nothing; a client's key opens neither.
             assert operation["security"] == [{"StoreWriteToken": []}, {}]
-        assert names == set(schema["properties"]) - hidden
+        renamed = {name for name in names if name in OLD_NAMES}
+        assert names - renamed == set(schema["properties"]) - hidden
         if key[0] == "GET":
             assert operation["security"] == [{}, {"ClientKey": []}]
         assert "401" in operation["responses"]
@@ -561,7 +575,7 @@ def test_api_pmaxtp_read_takes_the_version_returned_by_pmaxtp_sync(
 
     current = client.get("/api/v1/pmaxtp/read", params=query)
     pinned = client.get(
-        "/api/v1/pmaxtp/read", params={**query, "version": synced["version"]}
+        "/api/v1/pmaxtp/read", params={**query, "version_path": synced["version"]}
     )
 
     assert synced["version"].startswith("pmaxtp/versions/POT/751_317/")
@@ -576,7 +590,7 @@ def test_api_pmaxtp_read_takes_the_version_returned_by_pmaxtp_sync(
     "command",
     [
         "store sync",
-        "store catalog",
+        "stations build",
         "store import",
         "series build",
         "analyses build",
@@ -773,7 +787,7 @@ def test_api_exports_stream_the_cli_lines_with_status_and_notice_headers(
     if command == "store export":
         root = fixture_raw_root
         slot = f"archive:{DAILY}:2024/codz_2024.zip"
-        query = {"version": relative(current_version(root, slot=slot), root)}
+        query = {"version_path": relative(current_version(root, slot=slot), root)}
         filename = f"codz_2024.{fmt}"
     else:
         query = {"dataset": DAILY, "station": RABA}
@@ -825,7 +839,7 @@ def test_api_stream_notices_follow_accept_language_and_the_data_does_not(
 ):
     raw = fixture_raw_root
     slot = f"archive:{DAILY}:2024/codz_2024.zip"
-    query = {"version": relative(current_version(raw, slot=slot), raw)}
+    query = {"version_path": relative(current_version(raw, slot=slot), raw)}
     expected = run_command("store export", options={**query, "root": raw})
     lines = "".join(expected.result)
 
@@ -906,7 +920,7 @@ def test_api_unknown_route_and_wrong_method_are_problem_documents(client):
     ("method", "command", "query", "missing"),
     [
         ("GET", "store info", {}, "root"),
-        ("GET", "store scan", {}, "root"),
+        ("GET", "store list", {}, "root"),
         ("GET", "series summary", {"dataset": DAILY}, "root"),
         ("GET", "stations find", {"source": "store"}, "root"),
         ("GET", "analyses list", {}, "root"),
@@ -914,7 +928,7 @@ def test_api_unknown_route_and_wrong_method_are_problem_documents(client):
         ("GET", "pmaxtp read", {"ind_x": "751", "ind_y": "317"}, "raw_root"),
         ("POST", "series build", {"check": "true"}, "root"),
         ("POST", "series build", {"check": "true"}, "raw_root"),
-        ("POST", "store catalog", {"check": "true"}, "raw_root"),
+        ("POST", "stations build", {"check": "true"}, "raw_root"),
         ("POST", "store sync", {"check": "true"}, "raw_root"),
     ],
 )
@@ -949,7 +963,7 @@ def test_api_unsupported_root_is_described_only_by_store_info_and_scan(
         monkeypatch.setattr(settings, name, tmp_path / name)
 
     info = client.get("/api/v1/store/info")
-    scan = client.get("/api/v1/store/scan")
+    scan = client.get("/api/v1/store/list")
     check = client.get("/api/v1/store/check", params={"datasets": DAILY, "years": 2024})
     summary = client.get("/api/v1/series/summary", params={"dataset": DAILY})
 
@@ -965,7 +979,7 @@ def test_api_unsupported_root_is_described_only_by_store_info_and_scan(
 
 def test_api_store_info_and_scan_describe_the_data_root(client, served):
     info = client.get("/api/v1/store/info").json()["result"]
-    scan = client.get("/api/v1/store/scan").json()["result"]
+    scan = client.get("/api/v1/store/list").json()["result"]
 
     assert (info["root"], info["store_schema"]) == (".", "obserwator-data/1")
     kinds = {entry["kind"] for entry in scan}
@@ -1090,7 +1104,7 @@ def test_api_file_system_and_program_errors_are_problem_documents(
 def test_api_version_is_confined_to_the_versions_directory_of_the_command(
     client, served, command, version, status
 ):
-    query = {"version": version}
+    query = {"version_path": version}
     if command == "pmaxtp read":
         query.update(ind_x=751, ind_y=317)
 
@@ -1098,7 +1112,7 @@ def test_api_version_is_confined_to_the_versions_directory_of_the_command(
 
     code = "validation_error" if status == 400 else "not_found"
     assert problem(response, status, code)["details"] == {
-        "option": "version",
+        "option": "version_path",
         "value": version,
     }
 
@@ -1113,7 +1127,7 @@ def test_api_version_through_a_symlink_is_rejected(
     monkeypatch.setattr(settings, "root", root)
 
     response = client.get(
-        "/api/v1/series/summary", params={"version": "series/versions/linked/x"}
+        "/api/v1/series/summary", params={"version_path": "series/versions/linked/x"}
     )
 
     assert "through a link" in problem(response, 400, "validation_error")["detail"]
@@ -1127,14 +1141,14 @@ def test_api_version_through_a_symlink_is_rejected(
         (
             "GET",
             "store export",
-            {"version": "archives/versions/x", "output": "/tmp/x.csv"},
+            {"version_path": "archives/versions/x", "output": "/tmp/x.csv"},
             None,
             "output",
         ),
         (
             "GET",
             "store export",
-            {"version": "archives/versions/x", "force": "true"},
+            {"version_path": "archives/versions/x", "force": "true"},
             None,
             "force",
         ),
@@ -1229,7 +1243,7 @@ def test_api_a_write_without_a_configured_root_never_goes_to_the_default_root(
     assert not (tmp_path / "data").exists()
 
 
-@pytest.mark.parametrize("command", ["pmaxtp sync", "series build", "store catalog"])
+@pytest.mark.parametrize("command", ["pmaxtp sync", "series build", "stations build"])
 def test_api_a_write_goes_to_the_configured_roots_and_not_to_the_default_roots(
     client,
     writable,
@@ -1263,7 +1277,7 @@ def test_api_a_write_goes_to_the_configured_roots_and_not_to_the_default_roots(
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "ok"
     assert response.json()["result"]["status"] == (
-        "unchanged" if command == "store catalog" else "new"
+        "unchanged" if command == "stations build" else "new"
     )
     tree = {"pmaxtp sync": "pmaxtp", "series build": "series"}.get(command, "stations")
     assert (written / tree).is_dir()
@@ -1285,7 +1299,7 @@ def test_api_catalog_user_locations_come_only_from_the_server_directory(
 
     def check(name):
         return client.post(
-            "/api/v1/store/catalog?check=true", json={"user_locations": name}
+            "/api/v1/stations/build?check=true", json={"user_locations_file": name}
         )
 
     unconfigured = check("moje.csv")
@@ -1306,7 +1320,7 @@ def test_api_catalog_user_locations_come_only_from_the_server_directory(
         ("brak.csv", 404, "not_found"),
     ):
         details = problem(answers[name], status, code)["details"]
-        assert details == {"option": "user_locations", "value": name}
+        assert details == {"option": "user_locations_file", "value": name}
     assert str(tmp_path) not in "".join(answer.text for answer in answers.values())
 
 
@@ -1325,9 +1339,9 @@ def test_api_answers_hide_server_directories_in_texts(
     monkeypatch.setattr(settings, "root", root)
     monkeypatch.setattr(settings, "raw_root", fixture_raw_root)
 
-    response = client.post("/api/v1/store/catalog", json={}, headers=writable)
+    response = client.post("/api/v1/stations/build", json={}, headers=writable)
     missing = client.get(
-        "/api/v1/store/export", params={"version": "archives/versions/brak"}
+        "/api/v1/store/export", params={"version_path": "archives/versions/brak"}
     )
 
     problems = response.json()["result"]["problems"]

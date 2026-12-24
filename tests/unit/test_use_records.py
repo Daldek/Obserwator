@@ -103,9 +103,9 @@ def raw(tmp_path):
     [
         {"dataset": TIDE_GAUGE},
         {"dataset": "cmems_tide_gauge_hourly"},
-        {"version": SERIES_VERSION},
-        {"version": f"/srv/obserwator/{SERIES_VERSION}"},
-        {"version": f"{SERIES_VERSION}/stations/CMEMS-Drogden.parquet"},
+        {"version_path": SERIES_VERSION},
+        {"version_path": f"/srv/obserwator/{SERIES_VERSION}"},
+        {"version_path": f"{SERIES_VERSION}/stations/CMEMS-Drogden.parquet"},
     ],
     ids=["key", "slug", "version", "absolute_version", "file_of_a_version"],
 )
@@ -118,7 +118,7 @@ def test_an_answer_of_a_cmems_series_is_a_series_or_a_file_use_of_it(
 def test_a_profiles_version_names_its_dataset():
     version = "profiles/versions/cmems_adcp_profiles/2026-11/2026-12-06_0123abcd"
 
-    assert served_use("profiles read", {"version": version}) == (
+    assert served_use("profiles read", {"version_path": version}) == (
         "series",
         "xx.cmems.adcp_profiles",
     )
@@ -129,10 +129,12 @@ def test_a_profiles_version_names_its_dataset():
     "options",
     [
         {"dataset": IMGW_DAILY},
-        {"version": "series/versions/imgw_hydro_daily/2024/2026-10-20_0123abcd"},
+        {"version_path": "series/versions/imgw_hydro_daily/2024/2026-10-20_0123abcd"},
         {"dataset": "no.such.dataset"},
         # A raw root's archive version is no series version, though it is CMEMS's.
-        {"version": "archives/versions/cmems_tide_gauge_hourly/2026-12-06_0123abcd"},
+        {
+            "version_path": "archives/versions/cmems_tide_gauge_hourly/2026-12-06_0123abcd"
+        },
         {},
     ],
     ids=["imgw", "imgw_version", "unknown", "not_a_series_version", "none"],
@@ -157,7 +159,7 @@ def test_store_export_of_a_stored_cmems_version_is_a_files_use(archive, given):
         "main_file": str(version / DROGDEN),
     }[given]
 
-    assert served_use("store export", {"version": path, "root": root}) == (
+    assert served_use("store export", {"version_path": path, "root": root}) == (
         "files",
         "xx.cmems.monthly",
     )
@@ -168,11 +170,12 @@ def test_store_export_of_a_path_that_is_no_stored_version_is_no_use(archive):
     relative = version.relative_to(root).as_posix()
 
     # No root to resolve a relative path against, no such version, the root itself.
-    assert served_use("store export", {"version": relative}) is None
+    assert served_use("store export", {"version_path": relative}) is None
     assert (
-        served_use("store export", {"version": "archives/none", "root": root}) is None
+        served_use("store export", {"version_path": "archives/none", "root": root})
+        is None
     )
-    assert served_use("store export", {"version": str(root), "root": root}) is None
+    assert served_use("store export", {"version_path": str(root), "root": root}) is None
     assert served_use("store export", {}) is None
 
 
@@ -409,7 +412,7 @@ def test_each_served_cmems_series_is_counted_and_written_at_shutdown(
             params={"dataset": TIDE_GAUGE, "station": "CMEMS-Drogden", "limit": "1"},
         )
         by_version = client.get(
-            "/api/v1/series/summary", params={"version": cmems_served}
+            "/api/v1/series/summary", params={"version_path": cmems_served}
         )
     after = utc_today()
 

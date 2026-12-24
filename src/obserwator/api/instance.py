@@ -31,7 +31,7 @@ catalog command its `Scope`, or None without an instance:
   without the section: the default instance has it off;
 - the run (`Scope.run`): a list keeps the items served before it is paged with the
   catalog's own cursors, and its lines are derived from the page as `run_command`
-  derives them (``datasets list`` and ``store scan`` leave out the restricted datasets
+  derives them (``datasets list`` and ``store list`` leave out the restricted datasets
   while ``e_obs`` is off); ``store info`` names the providers served, ``stations
   export``, ``catchments list`` and ``catchments export`` keep the stations
   `Instance.keeps`, ``current read`` the rows of the stations served (with ``clip``
@@ -251,20 +251,20 @@ class Scope:
         Raises
         ------
         ObserwatorError
-            ``not_found`` (``details.option`` ``version``, ``reason``
+            ``not_found`` (``details.option`` ``version_path``, ``reason``
             ``not_served`` or ``restricted``).
         """
         owner = _version_provider(parts)
         if owner is not None and not self.instance.serves(owner):
             raise _not_found(
-                _not_served(owner), "not_served", "version", "/".join(parts)
+                _not_served(owner), "not_served", "version_path", "/".join(parts)
             )
         restricted = _version_restricted(self.instance, parts)
         if restricted is not None:
             raise _not_found(
                 message("api.dataset_restricted", dataset=restricted),
                 "restricted",
-                "version",
+                "version_path",
                 "/".join(parts),
             )
 
@@ -740,7 +740,7 @@ def _found(scope: Scope, item: Any) -> bool:
 
 def _scanned(scope: Scope, item: Any) -> bool:
     """
-    A version or problem of ``store scan`` or ``store versions``: by provider and dataset.
+    A version or problem of ``store list`` or ``store versions``: by provider and dataset.
 
     A problem that names no slot (an unknown directory, a stale staging directory)
     names no provider either: kept only while every provider served by default is
@@ -767,7 +767,7 @@ _ITEMS: dict[str, Callable[[Scope, Any], bool]] = {
     "current hydro": _located,
     "current meteo": _located,
     "current hydro-states": _located,
-    "store scan": _scanned,
+    "store list": _scanned,
     "store versions": _scanned,
     "series summary": lambda scope, item: scope.keeps_station(item.station_code),
 }

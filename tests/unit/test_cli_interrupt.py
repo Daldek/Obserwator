@@ -199,7 +199,7 @@ def test_an_interrupted_export_leaves_no_staging_and_the_old_file(
     target.write_bytes(OLD)
     command = start(
         "export",
-        *("store", "export", "--version", version, "--output", target, "--force"),
+        *("store", "export", "--version-path", version, "--output", target, "--force"),
         "--json",
     )
 

@@ -997,9 +997,9 @@ def test_rest_does_not_serve_the_private_imgw_series_by_dataset_or_version(rest)
         "series/versions/imgw_hydro_subdaily/2026-10",
     ):
         answer = rest.client.get(
-            "/api/v1/series/read", params={"version": version, "station": GLOGOW}
+            "/api/v1/series/read", params={"version_path": version, "station": GLOGOW}
         )
-        assert_private(answer, IMGW, "version")
+        assert_private(answer, IMGW, "version_path")
 
 
 def test_rest_serves_the_public_chmu_series(rest):

@@ -175,7 +175,7 @@ def _stored_dataset(options: Mapping[str, object]) -> str | None:
     of the data root; its slug names the dataset.
     """
     found = _dataset_key(options.get("dataset"))
-    version = options.get("version")
+    version = options.get("version_path")
     if found is not None or not isinstance(version, (str, PurePath)):
         return found
     parts = PurePath(version).parts
@@ -197,7 +197,7 @@ def _archive_dataset(options: Mapping[str, object]) -> str | None:
     """The dataset of an archive version of ``store export``, by its sidecar."""
     from obserwator.store import reader
 
-    version = options.get("version")
+    version = options.get("version_path")
     if not isinstance(version, (str, PurePath)):
         return None
     path = Path(version).expanduser()

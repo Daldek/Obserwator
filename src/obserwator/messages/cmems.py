@@ -50,8 +50,8 @@ MESSAGES = {
     ),
     "files_from_listing": Text(
         "The files of {key} are named by the S3 listing of their directories: store "
-        "check and store sync of a raw root name and download them",
+        "sync of a raw root downloads them",
         "Pliki zbioru {key} wskazuje lista S3 ich katalogów: wskazują je i pobierają "
-        "store check i store sync surowego magazynu",
+        "store sync surowego magazynu",
     ),
 }

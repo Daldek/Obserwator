@@ -5,7 +5,7 @@ fixture roots against recorded IMGW answers through ``run_command``, the ``obser
 CLI and the REST API (``store import``, which needs a provider fed by files, in
 tests/contract/test_file_provider.py). A command works on the root of its kind
 (ADR-017 D4): the raw root (``OBSERWATOR_RAW_ROOT``) or the data root
-(``OBSERWATOR_ROOT``); ``series build`` and ``store catalog`` also read the raw root
+(``OBSERWATOR_ROOT``); ``series build`` and ``stations build`` also read the raw root
 as ``raw_root``. The CLI prints
 ``CommandResult.to_json(root)`` and REST answers ``to_json(root, server=True)`` (the
 root as ``"."``), so the three documents are equal after a canonical JSON dump;
@@ -114,7 +114,7 @@ def line_of(notice):
 RAW_COMMANDS = frozenset(
     {
         "datasets download",
-        "pmaxtp check",
+        "pmaxtp check",  # with "store check", an old name
         "pmaxtp sync",
         "pmaxtp read",
         "store check",
@@ -227,24 +227,22 @@ CASES: dict[str, list[Case]] = {
     ],
     "pmaxtp fetch": [Case({"latitude": "52.23", "longitude": 21.01})],
     "pmaxtp url": [Case({"latitude": 52.23, "longitude": 21.01, "method": "AMP"})],
-    "pmaxtp check": [Case({"latitude": 52.23, "longitude": 21.01}, "served")],
     "pmaxtp sync": [
         Case({"latitude": 52.23, "longitude": 21.01, "method": "POT"}, "empty")
     ],
     "pmaxtp read": [Case({"ind_x": 751, "ind_y": 317}, "served")],
     "store info": [Case({}, "served")],
-    "store scan": [
+    "store list": [
         Case({"kind": "series", "limit": 2, "cursor": page_cursor(2)}, "served")
     ],
     "store versions": [
         Case({"kind": "series", "limit": 1, "cursor": page_cursor(1)}, "served")
     ],
-    "store check": [Case({"datasets": [DAILY], "years": "2024"}, "served")],
     "store sync": [Case({"datasets": ["hydro/dobowe"], "years": [2024]}, "empty")],
-    "store catalog": [Case({}, "sources")],
+    "stations build": [Case({}, "sources")],
     "store export": [
-        Case({"version": ARCHIVE}, "served"),
-        Case({"version": ARCHIVE, "format": "jsonl"}, "served"),
+        Case({"version_path": ARCHIVE}, "served"),
+        Case({"version_path": ARCHIVE, "format": "jsonl"}, "served"),
     ],
     "series build": [Case({"dataset": PRECIP}, "fixture")],
     "series select": [
@@ -263,7 +261,7 @@ CASES: dict[str, list[Case]] = {
             "served",
         )
     ],
-    "series summary": [Case({"version": SERIES, "stations": [RABA]}, "served")],
+    "series summary": [Case({"version_path": SERIES, "stations": [RABA]}, "served")],
     "series export": [
         Case(
             {
@@ -326,7 +324,7 @@ CASES: dict[str, list[Case]] = {
     ],
     "series handoff": [
         Case({"station": RABA, "variable": "H"}, "served"),
-        Case({"station": "0-203-1-900001", "first_year": 2023}, "served"),
+        Case({"station": "0-203-1-900001", "years": "2023-"}, "served"),
     ],
     "stations export": [
         Case({"format": "csv", "kind": "hydro"}, "served"),
@@ -340,7 +338,7 @@ CASES: dict[str, list[Case]] = {
         Case({"station": RABA}, "served"),
         Case(
             {
-                "version": ANALYSES,
+                "version_path": ANALYSES,
                 "station": BEZ_Q,
                 "limit": 5,
                 "cursor": page_cursor(1),
@@ -352,7 +350,7 @@ CASES: dict[str, list[Case]] = {
         Case({"station": RABA, "analysis": "characteristic.Q"}, "served"),
         # Hydrolog's error document of a failed analysis (calculation_error).
         Case(
-            {"version": ANALYSES, "station": RABA, "analysis": "homogeneity.Q"},
+            {"version_path": ANALYSES, "station": RABA, "analysis": "homogeneity.Q"},
             "served",
         ),
     ],
@@ -381,7 +379,9 @@ CASES: dict[str, list[Case]] = {
     "catchments build": [Case({}, "fixture")],
     "catchments list": [
         Case({"stations": [WISLA, SKOCZOW]}, "served"),
-        Case({"version": CATCHMENTS, "limit": 2, "cursor": page_cursor(1)}, "served"),
+        Case(
+            {"version_path": CATCHMENTS, "limit": 2, "cursor": page_cursor(1)}, "served"
+        ),
     ],
     # The fixture's catalog holds no gauge with a catchment: held is false.
     "catchments read": [Case({"station": RABA}, "served")],
@@ -573,6 +573,11 @@ def compact(document: object) -> str:
     return json.dumps(document, ensure_ascii=False, separators=(",", ":"))
 
 
+def streams(command: str) -> bool:
+    """Whether its REST answer is a file; a retired name (``store check``) has none."""
+    return command in ROUTES and ROUTES[command]["result"] == "stream"
+
+
 def assert_alike(
     command, python, printed, answered, root, *, raw_root=None, requested=None
 ):
@@ -582,7 +587,7 @@ def assert_alike(
     ``requested`` holds the options of the REST request, as the servers' filter pages
     a list over the items it keeps (`as_served`).
     """
-    if ROUTES[command]["result"] == "stream" and not python.check:
+    if streams(command) and not python.check:
         data = "".join(python.result).encode("utf-8")
         assert printed.exit_code == 0, printed.output
         assert printed.stdout_bytes == data
@@ -614,8 +619,12 @@ def assert_alike(
     assert answered.status_code == 200, answered.text
     assert answered.headers["content-type"] == "application/json"
     assert canonical(answered.json()) == canonical(served)
-    route = ROUTES[command]["rest"]
-    assert answer_errors(answered, route["method"], route["path"]) == []
+    if command in ROUTES:
+        route = ROUTES[command]["rest"]
+        method, path = route["method"], route["path"]
+    else:  # an old name of a read (`store check`)
+        method, path = "GET", f"/api/v1/{command.replace(' ', '/')}"
+    assert answer_errors(answered, method, path) == []
     if root is None:  # no root to write as "." in REST: the bytes the CLI prints
         expected = compact(served).encode("utf-8") + b"\n"
         if served == local:
@@ -840,7 +849,7 @@ def test_every_write_is_planned_alike_by_check_in_python_cli_and_rest(
 PAGED = [
     ("datasets list", {}, False),
     ("current hydro", {}, False),
-    ("store scan", {}, True),
+    ("store list", {}, True),
     ("series summary", {"dataset": DAILY}, True),
 ]
 
@@ -955,14 +964,14 @@ def test_scanned_versions_work_as_obserwator_version_with_the_root_of_their_kind
     for kind, (command, extra) in READERS.items():
         root = served.root(command)
         if root == served.data:  # REST scans the server's data root (ADR-017 D7)
-            scanned = rest.get("/api/v1/store/scan", params={"kind": kind}).json()
-        else:  # the raw root is scanned by `store scan --root`
-            scan = run_command("store scan", options={"root": root, "kind": kind})
+            scanned = rest.get("/api/v1/store/list", params={"kind": kind}).json()
+        else:  # the raw root is scanned by `store list --root`
+            scan = run_command("store list", options={"root": root, "kind": kind})
             scanned = scan.to_json(root=root)
         for entry in scanned["result"]:
             if kind == "archive" and _station_source(entry["slot"]):
                 continue
-            options = {"version": entry["version"], **extra}
+            options = {"version_path": entry["version"], **extra}
             if kind == "analyses":  # a station of the version's provider
                 options["station"] = min(load(root / entry["version"])["stations"])
 
@@ -1348,13 +1357,13 @@ def _series_index(roots: Roots) -> Path:
 def _archive_file(roots: Roots) -> tuple[Scenario, Path]:
     archive = current_path(roots.raw, PLACEHOLDERS[ARCHIVE])
     version = archive.relative_to(roots.raw).as_posix()
-    return Scenario("store export", {"version": version}, roots), archive
+    return Scenario("store export", {"version_path": version}, roots), archive
 
 
 def _series_file(roots: Roots) -> tuple[Scenario, Path]:
     index = _series_index(roots)
     version = index.relative_to(roots.data).as_posix()
-    return Scenario("series summary", {"version": version}, roots), index
+    return Scenario("series summary", {"version_path": version}, roots), index
 
 
 def _series_sidecar(roots: Roots) -> tuple[Scenario, Path]:

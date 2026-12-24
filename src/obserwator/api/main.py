@@ -141,7 +141,7 @@ configuration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a
 for the tools that call it: every request but `/health` carries `Authorization: Bearer
 <key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`
 included) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and
-`store check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's
+`store sync --check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's
 own cache (current data at most 600 s old, PMAXTP of a point a day, then from its store
 and the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`
 requests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);
@@ -155,9 +155,9 @@ key, for each client address.
 By default the data is NOT kept on the server: the API gives direct links to the
 IMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work
 only on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the
-downloaded sources (`store check|sync|export`, `pmaxtp check|sync|read`), and
+downloaded sources (`store sync|export`, `pmaxtp sync|read`), and
 `OBSERWATOR_ROOT`, the data root of what is built from them (series, station
-catalogs, analyses, `store info|scan`); `series build` and `store catalog` read the
+catalogs, analyses, `store info|list`); `series build` and `stations build` read the
 raw root and write the data root. A command whose root is not configured answers 503
 `store_unavailable`. Writing (POST without `?check=true`) is off by default (403
 `forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key

@@ -171,10 +171,10 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
         "cli": {
             "command": "obserwator stations find",
             "flags": {
-                "kind": ["--kind", "-k"],
-                "query": ["--query", "-q"],
+                "kind": ["--kind"],
+                "query": ["--query"],
                 "source": ["--source"],
-                "root": ["--root", "-r"],
+                "root": ["--root"],
                 "provider": ["--provider"],
                 "bbox": ["--bbox"],
                 "limit": ["--limit"],
@@ -189,8 +189,7 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
             "local_options": [],
         },
     }
-    check = input_schema("store check")
-    assert check["required"] == ["datasets"]
+    check = input_schema("store sync")
     assert check["properties"]["datasets"]["items"] == {
         "enum": [*STORED_KEYS, *STATION_SOURCE_KEYS, *CAPTURE_KEYS]
     }
@@ -214,7 +213,7 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
         {"required": ["plan"]},
         {"required": ["datasets"]},
     ]
-    # A sync writes raw data only: no series option, and a false flag has no --no-.
+    # A sync writes raw data only: no series option, and --force has no --no- (AGI-3.11).
     assert "series" not in store_sync["properties"]
     assert store_sync["properties"]["datasets"] == check["properties"]["datasets"]
     assert store_sync["properties"]["force"]["default"] is False
@@ -222,7 +221,7 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
     read = input_schema("series read")
     assert read["properties"]["start"]["format"] == "date"
     assert read["oneOf"] == [
-        {"required": ["version"]},
+        {"required": ["version_path"]},
         {"required": ["dataset", "root"]},
     ]
     assert (
@@ -262,11 +261,11 @@ def test_a_command_entry_maps_the_declarations_to_commands_1():
     }
     # --check of the command itself plans it; a planner has no twin.
     assert entry["check"] == "stations find"
-    assert command_schema("pmaxtp check")["commands"][0]["check"] is None
+    assert command_schema("pmaxtp read")["commands"][0]["check"] is None
     assert entry["i18n"]["pl"]["summary"].startswith("Znajdź stacje")
 
 
-@pytest.mark.parametrize("name", ["store check", "store sync"])
+@pytest.mark.parametrize("name", ["store sync"])
 def test_a_list_of_datasets_names_every_key_for_a_form_but_not_their_titles(name):
     (entry,) = command_schema(name)["commands"]
     (option,) = [option for option in entry["options"] if option["name"] == "datasets"]
@@ -299,9 +298,9 @@ def test_rest_routes_cover_exactly_the_non_local_commands():
         if (entry["rest"] or {}).get("method") == "POST"
     ]
     assert posts == [
+        "stations build",
         "pmaxtp sync",
         "store sync",
-        "store catalog",
         "store import",
         "series build",
         "analyses build",
@@ -377,7 +376,7 @@ def test_station_options_take_imgw_and_wigos_codes_live_readings_only_imgw():
         assert error.value.details["option"] == option
 
 
-def test_store_scan_of_observations_answers_alike_in_python_cli_and_rest(
+def test_store_list_of_observations_answers_alike_in_python_cli_and_rest(
     tmp_path, monkeypatch
 ):
     root = init_store(tmp_path / "store").root
@@ -385,11 +384,11 @@ def test_store_scan_of_observations_answers_alike_in_python_cli_and_rest(
     with_content(written.path)
     observed = observe(written.path)
     options = {"kind": "observation", "limit": 10}
-    assert "observation" in input_schema("store scan")["properties"]["kind"]["enum"]
-    normalized = validate_command("store scan", options={"root": root, **options})
+    assert "observation" in input_schema("store list")["properties"]["kind"]["enum"]
+    normalized = validate_command("store list", options={"root": root, **options})
     assert normalized["kind"] == "observation"
 
-    python = run_command("store scan", options={"root": root, **options})
+    python = run_command("store list", options={"root": root, **options})
     local = python.to_json(root=root)
     (item,) = local["result"]
     assert (item["kind"], item["slot"], item["meta"]) == (
@@ -400,12 +399,12 @@ def test_store_scan_of_observations_answers_alike_in_python_cli_and_rest(
     assert item["version"].endswith(observed.name)
     assert item["observation"]["same_content_as"] == written.path.parent.name
     printed = CliRunner().invoke(
-        cli_app, cli_words("store scan", {"root": root, **options})
+        cli_app, cli_words("store list", {"root": root, **options})
     )
     assert printed.exit_code == 0, printed.output
     assert canonical(json.loads(printed.stdout)) == canonical(local)
     monkeypatch.setattr(settings, "root", root)
-    answered = TestClient(rest_app).request(**rest_request("store scan", options))
+    answered = TestClient(rest_app).request(**rest_request("store list", options))
     assert answered.status_code == 200, answered.text
     assert canonical(answered.json()) == canonical(
         python.to_json(root=root, server=True)

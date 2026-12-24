@@ -4266,7 +4266,7 @@
         "type": "object"
       },
       "ImportReport": {
-        "description": "Result of importing the files of a provider fed by files (``store import``, ADR-033).\n\nThe station file and each station's series file of the provider file are kept in\nthe raw root as they came (ADR-030 D3), then the provider's series and its catalog are\nbuilt into the data root, as ``series build`` and ``store catalog`` build them.\n\nAttributes\n----------\nprovider : str\n    ``ProviderDescriptor.id`` of the provider.\nitems : tuple of OperationResult\n    The raw version of each file: the station file first, then the series files\n    of each dataset by station code (``new``, ``relabeled`` or ``unchanged``).\nseries : tuple of SeriesReport\n    The build of each dataset of the provider whose files the raw root holds, in\n    the order of the provider file.\ncatalog : CatalogReport or None\n    The build of the provider's catalog; None when cancelled before it.\ncancelled : bool\n    Whether the import was cancelled (what was written stays: every version is\n    complete or absent).\nfiles : tuple of FileResult, optional\n    Every version the import wrote or found (DEV-19.19): the raw versions, then the\n    series and the catalog, each with its size, SHA-256 and status.",
+        "description": "Result of importing the files of a provider fed by files (``store import``, ADR-033).\n\nThe station file and each station's series file of the provider file are kept in\nthe raw root as they came (ADR-030 D3), then the provider's series and its catalog are\nbuilt into the data root, as ``series build`` and ``stations build`` build them.\n\nAttributes\n----------\nprovider : str\n    ``ProviderDescriptor.id`` of the provider.\nitems : tuple of OperationResult\n    The raw version of each file: the station file first, then the series files\n    of each dataset by station code (``new``, ``relabeled`` or ``unchanged``).\nseries : tuple of SeriesReport\n    The build of each dataset of the provider whose files the raw root holds, in\n    the order of the provider file.\ncatalog : CatalogReport or None\n    The build of the provider's catalog; None when cancelled before it.\ncancelled : bool\n    Whether the import was cancelled (what was written stays: every version is\n    complete or absent).\nfiles : tuple of FileResult, optional\n    Every version the import wrote or found (DEV-19.19): the raw versions, then the\n    series and the catalog, each with its size, SHA-256 and status.",
         "properties": {
           "cancelled": {
             "title": "Cancelled",
@@ -8015,6 +8015,149 @@
         "title": "StationListEntry",
         "type": "object"
       },
+      "StationsBuildBody": {
+        "additionalProperties": false,
+        "description": "JSON body of the command stations build; the server inserts root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).",
+        "properties": {
+          "provider": {
+            "description": "Catalog provider, an id of datasets providers (e.g. IMGW for IMGW-PIB, CHMU for ČHMÚ, PIG for PIG-PIB); one catalog version of one provider per call",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CAMELS",
+              "CMEMS",
+              "SMHI",
+              "SYKE",
+              "FMI"
+            ],
+            "title": "Provider"
+          },
+          "user_locations": {
+            "deprecated": true,
+            "description": "Deprecated: use user_locations_file; 4.0.0 removes this name",
+            "minLength": 1,
+            "title": "User Locations",
+            "type": "string"
+          },
+          "user_locations_file": {
+            "description": "Name of a CSV file station_code,latitude,longitude[,source] in the directory OBSERWATOR_USER_LOCATIONS_DIR of the server",
+            "minLength": 1,
+            "title": "User Locations File",
+            "type": "string"
+          }
+        },
+        "title": "StationsBuildBody",
+        "type": "object"
+      },
+      "StationsBuildResult": {
+        "description": "Envelope obserwator-result/1 of the command stations build",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogReport"
+              },
+              {
+                "$ref": "#/components/schemas/PlanDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function build_catalog",
+            "title": "Result"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "StationsBuildResult",
+        "type": "object"
+      },
       "StationsFindResult": {
         "description": "Envelope obserwator-result/1 of the command stations find",
         "properties": {
@@ -8240,7 +8383,7 @@
       },
       "StoreCatalogBody": {
         "additionalProperties": false,
-        "description": "JSON body of the command store catalog; the server inserts root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).",
+        "description": "JSON body of the command stations build; the server inserts root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).",
         "properties": {
           "provider": {
             "description": "Catalog provider, an id of datasets providers (e.g. IMGW for IMGW-PIB, CHMU for ČHMÚ, PIG for PIG-PIB); one catalog version of one provider per call",
@@ -8258,9 +8401,16 @@
             "title": "Provider"
           },
           "user_locations": {
-            "description": "Name of a CSV file station_code,latitude,longitude[,source] in the directory OBSERWATOR_USER_LOCATIONS_DIR of the server",
+            "deprecated": true,
+            "description": "Deprecated: use user_locations_file; 4.0.0 removes this name",
             "minLength": 1,
             "title": "User Locations",
+            "type": "string"
+          },
+          "user_locations_file": {
+            "description": "Name of a CSV file station_code,latitude,longitude[,source] in the directory OBSERWATOR_USER_LOCATIONS_DIR of the server",
+            "minLength": 1,
+            "title": "User Locations File",
             "type": "string"
           }
         },
@@ -8268,7 +8418,7 @@
         "type": "object"
       },
       "StoreCatalogResult": {
-        "description": "Envelope obserwator-result/1 of the command store catalog",
+        "description": "Envelope obserwator-result/1 of the command stations build",
         "properties": {
           "attribution": {
             "anyOf": [
@@ -8915,8 +9065,126 @@
         "title": "StoreInfoResult",
         "type": "object"
       },
+      "StoreListResult": {
+        "description": "Envelope obserwator-result/1 of the command store list",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Page"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Paging: total, next_cursor, truncated"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StoreEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function iter_store",
+            "title": "Result"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "StoreListResult",
+        "type": "object"
+      },
       "StoreScanResult": {
-        "description": "Envelope obserwator-result/1 of the command store scan",
+        "description": "Envelope obserwator-result/1 of the command store list",
         "properties": {
           "attribution": {
             "anyOf": [
@@ -9124,7 +9392,7 @@
             "type": "array"
           },
           "end": {
-            "description": "Capture datasets: the last closed UTC day of the spool sealed and, with --pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD); without it every closed day is sealed and the harvest ends with the last closed day",
+            "description": "Capture datasets: the last closed UTC day of the spool sealed and, with --pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD); without it every closed day is sealed and the harvest ends with the last closed day",
             "format": "date",
             "title": "End",
             "type": "string",
@@ -9149,7 +9417,7 @@
             "type": "array"
           },
           "plan": {
-            "description": "The obserwator-plan/1 plan (the result of the command store check or of ?check=true) with root \".\" (instead of datasets, years, months and stations)",
+            "description": "The obserwator-plan/1 plan (the result of ?check=true) with root \".\" (instead of datasets, years, months and stations)",
             "title": "Plan",
             "type": "object"
           },
@@ -9160,7 +9428,7 @@
             "type": "string"
           },
           "start": {
-            "description": "Capture datasets: the first closed UTC day of the spool sealed and, with --pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); without it every closed day is sealed and the harvest starts the day after the last whole harvest the raw root records (--end without one)",
+            "description": "Capture datasets: the first closed UTC day of the spool sealed and, with --pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); without it every closed day is sealed and the harvest starts the day after the last whole harvest the raw root records (--end without one)",
             "format": "date",
             "title": "Start",
             "type": "string",
@@ -9923,7 +10191,7 @@
     }
   },
   "info": {
-    "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's\nown cache (current data at most 600 s old, PMAXTP of a point a day, then from its store\nand the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store check|sync|export`, `pmaxtp check|sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|scan`); `series build` and `store catalog` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
+    "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store sync --check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's\nown cache (current data at most 600 s old, PMAXTP of a point a day, then from its store\nand the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store sync|export`, `pmaxtp sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|list`); `series build` and `stations build` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
     "title": "Obserwator API",
     "version": "3.12.1"
   },
@@ -10591,10 +10859,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under analyses/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -10996,10 +11277,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under analyses/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -11279,10 +11573,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under analyses/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -11898,10 +12205,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Catchments version: version directory, catchments.json or sidecar; absolute or relative to root (default: the current version). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under catchments/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -12187,10 +12507,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Catchments version: version directory, catchments.json or sidecar; absolute or relative to root (default: the current version). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under catchments/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -13265,6 +13598,7 @@
                 "stations find",
                 "stations read",
                 "stations export",
+                "stations build",
                 "current read",
                 "current hydro",
                 "current meteo",
@@ -13274,16 +13608,13 @@
                 "current poll",
                 "pmaxtp fetch",
                 "pmaxtp url",
-                "pmaxtp check",
                 "pmaxtp sync",
                 "pmaxtp read",
                 "store init",
                 "store info",
-                "store scan",
+                "store list",
                 "store versions",
-                "store check",
                 "store sync",
-                "store catalog",
                 "store import",
                 "store export",
                 "series build",
@@ -15225,7 +15556,7 @@
     },
     "/api/v1/datasets/files": {
       "get": {
-        "description": "List the source files of a dataset for given years or stations. Offline, no download.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused",
+        "description": "List the source files of a dataset for given years or stations. Offline, no download.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused",
         "operationId": "obserwator_datasets_files",
         "parameters": [
           {
@@ -16417,6 +16748,7 @@
     },
     "/api/v1/pmaxtp/check": {
       "get": {
+        "deprecated": true,
         "description": "Check the PMAXTP cell in the raw root. Nothing is downloaded.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).",
         "operationId": "obserwator_pmaxtp_check",
         "parameters": [
@@ -17023,10 +17355,23 @@
           },
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Cell version: version directory or cell.json; absolute or relative to root (default: the current one). REST: only a path relative to the server's root (OBSERWATOR_RAW_ROOT) under pmaxtp/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -18339,10 +18684,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under series/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -18715,7 +19073,7 @@
     },
     "/api/v1/series/handoff": {
       "get": {
-        "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- first_year and last_year with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_handoff",
         "parameters": [
           {
@@ -18757,23 +19115,32 @@
           },
           {
             "in": "query",
+            "name": "years",
+            "required": false,
+            "schema": {
+              "description": "Hydrological years, 1991-2020, 1991- or 2024 (daily; default: all with a value)",
+              "minLength": 1,
+              "pattern": "^((1[7-9][0-9]{2}|2[01][0-9]{2}|2200)(-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200)?)?|-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200))$",
+              "type": "string"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
             "name": "first_year",
             "required": false,
             "schema": {
-              "description": "First hydrological year (daily; default: the first with a value)",
-              "maximum": 2200,
-              "minimum": 1700,
+              "description": "Deprecated: use years; 4.0.0 removes this name",
               "type": "integer"
             }
           },
           {
+            "deprecated": true,
             "in": "query",
             "name": "last_year",
             "required": false,
             "schema": {
-              "description": "Last hydrological year (daily; default: the last with a value)",
-              "maximum": 2200,
-              "minimum": 1700,
+              "description": "Deprecated: use years; 4.0.0 removes this name",
               "type": "integer"
             }
           },
@@ -19140,10 +19507,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under series/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -19518,10 +19898,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under series/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -20482,10 +20875,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": false,
             "schema": {
               "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset). REST: only a path relative to the server's root (OBSERWATOR_ROOT) under series/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -20853,6 +21259,253 @@
         "summary": "What the server serves",
         "tags": [
           "System"
+        ]
+      }
+    },
+    "/api/v1/stations/build": {
+      "post": {
+        "deprecated": true,
+        "description": "Build and store the station catalog of one provider. Offline: it reads the station lists and metadata that store sync stored in the raw root and writes stations.geojson into the data root. What a root holds is listed by store list.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator stations build` or the Python function `build_catalog` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "operationId": "obserwator_stations_build",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StationsBuildBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationsBuildResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "unauthorized",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599.0,
+                          "minimum": 400.0,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "unauthorized",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599.0,
+                      "minimum": 400.0,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {
+            "StoreWriteToken": []
+          },
+          {}
+        ],
+        "summary": "stations build",
+        "tags": [
+          "stations"
         ]
       }
     },
@@ -21752,7 +22405,7 @@
     "/api/v1/store/catalog": {
       "post": {
         "deprecated": true,
-        "description": "Build the station catalog stations.geojson of one provider. Offline: from the station lists and metadata that store sync stored in the raw root; the catalog goes into the data root.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator store catalog` or the Python function `build_catalog` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Build and store the station catalog of one provider. Offline: it reads the station lists and metadata that store sync stored in the raw root and writes stations.geojson into the data root. What a root holds is listed by store list.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator stations build` or the Python function `build_catalog` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_store_catalog",
         "requestBody": {
           "content": {
@@ -21998,7 +22651,8 @@
     },
     "/api/v1/store/check": {
       "get": {
-        "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden).",
+        "deprecated": true,
+        "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden).",
         "operationId": "obserwator_store_check",
         "parameters": [
           {
@@ -22422,10 +23076,23 @@
         "parameters": [
           {
             "in": "query",
-            "name": "version",
+            "name": "version_path",
             "required": true,
             "schema": {
               "description": "Archive version: version directory, archive file or sidecar; absolute or relative to root. REST: only a path relative to the server's root (OBSERWATOR_RAW_ROOT) under archives/versions/",
+              "type": "string",
+              "x-obserwator-path-role": "input",
+              "x-obserwator-type": "path"
+            }
+          },
+          {
+            "deprecated": true,
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "deprecated": true,
+              "description": "Deprecated: use version_path; 4.0.0 removes this name",
               "type": "string",
               "x-obserwator-path-role": "input",
               "x-obserwator-type": "path"
@@ -23188,9 +23855,308 @@
         ]
       }
     },
+    "/api/v1/store/list": {
+      "get": {
+        "description": "List what a raw or data root holds. Every stored version, with its problems. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "operationId": "obserwator_store_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "description": "Entry kind: archive, series, catalog, pmaxtp, analyses, catchments, observation or problem; none = all",
+              "enum": [
+                "archive",
+                "series",
+                "catalog",
+                "pmaxtp",
+                "analyses",
+                "catchments",
+                "observation",
+                "problem"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "description": "Entry provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers (problems without a slot always)",
+              "enum": [
+                "IMGW",
+                "CHMU",
+                "GDANSKIEWODY",
+                "PIG",
+                "CAMELS",
+                "CMEMS",
+                "SMHI",
+                "SYKE",
+                "FMI"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "description": "Page size (default and at most OBSERWATOR_API_MAX_LIMIT)",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "description": "Page to read: page.next_cursor of the previous page (opaque)",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreListResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "unauthorized",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599,
+                          "minimum": 400,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "unauthorized",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599,
+                      "minimum": 400,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "store list",
+        "tags": [
+          "store"
+        ]
+      }
+    },
     "/api/v1/store/scan": {
       "get": {
-        "description": "List the versions and problems of a raw or data root. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "deprecated": true,
+        "description": "List what a raw or data root holds. Every stored version, with its problems. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_store_scan",
         "parameters": [
           {
@@ -23489,7 +24455,7 @@
     "/api/v1/store/sync": {
       "post": {
         "deprecated": true,
-        "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and store catalog build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-minutes or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_minutes and release\n- pace_minutes or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_minutes or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator store sync` or the Python function `sync_store` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and stations build build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-min or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_min and release\n- pace_min or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_min or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator store sync` or the Python function `sync_store` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_store_sync",
         "requestBody": {
           "content": {

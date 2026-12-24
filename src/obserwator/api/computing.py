@@ -33,7 +33,7 @@ from anyio import CapacityLimiter, from_thread
 from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.front import serves_public
 from obserwator.api.instance import served_instance
-from obserwator.commands import _envelope
+from obserwator.commands import _envelope, _period_years
 from obserwator.config import settings
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import ObserwatorError
@@ -405,6 +405,7 @@ class Computing:
             )
             return found
 
+        first_year, last_year = _period_years(given)
         return _envelope(
             command,
             options,
@@ -415,15 +416,11 @@ class Computing:
                 analyse=analyse,
                 **{
                     key: given[key]
-                    for key in (
-                        "variable",
-                        "resolution",
-                        "first_year",
-                        "last_year",
-                        "analysis",
-                    )
+                    for key in ("variable", "resolution", "analysis")
                     if key in given
                 },
+                first_year=first_year,
+                last_year=last_year,
             ),
         )
 

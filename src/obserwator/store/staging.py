@@ -1,5 +1,5 @@
 """
-``store import --staging``: an interim capture into the raw root (ADR-035 W15).
+``store import --staging-dir``: an interim capture into the raw root (ADR-035 W15).
 
 Before the release that captures PIG-PIB's services, its interim capture (ADR-035 W15)
 kept their answers outside any store (`ProviderAdapter.staged`):
@@ -42,7 +42,7 @@ A second import of the same runs writes nothing: each table's version holds its 
 bytes, or the run equalled the version current then, and each day's capture holds every
 answer already. `check_staging` plans the same without writing. The data root is not
 touched: the series and the catalog are built from the raw root as after any night
-(``series build``, ``store catalog``).
+(``series build``, ``stations build``).
 """
 
 from __future__ import annotations
@@ -883,7 +883,7 @@ def import_staging(
     cancel: Cancel | None = None,
 ) -> ImportReport:
     """
-    Import the runs of an interim capture into the raw root (`store import --staging`).
+    Import the runs of an interim capture into the raw root (`store import --staging-dir`).
 
     The module's rules: every file checked first, the runs in time order, each table
     of a run one version dated by the run, the answers of the night's harvest one

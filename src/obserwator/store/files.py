@@ -7,7 +7,7 @@ series (`obserwator._provider_files`). One command, `import_files`, keeps every 
 the raw root as it came, each as an archive version with its sidecar (ADR-030 D3: the
 time, the address, the provider, the licence and, for an unverified tier, the tier and
 the publication state of ADR-030 D5), then builds the provider's series and its catalog into the
-data root as ``series build`` and ``store catalog`` do. `check_import` plans the same
+data root as ``series build`` and ``stations build`` do. `check_import` plans the same
 offline. Both read and check every file before anything is written: a provider file
 with a problem, a missing or unreadable file, a station file or a series file that is
 not of the documented form, a series of a station of another kind or a station
@@ -591,7 +591,7 @@ def check_import(
         (``missing`` without a version in the raw root, ``current`` when its current
         version has the same bytes, ``newer`` otherwise), one ``series build`` action
         per dataset (``missing`` without a series, ``newer`` when a file of it is new
-        or changed, ``current`` otherwise) and one ``store catalog`` action
+        or changed, ``current`` otherwise) and one ``stations build`` action
         (``missing`` without a catalog, ``newer`` when the station file or a series
         changes, ``current`` otherwise). A root that a write turns away is planned as
         one ``conflict`` action. Of an interim capture, the actions of
@@ -671,7 +671,7 @@ def check_import(
     )
     actions.append(
         PlanAction(
-            "store catalog",
+            "stations build",
             catalog_status,
             message(
                 "provider_files.plan_catalog",

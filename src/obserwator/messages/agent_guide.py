@@ -123,11 +123,11 @@ MESSAGES = {
         "**Check without writing:** `--check` (CLI), `?check=true` (REST, POST), "
         "`check: true` (MCP; the default of writing commands), `check_command()` "
         "(Python) → an `obserwator-plan/1` plan, nothing written or downloaded. "
-        "`store check` is a check itself. Ask the user about a large plan.",
+        "Ask the user about a large plan.",
         "**Sprawdź bez zapisu:** `--check` (CLI), `?check=true` (REST, POST), "
         "`check: true` (MCP; domyślne dla komend zapisujących), `check_command()` "
-        "(Python) → plan `obserwator-plan/1` bez zapisu i pobierania. `store "
-        "check` sam jest sprawdzeniem. Przy dużym planie zapytaj użytkownika.",
+        "(Python) → plan `obserwator-plan/1` bez zapisu i pobierania. "
+        "Przy dużym planie zapytaj użytkownika.",
     ),
     "rule_run": Text(
         "**Run:** without `check`; read the `status` of the envelope, not only the "
@@ -135,9 +135,9 @@ MESSAGES = {
         "**Uruchom:** bez `check`; czytaj `status` koperty, nie tylko kod wyjścia.",
     ),
     "rule_read_offline": Text(
-        "**Read offline:** `store info`, `store scan`, `series summary`, `series "
+        "**Read offline:** `store info`, `store list`, `series summary`, `series "
         "read` (`limit`/`cursor`), `pmaxtp read`.",
-        "**Czytaj offline:** `store info`, `store scan`, `series summary`, `series "
+        "**Czytaj offline:** `store info`, `store list`, `series summary`, `series "
         "read` (`limit`/`cursor`), `pmaxtp read`.",
     ),
     "rule_decide_by_codes": Text(
@@ -237,10 +237,10 @@ MESSAGES = {
     ),
     "flags_lists": Text(
         "- Lists ({lists}): comma-separated values (`--months 1,2`) or a repeated "
-        "flag (`-s A -s B`). Years ({years}): `2024`, `2020-2023` or "
+        "flag (`--stations A --stations B`). Years ({years}): `2024`, `2020-2023` or "
         "`2018,2020-2023`. Dates ({dates}): ISO `YYYY-MM-DD`.",
         "- Listy ({lists}): wartości po przecinku (`--months 1,2`) albo powtórzona "
-        "flaga (`-s A -s B`). Roczniki ({years}): `2024`, `2020-2023` "
+        "flaga (`--stations A --stations B`). Roczniki ({years}): `2024`, `2020-2023` "
         "albo `2018,2020-2023`. Daty ({dates}): ISO `RRRR-MM-DD`.",
     ),
     "flags_switches": Text(

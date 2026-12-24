@@ -836,5 +836,5 @@ def test_the_hourly_series_are_built_by_series_build_never_synced_or_downloaded(
         "xx.cmems.mooring_hourly",
     }
     assert hourly <= choices["series build"]
-    for name in ("datasets files", "datasets download", "store check", "store sync"):
+    for name in ("datasets files", "datasets download", "store sync"):
         assert not hourly & choices[name]

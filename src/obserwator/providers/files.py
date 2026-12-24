@@ -262,7 +262,7 @@ class FileFedAdapter(ProviderAdapter):
 
     def check_scope(self, descriptor: DatasetDescriptor, /) -> CheckScope:
         """
-        No check: no server publishes the files (``store check`` does not offer them).
+        No check: no server publishes the files (``store sync --check`` does not offer them).
 
         Raises
         ------

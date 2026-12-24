@@ -16,6 +16,24 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 Everything below works in 3.x as before and goes in 4.0.0.
 
+- **Old names of commands, options and flags
+  ([ADR-067](DECISIONS.md#adr-067-one-convention-of-names-old-ones-until-400), Nogat AGI §3).**
+  Each works in Python, the CLI, REST and MCP and answers with the notice `deprecated`, in
+  the CLI also on stderr; 4.0.0 does not come before 2027-11-01:
+
+  | Old name | Use |
+  |---|---|
+  | `store scan` | `store list` |
+  | `store catalog` | `stations build` |
+  | `store check`, `pmaxtp check` | `store sync --check`, `pmaxtp sync --check` |
+  | `obserwator version` | `obserwator --version` |
+  | `--version` of a command that reads a version | `--version-path` |
+  | `--first-year`, `--last-year` of `series handoff` | `--years 1991-2020`, `1991-`, `-2020` |
+  | `--pace-minutes`, `--dns-wait-minutes` | `--pace-min`, `--dns-wait-min` |
+  | `--user-locations`, `--staging` | `--user-locations-file`, `--staging-dir` |
+  | `--lat`, `--lon` | `--latitude`, `--longitude` |
+  | `-d`, `-y`, `-m`, `-s`, `-k`, `-q`, `-r`, `-f` | the long name; `-o` stays |
+  | `admin revoke KEY-ID`, `admin delete KEY-ID`, `admin create -n -l` | `--key-id`, `--name`, `--limit` |
 - **`OBSERWATOR_STORE_WRITE_TOKEN` and `OBSERWATOR_STORE_WRITE_TOKEN_FILE`**, the former
   names of the REST server's run key: put the key in
   `~/.config/nogat/keys/obserwator-api.key`, mode `0600`, or in the file
@@ -28,7 +46,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `invalid_api_key`, `write_token_missing`): from 4.0.0 `401 unauthorized`.
 - **The seven writing routes of the REST server
   ([ADR-061](DECISIONS.md#adr-061-the-writing-routes-leave-the-rest-server)):** `POST` of
-  `/api/v1/store/sync`, `store/catalog`, `store/import`, `series/build`,
+  `/api/v1/store/sync`, `stations/build`, `store/import`, `series/build`,
   `analyses/build`, `catchments/build` and `pmaxtp/sync`, their plans (`?check=true`)
   included, and with them the plans of these commands at `/mcp`. They are `deprecated` in
   the OpenAPI document and each of their answers carries `Deprecation` and `Sunset`:
@@ -48,6 +66,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **`obserwator --version` and `-V`** print the program and its version.
+- **`store sync --plan` reads what `store sync --check --json` prints**, the whole envelope,
+  as well as a bare `obserwator-plan/1`.
+- **`commands schema` gives each option its `unit`** (`min`, `deg`) and the names it had,
+  `deprecated_names`.
 - **The notice `current_data_kept`:** `current *` and `current read` of a REST server that
   answers from its own cache say when the provider does not answer now, and when the data
   served were fetched.
@@ -183,6 +206,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **An error names an option as the catalog does:** `details.option` is `version_path`,
+  `pace_min`, `user_locations_file`, where it was `version`, `pace_minutes`,
+  `user_locations`.
+- **A truth value has both forms, `--x` and `--no-x`,** apart from `--force`.
+- **Statystyk and Meteorolog get their options in the names the installed version knows,**
+  the old ones or those of the same convention; no stored result is computed again.
 - **A server for the public serves current data for at most an hour after it asked for them.**
   The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
   ask a provider again after 10 minutes, as before; while it does not answer, they serve

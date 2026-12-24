@@ -34,7 +34,7 @@ write into the same directory never conflicts with it.
 
 An export writes exactly one file (``output``, DEV-19.1): the directory that
 holds it plays the role of ``output_dir`` for the staging directory and the
-store check, and the result is an `OutputReport`; it carries its lines inside.
+store sync --check, and the result is an `OutputReport`; it carries its lines inside.
 """
 
 from __future__ import annotations

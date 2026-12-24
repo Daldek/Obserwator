@@ -20,7 +20,7 @@ catalog         ``stations export``, ``stations find`` of the store,  ``max-age=
 versioned       a series, analyses, catchments, PMAXTP cell or raw    ``max-age=86400``
                 unit read by its ``version``
 current_series  the same without a version; ``series select``,        ``max-age=3600``
-                ``store info``, ``store scan``, ``pmaxtp check``,
+                ``store info``, ``store list``, ``pmaxtp sync --check``,
                 the features of the station collections
 current_data    ``current *``, ``latest-*``, ``pmaxtp fetch``         ``max-age`` = the
                                                                       remaining life of

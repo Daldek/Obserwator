@@ -568,7 +568,7 @@ def test_series_hec_is_versioned_by_its_version_and_a_dss_etag_follows_its_input
     span = f"station={RABA}&variables=H,Q&program=ras&start=2024-09-07&end=2024-09-10"
     table = f"/api/v1/series/hec?dataset={DAILY}&{span}"
     dss = f"{table}&form=dss"
-    pinned = f"/api/v1/series/hec?version={version}&{span}"
+    pinned = f"/api/v1/series/hec?version_path={version}&{span}"
 
     current, stored = client.get(table), client.get(pinned)
     files = client.get(dss), client.get(dss)
@@ -769,7 +769,7 @@ def test_ogc_404_hint_names_where_the_collections_and_features_are_listed(client
     for response in (collection, feature):
         assert response.status_code == 404
         assert response.headers["content-type"] == "application/problem+json"
-        assert "store scan" not in response.json()["hint"]
+        assert "store list" not in response.json()["hint"]
     assert "/ogcapi/collections" in collection.json()["hint"]
     assert "/ogcapi/collections/stations-chmu/items" in feature.json()["hint"]
 

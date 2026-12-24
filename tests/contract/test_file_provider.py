@@ -652,7 +652,9 @@ def test_a_private_provider_is_left_out_of_the_gui_and_rest(
         reads = [
             http(url, "/api/v1/series/read", {"dataset": HYDRO, "station": "SIEC-01"}),
             http(
-                url, "/api/v1/series/read", {"version": version, "station": "SIEC-01"}
+                url,
+                "/api/v1/series/read",
+                {"version_path": version, "station": "SIEC-01"},
             ),
         ]
 

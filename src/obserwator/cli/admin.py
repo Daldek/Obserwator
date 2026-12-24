@@ -16,9 +16,19 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from obserwator.cli._dispatch import _HELP, _LANG, ObserwatorCommand, ObserwatorSubgroup
+from obserwator.cli._dispatch import (
+    _HELP,
+    _LANG,
+    ObserwatorCommand,
+    ObserwatorSubgroup,
+    _error_line,
+    old_flags_help,
+    print_old_names,
+    with_old_names,
+)
+from obserwator.commands import _deprecated
 from obserwator.config import settings
-from obserwator.messages import message
+from obserwator.messages import localize, message
 
 app = typer.Typer(help=message("cli.admin_help", lang=_LANG), cls=ObserwatorSubgroup)
 console = Console()
@@ -28,6 +38,55 @@ console = Console()
 def deprecated() -> None:
     """Say on every call that the keys are checked by nothing and go in v4.0.0."""
     typer.echo(message("cli.admin_deprecated", lang=_LANG), err=True)
+
+
+# The flags and the bare value these commands took (AGI-3.1, AGI-3.10, AGI-3.20).
+_CREATE_FLAGS = {"-n": "--name", "-l": "--limit"}
+_DELETE_FLAGS = {"-f": "--force"}
+_KEY_ID = _deprecated("option", "KEY-ID", "--key-id KEY-ID")
+
+
+def _old(info: Any, names: dict[str, str]) -> Any:
+    """``info`` with its old names, for the snapshot of the command line."""
+    info.old_names = names
+    return info
+
+
+def _bare_key_id() -> Any:
+    """The old form of ``--key-id``: a value without a flag."""
+    return _old(
+        typer.Argument(
+            None, hidden=True, metavar=message("cli.admin_metavar_id", lang=_LANG)
+        ),
+        {"key-id": "--key-id"},
+    )
+
+
+def _given_key(ctx: typer.Context, given: str | None, bare: str | None) -> str | None:
+    """The key of ``--key-id``, or of the bare value with its notice on stderr."""
+    print_old_names(ctx)
+    if bare is not None:
+        typer.echo(
+            message("cli.level_warning", lang=_LANG)
+            + ": "
+            + localize(_KEY_ID.message, _LANG),
+            err=True,
+        )
+    return bare if given is None else given
+
+
+def _needed(key: str | None) -> str:
+    if key is None:
+        raise typer.Exit(
+            _error_line(
+                "validation_error",
+                message(
+                    "cli.missing_option", flags="--key-id", path="obserwator admin"
+                ),
+                {"option": "key_id"},
+            )
+        )
+    return key
 
 
 def load_api_keys() -> dict[str, Any]:
@@ -86,25 +145,36 @@ def list_keys() -> None:
 
 
 @app.command(
-    "create", cls=ObserwatorCommand, help=message("cli.admin_create_help", lang=_LANG)
+    "create",
+    cls=with_old_names(ObserwatorCommand, _CREATE_FLAGS),
+    help=message("cli.admin_create_help", lang=_LANG),
+    epilog=old_flags_help(_CREATE_FLAGS),
 )
 def create_key(
-    name: str = typer.Option(
-        ...,
-        "--name",
-        "-n",
-        metavar=_HELP.metavars["str"],
-        help=message("cli.admin_name_help", lang=_LANG),
+    ctx: typer.Context,
+    name: str = _old(
+        typer.Option(
+            ...,
+            "--name",
+            "-n",
+            metavar=_HELP.metavars["str"],
+            help=message("cli.admin_name_help", lang=_LANG),
+        ),
+        {"-n": "--name"},
     ),
-    rate_limit: int = typer.Option(
-        100,
-        "--limit",
-        "-l",
-        metavar=_HELP.metavars["int"],
-        help=message("cli.admin_limit_help", lang=_LANG),
+    rate_limit: int = _old(
+        typer.Option(
+            100,
+            "--limit",
+            "-l",
+            metavar=_HELP.metavars["int"],
+            help=message("cli.admin_limit_help", lang=_LANG),
+        ),
+        {"-l": "--limit"},
     ),
 ) -> None:
     """Create a new API key (``obserwator admin create --name "User1" --limit 100``)."""
+    print_old_names(ctx)
     data = load_api_keys()
 
     # Generate new key
@@ -132,24 +202,31 @@ def create_key(
 
 
 @app.command(
-    "revoke", cls=ObserwatorCommand, help=message("cli.admin_revoke_help", lang=_LANG)
+    "revoke",
+    cls=with_old_names(ObserwatorCommand, {}),
+    help=message("cli.admin_revoke_help", lang=_LANG),
+    epilog=old_flags_help({"KEY-ID": "--key-id"}),
 )
 def revoke_key(
-    key_id: str = typer.Argument(
-        ...,
+    ctx: typer.Context,
+    key: str | None = typer.Option(
+        None,
+        "--key-id",
         metavar=message("cli.admin_metavar_id", lang=_LANG),
         help=message("cli.admin_revoke_id_help", lang=_LANG),
     ),
+    key_id: str | None = _bare_key_id(),
 ) -> None:
-    """Revoke an API key (``obserwator admin revoke abc123``)."""
+    """Revoke an API key (``obserwator admin revoke --key-id abc123``)."""
+    key_id = _needed(_given_key(ctx, key, key_id))
     data = load_api_keys()
 
     found = False
-    for key in data["keys"]:
-        if key["id"].startswith(key_id):
-            key["active"] = False
+    for entry in data["keys"]:
+        if entry["id"].startswith(key_id):
+            entry["active"] = False
             found = True
-            _say("cli.admin_key_revoked", "green", name=key["name"])
+            _say("cli.admin_key_revoked", "green", name=entry["name"])
             break
 
     if not found:
@@ -160,28 +237,38 @@ def revoke_key(
 
 
 @app.command(
-    "delete", cls=ObserwatorCommand, help=message("cli.admin_delete_help", lang=_LANG)
+    "delete",
+    cls=with_old_names(ObserwatorCommand, _DELETE_FLAGS),
+    help=message("cli.admin_delete_help", lang=_LANG),
+    epilog=old_flags_help({**_DELETE_FLAGS, "KEY-ID": "--key-id"}),
 )
 def delete_key(
-    key_id: str = typer.Argument(
-        ...,
+    ctx: typer.Context,
+    key: str | None = typer.Option(
+        None,
+        "--key-id",
         metavar=message("cli.admin_metavar_id", lang=_LANG),
         help=message("cli.admin_delete_id_help", lang=_LANG),
     ),
-    force: bool = typer.Option(
-        False,
-        "--force",
-        "-f",
-        help=message("cli.admin_force_help", lang=_LANG),
+    key_id: str | None = _bare_key_id(),
+    force: bool = _old(
+        typer.Option(
+            False,
+            "--force",
+            "-f",
+            help=message("cli.admin_force_help", lang=_LANG),
+        ),
+        _DELETE_FLAGS,
     ),
 ) -> None:
-    """Delete an API key (``obserwator admin delete abc123 --force``)."""
+    """Delete an API key (``obserwator admin delete --key-id abc123 --force``)."""
+    key_id = _needed(_given_key(ctx, key, key_id))
     data = load_api_keys()
 
     key_to_delete = None
-    for key in data["keys"]:
-        if key["id"].startswith(key_id):
-            key_to_delete = key
+    for entry in data["keys"]:
+        if entry["id"].startswith(key_id):
+            key_to_delete = entry
             break
 
     if not key_to_delete:
@@ -202,16 +289,23 @@ def delete_key(
 
 
 @app.command(
-    "stats", cls=ObserwatorCommand, help=message("cli.admin_stats_help", lang=_LANG)
+    "stats",
+    cls=with_old_names(ObserwatorCommand, {}),
+    help=message("cli.admin_stats_help", lang=_LANG),
+    epilog=old_flags_help({"KEY-ID": "--key-id"}),
 )
 def key_stats(
-    key_id: str | None = typer.Argument(
+    ctx: typer.Context,
+    key: str | None = typer.Option(
         None,
+        "--key-id",
         metavar=message("cli.admin_metavar_id", lang=_LANG),
         help=message("cli.admin_stats_id_help", lang=_LANG),
     ),
+    key_id: str | None = _bare_key_id(),
 ) -> None:
-    """Usage statistics of the API keys (``obserwator admin stats [ID]``)."""
+    """Usage statistics of the API keys (``obserwator admin stats [--key-id ID]``)."""
+    key_id = _given_key(ctx, key, key_id)
     data = load_api_keys()
     keys = data.get("keys", [])
 
@@ -225,16 +319,18 @@ def key_stats(
     table.add_column(message("cli.admin_column_requests", lang=_LANG), style="blue")
     table.add_column("Status", style="yellow")
 
-    for key in keys:
-        if key_id is None or key["id"].startswith(key_id):
+    for entry in keys:
+        if key_id is None or entry["id"].startswith(key_id):
             status = message(
-                "cli.admin_active" if key.get("active", True) else "cli.admin_inactive",
+                "cli.admin_active"
+                if entry.get("active", True)
+                else "cli.admin_inactive",
                 lang=_LANG,
             )
             table.add_row(
-                key["name"],
-                str(key.get("rate_limit", 100)),
-                str(key.get("request_count", 0)),
+                entry["name"],
+                str(entry.get("rate_limit", 100)),
+                str(entry.get("request_count", 0)),
                 status,
             )
 

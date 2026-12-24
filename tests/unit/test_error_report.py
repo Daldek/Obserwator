@@ -66,7 +66,7 @@ def test_an_empty_message_is_the_title_and_a_rest_only_code_has_no_exit_code():
             {"url": "https://example.org", "reason": "timeout"},
             "Retry the same command later; details.url is the requested address",
         ),
-        ("not_found", {}, "obserwator store scan lists the versions the store holds"),
+        ("not_found", {}, "obserwator store list lists the versions the store holds"),
         ("validation_error", {"option": "station"}, None),
         ("data_error", {"reason": "unknown_reason"}, None),
     ],

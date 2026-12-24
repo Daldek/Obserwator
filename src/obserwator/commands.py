@@ -26,8 +26,8 @@ import math
 import os
 import re
 import shlex
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from contextlib import suppress
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -164,6 +164,11 @@ _TOOL = "obserwator"
 _MARKERS: Mapping[RootKind, str] = {"raw": STORE_MARKER, "data": DATA_MARKER}
 _DIALECT = "https://json-schema.org/draft/2020-12/schema"
 _RANGE = "^[0-9]{1,4}-[0-9]{1,4}$"
+# One period of years (AGI-3.13), open at either end, and the options it replaced.
+# One period of a hand-off, of the years 1700-2200: 1991-2020, 1991-, -2020 or 2024.
+_YEAR = "(1[7-9][0-9]{2}|2[01][0-9]{2}|2200)"
+_PERIOD = f"^({_YEAR}(-{_YEAR}?)?|-{_YEAR})$"
+_PERIOD_NAMES = ("first_year", "last_year")
 _STATION = STATION_CODE_PATTERN
 # Live IMGW-PIB readings accept only IMGW-PIB codes.
 _IMGW_STATION = "^[0-9]{9}$"
@@ -208,7 +213,7 @@ _SERIES_DATASETS = tuple(d.key for d in datasets() if builds_series(d))
 _PROFILE_DATASETS = tuple(d.key for d in datasets() if builds_profiles(d))
 # The series ``series hec`` exports: those with a HEC type (ADR-045).
 _HEC_DATASETS = _hec._hec_datasets()
-# What ``store check`` and ``store sync`` download or seal: the measurement archives
+# What ``store sync`` downloads or seal: the measurement archives
 # (also those no series reads, ADR-032), the station sources of the catalogs (station
 # lists and metadata, ADR-015) and the captures of current data, sealed from the
 # spool per UTC day (ADR-030 D3); never the files of a provider fed by files, which
@@ -330,6 +335,9 @@ def _option(
     writes: Writes = "none",
     path_role: Literal["input", "output", "root"] | None = None,
     store_only: bool = False,
+    unit: str | None = None,
+    old_names: tuple[str, ...] = (),
+    old_flags: tuple[str, ...] = (),
 ) -> CommandOption:
     return CommandOption(
         name,
@@ -348,6 +356,9 @@ def _option(
         writes=writes,
         path_role=path_role,
         store_only=store_only,
+        unit=unit,
+        old_names=old_names,
+        old_flags=old_flags,
     )
 
 
@@ -422,7 +433,7 @@ _ROOT = _option(
     "root",
     "path",
     message("commands.root_help"),
-    aliases=("-r",),
+    old_flags=("-r",),
     rest="server",
     path_role="root",
 )
@@ -441,14 +452,14 @@ _ARCHIVE_DATASET = _option(
     message("commands.archive_dataset_help"),
     required=True,
     choices=_ARCHIVE_DATASETS,
-    aliases=("-d",),
+    old_flags=("-d",),
 )
 _SERIES_DATASET = _option(
     "dataset",
     "choice",
     message("commands.series_dataset_help"),
     choices=_SERIES_DATASETS,
-    aliases=("-d",),
+    old_flags=("-d",),
 )
 _DATASETS = _option(
     "datasets",
@@ -456,14 +467,14 @@ _DATASETS = _option(
     message("commands.datasets_help"),
     choices=_SYNC_DATASETS,
     items="choice",
-    aliases=("-d",),
+    old_flags=("-d",),
 )
 _FAMILY = _option(
     "kind",
     "choice",
     message("commands.family_help"),
     choices=KINDS,
-    aliases=("-k",),
+    old_flags=("-k",),
 )
 _YEARS = _option(
     "years",
@@ -472,7 +483,7 @@ _YEARS = _option(
     items="year",
     minimum=1,
     maximum=9999,
-    aliases=("-y",),
+    old_flags=("-y",),
 )
 _ARCHIVE_YEARS = replace(
     _YEARS,
@@ -489,7 +500,7 @@ _MONTHS = _option(
     items="int",
     minimum=1,
     maximum=12,
-    aliases=("-m",),
+    old_flags=("-m",),
 )
 _PARAMS = _option(
     "params",
@@ -523,7 +534,7 @@ _STATION_OPTION = _option(
     "str",
     message("commands.station_option_help"),
     pattern=_STATION,
-    aliases=("-s",),
+    old_flags=("-s",),
 )
 _STATIONS = _option(
     "stations",
@@ -531,7 +542,7 @@ _STATIONS = _option(
     message("commands.stations_help"),
     items="str",
     pattern=_STATION,
-    aliases=("-s",),
+    old_flags=("-s",),
 )
 _ARCHIVE_STATIONS = replace(
     _STATIONS,
@@ -585,9 +596,11 @@ _LAST_YEARS = _option(
 # The DNS wait of a scheduled run (ADR-056 D4): a local job's option, no REST
 # parameter.
 _DNS_WAIT = _option(
-    "dns_wait_minutes",
+    "dns_wait_min",
     "int",
     message("commands.dns_wait_minutes_help"),
+    unit="min",
+    old_names=("dns_wait_minutes",),
     minimum=0,
     maximum=_sync.DNS_WAIT_MAX,
     rest="local",
@@ -599,7 +612,8 @@ _LATITUDE = _option(
     required=True,
     minimum=49.0,
     maximum=55.0,
-    aliases=("--lat",),
+    unit="deg",
+    old_flags=("--lat",),
 )
 _LONGITUDE = _option(
     "longitude",
@@ -608,7 +622,8 @@ _LONGITUDE = _option(
     required=True,
     minimum=14.0,
     maximum=24.5,
-    aliases=("--lon",),
+    unit="deg",
+    old_flags=("--lon",),
 )
 _METHOD = _option(
     "method",
@@ -630,10 +645,11 @@ _IND_Y = _option(
     minimum=0,
 )
 _SERIES_VERSION = _option(
-    "version",
+    "version_path",
     "path",
     message("commands.series_version_help"),
     path_role="input",
+    old_names=("version",),
 )
 _SERIES_ROOT = replace(
     _ROOT,
@@ -674,8 +690,8 @@ _CELL_PAIR = {"ind_x": ("ind_y",), "ind_y": ("ind_x",)}
 _NEEDS_OUTPUT = {"force": ("output",)}
 # Plain files or the store, never both (DEV-19.1).
 _TARGETS = (("output_dir", "root"),)
-# The conflicting option of version+dataset+root is reported as dataset.
-_VERSION_OR_DATASET = (("version",), ("dataset", "root"))
+# The conflicting option of version_path+dataset+root is reported as dataset.
+_VERSION_OR_DATASET = (("version_path",), ("dataset", "root"))
 # Rules are (Polish, English) pairs.
 _STATIONS_RULE = message("commands.stations_rule")
 _MONTHS_RULE = message("commands.months_rule")
@@ -707,10 +723,11 @@ _SERIES_RULES = (
 # Stored analyses (ADR-016): the ids of the registry, a station decides the provider.
 _ANALYSIS_IDS = tuple(definition.id for definition in analysis_definitions())
 _ANALYSES_VERSION = _option(
-    "version",
+    "version_path",
     "path",
     message("commands.analyses_version_help"),
     path_role="input",
+    old_names=("version",),
 )
 _ANALYSES_ROOT = replace(_ROOT, help=message("commands.analyses_root_help"))
 _ANALYSES_STATION = replace(_STATION_OPTION, required=True)
@@ -727,10 +744,11 @@ _COMPUTE_RULES = (
 )
 # CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037), read from Kartograf's store.
 _CATCHMENTS_VERSION = _option(
-    "version",
+    "version_path",
     "path",
     message("commands.catchments_version_help"),
     path_role="input",
+    old_names=("version",),
 )
 _CATCHMENTS_ROOT = replace(_ROOT, help=message("commands.catchments_root_help"))
 
@@ -824,7 +842,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 "query",
                 "str",
                 message("commands.stations_find_query_help"),
-                aliases=("-q",),
+                old_flags=("-q",),
             ),
             _option(
                 "source",
@@ -849,6 +867,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 items="float",
                 minimum=-180.0,
                 maximum=180.0,
+                unit="deg",
             ),
         ),
         function="find_stations",
@@ -895,7 +914,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 message("commands.stations_export_format_help"),
                 choices=("geojson", "csv"),
                 default="geojson",
-                aliases=("-f",),
+                old_flags=("-f",),
             ),
             _OUTPUT,
             _EXPORT_FORCE,
@@ -908,6 +927,33 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
         requires=_NEEDS_OUTPUT,
         rules=(_OUTPUT_RULE,),
+    ),
+    _command(
+        "stations build",
+        message("commands.stations_build_description"),
+        (
+            _ROOT,
+            _RAW_ROOT,
+            replace(
+                _PROVIDER,
+                help=message("commands.store_catalog_provider_help"),
+                default="IMGW",
+            ),
+            _option(
+                "user_locations_file",
+                "path",
+                message("commands.store_catalog_user_locations_help"),
+                path_role="input",
+                old_names=("user_locations",),
+            ),
+        ),
+        function="build_catalog",
+        result_type="CatalogReport",
+        root="data",
+        store_only=True,
+        check="check_catalog",
+        method="POST",
+        writes="add",
     ),
     # The current values of any provider (ADR-043), beside IMGW-PIB's own views below.
     _command(
@@ -1059,16 +1105,6 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         result_type="PMaXTPUrl",
     ),
     _command(
-        "pmaxtp check",
-        message("commands.pmaxtp_check_description"),
-        (_RAW_STORE, _LATITUDE, _LONGITUDE, _METHOD, _IND_X, _IND_Y),
-        function="check_pmaxtp",
-        result_type="StorePlan",
-        root="raw",
-        method="GET",
-        requires=_CELL_PAIR,
-    ),
-    _command(
         "pmaxtp sync",
         message("commands.pmaxtp_sync_description"),
         (
@@ -1108,10 +1144,11 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             ),
             _METHOD,
             _option(
-                "version",
+                "version_path",
                 "path",
                 message("commands.pmaxtp_read_version_help"),
                 path_role="input",
+                old_names=("version",),
             ),
         ),
         function="read_pmaxtp",
@@ -1130,7 +1167,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 message("commands.store_init_kind_help"),
                 choices=("raw", "data"),
                 default="raw",
-                aliases=("-k",),
+                old_flags=("-k",),
             ),
         ),
         function="init_store",
@@ -1159,8 +1196,8 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
     ),
     _command(
-        "store scan",
-        message("commands.store_scan_description"),
+        "store list",
+        message("commands.store_list_description"),
         (
             _ANY_ROOT,
             _option(
@@ -1177,7 +1214,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                     "observation",
                     "problem",
                 ),
-                aliases=("-k",),
+                old_flags=("-k",),
             ),
             replace(
                 _PROVIDER,
@@ -1208,7 +1245,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                     "catchments",
                     "profiles",
                 ),
-                aliases=("-k",),
+                old_flags=("-k",),
             ),
             replace(
                 _PROVIDER,
@@ -1220,36 +1257,6 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         root="data",
         result="list",
         method="GET",
-    ),
-    _command(
-        "store check",
-        message("commands.store_check_description"),
-        (
-            _RAW_STORE,
-            replace(_DATASETS, required=True),
-            _STORE_YEARS,
-            _LAST_YEARS,
-            _MONTHS,
-            _ARCHIVE_STATIONS,
-            _RELEASE,
-            replace(_START, help=message("commands.store_check_start_help")),
-            replace(_END, help=message("commands.store_check_end_help")),
-            _PLAN_FILE,
-            _DNS_WAIT,
-        ),
-        function="check_store",
-        result_type="StorePlan",
-        root="raw",
-        method="GET",
-        exclusive=(("years", "last_years"),),
-        rules=(
-            *_STORE_RULES,
-            message("commands.store_check_rule_1"),
-            message("commands.store_check_rule_days"),
-            message("commands.store_rule_sources"),
-        ),
-        # Listing and HEAD requests; the plan file is the effect of an option.
-        network=True,
     ),
     _command(
         "store sync",
@@ -1289,9 +1296,11 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             ),
             # The same harvest spread over a duration from its start (ADR-056 D3).
             _option(
-                "pace_minutes",
+                "pace_min",
                 "int",
                 message("commands.store_sync_pace_minutes_help"),
+                unit="min",
+                old_names=("pace_minutes",),
                 minimum=0,
                 maximum=_sync.PACE_MINUTES_MAX,
                 rest="local",
@@ -1305,7 +1314,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         check="check_store",
         method="POST",
         one_of=(("plan",), ("datasets",)),
-        exclusive=(*_TARGETS, ("pace_until", "pace_minutes"), ("years", "last_years")),
+        exclusive=(*_TARGETS, ("pace_until", "pace_min"), ("years", "last_years")),
         rules=(
             message("commands.store_sync_rule_1"),
             message("commands.store_sync_rule_2"),
@@ -1315,32 +1324,6 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         ),
         writes="add",
         network=True,
-    ),
-    _command(
-        "store catalog",
-        message("commands.store_catalog_description"),
-        (
-            _ROOT,
-            _RAW_ROOT,
-            replace(
-                _PROVIDER,
-                help=message("commands.store_catalog_provider_help"),
-                default="IMGW",
-            ),
-            _option(
-                "user_locations",
-                "path",
-                message("commands.store_catalog_user_locations_help"),
-                path_role="input",
-            ),
-        ),
-        function="build_catalog",
-        result_type="CatalogReport",
-        root="data",
-        store_only=True,
-        check="check_catalog",
-        method="POST",
-        writes="add",
     ),
     _command(
         "store import",
@@ -1356,10 +1339,11 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             ),
             # An operator's local directory (the interim capture's staging, ADR-035 W15): no REST parameter.
             _option(
-                "staging",
+                "staging_dir",
                 "path",
                 message("commands.store_import_staging_help"),
                 path_role="input",
+                old_names=("staging",),
                 rest="local",
             ),
         ),
@@ -1369,7 +1353,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         store_only=True,
         check="check_import",
         method="POST",
-        one_of=(("provider_file",), ("staging",)),
+        one_of=(("provider_file",), ("staging_dir",)),
         rules=(
             message("commands.store_import_rule"),
             message("commands.store_import_staging_rule"),
@@ -1381,11 +1365,12 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         message("commands.store_export_description"),
         (
             _option(
-                "version",
+                "version_path",
                 "path",
                 message("commands.store_export_version_help"),
                 required=True,
                 path_role="input",
+                old_names=("version",),
             ),
             replace(
                 _RAW_STORE,
@@ -1398,7 +1383,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 message("commands.store_export_format_help"),
                 choices=("csv", "jsonl"),
                 default="csv",
-                aliases=("-f",),
+                old_flags=("-f",),
             ),
             _OUTPUT,
             _EXPORT_FORCE,
@@ -1525,7 +1510,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 message("commands.series_export_format_help"),
                 choices=("csv", "json", "parquet"),
                 default="csv",
-                aliases=("-f",),
+                old_flags=("-f",),
             ),
             _OUTPUT,
             _EXPORT_FORCE,
@@ -1650,18 +1635,11 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 default="daily",
             ),
             _option(
-                "first_year",
-                "int",
-                message("commands.handoff_first_year_help"),
-                minimum=1700,
-                maximum=2200,
-            ),
-            _option(
-                "last_year",
-                "int",
-                message("commands.handoff_last_year_help"),
-                minimum=1700,
-                maximum=2200,
+                "years",
+                "str",
+                message("commands.handoff_years_help"),
+                pattern=_PERIOD,
+                old_names=_PERIOD_NAMES,
             ),
             _option(
                 "analysis",
@@ -1688,7 +1666,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 "choice",
                 message("commands.profiles_dataset_help"),
                 choices=_PROFILE_DATASETS,
-                aliases=("-d",),
+                old_flags=("-d",),
                 required=True,
             ),
             replace(
@@ -1811,7 +1789,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 message("commands.analyses_export_format_help"),
                 choices=("json", "csv"),
                 default="json",
-                aliases=("-f",),
+                old_flags=("-f",),
             ),
             _OUTPUT,
             _EXPORT_FORCE,
@@ -1893,7 +1871,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
                 message("commands.catchments_export_format_help"),
                 choices=("geojson", "gpkg"),
                 default="geojson",
-                aliases=("-f",),
+                old_flags=("-f",),
             ),
             _OUTPUT,
             _EXPORT_FORCE,
@@ -1919,7 +1897,7 @@ _GUIDE = _command(
             message("commands.commands_guide_format_help"),
             choices=("agents", "llms"),
             default="agents",
-            aliases=("-f",),
+            old_flags=("-f",),
         ),
         _LANGUAGE,
         _OUTPUT,
@@ -1977,7 +1955,75 @@ _CATALOG += (
 )
 _COMMANDS = tuple(command for command, _ in _CATALOG)
 _BY_NAME = {command.name: command for command in _COMMANDS}
-_RESULT_TYPES = {command.name: result_type for command, result_type in _CATALOG}
+# Commands that are now a flag of another. They write the file of ``plan``, which
+# ``--check`` does not, so each keeps its own declaration until it goes.
+_RETIRED: tuple[tuple[DataCommand, str], ...] = (
+    _command(
+        "pmaxtp check",
+        message("commands.pmaxtp_check_description"),
+        (_RAW_STORE, _LATITUDE, _LONGITUDE, _METHOD, _IND_X, _IND_Y),
+        function="check_pmaxtp",
+        result_type="StorePlan",
+        root="raw",
+        method="GET",
+        requires=_CELL_PAIR,
+    ),
+    _command(
+        "store check",
+        message("commands.store_check_description"),
+        (
+            _RAW_STORE,
+            replace(_DATASETS, required=True),
+            _STORE_YEARS,
+            _LAST_YEARS,
+            _MONTHS,
+            _ARCHIVE_STATIONS,
+            _RELEASE,
+            replace(_START, help=message("commands.store_check_start_help")),
+            replace(_END, help=message("commands.store_check_end_help")),
+            _PLAN_FILE,
+            _DNS_WAIT,
+        ),
+        function="check_store",
+        result_type="StorePlan",
+        root="raw",
+        method="GET",
+        exclusive=(("years", "last_years"),),
+        rules=(
+            *_STORE_RULES,
+            message("commands.store_check_rule_1"),
+            message("commands.store_check_rule_days"),
+            message("commands.store_rule_sources"),
+        ),
+        # Listing and HEAD requests; the plan file is the effect of an option.
+        network=True,
+    ),
+)
+_NEXT_MAJOR = "4.0.0"
+"""The release that removes the old names (AGI-3.20)."""
+_OLD_COMMANDS: Mapping[str, tuple[DataCommand, str]] = {
+    "store scan": (_BY_NAME["store list"], "store list"),
+    "store catalog": (_BY_NAME["stations build"], "stations build"),
+    **{
+        command.name: (command, f"{command.name[:-5]}sync --check")
+        for command, _ in _RETIRED
+    },
+}
+"""Old command names, each with the command it runs and the name to use instead."""
+_RESULT_TYPES = {
+    command.name: result_type for command, result_type in (*_CATALOG, *_RETIRED)
+}
+_RESULT_TYPES.update(
+    (name, _RESULT_TYPES[command.name]) for name, (command, _) in _OLD_COMMANDS.items()
+)
+# The parameter of the public function an option is passed to, where the names differ.
+_PARAMETERS = {
+    "version_path": "version",
+    "pace_min": "pace_minutes",
+    "dns_wait_min": "dns_wait_minutes",
+    "user_locations_file": "user_locations",
+    "staging_dir": "staging",
+}
 
 
 def _narrowed_current(
@@ -2023,13 +2069,13 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
         form = (
             "provider_file"
             if owner.adapter.provider_file is not None
-            else "staging"
+            else "staging_dir"
             if owner.adapter.staged
             else None
         )
         if form is None:
             return None
-        other = {"provider_file", "staging"} - {form}
+        other = {"provider_file", "staging_dir"} - {form}
         command = replace(
             command,
             options=tuple(
@@ -2068,7 +2114,7 @@ def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
         ``CHMU``: ``current …`` but ``current read``, ``pmaxtp …``,
         ``catchments …`` and ``store import``; for a provider fed by files:
         ``current …``, ``pmaxtp …``, ``catchments …``, ``datasets
-        files|download`` and ``store check|sync``, ADR-033); ``current read`` keeps
+        files|download`` and ``store sync``, ADR-033); ``current read`` keeps
         the provider's kinds (ADR-043). `validate_command` and the other functions
         always use the whole catalog.
 
@@ -2126,7 +2172,12 @@ def _fail(
 
 
 def _spec(command: object) -> DataCommand:
-    spec = _BY_NAME.get(command) if isinstance(command, str) else None
+    """The declaration of a command, by its name or an old one."""
+    spec = None
+    if isinstance(command, str):
+        spec = _BY_NAME.get(command)
+        if spec is None and command in _OLD_COMMANDS:
+            spec = _OLD_COMMANDS[command][0]
     if spec is None:
         _fail(
             message(
@@ -2140,6 +2191,106 @@ def _spec(command: object) -> DataCommand:
             hint=message("errors.hint_unknown_command"),
         )
     return spec
+
+
+def _deprecated(
+    kind: Literal["command", "option", "flag"], old: str, new: str
+) -> Notice:
+    """The notice of an old name in a call: what it is now and what removes it."""
+    texts = {
+        "command": "commands.deprecated_command",
+        "option": "commands.deprecated_option",
+        "flag": "commands.deprecated_flag",
+    }
+    text = message(texts[kind], old=old, new=new, release=_NEXT_MAJOR)
+    return Notice("warning", "deprecated", text)
+
+
+def _flag_of(name: str) -> str:
+    return "--" + name.replace("_", "-")
+
+
+def _renamed_option(option: CommandOption, name: str) -> Notice:
+    """The notice of the old name ``name`` of ``option``, as a flag and as a name."""
+    old, new = f"{_flag_of(name)} ({name})", f"{option.flag} ({option.name})"
+    return _deprecated("option", old, new)
+
+
+def _current_call(
+    command: object, options: object
+) -> tuple[DataCommand, object, tuple[Notice, ...]]:
+    """
+    A call in the names of today, with a notice per old name it uses (AGI-3.20).
+
+    The options are not validated. An old option beside the one that replaced it is
+    refused; ``first_year`` and ``last_year`` together are the ends of ``years``.
+    """
+    spec = _spec(command)
+    told: list[Notice] = []
+    if command in _OLD_COMMANDS:
+        told.append(
+            _deprecated("command", str(command), _OLD_COMMANDS[str(command)][1])
+        )
+    old_names = {name: option for option in spec.options for name in option.old_names}
+    if not isinstance(options, Mapping) or old_names.keys().isdisjoint(options):
+        return spec, options, tuple(told)
+    current: Options = {}
+    for name, value in options.items():
+        option = old_names.get(name)
+        if option is None:
+            current[name] = value
+            continue
+        if value is None:
+            continue
+        told.append(_renamed_option(option, name))
+        if options.get(option.name) is not None:
+            _fail(
+                message(
+                    "commands.options_exclude_each_other",
+                    first=option.name,
+                    second=name,
+                ),
+                option=name,
+                reason="exclusive_options",
+                options=[option.name, name],
+            )
+        current[option.name] = (
+            _period(options) if option.old_names == _PERIOD_NAMES else value
+        )
+    return spec, current, tuple(told)
+
+
+def _period(options: Mapping[str, object]) -> str:
+    """``first_year`` and ``last_year``, given or not, as one period of ``years``."""
+    first, last = (
+        "" if options.get(name) is None else str(options[name]).strip()
+        for name in _PERIOD_NAMES
+    )
+    return first if first == last else f"{first}-{last}"
+
+
+def _period_years(options: Mapping[str, object]) -> tuple[int | None, int | None]:
+    """The first and the last year of the option ``years``, None at an open end."""
+    text = cast("str | None", options.get("years"))
+    if text is None:
+        return None, None
+    first, dash, last = text.partition("-")
+    if not dash:
+        last = first
+    return int(first) if first else None, int(last) if last else None
+
+
+@contextmanager
+def _named_options(spec: DataCommand) -> Iterator[None]:
+    """Name an option in the errors of the public functions as the catalog does."""
+    try:
+        yield
+    except ObserwatorError as exc:
+        parameter = exc.details.get("option")
+        for option in spec.options:
+            if _PARAMETERS.get(option.name) == parameter is not None:
+                exc.details = {**exc.details, "option": option.name}
+        raise
 
 
 def _boolean(option: CommandOption, value: object) -> bool | None:
@@ -2396,7 +2547,7 @@ _PARSERS: dict[str, Callable[[CommandOption, object], object]] = {
 
 def _absolutize(options: Options) -> None:
     """
-    Paths → absolute: ``version`` against ``root``, others against the CWD.
+    Paths → absolute: ``version_path`` against ``root``, others against the CWD.
 
     ``provider_file`` lies in the directory of ``nogat.toml``, as the paths of
     ``[obserwator] provider_files`` do (ADR-033).
@@ -2404,12 +2555,12 @@ def _absolutize(options: Options) -> None:
     for name, value in list(options.items()):
         if isinstance(value, Path) and name == "provider_file":
             options[name] = provider_files().resolve(value)
-        elif isinstance(value, Path) and name != "version":
+        elif isinstance(value, Path) and name != "version_path":
             options[name] = value.absolute()
-    version = options.get("version")
+    version = options.get("version_path")
     if isinstance(version, Path) and not version.is_absolute():
         root = options.get("root")
-        options["version"] = (
+        options["version_path"] = (
             root / version if isinstance(root, Path) else version.absolute()
         )
 
@@ -2475,7 +2626,7 @@ def _rules_store_check(options: Options) -> None:
         start=options.get("start"),
         end=options.get("end"),
         pace_until=options.get("pace_until"),
-        pace_minutes=options.get("pace_minutes"),
+        pace_minutes=options.get("pace_min"),
         release=options.get("release"),
     )
 
@@ -2503,7 +2654,7 @@ def _rules_store_sync(options: Options) -> None:
         "start",
         "end",
         "pace_until",
-        "pace_minutes",
+        "pace_min",
         "release",
     )
     given = [name for name in selectors if name in options]
@@ -2623,10 +2774,25 @@ def _rules_analysis_options(options: Options) -> None:
 
 
 def _rules_handoff(options: Options) -> None:
+    resolution = options.get("resolution", "daily")
+    first, last = _period_years(options)
+    if "years" in options and resolution != "daily":
+        _fail(
+            message(
+                "commands.handoff_option_resolution", option="years", resolution="daily"
+            ),
+            option="years",
+        )
+    if first is not None and last is not None and first > last:
+        _fail(
+            message("commands.handoff_years", first=first, last=last),
+            option="years",
+            value=options["years"],
+        )
     _cards.check_handoff(
-        options.get("resolution", "daily"),
-        first_year=options.get("first_year"),
-        last_year=options.get("last_year"),
+        resolution,
+        first_year=None,
+        last_year=None,
         analysis=options.get("analysis"),
         options=options.get("options"),
     )
@@ -2687,7 +2853,7 @@ def _root_kind(spec: DataCommand, options: Mapping[str, object]) -> RootKind:
     The kind of the root ``spec`` works on (ADR-017 D4).
 
     ``store init`` creates the kind of its ``kind`` option; ``store info`` and
-    ``store scan`` read a root of either kind and default to the data root.
+    ``store list`` read a root of either kind and default to the data root.
     """
     kind = _ROOT_KINDS[spec.name]
     if spec.name == "store init":
@@ -2695,9 +2861,8 @@ def _root_kind(spec: DataCommand, options: Mapping[str, object]) -> RootKind:
     return kind
 
 
-def _validate(command: object, options: object) -> Options:
-    """Validate ``options`` of ``command`` (see `validate_command`)."""
-    spec = _spec(command)
+def _validate(spec: DataCommand, options: object) -> Options:
+    """Validate the ``options`` of ``spec``, in the names of today (`_current_call`)."""
     if not isinstance(options, Mapping):
         _fail(
             message("commands.options_command_must_mapping_name", name=spec.name),
@@ -2756,7 +2921,7 @@ def _validate(command: object, options: object) -> Options:
         not plain
         and "root" in known
         and "root" not in result
-        and "version" not in result
+        and "version_path" not in result
     ):
         # The root of a command without --root is the default root of its kind
         # (DEV-19.2, ADR-017 D5), under the conditions of env_root_when (a live
@@ -2810,7 +2975,8 @@ def _validate(command: object, options: object) -> Options:
     _absolutize(result)
     rule = _RULES.get(spec.name)
     if rule is not None:
-        rule(result)
+        with _named_options(spec):
+            rule(result)
     return result
 
 
@@ -2831,7 +2997,7 @@ def validate_command(
     (nor ``version`` or ``output_dir``) gets the default root of its kind
     (`config.store_root`): the raw root of a command on downloaded sources,
     the data root of one on what is built from them (``store info`` and
-    ``store scan`` too; ``store init`` by ``kind``); a build without
+    ``store list`` too; ``store init`` by ``kind``); a build without
     ``raw_root`` reads the default raw root (ADR-017 D4, D5).
     ``None`` values and ``bool`` values equal to their default are omitted,
     so formatting the result with `format_command` and validating it again
@@ -2860,7 +3026,8 @@ def validate_command(
         options is unknown or invalid, or a required option is missing;
         ``details.option`` names the offending option.
     """
-    return _validate(command, options)
+    spec, given, _ = _current_call(command, options)
+    return _validate(spec, given)
 
 
 # --- formatowanie ----------------------------------------------------------------------------
@@ -3005,8 +3172,8 @@ def format_command(
         or asks for ``--check`` of a command without it (``details.option``
         names it).
     """
-    normalized = validate_command(command, options=options)
-    spec = _BY_NAME[command]
+    spec, given, _ = _current_call(command, options)
+    normalized = _validate(spec, given)
     check, as_json, lang = _run_flags(spec, run)
     words = [_PROGRAM, *spec.name.split()]
     for option in spec.options:
@@ -3049,9 +3216,9 @@ def _line_command(words: Sequence[str]) -> DataCommand:
             ),
             allowed=groups,
         )
-    named = _BY_NAME.get(" ".join(words[:2]))
-    if named is not None:
-        return named
+    named = " ".join(words[:2])
+    if named in _BY_NAME or named in _OLD_COMMANDS:
+        return _spec(named)
     if words[1:2] and words[1] in _DESCRIBING_FLAGS:
         _usage(message("commands.line_describes", flag=words[1]))
     names = [spec.name for spec in _COMMANDS if spec.name.startswith(f"{group} ")]
@@ -3068,15 +3235,17 @@ def _line_flags(spec: DataCommand) -> dict[str, tuple[CommandOption, bool | None
     The flags ``obserwator <command>`` has for the options of ``spec``.
 
     They are those of ``x-obserwator.cli.flags``: the flag of an option, its short
-    aliases and ``--no-x`` of a ``bool`` option whose default is true. Each
-    maps to its option and to ``None`` for a flag that takes a value, or to
-    the value a switch gives.
+    aliases and ``--no-x`` of a ``bool`` option whose default is true, and the old
+    ones. Each maps to its option, under the old name for the flag of one, and to
+    ``None`` for a flag that takes a value, or to the value a switch gives.
     """
     flags: dict[str, tuple[CommandOption, bool | None]] = {}
     for option in spec.options:
         negative = f"--no-{option.flag[2:]}"
-        for flag in _flags(option):
+        for flag in (*_flags(option), *option.old_flags):
             flags[flag] = (option, None if option.type != "bool" else flag != negative)
+        for name in option.old_names:
+            flags[_flag_of(name)] = (replace(option, name=name), None)
     return flags
 
 
@@ -3216,6 +3385,7 @@ def parse_command(line: str | Sequence[str], /) -> CommandCall:
         else:
             given[option.name] = joined
     given.update(lists)
+    given = cast(Options, _current_call(name, given)[1])
     options = {o.name: given[o.name] for o in spec.options if o.name in given}
     return CommandCall(name, options, run)
 
@@ -3534,7 +3704,7 @@ def _archive_call(
 
 
 def _catalog_call(relative: str, meta: Meta, key: str) -> tuple[str, Options]:
-    """``store catalog`` of a catalog version built without a user's coordinates."""
+    """``stations build`` of a catalog version built without a user's coordinates."""
     provider = next(owner for owner, item in _CATALOG_DATASETS.items() if item == key)
     if "user_locations" not in meta.request:
         _missing_field(relative, "request.user_locations")
@@ -3552,7 +3722,7 @@ def _catalog_call(relative: str, meta: Meta, key: str) -> tuple[str, Options]:
         )
     if user is not None:
         _invalid_request(relative, "request.user_locations", user)
-    return "store catalog", {"provider": provider}
+    return "stations build", {"provider": provider}
 
 
 def _pmaxtp_call(relative: str, meta: Meta, slot: str) -> tuple[str, Options]:
@@ -3624,7 +3794,7 @@ def command_for_version(
     station source (list or metadata)       ``store sync --datasets <key>``
     PMAXTP cell                             ``pmaxtp sync --latitude --longitude
                                             --method --ind-x --ind-y``
-    station catalog                         ``store catalog --raw-root <raw>
+    station catalog                         ``stations build --raw-root <raw>
                                             --provider <provider>``
     series version (or its station file)    ``series build --raw-root <raw>
                                             --dataset <key>`` (``--stations``
@@ -3784,7 +3954,11 @@ def _call(name: str, options: Mapping[str, object], hooks: Mapping[str, object])
     parameters = inspect.signature(function).parameters
     args: list[object] = []
     kwargs: dict[str, object] = {}
-    for key, value in options.items():
+    given = {_PARAMETERS.get(key, key): value for key, value in options.items()}
+    if name == "make_handoff":
+        given.update(zip(_PERIOD_NAMES, _period_years(given), strict=True))
+        given.pop("years", None)
+    for key, value in given.items():
         parameter = parameters.get(key)
         if parameter is None:
             raise TypeError(f"The function {name} has no parameter {key}")
@@ -3931,7 +4105,7 @@ def _series_lines(options: Options, result: object) -> Attribution:
         key = get_dataset(str(options["dataset"])).key
     else:
         series = _reader._series_path(
-            cast(PathArg, options["version"]), root=root, dataset=None
+            cast(PathArg, options["version_path"]), root=root, dataset=None
         )
         meta = _reader.read_meta(series)
         key = get_dataset(meta.dataset_key or meta.dataset).key
@@ -3944,9 +4118,9 @@ def _series_lines(options: Options, result: object) -> Attribution:
         versions = [month.version for month in months if month.version is not None]
     else:
         _, found = _reader._series_paths(
-            options.get("version"),
+            options.get("version_path"),
             root=root,
-            dataset=None if options.get("version") is not None else key,
+            dataset=None if options.get("version_path") is not None else key,
             start=options.get("start"),
             end=options.get("end"),
         )
@@ -3956,7 +4130,7 @@ def _series_lines(options: Options, result: object) -> Attribution:
 
 def _archive_lines(options: Options, result: object) -> Attribution:
     """Processed lines of the records ``store export`` reads from one archive."""
-    source = Path(cast(PathArg, options["version"])).expanduser()
+    source = Path(cast(PathArg, options["version_path"])).expanduser()
     if options.get("root") is not None:
         source = _reader._open(options["root"]) / source
     main = _reader._archive_main(source)
@@ -4094,7 +4268,7 @@ def _found_w(provider: str, root: object) -> Attribution:
 
     A store search (``root``) read the provider's current catalog: its W names the
     years and days of the station sources it was built from, its L the release, as
-    `store catalog`'s does; a live search (``root`` None) asked the points now: its W
+    `stations build`'s does; a live search (``root`` None) asked the points now: its W
     names the day of the search and its year, and an L, which names no release
     without a catalog, gives no line.
     """
@@ -4213,7 +4387,7 @@ def _analyses_lines(options: Options, result: object) -> Attribution:
             lines |= Attribution(summary.attribution, summary.terms_notice)
         return lines
     return _analyses.export_lines(
-        options.get("version"), options.get("root"), str(options["station"])
+        options.get("version_path"), options.get("root"), str(options["station"])
     )
 
 
@@ -4231,7 +4405,7 @@ def _catchments_lines(options: Options, result: object) -> Attribution:
         version = summaries[0].catchments_version if summaries else None
     else:
         return _catchments.read_catchments_index(
-            cast("PathArg | None", options.get("version")),
+            cast("PathArg | None", options.get("version_path")),
             root=cast("PathArg | None", options.get("root")),
         ).lines
     if version is None:
@@ -4265,7 +4439,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "pmaxtp sync": _origin_lines("pmaxtp"),
     "pmaxtp read": _origin_lines("pmaxtp"),
     "store sync": _sync_lines,
-    "store catalog": _catalog_lines,
+    "stations build": _catalog_lines,
     "store import": _import_lines,
     "store export": _archive_lines,
     "series build": _series_lines,
@@ -4354,11 +4528,13 @@ def run_command(
     ObserwatorError
         Other errors of the dispatched public function are propagated.
     """
-    normalized = validate_command(command, options=options)
-    spec = _BY_NAME[command]
+    spec, given, told = _current_call(command, options)
+    notices = _Notices(on_notice)
+    for notice in told:
+        notices(notice)
+    normalized = _validate(spec, given)
     called = dict(normalized)
     _page(called)  # the function takes no paging: the envelope pages its items
-    notices = _Notices(on_notice)
     hooks = {
         "on_progress": on_progress,
         "on_notice": notices,
@@ -4366,7 +4542,8 @@ def run_command(
         "keep": keep,
     }
     try:
-        result = _call(spec.function, called, hooks)
+        with _named_options(spec):
+            result = _call(spec.function, called, hooks)
         if spec.function in _DOCUMENTS:
             result = _DOCUMENTS[spec.function](result)
         if spec.result == "list":
@@ -4406,7 +4583,7 @@ def _envelope(
     CommandResult
         Envelope with ``check=False`` and the status of the result.
     """
-    spec = _BY_NAME[command]
+    spec = _spec(command)
     given = dict(options)
     limit, start = _page(given)
     page = None
@@ -4708,8 +4885,8 @@ def _check_pmaxtp_read(options: Options, hooks: Hooks) -> StorePlan:
     root = cast(Path, options["root"])
     cell = f"{options.get('method', 'POT')}/{options['ind_x']}_{options['ind_y']}"
     try:
-        if "version" in options:
-            version = cast(Path, options["version"])
+        if "version_path" in options:
+            version = cast(Path, options["version_path"])
             found = version if version.exists() else None
         else:
             entry = _store.current_version(root, slot=f"pmaxtp:pl.imgw.pmaxtp:{cell}")
@@ -4823,8 +5000,8 @@ def _check_store_sync(options: Options, hooks: Hooks) -> StorePlan:
             "start",
             "end",
             "pace_until",
-            "pace_minutes",
-            "dns_wait_minutes",
+            "pace_min",
+            "dns_wait_min",
         )
         return cast(
             StorePlan,
@@ -4863,7 +5040,7 @@ def _export_actions(command: str, what: str, options: Options) -> list[PlanActio
 
 
 def _check_store_export(options: Options, hooks: Hooks) -> StorePlan:
-    version = cast(Path, options["version"])
+    version = cast(Path, options["version_path"])
     try:
         _store.read_archive(version)
     except ObserwatorError as exc:
@@ -4909,7 +5086,7 @@ def _check_series(command: str) -> Checker:
         try:
             # A sub-daily series is read from the version of each month (ADR-031).
             monthly, paths = _reader._series_paths(
-                options.get("version"),
+                options.get("version_path"),
                 root=root,
                 dataset=options.get("dataset"),
                 start=options.get("start"),
@@ -4962,7 +5139,7 @@ def _check_series(command: str) -> Checker:
                     )
                 ]
             )
-        base = root if isinstance(root, Path) else _store_root(options["version"])
+        base = root if isinstance(root, Path) else _store_root(options["version_path"])
         return _plan(base, actions)
 
     return check
@@ -4990,7 +5167,7 @@ def _check_analyses(command: str) -> Checker:
     """Plan of reading or exporting stored analyses: the station's record is read."""
 
     def check(options: Options, hooks: Hooks) -> StorePlan:
-        root, version = options.get("root"), options.get("version")
+        root, version = options.get("root"), options.get("version_path")
         station = str(options["station"])
         try:
             summaries = _analyses.list_analyses(version, root=root, station=station)
@@ -5069,7 +5246,7 @@ def _check_catchments(command: str) -> Checker:
     """Plan of listing or exporting catchments: the version's index is read."""
 
     def check(options: Options, hooks: Hooks) -> StorePlan:
-        root, version = options.get("root"), options.get("version")
+        root, version = options.get("root"), options.get("version_path")
         station = options.get("station")
         stations = options.get("stations") if station is None else (station,)
         try:
@@ -5160,11 +5337,11 @@ _CHECKS: dict[str, Checker] = {
     "pmaxtp read": _check_pmaxtp_read,
     "store init": _check_store_init,
     "store info": _check_reading("store info", "root"),
-    "store scan": _check_reading("store scan", "root"),
+    "store list": _check_reading("store list", "root"),
     "store versions": _check_reading("store versions", "root"),
     "store check": _twin("check_store", without=("plan",)),
     "store sync": _check_store_sync,
-    "store catalog": _twin("check_catalog"),
+    "stations build": _twin("check_catalog"),
     "store import": _twin("check_import"),
     "store export": _check_store_export,
     "series build": _twin("check_series"),
@@ -5211,7 +5388,7 @@ def check_command(
     Plan a command without writing anything or downloading content.
 
     Commands with a check twin use it (``store sync`` → `check_store`,
-    ``store catalog`` → `check_catalog`, ``store import`` → `check_import`,
+    ``stations build`` → `check_catalog`, ``store import`` → `check_import`,
     ``series build`` → `check_series`, ``pmaxtp sync`` → `check_pmaxtp`);
     commands that are checks themselves run
     without writing their plan file. Every other command gets a general plan of
@@ -5249,13 +5426,16 @@ def check_command(
     ObserwatorError
         Other errors of the check twin are propagated.
     """
-    normalized = validate_command(command, options=options)
-    spec = _BY_NAME[command]
-    _page(normalized)
+    spec, given, told = _current_call(command, options)
     notices = _Notices(on_notice)
+    for notice in told:
+        notices(notice)
+    normalized = _validate(spec, given)
+    _page(normalized)
     hooks = {"on_progress": on_progress, "on_notice": notices, "cancel": cancel}
     try:
-        plan = _CHECKS[spec.name](normalized, hooks)
+        with _named_options(spec):
+            plan = _CHECKS[spec.name](normalized, hooks)
     except ObserwatorCancelledError:
         return CommandResult(spec.name, True, "cancelled", None, notices.collected())
     return CommandResult(spec.name, True, _status(plan), plan, notices.collected())
@@ -5316,8 +5496,13 @@ def _property(option: CommandOption, lang: Lang) -> dict[str, object]:
     return schema
 
 
+def _is_pair(option: CommandOption) -> bool:
+    """Whether an option is ``--x`` and ``--no-x`` (AGI-3.11): all but ``--force``."""
+    return option.type == "bool" and option.name != "force"
+
+
 def _flags(option: CommandOption) -> list[str]:
-    negative = [f"--no-{option.flag[2:]}"] if option.default is True else []
+    negative = [f"--no-{option.flag[2:]}"] if _is_pair(option) else []
     return [option.flag, *option.aliases, *negative]
 
 
@@ -5374,7 +5559,7 @@ def _input_schema(spec: DataCommand, lang: Lang) -> dict[str, object]:
         "rules": [localize(rule, lang) for rule in spec.rules],
         "examples": [
             {"call": example.call, "result": copy.deepcopy(example.result)}
-            for example in EXAMPLES[spec.name]
+            for example in EXAMPLES.get(spec.name, ())
         ],
     }
     meta = cast(dict[str, object], schema["x-obserwator"])
@@ -5388,6 +5573,14 @@ def _input_schema(spec: DataCommand, lang: Lang) -> dict[str, object]:
 def _input_schemas(lang: Lang) -> list[dict[str, object]]:
     """`_input_schema` of every catalog command, in catalog order."""
     return [_input_schema(spec, lang) for spec in _COMMANDS]
+
+
+def _old_input_schemas(lang: Lang) -> list[dict[str, object]]:
+    """`_input_schema` of every old command name, with its old route and operation id."""
+    return [
+        _input_schema(replace(spec, name=name), lang)
+        for name, (spec, _) in _OLD_COMMANDS.items()
+    ]
 
 
 # --- katalog obserwator-commands/1 (Nogat commands-1) -----------------------------------------
@@ -5481,11 +5674,13 @@ def _option_entry(
         "type": _JSON_TYPES[option.type],
         "required": option.required,
     }
+    if option.unit is not None:
+        entry["unit"] = option.unit
     if option.default is not None:
         entry["default"] = option.default
     # A list of datasets names its keys in ``items.enum`` only: their titles grow
     # with every dataset and come on demand from ``datasets list`` (AGI-1.5), so
-    # the descriptions of store check and store sync keep their page (DOC-1.7).
+    # the description of store sync keeps its page (DOC-1.7).
     if option.choices and option.name != "datasets":
         entry["enum"] = [
             {"value": value, "meaning": _meaning(option, value, lang)}
@@ -5510,6 +5705,8 @@ def _option_entry(
     if option.store_only:
         entry["store_only"] = True
     entry["flags"] = _flags(option)
+    if option.old_names:
+        entry["deprecated_names"] = list(option.old_names)
     return entry
 
 
@@ -5538,7 +5735,7 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
     """
     codes: set[str] = {"validation_error", "internal_error"}
     names = {option.name for option in spec.options}
-    reads_store = "root" in names or "version" in names or spec.store_only
+    reads_store = "root" in names or "version_path" in names or spec.store_only
     if spec.network:
         codes |= {"source_unavailable", "data_error", "cancelled"}
     if reads_store:
@@ -5585,7 +5782,7 @@ def _entry(spec: DataCommand, lang: Lang) -> dict[str, object]:
         "rules": [localize(rule, lang) for rule in spec.rules],
         "examples": [
             {"call": example.call, "result": copy.deepcopy(example.result)}
-            for example in EXAMPLES[spec.name]
+            for example in EXAMPLES.get(spec.name, ())
         ],
         "errors": _errors(spec, writes),
         "i18n": {
@@ -5680,7 +5877,8 @@ def command_schema(
     route with ``key``, whether a run needs the server's run key, or null); per
     option ``format`` (``date``), ``items`` (the JSON Schema of a list item),
     ``writes`` (``add`` or ``replace``: giving it writes a file), ``store_only``
-    (valid only with a store) and ``flags`` (the CLI flags).
+    (valid only with a store), ``flags`` (the CLI flags) and ``deprecated_names`` (old
+    names accepted until the next major version).
 
     Parameters
     ----------

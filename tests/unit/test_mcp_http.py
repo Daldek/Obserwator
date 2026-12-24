@@ -215,12 +215,12 @@ async def test_a_write_through_http_is_forbidden(monkeypatch):
         ("obserwator_store_info", {"root": "/srv/obserwator"}, "root"),
         (
             "obserwator_store_export",
-            {"version": "archives/x.zip", "output": "wynik.csv"},
+            {"version_path": "archives/x.zip", "output": "wynik.csv"},
             "output",
         ),
         (
             "obserwator_store_export",
-            {"version": "archives/x.zip", "force": True},
+            {"version_path": "archives/x.zip", "force": True},
             "force",
         ),
     ],

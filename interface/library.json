@@ -70,7 +70,7 @@
     },
     {
       "name": "CommandOption",
-      "signature": "class (name: str, type: Literal['str', 'int', 'float', 'bool', 'date', 'path', 'list', 'choice'], required: bool, flag: str, choices: tuple[str, ...], help: str, default: object = None, aliases: tuple[str, ...] = (), items: Literal['str', 'int', 'float', 'year', 'choice'] | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, rest: Literal['param', 'server', 'local'] = 'param', writes: Literal['none', 'add', 'replace'] = 'none', path_role: Literal['input', 'output', 'root'] | None = None, store_only: bool = False)"
+      "signature": "class (name: str, type: Literal['str', 'int', 'float', 'bool', 'date', 'path', 'list', 'choice'], required: bool, flag: str, choices: tuple[str, ...], help: str, default: object = None, aliases: tuple[str, ...] = (), items: Literal['str', 'int', 'float', 'year', 'choice'] | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, rest: Literal['param', 'server', 'local'] = 'param', writes: Literal['none', 'add', 'replace'] = 'none', path_role: Literal['input', 'output', 'root'] | None = None, store_only: bool = False, unit: str | None = None, old_names: tuple[str, ...] = (), old_flags: tuple[str, ...] = ())"
     },
     {
       "name": "CommandResult",

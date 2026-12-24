@@ -133,6 +133,60 @@ TOOLS: Mapping[str, Tool] = {
 }
 """The tools by id, in the order an operator reads them."""
 
+_YEARS = {"years": ("first_year", "last_year")}
+_REFERENCE = {"reference_years": ("reference_first_year", "reference_last_year")}
+_RENAMED: Mapping[str, Mapping[str, tuple[str, ...]]] = {
+    "series frequency": _YEARS,
+    "series threshold-events": _YEARS,
+    "series seasonality": _YEARS,
+    "series harmonics": _YEARS,
+    "series duration-curve": {
+        **_YEARS,
+        "exceedances_percent": ("exceedance_percents",),
+    },
+    "series trend": {"value_years": ("years",)},
+    "series homogeneity": {"value_years": ("years",)},
+    "climate precipitation": {**_YEARS, **_REFERENCE},
+    "climate spells": _YEARS,
+    "climate spi": {**_YEARS, **_REFERENCE},
+    "climate snow": _YEARS,
+    "climate hydrothermal": _YEARS,
+    "climate temperature": {
+        **_YEARS,
+        **_REFERENCE,
+        **{
+            f"{name}_degc": (f"{name}_c",)
+            for name in (
+                *("frost_tmin", "tropical_tmin", "hot_tmax", "ice_tmax", "summer_tmax"),
+                *("growing_base", "heating_base", "heating_limit"),
+            )
+        },
+    },
+}
+"""
+Options the tools renamed (Nogat AGI-3.20): the new name with the old, or the two ends.
+
+The registry keeps the old names, since the key of every stored result has them
+(`obserwator.store.analysis_registry.definition_digest`): a new one would compute them
+all again. `Program.batch` sends the name that the installed program knows.
+"""
+
+
+def _today(command: str, options: Mapping[str, Any]) -> dict[str, Any]:
+    """The options of a call in the tool's names of today."""
+    current = dict(options)
+    for new, old in _RENAMED.get(command, {}).items():
+        given = {name: current.pop(name) for name in old if name in current}
+        if not given:
+            continue
+        if len(old) == 1:
+            (current[new],) = given.values()
+            continue
+        first, last = (str(given.get(name, "")) for name in old)
+        current[new] = first if first == last else f"{first}-{last}"
+    return current
+
+
 RESULTS = frozenset(f"{tool}-result/1" for tool in TOOLS)
 """The schemas of a tool's answer to a call that succeeded."""
 
@@ -309,6 +363,8 @@ class Program:
         The version it reported (``commands list``).
     commands : Mapping of str to int
         The ``computation_version`` of each command it has.
+    renamed : bool
+        Whether it knows the new names of `_RENAMED`.
     replaceable : bool
         Whether a batch may report another version, that of a program replaced
         since, which is then asked again what it computes; else it is a failure.
@@ -319,6 +375,7 @@ class Program:
     version: str
     commands: Mapping[str, int]
     replaceable: bool = False
+    renamed: bool = False
 
     def batch(
         self,
@@ -371,7 +428,12 @@ class Program:
         output = directory / f"{name}.out.jsonl"
         with script.open("w", encoding="utf-8", newline="\n") as stream:
             for call in calls:
-                entry = {"command": call.command, "options": dict(call.options)}
+                options = (
+                    _today(call.command, call.options)
+                    if self.renamed
+                    else dict(call.options)
+                )
+                entry = {"command": call.command, "options": options}
                 stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
         args = [
             *self.words,
@@ -551,15 +613,31 @@ def _asked(name: str, words: tuple[str, ...]) -> Program:
             },
             hint=_hint(tool),
         )
-    return Program(tool, words, version, commands)
+    return Program(tool, words, version, commands, renamed=_knows_new(tool, words))
+
+
+def _knows_new(tool: Tool, words: tuple[str, ...]) -> bool:
+    """Whether the program has the new names of `_RENAMED`: they came in one release."""
+    command = next((name for name in tool.needs if name in _RENAMED), None)
+    if command is None:
+        return False
+    envelope = _answered(tool, [*words, "commands", "schema", "--command", command])
+    (described,) = envelope["result"]["commands"]
+    names = {option["name"] for option in described["options"]}
+    return not names.isdisjoint(_RENAMED[command])
 
 
 def _listed(tool: Tool, words: tuple[str, ...], cursor: str | None) -> dict[str, Any]:
     """The envelope of one page of the program's ``commands list``."""
     page = [] if cursor is None else ["--cursor", cursor]
+    return _answered(tool, [*words, "commands", "list", *page])
+
+
+def _answered(tool: Tool, words: Sequence[str]) -> dict[str, Any]:
+    """The envelope of one call of the program that describes itself."""
     try:
         answered = subprocess.run(
-            [*words, "commands", "list", *page, "--json"],
+            [*words, "--json"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=_LIST_SECONDS,

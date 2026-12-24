@@ -64,7 +64,7 @@ STATION_SOURCES = {
     "imgw_api_answer": "pl.imgw.hydro_now",
     "chmu_meteo_now": "cz.chmu.meteo_now",
 }
-# Catalogs → the provider of their store catalog.
+# Catalogs → the provider of their stations build.
 CATALOGS = {
     "imgw_catalog": ("pl.imgw.stations", "IMGW"),
     "chmu_catalog": ("cz.chmu.stations", "CHMU"),
@@ -212,7 +212,7 @@ def test_catalog_version_gives_the_offline_store_catalog_of_its_provider(
     call = command_for_version(relative, root=data, raw_root=raw)
 
     assert call == CommandCall(
-        "store catalog",
+        "stations build",
         {"root": str(data), "raw_root": str(raw), "provider": provider},
         {},
     )
@@ -266,7 +266,7 @@ def test_series_version_and_its_station_file_give_the_series_build(dataset, raw,
     ("kind", "dataset", "command"),
     [
         ("series", HYDRO, "series build"),
-        ("catalog", "pl.imgw.stations", "store catalog"),
+        ("catalog", "pl.imgw.stations", "stations build"),
     ],
 )
 def test_a_build_without_raw_root_reads_the_default_raw_root(

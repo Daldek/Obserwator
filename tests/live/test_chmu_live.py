@@ -127,7 +127,7 @@ CASES: dict[str, list[Case]] = {
         ),
     ],
     "store info": [Case({}, "full")],
-    "store scan": [Case({"provider": "CHMU", "limit": 30}, "full")],
+    "store list": [Case({"provider": "CHMU", "limit": 30}, "full")],
     "store check": [
         Case({"datasets": [HYDRO], "stations": [STATION], "years": YEARS}, "full"),
         Case({"datasets": [METEO], "stations": [METEO_STATION]}, "full"),
@@ -136,10 +136,10 @@ CASES: dict[str, list[Case]] = {
         Case({"plan": WORK + HYDRO_PLAN}, "empty"),
         Case({"datasets": [METEO], "stations": [METEO_STATION]}, "empty"),
     ],
-    "store catalog": [Case({"provider": "CHMU"}, "full")],
+    "stations build": [Case({"provider": "CHMU"}, "full")],
     "store export": [
-        Case({"version": ARCHIVE}, "full"),
-        Case({"version": METEO_ARCHIVE, "format": "jsonl"}, "full"),
+        Case({"version_path": ARCHIVE}, "full"),
+        Case({"version_path": METEO_ARCHIVE, "format": "jsonl"}, "full"),
     ],
     "series build": [Case({"dataset": HYDRO}, "full")],
     "series select": [Case({**HYDRO_SELECTION}, "full")],
@@ -155,7 +155,7 @@ CASES: dict[str, list[Case]] = {
         )
     ],
     "series summary": [
-        Case({"version": SERIES, "stations": [STATION], "limit": 10}, "full"),
+        Case({"version_path": SERIES, "stations": [STATION], "limit": 10}, "full"),
         Case({"dataset": METEO, "stations": [METEO_STATION], "limit": 10}, "full"),
     ],
     "series export": [
@@ -230,7 +230,7 @@ EXPECTED: dict[tuple[str, int], Callable[[Mapping[str, Any]], bool]] = {
     ("store sync", 1): lambda d: (
         _statuses(d) == ["new"] * 4 and "series" not in d["result"]
     ),
-    ("store catalog", 0): lambda d: (
+    ("stations build", 0): lambda d: (
         d["result"]["provider"] == "CHMU"
         and d["result"]["status"] in ("unchanged", "new")
     ),
