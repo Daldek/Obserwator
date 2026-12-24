@@ -261,7 +261,9 @@ def test_pmaxtp_tables_are_ordered_by_duration_and_probability():
     answer = SimpleNamespace(
         data=SimpleNamespace(
             model_dump=lambda mode: {"ks": tables, "sg": tables, "rb": tables}
-        )
+        ),
+        edition="1996-2025",
+        fetched_at="2026-12-23T21:35:13Z",
     )
 
     document = Pmaxtp(lambda latitude, longitude, *, method: answer).get(
@@ -271,4 +273,6 @@ def test_pmaxtp_tables_are_ordered_by_duration_and_probability():
     assert document["durations"] == ["5", "60", "1440"]
     assert document["probabilities"] == ["0.1", "1", "10", "50"]
     assert document["method"] == "AMP"
+    assert document["edition"] == "1996-2025"
+    assert document["fetched_at"] == "2026-12-23T21:35:13Z"
     assert document["command"].startswith("obserwator pmaxtp fetch")

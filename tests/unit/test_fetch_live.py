@@ -1,6 +1,7 @@
 """Offline tests for live IMGW reads (respx-mocked HTTP); downloads: test_fetch.py."""
 
 import json
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -32,7 +33,7 @@ from obserwator.stations import (
 )
 
 API = "https://danepubliczne.imgw.pl/api/data"
-PMAXTP = "https://powietrze.imgw.pl/tpmax-api/point"
+PMAXTP = "https://powietrze.imgw.pl/tpmax-api-2026/point"
 MAP = "https://hydro-back.imgw.pl/map/stations/hydrologic"
 HYDRO_LIST_URL = station_source_files()[0].url
 
@@ -227,8 +228,18 @@ async def test_fetch_pmaxtp_amp_result_is_unchanged(respx_mock, pmaxtp_api_respo
         data=PMaXTPData.from_api_response(pmaxtp_api_response),
     )
 
-    assert fetch_pmaxtp(52.23, 21.01, method="AMP") == expected
-    assert await fetch_pmaxtp_async(52.23, 21.01, method="AMP") == expected
+    answers = [
+        fetch_pmaxtp(52.23, 21.01, method="AMP"),
+        await fetch_pmaxtp_async(52.23, 21.01, method="AMP"),
+    ]
+
+    for answer in answers:
+        assert answer.edition == "1996-2025"
+        fetched = datetime.fromisoformat(answer.fetched_at)
+        assert abs(datetime.now(UTC) - fetched) < timedelta(minutes=1)
+        assert answer.model_copy(update={"edition": None, "fetched_at": None}) == (
+            expected
+        )
 
 
 def test_fetch_pmaxtp_method_is_keyword_only(respx_mock):
@@ -297,6 +308,11 @@ def test_fetch_pmaxtp_validate_coords_false_sends_request(respx_mock):
 @pytest.mark.parametrize(
     "payload, exception, message",
     [
+        (
+            {"data": {}, "error": "Brak danych dla wskazanego punktu"},
+            ObserwatorValidationError,
+            "outside the PMAXTP grid",
+        ),
         (
             {"data": {}, "error": "Brak pliku, pradopodobnie poza obszarem PL"},
             ObserwatorValidationError,

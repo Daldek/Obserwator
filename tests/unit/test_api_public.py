@@ -409,10 +409,10 @@ def test_public_pmaxtp_fetch_keeps_a_day_per_point_at_four_decimals(
     live[0] = 86400.0
     again = public.get(f"{path}?latitude=52.23&longitude=21.01")
 
-    pot = "https://powietrze.imgw.pl/tpmax-api/point/P/KS/52.2300/21.0100"
+    pot = "https://powietrze.imgw.pl/tpmax-api-2026/point/P/KS/52.2300/21.0100"
     assert asked(upstream) == [
         pot,
-        "https://powietrze.imgw.pl/tpmax-api/point/A/KS/52.2300/21.0100",
+        "https://powietrze.imgw.pl/tpmax-api-2026/point/A/KS/52.2300/21.0100",
         pot,
     ]
     assert first.headers["cache-control"] == "public, max-age=86400"

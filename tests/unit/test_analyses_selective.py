@@ -404,7 +404,7 @@ def test_analyses_computes_the_named_ones_and_keeps_the_others_as_they_stand(
 ):
     root = copy(stored[1], tmp_path / "store")
     old = current(root)
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "1.0.1")  # every result is stale
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")  # every result is stale
     named = "mann_kendall.Q.max"
     together = {named, "characteristic.Q"}  # with the stale result it reads
     planned = check_analyses(root, analyses=[named])
@@ -424,7 +424,7 @@ def test_analyses_computes_the_named_ones_and_keeps_the_others_as_they_stand(
         summary.analysis: summary.hydrolog["version"]
         for summary in list_analyses(root=root, station=RABA)
     } == {
-        summary.analysis: "1.0.1" if summary.analysis in together else VERSION
+        summary.analysis: "0.13.0" if summary.analysis in together else VERSION
         for summary in list_analyses(old["IMGW"], station=RABA)
     }
     sidecar = load(report.providers[0].version.parent / "analyses.json.meta.json")
@@ -445,7 +445,7 @@ def test_analyses_with_stations_computes_the_named_ones_of_those_stations_only(
 ):
     root = copy(stored[1], tmp_path / "store")
     old = current(root)
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "1.0.1")
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
     planned = check_analyses(root, stations=[RABA], analyses=["flood_frequency.Q"])
 
     report = build_analyses(root, stations=[RABA], analyses=["flood_frequency.Q"])

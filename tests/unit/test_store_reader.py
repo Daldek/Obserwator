@@ -354,7 +354,7 @@ def test_every_reader_works_on_read_only_store_without_writes_or_network(
         )
         == stored
     )
-    assert stored.data.get_precipitation(15, 50) == 13.34
+    assert stored.data.get_precipitation(15, 50) == 13.93
 
     assert (tree(raw), tree(data)) == before
 

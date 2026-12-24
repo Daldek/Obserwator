@@ -12,18 +12,23 @@ The program is the setting ``hydrolog_command`` (``OBSERWATOR_HYDROLOG_COMMAND``
 ``[obserwator] hydrolog_command`` of ``nogat.toml``): a command line split as a
 shell splits it; without it, ``hydrolog`` found on ``PATH``. No option of a
 command chooses it, so REST and MCP never start another program.
+
+Hydrolog 0.12, 0.13 and 0.14 are accepted (`SUPPORTED`): 0.15.0 removed 15 of the
+commands the registry calls, so any other version is refused before it computes.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -35,7 +40,19 @@ from obserwator.exceptions import (
 )
 from obserwator.messages import message
 
-__all__ = ["Call", "Deadline", "Hydrolog", "open_hydrolog", "program_words"]
+__all__ = [
+    "SUPPORTED",
+    "Call",
+    "Deadline",
+    "Hydrolog",
+    "open_hydrolog",
+    "program_words",
+    "require_supported",
+]
+
+SUPPORTED = ">=0.12,<0.15"
+"""The versions of Hydrolog that have every command of the registry."""
+_FIRST, _END = (0, 12), (0, 15)
 
 _PROGRAM = "hydrolog"
 _RESULT = "hydrolog-result/1"
@@ -49,6 +66,7 @@ _POLL_SECONDS = 0.05
 _VERSION_SECONDS = 120.0
 _MISSING = "hydrolog_missing"
 _FAILED = "hydrolog_failed"
+UNSUPPORTED = "hydrolog_unsupported"
 
 
 @dataclass(frozen=True)
@@ -85,6 +103,23 @@ def _failed(detail: str, **details: object) -> ObserwatorError:
     return ObserwatorError(
         detail, code="source_unavailable", details={"reason": _FAILED, **details}
     )
+
+
+def _supported(version: str) -> str:
+    """``version`` when it is one of `SUPPORTED`; any other is refused."""
+    found = re.match(r"(\d+)\.(\d+)", version)
+    if found is None or not _FIRST <= (int(found[1]), int(found[2])) < _END:
+        raise ObserwatorError(
+            message("analyses.hydrolog_unsupported", version=version),
+            code="missing_dependency",
+            details={
+                "reason": UNSUPPORTED,
+                "version": version,
+                "supported": SUPPORTED,
+            },
+            hint=message("analyses.hint_hydrolog_command"),
+        )
+    return version
 
 
 def _split(line: str) -> list[str]:
@@ -227,6 +262,8 @@ class Hydrolog:
         ObserwatorCancelledError
             If ``cancel`` returned ``True``.
         ObserwatorError
+            Code ``missing_dependency`` (``hydrolog_unsupported``) for a version
+            outside `SUPPORTED`.
             Code ``source_unavailable``: ``details.reason`` ``timeout`` past
             the deadline; ``hydrolog_failed`` when the program ended with
             another exit code than the batch's (0, 10, 11), its version
@@ -272,7 +309,7 @@ class Hydrolog:
                 ),
                 exit_code=code,
             )
-        version = str(_envelope(stdout_path.read_bytes())["version"])
+        version = _supported(str(_envelope(stdout_path.read_bytes())["version"]))
         if self.version is not None and version != self.version:
             raise _failed(
                 message(
@@ -350,10 +387,31 @@ def open_hydrolog() -> Hydrolog:
     ------
     ObserwatorError
         Code ``missing_dependency`` (``details.reason`` ``hydrolog_missing``)
-        without a program; ``source_unavailable`` (``hydrolog_failed``) when
-        the program does not answer as Hydrolog does.
+        without a program and ``hydrolog_unsupported`` for a version outside
+        `SUPPORTED`; ``source_unavailable`` (``hydrolog_failed``) when the
+        program does not answer as Hydrolog does.
     """
-    words = program_words()
+    return _asked(program_words())
+
+
+@lru_cache(maxsize=4)
+def require_supported(words: tuple[str, ...]) -> None:
+    """
+    Refuse the program ``words`` unless its version is one of `SUPPORTED`.
+
+    A program accepted once is not asked again in this process: every batch
+    checks the version it reports.
+
+    Raises
+    ------
+    ObserwatorError
+        As `open_hydrolog`.
+    """
+    _asked(words)
+
+
+def _asked(words: tuple[str, ...]) -> Hydrolog:
+    """The program ``words`` with the version it reports, refused outside `SUPPORTED`."""
     try:
         answered = subprocess.run(
             [*words, "config", "show", "--json"],
@@ -377,4 +435,4 @@ def open_hydrolog() -> Hydrolog:
             ),
             exit_code=answered.returncode,
         )
-    return Hydrolog(tuple(words), str(_envelope(answered.stdout)["version"]))
+    return Hydrolog(words, _supported(str(_envelope(answered.stdout)["version"])))

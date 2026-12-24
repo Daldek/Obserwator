@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 from playwright.sync_api import expect
 
+from obserwator.messages import message
 from tests.e2e.conftest import THEMES, WIDTHS
 
 pytestmark = pytest.mark.hydrolog
@@ -182,15 +183,16 @@ def test_low_water_periods_of_the_water_level_are_hydrologs(
     expect(card.get_by_role("button", name="Kopiuj do Hydrologa")).to_be_visible()
 
 
-def test_duration_curves_and_zones_are_hydrologs(
+def test_duration_curves_are_hydrologs_and_the_zones_are_withheld(
     open_page: Any, analysis_url: str
 ) -> None:
     card = section(open_page, analysis_url, KLODZKO, "duration")
-    zones = analysis(analysis_url, KLODZKO, "water_level_zones.H")["zones"]
     flows = analysis(analysis_url, KLODZKO, "duration_curve.Q")
     levels = analysis(analysis_url, KLODZKO, "duration_curve.H")
-    assert number(figure(card, "NTW")) == zones["ntw_upper"]
-    assert number(figure(card, "WTW")) == zones["stw_upper"]
+    expect(card.locator('[data-part="zones-withheld"]')).to_have_text(
+        message("analyses.withheld_zones", lang="pl")
+    )
+    expect(card.locator(".figures").filter(has_text="NTW")).to_have_count(0)
     assert number(figure(card, "Klasa modalna")) == levels["modal_class"]["lower"]
     assert number(figure(card, "Q50 (mediana)")) == pytest.approx(
         flows["median"], abs=0.005
@@ -204,7 +206,6 @@ def test_duration_curves_and_zones_are_hydrologs(
         number(cells[1]) == levels["values"][levels["exceedance_percents"].index(50.0)]
     )
     provenance(card, "stats duration-curve")
-    provenance(card, "hydrometrics water-level-zones")
 
 
 def test_regime_and_seasonality_are_hydrologs(

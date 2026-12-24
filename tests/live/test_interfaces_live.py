@@ -42,6 +42,7 @@ the read cases choose an analysis whose stored answer names no temporary file.
 Tolerated differences, because live sources change between the calls:
 
 - ``checked_at`` of plans: the moment of the check;
+- ``fetched_at`` of PMAXTP: the moment of the answer;
 - current data (``current *``) are compared by structure: status, keys and the
   keys of every item must agree, while the measured values, the number of items
   on the page and its ``page`` (``total``, ``next_cursor``, ``truncated``) may change;
@@ -181,6 +182,7 @@ WORK = "<work>/"
 ARCHIVE, SERIES, CELL_X, CELL_Y = "<archive>", "<series>", "<x>", "<y>"
 ABSENT = "<brak klucza>"
 _MOMENT = "checked_at"
+_FETCHED = "fetched_at"
 _SHOWN = 12
 
 
@@ -424,6 +426,8 @@ def tolerance(case: Case, path: str, left: object, right: object) -> str | None:
         return None  # keys always agree
     if path.endswith(f".{_MOMENT}"):
         return "chwila sprawdzenia"
+    if path.endswith(f".{_FETCHED}"):
+        return "chwila pobrania"
     if case.live and (
         path.startswith(("$.result[", "$.page.")) or path == "$.result.length"
     ):

@@ -220,6 +220,7 @@ def test_a_build_stores_smhis_analyses_in_its_slot_with_smhis_lines(smhi_root):
         summaries = list_analyses(root=smhi_root, station=code)
         stored = {summary.analysis for summary in summaries}
         expected = planned("hydro", {HYDRO[0]: {variable}})
+        expected.pop("water_level_zones.H", None)  # withheld
         # Each analysis the series allows, but one whose number from another result
         # is missing from the fake's recorded answer (e.g. a summer maximum)
         assert stored <= set(expected)
