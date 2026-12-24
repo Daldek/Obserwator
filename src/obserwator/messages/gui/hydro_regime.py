@@ -1,6 +1,7 @@
 """Hydrological sections: „Niżówki”, „Czas trwania i strefy”, „Reżim i sezonowość”, „Temperatura wody”, „Trendy i bilans”."""
 
 from obserwator.messages import Text
+from obserwator.messages.analyses import MESSAGES as _ANALYSES
 
 MESSAGES: dict[str, Text] = {
     # --- the titles of the sections (hydro/index.js) ----------------------------------
@@ -154,27 +155,19 @@ MESSAGES: dict[str, Text] = {
     # --- „Czas trwania i strefy” ------------------------------------------------------
     "hydro.duration.info": Text(
         "The duration curve gives the value equalled or exceeded on p % of the days of "
-        "the chosen years, of the whole year or of one month. Rybczyński's zones "
-        "divide the water levels of the station's whole record into low, medium and "
-        "high background water (NTW, STW, WTW).\n\n"
+        "the chosen years, of the whole year or of one month.\n\n"
         "p = m / (n + 1) · 100 % (Weibull plotting position)\n"
         "where: p – duration [% of the days], m – rank of the value from the highest, "
         "n – number of days with a value\n\n"
-        "NTW reaches the middle of the modal (most frequent) class, STW the middle of "
-        "the first class where the curve falls below 50 %; Q90 is equalled or exceeded "
-        "on 90 % of the days.\n\n"
+        "Q90 is equalled or exceeded on 90 % of the days.\n\n"
         "Sources: Searcy 1959; Vogel and Fennessey 1994; Byczkowski 1996, Hydrologia, "
         "vol. 1; daily data of IMGW-PIB or ČHMÚ",
         "Krzywa czasu trwania podaje wartość osiąganą lub przekraczaną przez p % dni "
-        "wybranych lat, całego roku albo miesiąca. Strefy Rybczyńskiego dzielą stany "
-        "wody całego zapisu stacji na niskie, średnie i wysokie tło wodne (NTW, STW, "
-        "WTW).\n\n"
+        "wybranych lat, całego roku albo miesiąca.\n\n"
         "p = m / (n + 1) · 100 % (pozycja Weibulla)\n"
         "gdzie: p – czas trwania [% dni], m – numer wartości w ciągu uszeregowanym od "
         "największej, n – liczba dni z wartością\n\n"
-        "NTW sięga środka klasy modalnej (najczęstszej), STW – środka pierwszej klasy, "
-        "w której krzywa spada poniżej 50 %; Q90 jest osiągany lub przekraczany przez "
-        "90 % dni.\n\n"
+        "Q90 jest osiągany lub przekraczany przez 90 % dni.\n\n"
         "Źródła: Searcy 1959; Vogel i Fennessey 1994; Byczkowski 1996, Hydrologia, t. "
         "1; dane dobowe IMGW-PIB albo ČHMÚ",
     ),
@@ -194,6 +187,7 @@ MESSAGES: dict[str, Text] = {
     "hydro.duration.stw": Text("medium background water", "średnie tło wodne"),
     "hydro.duration.wtw": Text("high background water", "wysokie tło wodne"),
     "hydro.duration.modal": Text("Modal class", "Klasa modalna"),
+    "hydro.duration.zones_withheld": _ANALYSES["withheld_zones"],
     "hydro.duration.zones_record": Text(
         "The zones come from the station's whole record ({days} with a value).",
         "Strefy pochodzą z całego zapisu stacji ({days} z wartością).",

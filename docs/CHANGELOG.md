@@ -130,6 +130,20 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - The GUI answers at most 16 API calls of one client at a time; its further ones wait.
 - `docker/docker-compose.yml` publishes the API's own port on `127.0.0.1:8000` only;
   clients of other computers come through nginx.
+- **Rybczyński's zones are withheld** (`water_level_zones.H`; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog),
+  erratum of 2026-12-24): the upper limit of the medium zone was computed by a wrong rule,
+  too low at every gauge compared (Kłodzko: 105 cm, by the right rule 160 cm). The GUI shows
+  „Czas trwania i strefy” without them and says why; `analyses list` leaves them out,
+  `analyses read` answers `not_found` with `details.reason` `withheld`, and `analyses export`
+  leaves them out and names them in `withheld`. Do not use zones read or exported from an
+  earlier version. No stored file changes and nothing is computed again; the zones come back
+  corrected.
+- **`analyses build` and the computations on request refuse a Hydrolog other than 0.12, 0.13
+  or 0.14** before they compute (`missing_dependency`, `details.reason`
+  `hydrolog_unsupported`), with the way out in the hint; „Stan” says the same. Hydrolog
+  0.15.0 removed 15 of the commands the analyses call. **If you built with Hydrolog 0.15.0**,
+  most of your results are failed ones: name a Hydrolog 0.12.0
+  (`OBSERWATOR_HYDROLOG_COMMAND`, [USAGE](USAGE.md)) and run `analyses build` again.
 
 ### Fixed
 
@@ -140,6 +154,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   within 60 s is given up.
 - An answer of a provider is read up to 64 MB (an archive up to 512 MB), unpacked, and at
   most 300 s; past it the request is `source_unavailable` (`details.reason` `too_large`).
+- A build of the analyses that lost most of its results no longer replaces a good version:
+  when more than half of the results computed again that were good in the current version (20
+  or more) fail, the provider is `failed`, `problems` says how many, and the current version
+  stays. It was published with the status `ok`.
 - A point outside the grid is again `validation_error` and not `data_error`: the present
   service names it in other words („Brak danych dla wskazanego punktu”).
 

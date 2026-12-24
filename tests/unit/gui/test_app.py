@@ -706,6 +706,26 @@ def test_the_stored_results_download_as_analyses_export_makes_them(
     problem(unknown, 404, "not_found")
 
 
+def test_the_zones_of_the_wrong_rule_are_withheld_and_not_computed(
+    make_client, stored_root, hydrolog
+):
+    client = make_client(stored_root, hydrolog=hydrolog)
+    zones = "water_level_zones.H"
+
+    listed = client.get(f"/api/analyses/{HYDRO}").json()["analyses"]
+    files = client.get(f"/api/downloads/{HYDRO}").json()["analyses"]
+
+    assert zones not in {entry["analysis"] for entry in listed}
+    assert zones not in files["each"]
+    for path in (
+        f"/api/analysis/{HYDRO}/{zones}",
+        f"/api/files/analysis/{HYDRO}/{zones}",
+        f"/api/files/analyses/{HYDRO}?format=csv&analysis={zones}",
+    ):
+        body = problem(client.get(path), 404, "not_found")
+        assert body["message"] == message("analyses.withheld_zones", lang="pl")
+
+
 def test_an_analysis_is_computed_by_hydrolog_once_and_served_again(
     make_client, hydrolog
 ):

@@ -1221,6 +1221,7 @@ async def analyses_file(request: Request) -> Response:
             details={"option": "station", "value": code},
         )
     if name is not None and name not in {item["analysis"] for item in stored}:
+        await _thread(lambda: state.analyses.stored(code, name))  # withheld: it says so
         raise GuiError(
             "not_found",
             message("gui.errors.analysis_not_stored", analysis=name, station=code),

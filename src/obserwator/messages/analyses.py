@@ -13,8 +13,23 @@ MESSAGES = {
         "Nie znaleziono programu z ustawienia OBSERWATOR_HYDROLOG_COMMAND",
     ),
     "hint_hydrolog_command": Text(
-        "Install Hydrolog or set OBSERWATOR_HYDROLOG_COMMAND ([obserwator] hydrolog_command) to its command line",
-        "Zainstaluj Hydrologa albo podaj jego wiersz poleceń w OBSERWATOR_HYDROLOG_COMMAND ([obserwator] hydrolog_command)",
+        "Install Hydrolog 0.12.0 in an environment of its own (uv venv hydrolog-0120, "
+        "then uv pip install --python hydrolog-0120 "
+        "'hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.12.0') and set "
+        "OBSERWATOR_HYDROLOG_COMMAND ([obserwator] hydrolog_command) to the full path "
+        "of its program hydrolog",
+        "Zainstaluj Hydrologa 0.12.0 we własnym środowisku (uv venv hydrolog-0120, "
+        "potem uv pip install --python hydrolog-0120 "
+        "'hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.12.0') i podaj w "
+        "OBSERWATOR_HYDROLOG_COMMAND ([obserwator] hydrolog_command) pełną ścieżkę "
+        "jego programu hydrolog",
+    ),
+    "hydrolog_unsupported": Text(
+        "Hydrolog {version} cannot compute these analyses: Obserwator needs Hydrolog "
+        "0.12, 0.13 or 0.14, and Hydrolog 0.15.0 removed 15 of the commands it calls",
+        "Hydrolog {version} nie policzy tych analiz: Obserwator potrzebuje Hydrologa "
+        "0.12, 0.13 albo 0.14, a Hydrolog 0.15.0 usunął 15 poleceń, które Obserwator "
+        "wywołuje",
     ),
     "hydrolog_command_invalid": Text(
         "OBSERWATOR_HYDROLOG_COMMAND is no command line: {reason}",
@@ -168,6 +183,18 @@ MESSAGES = {
     "analysis_not_stored": Text(
         "The station {station} has no stored analysis {analysis}",
         "Stacja {station} nie ma zapisanej analizy {analysis}",
+    ),
+    "withheld_zones": Text(
+        "Rybczyński's zones are withheld: the upper limit of the medium zone was "
+        "computed by a wrong rule. They come back corrected.",
+        "Strefy Rybczyńskiego są wstrzymane: górna granica strefy średniej była "
+        "liczona według błędnej reguły. Wrócą poprawione.",
+    ),
+    "build_collapsed": Text(
+        "{provider}: {lost} of the {before} computed results that were good in the "
+        "current version failed with Hydrolog {version}, so the current version stays",
+        "{provider}: {lost} z {before} policzonych wyników, dobrych w bieżącej wersji, "
+        "nie udało się z Hydrologiem {version}, więc bieżąca wersja zostaje",
     ),
     "broken_version": Text(
         "A broken analyses version {path}: {reason}",

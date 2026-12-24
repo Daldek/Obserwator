@@ -243,12 +243,17 @@ export function Duration({ station, analyses }) {
     </div>
     ${(ids.has(IDS.H) || ids.has(ZONES)) &&
     html`<${Section} title=${t("hydro.duration.levels_title")} states=${[h, zones].filter((state) => state.data || state.loading || state.error)}>
-      ${zr &&
+      ${!ids.has(ZONES) && html`<p class="note" data-part="zones-withheld">${t("hydro.duration.zones_withheld")}</p>`}
+      ${(zr || hr) &&
       html`<${Figures}
         items=${[
-          { label: "NTW", value: `≤ ${withUnit(zr.zones.ntw_upper, "H")}`, note: t("hydro.duration.ntw") },
-          { label: "STW", value: `${fmtV(zr.zones.ntw_upper, "H")}–${withUnit(zr.zones.stw_upper, "H")}`, note: t("hydro.duration.stw") },
-          { label: "WTW", value: `> ${withUnit(zr.zones.stw_upper, "H")}`, note: t("hydro.duration.wtw") },
+          ...(zr
+            ? [
+                { label: "NTW", value: `≤ ${withUnit(zr.zones.ntw_upper, "H")}`, note: t("hydro.duration.ntw") },
+                { label: "STW", value: `${fmtV(zr.zones.ntw_upper, "H")}–${withUnit(zr.zones.stw_upper, "H")}`, note: t("hydro.duration.stw") },
+                { label: "WTW", value: `> ${withUnit(zr.zones.stw_upper, "H")}`, note: t("hydro.duration.wtw") },
+              ]
+            : []),
           ...(hr ? [modalFigure(hr, "H")] : []),
         ]}
       />`}
