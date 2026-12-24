@@ -122,7 +122,7 @@
     },
     {
       "name": "ErrorSpec",
-      "signature": "class (code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'], title: obserwator.messages.Message, exit_code: int | None, http_status: int | None)"
+      "signature": "class (code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'], title: obserwator.messages.Message, exit_code: int | None, http_status: int | None)"
     },
     {
       "name": "FileResult",
@@ -206,35 +206,35 @@
     },
     {
       "name": "ObserwatorCancelledError",
-      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "ObserwatorConnectionError",
-      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "ObserwatorDataError",
-      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "ObserwatorError",
-      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "ObserwatorStoreConflictError",
-      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "ObserwatorStoreDependencyError",
-      "signature": "class (detail: str = <obserwator.messages.Message>, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str = <obserwator.messages.Message>, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "ObserwatorStoreError",
-      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "ObserwatorValidationError",
-      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
+      "signature": "class (detail: str, /, *, code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None, details: collections.abc.Mapping[str, object] | None = None, hint: str | None = None)"
     },
     {
       "name": "OperationResult",
@@ -282,7 +282,7 @@
     },
     {
       "name": "PolledAnswer",
-      "signature": "class (dataset: str, url: str, status: Literal['captured', 'skipped', 'failed', 'cancelled'], http_status: int | None = None, path: pathlib.Path | None = None, sha256: str | None = None, polled_at: str | None = None, error: str | None = None, error_code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None)"
+      "signature": "class (dataset: str, url: str, status: Literal['captured', 'skipped', 'failed', 'cancelled'], http_status: int | None = None, path: pathlib.Path | None = None, sha256: str | None = None, polled_at: str | None = None, error: str | None = None, error_code: Literal['validation_error', 'not_found', 'conflict', 'source_unavailable', 'missing_dependency', 'data_error', 'store_unavailable', 'io_error', 'cancelled', 'forbidden', 'no_data', 'unsupported', 'unauthorized', 'method_not_allowed', 'rate_limited', 'internal_error'] | None = None)"
     },
     {
       "name": "ProfileReading",

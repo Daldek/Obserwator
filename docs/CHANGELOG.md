@@ -48,6 +48,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- `unauthorized` (HTTP 401) is in the error registry: `ERROR_CODES`, `ErrorCode`,
+  `obserwator commands schema`, `AGENTS.md` and the OpenAPI document name it. Both servers
+  answered with it before.
 - **`program` of every analysis** (`AnalysisProgram`: `name`, `version`,
   `computation_version`) in `analyses list|read|export` and of each `AnalysisDefinition`
   (its name); `programs` of `analyses build` (`ProgramState`) says which program was used and

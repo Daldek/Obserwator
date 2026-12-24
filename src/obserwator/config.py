@@ -223,7 +223,8 @@ class Settings(BaseSettings):
         )
     )
 
-    # Rate limiting (requests per hour, 0 = unlimited)
+    # Requests per hour (0 = no limit); no component reads it: the servers' limit is
+    # `request_limit`.
     rate_limit: int = 100
 
     # The data root of the REST server (OBSERWATOR_ROOT, [obserwator] root; DEV-19.2,
