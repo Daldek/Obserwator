@@ -356,7 +356,7 @@ export function variableInfo(name) {
 }
 
 /** The flags of the harmonized records, beside `value`, in the order they are explained. */
-export const FLAGS = ["value", "missing", "no_phenomenon", "accumulated"];
+export const FLAGS = ["value", "missing", "no_phenomenon", "accumulated", "provider_error"];
 
 /** The word of a record's flag ("missing"). */
 export function flagName(flag) {

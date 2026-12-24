@@ -19,7 +19,9 @@ from obserwator.datasets import Kind
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.messages import message
 
-Flag = Literal["value", "missing", "no_phenomenon", "accumulated"]
+Flag = Literal["value", "missing", "no_phenomenon", "accumulated", "provider_error"]
+Precision = Literal["year", "month", "day", "hour", "minute"]
+"""How exactly a provider gives the time of an extremum (ADR-059)."""
 Tier = Literal["verified", "telemetry", "operational"]
 """What a point of a sub-daily series is (ADR-030 D1, ADR-031): the tier of its input."""
 
@@ -32,11 +34,14 @@ class Measurement:
     Attributes
     ----------
     value : float or None
-        Measured value; None when missing, ``0`` for ``"no_phenomenon"``.
-    flag : {"value", "missing", "no_phenomenon", "accumulated"}
+        Measured value; None when missing or known to be wrong, ``0`` for
+        ``"no_phenomenon"``.
+    flag : {"value", "missing", "no_phenomenon", "accumulated", "provider_error"}
         ``"value"`` for a regular measurement, ``"missing"`` for no data,
         ``"no_phenomenon"`` when the phenomenon did not occur,
-        ``"accumulated"`` for a sum covering preceding missing days.
+        ``"accumulated"`` for a sum covering preceding missing days,
+        ``"provider_error"`` in a series where the provider published a value
+        known to be wrong (ADR-059): no value.
     quality : int or None, optional
         ČHMÚ ``QUALITY`` code 0-5 (0 good, 1 suspect, 2 poor, 3 estimated,
         4 missing, 5 unknown), kept as published; it never changes ``value``
@@ -92,6 +97,13 @@ class NormalizedRecord:
     extrema_occurrences : Mapping of str to int, optional
         Number of IMGW rows (occurrences of the extremum) merged into the
         value of a semi-annual column, keyed like ``extrema_dates``.
+    extrema_precision : Mapping of str to tuple of (str or None, str or None) or None, optional
+        How exactly the provider gives the start and the end of
+        ``extrema_dates``: ``"year"``, ``"month"``, ``"day"``, ``"hour"`` or
+        ``"minute"``; what it does not give is the first of the unit (a month
+        alone its first day, 00:00). None where it is not known (a series built
+        before ADR-059) and for other units (an optional field of
+        ``obserwator-record/1``, written only when set).
     time : datetime or None, optional
         The start of the hour of a sub-daily series (UTC, ADR-031); None for
         every other unit (an optional field of ``obserwator-record/1``,
@@ -112,6 +124,9 @@ class NormalizedRecord:
     )
     extrema_occurrences: Mapping[str, int] = field(default_factory=dict)
     time: datetime | None = field(default=None, metadata={"omit_none": True})
+    extrema_precision: (
+        Mapping[str, tuple[Precision | None, Precision | None]] | None
+    ) = field(default=None, metadata={"omit_none": True})
 
 
 # The 27 probabilities [%] of every PMAXTP table, the same for each duration (measured
@@ -935,6 +950,11 @@ class HydroSemiAnnualRecord(BaseModel):
     extremum_end_date : str or None
         End of the extremum in the same format; None for means or when
         unknown.
+    extremum_start_precision : str or None
+        How exactly IMGW gives the start: ``"year"``, ``"month"``, ``"day"``,
+        ``"hour"`` or ``"minute"``; None without a start.
+    extremum_end_precision : str or None
+        How exactly IMGW gives the end, in the same words.
     """
 
     station_code: str
@@ -947,3 +967,5 @@ class HydroSemiAnnualRecord(BaseModel):
     value: float | None = None
     extremum_start_date: str | None = None
     extremum_end_date: str | None = None
+    extremum_start_precision: Precision | None = None
+    extremum_end_precision: Precision | None = None
