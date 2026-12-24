@@ -628,7 +628,7 @@ def test_status_names_a_program_that_lacks_a_command_and_only_its_analyses_fail(
     older = tmp_path / "older.py"
     recorded = Path(program[1]).read_text(encoding="utf-8")
     older.write_text(
-        recorded.replace("'series frequency': 3", "'series frequency': 2"),
+        recorded.replace("'series frequency': 4", "'series frequency': 3"),
         encoding="utf-8",
     )
     client = make_client(program=(sys.executable, str(older)))

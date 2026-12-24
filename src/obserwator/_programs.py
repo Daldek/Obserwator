@@ -93,7 +93,7 @@ TOOLS: Mapping[str, Tool] = {
             "Hydrolog",
             {
                 "stats characteristic": 4,
-                "stats low-flow": 4,
+                "stats low-flow": 5,
                 "stats low-flow-sequences": 4,
                 "stats regime": 4,
                 "stats runoff-volume": 3,
@@ -106,11 +106,11 @@ TOOLS: Mapping[str, Tool] = {
             "statystyk",
             "Statystyk",
             {
-                "series frequency": 3,
+                "series frequency": 4,
                 "series trend": 3,
-                "series homogeneity": 4,
+                "series homogeneity": 5,
                 "series harmonics": 2,
-                "series seasonality": 3,
+                "series seasonality": 4,
                 "series threshold-events": 2,
                 "series duration-curve": 2,
                 "aggregate daily": 2,

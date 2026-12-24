@@ -486,6 +486,8 @@ function rangeNotice(notice) {
 function detailText(name, value) {
   if (Array.isArray(value)) return value.map((item) => detailText(name, item)).join(", ");
   if (typeof value === "number") return Number.isInteger(value) ? String(value) : detailNumber(value);
+  // The dates of a half-year whose file names no day: both its ends, `2018-11-01/2019-04-30`
+  if (name === "dates") return String(value ?? "–").replace("/", "–");
   const key = `sections.word.${name}.${String(value).replaceAll(" ", "_")}`;
   return has(key) ? t(key) : value;
 }
@@ -494,6 +496,15 @@ function detailText(name, value) {
 function noticeValues(details) {
   return Object.fromEntries(Object.entries(details || {}).map(([name, value]) => [name, detailText(name, value)]));
 }
+
+/**
+ * The key of a notice's sentence: `extreme_left_out` of half-years knows no days with a
+ * value (`days_with_data` null), so its sentence names none.
+ */
+const noticeSentence = ({ code, details }) =>
+  code === "extreme_left_out" && !(details || {}).days_with_data
+    ? "sections.notice.extreme_left_out.half_years"
+    : `sections.notice.${code}`;
 
 /** What tells a notice from another of its code: the fit it is about, where it names one. */
 const noticeKey = (notice) => [notice.code, (notice.details || {}).distribution, (notice.details || {}).fit_method].join(" ");
@@ -531,8 +542,8 @@ export function Notices({ states }) {
       ? rangeNotice(n)
       : isIntervalNotice(n)
         ? intervalNoticeText(n)
-        : has(`sections.notice.${n.code}`)
-          ? t(`sections.notice.${n.code}`, noticeValues(n.details))
+        : has(noticeSentence(n))
+          ? t(noticeSentence(n), noticeValues(n.details))
           : n.message;
   return html`<ul class="ana-notices">${items.map((n) => html`<li class=${`notice notice-${n.level}`}>${text(n)}</li>`)}</ul>`;
 }

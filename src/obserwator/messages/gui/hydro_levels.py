@@ -659,6 +659,22 @@ _NOTICES: dict[str, Text] = {
         "użytym: {values} ({dates}; dni z wartością w roku: {days_with_data}). Wartości "
         "roczne i dopasowane do nich rozkłady jej nie obejmują.",
     ),
+    "sections.notice.extreme_left_out.half_years": Text(
+        "Years left out for a missing half-year ({years}) have a {statistic} value than "
+        "every year used: {values} ({dates}). The annual values and what is fitted to "
+        "them do not include it.",
+        "W latach pominiętych z braku jednego półrocza ({years}) jest wartość "
+        "{statistic} niż w każdym roku użytym: {values} ({dates}). Wartości roczne i "
+        "dopasowane do nich rozkłady jej nie obejmują.",
+    ),
+    "sections.notice.years_with_one_half_left_out": Text(
+        "{count} hydrological years have a value of one half-year only (winter, "
+        "November to April, or summer, May to October), so they have no annual value "
+        "and were left out: {years}.",
+        "Lata hydrologiczne z wartością tylko jednego półrocza (zimowego, listopad–"
+        "kwiecień, albo letniego, maj–październik) nie mają wartości rocznej i "
+        "pominięto je ({count}): {years}.",
+    ),
     "sections.word.statistic.max": Text("higher", "większa"),
     "sections.word.statistic.min": Text("lower", "mniejsza"),
     "sections.notice.unit_assumed": Text(
