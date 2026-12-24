@@ -1,0 +1,43 @@
+{
+  "spec": "publication_order",
+  "function": "obserwator.store.series._by_precedence",
+  "source": {
+    "url": "https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/1.json",
+    "retrieved": "2026-12-19",
+    "piece": "the times of the four downloads of the list of stations; SMHI gives no Last-Modified",
+    "attribution": [
+      "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI), https://opendata.smhi.se, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane SMHI zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "versions": [
+      {
+        "relative": "2026-12-08_32c478e4",
+        "downloaded_at": "2026-12-08T23:11:01.703596Z",
+        "last_modified": null
+      },
+      {
+        "relative": "2026-12-08_c9b0689c",
+        "downloaded_at": "2026-12-08T20:45:22.068322Z",
+        "last_modified": null
+      },
+      {
+        "relative": "2026-12-12_53a7e705",
+        "downloaded_at": "2026-12-12T06:00:03.458635Z",
+        "last_modified": null
+      },
+      {
+        "relative": "2026-12-19_c4303dee",
+        "downloaded_at": "2026-12-19T06:00:19.993893Z",
+        "last_modified": null
+      }
+    ]
+  },
+  "expected": [
+    "2026-12-19_c4303dee",
+    "2026-12-12_53a7e705",
+    "2026-12-08_32c478e4",
+    "2026-12-08_c9b0689c"
+  ]
+}

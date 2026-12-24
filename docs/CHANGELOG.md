@@ -66,6 +66,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **`docs/FORMULAS.md`: the conventions of the providers' data (Nogat CMP-1.8).** For each
+  family of a provider's files: which hours a day has and in which zone, the codes of gaps
+  and flags, the sums, means and factors, and which source wins. Each has a control case, a
+  piece of the provider's real file with its expected result
+  (`tests/fixtures/control/`). No stored value changes.
 - **`obserwator --version` and `-V`** print the program and its version.
 - **`store sync --plan` reads what `store sync --check --json` prints**, the whole envelope,
   as well as a bare `obserwator-plan/1`.

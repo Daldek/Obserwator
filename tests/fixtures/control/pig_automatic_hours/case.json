@@ -1,0 +1,31 @@
+{
+  "spec": "pig_automatic_hours",
+  "function": "obserwator._parsing.pig.auto_hours",
+  "source": {
+    "url": "https://cbdgmapa.pgi.gov.pl/arcgis/rest/services/hydrogeologia/mwp_auto/MapServer/2/query",
+    "retrieved": "2026-11-25",
+    "sha256": "7ded834dcaad4fd1c2f7fe7076f7749ff1ae6b05178d6c964e4256561e99c39f",
+    "piece": "point 1118, the seven rows of the night of 29 March 2015 on their page, and the page of that day's stored hour 02; the sha256 is of the capture",
+    "attribution": [
+      "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej (wytworzono 2015–2026, pozyskano 2026-11-27), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane PIG-PIB zostały przetworzone",
+      "Dane pochodzą z monitoringu wód podziemnych państwowej służby geologicznej (PIG-PIB), nie od państwowej służby hydrologiczno-meteorologicznej",
+      "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html"
+    ]
+  },
+  "arguments": {
+    "found": {
+      "gzip": "capture.jsonl"
+    },
+    "filename": "capture.jsonl"
+  },
+  "expected": {
+    "1118 2015-03-28T22:00:00Z": 27.986,
+    "1118 2015-03-28T23:00:00Z": 27.986,
+    "1118 2015-03-29T00:00:00Z": 27.984,
+    "1118 2015-03-29T01:00:00Z": 27.983,
+    "1118 2015-03-29T02:00:00Z": 27.981,
+    "1118 2015-03-29T03:00:00Z": 27.98,
+    "1118 2015-03-29T04:00:00Z": 27.978
+  }
+}

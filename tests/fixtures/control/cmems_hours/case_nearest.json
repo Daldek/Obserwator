@@ -1,0 +1,35 @@
+{
+  "spec": "cmems_hours",
+  "function": "obserwator._parsing.cmems.read_month",
+  "source": {
+    "url": "https://marine.copernicus.eu/",
+    "retrieved": "2026-12-06",
+    "piece": "the reader's fixture: the station Heiligenhafen, November 2026, records five minutes before the hour",
+    "attribution": [
+      "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032"
+    ]
+  },
+  "arguments": {
+    "data": {
+      "file": "../../cmems/NO_TS_MO_Heiligenhafen_202611.nc"
+    },
+    "filename": "NO_TS_MO_Heiligenhafen_202611.nc",
+    "month": [
+      {
+        "date": "2026-11-01"
+      },
+      {
+        "date": "2026-11-30"
+      }
+    ],
+    "variables": [
+      "T"
+    ]
+  },
+  "expected": {
+    "hours": {
+      "T 2026-11-01T01:00:00Z": 11.8,
+      "T 2026-11-01T02:00:00Z": 11.7
+    }
+  }
+}
