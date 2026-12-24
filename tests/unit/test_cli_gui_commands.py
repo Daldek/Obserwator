@@ -15,7 +15,7 @@ import threading
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -83,7 +83,7 @@ def stored_root(fixture_root: Path, tmp_path_factory: pytest.TempPathFactory) ->
 
 
 @pytest.fixture
-def root(request: pytest.FixtureRequest, stored_root: Path, fixture_root: Path) -> Path:
+def root(request: pytest.FixtureRequest, stored_root: Path, fixture_root: Path) -> Any:
     """The root with stored analyses; ``bare`` without any, ``hours`` with hours."""
     asked = getattr(request, "param", None)
     if asked == "hours":
@@ -143,7 +143,7 @@ def gui(configure: Any, root: Path) -> Iterator[Callable[..., dict[str, Any]]]:
         def ask(path: str, **query: Any) -> dict[str, Any]:
             answer = client.get(f"/api/{path}", params=query)
             assert answer.status_code == 200, answer.text
-            return answer.json()
+            return cast(dict[str, Any], answer.json())
 
         yield ask
 
@@ -167,7 +167,7 @@ def cli(configure: Any, root: Path) -> Callable[..., dict[str, Any]]:
         ]
         printed = CliRunner().invoke(cli_app, [*command.split(), *flags, "--json"])
         assert printed.exit_code == 0, printed.output
-        return json.loads(printed.stdout)
+        return cast(dict[str, Any], json.loads(printed.stdout))
 
     return run
 
@@ -440,7 +440,7 @@ def asked(monkeypatch: pytest.MonkeyPatch) -> FakeTail:
 
     class Clock(datetime):
         @classmethod
-        def now(cls, tz: Any = None) -> datetime:
+        def now(cls, tz: Any = None) -> Any:
             return CLOCK.astimezone(tz)
 
     tail = FakeTail(lambda: CLOCK, value)

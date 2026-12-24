@@ -170,7 +170,7 @@ def client_key(address: str) -> str:
         ip = ipaddress.ip_address(address)
     except ValueError:
         return address
-    if ip.version == 4:
+    if isinstance(ip, ipaddress.IPv4Address):
         return address
     if ip.ipv4_mapped is not None:
         return str(ip.ipv4_mapped)

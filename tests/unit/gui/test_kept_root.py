@@ -7,6 +7,7 @@ import os
 import shutil
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -27,7 +28,7 @@ class Reads:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.slots: list[str] = []
         self.indexes: list[str] = []
-        version = _kept_root._version
+        version = snapshot._version
 
         def asked(slot, root):
             found = version(slot, root)
@@ -75,7 +76,7 @@ def start(tmp_path):
     instance = parse_instance({"providers": {"CMEMS": "visible"}}, base=tmp_path)
 
     def made(root: Path):
-        jobs: list = []
+        jobs: list[Any] = []
         data = DataRoot(root, background=jobs.append, scope=instance)
         return data, data.snapshot(), jobs
 

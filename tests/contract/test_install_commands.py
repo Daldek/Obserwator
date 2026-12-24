@@ -102,8 +102,7 @@ def test_the_metadata_names_other_projects_by_address() -> None:
         if re.match(rf"(?!obserwator\b)(?:{PROJECTS})\b", requirement)
     ]
 
-    # Tuga is declared without a commit until it is published with one to pin.
-    loose = [r for r in named if problems(r) and not r.endswith("/Tuga.git")]
+    loose = [r for r in named if problems(r)]
     assert [r for r in named if " @ git+" not in r] + loose == []
 
 

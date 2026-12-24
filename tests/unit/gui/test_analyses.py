@@ -24,6 +24,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from obserwator import ObserwatorError, read_analysis
+from obserwator._programs import TOOLS, open_program
 from obserwator.gui import _analyses
 from obserwator.gui._analyses import Analyses
 from obserwator.gui._app import build_app
@@ -314,7 +315,7 @@ def test_a_program_that_did_not_answer_at_the_start_is_asked_again(
     stored_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fake_programs(monkeypatch)
-    opened, answers = _analyses.open_program, {"hydrolog": False}
+    opened, answers = open_program, {"hydrolog": False}
 
     def ask(program: Any, *rest: Any) -> Any:
         if program.id == "hydrolog" and not answers["hydrolog"]:
@@ -352,7 +353,7 @@ def test_a_program_that_cannot_compute_is_not_asked_again(
 
     for _ in range(3):
         assert set(analyses.versions().values()) == {None}
-    assert len(asked) == len(_analyses.TOOLS)
+    assert len(asked) == len(TOOLS)
 
 
 def test_a_computation_past_the_time_limit_is_stopped(
