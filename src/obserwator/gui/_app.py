@@ -7,7 +7,7 @@ api/files/table/{code}``; the admin panel is
 relative to the page, so the app works at ``/`` and mounted under any prefix (ADR-013
 D4). They serve this GUI only: no ``/api/v1``, no OpenAPI, no stability promise (a
 deviation from AGI-6.1 recorded in ``CLAUDE.md``). Every parameter is checked before
-the data root or Hydrolog is touched; an error is ``obserwator-error/1`` with the
+the data root or a program is touched; an error is ``obserwator-error/1`` with the
 registry's status, in the page's language, without server paths. ``health`` answers an
 uptime monitor (Nogat DEV-15.21), never limited nor counted.
 """
@@ -738,11 +738,7 @@ async def session(request: Request) -> Response:
     state = _gui(request)
     snapshot = await _thread(state.root.snapshot)
     lang = page_lang(request)
-    hydrolog = (
-        await _thread(state.analyses.hydrolog_version)
-        if state.analyses.can_compute
-        else None
-    )
+    programs = await _thread(state.analyses.versions)
     config = state.config
     instance = config.instance
     served = served_origins(instance)
@@ -812,7 +808,7 @@ async def session(request: Request) -> Response:
 
     document = {
         "schema": SESSION_SCHEMA,
-        "version": {"obserwator": state.version, "hydrolog": hydrolog},
+        "version": {"obserwator": state.version, **programs},
         "root": {
             "catalogs": {p: v.to_dict() for p, v in snapshot.catalogs.items()},
             "series": {
@@ -830,7 +826,7 @@ async def session(request: Request) -> Response:
             "analyses": {
                 provider: None
                 if (version := snapshot.analyses.get(provider)) is None
-                else {**version.to_dict(), "hydrolog": version.hydrolog}
+                else {**version.to_dict(), "programs": version.programs}
                 for provider in ANALYSES_SLOTS
                 if instance is None or instance.serves(provider)
             },
@@ -899,8 +895,7 @@ async def session(request: Request) -> Response:
         if state.terms is not None
         else None,
         "compute": {
-            "available": state.analyses.can_compute,
-            "hydrolog": hydrolog,
+            "available": {tool: found is not None for tool, found in programs.items()},
             "processes": PROCESSES,
             "timeout_s": TIMEOUT_S,
         },
@@ -1142,23 +1137,12 @@ async def analyses(request: Request) -> Response:
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
     found = await _thread(lambda: state.analyses.list(code))
-    document = {
-        "station": code,
-        "analyses": list(found),
-        "compute": state.analyses.can_compute,
-    }
+    document = {"station": code, "analyses": list(found)}
     versions = sorted({str(item.get("analyses_version")) for item in found})
     return json_response(
         request,
         document,
-        etag=_etag(
-            request,
-            "analyses",
-            snapshot.key,
-            code,
-            versions,
-            state.analyses.can_compute,
-        ),
+        etag=_etag(request, "analyses", snapshot.key, code, versions),
     )
 
 
@@ -1956,7 +1940,12 @@ async def downloads(request: Request) -> Response:
             }
         analyses = {
             "version": stored[0].get("analyses_version"),
-            "hydrolog": stored[0].get("hydrolog"),
+            "programs": sorted(
+                {
+                    (item["program"]["name"], item["program"]["version"])
+                    for item in stored
+                }
+            ),
             "computed_at": stored[0].get("computed_at"),
             "count": len(stored),
             "formats": formats,
@@ -2158,8 +2147,8 @@ async def handoff(request: Request) -> Response:
     ``nogat-handoff/1`` around ``hydrolog-series/1`` (ADR-013 D12): a daily series or annual maxima.
 
     ``resolution=daily`` hands the days of the hydrological years chosen (a day without a
-    value as null); ``resolution=annual`` hands the annual maxima that Hydrolog's result of
-    the id ``analysis`` used (``annual_maxima`` and ``hydrological_years``), with the id's
+    value as null); ``resolution=annual`` hands the annual maxima that the result of the
+    id ``analysis`` used (``annual_maxima`` and ``hydrological_years``), with the id's
     command, options and result in the envelope.
     """
     query = params.single(request.query_params)
@@ -2296,7 +2285,7 @@ async def handoff(request: Request) -> Response:
                 "station": code,
                 "dataset": result_doc["inputs"][0]["dataset"],
                 "series_version": result_doc["inputs"][0]["series_version"],
-                "command": f"hydrolog {result_doc['command']}",
+                "command": f"{result_doc['program']['name']} {result_doc['command']}",
                 "options": result_doc["options"],
             }
         }
@@ -2308,7 +2297,7 @@ async def handoff(request: Request) -> Response:
         )
         result = {
             "analysis": analysis_id,
-            "hydrolog": result_doc["hydrolog"],
+            "program": result_doc["program"],
             "result": found,
         }
     document = {

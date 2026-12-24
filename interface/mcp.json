@@ -9,7 +9,7 @@
         "readOnlyHint": true,
         "title": "obserwator analyses build"
       },
-      "description": "Compute and store the analyses of every station with Hydrolog. An analysis whose series, thresholds, Hydrolog version, definition and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH; no option chooses it\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "description": "Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -144,7 +144,7 @@
           },
           "workers": {
             "default": 1,
-            "description": "Hydrolog processes run at a time",
+            "description": "Processes run at a time",
             "minimum": 1,
             "type": "integer"
           }
@@ -364,7 +364,7 @@
         "readOnlyHint": true,
         "title": "obserwator analyses read"
       },
-      "description": "Read one stored analysis of a station. Hydrolog's result comes with its provenance.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
+      "description": "Read one stored analysis of a station. The result comes with its provenance: the program that computed it, its versions and the series it read.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

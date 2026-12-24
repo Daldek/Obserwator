@@ -38,7 +38,7 @@ from tests.contract.support import (
     build_served_analyses,
     snapshot,
     stamps,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 from tests.contract.test_interface_contract import (
     BUILDS,
@@ -94,7 +94,7 @@ EFFECTS = {
     "series hec": ("none", False, {"output": "add", "force": "replace"}),
     # ADR-047: a read of the data root, like series read.
     "profiles read": ("none", False, {}),
-    # Hydrolog's program runs locally: no request.
+    # The programs run locally: no request.
     "analyses build": ("add", False, {}),
     "analyses list": ("none", False, {}),
     "analyses read": ("none", False, {}),
@@ -156,9 +156,9 @@ def kartografs_default_store(monkeypatch, kartograf_root):
 
 
 @pytest.fixture(autouse=True)
-def hydrolog(monkeypatch):
-    """Hydrolog's program of the analyses commands is the recorded fake."""
-    use_fake_hydrolog(monkeypatch)
+def programs(monkeypatch):
+    """The programs of the analyses commands are the recorded fakes."""
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture

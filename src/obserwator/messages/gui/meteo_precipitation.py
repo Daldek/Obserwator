@@ -2,8 +2,8 @@
 
 Also the titles of every meteorological section (the registry ``meteo/index.js``), the
 words both halves of the meteorological sections share (``meteo.common.*``) and the
-notices of Hydrolog's ``meteo precipitation``, ``meteo spi`` and ``stats
-flood-frequency`` (``sections.notice.<code>``, their placeholders the notices' details).
+notices of Meteorolog's ``climate precipitation`` and ``climate spi`` and Statystyk's
+``series frequency`` (``sections.notice.<code>``, their placeholders the notices' details).
 """
 
 from obserwator.messages import Text
@@ -482,9 +482,9 @@ MESSAGES: dict[str, Text] = {
     "meteo.precipitation.quantiles.params_col": Text("parameters", "parametry"),
     "meteo.precipitation.quantiles.ks_note": Text(
         "* The p-value of KS is approximate: the parameters were estimated from the "
-        "same sample (Hydrolog ranks by AIC).",
+        "same sample (Statystyk ranks by AIC).",
         "* Wartość p testu KS jest orientacyjna: parametry oszacowano z tej samej "
-        "próby (Hydrolog porządkuje według AIC).",
+        "próby (Statystyk porządkuje według AIC).",
     ),
     "meteo.precipitation.quantiles.cli": Text(
         "The same computation in a terminal", "To samo obliczenie w terminalu"
@@ -694,7 +694,7 @@ MESSAGES: dict[str, Text] = {
     "meteo.drought.relative.class.extremely_wet": Text(
         "extremely wet", "skrajnie wilgotny"
     ),
-    # --- Hydrolog's notices of these commands -------------------------------------------
+    # --- the notices of these commands ---------------------------------------------------
     "sections.notice.accumulated_totals": Text(
         "{count} values of {column} are totals of several days after days without a "
         "measurement: they stand for those days in the monthly sums and are missing "
@@ -721,15 +721,44 @@ MESSAGES: dict[str, Text] = {
     ),
     "sections.notice.ks_test_approximate": Text(
         "The p-values of the Kolmogorov–Smirnov test are approximate: the parameters "
-        "were estimated from the same sample. Choose the distribution by A² or AIC.",
+        "were estimated from the same sample. Choose the distribution by AIC. An A² "
+        "above the critical value of its fit (L-moments only) speaks against the "
+        "distribution; an A² below it speaks for the distribution only at the levels "
+        "whose critical value is not inflated, and Pearson III and Weibull often have "
+        "no such level.",
         "Wartości p testu Kołmogorowa–Smirnowa są orientacyjne: parametry oszacowano "
-        "z tej samej próby. Rozkład wybieraj według A² albo AIC.",
+        "z tej samej próby. Rozkład wybieraj według AIC. A² powyżej wartości krytycznej "
+        "swojego dopasowania (tylko L-momenty) świadczy przeciw rozkładowi; A² poniżej "
+        "niej przemawia za nim tylko na poziomach istotności, na których wartość "
+        "krytyczna nie jest zawyżona, a dla Pearsona III i Weibulla często nie ma "
+        "takiego poziomu.",
     ),
     "sections.notice.outside_support": Text(
-        "The {distribution} distribution fitted by {fit_method} gives no density to the "
-        "annual maxima {values}: its AIC is empty and it ranks last.",
-        "Rozkład {distribution} dopasowany metodą {fit_method} nie daje gęstości "
-        "maksimom rocznym {values}: jego AIC jest puste i rozkład jest ostatni.",
+        "{distribution} ({fit_method}) gives no density to the annual maxima {values}: "
+        "under it they could not have occurred. Its AIC is empty and it ranks last; a "
+        "low K-S or A² is no sign of a good fit.",
+        "{distribution} ({fit_method}) nie obejmuje maksimów {values}: według tego "
+        "rozkładu nie mogłyby wystąpić. Jego AIC jest puste, rozkład jest ostatni, a "
+        "niska statystyka K-S albo A² nie świadczy o zgodności.",
+    ),
+    "sections.notice.ad_critical_values_inflated": Text(
+        "{distribution}: fitted again to samples drawn from it, the distribution leaves "
+        "out some of their values (in a share of {share} of the samples), which raises "
+        "the critical values of A² at the levels {levels}. An A² below them is no sign "
+        "of a good fit: compare the distributions by AIC and with the maxima on the "
+        "chart.",
+        "{distribution}: rozkład dopasowany ponownie do prób z niego wylosowanych nie "
+        "obejmuje części ich wartości (udział takich prób: {share}), co zawyża wartości "
+        "krytyczne A² na poziomach istotności {levels}. A² poniżej nich nie świadczy o "
+        "zgodności: porównuj rozkłady według AIC i z maksimami na wykresie.",
+    ),
+    "sections.notice.narrow_intervals": Text(
+        "{distribution}, maximum likelihood: with {years} values, fewer than {minimum}, "
+        "the confidence intervals are too narrow, most for long return periods. The "
+        "L-moments give truer ones.",
+        "{distribution}, największa wiarygodność: przy {years} wartościach, mniej niż "
+        "{minimum}, przedziały ufności są za wąskie, najbardziej dla długich okresów "
+        "powtarzalności. Trafniejsze dają L-momenty.",
     ),
     "sections.notice.small_sample": Text(
         "The sample has {years} years, fewer than {minimum}: the frequency estimates "
@@ -744,9 +773,9 @@ MESSAGES: dict[str, Text] = {
         "próba ma {years}.",
     ),
     "sections.notice.distribution_left_out": Text(
-        "The {fit_method} method gives no parameters of the {distribution} "
-        "distribution, which is left out.",
-        "Metoda {fit_method} nie daje parametrów rozkładu {distribution}; rozkład "
-        "pominięto.",
+        "{distribution}: the method ({fit_method}) gives no parameters for this "
+        "sample, so the distribution is left out.",
+        "{distribution}: metoda ({fit_method}) nie daje parametrów dla tej próby, więc "
+        "rozkład pominięto.",
     ),
 }

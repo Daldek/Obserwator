@@ -13,70 +13,6 @@
       "producer": "Hydrolog"
     },
     {
-      "line": "hydrolog meteo hydrothermal --precipitation-column P --precipitation-flag-column P_flag --tmean-column Tmean --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo precipitation --index days --thresholds-mm 0.1,1.0,10.0,20.0 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo precipitation --index heavy --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo precipitation --index intensity --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo precipitation --index maxima --durations-days 2,3,5,10 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo precipitation --index seasonality --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo precipitation --index sums --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo snow --snow-cover-column snow_cover --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo snow --snow-cover-column snow_cover --fresh-snow-column fresh_snow --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo spells --kind dry --threshold-mm 1.0 --min-duration-days 10 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo spells --kind wet --threshold-mm 1.0 --min-duration-days 10 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo spi --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo temperature --index days --tmax-column Tmax --tmin-column Tmin --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo temperature --index degree_days --tmean-column Tmean --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo temperature --index means --tmean-column Tmean --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog meteo temperature --index range --tmax-column Tmax --tmin-column Tmin --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
       "line": "hydrolog stats baseflow --alpha 0.925 --passes 3 --value-column Q --date-column date --input-file '<file>'",
       "producer": "Hydrolog"
     },
@@ -105,58 +41,6 @@
       "producer": "Hydrolog"
     },
     {
-      "line": "hydrolog stats daily --value-column H --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats daily --value-column Q --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats daily --value-column T --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats duration-curve --bin-method log --bin-count 40 --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats duration-curve --bin-method width --bin-width 10 --confidence-level 0.95,0.68 --value-column H --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats flood-frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --parameter Q --half-year-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats flood-frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats flood-frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --values '<picked>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats harmonics --harmonics 2 --value-column T --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats harmonics --harmonics 2 --value-column Tmean --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats homogeneity --alpha 0.05 --parameter Q --half-year-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats homogeneity --alpha 0.05 --value-column Q --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats homogeneity --alpha 0.05 --values '<picked>' --years '<picked>'",
-      "producer": "Hydrolog"
-    },
-    {
       "line": "hydrolog stats low-flow --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>'",
       "producer": "Hydrolog"
     },
@@ -169,22 +53,6 @@
       "producer": "Hydrolog"
     },
     {
-      "line": "hydrolog stats mann-kendall --alpha 0.05 --values '<picked>' --years '<picked>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats monthly --confidence-level 0.95 --value-column H --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats monthly --confidence-level 0.95 --value-column Q --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
-      "line": "hydrolog stats monthly --confidence-level 0.95 --value-column T --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
-    },
-    {
       "line": "hydrolog stats regime --value-column Q --date-column date --input-file '<file>'",
       "producer": "Hydrolog"
     },
@@ -193,68 +61,200 @@
       "producer": "Hydrolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic max --parameter H --half-year-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate hydrothermal --precipitation-column P --precipitation-flag-column P_flag --tmean-column Tmean --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic max --parameter Q --half-year-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate precipitation --index days --thresholds-mm 0.1,1.0,10.0,20.0 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic max --value-column H --parameter H --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate precipitation --index heavy --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic max --value-column Q --parameter Q --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate precipitation --index intensity --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic min --parameter H --half-year-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate precipitation --index maxima --durations-days 2,3,5,10 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic min --parameter Q --half-year-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate precipitation --index seasonality --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic min --value-column H --parameter H --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate precipitation --index sums --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats seasonality --statistic min --value-column Q --parameter Q --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate snow --snow-cover-column snow_cover --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --direction above --value-column H --date-column date --input-file '<file>' --threshold '<picked>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate snow --snow-cover-column snow_cover --fresh-snow-column fresh_snow --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --direction above --value-column Q --date-column date --input-file '<file>' --threshold '<picked>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate spells --kind dry --threshold-mm 1.0 --min-duration-days 10 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --direction below --value-column H --date-column date --input-file '<file>' --threshold '<picked>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate spells --kind wet --threshold-mm 1.0 --min-duration-days 10 --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --direction below --value-column Q --date-column date --input-file '<file>' --threshold '<picked>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate spi --precipitation-column P --precipitation-flag-column P_flag --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --threshold 1.0 --direction below --value-column T --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate temperature --index days --tmax-column Tmax --tmin-column Tmin --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --threshold 15.0 --direction above --value-column T --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate temperature --index degree_days --tmean-column Tmean --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --threshold 20.0 --direction above --value-column T --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate temperature --index means --tmean-column Tmean --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
     },
     {
-      "line": "hydrolog stats threshold-events --threshold 25.0 --direction above --value-column T --date-column date --input-file '<file>'",
-      "producer": "Hydrolog"
+      "line": "meteorolog climate temperature --index range --tmax-column Tmax --tmin-column Tmin --date-column date --input-file '<file>'",
+      "producer": "Meteorolog"
+    },
+    {
+      "line": "statystyk aggregate daily --value-column H --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk aggregate daily --value-column Q --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk aggregate daily --value-column T --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk aggregate monthly --confidence-level 0.95 --value-column H --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk aggregate monthly --confidence-level 0.95 --value-column Q --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk aggregate monthly --confidence-level 0.95 --value-column T --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series duration-curve --bin-method log --bin-count 40 --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series duration-curve --bin-method width --bin-width 10 --confidence-level 0.95,0.68 --value-column H --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --parameter Q --half-year-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --values '<picked>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series harmonics --harmonics 2 --value-column T --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series harmonics --harmonics 2 --value-column Tmean --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series homogeneity --alpha 0.05 --parameter Q --half-year-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series homogeneity --alpha 0.05 --value-column Q --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series homogeneity --alpha 0.05 --values '<picked>' --years '<picked>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic max --parameter H --half-year-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic max --parameter Q --half-year-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic max --value-column H --parameter H --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic max --value-column Q --parameter Q --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic min --parameter H --half-year-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic min --parameter Q --half-year-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic min --value-column H --parameter H --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series seasonality --statistic min --value-column Q --parameter Q --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --direction above --value-column H --date-column date --input-file '<file>' --threshold '<picked>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --direction above --value-column Q --date-column date --input-file '<file>' --threshold '<picked>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --direction below --value-column H --date-column date --input-file '<file>' --threshold '<picked>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --direction below --value-column Q --date-column date --input-file '<file>' --threshold '<picked>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --threshold 1.0 --direction below --value-column T --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --threshold 15.0 --direction above --value-column T --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --threshold 20.0 --direction above --value-column T --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series threshold-events --threshold 25.0 --direction above --value-column T --date-column date --input-file '<file>'",
+      "producer": "Statystyk"
+    },
+    {
+      "line": "statystyk series trend --alpha 0.05 --values '<picked>' --years '<picked>'",
+      "producer": "Statystyk"
     }
   ],
   "rest": [],

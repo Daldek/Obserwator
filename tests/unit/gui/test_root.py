@@ -105,7 +105,7 @@ def test_new_stored_analyses_show_a_minute_later_and_keep_the_station_layer(
     assert within is before
     assert set(after.analyses) == {"IMGW", "CHMU"}
     assert after.analyses["CHMU"].label == version.name
-    assert after.analyses["CHMU"].hydrolog == stored.hydrolog["version"]
+    assert after.analyses["CHMU"].programs["hydrolog"] == [stored.program.version]
     # The catalogs and series are unchanged: so is the station layer's ETag
     assert after.layer_etag == before.layer_etag
 

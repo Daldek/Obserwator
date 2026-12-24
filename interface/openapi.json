@@ -128,7 +128,7 @@
             "type": "array"
           },
           "workers": {
-            "description": "Hydrolog processes run at a time",
+            "description": "Processes run at a time",
             "minimum": 1.0,
             "title": "Workers",
             "type": "integer"
@@ -466,7 +466,7 @@
         "type": "object"
       },
       "AnalysesReport": {
-        "description": "Result of `build_analyses`: one analyses version per provider.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new`` when a provider got a new version, ``unchanged`` when none\n    did, ``failed`` without series to analyse or when no provider got a\n    new version and one failed.\nhydrolog_version : str or None\n    The version of the Hydrolog that computed the results.\nproviders : tuple of ProviderAnalyses\n    Per provider with analysed stations, in registry order.\nproblems : tuple of str, optional\n    Why nothing was built.\nfiles : tuple of FileResult, optional\n    The ``analyses.json`` of every new or unchanged version (DEV-19.19).",
+        "description": "Result of `build_analyses`: one analyses version per provider.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new`` when a provider got a new version, ``unchanged`` when none\n    did, ``failed`` without series to analyse or when no provider got a\n    new version and one failed.\nhydrolog_version : str or None\n    Deprecated, removed in 4.0.0: read ``programs``. The version of the\n    Hydrolog that computed the results, None when no analysis needed it.\nproviders : tuple of ProviderAnalyses\n    Per provider with analysed stations, in registry order.\nproblems : tuple of str, optional\n    Why nothing was built, or which program was not there and what to do.\nfiles : tuple of FileResult, optional\n    The ``analyses.json`` of every new or unchanged version (DEV-19.19).\nprograms : tuple of ProgramState, optional\n    The programs the analyses of the stations need.",
         "properties": {
           "files": {
             "default": [],
@@ -495,6 +495,14 @@
             "title": "Problems",
             "type": "array"
           },
+          "programs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProgramState"
+            },
+            "title": "Programs",
+            "type": "array"
+          },
           "providers": {
             "items": {
               "$ref": "#/components/schemas/ProviderAnalyses"
@@ -521,8 +529,38 @@
         "title": "AnalysesReport",
         "type": "object"
       },
+      "AnalysisProgram": {
+        "description": "The program that computed an analysis (Nogat ECO-107).\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\"}\n    The tool.\nversion : str\n    The version of its package.\ncomputation_version : int or None\n    The version of its command: while it holds, the command gives the same\n    result for the same input, whatever the package's version. None for a\n    result of a Hydrolog before 0.13.0, which had none.",
+        "properties": {
+          "computation_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computation Version"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "title": "AnalysisProgram",
+        "type": "object"
+      },
       "AnalysisResult": {
-        "description": "One analysis of a station with Hydrolog's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and Hydrolog's document: ``envelope`` (its\n``hydrolog-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``hydrolog-error/1``) of a ``failed``\none. A stored ``envelope`` echoes the absolute paths of the series files\nHydrolog read, in a scratch directory that no longer exists. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are Hydrolog's.",
+        "description": "One analysis of a station with the program's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and the document of ``program``: ``envelope``\n(its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``\none. A stored ``envelope`` echoes the absolute paths of the series files\nthe program read, in a scratch directory that no longer exists. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are the program's.",
         "properties": {
           "analyses_version": {
             "anyOf": [
@@ -650,6 +688,16 @@
             ],
             "title": "Own Notices"
           },
+          "program": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisProgram"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "provider": {
             "title": "Provider",
             "type": "string"
@@ -702,7 +750,7 @@
         "type": "object"
       },
       "AnalysisSource": {
-        "description": "A series an analysis read and the file Hydrolog got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series Hydrolog read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.",
+        "description": "A series an analysis read and the file its program got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series the program read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.",
         "properties": {
           "dataset": {
             "title": "Dataset",
@@ -736,7 +784,7 @@
         "type": "object"
       },
       "AnalysisSummary": {
-        "description": "One analysis of a station without Hydrolog's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The Hydrolog command.\noptions : Mapping of str to object\n    The options given to Hydrolog, file names relative to the directory\n    of the series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    ``{\"version\": …}`` of the Hydrolog that computed it.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (Hydrolog's envelope, Nogat CMP-2.8); empty\n    for a failed analysis and a Hydrolog before 0.9.0. A record stored\n    before Obserwator 3.1.0 has none, so `list_analyses` gives none for it\n    while `read_analysis` reads them from Hydrolog's stored envelope.\ncomputed_at : datetime\n    When Hydrolog computed it (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with Hydrolog's envelope, ``failed`` with its error document.\nerror_code : str or None\n    Hydrolog's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), Hydrolog's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not Hydrolog, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as Hydrolog's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.",
+        "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.",
         "properties": {
           "analyses_version": {
             "anyOf": [
@@ -839,6 +887,16 @@
               }
             ],
             "title": "Own Notices"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisProgram"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "provider": {
             "title": "Provider",
@@ -6127,8 +6185,54 @@
         "title": "ProfilesReadResult",
         "type": "object"
       },
+      "ProgramState": {
+        "description": "A program the analyses of a build need, as the build found it.\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\"}\n    The tool.\nstatus : {\"ok\", \"unavailable\"}\n    ``unavailable`` when it is missing, lacks a command the registry calls\n    or does not answer: the analyses that need it stay as they are.\nversion : str or None\n    The version of its package, where it is ``ok``.\nreason : str or None, optional\n    Why it is unavailable: ``<name>_missing``, ``<name>_unsupported`` or\n    ``<name>_failed``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "version"
+        ],
+        "title": "ProgramState",
+        "type": "object"
+      },
       "ProviderAnalyses": {
-        "description": "The analyses version of one provider in a build.\n\nAttributes\n----------\nprovider : str\n    ``ProviderDescriptor.id``.\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``unchanged`` when every station was carried forward whole and the\n    stations are those of the current version: nothing was written.\n    ``failed`` when more than half of the results computed again that were\n    good in the current version (20 or more) are good no more: nothing was\n    published and the current version stays.\nversion : Path or None\n    ``analyses.json`` of the new or unchanged version.\nstations : int\n    Stations in the version: ``computed + carried + resumed`` of a new or\n    unchanged one.\ncomputed : int\n    Stations with an analysis computed by Hydrolog in this build.\ncarried : int\n    Stations without an analysis to compute: carried forward from the\n    previous version, their record written anew only where it loses an\n    analysis the station no longer has.\nresults_ok : int\n    Analyses Hydrolog answered with its envelope, in this build or in the\n    interrupted one it resumed.\nresults_failed : int\n    Analyses Hydrolog answered with its error document, in this build or in\n    the interrupted one it resumed.\nproblems : tuple of str, optional\n    Why the build failed.\nresumed : int, optional\n    Stations whose analyses to compute were all taken from the staging\n    directory of an interrupted build: computed there and not again (Nogat\n    ECO-073).\nresults_computed : int, optional\n    Analyses of the version computed for it: by Hydrolog in this build or\n    in the interrupted one it resumed, or left out because a number they\n    take from another result is missing (ADR-016 D8) (ADR-046).\nresults_carried : int, optional\n    Analyses carried forward from the previous version, each with its\n    stored fingerprint (ADR-046).",
+        "description": "The analyses version of one provider in a build.\n\nAttributes\n----------\nprovider : str\n    ``ProviderDescriptor.id``.\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``unchanged`` when every station was carried forward whole and the\n    stations are those of the current version: nothing was written.\n    ``failed`` when more than half of the results computed again that were\n    good in the current version (20 or more) are good no more: nothing was\n    published and the current version stays.\nversion : Path or None\n    ``analyses.json`` of the new or unchanged version.\nstations : int\n    Stations in the version: ``computed + carried + resumed`` of a new or\n    unchanged one.\ncomputed : int\n    Stations with an analysis computed in this build.\ncarried : int\n    Stations without an analysis to compute: carried forward from the\n    previous version, their record written anew only where it loses an\n    analysis the station no longer has.\nresults_ok : int\n    Analyses answered with a result envelope, in this build or in the\n    interrupted one it resumed.\nresults_failed : int\n    Analyses answered with an error document, in this build or in the\n    interrupted one it resumed.\nproblems : tuple of str, optional\n    Why the build failed.\nresumed : int, optional\n    Stations whose analyses to compute were all taken from the staging\n    directory of an interrupted build: computed there and not again (Nogat\n    ECO-073).\nresults_computed : int, optional\n    Analyses of the version computed for it: by a program in this build or\n    in the interrupted one it resumed, or left out because a number they\n    take from another result is missing (ADR-016 D8) (ADR-046).\nresults_carried : int, optional\n    Analyses carried forward from the previous version, each with its\n    stored fingerprint (ADR-046).",
         "properties": {
           "carried": {
             "title": "Carried",
@@ -9154,7 +9258,7 @@
     "/api/v1/analyses/build": {
       "post": {
         "deprecated": true,
-        "description": "Compute and store the analyses of every station with Hydrolog. An analysis whose series, thresholds, Hydrolog version, definition and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH; no option chooses it\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator analyses build` or the Python function `build_analyses` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator analyses build` or the Python function `build_analyses` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_analyses_build",
         "requestBody": {
           "content": {
@@ -10082,7 +10186,7 @@
     },
     "/api/v1/analyses/read": {
       "get": {
-        "description": "Read one stored analysis of a station. Hydrolog's result comes with its provenance.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Read one stored analysis of a station. The result comes with its provenance: the program that computed it, its versions and the series it read.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_analyses_read",
         "parameters": [
           {
@@ -21663,7 +21767,7 @@
       "name": "profiles"
     },
     {
-      "description": "Analyses of the stations computed by Hydrolog",
+      "description": "Analyses of the stations computed by Hydrolog, Statystyk and Meteorolog",
       "name": "analyses"
     },
     {

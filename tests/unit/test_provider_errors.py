@@ -29,7 +29,7 @@ from obserwator.store import (
 )
 from obserwator.store.analyses import _own_notices, _Planned, _Series, _Station
 from obserwator.store.analysis_registry import get_definition
-from tests.contract.support import RABA, use_fake_hydrolog
+from tests.contract.support import RABA, use_fake_programs
 from tests.unit.test_series_export import zipped
 
 DAILY = "pl.imgw.hydro_daily"
@@ -314,7 +314,7 @@ def test_an_analysis_of_a_series_with_wrong_values_says_so(august):
 
 
 def test_the_notices_are_stored_read_and_exported(fixture_roots, tmp_path, monkeypatch):
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
     notice = {"level": "warning", "code": "x", "message": "m", "details": {}}
     monkeypatch.setattr(
         analyses_module,

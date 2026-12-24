@@ -67,7 +67,7 @@ LOW_FLOW = json.loads(
     (
         Path(__file__).parents[1]
         / "fixtures"
-        / "hydrolog"
+        / "programs"
         / "low_flow_negative_quantiles.json"
     ).read_text(encoding="utf-8")
 )

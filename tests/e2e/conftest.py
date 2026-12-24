@@ -8,17 +8,17 @@ uvicorn in a thread, on a free port of 127.0.0.1:
 * ``gui_url``: a read-only copy of the fixture data root (``fixture_root`` of
   ``tests/conftest.py``, ``complete_pl_cz``, no stored analyses), no base map
   (``basemaps = []``: the packaged borders), IMGW-PIB's current data and PMAXTP answered
-  from the library's recordings, Hydrolog only when ``OBSERWATOR_HYDROLOG_COMMAND`` is
-  set; not public (no ``[nogat.operator]``).
+  from the library's recordings, the programs of the analyses only when
+  ``OBSERWATOR_<TOOL>_COMMAND`` names them; not public (no ``[nogat.operator]``).
 * ``public_url``: the same root as a public deployment: ``[nogat.operator]`` and
   ``[nogat.gui]`` set, so ``terms.html`` is served and linked.
 * ``stored_url``: a read-only copy of the fixture data root with the analyses that
-  ``build_analyses`` stored with the recorded Hydrolog (``tests/fixtures/hydrolog``), the
-  rest as ``gui_url``, and no Hydrolog's program at all: only stored results.
+  ``build_analyses`` stored with the recorded programs (``tests/fixtures/programs``), the
+  rest as ``gui_url``, and no program at all: only stored results.
 * ``analysis_url``: the data root named by ``OBSERWATOR_GUI_E2E_ROOT`` (long records and
   the analyses ``obserwator analyses build`` stored, e.g. a copy of a deployment's root)
-  with Hydrolog's program of ``OBSERWATOR_HYDROLOG_COMMAND`` for a person's choices;
-  tests using it are skipped when either is unset (mark them ``hydrolog``).
+  with the programs of ``OBSERWATOR_<TOOL>_COMMAND`` for a person's choices; tests using
+  it are skipped when one of them is unset (mark them ``programs``).
 * ``admin_site``: the GUI on the fixture root as ``gui_url`` but its own server, with the
   admin key `ADMIN_KEY` set and its own directory (``feedback.jsonl``, ``stats.jsonl``)
   given to the test, for the admin panel of Nogat DEV-15.13.
@@ -47,11 +47,11 @@ uvicorn in a thread, on a free port of 127.0.0.1:
   (``tests/unit/gui/catchments.py``, ADR-037), the rest as ``gui_url``; skipped without
   the extra ``catchments``.
 * ``deployment_url``: the data root named by ``OBSERWATOR_GUI_E2E_ROOT`` (e.g. a
-  deployment's, only read) without Hydrolog's program, for what only a full root holds
+  deployment's, only read) without a program, for what only a full root holds
   (CAMELS-PL's catchments of every gauge); tests using it are skipped when it is unset.
 
-A server without ``OBSERWATOR_HYDROLOG_COMMAND`` finds no ``hydrolog`` on ``PATH`` either:
-it computes nothing for its whole life.
+A server without the programs finds none on ``PATH`` either: it computes nothing for its
+whole life.
 
 ``open_page`` opens a path of a server in a new browser context with the theme, the
 language and the width chosen, and fails the test at its end on any console error, page
@@ -63,7 +63,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import shlex
 import shutil
 import socket
 import stat
@@ -77,6 +76,13 @@ from pathlib import Path
 from typing import Any, Self
 
 import pytest
+
+from obserwator._programs import TOOLS
+from tests.contract.support import (
+    REAL_PROGRAMS,
+    path_without_programs,
+    use_real_programs,
+)
 
 HERE = Path(__file__).resolve().parent
 THEMES = ("light", "dark")
@@ -312,7 +318,7 @@ def _start(
     work: Path,
     *,
     public: bool = False,
-    hydrolog: str | None = None,
+    programs: bool = False,
     recorded: bool = True,
     instance: str | None = None,
     basemaps: str = "",
@@ -357,21 +363,15 @@ def _start(
             # An instance refuses a weak admin key (ADR-025): these servers have none
             patch.delenv("OBSERWATOR_ADMIN_API_KEY", raising=False)
             patch.delenv("OBSERWATOR_ADMIN_API_KEY_FILE", raising=False)
-        if hydrolog:
-            patch.setenv("OBSERWATOR_HYDROLOG_COMMAND", hydrolog)
+        if programs:
+            use_real_programs(patch)
         else:
-            patch.delenv("OBSERWATOR_HYDROLOG_COMMAND", raising=False)
-            # No program on PATH either while the app looks for it, once (D8)
-            patch.setenv(
-                "PATH",
-                os.pathsep.join(
-                    folder
-                    for folder in os.environ.get("PATH", "").split(os.pathsep)
-                    if shutil.which("hydrolog", path=folder) is None
-                ),
-            )
+            for tool in TOOLS.values():
+                patch.delenv(tool.variable, raising=False)
+            # No program on PATH either while the app looks for them, once (D8)
+            patch.setenv("PATH", path_without_programs())
         config = GuiConfig.resolve(root=root)
-        # The app looks for Hydrolog's program once, as it starts
+        # The app looks for the programs once, as it starts
         app = build_app(replace(config, request_limit=100_000))
     if recorded:
         records, pmaxtp = _recorded_live()
@@ -464,9 +464,8 @@ def catchments_basemaps_url(catchments_root, tmp_path_factory) -> Iterator[str]:
 @pytest.fixture(scope="session")
 def gui_url(gui_root, tmp_path_factory) -> Iterator[str]:
     """The GUI on the fixture root, not public."""
-    hydrolog = os.environ.get("OBSERWATOR_HYDROLOG_COMMAND") or None
     work = tmp_path_factory.mktemp("gui-private")
-    with _start(gui_root, work, hydrolog=hydrolog) as server:
+    with _start(gui_root, work, programs=len(REAL_PROGRAMS) == len(TOOLS)) as server:
         yield server.url
 
 
@@ -614,21 +613,20 @@ def no_pmaxtp_url(stored_root, tmp_path_factory) -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def analysis_url(tmp_path_factory) -> Iterator[str]:
-    """The GUI on a root with long records and Hydrolog (``OBSERWATOR_GUI_E2E_ROOT``)."""
+    """The GUI on a root with long records and the programs (``OBSERWATOR_GUI_E2E_ROOT``)."""
     root = os.environ.get("OBSERWATOR_GUI_E2E_ROOT")
-    hydrolog = os.environ.get("OBSERWATOR_HYDROLOG_COMMAND")
-    if not root or not hydrolog:
-        pytest.skip("OBSERWATOR_GUI_E2E_ROOT and OBSERWATOR_HYDROLOG_COMMAND are unset")
-    if not shlex.split(hydrolog) or not Path(root).is_dir():
-        pytest.skip(f"no root at {root} or no Hydrolog program")
+    if not root or len(REAL_PROGRAMS) < len(TOOLS):
+        pytest.skip("OBSERWATOR_GUI_E2E_ROOT or an OBSERWATOR_<TOOL>_COMMAND is unset")
+    if not Path(root).is_dir():
+        pytest.skip(f"no root at {root}")
     work = tmp_path_factory.mktemp("gui-analyses")
-    with _start(Path(root), work, hydrolog=hydrolog) as server:
+    with _start(Path(root), work, programs=True) as server:
         yield server.url
 
 
 @pytest.fixture(scope="session")
 def deployment_url(tmp_path_factory) -> Iterator[str]:
-    """The GUI on the root of ``OBSERWATOR_GUI_E2E_ROOT`` without Hydrolog's program."""
+    """The GUI on the root of ``OBSERWATOR_GUI_E2E_ROOT`` without a program."""
     root = os.environ.get("OBSERWATOR_GUI_E2E_ROOT")
     if not root or not Path(root).is_dir():
         pytest.skip("OBSERWATOR_GUI_E2E_ROOT names no data root")

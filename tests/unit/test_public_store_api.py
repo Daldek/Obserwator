@@ -184,6 +184,8 @@ SPEC_TYPES = (
     "SeriesSelection",
     "ErrorSpec",
     "AnalysesReport",
+    "AnalysisProgram",
+    "ProgramState",
     "ProviderAnalyses",
     "AnalysisSource",
     "AnalysisSummary",

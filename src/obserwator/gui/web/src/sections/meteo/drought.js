@@ -1,7 +1,7 @@
 // „Susze i okresy bezopadowe”: dry and wet spells with the threshold the
 // person chooses (`spells.dry`, `spells.wet`), the SPI of 1, 3, 6 and 12 months and the
 // relative precipitation of months and years with their classes (`spi`). Every number is a
-// field of Hydrolog's result; the page picks, sorts for display, formats and draws (the
+// field of Meteorolog's result; the page picks, sorts for display, formats and draws (the
 // colour of an SPI bar follows McKee's fixed limits).
 
 import { BadgeLine, Chart, dayNumber, fmt, html, lang, t, tn, useEffect, useMemo, useState } from "../../lib.js";
@@ -27,7 +27,7 @@ import {
   yearReadout,
 } from "./util.js";
 
-/** The classes of relative precipitation as Hydrolog names them, driest first. */
+/** The classes of relative precipitation as Meteorolog names them, driest first. */
 const RELATIVE = ["extremely_dry", "very_dry", "dry", "normal", "wet", "very_wet", "extremely_wet"];
 /** McKee's classes of the SPI, driest first. */
 const SPI_CLASSES = ["extremely_dry", "severely_dry", "moderately_dry", "near_normal", "moderately_wet", "very_wet", "extremely_wet"];

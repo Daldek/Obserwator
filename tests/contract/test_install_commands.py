@@ -36,7 +36,7 @@ _BARE = re.compile(
 # The repository of a project without a tag, a commit or a placeholder for one.
 _LOOSE = re.compile(
     r"git\+https://github\.com/Daldek/\w+(?:\.git)?(?![\w.])"
-    r"(?!@(?:v\d+\.\d+\.\d+|[0-9a-f]{40}|v?[<{]))"
+    r"(?!@(?:v\d+\.\d+\.\d+|[0-9a-f]{40}|v?(?:[<{]|&lt;)))"
 )
 # Two literals of Python that make one text.
 _JOINED = re.compile(r"[\"']\s*\n\s*f?[\"']")

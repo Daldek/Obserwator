@@ -1,11 +1,11 @@
 """
-The analyses of a station in the GUI: Hydrolog's stored results and a person's choices.
+The analyses of a station in the GUI: the stored results and a person's choices.
 
 The data root is the fixture root with the analyses ``build_analyses`` stored with the
-recorded Hydrolog of ``tests/fixtures/hydrolog`` (read-only); the same recorded program
-computes a person's choices and logs every batch it runs. What the store computes and
+recorded programs of ``tests/fixtures/programs`` (read-only); the same recorded programs
+compute a person's choices and log every batch they run. What the store computes and
 stores is the store's own tests' (``tests/unit/test_analyses.py``); these check what the
-GUI adds: the registry's options, the refusals before Hydrolog runs, the stored result
+GUI adds: the registry's options, the refusals before a program runs, the stored result
 first, the memory of computed results, the limit of computations and the server paths.
 """
 
@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -30,7 +29,7 @@ from obserwator.gui._analyses import Analyses
 from obserwator.gui._app import build_app
 from obserwator.gui._config import GuiConfig
 from obserwator.gui._root import DataRoot
-from tests.contract.support import FAKE_HYDROLOG, command_line
+from tests.contract.support import command_line, use_fake_programs
 
 # Stations of the fixture root.
 H_AND_T = "149190311"  # IMGW-PIB: H and T, no Q
@@ -42,16 +41,14 @@ PRECIPITATION = "123750000"  # IMGW-PIB precipitation station with snow
 def batches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The recorded program's log of its batches, one test's own."""
     path = tmp_path / "batches.jsonl"
-    for name in ("FAKE_HYDROLOG_SLEEP", "FAKE_HYDROLOG_FAIL", "FAKE_HYDROLOG_VERSION"):
+    for name in ("FAKE_PROGRAM_SLEEP", "FAKE_PROGRAM_FAIL", "FAKE_PROGRAM_VERSION"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("FAKE_HYDROLOG_LOG", str(path))
+    monkeypatch.setenv("FAKE_PROGRAM_LOG", str(path))
     return path
 
 
-def gui_app(
-    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *program: str
-) -> TestClient:
-    """A client of the GUI's API on ``root``, started with Hydrolog's ``program``."""
+def gui_app(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """A client of the GUI's API on ``root``, started with the programs named now."""
     toml = tmp_path / "nogat.toml"
     toml.write_text(
         f"[nogat]\ndata_dir = {json.dumps(str(tmp_path / 'data'))}\n", encoding="utf-8"
@@ -59,7 +56,6 @@ def gui_app(
     monkeypatch.setenv("NOGAT_CONFIG", str(toml))
     monkeypatch.setenv("OBSERWATOR_BASEMAPS", "")
     monkeypatch.delenv("OBSERWATOR_ROOT", raising=False)
-    monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", command_line(*program))
     config = replace(GuiConfig.resolve(root=root), request_limit=100_000)
     return TestClient(build_app(config))
 
@@ -68,9 +64,9 @@ def gui_app(
 def client(
     stored_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, batches: Path
 ) -> Iterator[TestClient]:
-    """The GUI's API on the root with stored analyses and the recorded program."""
-    program = (sys.executable, str(FAKE_HYDROLOG))
-    with gui_app(stored_root, tmp_path, monkeypatch, *program) as found:
+    """The GUI's API on the root with stored analyses and the recorded programs."""
+    use_fake_programs(monkeypatch)
+    with gui_app(stored_root, tmp_path, monkeypatch) as found:
         yield found
 
 
@@ -92,7 +88,7 @@ def overridable(client: TestClient, station: str, analysis: str) -> dict[str, An
 # --- the stored results and their options ------------------------------------------------
 
 
-def test_a_stored_result_is_served_without_running_hydrolog(
+def test_a_stored_result_is_served_without_running_a_program(
     client: TestClient, stored_root: Path, batches: Path
 ) -> None:
     response = client.get(f"api/analysis/{CZ_HYDRO}/characteristic.Q")
@@ -110,24 +106,32 @@ def test_a_stored_result_is_served_without_running_hydrolog(
     assert ran(batches) == []
 
 
-def test_without_a_program_at_the_start_a_choice_is_refused_even_if_one_is_named_later(
+def test_without_a_program_at_the_start_its_choices_are_refused_and_the_others_computed(
     stored_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, batches: Path
 ) -> None:
-    missing = str(tmp_path / "no-hydrolog")
-    with gui_app(stored_root, tmp_path, monkeypatch, missing) as client:
-        monkeypatch.setenv(
-            "OBSERWATOR_HYDROLOG_COMMAND",
-            command_line(sys.executable, str(FAKE_HYDROLOG)),
-        )
+    use_fake_programs(monkeypatch)
+    missing = command_line(str(tmp_path / "no-hydrolog"))
+    monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", missing)
+    with gui_app(stored_root, tmp_path, monkeypatch) as client:
+        use_fake_programs(monkeypatch)  # named after the start: too late
         stored = client.get(f"api/analysis/{CZ_HYDRO}/characteristic.Q")
         chosen = client.get(f"api/analysis/{CZ_HYDRO}/characteristic.Q?first_year=2024")
+        dependent = client.get(f"api/analysis/{CZ_HYDRO}/mann_kendall.Q.max?alpha=0.1")
         session = client.get("api/session").json()
+        assert ran(batches) == []
+        other = client.get(f"api/analysis/{CZ_HYDRO}/duration_curve.Q?first_year=2024")
 
     assert stored.json()["source"] == "stored"
-    assert chosen.status_code == 503
-    assert chosen.json()["code"] == "missing_dependency"
-    assert session["compute"]["available"] is False
-    assert ran(batches) == []
+    for answer in (chosen, dependent):
+        assert answer.status_code == 503
+        assert answer.json()["code"] == "missing_dependency"
+        assert answer.json()["details"]["reason"] == "hydrolog_missing"
+    assert session["compute"]["available"] == {
+        "hydrolog": False,
+        "statystyk": True,
+        "meteorolog": True,
+    }
+    assert (other.status_code, other.json()["status"]) == (200, "ok")
 
 
 def test_an_id_lists_the_options_it_passes_on_to_what_it_depends_on(
@@ -176,11 +180,11 @@ def test_an_id_lists_the_options_it_passes_on_to_what_it_depends_on(
             "reference_first_year=1991",
             "reference_first_year",
         ),
-        # Hydrolog's range of percentiles is (0, 100): 100 fails inside its computation
+        # Meteorolog's range of percentiles is (0, 100): 100 fails inside its computation
         (PRECIPITATION, "precipitation.heavy", "percentiles=50,100", "percentiles"),
     ],
 )
-def test_a_wrong_option_is_refused_before_hydrolog_runs(
+def test_a_wrong_option_is_refused_before_a_program_runs(
     client: TestClient,
     batches: Path,
     station: str,
@@ -232,7 +236,7 @@ def test_a_persons_choice_is_computed_once_and_shows_no_server_path(
     assert document["options"]["first_year"] == 2024
     assert again.json() == document
     assert len(ran(batches)) == 1
-    # Hydrolog read the series in a scratch directory of the server: names only
+    # The program read the series in a scratch directory of the server: names only
     assert "/" not in document["envelope"]["inputs"]["input_file"]
     assert str(stored_root) not in first.text
 
@@ -248,7 +252,7 @@ def test_an_option_of_a_dependency_reaches_it_and_not_the_id(
     first, second = ran(batches)
     assert first[0]["command"] == "stats characteristic"
     assert first[0]["options"]["first_year"] == 2024
-    assert second[0]["command"] == "stats mann-kendall"
+    assert second[0]["command"] == "series trend"
     assert "first_year" not in second[0]["options"]
     assert second[0]["options"]["alpha"] == 0.1
 
@@ -267,17 +271,17 @@ def test_the_years_of_a_half_years_homogeneity_reach_its_half_year_characteristi
     assert first[0]["command"] == "stats characteristic"
     assert first[0]["options"]["half_year_file"].endswith("_half_years.csv")
     assert first[0]["options"]["first_year"] == 2023
-    # Hydrolog refuses the years of values without dates: the maxima carry them
-    assert second[0]["command"] == "stats homogeneity"
+    # Statystyk refuses the years of values without dates: the maxima carry them
+    assert second[0]["command"] == "series homogeneity"
     assert {"values", "years"} <= set(second[0]["options"])
     assert second[0]["options"]["split_year"] == 2024
     assert "first_year" not in second[0]["options"]
 
 
-# --- Hydrolog's answers and failures --------------------------------------------------------
+# --- the programs' answers and failures -----------------------------------------------------
 
 
-def test_hydrologs_refusal_is_a_failed_result(client: TestClient) -> None:
+def test_a_programs_refusal_is_a_failed_result(client: TestClient) -> None:
     response = client.get(f"api/analysis/{CZ_HYDRO}/flood_frequency.Q?first_year=2024")
 
     document = response.json()
@@ -294,9 +298,9 @@ def test_a_program_that_fails_is_unavailable_and_not_kept(
     client: TestClient, batches: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = f"api/analysis/{CZ_HYDRO}/characteristic.Q?first_year=2024"
-    monkeypatch.setenv("FAKE_HYDROLOG_FAIL", "1")
+    monkeypatch.setenv("FAKE_PROGRAM_FAIL", "1")
     failed = client.get(path)
-    monkeypatch.delenv("FAKE_HYDROLOG_FAIL")
+    monkeypatch.delenv("FAKE_PROGRAM_FAIL")
     again = client.get(path)
 
     assert failed.status_code == 502
@@ -310,7 +314,7 @@ def test_a_computation_past_the_time_limit_is_stopped(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(_analyses, "TIMEOUT_S", 0.5)
-    monkeypatch.setenv("FAKE_HYDROLOG_SLEEP", "30")
+    monkeypatch.setenv("FAKE_PROGRAM_SLEEP", "30")
     started = time.monotonic()
 
     response = client.get(f"api/analysis/{CZ_HYDRO}/characteristic.Q?first_year=2024")
@@ -343,9 +347,7 @@ def test_at_most_two_computations_run_at_once_and_one_per_result(
         )
 
     monkeypatch.setattr(_analyses, "compute_analysis", compute)
-    monkeypatch.setenv(
-        "OBSERWATOR_HYDROLOG_COMMAND", command_line(sys.executable, str(FAKE_HYDROLOG))
-    )
+    use_fake_programs(monkeypatch)
     analyses = Analyses(stored_root)
     snapshot = DataRoot(stored_root).snapshot()
     different = ["characteristic.H", "characteristic.Q", "daily.Q", "monthly.Q"]
@@ -378,9 +380,7 @@ def test_computations_past_the_queue_are_refused_and_one_client_takes_half_of_it
         )
 
     monkeypatch.setattr(_analyses, "compute_analysis", compute)
-    monkeypatch.setenv(
-        "OBSERWATOR_HYDROLOG_COMMAND", command_line(sys.executable, str(FAKE_HYDROLOG))
-    )
+    use_fake_programs(monkeypatch)
     analyses = Analyses(stored_root, queue=4)
     snapshot = DataRoot(stored_root).snapshot()
 

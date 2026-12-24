@@ -2,11 +2,11 @@
 Each stored analysis computed again only when what decides it changes (ADR-046).
 
 A build computes the analyses whose fingerprint changed (a new definition, a changed
-one and those reading its result, a station file of one dataset, another Hydrolog)
+one and those reading its result, a station file of one dataset, a command whose computation changed)
 and carries every other result forward by a hard link; ``analyses`` narrows a build
 to the analyses named. The data root is the fixture's with IMGW-PIB's half-year
-archives of 2024, so the analyses of Raba Górna read two datasets. Hydrolog's program
-is the recorded fake of ``tests/fixtures/hydrolog``.
+archives of 2024, so the analyses of Raba Górna read two datasets. The programs
+are the recorded fake of ``tests/fixtures/programs``.
 """
 
 import io
@@ -44,12 +44,11 @@ from tests.contract.support import (
     sha256,
     snapshot,
     stamps,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 from tests.unit.test_analyses import (
     FROZEN_AT,
     SERIES_FILES,
-    VERSION,
     called,
     copy,
     counted,
@@ -66,16 +65,17 @@ PROVIDERS = ("IMGW", "CHMU")
 
 
 @pytest.fixture(autouse=True)
-def fake_hydrolog(monkeypatch):
-    """Hydrolog's program is the fake, answering at once with its own version."""
+def fake_programs(monkeypatch):
+    """The three programs are the fake, answering at once with its own versions."""
     for name in (
-        "FAKE_HYDROLOG_VERSION",
-        "FAKE_HYDROLOG_SLEEP",
-        "FAKE_HYDROLOG_FAIL",
-        "FAKE_HYDROLOG_LOG",
+        "FAKE_PROGRAM_VERSION",
+        "FAKE_PROGRAM_RAISED",
+        "FAKE_PROGRAM_SLEEP",
+        "FAKE_PROGRAM_FAIL",
+        "FAKE_PROGRAM_LOG",
     ):
         monkeypatch.delenv(name, raising=False)
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture(autouse=True)
@@ -91,7 +91,7 @@ def temporary(monkeypatch, tmp_path):
 def batches(monkeypatch, tmp_path):
     """The batches the fake ran since the last look: each its arguments and calls."""
     log = tmp_path / "hydrolog.jsonl"
-    monkeypatch.setenv("FAKE_HYDROLOG_LOG", str(log))
+    monkeypatch.setenv("FAKE_PROGRAM_LOG", str(log))
 
     def runs():
         found = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
@@ -129,7 +129,7 @@ def stored(tmp_path_factory, fixture_roots):
         write_archive(raw, archive=archive, response=response)
     assert build_series(root, raw_root=raw, dataset=SEMIANNUAL).status == "new"
     with pytest.MonkeyPatch.context() as patch:
-        use_fake_hydrolog(patch)
+        use_fake_programs(patch)
         assert build_analyses(root).status == "new"
     return raw, root
 
@@ -354,10 +354,10 @@ def test_a_changed_station_file_of_one_dataset_computes_only_what_reads_it(
             assert versions[SEMIANNUAL] == now
             assert summary.computed_at > former.computed_at
         else:
-            assert (summary.inputs, summary.computed_at, summary.hydrolog) == (
+            assert (summary.inputs, summary.computed_at, summary.program) == (
                 former.inputs,
                 former.computed_at,
-                former.hydrolog,
+                former.program,
             )
 
 
@@ -404,7 +404,7 @@ def test_analyses_computes_the_named_ones_and_keeps_the_others_as_they_stand(
 ):
     root = copy(stored[1], tmp_path / "store")
     old = current(root)
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")  # every result is stale
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")  # every result is stale
     named = "mann_kendall.Q.max"
     together = {named, "characteristic.Q"}  # with the stale result it reads
     planned = check_analyses(root, analyses=[named])
@@ -421,10 +421,11 @@ def test_analyses_computes_the_named_ones_and_keeps_the_others_as_they_stand(
     }
     assert called(batches()) == set(found)
     assert {
-        summary.analysis: summary.hydrolog["version"]
+        summary.analysis: summary.program.computation_version
         for summary in list_analyses(root=root, station=RABA)
     } == {
-        summary.analysis: "0.13.0" if summary.analysis in together else VERSION
+        summary.analysis: summary.program.computation_version
+        + (summary.analysis in together)
         for summary in list_analyses(old["IMGW"], station=RABA)
     }
     sidecar = load(report.providers[0].version.parent / "analyses.json.meta.json")
@@ -445,7 +446,7 @@ def test_analyses_with_stations_computes_the_named_ones_of_those_stations_only(
 ):
     root = copy(stored[1], tmp_path / "store")
     old = current(root)
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")
     planned = check_analyses(root, stations=[RABA], analyses=["flood_frequency.Q"])
 
     report = build_analyses(root, stations=[RABA], analyses=["flood_frequency.Q"])
@@ -454,7 +455,7 @@ def test_analyses_with_stations_computes_the_named_ones_of_those_stations_only(
     imgw, chmu = report.providers
     assert (imgw.computed, imgw.results_computed, chmu.status) == (1, 1, "unchanged")
     assert computed_in(report, old) == {RABA: {"flood_frequency.Q"}}
-    assert calls_at(batches(), RABA) == ["stats flood-frequency"]
+    assert calls_at(batches(), RABA) == ["series frequency"]
 
 
 @pytest.mark.parametrize("call", [build_analyses, check_analyses])
@@ -514,7 +515,7 @@ def test_an_interrupted_build_resumes_into_the_version_an_uninterrupted_build_st
     tmp_path, stored, monkeypatch, frozen, batches
 ):
     # One scratch directory for every build: the lines echo its paths.
-    use_fake_hydrolog(monkeypatch, tmp_path / "scratch")
+    use_fake_programs(monkeypatch, tmp_path / "scratch")
     root = copy(stored[1], tmp_path / "store")
     old = current(root)["IMGW"]
     use_definitions(
@@ -547,7 +548,7 @@ def test_an_interrupted_build_resumes_into_the_version_an_uninterrupted_build_st
         counted(item) for item in expected.providers
     ]
     assert snapshot(root / "analyses") == snapshot(whole / "analyses")
-    assert calls_at(batches(), RABA) == ["stats flood-frequency"]
+    assert calls_at(batches(), RABA) == ["series frequency"]
     version = report.providers[0].version.parent
     taken = reading("characteristic.Q")
     for entry in records(version)[RABA]["results"]:

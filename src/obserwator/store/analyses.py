@@ -1,30 +1,33 @@
 """
-Stored analyses of the stations: Hydrolog's results kept in the data root (ADR-016).
+Stored analyses of the stations: the programs' results kept in the data root (ADR-016).
 
 `build_analyses` exports the current series of every station (``series
 export``; for the half-year characteristics of a ČHMÚ station, which ČHMÚ does
 not publish, the file Obserwator computes of its daily series, `AnalysisInput`
-``derived``), runs the calls of the registry (`analysis_definitions`) through
-Hydrolog's program in batches (`obserwator._hydrolog`) and stores each answer
-line verbatim, one slot per provider::
+``derived``), runs the calls of the registry (`analysis_definitions`) in batches
+through the programs of Hydrolog, Statystyk and Meteorolog, each its own
+(`obserwator._programs`, ADR-064), and stores each answer line verbatim, one
+slot per provider::
 
     analyses/versions/<key prefix>/<label>_<sha8>/
         analyses.json              obserwator-analyses/1, the main file
         analyses.json.meta.json    obserwator-meta/1 sidecar, published last
         stations/<code>.json       obserwator-station-analyses/1
-        stations/<code>/<id>.json  Hydrolog's answer line, byte for byte
+        stations/<code>/<id>.json  the program's answer line, byte for byte
 
 Each result of a station has a fingerprint (ADR-046): the SHA-256 of what decides
 it, which is the digest of its definition and of those it depends on
 (`definition_digest`), the variant chosen and the SHA-256 of the station's Parquet
-in each dataset that variant reads, the catalog values its picks read, Hydrolog's
-version and the fingerprints of the results it reads. A result whose fingerprint
-equals the one stored in the current version is carried forward by a hard link,
-without a Hydrolog call; a station whose results are all carried keeps its record
-too. Hydrolog's version is compared as a string, so every development build
-Hydrolog numbers anew (``0.9.0.dev3`` → ``0.9.0.dev4``) computes every result
-again. Each stored result keeps the ``formula_versions`` of Hydrolog's envelope
-(Nogat CMP-2.8). A build that ends before it publishes keeps the results it
+in each dataset that variant reads, the catalog values its picks read, the
+program, the command and its ``computation_version`` (Nogat ECO-107) and the
+fingerprints of the results it reads. A result whose fingerprint equals the one
+stored in the current version is carried forward by a hard link, without a call;
+a station whose results are all carried keeps its record too. So a new release
+of a program computes again only the analyses whose command changed. Each stored
+result keeps its ``program`` (name, package version, ``computation_version``)
+and the ``formula_versions`` of its envelope (Nogat CMP-2.8). The analyses of a
+program that is missing or too old stay as they are, and a build says so. A
+build that ends before it publishes keeps the results it
 computed in its staging directory, and the next build takes from there, by hard
 links, those whose fingerprint is unchanged (`_take`, Nogat ECO-073).
 `list_analyses`, `read_analysis` and `export_analyses` read a version;
@@ -46,19 +49,20 @@ import threading
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
-from obserwator._hydrolog import (
+from obserwator._programs import (
+    RESULTS,
+    TOOLS,
     Call,
     Deadline,
-    Hydrolog,
-    open_hydrolog,
-    program_words,
-    require_supported,
+    Program,
+    known_program,
+    open_program,
 )
 from obserwator._version import __version__
 from obserwator.attribution import (
@@ -80,6 +84,7 @@ from obserwator.datasets import (
 from obserwator.exceptions import (
     ObserwatorCancelledError,
     ObserwatorDataError,
+    ObserwatorError,
     ObserwatorStoreConflictError,
     ObserwatorStoreError,
     ObserwatorValidationError,
@@ -162,7 +167,6 @@ EXPORT_SCHEMA: Final = "obserwator-analyses-export/1"
 _SIDECAR = f"{ANALYSES_FILE}.meta.json"
 _SCRATCH_PREFIX = "obserwator-analyses-"
 _COMMAND = "analyses build"
-_RESULT = "hydrolog-result/1"
 # A stored result of a formula version before the one named is not given out: its
 # rule was wrong. The files stay as they are (ADR-016, erratum of 2026-12-24).
 _WITHHELD = {"water_level_zones.H": ("rybczynski_zones", 2, "analyses.withheld_zones")}
@@ -172,15 +176,15 @@ WITHHELD: Final = "withheld"
 # results, good there and computed again, are good no more.
 _COLLAPSE_RESULTS = 20
 _FORMATS = ("json", "csv")
-# Stations of one Hydrolog process per round: the start of a process (about 1.5 s,
-# mostly imports) is paid once for all their calls.
+# Stations of one process of a program: its start (about 1 s, mostly imports) is paid
+# once for all their calls.
 _CHUNK_STATIONS = 16
 _DEFAULT_TIMEOUT = 30.0
 # What an input of a station's record names of the series it read (`_Station.sources`).
 _SOURCE_KEYS = ("dataset", "series_version", "series_sha256", "station_sha256")
 # The fields of a result entry that hold its own provenance where it differs from its
 # record's (ADR-046): a result carried into a record written later.
-_PROVENANCE = ("computed_at", "hydrolog", "inputs")
+_PROVENANCE = ("computed_at", "hydrolog", "program", "inputs")
 _CSV_HEADER = (
     "station",
     "analysis",
@@ -191,6 +195,9 @@ _CSV_HEADER = (
     "path",
     "value",
     "derived",
+    "program",
+    "program_version",
+    "computation_version",
     "attribution",
     "terms_notice",
 )
@@ -202,9 +209,31 @@ _CSV_HEADER = (
 
 
 @dataclass(frozen=True)
+class AnalysisProgram:
+    """
+    The program that computed an analysis (Nogat ECO-107).
+
+    Attributes
+    ----------
+    name : {"hydrolog", "statystyk", "meteorolog"}
+        The tool.
+    version : str
+        The version of its package.
+    computation_version : int or None
+        The version of its command: while it holds, the command gives the same
+        result for the same input, whatever the package's version. None for a
+        result of a Hydrolog before 0.13.0, which had none.
+    """
+
+    name: str
+    version: str
+    computation_version: int | None = None
+
+
+@dataclass(frozen=True)
 class AnalysisSource:
     """
-    A series an analysis read and the file Hydrolog got of it.
+    A series an analysis read and the file its program got of it.
 
     Attributes
     ----------
@@ -218,7 +247,7 @@ class AnalysisSource:
     station_sha256 : str
         SHA-256 of the station's Parquet file in that version.
     export_sha256 : str
-        SHA-256 of the file of the series Hydrolog read: its ``series export``
+        SHA-256 of the file of the series the program read: its ``series export``
         CSV, or the half-year characteristics Obserwator computed of it
         (``derived``) when the station's analyses read only these.
     """
@@ -233,7 +262,7 @@ class AnalysisSource:
 @dataclass(frozen=True)
 class AnalysisSummary:
     """
-    One analysis of a station without Hydrolog's answer (``analyses list``).
+    One analysis of a station without the program's answer (``analyses list``).
 
     Attributes
     ----------
@@ -246,32 +275,33 @@ class AnalysisSummary:
     analysis : str
         Id of the analysis (`analysis_definitions`).
     command : str
-        The Hydrolog command.
+        The command of ``program``.
     options : Mapping of str to object
-        The options given to Hydrolog, file names relative to the directory
-        of the series files.
+        The options given to it, file names relative to the directory of the
+        series files.
     inputs : tuple of AnalysisSource
         The series the analysis read (also those of the analyses whose
         results gave its options).
     hydrolog : Mapping of str to str
-        ``{"version": …}`` of the Hydrolog that computed it.
+        Deprecated, removed in 4.0.0: read ``program``. ``{"version": …}`` of
+        the Hydrolog that computed it, empty for a result of another program.
     formula_versions : Mapping of str to int
         The ``formula_version`` of each formula with a spec that gave the
-        result, by the spec's name (Hydrolog's envelope, Nogat CMP-2.8); empty
-        for a failed analysis and a Hydrolog before 0.9.0. A record stored
-        before Obserwator 3.1.0 has none, so `list_analyses` gives none for it
-        while `read_analysis` reads them from Hydrolog's stored envelope.
+        result, by the spec's name (the program's envelope, Nogat CMP-2.8);
+        empty for a failed analysis and a Hydrolog before 0.9.0. A record
+        stored before Obserwator 3.1.0 has none, so `list_analyses` gives none
+        for it while `read_analysis` reads them from the stored envelope.
     computed_at : datetime
-        When Hydrolog computed it (UTC).
+        When it was computed (UTC).
     stored : bool
         True for a stored result, False for one computed on the fly.
     status : {"ok", "failed"}
-        ``ok`` with Hydrolog's envelope, ``failed`` with its error document.
+        ``ok`` with the program's envelope, ``failed`` with its error document.
     error_code : str or None
-        Hydrolog's error code of a failed analysis (e.g.
+        The program's error code of a failed analysis (e.g.
         ``calculation_error``), None otherwise.
     attribution : tuple of str
-        The attribution lines of the data (ADR-012), Hydrolog's included.
+        The attribution lines of the data (ADR-012), the program's included.
     terms_notice : tuple of str
         The terms notice of IMGW-PIB data; empty for other data.
     analyses_version : str or None
@@ -283,14 +313,16 @@ class AnalysisSummary:
         characteristics the provider published; None when it read the files
         of its series (``series export``).
     own_notices : tuple of Mapping or None, optional
-        What Obserwator, not Hydrolog, has to say of the result (ADR-059): objects
-        with ``level``, ``code``, ``message`` and ``details``, as Hydrolog's
+        What Obserwator, not the program, has to say of the result (ADR-059): objects
+        with ``level``, ``code``, ``message`` and ``details``, as the program's
         ``notices``. ``level_definition_changed``: a trend or a homogeneity test of
         the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the
         mean of the day; ``level_datum_step``: the daily level it read steps for good
         within its years, so its datum or the gauge changed (`level_steps`, ADR-060);
         ``provider_errors``: the series it read leaves out values the provider
         published that are wrong. None (left out) without any.
+    program : AnalysisProgram or None, optional
+        The program that computed it, its version and that of its command.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-summary/1"
@@ -315,21 +347,22 @@ class AnalysisSummary:
     own_notices: tuple[Mapping[str, Any], ...] | None = field(
         default=None, metadata={"omit_none": True}
     )
+    program: AnalysisProgram | None = None
 
 
 @dataclass(frozen=True)
 class AnalysisResult:
     """
-    One analysis of a station with Hydrolog's answer (``analyses read``).
+    One analysis of a station with the program's answer (``analyses read``).
 
-    The fields of `AnalysisSummary` and Hydrolog's document: ``envelope`` (its
-    ``hydrolog-result/1``, with ``result``, ``notices`` and ``inputs``) of an
-    ``ok`` analysis, or ``error`` (its ``hydrolog-error/1``) of a ``failed``
+    The fields of `AnalysisSummary` and the document of ``program``: ``envelope``
+    (its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an
+    ``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``
     one. A stored ``envelope`` echoes the absolute paths of the series files
-    Hydrolog read, in a scratch directory that no longer exists. ``derived``
+    the program read, in a scratch directory that no longer exists. ``derived``
     ``"half_years"`` says that the analysis read the half-year characteristics
     Obserwator computed of the daily series, not ones the provider published.
-    ``own_notices`` are Obserwator's; those in ``envelope`` are Hydrolog's.
+    ``own_notices`` are Obserwator's; those in ``envelope`` are the program's.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis/1"
@@ -356,6 +389,7 @@ class AnalysisResult:
     own_notices: tuple[Mapping[str, Any], ...] | None = field(
         default=None, metadata={"omit_none": True}
     )
+    program: AnalysisProgram | None = None
 
 
 @dataclass(frozen=True)
@@ -379,17 +413,17 @@ class ProviderAnalyses:
         Stations in the version: ``computed + carried + resumed`` of a new or
         unchanged one.
     computed : int
-        Stations with an analysis computed by Hydrolog in this build.
+        Stations with an analysis computed in this build.
     carried : int
         Stations without an analysis to compute: carried forward from the
         previous version, their record written anew only where it loses an
         analysis the station no longer has.
     results_ok : int
-        Analyses Hydrolog answered with its envelope, in this build or in the
+        Analyses answered with a result envelope, in this build or in the
         interrupted one it resumed.
     results_failed : int
-        Analyses Hydrolog answered with its error document, in this build or in
-        the interrupted one it resumed.
+        Analyses answered with an error document, in this build or in the
+        interrupted one it resumed.
     problems : tuple of str, optional
         Why the build failed.
     resumed : int, optional
@@ -397,7 +431,7 @@ class ProviderAnalyses:
         directory of an interrupted build: computed there and not again (Nogat
         ECO-073).
     results_computed : int, optional
-        Analyses of the version computed for it: by Hydrolog in this build or
+        Analyses of the version computed for it: by a program in this build or
         in the interrupted one it resumed, or left out because a number they
         take from another result is missing (ADR-016 D8) (ADR-046).
     results_carried : int, optional
@@ -420,6 +454,31 @@ class ProviderAnalyses:
 
 
 @dataclass(frozen=True)
+class ProgramState:
+    """
+    A program the analyses of a build need, as the build found it.
+
+    Attributes
+    ----------
+    name : {"hydrolog", "statystyk", "meteorolog"}
+        The tool.
+    status : {"ok", "unavailable"}
+        ``unavailable`` when it is missing, lacks a command the registry calls
+        or does not answer: the analyses that need it stay as they are.
+    version : str or None
+        The version of its package, where it is ``ok``.
+    reason : str or None, optional
+        Why it is unavailable: ``<name>_missing``, ``<name>_unsupported`` or
+        ``<name>_failed``.
+    """
+
+    name: str
+    status: Literal["ok", "unavailable"]
+    version: str | None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
 class AnalysesReport:
     """
     Result of `build_analyses`: one analyses version per provider.
@@ -431,13 +490,16 @@ class AnalysesReport:
         did, ``failed`` without series to analyse or when no provider got a
         new version and one failed.
     hydrolog_version : str or None
-        The version of the Hydrolog that computed the results.
+        Deprecated, removed in 4.0.0: read ``programs``. The version of the
+        Hydrolog that computed the results, None when no analysis needed it.
     providers : tuple of ProviderAnalyses
         Per provider with analysed stations, in registry order.
     problems : tuple of str, optional
-        Why nothing was built.
+        Why nothing was built, or which program was not there and what to do.
     files : tuple of FileResult, optional
         The ``analyses.json`` of every new or unchanged version (DEV-19.19).
+    programs : tuple of ProgramState, optional
+        The programs the analyses of the stations need.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analyses-report/1"
@@ -447,6 +509,7 @@ class AnalysesReport:
     providers: tuple[ProviderAnalyses, ...]
     problems: tuple[str, ...] = ()
     files: tuple[FileResult, ...] = ()
+    programs: tuple[ProgramState, ...] = ()
 
 
 # --------------------------------------------------------------------------
@@ -538,7 +601,7 @@ class _Planned:
     """
     An analysis of the registry that applies to a station: its variant and files.
 
-    Each file is a Hydrolog option, the datasets its series file is made of
+    Each file is an option of the command, the datasets its series file is made of
     (one, or the joined daily record of the station, ADR-022) and its
     ``derived`` kind (`AnalysisInput.derived`: None for the series itself);
     ``index`` is the variant's place in the definition.
@@ -632,22 +695,103 @@ class _Station:
         ]
 
 
+class _Programs:
+    """
+    The programs of a build, each asked when a station first needs it.
+
+    ``problems`` are the errors of those that cannot be used, by tool: the
+    analyses that need one, themselves or through one they depend on, stay
+    as they are (ADR-064).
+    """
+
+    def __init__(self) -> None:
+        self.found: dict[str, Program] = {}
+        self.problems: dict[str, ObserwatorError] = {}
+        self._needs: dict[str, frozenset[str]] = {}
+
+    def _usable(self, tool: str) -> bool:
+        if tool not in self.found and tool not in self.problems:
+            try:
+                self.found[tool] = open_program(TOOLS[tool])
+            except ObserwatorError as exc:
+                self.problems[tool] = exc
+        return tool in self.found
+
+    def compute(self, definition: AnalysisDefinition) -> bool:
+        """Whether the analysis and those it depends on can be computed now."""
+        needs = self._needs.get(definition.id)
+        if needs is None:
+            needs = frozenset(item.program for item in _chain(definition))
+            self._needs[definition.id] = needs
+        return all(self._usable(tool) for tool in sorted(needs))
+
+    @property
+    def hydrolog_version(self) -> str | None:
+        """The version of Hydrolog, None when it was not needed or not there."""
+        found = self.found.get("hydrolog")
+        return None if found is None else found.version
+
+    def states(self) -> tuple[ProgramState, ...]:
+        """Each program that was asked for, in the order of `TOOLS`."""
+        states = []
+        for tool in TOOLS:
+            if tool in self.found:
+                states.append(ProgramState(tool, "ok", self.found[tool].version))
+            elif tool in self.problems:
+                details = self.problems[tool].details or {}
+                reason = details.get("reason")
+                states.append(
+                    ProgramState(
+                        tool,
+                        "unavailable",
+                        None,
+                        None if reason is None else str(reason),
+                    )
+                )
+        return tuple(states)
+
+    def texts(self) -> tuple[Message, ...]:
+        """What to say of each program that cannot be used, and how to repair it."""
+        return tuple(
+            message(
+                "analyses.program_skipped",
+                program=TOOLS[tool].name,
+                reason=problem.detail,
+                hint=problem.hint or "",
+            )
+            for tool, problem in self.problems.items()
+        )
+
+    def require_one(self) -> None:
+        """Raise the first problem when no program that is needed can be used."""
+        if self.problems and not self.found:
+            raise next(iter(self.problems.values()))
+
+
 def _fingerprints(
-    station: _Station, version: str, digests: Mapping[str, str]
+    station: _Station,
+    programs: Mapping[str, Program],
+    digests: Mapping[str, str],
+    wanted: frozenset[str],
 ) -> dict[str, str]:
     """
-    The fingerprint of each analysis planned at a station, by id (ADR-046).
+    The fingerprint of each analysis ``wanted`` at a station, by id (ADR-046, ADR-064).
+
+    ``wanted`` holds the dependencies of every analysis it names.
 
     The SHA-256 of the canonical document of what decides its result: the
     digest of its definition with those it depends on (`definition_digest`),
     the variant chosen and its files, the SHA-256 of the station's Parquet of
-    each dataset these read, the catalog values its picks read, Hydrolog's
-    version and the fingerprints of the analyses whose results its picks read,
-    so that an analysis computed again computes its dependents again.
+    each dataset these read, the catalog values its picks read, the program,
+    the command and its ``computation_version`` (Nogat ECO-107) and the
+    fingerprints of the analyses whose results its picks read, so that an
+    analysis computed again computes its dependents again.
     """
     found: dict[str, str] = {}
     for planned in station.planned:  # in registry order: its dependencies first
         definition = planned.definition
+        if definition.id not in wanted:
+            continue
         datasets = sorted({key for _, keys, _ in planned.files for key in keys})
         document = {
             "definition": digests[definition.id],
@@ -664,7 +808,11 @@ def _fingerprints(
                 for pick in definition.picks
                 if pick.analysis is None
             },
-            "hydrolog": version,
+            "program": [
+                definition.program,
+                definition.command,
+                programs[definition.program].commands[definition.command],
+            ],
             "depends_on": {name: found[name] for name in definition.depends_on},
         }
         found[definition.id] = hashlib.sha256(_canonical(document)).hexdigest()
@@ -720,16 +868,19 @@ def _is_number(value: object) -> bool:
     )
 
 
+def _succeeded(document: Mapping[str, Any]) -> bool:
+    """Whether a program's answer is the envelope of a result, not an error document."""
+    return document.get("schema") in RESULTS
+
+
 def _formula_versions(document: Mapping[str, Any]) -> dict[str, int]:
     """
-    The ``formula_versions`` of Hydrolog's envelope by spec name, sorted (CMP-2.8).
+    The ``formula_versions`` of a program's envelope by spec name, sorted (CMP-2.8).
 
     Empty for an error document and for an envelope without them (a Hydrolog
     before 0.9.0, or no formula with a spec gave the result).
     """
-    found = (
-        document.get("formula_versions") if document.get("schema") == _RESULT else None
-    )
+    found = document.get("formula_versions") if _succeeded(document) else None
     return dict(sorted(found.items())) if isinstance(found, Mapping) else {}
 
 
@@ -836,13 +987,13 @@ def _provider_of(code: str) -> ProviderDescriptor:
 
 
 # --------------------------------------------------------------------------
-# Computing: series files, rounds of calls, Hydrolog's lines
+# Computing: series files, rounds of calls, the programs' lines
 # --------------------------------------------------------------------------
 
 
 def _scratch(root: Path | None = None) -> Path:
     """
-    A fresh directory of the series files Hydrolog reads, outside the data root.
+    A fresh directory of the series files the programs read, outside the data root.
 
     ``tempfile.mkdtemp`` (``TMPDIR``); a build's, of the data root ``root``, in the
     builds' scratch beside it when no temporary directory is named (`_scratch_dir`,
@@ -854,18 +1005,19 @@ def _scratch(root: Path | None = None) -> Path:
 
 @dataclass(frozen=True)
 class _Outcome:
-    """Hydrolog's answer to the call of one analysis of a station."""
+    """A program's answer to the call of one analysis of a station."""
 
     planned: _Planned
     options: Mapping[str, Any]
     line: bytes
     document: Mapping[str, Any]
     datasets: tuple[str, ...]
+    program: AnalysisProgram
     notices: Sequence[Mapping[str, Any]] = ()
 
     @property
     def ok(self) -> bool:
-        return self.document.get("schema") == _RESULT
+        return _succeeded(self.document)
 
     @property
     def error_code(self) -> str | None:
@@ -878,10 +1030,9 @@ class _Outcome:
 
     def lines(self) -> Attribution:
         """
-        The lines of Hydrolog's envelope (none for an error), derived from its datasets.
+        The lines of the program's envelope (none for an error), derived from its datasets.
 
-        Of the envelope's own lines only Hydrolog's stay (`carried`): a Hydrolog
-        before ECO-065 writes retired lines.
+        Of the envelope's own lines only the program's stay (`carried`).
         """
         if not self.ok:
             return Attribution()
@@ -901,7 +1052,6 @@ class _Computed:
     planned: tuple[_Planned, ...]
     exports: Mapping[str, str]
     outcomes: tuple[_Outcome, ...]
-    version: str
     computed_at: datetime
 
 
@@ -910,7 +1060,7 @@ class _Job:
     """
     The analyses of a station to compute, in registry order (ADR-046).
 
-    ``known`` holds Hydrolog's stored documents of the analyses they depend on
+    ``known`` holds the stored documents of the analyses they depend on
     that are not computed again, by id: their picks read these.
     """
 
@@ -927,9 +1077,9 @@ def _picked(
     """
     The options a definition takes from earlier answers or the catalog; None without them.
 
-    ``answers`` are Hydrolog's documents of the station's analyses by id. A
-    value is copied from Hydrolog's ``result`` (or the catalog entry), never
-    computed; ``offset`` moves a year (``last_year`` − 9).
+    ``answers`` are the programs' documents of the station's analyses by id. A
+    value is copied from a ``result`` (or the catalog entry), never computed;
+    ``offset`` moves a year (``last_year`` − 9).
     """
     values: dict[str, Any] = {}
     arrays: dict[tuple[str | None, str, str | None], list[AnalysisPick]] = {}
@@ -938,7 +1088,7 @@ def _picked(
         if pick.analysis is None:
             return properties
         answer = answers.get(pick.analysis)
-        if answer is None or answer.get("schema") != _RESULT:
+        if answer is None or not _succeeded(answer):
             return None
         return answer.get("result")
 
@@ -978,7 +1128,7 @@ def _picked(
 # mostly the reading of 06:00 UTC (measured 2026-12-24 against the telemetry, ADR-059).
 _LEVEL_DATASET: Final = "pl.imgw.hydro_daily"
 _LEVEL_CHANGE: Final = date(2009, 11, 1)
-_OF_TIME: Final = frozenset({"stats mann-kendall", "stats homogeneity"})
+_OF_TIME: Final = frozenset({"series trend", "series homogeneity"})
 
 
 @lru_cache(maxsize=256)
@@ -1110,8 +1260,32 @@ _DERIVED: Final[Mapping[str, Callable[..., OutputReport]]] = {
 }
 
 
+def _next_round(
+    jobs: Sequence[_Job], left: Mapping[str, Mapping[str, _Planned]]
+) -> tuple[str, list[tuple[_Job, _Planned]]]:
+    """
+    The program to run next and its analyses that wait for no other answer.
+
+    A program none of whose analyses waits goes first, so that each runs as few
+    times as the dependencies allow: Hydrolog, then Statystyk once with the
+    trends of Hydrolog's years among its calls.
+    """
+    ready: dict[str, list[tuple[_Job, _Planned]]] = {}
+    waiting: set[str] = set()
+    for job in jobs:
+        pending = left[job.station.code]
+        for planned in pending.values():
+            definition = planned.definition
+            if any(name in pending for name in definition.depends_on):
+                waiting.add(definition.program)
+            else:
+                ready.setdefault(definition.program, []).append((job, planned))
+    chosen = min(ready, key=lambda program: program in waiting)
+    return chosen, ready[chosen]
+
+
 def _compute(
-    hydrolog: Hydrolog,
+    programs: Mapping[str, Program],
     scratch: Path,
     name: str,
     jobs: Sequence[_Job],
@@ -1119,20 +1293,15 @@ def _compute(
     overrides: Mapping[str, Mapping[str, Any]] | None = None,
     deadline: Deadline | None = None,
     cancel: Callable[[], bool] | None = None,
-) -> tuple[str, list[_Computed]]:
+) -> list[_Computed]:
     """
-    The analyses of ``jobs``: one Hydrolog process per round of calls.
+    The analyses of ``jobs`` per station: one process of a program per round of calls.
 
     The series files they read go to ``scratch`` (``<code>_<dataset
     slug>.csv``, a derived file ``<code>_<dataset slug>_<derived>.csv``;
     `_Station.exports`) and are removed after the last round; an analysis
     whose option an earlier answer, a stored answer of ``known`` or the catalog
     does not give is left out.
-
-    Returns
-    -------
-    tuple of (str, list of _Computed)
-        Hydrolog's version (of its last process) and the answers per station.
     """
     exports: dict[str, dict[str, str]] = {}
     for job in jobs:
@@ -1158,44 +1327,55 @@ def _compute(
         exports[station.code] = hashes
     answers = {job.station.code: dict(job.known) for job in jobs}
     outcomes: dict[str, dict[str, _Outcome]] = {job.station.code: {} for job in jobs}
-    version = hydrolog.version or ""
-    levels = sorted({p.definition.level for job in jobs for p in job.planned})
-    for level in levels:
+    left = {
+        job.station.code: {item.definition.id: item for item in job.planned}
+        for job in jobs
+    }
+    number = 0
+    while any(left.values()):
+        tool, ready = _next_round(jobs, left)
         calls: list[Call] = []
         owners: list[tuple[_Station, _Planned, dict[str, Any]]] = []
-        for job in jobs:
+        for job, planned in ready:
             station = job.station
-            for planned in job.planned:
-                definition = planned.definition
-                if definition.level != level:
-                    continue
-                picked = _picked(definition, answers[station.code], station.properties)
-                if picked is None:
-                    continue
-                options: dict[str, Any] = {
-                    **definition.options,
-                    **planned.variant.options,
-                    **{
-                        option: _export_name(station.code, keys, derived)
-                        for option, keys, derived in planned.files
-                    },
-                    **picked,
-                    **((overrides or {}).get(definition.id) or {}),
-                }
-                calls.append(Call(definition.command, options))
-                owners.append((station, planned, options))
+            definition = planned.definition
+            del left[station.code][definition.id]
+            picked = _picked(definition, answers[station.code], station.properties)
+            if picked is None:
+                continue
+            options: dict[str, Any] = {
+                **definition.options,
+                **planned.variant.options,
+                **{
+                    option: _export_name(station.code, keys, derived)
+                    for option, keys, derived in planned.files
+                },
+                **picked,
+                **((overrides or {}).get(definition.id) or {}),
+            }
+            calls.append(Call(definition.command, options))
+            owners.append((station, planned, options))
         if not calls:
             continue
-        version, lines = hydrolog.batch(
-            scratch, f"{name}-{level}", calls, deadline=deadline, cancel=cancel
+        program = programs[tool]
+        version, lines = program.batch(
+            scratch, f"{name}-{number}", calls, deadline=deadline, cancel=cancel
         )
+        number += 1
         for (station, planned, options), line in zip(owners, lines, strict=True):
+            document = cast(Mapping[str, Any], json.loads(line))
             outcome = _Outcome(
                 planned,
                 options,
                 line,
-                cast(Mapping[str, Any], json.loads(line)),
+                document,
                 _datasets_of(station, planned),
+                AnalysisProgram(
+                    tool,
+                    version,
+                    document.get("computation_version")
+                    or program.commands[planned.definition.command],
+                ),
                 _own_notices(station, planned, options),
             )
             outcomes[station.code][planned.definition.id] = outcome
@@ -1206,7 +1386,7 @@ def _compute(
                 missing_ok=True
             )
     now = datetime.now(UTC)
-    return version, [
+    return [
         _Computed(
             job.station,
             job.planned,
@@ -1216,7 +1396,6 @@ def _compute(
                 for planned in job.planned
                 if planned.definition.id in outcomes[job.station.code]
             ),
-            version,
             now,
         )
         for job in jobs
@@ -1474,16 +1653,31 @@ def _entry_inputs(
     return [dict(item) for item in found]
 
 
-def _entry_hydrolog(
+def _entry_program(
     record: Mapping[str, Any], entry: Mapping[str, Any]
-) -> dict[str, str]:
-    """The Hydrolog that computed a stored result: its own ``hydrolog``, else its record's."""
-    own = entry.get("hydrolog")
-    return dict(own if isinstance(own, Mapping) else record["hydrolog"])
+) -> AnalysisProgram:
+    """
+    The program that computed a stored result.
+
+    A result stored before Obserwator 3.13.0 is Hydrolog's, of the version its
+    entry or else its record names; its envelope alone may know the command's.
+    """
+    own = entry.get("program")
+    if isinstance(own, Mapping):
+        return AnalysisProgram(**own)
+    hydrolog = entry.get("hydrolog")
+    if not isinstance(hydrolog, Mapping):
+        hydrolog = record["hydrolog"]
+    return AnalysisProgram("hydrolog", str(hydrolog["version"]))
+
+
+def _of_hydrolog(program: AnalysisProgram) -> dict[str, str]:
+    """The deprecated field ``hydrolog`` of a result: empty for another program's."""
+    return {"version": program.version} if program.name == "hydrolog" else {}
 
 
 def _entry_computed_at(record: Mapping[str, Any], entry: Mapping[str, Any]) -> str:
-    """When Hydrolog computed a stored result: its own ``computed_at``, else its record's."""
+    """When a stored result was computed: its own ``computed_at``, else its record's."""
     own = entry.get("computed_at")
     return str(own if isinstance(own, str) else record["computed_at"])
 
@@ -1492,6 +1686,7 @@ def _summary(
     record: Mapping[str, Any], entry: Mapping[str, Any], version: _Version
 ) -> AnalysisSummary:
     lines = _record_lines(record)
+    program = _entry_program(record, entry)
     return AnalysisSummary(
         record["station"],
         record["provider"],
@@ -1500,7 +1695,7 @@ def _summary(
         entry["command"],
         entry["options"],
         tuple(AnalysisSource(**item) for item in _entry_inputs(record, entry)),
-        _entry_hydrolog(record, entry),
+        _of_hydrolog(program),
         dict(entry.get("formula_versions") or {}),
         datetime.fromisoformat(_entry_computed_at(record, entry)),
         True,
@@ -1511,6 +1706,7 @@ def _summary(
         version.directory.name,
         entry.get("derived"),
         tuple(entry.get("own_notices") or ()) or None,
+        program,
     )
 
 
@@ -1651,24 +1847,23 @@ def _work(
     station: _Station,
     fingerprints: Mapping[str, str],
     record: Mapping[str, Any] | None,
-    wanted: frozenset[str] | None,
+    wanted: frozenset[str],
 ) -> _Work | None:
     """
     What a build writes of a station's record, or None when it writes nothing (ADR-046).
 
-    It computes those of the analyses ``wanted`` (every one when None) whose
-    fingerprint differs from the one ``record`` stores or that ``record``
-    lacks, carries the other stored analyses as they stand, even when stale,
-    and drops those the station no longer has. None when it would compute
-    and drop nothing: the record is carried whole (a station without a
-    record has none to write).
+    It computes those of the analyses ``wanted`` whose fingerprint differs from
+    the one ``record`` stores or that ``record`` lacks, carries the other
+    stored analyses as they stand, even when stale, and drops those the
+    station no longer has. None when it would compute and drop nothing: the
+    record is carried whole (a station without a record has none to write).
     """
     planned = {item.definition.id for item in station.planned}
     stored = _stored_fingerprints(record) if record is not None else {}
     compute = tuple(
         item
         for item in station.planned
-        if (wanted is None or item.definition.id in wanted)
+        if item.definition.id in wanted
         and stored.get(item.definition.id) != fingerprints[item.definition.id]
     )
     staying = planned - {item.definition.id for item in compute}
@@ -1694,7 +1889,7 @@ def _work(
 
 def _plans(
     root: Path,
-    version: str,
+    programs: _Programs,
     selected: tuple[str, ...] | None,
     named: tuple[str, ...] | None,
 ) -> list[_ProviderPlan]:
@@ -1702,7 +1897,8 @@ def _plans(
     The plan of every provider with series to analyse or a current version.
 
     With ``named``, the analyses a build may compute at a station are those
-    named that the station has and every analysis they depend on.
+    named that the station has and every analysis they depend on; of these, the
+    ones whose ``programs`` can be used.
     """
     definitions = analysis_definitions()
     series = _current_series(root, (key for d in definitions for key in d.datasets()))
@@ -1743,15 +1939,21 @@ def _plans(
                 else None
             )
             ids = {item.definition.id for item in station.planned}
-            wanted = (
-                None
+            asked = (
+                ids
                 if named is None
-                else frozenset().union(
-                    *(closures[name] for name in named if name in ids)
-                )
+                else set().union(*(closures[name] for name in named if name in ids))
+            )
+            wanted = frozenset(
+                item.definition.id
+                for item in station.planned
+                if item.definition.id in asked and programs.compute(item.definition)
             )
             work = _work(
-                station, _fingerprints(station, version, digests), record, wanted
+                station,
+                _fingerprints(station, programs.found, digests, wanted),
+                record,
+                wanted,
             )
             if work is not None:
                 plan.works.append(work)
@@ -1793,14 +1995,14 @@ class _Entry:
     A result of a station's record with its provenance (ADR-046).
 
     ``fields`` are those of its entry in ``results`` without its provenance:
-    when Hydrolog computed it (``computed_at``), which Hydrolog (``hydrolog``)
-    and from which series (``inputs``). A record writes these in the entry
+    when it was computed (``computed_at``), by which ``program`` and from which
+    series (``inputs``). A record writes the first and the last in the entry
     only where they differ from its own (`_record_document`).
     """
 
     fields: Mapping[str, Any]
     computed_at: str
-    hydrolog: Mapping[str, str]
+    program: AnalysisProgram
     inputs: tuple[Mapping[str, str], ...]
 
 
@@ -1809,7 +2011,7 @@ def _stored_entry(record: Mapping[str, Any], entry: Mapping[str, Any]) -> _Entry
     return _Entry(
         {key: value for key, value in entry.items() if key not in _PROVENANCE},
         _entry_computed_at(record, entry),
-        _entry_hydrolog(record, entry),
+        _entry_program(record, entry),
         tuple(_entry_inputs(record, entry)),
     )
 
@@ -1856,7 +2058,7 @@ def _record_document(
     entries: Sequence[_Entry],
     left: Mapping[str, str],
     lines: Attribution,
-    version: str,
+    hydrolog: str | None,
     digest: str,
     moment: datetime,
 ) -> dict[str, Any]:
@@ -1864,23 +2066,22 @@ def _record_document(
     The record ``stations/<code>.json`` of a station's results (ADR-046).
 
     Its ``computed_at`` is that of its newest result (``moment`` without
-    one), ``hydrolog`` the Hydrolog of the build and ``inputs`` those of
-    `_record_inputs`; a result whose own differ from these keeps them in its
-    entry. ``not_called`` holds the fingerprints of the analyses left out
-    (ADR-016 D8).
+    one) and ``inputs`` those of `_record_inputs`; a result whose own differ
+    from these keeps them in its entry, which always names its ``program``.
+    ``hydrolog``, the version of the build's Hydrolog, is for the readers
+    before 3.13.0 and goes in 4.0.0. ``not_called`` holds the fingerprints of
+    the analyses left out (ADR-016 D8).
     """
     computed_at = max(
         (entry.computed_at for entry in entries), key=_moment, default=_utc(moment)
     )
-    hydrolog = {"version": version}
     inputs = _record_inputs(station, entries)
     results = []
     for entry in entries:
         result = dict(entry.fields)
         if _moment(entry.computed_at) != _moment(computed_at):
             result["computed_at"] = entry.computed_at
-        if dict(entry.hydrolog) != hydrolog:
-            result["hydrolog"] = dict(entry.hydrolog)
+        result["program"] = asdict(entry.program)
         own = [dict(item) for item in entry.inputs]
         if own != [item for item in inputs if item["dataset"] in result["datasets"]]:
             result["inputs"] = own
@@ -1892,7 +2093,7 @@ def _record_document(
         "provider": station.provider.id,
         "kind": station.kind,
         "computed_at": computed_at,
-        "hydrolog": hydrolog,
+        "hydrolog": {"version": hydrolog},
         "definitions": digest,
         "inputs": inputs,
         "thresholds": station.thresholds(),
@@ -1920,7 +2121,7 @@ def _finish(
     work: _Work,
     taken: _Taken,
     computed: _Computed | None,
-    version: str,
+    hydrolog: str | None,
     digest: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """
@@ -1928,7 +2129,7 @@ def _finish(
 
     The results taken from interrupted builds are linked already (`_take`),
     those carried forward are linked from the ``current`` version and the
-    answers of ``computed`` written as Hydrolog gave them; the record follows
+    answers of ``computed`` written as the programs gave them; the record follows
     its result files. A computed result names the series of its own files as
     this build exported them and those of the analyses it depends on as
     their results name them.
@@ -1988,7 +2189,7 @@ def _finish(
                     ),
                 },
                 stamp,
-                {"version": computed.version},
+                outcome.program,
                 inputs,
             )
             lines |= outcome.lines()
@@ -1998,7 +2199,7 @@ def _finish(
         for item in station.planned
         if item.definition.id in found
     ]
-    record = _record_document(station, entries, left, lines, version, digest, moment)
+    record = _record_document(station, entries, left, lines, hydrolog, digest, moment)
     file = f"stations/{code}.json"
     sha256 = _write(staging / file, _canonical(record))
     return record, _index_entry(station, sha256, record["results"])
@@ -2039,7 +2240,7 @@ def _known(
     computed: Sequence[_Planned],
 ) -> dict[str, Mapping[str, Any]]:
     """
-    Hydrolog's stored documents of the analyses ``computed`` depend on, not computed.
+    The stored documents of the analyses ``computed`` depend on, not computed.
 
     Of a result taken from an interrupted build, its file linked into
     ``staging``; of one carried forward, its file in ``current``, checked
@@ -2288,7 +2489,7 @@ def _publish(
     plan: _ProviderPlan,
     records: Mapping[str, Mapping[str, Any]],
     entries: Mapping[str, Mapping[str, Any]],
-    version: str,
+    hydrolog: str | None,
     selected: tuple[str, ...] | None,
     named: tuple[str, ...] | None,
 ) -> Path:
@@ -2296,9 +2497,13 @@ def _publish(
     provider = plan.provider
     lines = Attribution()
     series: dict[tuple[str, str, str], None] = {}
+    versions: dict[str, set[str]] = {}
     for code in plan.stations:
         record = records[code]
         lines |= _record_lines(record)
+        for result in record["results"]:
+            program = _entry_program(record, result)
+            versions.setdefault(program.name, set()).add(program.version)
         for item in (
             *record["inputs"],
             *(
@@ -2312,11 +2517,13 @@ def _publish(
             )
     built_at = datetime.now(UTC)
     catalog = plan.catalog
+    programs = {tool: sorted(versions[tool]) for tool in TOOLS if tool in versions}
     document = {
         "schema": ANALYSES_SCHEMA,
         "provider": provider.id,
         "built_at": _utc(built_at),
-        "hydrolog": {"version": version},
+        "hydrolog": {"version": hydrolog},
+        "programs": programs,
         "definitions": definitions_digest(),
         "series": [
             {"dataset": key, "series_version": path, "series_sha256": sha}
@@ -2356,7 +2563,8 @@ def _publish(
             "derived": "analyses",
             "analyses_schema": ANALYSES_SCHEMA,
             "provider": provider.id,
-            "hydrolog_version": version,
+            "hydrolog_version": hydrolog,
+            "programs": programs,
             "definitions_digest": document["definitions"],
             "series": document["series"],
             "catalogs": [] if document["catalog"] is None else [document["catalog"]],
@@ -2387,7 +2595,7 @@ def _progress(
 
 
 def _answered(entries: Iterable[_Entry]) -> tuple[int, int]:
-    """The results with Hydrolog's envelope and those with its error document."""
+    """The results with an envelope and those with an error document."""
     statuses = [entry.fields["status"] for entry in entries]
     return statuses.count("ok"), statuses.count("failed")
 
@@ -2425,7 +2633,7 @@ def _collapsed(
 def _build_provider(
     root: Path,
     plan: _ProviderPlan,
-    hydrolog: Hydrolog,
+    programs: _Programs,
     workers: int,
     selected: tuple[str, ...] | None,
     named: tuple[str, ...] | None,
@@ -2435,7 +2643,7 @@ def _build_provider(
 ) -> ProviderAnalyses:
     provider = plan.provider
     total = len(plan.stations)
-    version = hydrolog.version or ""
+    hydrolog = programs.hydrolog_version
     incoming = root / ".incoming"
     incoming.mkdir(exist_ok=True)
     staging = incoming / f"{socket.gethostname()}_{os.getpid()}_{uuid.uuid4().hex}"
@@ -2487,7 +2695,7 @@ def _build_provider(
                 works[code] = work
                 continue
             records[code], entries[code] = _finish(
-                staging, plan.current, work, got, None, version, digest
+                staging, plan.current, work, got, None, hydrolog, digest
             )
             answers = _answered(got.entries.values())
             ok, failed = ok + answers[0], failed + answers[1]
@@ -2502,15 +2710,20 @@ def _build_provider(
             done += 1
             _progress(on_progress, done, total, status, text)
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures: list[Future[tuple[str, list[_Computed]]]] = [
+            futures: list[Future[list[_Computed]]] = [
                 pool.submit(
-                    _compute, hydrolog, scratch, f"part{number}", chunk, cancel=stopped
+                    _compute,
+                    programs.found,
+                    scratch,
+                    f"part{number}",
+                    chunk,
+                    cancel=stopped,
                 )
                 for number, chunk in enumerate(_chunks(jobs, workers))
             ]
             try:
                 for future in as_completed(futures):
-                    for answered in future.result()[1]:
+                    for answered in future.result():
                         code = answered.station.code
                         got = taken.get(code, _Taken())
                         records[code], entries[code] = _finish(
@@ -2519,7 +2732,7 @@ def _build_provider(
                             works[code],
                             got,
                             answered,
-                            version,
+                            hydrolog,
                             digest,
                         )
                         answers = _answered(got.entries.values())
@@ -2546,7 +2759,7 @@ def _build_provider(
         collapsed = _collapsed(plan.works, records)
         if collapsed is None:
             path = _publish(
-                root, staging, plan, records, entries, version, selected, named
+                root, staging, plan, records, entries, hydrolog, selected, named
             )
     except ObserwatorCancelledError:
         return ProviderAnalyses(provider.id, "cancelled", None, total, 0, 0, 0, 0)
@@ -2573,7 +2786,10 @@ def _build_provider(
                     provider=provider.short_name,
                     lost=lost,
                     before=before,
-                    version=version,
+                    programs=", ".join(
+                        f"{program.tool.name} {program.version}"
+                        for program in programs.found.values()
+                    ),
                 ),
             ),
             resumed=resumed,
@@ -2628,28 +2844,36 @@ def build_analyses(
     cancel: Cancel | None = None,
 ) -> AnalysesReport:
     """
-    Compute the analyses of every station with Hydrolog and store them as versions.
+    Compute the analyses of every station with their programs and store them as versions.
 
     Every station of the current series of the registry's datasets gets the
     analyses its series and catalog entry allow (`analysis_definitions`),
     over the whole record. The series they read are exported (``series
     export`` CSV, with the attribution columns) into a fresh scratch
     directory outside the data root (``TMPDIR``, else ``<root>-scratch`` beside
-    it, ADR-048 D13), which is removed afterwards; Hydrolog's
-    program (the setting ``hydrolog_command``, else ``hydrolog`` on ``PATH``)
-    runs the calls of up to 16 stations in one process (``commands batch``),
-    one process per round (an analysis that takes a number of another's
-    result runs in the next round), up to ``workers`` processes at a time.
-    Each answer line is stored byte for byte, the station's record names the
-    series versions, the file given to Hydrolog, the options and Hydrolog's
-    version.
+    it, ADR-048 D13), which is removed afterwards; the program of the tool
+    that computes an analysis (`AnalysisDefinition.program`; the setting
+    ``<tool>_command``, else the tool's name on ``PATH``) runs the calls of up
+    to 16 stations in one process (``commands batch``), one process per round
+    (an analysis that takes a number of another's result runs in a later
+    round), up to ``workers`` processes at a time. Each answer line is stored
+    byte for byte, the station's record names the series versions, the file
+    given to the program, the options, the program and its versions.
+
+    A program that is missing, lacks a command of the registry or has an
+    earlier ``computation_version`` of one than the registry needs stops only
+    the analyses that need it (ADR-064): those stored stay as they are, those
+    of the other programs are computed, and the report's ``programs`` and
+    ``problems`` and a warning notice name it with the way to repair it.
 
     Each provider has its own slot, ``analyses/versions/<key prefix>/``.
     Each result has a fingerprint (ADR-046): the SHA-256 of the digest of its
     definition and of those it depends on, the variant chosen and the
     SHA-256 of the station's Parquet in each dataset that variant reads, the
-    catalog values its picks read, Hydrolog's version and the fingerprints
-    of the results it reads. A build computes only the analyses whose
+    catalog values its picks read, the program, the command with its
+    ``computation_version`` (Nogat ECO-107) and the fingerprints of the
+    results it reads. So a new release of a program computes again only the
+    analyses whose command changed. A build computes only the analyses whose
     fingerprint differs from the one stored in the current version (or that
     it lacks) and carries the others forward by hard links, without a call;
     the record of a station mixes both and drops the analyses the station no
@@ -2689,24 +2913,26 @@ def build_analyses(
         it. None computes every analysis that needs it. Combines with
         ``stations``.
     workers : int, optional
-        Hydrolog processes run at a time (at least 1).
+        Processes run at a time (at least 1).
     on_progress : ProgressHook or None, optional
         Called after each station with ``unit="station"`` and the status
         ``computed``, ``carried`` or ``resumed`` (its analyses to compute all
         taken from an interrupted build).
     on_notice : NoticeHook or None, optional
-        Receives the ``license_terms`` notice of every new version and a
-        ``leftover_incoming`` warning for every removed old staging directory.
+        Receives the ``license_terms`` notice of every new version, a
+        ``leftover_incoming`` warning for every removed old staging directory
+        and an ``analyses_program_unavailable`` warning for every program that
+        cannot be used.
     cancel : Cancel or None, optional
-        Polled while Hydrolog runs; ``True`` stops the build and nothing more
+        Polled while a program runs; ``True`` stops the build and nothing more
         is published (the stations computed so far stay for the next build).
 
     Returns
     -------
     AnalysesReport
         Per provider ``new``, ``unchanged`` or ``cancelled`` with the version,
-        the stations computed, carried forward and resumed, the analyses that
-        Hydrolog answered (in this build or in the interrupted one) with its
+        the stations computed, carried forward and resumed, the analyses
+        answered (in this build or in the interrupted one) with a result
         envelope or with an error document, and the analyses computed and
         carried forward; ``failed`` when the data root holds no series to
         analyse.
@@ -2718,10 +2944,11 @@ def build_analyses(
         the analyses, ``analyses`` an id that is not in the registry, or
         ``workers`` is not a positive integer.
     ObserwatorError
-        Code ``missing_dependency`` (``details.reason`` ``hydrolog_missing``)
-        without Hydrolog's program and ``hydrolog_unsupported`` for a version
-        it cannot work with, both before anything runs; ``source_unavailable``
-        (``hydrolog_failed``) when the program fails as a whole.
+        When none of the programs the analyses need can be used, before
+        anything runs: code ``missing_dependency`` (``details.reason``
+        ``<tool>_missing`` without the program, ``<tool>_unsupported`` for one
+        without what the registry needs). ``source_unavailable``
+        (``<tool>_failed``) when a program fails as a whole.
     ObserwatorStoreError
         If ``root`` is not a supported store.
     ObserwatorStoreConflictError
@@ -2735,13 +2962,22 @@ def build_analyses(
     named = _named(analyses)
     refuse_root(_write_root(root), kind="data")
     path = _data_root(root)
-    hydrolog = open_hydrolog()
+    programs = _Programs()
     if cancel is not None and cancel():
-        return AnalysesReport("cancelled", hydrolog.version, ())
-    plans = _plans(path, hydrolog.version or "", selected, named)
+        return AnalysesReport("cancelled", None, ())
+    plans = _plans(path, programs, selected, named)
+    programs.require_one()
+    unusable = programs.texts()
+    if on_notice is not None:
+        for text in unusable:
+            on_notice(Notice("warning", "analyses_program_unavailable", text))
     if not plans:
         return AnalysesReport(
-            "failed", hydrolog.version, (), (message("analyses.no_series"),)
+            "failed",
+            programs.hydrolog_version,
+            (),
+            unusable or (message("analyses.no_series"),),
+            programs=programs.states(),
         )
     outcomes: list[ProviderAnalyses] = []
     for plan in plans:
@@ -2773,7 +3009,7 @@ def build_analyses(
         outcome = _build_provider(
             path,
             plan,
-            hydrolog,
+            programs,
             count,
             selected,
             named,
@@ -2791,7 +3027,12 @@ def build_analyses(
         and (outcome.status == "new" or outcome.status == "unchanged")
     )
     return AnalysesReport(
-        _overall(outcomes), hydrolog.version, tuple(outcomes), (), files
+        _overall(outcomes),
+        programs.hydrolog_version,
+        tuple(outcomes),
+        unusable,
+        files,
+        programs.states(),
     )
 
 
@@ -2809,8 +3050,8 @@ def check_analyses(
     """
     Plan `build_analyses` without writing and without computing.
 
-    Hydrolog's program is asked only for its version (``config show``),
-    which decides with the series, the catalog and the registry which
+    Each program is asked only for the versions of its commands (``commands
+    list``), which decide with the series, the catalog and the registry which
     analyses a build computes and which it carries forward (ADR-046). The
     results an interrupted build left (`build_analyses`) are read and their
     files hashed, never linked, to count the stations a build would resume.
@@ -2830,8 +3071,9 @@ def check_analyses(
         stations to compute, to carry forward and to resume (``computed``,
         ``carried``, ``resumed``) and the analyses to compute and to carry
         forward (``results_computed``, ``results_carried``), as the build's
-        `ProviderAnalyses` counts them. A ``missing`` action without series
-        to analyse; a ``conflict`` action for a root that a build refuses.
+        `ProviderAnalyses` counts them. A ``check_failed`` action per program
+        that cannot be used; a ``missing`` action without series to analyse; a
+        ``conflict`` action for a root that a build refuses.
 
     Raises
     ------
@@ -2845,10 +3087,12 @@ def check_analyses(
     if refused is not None:
         return refused
     path = _data_root(root)
-    hydrolog = open_hydrolog()
+    programs = _Programs()
     leftovers = _leftovers(path / ".incoming")
-    actions: list[PlanAction] = []
-    for plan in _plans(path, hydrolog.version or "", selected, named):
+    plans = _plans(path, programs, selected, named)
+    programs.require_one()
+    actions = [PlanAction(_COMMAND, "check_failed", text) for text in programs.texts()]
+    for plan in plans:
         name = plan.provider.short_name
         if plan.unchanged:
             counts = {
@@ -2888,7 +3132,6 @@ def check_analyses(
                 message(
                     "analyses.plan_build",
                     provider=name,
-                    version=hydrolog.version,
                     computed=counts["computed"],
                     carried=counts["carried"],
                     resumed=counts["resumed"],
@@ -2936,7 +3179,7 @@ def list_analyses(
     Returns
     -------
     tuple of AnalysisSummary
-        The station's analyses in registry order, without Hydrolog's answers and
+        The station's analyses in registry order, without the programs' answers and
         without a result that is withheld (`read_analysis`).
 
     Raises
@@ -2957,10 +3200,10 @@ def list_analyses(
 
 def _envelope(document: Mapping[str, Any], datasets: Iterable[str]) -> dict[str, Any]:
     """
-    Hydrolog's envelope with its lines derived (`_document_lines`).
+    A program's envelope with its lines derived (`_document_lines`).
 
     An envelope stored before ECO-065 holds retired lines; the rest stays as
-    Hydrolog wrote it.
+    the program wrote it.
     """
     rest = {
         key: value
@@ -2971,7 +3214,7 @@ def _envelope(document: Mapping[str, Any], datasets: Iterable[str]) -> dict[str,
 
 
 def _result(summary: AnalysisSummary, document: Mapping[str, Any]) -> AnalysisResult:
-    ok = document.get("schema") == _RESULT
+    ok = _succeeded(document)
     return AnalysisResult(
         summary.station,
         summary.provider,
@@ -2993,6 +3236,7 @@ def _result(summary: AnalysisSummary, document: Mapping[str, Any]) -> AnalysisRe
         summary.analyses_version,
         summary.derived,
         summary.own_notices,
+        summary.program,
     )
 
 
@@ -3005,7 +3249,7 @@ def read_analysis(
     analysis: str,
 ) -> AnalysisResult:
     """
-    Read one stored analysis of a station: Hydrolog's answer with its provenance.
+    Read one stored analysis of a station: the program's answer with its provenance.
 
     Parameters
     ----------
@@ -3021,8 +3265,8 @@ def read_analysis(
     Returns
     -------
     AnalysisResult
-        The summary's fields with ``envelope`` (``hydrolog-result/1``) or
-        ``error`` (``hydrolog-error/1``) exactly as Hydrolog wrote them.
+        The summary's fields with ``envelope`` (``<program>-result/1``) or
+        ``error`` (``<program>-error/1``) as the program wrote them.
 
     Raises
     ------
@@ -3163,18 +3407,20 @@ def export_analyses(
     ``json`` is one line, the document ``obserwator-analyses-export/1``:
     ``station``, ``provider``, ``kind``, ``analyses_version``,
     ``series_versions`` (dataset, version directory, SHA-256 of every series
-    its results read), ``hydrolog_version`` (of the station's record) and
-    ``results``, each with ``analysis``, ``command``, ``options``,
-    ``status``, ``computed_at``, ``hydrolog_version``, ``series_versions``,
+    its results read), ``hydrolog_version`` (of the station's record;
+    deprecated) and ``results``, each with ``analysis``, ``command``,
+    ``program`` (`AnalysisProgram`), ``options``, ``status``,
+    ``computed_at``, ``hydrolog_version`` (deprecated, null for the result of
+    another program), ``series_versions``,
     ``formula_versions`` (`AnalysisSummary`: a result carried into a record
     written later keeps its own, ADR-046), ``derived`` (``half_years`` when
     the analysis read the half-year characteristics Obserwator computed of
     the daily series, not ones the provider published; else null),
-    Hydrolog's ``result`` and ``notices`` (or its ``error`` document),
+    the program's ``result`` and ``notices`` (or its ``error`` document),
     ``attribution`` and ``terms_notice``; then the station's ``attribution``
     and ``terms_notice``. ``csv`` (UTF-8, comma, CRLF) is long: one row per
-    scalar leaf of Hydrolog's ``result`` of every ``ok`` analysis,
-    ``station,analysis,command,series_version,hydrolog_version,formula_versions,path,value,derived``
+    scalar leaf of the ``result`` of every ``ok`` analysis,
+    ``station,analysis,command,series_version,hydrolog_version,formula_versions,path,value,derived,program,program_version,computation_version``
     with ``formula_versions`` as ``name=version`` pairs joined by ``;``,
     ``path`` a JSON Pointer (RFC 6901) into ``result`` and ``derived`` as in
     ``json`` (empty for null), followed by the attribution columns of
@@ -3253,12 +3499,12 @@ def export_analyses(
     if on_notice is not None:
         for why in withheld.values():
             on_notice(Notice("warning", "analysis_withheld", why))
-    hydrolog_version = str(record["hydrolog"]["version"])
     documents = [json.loads(_line(found, entry)) for entry in chosen]
     if format == "json":
         results = []
         for entry, document in zip(chosen, documents, strict=True):
-            ok = document.get("schema") == _RESULT
+            ok = _succeeded(document)
+            program = _entry_program(record, entry)
             found_lines = (
                 _document_lines(document, entry["datasets"]) if ok else Attribution()
             )
@@ -3266,10 +3512,11 @@ def export_analyses(
                 {
                     "analysis": entry["analysis"],
                     "command": entry["command"],
+                    "program": asdict(program),
                     "options": entry["options"],
                     "status": entry["status"],
                     "computed_at": _entry_computed_at(record, entry),
-                    "hydrolog_version": _entry_hydrolog(record, entry)["version"],
+                    "hydrolog_version": _of_hydrolog(program).get("version"),
                     "series_versions": _series_versions(record, entry),
                     "formula_versions": _formula_versions(document),
                     "derived": entry.get("derived"),
@@ -3292,7 +3539,7 @@ def export_analyses(
             "kind": record["kind"],
             "analyses_version": found.directory.name,
             "series_versions": _record_series(record),
-            "hydrolog_version": hydrolog_version,
+            "hydrolog_version": record["hydrolog"]["version"],
             "results": results,
             **(
                 {
@@ -3314,8 +3561,9 @@ def export_analyses(
 
         def table() -> Iterator[list[str]]:
             for entry, document in zip(chosen, documents, strict=True):
-                if document.get("schema") != _RESULT:
+                if not _succeeded(document):
                     continue
+                program = _entry_program(record, entry)
                 series = ";".join(_series_versions(record, entry))
                 formulas_of = ";".join(
                     f"{name}={number}"
@@ -3327,11 +3575,14 @@ def export_analyses(
                         str(entry["analysis"]),
                         str(entry["command"]),
                         series,
-                        str(_entry_hydrolog(record, entry)["version"]),
+                        _of_hydrolog(program).get("version", ""),
                         formulas_of,
                         path,
                         _cell(value),
                         _cell(entry.get("derived")),
+                        program.name,
+                        program.version,
+                        _cell(program.computation_version),
                     ]
 
         head = (_csv_line(list(_CSV_HEADER)),)
@@ -3440,9 +3691,9 @@ def compute_analysis(
     The station's current series go to a fresh scratch directory outside the
     data root (removed afterwards), with the half-year characteristics
     Obserwator computes of a ČHMÚ daily series where the analysis reads them,
-    and Hydrolog computes the analysis and the analyses it takes numbers from,
-    one process per round, as a build does; nothing is written to the data
-    root or to any other lasting file.
+    and the programs compute the analysis and those it takes numbers from, one
+    process per round, as a build does; nothing is written to the data root or
+    to any other lasting file.
 
     Parameters
     ----------
@@ -3458,16 +3709,16 @@ def compute_analysis(
         too), each checked against its type and bounds; never a file or a
         column.
     timeout : float, optional
-        Seconds for the whole computation (30 by default); Hydrolog's
-        process is killed past it.
+        Seconds for the whole computation (30 by default); a process is
+        killed past it.
     cancel : Cancel or None, optional
-        Polled while Hydrolog runs; ``True`` kills it.
+        Polled while a program runs; ``True`` kills it.
 
     Returns
     -------
     AnalysisResult
         ``stored`` False and ``analyses_version`` None; ``inputs`` name the
-        current series versions and the files Hydrolog read; ``derived`` is
+        current series versions and the files the programs read; ``derived`` is
         ``half_years`` for computed half-year characteristics.
 
     Raises
@@ -3478,22 +3729,19 @@ def compute_analysis(
         bounds, or ``timeout`` is not positive.
     ObserwatorStoreError
         Code ``not_found`` (``details.reason`` ``no_series``) when the
-        station's series (or its catalog entry) do not allow the analysis, or
-        ``withheld`` when its rule in the supported Hydrolog is wrong.
+        station's series (or its catalog entry) do not allow the analysis.
     ObserwatorDataError
         Code ``data_error`` (``details.reason`` ``dependency_failed``) when an
         analysis it takes a number from gave none.
     ObserwatorError
-        Code ``missing_dependency`` (``hydrolog_missing``) without Hydrolog and
-        (``hydrolog_unsupported``) with a version it cannot work with;
-        ``source_unavailable`` with ``details.reason`` ``timeout`` past the
-        timeout or ``hydrolog_failed``.
+        Code ``missing_dependency`` (``<tool>_missing``) without a program the
+        analysis needs and (``<tool>_unsupported``) with one that lacks what
+        the registry needs; ``source_unavailable`` with ``details.reason``
+        ``timeout`` past the timeout or ``<tool>_failed``.
     ObserwatorCancelledError
         If ``cancel`` returned ``True``.
     """
     definition = get_definition(analysis)
-    if definition.id in _WITHHELD:
-        raise _withheld(definition.id)
     code, provider = _code(station)
     overrides = _overrides(definition, options)
     seconds = _timeout(timeout)
@@ -3514,14 +3762,15 @@ def compute_analysis(
             code="not_found",
             details={"reason": "no_series", "option": "station", "value": code},
         )
-    words = program_words()
-    require_supported(words)
-    hydrolog = Hydrolog(words, None)
+    programs = {
+        tool: known_program(TOOLS[tool])
+        for tool in dict.fromkeys(item.program for item in chain)
+    }
     deadline = Deadline.after(seconds)
     scratch = _scratch()
     try:
-        version, computed = _compute(
-            hydrolog,
+        computed = _compute(
+            programs,
             scratch,
             "compute",
             [_Job(found, found.planned)],
@@ -3563,7 +3812,7 @@ def compute_analysis(
         definition.command,
         dict(outcome.options),
         tuple(AnalysisSource(**sources[key]) for key in outcome.datasets),
-        {"version": version},
+        _of_hydrolog(outcome.program),
         outcome.formula_versions,
         computed[0].computed_at,
         False,
@@ -3574,5 +3823,6 @@ def compute_analysis(
         None,
         outcome.planned.derived,
         tuple(outcome.notices) or None,
+        outcome.program,
     )
     return _result(summary, outcome.document)

@@ -64,21 +64,18 @@ MESSAGES: dict[str, Text] = {
         "Brak zapisanych analiz: żadna stacja nie pokazuje analiz (obserwator analyses "
         "build).",
     ),
-    "admin.check_hydrolog_ok": Text(
-        "Hydrolog {version}: a person's choices are computed on request.",
-        "Hydrolog {version}: wybory użytkownika są obliczane na żądanie.",
+    "admin.check_program_ok": Text(
+        "{program} {version}: a person's choices are computed on request.",
+        "{program} {version}: wybory użytkownika są obliczane na żądanie.",
     ),
-    "admin.check_hydrolog_missing": Text(
-        "No Hydrolog program was found when the server started "
-        "(OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH): only stored results "
-        "are shown.",
-        "Przy starcie serwera nie znaleziono programu Hydrologa "
-        "(OBSERWATOR_HYDROLOG_COMMAND, inaczej hydrolog w PATH): widać tylko zapisane "
-        "wyniki.",
+    "admin.check_program_missing": Text(
+        "No program of {program} was found when the server started ({variable}, else "
+        "{tool} on PATH): only the stored results of its analyses are shown.",
+        "Przy starcie serwera nie znaleziono programu {program} ({variable}, inaczej "
+        "{tool} w PATH): z jego analiz widać tylko zapisane wyniki.",
     ),
-    "admin.check_hydrolog_failed": Text(
-        "Hydrolog's program does not answer, so computations on request fail: {error}",
-        "Program Hydrologa nie odpowiada, więc obliczenia na żądanie się nie udają: "
-        "{error}",
+    "admin.check_program_failed": Text(
+        "The analyses of {program} cannot be computed on request: {error}",
+        "Analiz programu {program} nie da się policzyć na żądanie: {error}",
     ),
 }

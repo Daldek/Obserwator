@@ -1328,7 +1328,7 @@ def _station_csv(
     output: PathArg,
 ) -> OutputReport:
     """
-    Write a station's CSV for Hydrolog with the attribution columns of `export_series`.
+    Write a station's CSV for a program with the attribution columns of `export_series`.
 
     ``header`` and ``rows`` are the data columns; the lines of the dataset go to
     ``attribution`` and ``terms_notice`` (ADR-012).

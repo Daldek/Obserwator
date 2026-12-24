@@ -97,6 +97,8 @@ def test_the_operator_signs_in_handles_reports_and_reads_stats_and_status(
         "data_root_marker",
         "stored_analyses",
         "hydrolog_command",
+        "statystyk_command",
+        "meteorolog_command",
     ]
     assert checks.locator(".nogat-admin-badge").all_inner_texts() == [
         "OK",

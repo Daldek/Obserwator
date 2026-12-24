@@ -2,7 +2,7 @@
   "commands": [
     {
       "check": "analyses build",
-      "description": "Compute and store the analyses of every station with Hydrolog. An analysis whose series, thresholds, Hydrolog version, definition and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
+      "description": "Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -27,7 +27,18 @@
         {
           "call": "obserwator analyses build --root /data/obserwator --json",
           "result": {
-            "hydrolog_version": "1.0.0",
+            "programs": [
+              {
+                "name": "hydrolog",
+                "status": "ok",
+                "version": "1.0.0"
+              },
+              {
+                "name": "statystyk",
+                "status": "ok",
+                "version": "1.0.0"
+              }
+            ],
             "providers": [
               {
                 "carried": 0,
@@ -75,12 +86,12 @@
       "group": "analyses",
       "i18n": {
         "pl": {
-          "description": "Oblicz i zapisz analizy każdej stacji Hydrologiem. Analiza o niezmienionych szeregach, progach, wersji Hydrologa, definicji i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
+          "description": "Oblicz i zapisz analizy każdej stacji programami Hydrolog, Statystyk i Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
           "rules": [
-            "program Hydrolog: ustawienie OBSERWATOR_HYDROLOG_COMMAND, inaczej hydrolog z PATH; żadna opcja go nie wybiera",
+            "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich analizy, które liczy, zostają bez zmian, a status to partial",
             "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
           ],
-          "summary": "Oblicz i zapisz analizy każdej stacji Hydrologiem."
+          "summary": "Oblicz i zapisz analizy każdej stacji programami Hydrolog, Statystyk i Meteorolog."
         }
       },
       "name": "analyses build",
@@ -635,7 +646,7 @@
         },
         {
           "default": 1,
-          "description": "Hydrolog processes run at a time",
+          "description": "Processes run at a time",
           "flags": [
             "--workers"
           ],
@@ -660,11 +671,11 @@
       },
       "result_type": "AnalysesReport",
       "rules": [
-        "Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH; no option chooses it",
+        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial",
         "store only: no output_dir, the input or the result of the command is the store"
       ],
       "store_only": true,
-      "summary": "Compute and store the analyses of every station with Hydrolog."
+      "summary": "Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog."
     },
     {
       "check": "analyses export",
@@ -1366,7 +1377,12 @@
             {
               "analyses_version": "2026-11-13_5d1e0a27",
               "analysis": "flood_frequency.Q",
-              "command": "stats flood-frequency",
+              "command": "series frequency",
+              "program": {
+                "computation_version": 3,
+                "name": "statystyk",
+                "version": "1.0.0"
+              },
               "schema": "obserwator-analysis-summary/1",
               "station": "149190310",
               "status": "ok"
@@ -1461,7 +1477,7 @@
     },
     {
       "check": null,
-      "description": "Read one stored analysis of a station. Hydrolog's result comes with its provenance.",
+      "description": "Read one stored analysis of a station. The result comes with its provenance: the program that computed it, its versions and the series it read.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -1484,12 +1500,17 @@
           "result": {
             "analyses_version": "2026-11-13_5d1e0a27",
             "analysis": "flood_frequency.Q",
-            "command": "stats flood-frequency",
+            "command": "series frequency",
             "envelope": {
               "result": {
-                "schema": "hydrolog-stats-flood-frequency/1"
+                "schema": "statystyk-series-frequency/1"
               },
-              "schema": "hydrolog-result/1"
+              "schema": "statystyk-result/1"
+            },
+            "program": {
+              "computation_version": 3,
+              "name": "statystyk",
+              "version": "1.0.0"
             },
             "station": "149190310",
             "status": "ok"
@@ -1500,7 +1521,7 @@
       "group": "analyses",
       "i18n": {
         "pl": {
-          "description": "Odczytaj jedną zapisaną analizę stacji. Wynik Hydrologa ma swoje pochodzenie.",
+          "description": "Odczytaj jedną zapisaną analizę stacji. Wynik ma swoje pochodzenie: program, który go policzył, jego wersje i przeczytane szeregi.",
           "rules": [
             "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii"
           ],
@@ -2778,7 +2799,7 @@
               "value": "profiles read"
             },
             {
-              "meaning": "Compute and store the analyses of every station with Hydrolog.",
+              "meaning": "Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog.",
               "value": "analyses build"
             },
             {

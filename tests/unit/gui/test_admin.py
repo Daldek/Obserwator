@@ -23,7 +23,7 @@ from obserwator.gui._basemaps import Basemaps, catalogue
 from obserwator.gui._feedback import Feedback
 from obserwator.gui._root import Snapshot, Version
 from obserwator.messages import message
-from tests.unit.gui.conftest import HYDRO, HYDROLOG_VERSION, gui_config
+from tests.unit.gui.conftest import HYDRO, VERSION, gui_config
 
 KEY = "klucz-0123456789"
 ADMIN = {"X-Admin-Key": KEY}
@@ -559,10 +559,10 @@ def statuses(client) -> dict[str, str]:
 
 
 def test_status_names_the_app_its_directory_its_disk_and_its_checks(
-    make_client, stored_root, hydrolog, key, state_dir
+    make_client, stored_root, program, key, state_dir
 ):
     before = datetime.now(UTC).replace(microsecond=0)
-    client = make_client(stored_root, hydrolog=hydrolog, gui_dir=state_dir)
+    client = make_client(stored_root, program=program, gui_dir=state_dir)
 
     answer = client.get("/api/admin/status", headers={**ADMIN, "Accept-Language": "en"})
 
@@ -592,7 +592,7 @@ def test_status_names_the_app_its_directory_its_disk_and_its_checks(
     assert str(stored_root) in checks[0]["detail"]
     assert "IMGW-PIB" in checks[1]["detail"] and "ČHMÚ" in checks[1]["detail"]
     assert checks[2]["detail"] == message(
-        "gui.admin.check_hydrolog_ok", version=HYDROLOG_VERSION
+        "gui.admin.check_program_ok", program="Hydrolog", version=VERSION
     )
 
 
@@ -602,46 +602,59 @@ def test_status_warns_of_what_is_missing_and_fails_what_is_broken(
     broken = tmp_path / "broken.py"
     broken.write_text("import sys\nsys.exit(3)\n", encoding="utf-8")
 
-    # The setting of Hydrolog's program is read when each client is made: ask at once
+    # The settings of the programs are read when each client is made: ask at once
     plain = statuses(make_client(read_only_root))
-    failing = statuses(make_client(hydrolog=(sys.executable, str(broken))))
+    failing = statuses(make_client(program=(sys.executable, str(broken))))
     no_root = statuses(make_client(tmp_path / "no-root"))
 
+    commands = ("hydrolog_command", "statystyk_command", "meteorolog_command")
     assert plain == {
         "data_root_marker": "ok",
         "stored_analyses": "warning",
-        "hydrolog_command": "warning",
+        **dict.fromkeys(commands, "warning"),
     }
-    assert failing["hydrolog_command"] == "failed"
+    assert {failing[name] for name in commands} == {"failed"}
     assert no_root == {
         "data_root_marker": "failed",
         "stored_analyses": "failed",
-        "hydrolog_command": "warning",
+        **dict.fromkeys(commands, "warning"),
     }
 
 
-def test_status_names_a_hydrolog_that_lacks_the_commands(
-    make_client, hydrolog, tmp_path, key
+def test_status_names_a_program_that_lacks_a_command_and_only_its_analyses_fail(
+    make_client, program, tmp_path, key
 ):
-    newer = tmp_path / "newer.py"
-    recorded = Path(hydrolog[1]).read_text(encoding="utf-8")
-    newer.write_text(recorded.replace(HYDROLOG_VERSION, "0.15.0"), encoding="utf-8")
-    client = make_client(hydrolog=(sys.executable, str(newer)))
+    older = tmp_path / "older.py"
+    recorded = Path(program[1]).read_text(encoding="utf-8")
+    older.write_text(
+        recorded.replace("'series frequency': 3", "'series frequency': 2"),
+        encoding="utf-8",
+    )
+    client = make_client(program=(sys.executable, str(older)))
 
     answer = client.get("/api/admin/status", headers={**ADMIN, "Accept-Language": "en"})
     asked = client.get(
         f"/api/analysis/{HYDRO}/flood_frequency.Q", headers={"Accept-Language": "pl"}
     )
+    other = client.get(f"/api/analysis/{HYDRO}/characteristic.Q")
 
-    check = answer.json()["checks"][2]
-    assert (check["name"], check["status"]) == ("hydrolog_command", "failed")
-    assert check["detail"].startswith(
-        message("analyses.hydrolog_unsupported", version="0.15.0")
+    checks = {item["name"]: item for item in answer.json()["checks"]}
+    named = {
+        "program": "Statystyk",
+        "version": VERSION,
+        "commands": "series frequency",
+    }
+    assert checks["hydrolog_command"]["status"] == "ok"
+    assert checks["statystyk_command"]["status"] == "failed"
+    assert (
+        message("analyses.program_unsupported", **named)
+        in checks["statystyk_command"]["detail"]
     )
     assert (asked.status_code, asked.json()["code"]) == (503, "missing_dependency")
     assert asked.json()["message"] == message(
-        "analyses.hydrolog_unsupported", lang="pl", version="0.15.0"
+        "analyses.program_unsupported", lang="pl", **named
     )
+    assert other.json()["status"] == "ok"
 
 
 def test_stored_analyses_name_the_providers_that_lack_them():
@@ -651,7 +664,7 @@ def test_stored_analyses_name_the_providers_that_lack_them():
         "2026-11-13_ab12cd34",
         "0" * 64,
         None,
-        "1.2.0",
+        {"hydrolog": ["1.2.0"], "statystyk": ["0.4.0", "0.5.0"]},
     )
     both = {"IMGW": version, "CHMU": version}
 
@@ -663,7 +676,7 @@ def test_stored_analyses_name_the_providers_that_lack_them():
         "status": "warning",
         "detail": message(
             "gui.admin.check_analyses_partial",
-            versions="IMGW-PIB 2026-11-13_ab12cd34 (Hydrolog 1.2.0)",
+            versions="IMGW-PIB 2026-11-13_ab12cd34 (Hydrolog 1.2.0, Statystyk 0.4.0/0.5.0)",
             providers="ČHMÚ",
         ),
     }
@@ -671,8 +684,8 @@ def test_stored_analyses_name_the_providers_that_lack_them():
     assert complete["detail"] == message(
         "gui.admin.check_analyses_ok",
         versions=(
-            "IMGW-PIB 2026-11-13_ab12cd34 (Hydrolog 1.2.0), "
-            "ČHMÚ 2026-11-13_ab12cd34 (Hydrolog 1.2.0)"
+            "IMGW-PIB 2026-11-13_ab12cd34 (Hydrolog 1.2.0, Statystyk 0.4.0/0.5.0), "
+            "ČHMÚ 2026-11-13_ab12cd34 (Hydrolog 1.2.0, Statystyk 0.4.0/0.5.0)"
         ),
     )
 

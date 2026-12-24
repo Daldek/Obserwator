@@ -3,7 +3,7 @@
 The registry asks Hydrolog for both stored confidence levels, 0.95 and 0.68, in the one
 call of each station and analysis; a stored result of Hydrolog 0.10.x carries its
 ``intervals`` and one of an earlier Hydrolog none, and both are read and exported as
-Hydrolog wrote them. Hydrolog's program is the recorded fake of ``tests/fixtures/hydrolog``,
+Hydrolog wrote them. Hydrolog's program is the recorded fake of ``tests/fixtures/programs``,
 answering with Hydrolog 0.10.2's own answers of ``intervals.json`` where a test says so.
 """
 
@@ -24,18 +24,18 @@ from obserwator import (
     export_analyses,
     read_analysis,
 )
-from tests.contract.support import FAKE_HYDROLOG, RABA, use_fake_hydrolog
+from tests.contract.support import FAKE_PROGRAM, RABA, use_fake_programs
 
 INTERVALS: dict[str, Any] = json.loads(
-    (FAKE_HYDROLOG.parent / "intervals.json").read_text(encoding="utf-8")
+    (FAKE_PROGRAM.parent / "intervals.json").read_text(encoding="utf-8")
 )
 LEVELS = [0.95, 0.68]
 # The commands whose stored results carry intervals (precipitation quantiles too: stats
 # flood-frequency), and the answers of Hydrolog 0.10.2 the fake gives for them.
 WITH_INTERVALS = {
-    "stats flood-frequency": "flood_frequency",
+    "series frequency": "flood_frequency",
     "stats low-flow": "low_flow",
-    "stats duration-curve": "duration_curve_q",
+    "series duration-curve": "duration_curve_q",
 }
 
 
@@ -43,16 +43,16 @@ WITH_INTERVALS = {
 def fake(monkeypatch, tmp_path):
     """The fake Hydrolog with its own answers; every batch's calls in a log."""
     for name in (
-        "FAKE_HYDROLOG_VERSION",
-        "FAKE_HYDROLOG_FAIL",
-        "FAKE_HYDROLOG_ANSWERS",
+        "FAKE_PROGRAM_VERSION",
+        "FAKE_PROGRAM_FAIL",
+        "FAKE_PROGRAM_ANSWERS",
     ):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("FAKE_HYDROLOG_LOG", str(tmp_path / "hydrolog.jsonl"))
+    monkeypatch.setenv("FAKE_PROGRAM_LOG", str(tmp_path / "hydrolog.jsonl"))
     directory = tmp_path / "tmp"
     directory.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(directory))
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
 
 
 def calls(tmp_path: Path) -> list[dict[str, Any]]:
@@ -72,7 +72,7 @@ def with_intervals(tmp_path: Path, monkeypatch) -> None:
     }
     path = tmp_path / "answers-0.10.json"
     path.write_text(json.dumps(answers), encoding="utf-8")
-    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(path))
+    monkeypatch.setenv("FAKE_PROGRAM_ANSWERS", str(path))
 
 
 def leaves(value: object, pointer: str = ""):
@@ -104,7 +104,7 @@ def test_a_build_asks_hydrolog_for_both_stored_levels_in_one_call(
             json.dumps(LEVELS)
         }, command
     # the monthly means keep their one level (their own interval, stats monthly)
-    assert set(asked["stats monthly"]) == {0.95}
+    assert set(asked["aggregate monthly"]) == {0.95}
 
 
 def test_a_result_on_request_asks_the_stored_levels_unless_the_person_names_others(
@@ -212,7 +212,7 @@ def test_a_stored_result_without_intervals_reads_and_exports_unchanged(
     path.write_text(
         json.dumps(
             {
-                "stats flood-frequency": {
+                "series frequency": {
                     key: old.get(key) or {}
                     for key in ("result", "notices", "formula_versions")
                 }
@@ -220,7 +220,7 @@ def test_a_stored_result_without_intervals_reads_and_exports_unchanged(
         ),
         encoding="utf-8",
     )
-    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(path))
+    monkeypatch.setenv("FAKE_PROGRAM_ANSWERS", str(path))
     root = shutil.copytree(fixture_root, tmp_path / "store")
     build_analyses(root)
 

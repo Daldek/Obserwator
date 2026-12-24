@@ -989,14 +989,15 @@ MESSAGES = {
         "go jako załącznik",
     ),
     "analyses_build_description": Text(
-        "Compute and store the analyses of every station with Hydrolog. An analysis "
-        "whose series, thresholds, Hydrolog version, definition and the results it "
-        "reads are unchanged is carried forward without a call, and a build resumes "
-        "an interrupted one from the analyses it computed.",
-        "Oblicz i zapisz analizy każdej stacji Hydrologiem. Analiza o niezmienionych "
-        "szeregach, progach, wersji Hydrologa, definicji i wynikach, z których "
-        "korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną "
-        "od analiz, które ta obliczyła.",
+        "Compute and store the analyses of every station with Hydrolog, Statystyk and "
+        "Meteorolog. An analysis whose series, thresholds, definition, computation "
+        "version of its command and the results it reads are unchanged is carried "
+        "forward without a call, and a build resumes an interrupted one from the "
+        "analyses it computed.",
+        "Oblicz i zapisz analizy każdej stacji programami Hydrolog, Statystyk i "
+        "Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji "
+        "obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej "
+        "wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
     ),
     "analyses_list_description": Text(
         "List the stored analyses of a station. Each names its command, options, "
@@ -1004,9 +1005,10 @@ MESSAGES = {
         "Wypisz zapisane analizy stacji. Każda podaje polecenie, opcje, stan i wersje.",
     ),
     "analyses_read_description": Text(
-        "Read one stored analysis of a station. Hydrolog's result comes with its "
-        "provenance.",
-        "Odczytaj jedną zapisaną analizę stacji. Wynik Hydrologa ma swoje pochodzenie.",
+        "Read one stored analysis of a station. The result comes with its provenance: "
+        "the program that computed it, its versions and the series it read.",
+        "Odczytaj jedną zapisaną analizę stacji. Wynik ma swoje pochodzenie: program, "
+        "który go policzył, jego wersje i przeczytane szeregi.",
     ),
     "analyses_export_description": Text(
         "Export the stored analyses of a station as JSON or CSV. The file carries "
@@ -1014,10 +1016,14 @@ MESSAGES = {
         "Wyeksportuj zapisane analizy stacji jako JSON albo CSV. Plik niesie atrybucję.",
     ),
     "analyses_rule_program": Text(
-        "Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog "
-        "on PATH; no option chooses it",
-        "program Hydrolog: ustawienie OBSERWATOR_HYDROLOG_COMMAND, inaczej hydrolog "
-        "z PATH; żadna opcja go nie wybiera",
+        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the "
+        "settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and "
+        "OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the "
+        "analyses it computes stay as they are and the status is partial",
+        "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w "
+        "ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i "
+        "OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich "
+        "analizy, które liczy, zostają bez zmian, a status to partial",
     ),
     "analyses_rule_station": Text(
         "the station code names the provider: 9 digits IMGW-PIB, a WIGOS "
@@ -1323,8 +1329,8 @@ MESSAGES = {
         "przechodzą bez zmian, nawet nieaktualne, do budowy bez tej opcji",
     ),
     "workers_help": Text(
-        "Hydrolog processes run at a time",
-        "Liczba procesów Hydrologa uruchamianych naraz",
+        "Processes run at a time",
+        "Liczba procesów uruchamianych naraz",
     ),
     "analysis_help": Text(
         "Id of the analysis, e.g. flood_frequency.Q",
@@ -1441,8 +1447,8 @@ MESSAGES = {
         "Szeregi stacji",
     ),
     "group_analyses": Text(
-        "Analyses of the stations computed by Hydrolog",
-        "Analizy stacji obliczone przez Hydrologa",
+        "Analyses of the stations computed by Hydrolog, Statystyk and Meteorolog",
+        "Analizy stacji obliczone programami Hydrolog, Statystyk i Meteorolog",
     ),
     "group_catchments": Text(
         "CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store",

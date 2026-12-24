@@ -27,7 +27,7 @@ import pytest
 
 from tests.e2e.conftest import THEMES, WIDTHS
 
-pytestmark = pytest.mark.hydrolog
+pytestmark = pytest.mark.programs
 
 KRAKOW = "250190390"
 PRAHA = "0-203-0-11514"
@@ -50,7 +50,7 @@ def get(base: str, path: str, **query: Any) -> dict[str, Any]:
 
 def analysis(base: str, code: str, id_: str, **overrides: Any) -> dict[str, Any]:
     """
-    Hydrolog's result of an id as the API serves it to the page: the stored one, or with
+    The result of an id as the API serves it to the page: the stored one, or with
     a person's ``overrides`` the one computed on request.
     """
     document = get(base, f"api/analysis/{urllib.parse.quote(code)}/{id_}", **overrides)
@@ -98,8 +98,8 @@ def figure(where: Any, label: str) -> str:
 
 
 def provenance(where: Any, command: str, *, stored: bool = True) -> None:
-    """The part names Hydrolog's command and whether its result is stored or computed."""
-    chip = where.locator(".ana-prov .prov-hydrolog", has_text=SOURCE[stored]).filter(
+    """The part names the program's command and whether its result is stored or computed."""
+    chip = where.locator(".ana-prov .prov-program", has_text=SOURCE[stored]).filter(
         has=where.page.locator("code", has_text=command)
     )
     chip.first.wait_for(timeout=WAIT)
@@ -119,7 +119,7 @@ def test_temperature_shows_hydrologs_means_days_harmonics_and_coefficient(
     )
     assert number(normal) == pytest.approx(period["normal_c"], abs=0.051)
     assert number(figure(means, "Najwyższa Tmax")) == pytest.approx(period["max_c"])
-    provenance(means, "meteo temperature")
+    provenance(means, "climate temperature")
     # the table of years lists Hydrolog's newest year first
     last = result["years"][-1]
     first_row = means.locator("table").nth(1).locator("tbody tr").first
@@ -137,13 +137,13 @@ def test_temperature_shows_hydrologs_means_days_harmonics_and_coefficient(
     assert number(figure(cycle, "Amplituda C₁")) == pytest.approx(
         harmonics["harmonics"][0]["amplitude"], abs=0.006
     )
-    provenance(cycle, "stats harmonics")
+    provenance(cycle, "series harmonics")
     coefficient = analysis(analysis_url, code, "hydrothermal")["period"]
     hydrothermal = part(temperature, "Współczynnik hydrotermiczny")
     assert number(figure(hydrothermal, "k okresu")) == pytest.approx(
         coefficient["mean_season_coefficient"], abs=0.006
     )
-    provenance(hydrothermal, "meteo hydrothermal")
+    provenance(hydrothermal, "climate hydrothermal")
 
 
 @pytest.mark.parametrize("code", STATIONS)
@@ -153,7 +153,7 @@ def test_the_stripes_take_hydrologs_normal_and_name_its_computation(
     temperature = card(open_page, analysis_url, code, "temperature")
     section = part(temperature, "Paski klimatyczne")
     section.locator("svg.stripes").wait_for(timeout=WAIT)
-    provenance(section, "meteo temperature", stored=False)
+    provenance(section, "climate temperature", stored=False)
     document = stripes(analysis_url, code)
     centre = document["scale"]["centre"]
     # the centre is Hydrolog's normal of 1961–2010, the scale's reference period
@@ -234,7 +234,7 @@ def test_snow_shows_the_winters_hydrolog_counted(open_page, analysis_url, code):
     assert number(figure(cover, "Największa grubość")) == pytest.approx(
         period["max_depth_cm"]
     )
-    provenance(cover, "meteo snow")
+    provenance(cover, "climate snow")
     newest = result["years"][-1]["year"]
     first_row = cover.locator("table").nth(1).locator("tbody tr").first
     assert first_row.locator("td").first.inner_text() == (
@@ -263,14 +263,14 @@ def test_trends_show_hydrologs_mann_kendall_of_each_annual_series(
     result = analysis(analysis_url, code, "mann_kendall.temperature.means")
     row = table.locator("tbody tr").filter(has_text="Średnia roczna temperatura")
     cells = row.locator("td")
-    cells.nth(5).filter(has_text=re.compile(r"\d")).wait_for(timeout=WAIT)
-    assert number(cells.nth(5).inner_text()) == pytest.approx(
+    cells.nth(4).filter(has_text=re.compile(r"\d")).wait_for(timeout=WAIT)
+    assert number(cells.nth(4).inner_text()) == pytest.approx(
         result["p_value"], abs=0.0006
     )
     assert number(cells.nth(2).inner_text()) == pytest.approx(
         10 * result["sen_slope"], abs=0.006
     )
-    provenance(trends, "stats mann-kendall")
+    provenance(trends, "series trend")
 
 
 @pytest.mark.parametrize("theme", THEMES)

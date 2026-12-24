@@ -310,7 +310,7 @@ class Settings(BaseSettings):
     # The bounds of what one request may start: new points of PMAXTP of one client and of
     # all in request_window seconds (the GUI, and obserwator server with api_public; a
     # point in memory, stored or kept on disk is free), the computations of a person's choices waiting for
-    # Hydrolog (half of them of one client), the reports of all clients in a UTC day and
+    # a program (half of them of one client), the reports of all clients in a UTC day and
     # the size of feedback.jsonl.
     pmaxtp_limit: int = Field(default=30, ge=1)
     pmaxtp_total_limit: int = Field(default=120, ge=1)
@@ -328,11 +328,15 @@ class Settings(BaseSettings):
     admin_api_key: SecretStr | None = None
     admin_api_key_file: Path | None = None
 
-    # Hydrolog's program of the analyses (ADR-016; OBSERWATOR_HYDROLOG_COMMAND,
-    # [obserwator] hydrolog_command): a command line, split as a shell splits it
-    # (shlex); unset runs `hydrolog` found on PATH. No command option chooses it.
-    # `analyses build` stores its results; the GUI runs it for a person's choices.
+    # The programs of the analyses (ADR-016, ADR-064), one per tool that computes them:
+    # OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and
+    # OBSERWATOR_METEOROLOG_COMMAND, or [obserwator] hydrolog_command and so on. Each is
+    # a command line, split as a shell splits it (shlex); unset runs the tool's name
+    # found on PATH. No command option chooses it. `analyses build` stores their
+    # results; the GUI runs them for a person's choices.
     hydrolog_command: str | None = None
+    statystyk_command: str | None = None
+    meteorolog_command: str | None = None
 
     # The pause between two requests of Gdańskie Wody's API, in seconds
     # (OBSERWATOR_GDANSKIE_WODY_REQUEST_INTERVAL, [obserwator]

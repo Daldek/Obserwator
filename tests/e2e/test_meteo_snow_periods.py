@@ -1,13 +1,13 @@
 """
 Two periods of snow side by side in the card „Śnieg” in Chromium.
 
-The part „Dwa okresy” asks Hydrolog for each period on „Przelicz”, with its first and last
+The part „Dwa okresy” asks Meteorolog for each period on „Przelicz”, with its first and last
 winter (the analysis ``snow`` on request), and shows the number of complete winters and the
-means of Hydrolog's summary of each; the page computes none of them. On the fixture root with
-stored analyses (``stored_url``, no Hydrolog's program): the computations on request are
-served from Hydrolog's own answers (`tests/fixtures/hydrolog/half_years.json`: Jelenia Góra's
+means of Meteorolog's summary of each; the page computes none of them. On the fixture root with
+stored analyses (``stored_url``, no program): the computations on request are
+served from Hydrolog's own answers (`tests/fixtures/programs/half_years.json`: Jelenia Góra's
 winters 1961–1993 and 1994–2027, Hydrolog 0.11.1) through the page's routes, and the session
-says that the server computes, as one with Hydrolog's program does.
+says that the server computes, as one with Meteorolog's program does.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ METEO_CHMU = FIXTURE_STATIONS["meteo_chmu"]
 WAIT = 20_000
 """How long a section may take to load [ms]."""
 ANSWERS: dict[str, Any] = json.loads(
-    (Path(__file__).parents[1] / "fixtures" / "hydrolog" / "half_years.json").read_text(
+    (Path(__file__).parents[1] / "fixtures" / "programs" / "half_years.json").read_text(
         encoding="utf-8"
     )
 )
@@ -51,7 +51,7 @@ def periods(card: Any) -> Any:
     )
 
 
-def test_each_period_is_hydrologs_snow_of_its_winters_asked_on_request(
+def test_each_period_is_the_snow_of_its_winters_asked_on_request(
     open_page: Any, stored_url: str
 ) -> None:
     page = open_page(base=stored_url)
@@ -60,7 +60,10 @@ def test_each_period_is_hydrologs_snow_of_its_winters_asked_on_request(
     def computing(route: Any) -> None:
         session = route.fetch().json()
         route.fulfill(
-            json={**session, "compute": {**session["compute"], "available": True}}
+            json={
+                **session,
+                "compute": {**session["compute"], "available": {"meteorolog": True}},
+            }
         )
 
     def computed(route: Any) -> None:
@@ -123,12 +126,12 @@ def test_each_period_is_hydrologs_snow_of_its_winters_asked_on_request(
                 number(summary["mean_max_depth_cm"], 1),
             ]
         )
-    expect(part.locator(".ana-prov .prov-hydrolog").first).to_contain_text(
+    expect(part.locator(".ana-prov .prov-program").first).to_contain_text(
         "policzony na żądanie"
     )
 
 
-def test_a_server_without_hydrolog_offers_no_periods_and_asks_nothing(
+def test_a_server_without_meteorolog_offers_no_periods_and_asks_nothing(
     open_page: Any, stored_url: str
 ) -> None:
     page = open_page(f"?station={METEO_CHMU}", base=stored_url)
@@ -143,7 +146,7 @@ def test_a_server_without_hydrolog_offers_no_periods_and_asks_nothing(
     card.locator(".acc-head button").click()
     part = periods(card)
     expect(part.locator('[data-part="snow-periods-unavailable"]')).to_have_text(
-        "Okresy są liczone na żądanie, a ten serwer nie ma programu Hydrologa.",
+        "Okresy są liczone na żądanie, a ten serwer nie ma programu Meteorologa.",
         timeout=WAIT,
     )
     expect(part.locator("form")).to_have_count(0)

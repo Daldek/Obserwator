@@ -1,8 +1,8 @@
 // „Paski klimatyczne”: Ed Hawkins's warming stripes of the annual mean
-// temperature (showyourstripes.info). Hydrolog gives the annual means, the normal of the
+// temperature (showyourstripes.info). Meteorolog gives the annual means, the normal of the
 // centre period and each year's anomaly (`temperature.means`); the GUI server's prototype
 // (`api/prototype/stripes/{code}`, src/obserwator/gui/_stripes.py) adds only the colour
-// scale and each year's colour, until Hydrolog has them.
+// scale and each year's colour, until Meteorolog has them.
 // This module draws the stripes as SVG, without axes as the original or with a year axis
 // and a readout, and writes them as PNG, SVG and CSV. The images carry the station, the
 // period, the method's credit and the provider's lines and terms drawn in (Nogat DEV-20.5);
@@ -395,7 +395,7 @@ function useStripes(code, options, wanted) {
 }
 
 /**
- * The states the section shows: Hydrolog's analysis (its provenance and notices); a failure
+ * The states the section shows: Meteorolog's analysis (its provenance and notices); a failure
  * carries the stripes' error on the analysis it came from.
  */
 function partsOf(state) {
@@ -420,15 +420,15 @@ function fallbackNote(key, period) {
 
 /**
  * The stripes of a station with the daily mean temperature, in the card „Temperatura”.
- * Their centre is Hydrolog's normal of a reference period computed on request, so a server
- * without Hydrolog's program (`session.compute.available` false) asks nothing and says so.
+ * Their centre is Meteorolog's normal of a reference period computed on request, so a server
+ * without its program (`session.compute.available.meteorolog` false) asks nothing and says so.
  *
  * @param {{station: object, session: object|null}} props `api/stations/{code}`, `api/session`
  */
 export function Stripes({ station, session }) {
   const [opt, setOpt] = useOptions({ scale: undefined, centre_first_year: undefined, centre_last_year: undefined, spread_first_year: undefined, spread_last_year: undefined }, station.code);
   const [view, setView] = useState("plain");
-  const compute = session ? session.compute.available : null;
+  const compute = session ? session.compute.available.meteorolog : null;
   const state = useStripes(station.code, opt, compute === true);
   const doc = state.data;
   const data = doc && doc.status === "ok" ? doc : null;
@@ -436,7 +436,7 @@ export function Stripes({ station, session }) {
   const title = t("meteo.stripes.title");
   const info = t("meteo.stripes.info");
   if (compute === false) {
-    return html`<${Section} title=${title} info=${info} guide="methods-air-temperature-stripes"><p class="note" data-part="stripes-unavailable">${t("meteo.stripes.no_hydrolog")}</p></${Section}>`;
+    return html`<${Section} title=${title} info=${info} guide="methods-air-temperature-stripes"><p class="note" data-part="stripes-unavailable">${t("meteo.stripes.no_program")}</p></${Section}>`;
   }
   if (!data) return html`<${Section} title=${title} info=${info} guide="methods-air-temperature-stripes" states=${parts} />`;
   const s = data.scale;

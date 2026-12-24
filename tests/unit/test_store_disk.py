@@ -25,7 +25,7 @@ from obserwator.api.main import app
 from obserwator.config import settings
 from obserwator.store import build_analyses, build_series, init_store, read_analysis
 from obserwator.store.writer import _scratch_dir
-from tests.contract.support import RABA, use_fake_hydrolog
+from tests.contract.support import RABA, use_fake_programs
 from tests.unit.test_analyses import SERIES_FILES
 from tests.unit.test_parsing_cmems import BUOY, DROGDEN_CU, HEILIGENHAFEN, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
@@ -194,7 +194,7 @@ def test_a_scratch_leading_into_the_root_is_never_used(tmp_path, unnamed):
 def test_hydrolog_reads_beside_the_root_and_rest_shows_those_files_relative_to_it(
     tmp_path, unnamed, monkeypatch, fixture_root
 ):
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
     root = Path(shutil.copytree(fixture_root, tmp_path / "data"))
     scratch = tmp_path / "data-scratch"
 
