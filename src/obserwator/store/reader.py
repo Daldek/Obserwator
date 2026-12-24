@@ -2868,6 +2868,17 @@ def read_series_index(version: PathArg, /) -> SeriesIndex:
         files); with code ``io_error`` (``details.path``) if the system
         cannot read it.
     """
+    return _series_index(version)
+
+
+def _series_index(version: PathArg, station: str | None = None) -> SeriesIndex:
+    """
+    `read_series_index`, or with ``station`` the header and that station's entry alone.
+
+    The checksum of the whole ``series.json`` is verified either way. With ``station``,
+    ``stations`` of the result holds that one, or none when the series lacks it; the
+    entries and Parquet files of the others are not looked at.
+    """
     path = _main_file(version, SERIES_FILE)
     document = _json(path)
     try:
@@ -2895,6 +2906,10 @@ def read_series_index(version: PathArg, /) -> SeriesIndex:
         raw_stations = document["stations"]
         if not isinstance(raw_stations, dict):
             raise ValueError(message("reader.stations_must_object"))
+        if station is not None:
+            raw_stations = (
+                {station: raw_stations[station]} if station in raw_stations else {}
+            )
         stations: dict[str, StationSeriesIndex] = {}
         for code, entry in raw_stations.items():
             if not _CODE.fullmatch(code):
@@ -3099,8 +3114,10 @@ def read_series(
     Values and flags of one station between ``start`` and ``end`` (inclusive, period start date).
 
     Arguments, the series index and the SHA-256 of the station Parquet file
-    are validated before the iterator is returned. For monthly and
-    half-year series the range filter applies to the period start
+    are validated before the iterator is returned. Of the index these are its
+    checksum, its header and the entry of ``station``, in each month of a
+    sub-daily series too; `read_series_index` validates every station. For
+    monthly and half-year series the range filter applies to the period start
     (``date``). Days or months filled in by the builder are returned with
     the ``missing`` flag. Half-year records carry ``extrema_dates`` and, for
     units with IMGW rows, ``extrema_occurrences`` (``<V>_occurrences``).
@@ -3185,7 +3202,7 @@ def read_series(
         )
         return chain.from_iterable(records for _, records in parts)
     (path,) = paths
-    index = read_series_index(path)
+    index = _series_index(path, station)
     if station not in index.stations:
         raise _station_absent(station, index.dataset)
     descriptor = get_dataset(index.dataset)
@@ -3217,17 +3234,17 @@ def _month_parts(
     The records of a station in each month of a sub-daily series it is in.
 
     ``paths`` are the months within ``start``–``end`` (`_series_paths`), each
-    validated with its station file before anything is returned. The station
-    must be in one of the series' months: when none of ``paths`` holds it, the
-    months outside the range are asked, and a station held only there has no
-    records in the range.
+    validated for the station (`_series_index`) with its file before anything is
+    returned. The station must be in one of the series' months: when none of
+    ``paths`` holds it, the months outside the range are asked, and a station held
+    only there has no records in the range.
     """
-    indexes = [(path, read_series_index(path)) for path in paths]
+    indexes = [(path, _series_index(path, station)) for path in paths]
     holding = [(path, index) for path, index in indexes if station in index.stations]
     if not holding and (
         (start is None and end is None)
         or not any(
-            station in read_series_index(entry.version).stations
+            station in _series_index(entry.version, station).stations
             for entry in series_months(root, dataset=descriptor.key)
             if entry.version is not None and entry.version not in paths
         )

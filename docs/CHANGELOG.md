@@ -190,6 +190,15 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   most of your results are failed ones: name a Hydrolog 0.12.0
   (`OBSERWATOR_HYDROLOG_COMMAND`, [USAGE](USAGE.md)) and run `analyses build` again.
 
+- **`read_series` validates the station it reads, not every station of the version.** The
+  checksum and the header of `series.json` and the station's own entry and Parquet file
+  are checked as before, in each month of an hourly series too; a damaged entry or a
+  missing file of another station no longer refuses the read. `series read`, the hourly
+  `series export` and `series hec` and the GUI's station views follow it;
+  `read_series_index` and `series summary` still validate every station. A whole hourly
+  record of IMGW-PIB (228 months) takes 7 s of CPU instead of 16 s, a daily series up to
+  0.4 s less.
+
 ### Removed
 
 - **`deploy/`**: `obserwator-jobs.sh`, `obserwator-backup.sh` and their systemd units, with
