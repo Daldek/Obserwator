@@ -57,10 +57,10 @@ from obserwator.gui._live import (
     PointCache,
     Snapshots,
     _in_thread,
-    upstream_record,
 )
 from obserwator.gui._traffic import RateLimit
 from obserwator.messages import message
+from obserwator.store.live_tail import upstream_record
 from obserwator.store.types import CommandResult, Notice
 
 if TYPE_CHECKING:

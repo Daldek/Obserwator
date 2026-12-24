@@ -1,6 +1,6 @@
 # Obserwator — przewodnik dla agentów (wersja <!-- obserwator:version -->)
 
-> Plik generowany z katalogu komend: `obserwator commands guide --format agents --lang pl`. Nie edytuj ręcznie.
+> Generowany z katalogu komend: `obserwator commands guide --format agents --lang pl`. Nie edytuj ręcznie.
 
 ## Czym jest Obserwator
 
@@ -67,7 +67,7 @@ Znaczniki: `[output, …]` opcje zapisujące plik; `[jest sprawdzeniem]` sama pl
 4. Nie edytuj, nie przenoś ani nie usuwaj plików magazynu — tylko rośnie.
 5. Nie pobieraj „na zapas”: zawężaj `years`, `months` i `stations`.
 6. Długie listy czytaj stronami (`limit`, `cursor`); używaj `series read` albo `series export --output`, nie CSV.
-7. Nie odpytuj `current …` w pętli (API na żywo); zachowaj wynik.
+7. Nie odpytuj `current …` w pętli; zachowaj wynik.
 8. Pokazuj linie `attribution` i `terms_notice` (i `license_terms`) dosłownie z danymi i w tym, co z nich zrobisz.
 9. `version` wskazuj tylko pod `*/versions/` katalogu, bez `..`; w REST i MCP/HTTP względnie do katalogu.
 

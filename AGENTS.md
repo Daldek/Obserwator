@@ -97,7 +97,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `pmaxtp read` — Read a saved PMAXTP cell from the raw root.
 - `store info` — Show the state of a raw or data root and the supported contracts.
 - `store scan` — List the versions and problems of a raw or data root.
-- `store versions` — List the version each dataset of a raw or data root serves now.
+- `store versions` — List the current versions of a raw or data root.
 - `store export` — Export the records of one archive version as CSV or JSONL. [output, force]
 - `series select` — Select stations, variables and years of the current series.
 - `series read` — Read the values and flags of one station's series from the data root.
@@ -112,6 +112,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `analyses export` — Export the stored analyses of a station as JSON or CSV. [output, force]
 - `catchments list` — List the catchments.
 - `catchments export` — Export catchments as GeoJSON or GeoPackage. [output, force]
+- `instance area` — Read the area of the operator's instance.
 - `commands list` — List the catalog commands.
 - `commands schema` — Describe a command or the whole catalog as obserwator-commands/1.
 - `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output, force]
@@ -124,9 +125,10 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `current meteo` — Fetch current meteorological data from the IMGW API.
 - `current synop` — Fetch current synoptic data from the IMGW API.
 - `current warnings` — Fetch the current IMGW hydrological and meteorological warnings.
-- `current hydro-states` — Fetch the water states of hydrological stations with coordinates (hydro.imgw.pl map).
+- `current hydro-states` — Fetch the water states of the stations of hydro.imgw.pl's map.
 - `pmaxtp fetch` — Fetch the PMAXTP maximum precipitation of a point.
 - `store check` — Check the freshness of the dataset archives without downloading data. [plan; is a check]
+- `series subdaily` — Read the hours of one hydrological station up to now.
 
 **Write — new files, versions or tasks; `--check` first**
 
@@ -138,13 +140,13 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `store catalog` — Build the station catalog stations.geojson of one provider.
 - `store import` — Import the files of a provider fed by files.
 - `series build` — Build the Parquet series of a dataset from the raw root.
-- `analyses build` — Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog.
+- `analyses build` — Compute and store the analyses of every station.
 - `catchments build` — Build the CAMELS-PL catchments.
 
 ## Flags and values
 
 - Lists (`--analyses`, `--bbox`, `--datasets`, `--months`, `--params`, `--stations`, `--variables`, `--years`): comma-separated values (`--months 1,2`) or a repeated flag (`-s A -s B`). Years (`--years`): `2024`, `2020-2023` or `2018,2020-2023`. Dates (`--end`, `--start`): ISO `YYYY-MM-DD`.
-- On by default: `--series/--no-series` (`--no-…` turns it off); the other boolean flags (`--force`, `--main-only`) take no value and turn their option on.
+- On by default: `--series/--no-series` (`--no-…` turns it off); the other boolean flags (`--contents`, `--force`, `--main-only`) take no value and turn their option on.
 - Environment: `OBSERWATOR_ROOT` — the data root, the default `--root`, else `<data_dir>/obserwator`; `OBSERWATOR_RAW_ROOT` — the raw root, the default `--raw-root` and `--root` of `datasets download`, `pmaxtp check|sync|read`, `store init|check|sync|export`, else `<data_dir>/obserwator-raw` (CLI, MCP stdio; `stations find` — only with `source=store`); `OBSERWATOR_LANG` — the language of the CLI help and progress lines, the default `--lang` (`pl`, `en`).
 
 ## Typical flows

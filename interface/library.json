@@ -382,7 +382,7 @@
     },
     {
       "name": "StoreInfo",
-      "signature": "class (root: 'Path', exists: 'bool', store_schema: 'str | None', supported: 'bool', contracts: 'Mapping[str, str]', problems: 'tuple[str, ...]', providers: 'tuple[ProviderDescriptor, ...]' = (), problem_codes: 'tuple[str, ...]' = (), replica: 'str | None' = None)"
+      "signature": "class (root: 'Path', exists: 'bool', store_schema: 'str | None', supported: 'bool', contracts: 'Mapping[str, str]', problems: 'tuple[str, ...]', providers: 'tuple[ProviderDescriptor, ...]' = (), problem_codes: 'tuple[str, ...]' = (), replica: 'str | None' = None, contents: 'Mapping[str, object] | None' = None)"
     },
     {
       "name": "StorePlan",
@@ -785,6 +785,10 @@
       "signature": "(*, provider: str, kind: str, station: str | None = None, variables: str | collections.abc.Sequence[str] | None = None, timeout: float = 30.0) -> obserwator.current.CurrentReading"
     },
     {
+      "name": "read_instance_area",
+      "signature": "() -> dict[str, Any]"
+    },
+    {
       "name": "read_meta",
       "signature": "(path: str | os.PathLike[str], /) -> obserwator.store.types.Meta"
     },
@@ -813,6 +817,10 @@
       "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, kind: Literal['hydro', 'meteo'], provider: str = 'IMGW') -> tuple[obserwator.models.StationListEntry, ...]"
     },
     {
+      "name": "read_subdaily",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, station: str, start: datetime.date | None = None) -> dict[str, Any]"
+    },
+    {
       "name": "run_command",
       "signature": "(command: str, /, *, options: collections.abc.Mapping[str, object], on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.store.types.CommandResult[object]"
     },
@@ -830,7 +838,7 @@
     },
     {
       "name": "store_info",
-      "signature": "(root: str | os.PathLike[str], /) -> obserwator.store.types.StoreInfo"
+      "signature": "(root: str | os.PathLike[str], /, *, contents: bool = False) -> obserwator.store.types.StoreInfo"
     },
     {
       "name": "store_root",

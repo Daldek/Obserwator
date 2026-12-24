@@ -1,0 +1,391 @@
+"""
+What a deployment shows of a data root: its versions, providers, lines and start view (ADR-065).
+
+One answer in three places: the GUI's private ``api/session``, ``GET /api/v1/server`` of
+``obserwator server`` and ``store info --contents``. Each is made here from the snapshot a
+server keeps (`obserwator.store.snapshot.Snapshot`) and the instance it applies (ADR-025);
+nothing is read from the root but the lines its current catalogs were written with.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from obserwator.attribution import (
+    Attribution,
+    Origin,
+    attribution,
+    fillable,
+    filled,
+    fills,
+    origins,
+    provider_origin,
+)
+from obserwator.datasets import (
+    ProviderDescriptor,
+    get_dataset,
+    get_provider,
+    providers,
+)
+from obserwator.instance import Instance
+from obserwator.messages import message
+from obserwator.store.analysis_registry import analysis_definitions
+from obserwator.store.cards import catalog_lines
+from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT
+from obserwator.store.snapshot import (
+    Snapshot,
+    Version,
+    _version,
+    profile_datasets,
+    read_snapshot,
+    series_datasets,
+    served_providers,
+)
+
+__all__ = [
+    "ANALYSES_SLOTS",
+    "current_analyses",
+    "instance_state",
+    "read_contents",
+    "root_contents",
+    "served_catchments",
+    "served_origins",
+    "shown_datasets",
+    "shown_lines",
+    "shown_providers",
+]
+
+_LOG = logging.getLogger(__name__)
+
+ANALYSES_SLOTS: Mapping[str, str] = {
+    provider.id: f"analyses:{provider.key_prefix}.analyses"
+    for provider in providers()
+    if provider.adapter.joins is None
+    and {definition.kind for definition in analysis_definitions()}
+    & set(provider.adapter.kinds)
+}
+"""The stored analyses of each provider whose stations an analysis applies to (ADR-016:
+hydrological and meteorological ones), as `current_version` names them; none of a
+provider without such stations (PIG-PIB's groundwater, ADR-035) nor of one whose stations
+are another provider's (CAMELS-PL, ADR-036)."""
+PROVIDER_ORIGINS: Mapping[str, tuple[Origin, ...]] = {
+    provider.id: provider.adapter.origins for provider in providers()
+}
+"""The origins of each provider's data (``obserwator.attribution``), a provider fed by
+files among them (ADR-033), dropped when the deployment does not serve it (ADR-025,
+`served_providers`); PMAXTP's follows ``pmaxtp``, the borders' stay."""
+STRIP_ORIGINS: tuple[Origin, ...] = ("cmems",)
+"""The origins whose lines the kit's strip shows though it does not know them itself
+(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), declared
+in ``screen_lines`` while the deployment serves it."""
+
+
+def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
+    """
+    The origins of the data a deployment serves.
+
+    Those of the packaged providers and borders, then those of the providers fed by
+    files (`obserwator.attribution.origins`, ADR-033), in the order of their lines,
+    without those of a provider the deployment does not serve (`served_providers`)
+    and, on an instance with ``pmaxtp = "off"``, without PMAXTP's.
+    """
+    served = served_providers(instance)
+    dropped: set[str] = {
+        origin
+        for provider, kept in PROVIDER_ORIGINS.items()
+        if provider not in served
+        for origin in kept
+    }
+    if instance is not None and not instance.pmaxtp:
+        dropped.add("pmaxtp")
+    return tuple(origin for origin in origins() if origin not in dropped)
+
+
+def _without_release(snapshot: Snapshot, instance: Instance | None) -> tuple[str, ...]:
+    """
+    The served providers whose line names a release the data root holds none of.
+
+    CAMELS-PL's L cites the exact release its data come from (ADR-036): without a
+    catalog or a series of it in the root nothing fills it, so the provider holds no
+    data. Such a provider is not listed, and its L, which would show only the table's
+    placeholders, is never served (#8, as `commands._found_w` gives no L without a
+    root). PIG-PIB's W is not such a line: a product fills it with the days of its own
+    data (ADR-035).
+    """
+    return tuple(
+        provider
+        for provider in served_providers(instance)
+        if fills(get_provider(provider).license.attribution) == "L"
+        and provider not in snapshot.catalogs
+        and not any(get_dataset(key).provider == provider for key in snapshot.series)
+    )
+
+
+def shown_providers(
+    snapshot: Snapshot, instance: Instance | None
+) -> tuple[ProviderDescriptor, ...]:
+    """The providers a deployment names, the featured one first (`served_providers`, #8)."""
+    empty = _without_release(snapshot, instance)
+    return tuple(
+        get_provider(provider)
+        for provider in served_providers(instance)
+        if provider not in empty
+    )
+
+
+def shown_datasets(
+    shown: Sequence[ProviderDescriptor], instance: Instance | None
+) -> tuple[str, ...]:
+    """
+    The series datasets a deployment serves of the providers shown, then the profiles it names.
+
+    In the registry's order; a series of a private source is not among them, nor one
+    under the E-OBS data policy on an instance without ``e_obs`` (`series_datasets`).
+    """
+    names = {provider.id for provider in shown}
+    e_obs = instance is not None and instance.e_obs
+    return tuple(
+        key
+        for key in (*series_datasets(e_obs), *profile_datasets())
+        if get_dataset(key).provider in names
+    )
+
+
+def current_analyses(root: Path) -> dict[str, Version]:
+    """The current stored analyses of each provider that has them (ADR-016)."""
+    return {
+        provider: version
+        for provider, slot in ANALYSES_SLOTS.items()
+        if (version := _version(slot, root)) is not None
+    }
+
+
+def read_contents(root: Path) -> dict[str, Any]:
+    """`root_contents` of a data root on the reader's own computer: every version it has."""
+    snapshot = replace(
+        read_snapshot(root, every=True),
+        analyses=current_analyses(root),
+        catchments=_version(CATCHMENTS_SLOT, root),
+    )
+    return root_contents(snapshot, None)
+
+
+def root_contents(snapshot: Snapshot, instance: Instance | None) -> dict[str, Any]:
+    """
+    The versions a data root serves now, by what they hold.
+
+    ``catalogs``: each provider's station catalog; ``series`` and ``profiles``: each
+    dataset's version with its ``year_type`` and how many ``stations`` it holds;
+    ``analyses``: each provider whose stations an analysis applies to
+    (`ANALYSES_SLOTS`), null without any stored, with the versions of the programs
+    that computed them; ``catchments``: CAMELS-PL's (ADR-037), with their ``release``
+    and the ``provider`` whose hydrological stations have them, null without any or on
+    an instance that does not serve that provider.
+    """
+    catchments = served_catchments(snapshot, instance)
+    return {
+        "catalogs": {p: v.to_dict() for p, v in snapshot.catalogs.items()},
+        "series": {
+            key: {
+                **series.version.to_dict(),
+                "year_type": series.year_type,
+                "stations": len(series.stations),
+            }
+            for key, series in snapshot.series.items()
+        },
+        "profiles": {
+            key: {**profiles.version.to_dict(), "stations": len(profiles.stations)}
+            for key, profiles in snapshot.profiles.items()
+        },
+        "analyses": {
+            provider: None
+            if (version := snapshot.analyses.get(provider)) is None
+            else {**version.to_dict(), "programs": version.programs}
+            for provider in ANALYSES_SLOTS
+            if instance is None or instance.serves(provider)
+        },
+        "catchments": None
+        if catchments is None
+        else {
+            **catchments.to_dict(),
+            "release": catchments.release,
+            "provider": CATCHMENTS_PROVIDER,
+        },
+    }
+
+
+def served_catchments(snapshot: Snapshot, instance: Instance | None) -> Version | None:
+    """The current catchments, which follow their provider (ADR-037): none without it."""
+    if instance is not None and not instance.serves(CATCHMENTS_PROVIDER):
+        return None
+    return snapshot.catchments
+
+
+def shown_lines(
+    snapshot: Snapshot,
+    instance: Instance | None,
+    *,
+    catchments: Sequence[str] = (),
+    strip: Sequence[Mapping[str, object]] = (),
+) -> dict[str, Any]:
+    """
+    The attribution lines of what a deployment serves, as a page needs them (ADR-012).
+
+    ``origins``: the lines of each origin, PIG-PIB's W and CAMELS-PL's L filled as its
+    current catalog's (`catalog_lines`); ``order`` and ``terms_order``: every line in
+    the order of the standard, the featured provider's first; ``fillable``: the
+    formulas among them whose filled lines take their place (ADR-035, ADR-036);
+    ``screen_lines``: those the kit's strip shows beside its own (each provider fed by
+    files: its line, Nogat kit 1.2.0, ADR-033; ``strip``; CM while Copernicus Marine is
+    served, `STRIP_ORIGINS`). No line or formula with the table's placeholders of a
+    release (``<version>``, ``<year>``, ``<doi>``) is among them: where no catalog or
+    series fills CAMELS-PL's L, the filled one of the catchments stands for it, else
+    its origins are left out (#8).
+
+    Parameters
+    ----------
+    snapshot : Snapshot
+        The current versions.
+    instance : Instance or None
+        The instance the deployment applies.
+    catchments : sequence of str, optional
+        The lines of the catchments served (ADR-037).
+    strip : sequence of mapping, optional
+        Their lines as the strip declares them.
+    """
+    listed_all = served_origins(instance)
+    empty = _without_release(snapshot, instance)
+    shown = shown_providers(snapshot, instance)
+    first = (
+        Attribution()
+        if instance is None or instance.featured is None
+        else attribution(provider_origin(instance.featured))
+    )
+    catalogs = {
+        provider_origin(provider.id): catalog_lines(snapshot, provider.id)
+        for provider in shown
+    }
+    unfilled = {get_provider(provider).license.attribution for provider in empty}
+    standing = Attribution(filled(tuple(catchments)))
+
+    def stood_for(origin: Origin) -> bool:
+        """Whether the catchments' filled L stands for the unfilled L of an origin."""
+        return bool(standing) and bool(unfilled & set(attribution(origin).attribution))
+
+    without = {origin for provider in empty for origin in PROVIDER_ORIGINS[provider]}
+    listed = tuple(o for o in listed_all if o not in without or stood_for(o))
+    every = attribution(*listed)
+
+    def lines_of(origin: Origin) -> Attribution:
+        """An origin's lines, a provider's with the filled W or L of its catalog."""
+        lines = attribution(origin)
+        found = catalogs.get(origin) or (standing if stood_for(origin) else None)
+        lines = lines | found if found else lines
+        return Attribution(
+            tuple(line for line in lines.attribution if fills(line) != "L"),
+            lines.terms_notice,
+        )
+
+    order = (
+        line
+        for given in (*first.attribution, *every.attribution)
+        for line in (standing.attribution if given in unfilled else (given,))
+    )
+    return {
+        "origins": {origin: lines_of(origin).fields() for origin in listed},
+        "order": list(dict.fromkeys(order)),
+        "terms_order": list(dict.fromkeys([*first.terms_notice, *every.terms_notice])),
+        "fillable": [
+            line
+            for line in every.attribution
+            if fillable(line) and line not in unfilled
+        ],
+        "screen_lines": [
+            *(
+                file.screen_line()
+                for provider in shown
+                if (file := provider.adapter.provider_file) is not None
+            ),
+            *(dict(line) for line in strip),
+            *(
+                {"text": line}
+                for origin in STRIP_ORIGINS
+                if origin in listed
+                for line in attribution(origin).attribution
+            ),
+        ],
+    }
+
+
+# --- the instance ---------------------------------------------------------------------------
+
+
+_STARTS: dict[
+    tuple[str, str], tuple[str, tuple[float, float, float, float] | None]
+] = {}
+"""The start view of each instance and station layer, worked out once (ADR-025 D6)."""
+
+
+def _start(
+    instance: Instance, snapshot: Snapshot
+) -> tuple[str, tuple[float, float, float, float] | None]:
+    """
+    Where the map starts: `Instance.start` of the snapshot's stations, once per layer.
+
+    A start view that holds no station falls back to ``all`` with one warning.
+    """
+    key = (instance.key, snapshot.layer_etag)
+    found = _STARTS.get(key)
+    if found is None:
+        found = instance.start(snapshot.features)
+        if found[0] != instance.start_view:
+            _LOG.warning(
+                "%s", message("instance.empty_start", view=instance.start_view)
+            )
+        if len(_STARTS) > 16:
+            _STARTS.clear()
+        _STARTS[key] = found
+    return found
+
+
+def instance_state(
+    instance: Instance | None, snapshot: Snapshot
+) -> dict[str, Any] | None:
+    """
+    How a declared instance shapes what is shown (ADR-025 D7): never a path of the server.
+
+    ``others_opacity`` (the opacity of the other providers' stations while they are
+    faded), ``providers`` (the state of each provider served, the featured one first),
+    ``start`` (``view`` and ``box`` [west, south, east, north] or null for the whole
+    data set), ``area`` (``mode``, ``box`` and ``bounds`` of the map in ``clip``) and
+    whether ``pmaxtp`` and the ``current`` data are served; null without
+    ``[obserwator.instance]`` (also while the servers' own filter only leaves out the
+    providers off by default, ADR-034).
+    """
+    if instance is None or not instance.declared:
+        return None
+    view, box = _start(instance, snapshot) if snapshot.error is None else ("all", None)
+    area = instance.area
+    return {
+        "others_opacity": instance.others_opacity,
+        "providers": {
+            provider: instance.providers[provider]
+            for provider in served_providers(instance)
+        },
+        "start": {"view": view, "box": None if box is None else list(box)},
+        "area": None
+        if area is None
+        else {
+            "mode": area.mode,
+            "box": list(area.box),
+            "bounds": list(area.bounds) if area.clips else None,
+        },
+        "pmaxtp": instance.pmaxtp,
+        "current": any(
+            instance.serves(item.id) for item in providers() if item.adapter.current
+        ),
+    }

@@ -41,6 +41,7 @@ _CLOCKED = (
     "obserwator.store.sync",
     "obserwator.store.pmaxtp",
     "obserwator.store.analyses",
+    "obserwator.store.live_tail",
     "obserwator.store.catchments",
     "obserwator.commands",
 )

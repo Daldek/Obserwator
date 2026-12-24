@@ -9,7 +9,7 @@
         "readOnlyHint": true,
         "title": "obserwator analyses build"
       },
-      "description": "Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -874,6 +874,7 @@
               "series summary",
               "series export",
               "series hec",
+              "series subdaily",
               "series handoff",
               "profiles read",
               "analyses build",
@@ -884,6 +885,7 @@
               "catchments build",
               "catchments list",
               "catchments export",
+              "instance area",
               "commands list",
               "commands schema",
               "commands guide"
@@ -950,7 +952,7 @@
         "readOnlyHint": true,
         "title": "obserwator current hydro-states"
       },
-      "description": "Fetch the water states of hydrological stations with coordinates (hydro.imgw.pl map).",
+      "description": "Fetch the water states of the stations of hydro.imgw.pl's map.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1530,6 +1532,22 @@
         "type": "object"
       },
       "name": "obserwator_datasets_providers"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator instance area"
+      },
+      "description": "Read the area of the operator's instance. A GeoJSON Feature of the polygon that nogat.toml names; not_found without one.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "obserwator_instance_area"
     },
     {
       "annotations": {
@@ -2582,6 +2600,41 @@
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "obserwator series subdaily"
+      },
+      "description": "Read the hours of one hydrological station up to now. The stored hourly series with the tier of each hour, then the hours after it, asked of the provider now (series read gives the stored ones only).\n\nRules:\n- a provider that does not answer leaves the stored hours and its error in live",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "start": {
+            "description": "First UTC day (default: every stored hour)",
+            "format": "date",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_series_subdaily"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
         "title": "obserwator series summary"
@@ -3169,6 +3222,11 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "contents": {
+            "default": false,
+            "description": "Also the versions a data root serves now, with their numbers of stations",
+            "type": "boolean"
+          },
           "root": {
             "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator); default: the MCP server's data root",
             "type": "string"
@@ -3472,7 +3530,7 @@
         "readOnlyHint": true,
         "title": "obserwator store versions"
       },
-      "description": "List the version each dataset of a raw or data root serves now. Older versions are left out; a sub-daily dataset has one version per month, an archive dataset one per file. Offline, without writing.",
+      "description": "List the current versions of a raw or data root. The one each dataset serves now; a sub-daily dataset has one version per month, an archive dataset one per file. Offline, without writing.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

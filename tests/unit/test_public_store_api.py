@@ -122,7 +122,9 @@ SPEC_FUNCTIONS = (
     "read_profile",
     # ADR-065: what a page shows of a station.
     "read_station",
+    "read_subdaily",
     "make_handoff",
+    "read_instance_area",
     # An OSError as the interfaces report it: `io_error`'s text and details.
     "describe_os_error",
 )

@@ -311,7 +311,7 @@ def _inspect(path: Path) -> StoreInfo:
     return StoreInfo(path, True, schema, True, contracts, (), providers())
 
 
-def store_info(root: PathArg, /) -> StoreInfo:
+def store_info(root: PathArg, /, *, contents: bool = False) -> StoreInfo:
     """
     Describe a root of either kind without raising for an unknown or missing marker.
 
@@ -331,6 +331,12 @@ def store_info(root: PathArg, /) -> StoreInfo:
     ----------
     root : str or os.PathLike
         Root directory; made absolute before inspection.
+    contents : bool, optional
+        Whether to read what a data root serves now too (``contents``): the version of
+        each catalog, series, profile dataset, of the stored analyses and the
+        catchments, and how many stations each holds. It opens every current version,
+        so it takes as long as `current_versions`; a raw root and an unusable one give
+        none.
 
     Returns
     -------
@@ -348,7 +354,13 @@ def store_info(root: PathArg, /) -> StoreInfo:
         If a component of the root path is a symbolic link.
     """
     path = _safe_root(root)
-    return replace(_inspect(path), replica=replica_marker(path))
+    info = replace(_inspect(path), replica=replica_marker(path))
+    if not contents or info.store_schema != _SCHEMAS["data"] or not info.supported:
+        return info
+    # It imports this module
+    from obserwator.store.served import read_contents
+
+    return replace(info, contents=read_contents(path))
 
 
 def _open(root: RootArg, *, kind: RootKind | None = None) -> Path:

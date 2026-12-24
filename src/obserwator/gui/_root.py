@@ -26,21 +26,20 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
 
-from obserwator.datasets import Kind, get_provider, providers
+from obserwator.datasets import Kind, get_provider
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._catchments import ServedCatchments, read_served
 from obserwator.gui._http import etag_of
 from obserwator.instance import Instance
 from obserwator.store import (
     StationFeature,
-    analysis_definitions,
     export_stations,
 )
 from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT
+from obserwator.store.served import current_analyses
 from obserwator.store.snapshot import (
     CATALOG_SLOTS,
     Snapshot,
-    Version,
     _profile_versions,
     _series_versions,
     _version,
@@ -65,19 +64,6 @@ STATIONS_FILES = 4
 """How many files of the stations stay in memory (one is a few MB on a full root)."""
 StationsFormat = Literal["geojson", "csv"]
 """The formats of `export_stations`."""
-
-ANALYSES_SLOTS: Mapping[str, str] = {
-    provider.id: f"analyses:{provider.key_prefix}.analyses"
-    for provider in providers()
-    if provider.adapter.joins is None
-    and {definition.kind for definition in analysis_definitions()}
-    & set(provider.adapter.kinds)
-}
-"""The stored analyses of each provider whose stations an analysis applies to (ADR-016:
-hydrological and meteorological ones), as `current_version` names them; none of a
-provider of groundwater objects alone (PIG-PIB, ADR-035), which no analysis applies to,
-and none of a provider that joins another's stations (CAMELS-PL, ADR-036): its stations
-are the other provider's, whose analyses they get."""
 
 
 def in_thread(job: Callable[[], None]) -> None:
@@ -229,14 +215,6 @@ class DataRoot:
             found.extend((v.slot, v.sha256) for v in _profile_versions(key, self.path))
         return tuple(found)
 
-    def _analyses(self) -> dict[str, Version]:
-        """The current stored analyses of each provider that has them (ADR-016)."""
-        return {
-            provider: version
-            for provider, slot in ANALYSES_SLOTS.items()
-            if (version := _version(slot, self.path)) is not None
-        }
-
     def snapshot(self) -> Snapshot:
         """
         The current versions, read again in the background after a minute.
@@ -287,7 +265,7 @@ class DataRoot:
         """Read the current versions; the catalogs and series again when they changed."""
         try:
             versions = self._current()
-            analyses = self._analyses()
+            analyses = current_analyses(self.path)
             catchments = _version(CATCHMENTS_SLOT, self.path)
         except ObserwatorError as exc:
             self._snapshot, self._versions = Snapshot(error=exc), None

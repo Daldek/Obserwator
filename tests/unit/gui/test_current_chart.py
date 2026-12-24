@@ -16,7 +16,7 @@ import pytest
 
 from obserwator.attribution import attribution
 from obserwator.exceptions import ObserwatorConnectionError
-from obserwator.gui._live import TAIL_HOURS, LiveTail
+from obserwator.store.live_tail import TAIL_HOURS, LiveTail
 from tests.unit.gui.conftest import HYDRO, HYDRO_CHMU, METEO
 from tests.unit.gui.hourly import CHMU, IMGW, FakeTail, plant_hours
 

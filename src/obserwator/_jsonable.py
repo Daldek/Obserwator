@@ -157,6 +157,9 @@ def _convert(value: object, ctx: _Context) -> object:
                 item.metadata.get("omit_none") and getattr(value, item.name) is None
             )
         }
+        # What a descriptor knows of itself beside its fields (`PROPERTIES`, ADR-065)
+        for name in getattr(type(value), "PROPERTIES", ()):
+            values[name] = getattr(value, name)
         return _document(value, values, ctx)
     if isinstance(value, Mapping):
         return {_key(key, ctx): _convert(item, ctx) for key, item in value.items()}

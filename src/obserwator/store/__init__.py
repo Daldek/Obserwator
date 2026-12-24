@@ -27,7 +27,7 @@ from obserwator.store.analysis_registry import (
     AnalysisVariant,
     analysis_definitions,
 )
-from obserwator.store.cards import make_handoff, read_station
+from obserwator.store.cards import make_handoff, read_station, read_subdaily
 from obserwator.store.catalog import RootArg, build_catalog, check_catalog
 from obserwator.store.catchments import (
     CatchmentsReport,
@@ -176,6 +176,7 @@ __all__ = [
     "read_series_index",
     "read_station",
     "read_station_list",
+    "read_subdaily",
     "read_profile",
     "ProfileReading",
     "ProfileRow",

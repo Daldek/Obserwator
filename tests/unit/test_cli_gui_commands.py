@@ -12,6 +12,7 @@ import json
 import shutil
 import threading
 from collections.abc import Callable, Iterator
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,7 @@ from obserwator.api.instance import served_instance
 from obserwator.api.main import app as rest_app
 from obserwator.cli.main import app as cli_app
 from obserwator.config import settings
+from obserwator.exceptions import ObserwatorError
 from obserwator.gui._app import build_app
 from obserwator.gui._config import GuiConfig
 from tests.contract.support import (
@@ -40,6 +42,7 @@ from tests.unit.gui.conftest import (
     METEO_CHMU,
     write_program,
 )
+from tests.unit.gui.hourly import CHMU, IMGW, FakeTail, plant_hours
 
 NOW = "2026-12-24T12:00:00Z"
 GUI = "https://obserwator.example.org"
@@ -50,6 +53,18 @@ obserwator = "{GUI}"
 "pl.imgw.hydro_operational" = "public"
 """
 YEARS = "first_year=2024;last_year=2024"
+CLOCK = datetime(2026, 11, 23, 9, 37, tzinfo=UTC)
+"""The time of the tests of the hours: the stored ones end the day before."""
+YESTERDAY = date(2026, 11, 22)
+
+
+def value(moment: datetime, variable: str) -> float | None:
+    """The value of every source: H by the hour, Q, and T once a day at 06:00."""
+    if variable == "H":
+        return 100.0 + moment.day + moment.hour / 100
+    if variable == "Q":
+        return 1.5
+    return 5.0 if (moment.hour, moment.minute) == (6, 0) else None
 
 
 @pytest.fixture(scope="module")
@@ -63,8 +78,11 @@ def stored_root(fixture_root: Path, tmp_path_factory: pytest.TempPathFactory) ->
 
 @pytest.fixture
 def root(request: pytest.FixtureRequest, stored_root: Path, fixture_root: Path) -> Path:
-    """The root with stored analyses; the one without any where a test asks ``bare``."""
-    return fixture_root if getattr(request, "param", None) == "bare" else stored_root
+    """The root with stored analyses; ``bare`` without any, ``hours`` with hours."""
+    asked = getattr(request, "param", None)
+    if asked == "hours":
+        return request.getfixturevalue("hours_root")
+    return fixture_root if asked == "bare" else stored_root
 
 
 @pytest.fixture
@@ -129,8 +147,15 @@ def cli(configure: Any, root: Path) -> Callable[..., dict[str, Any]]:
     def run(command: str, **options: Any) -> dict[str, Any]:
         flags = [
             word
-            for name, value in {"root": root, **options}.items()
-            for word in (f"--{name.replace('_', '-')}", str(value))
+            for name, value in {
+                **({} if command == "instance area" else {"root": root}),
+                **options,
+            }.items()
+            for word in (
+                (f"--{name.replace('_', '-')}",)
+                if value is True
+                else (f"--{name.replace('_', '-')}", str(value))
+            )
         ]
         printed = CliRunner().invoke(cli_app, [*command.split(), *flags, "--json"])
         assert printed.exit_code == 0, printed.output
@@ -344,6 +369,247 @@ def test_a_hand_off_refuses_the_options_of_the_other_resolution(rest, options, o
 
     assert answer.status_code == 400, answer.text
     assert answer.json()["details"]["option"] == option
+
+
+# --- the hours up to now --------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def hours_root(fixture_root: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The fixture root with the hours of both stations to the day before `CLOCK`."""
+
+    def pair(hour: datetime, variable: str) -> tuple[float | None, str | None]:
+        found = value(hour, variable)
+        tier = "verified" if hour.month == 10 else "operational"
+        return (None, None) if found is None else (found, tier)
+
+    root = tmp_path_factory.mktemp("hours") / "data"
+    shutil.copytree(fixture_root, root)
+    for dataset, station in ((CHMU, HYDRO_CHMU), (IMGW, HYDRO)):
+        plant_hours(root, dataset, station, date(2026, 10, 20), YESTERDAY, pair)
+    return root
+
+
+@pytest.fixture
+def asked(monkeypatch: pytest.MonkeyPatch) -> FakeTail:
+    """The providers' answers at `CLOCK`; ``asked.asked`` lists the requests."""
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> datetime:
+            return CLOCK.astimezone(tz)
+
+    tail = FakeTail(lambda: CLOCK, value)
+    monkeypatch.setattr("obserwator.store.live_tail.datetime", Clock)
+    monkeypatch.setattr("obserwator.store.live_tail._adapter_tail", tail)
+    return tail
+
+
+@pytest.mark.parametrize("root", ["hours"], indirect=True)
+@pytest.mark.parametrize(
+    ("station", "start"),
+    [(HYDRO, "2026-11-20"), (HYDRO_CHMU, "2026-10-30"), (HYDRO_CHMU, None)],
+)
+def test_the_hours_up_to_now_are_the_routes(asked, gui, cli, rest, station, start):
+    options = {} if start is None else {"start": start}
+    query = {} if start is None else {"from": start}
+    shown = gui(f"station/{station}/subdaily", **query)
+
+    printed = cli("series subdaily", station=station, **options)
+    served = rest("series subdaily", station=station, **options)
+
+    assert printed["result"] == served.json()["result"] == shown
+    assert shown["stored"]["last"] == "2026-11-22T23:00:00Z"
+    assert shown["live"]["dates"][0] == "2026-11-23T00:00:00Z"
+    assert_lines(printed)
+    assert_lines(served.json())
+    assert served.headers["cache-control"] == "private, max-age=0"
+
+
+@pytest.mark.parametrize("root", ["hours"], indirect=True)
+def test_the_server_asks_a_provider_once_for_many_requests(asked, rest):
+    first = rest("series subdaily", station=HYDRO_CHMU, start="2026-11-22")
+    second = rest("series subdaily", station=HYDRO_CHMU)
+
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert len(asked.asked) == 1
+
+
+@pytest.mark.parametrize("root", ["hours"], indirect=True)
+def test_a_silent_provider_leaves_the_stored_hours_and_its_error(asked, gui, cli, rest):
+    asked.failure = ObserwatorError("no answer", code="source_unavailable")
+    shown = gui(f"station/{HYDRO_CHMU}/subdaily", **{"from": "2026-11-22"})
+
+    options = {"station": HYDRO_CHMU, "start": "2026-11-22"}
+    printed = cli("series subdaily", **options)["result"]
+    served = rest("series subdaily", **options).json()["result"]
+
+    assert printed == served == shown
+    assert len(shown["stored"]["dates"]) == 24
+    assert (shown["live"]["dates"], shown["live"]["error"]) == ([], "no answer")
+
+
+@pytest.mark.parametrize("root", ["hours"], indirect=True)
+@pytest.mark.parametrize(
+    ("toml", "station", "reason"),
+    [
+        ("", HYDRO, "private"),
+        ("", METEO, "kind"),
+    ],
+)
+def test_a_station_without_the_chart_is_refused_before_a_request(
+    asked, configure, rest, toml, station, reason
+):
+    configure(toml)
+
+    answer = rest("series subdaily", station=station)
+
+    assert (answer.status_code, answer.json()["code"]) == (404, "not_found")
+    assert answer.json()["details"]["reason"] == reason
+    assert asked.asked == []
+
+
+# --- the instance and the session -------------------------------------------------------------
+
+
+@pytest.fixture
+def instance_toml(tmp_path: Path) -> str:
+    """An instance with an area, ČHMÚ featured and PMAXTP off."""
+    square = [[14.0, 49.5], [16.0, 49.5], [16.0, 50.6], [14.0, 50.6], [14.0, 49.5]]
+    (tmp_path / "area.geojson").write_text(
+        json.dumps({"type": "Polygon", "coordinates": [square]}), encoding="utf-8"
+    )
+    return """
+[obserwator.instance]
+title = "Wody Testowe"
+featured_provider = "CHMU"
+start_view = "featured"
+area = "area.geojson"
+area_mode = "clip"
+pmaxtp = "off"
+[obserwator.instance.providers]
+PIG = "off"
+"""
+
+
+def test_the_area_is_the_routes(configure, instance_toml, root, cli, rest):
+    configure(instance_toml)
+    config = GuiConfig.resolve(root=root)
+    with TestClient(build_app(config)) as client:
+        shown = client.get("/api/area").json()
+
+    assert cli("instance area")["result"] == shown
+    assert rest("instance area").json()["result"] == shown
+    assert shown["properties"] == {"mode": "clip"}
+
+    configure("")
+    refused = rest("instance area")
+    assert (refused.status_code, refused.json()["details"]) == (
+        404,
+        {"reason": "no_area"},
+    )
+
+
+PAGES_OWN = ("schema", "basemaps", "gui", "terms", "operator_email")
+"""What the session holds of the page itself: its base maps, menu, regulamin and mail."""
+
+
+def session_of(rest: Callable[..., Any]) -> dict[str, Any]:
+    """``api/session`` as four answers of the server give it, without `PAGES_OWN`."""
+    answer = TestClient(rest_app).get("/api/v1/server")
+    assert answer.status_code == 200, answer.text
+    service = answer.json()["services"][0]
+    known = {p["id"]: p for p in rest("datasets providers").json()["result"]}
+    keys = {d["key"]: d for d in rest("datasets list").json()["result"]}
+    info = rest("store info", contents="true").json()["result"]
+    lines, compute = service["lines"], service["compute"]
+    described = service.get("instance")
+    return {
+        "version": {"obserwator": service["version"], **compute["programs"]},
+        "root": {**info["contents"], "error": None},
+        "providers": {
+            name: {
+                field: known[name][field]
+                for field in (
+                    *("short_name", "name", "country", "key_prefix", "kinds"),
+                    *("origin", "border", "source_class", "source_notice", "joins"),
+                )
+            }
+            | lines["origins"][known[name]["origin"]]
+            for name in service["providers"]
+        },
+        "datasets": {
+            key: {
+                "step": keys[key]["time_unit"],
+                **{
+                    field: keys[key][field]
+                    for field in (
+                        *("provider", "kind", "tier", "unverified", "model_output"),
+                    )
+                },
+            }
+            for key in service["datasets"]
+        },
+        "attribution": lines,
+        "compute": {
+            "available": {
+                tool: found is not None for tool, found in compute["programs"].items()
+            },
+            "processes": compute["processes"],
+            "timeout_s": compute["timeout_s"],
+        },
+        "instance": None
+        if described is None
+        else {
+            "title": described["title"],
+            "featured": described["featured_provider"],
+            **{
+                name: value
+                for name, value in described.items()
+                if name not in ("title", "featured_provider")
+            },
+        },
+    }
+
+
+@pytest.mark.parametrize("declared", [False, True])
+def test_the_session_is_what_four_answers_give(
+    configure, instance_toml, root, cli, rest, declared
+):
+    configure(TOML + (instance_toml if declared else ""))
+    with TestClient(
+        build_app(GuiConfig.resolve(root=root)), headers={"Accept-Language": "en"}
+    ) as client:
+        shown = client.get("/api/session").json()
+
+    for name in PAGES_OWN:
+        shown.pop(name)
+    for dataset in shown["datasets"].values():
+        # The page's own words, of the area ``gui`` of the message catalog
+        assert dataset.pop("title") and dataset.pop("short")
+    if declared:
+        # A picture of the page, and the address of `instance area`
+        assert shown["instance"].pop("logo") is None
+        assert shown["instance"]["area"].pop("outline") == "api/area"
+        assert list(shown["providers"])[0] == "CHMU"
+    assert session_of(rest) == shown
+    if not declared:
+        contents = cli("store info", contents=True)["result"]["contents"]
+        # The servers leave the providers off by default out (ADR-034)
+        for provider in set(contents["analyses"]) - set(shown["root"]["analyses"]):
+            assert contents["analyses"].pop(provider) is None
+        assert contents == {
+            name: held for name, held in shown["root"].items() if name != "error"
+        }
+
+
+def test_a_raw_root_has_no_contents(cli, fixture_raw_root):
+    printed = cli("store info", contents=True, root=fixture_raw_root)
+
+    assert "contents" not in printed["result"]
+
+
+# --- refusals ---------------------------------------------------------------------------------
 
 
 def test_a_station_the_instance_does_not_serve_has_no_card(configure, rest):

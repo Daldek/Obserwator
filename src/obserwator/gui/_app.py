@@ -31,10 +31,9 @@ from collections.abc import (
     AsyncIterator,
     Awaitable,
     Callable,
+    Iterable,
     Mapping,
-    Sequence,
 )
-from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any, cast
@@ -62,26 +61,16 @@ from obserwator._file_names import (
     table_file_name,
 )
 from obserwator._http_headers import security_headers
-from obserwator._jsonable import iso_utc
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
-    Origin,
     attribution,
-    border_origin,
-    dataset_origin,
     dataset_origins,
-    fillable,
-    filled,
-    fills,
-    origins,
-    provider_origin,
 )
 from obserwator.config import check_credentials
 from obserwator.datasets import (
     KINDS,
     Kind,
-    ProviderDescriptor,
     get_dataset,
     get_provider,
     providers,
@@ -124,17 +113,15 @@ from obserwator.gui._live import (
     CURRENT_PROVIDER,
     PMAXTP_METHODS,
     CurrentData,
-    LiveTail,
     Pmaxtp,
     PmaxtpMethod,
     hydro_points,
     meteo_points,
     synop_indices,
     synop_record,
-    utc_hour,
 )
 from obserwator.gui._page import Site, WebFiles
-from obserwator.gui._root import ANALYSES_SLOTS, DataRoot, StationsFormat
+from obserwator.gui._root import DataRoot, StationsFormat
 from obserwator.gui._state import GuiState
 from obserwator.gui._stripes import stripes as stripes_prototype
 from obserwator.gui._terms import terms_page
@@ -148,21 +135,24 @@ from obserwator.store.cards import (
     catalog_lines,
     daily_handoff,
     handoff_analysis,
-    hourly_chart,
     known_station,
     served_lines,
     station_card,
     station_origins,
+    subdaily_document,
+    subdaily_stored,
 )
 from obserwator.store.catchments import FORMATS as CATCHMENT_FORMATS
-from obserwator.store.reader import CATCHMENTS_PROVIDER
-from obserwator.store.snapshot import (
-    Held,
-    Snapshot,
-    profile_datasets,
-    series_datasets,
-    served_providers,
+from obserwator.store.live_tail import LiveTail
+from obserwator.store.served import (
+    instance_state,
+    root_contents,
+    served_catchments,
+    shown_datasets,
+    shown_lines,
+    shown_providers,
 )
+from obserwator.store.snapshot import Snapshot, slice_document
 from obserwator.store.types import StationFeature
 from obserwator.use_records import (
     USE_RECORDS_FILE,
@@ -186,16 +176,6 @@ ANALYSES_FORMATS: tuple[str, ...] = ("json", "csv")
 """The formats of a station's stored analyses (`export_analyses`, ADR-016)."""
 READERS = 4
 """Blocking reads of the data root running at a time (ADR-013 D5)."""
-PROVIDER_ORIGINS: Mapping[str, tuple[Origin, ...]] = {
-    provider.id: provider.adapter.origins for provider in providers()
-}
-"""The origins of each provider's data (``obserwator.attribution``), a provider fed by
-files among them (ADR-033), dropped when the deployment does not serve it (ADR-025,
-`served_providers`); PMAXTP's follows ``pmaxtp``, the borders' stay."""
-STRIP_ORIGINS: tuple[Origin, ...] = ("cmems",)
-"""The origins whose lines the kit's strip shows though it does not know them itself
-(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), declared
-in the session's ``screen_lines`` while the deployment serves it."""
 LOGO_CSP = "sandbox; default-src 'none'"
 """The operator's logo's own policy (ADR-025 D8): an SVG opened by itself runs nothing."""
 SEXT = {
@@ -243,27 +223,6 @@ def _route(handler: Handler) -> Handler:
 
 def _instance(request: Request) -> Instance | None:
     return _gui(request).config.instance
-
-
-def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
-    """
-    The origins of the data a deployment serves.
-
-    Those of the packaged providers and borders, then those of the providers fed by
-    files (`obserwator.attribution.origins`, ADR-033), in the order of their lines,
-    without those of a provider the deployment does not serve (`served_providers`)
-    and, on an instance with ``pmaxtp = "off"``, without PMAXTP's.
-    """
-    served = served_providers(instance)
-    dropped: set[str] = {
-        origin
-        for provider, kept in PROVIDER_ORIGINS.items()
-        if provider not in served
-        for origin in kept
-    }
-    if instance is not None and not instance.pmaxtp:
-        dropped.add("pmaxtp")
-    return tuple(origin for origin in origins() if origin not in dropped)
 
 
 def _needs_current(handler: Handler) -> Handler:
@@ -322,72 +281,26 @@ def _inside(request: Request, points: list[dict[str, Any]]) -> list[dict[str, An
     return [p for p in points if instance.keeps_point(p.get("lon"), p.get("lat"))]
 
 
-_STARTS: dict[
-    tuple[str, str], tuple[str, tuple[float, float, float, float] | None]
-] = {}
-"""The start view of each instance and station layer, worked out once (ADR-025 D6)."""
-
-
-def _start(
-    instance: Instance, snapshot: Snapshot
-) -> tuple[str, tuple[float, float, float, float] | None]:
-    """
-    Where the map starts: `Instance.start` of the snapshot's stations, once per layer.
-
-    A start view that holds no station falls back to ``all`` with one warning.
-    """
-    key = (instance.key, snapshot.layer_etag)
-    found = _STARTS.get(key)
-    if found is None:
-        found = instance.start(snapshot.features)
-        if found[0] != instance.start_view:
-            LOG.warning("%s", message("instance.empty_start", view=instance.start_view))
-        if len(_STARTS) > 16:
-            _STARTS.clear()
-        _STARTS[key] = found
-    return found
-
-
 def _instance_document(
     instance: Instance | None, snapshot: Snapshot
 ) -> dict[str, Any] | None:
     """
     What the page needs of the instance (ADR-025 D7): never a path of the server.
 
-    ``title``, ``logo`` (the address of `logo` or null), ``featured`` (a provider or
-    null), ``others_opacity`` (the opacity of the other providers' stations while they
-    are faded), ``providers`` (the state of each provider served, `served_providers`,
-    the featured one first),
-    ``start`` (``view`` and ``box`` [west, south, east, north] or null for the whole
-    data set), ``area`` (``mode``, ``box``, ``bounds`` of the map in ``clip`` and the
-    address of its ``outline``, `area_outline`) and whether ``pmaxtp`` and the
-    ``current`` data are served; null without ``[obserwator.instance]`` (also while
-    the servers' own filter only leaves out the providers off by default, ADR-034).
+    `instance_state` with the ``title``, ``logo`` (the address of `logo` or null),
+    ``featured`` (a provider or null) and the address of the area's ``outline``
+    (`area_outline`); null without ``[obserwator.instance]``.
     """
-    if instance is None or not instance.declared:
+    state = instance_state(instance, snapshot)
+    if instance is None or state is None:
         return None
-    view, box = _start(instance, snapshot) if snapshot.error is None else ("all", None)
-    area = instance.area
+    if state["area"] is not None:
+        state["area"]["outline"] = "api/area"
     return {
         "title": instance.title,
         "logo": None if instance.logo is None else "api/logo",
         "featured": instance.featured,
-        "others_opacity": instance.others_opacity,
-        "providers": {
-            provider: instance.providers[provider]
-            for provider in served_providers(instance)
-        },
-        "start": {"view": view, "box": None if box is None else list(box)},
-        "area": None
-        if area is None
-        else {
-            "mode": area.mode,
-            "box": list(area.box),
-            "bounds": list(area.bounds) if area.clips else None,
-            "outline": "api/area",
-        },
-        "pmaxtp": instance.pmaxtp,
-        "current": instance.serves(CURRENT_PROVIDER),
+        **state,
     }
 
 
@@ -493,58 +406,22 @@ def _held(request: Request, snapshot: Snapshot, dataset: str) -> str:
 # --- the session and the texts ------------------------------------------------------
 
 
-def _without_release(
-    snapshot: Snapshot, shown: Sequence[ProviderDescriptor]
-) -> frozenset[str]:
+def _session_datasets(keys: Iterable[str], lang: Lang) -> dict[str, dict[str, object]]:
     """
-    The providers shown whose line names a release the data root holds none of.
+    The datasets the page shows (`shown_datasets`), each as ``datasets list`` describes it.
 
-    CAMELS-PL's L cites the exact release its data come from (ADR-036): without a
-    catalog or a series of it in the root nothing fills it, so the provider holds no
-    data. Such a provider is not listed, and its L, which would show only the table's
-    placeholders, is never served (#8, as `commands._found_w` gives no L without a
-    root). PIG-PIB's W is not such a line: a product fills it with the days of its own
-    data (ADR-035).
-    """
-    return frozenset(
-        provider.id
-        for provider in shown
-        if fills(provider.license.attribution) == "L"
-        and provider.id not in snapshot.catalogs
-        and not any(get_dataset(key).provider == provider.id for key in snapshot.series)
-    )
-
-
-def _session_datasets(
-    shown: Sequence[ProviderDescriptor], lang: Lang, *, e_obs: bool = False
-) -> dict[str, dict[str, object]]:
-    """
-    The series datasets the GUI serves of the providers shown, then the profiles it names.
-
-    In the registry's order; the profile datasets (Copernicus Marine's, ADR-047) are
-    never served, the page names them by their titles.
-
-    Each with its provider, the kind of its stations, its time step (``time_unit``),
-    its tier, whether its series are unverified as a whole (``unverified``: a tier other
-    than ``verified`` and, of an hourly series, every input of that one tier, as
-    PIG-PIB's automatic hours; an hourly series of several tiers names each hour's own,
-    ADR-031), whether its values are a model's output (``model_output``: CAMELS-PL's
-    simulations, `ProviderAdapter.model_output`, ADR-036) and its title and short label
-    in ``lang`` without the words of its tier, which the page labels itself: the GUI
-    catalog's (``words.dataset.<key>``), or, for a provider fed by files, which the
-    catalog cannot know, its provider file's (ADR-033). A series of a private source
-    is not served, nor one under the E-OBS data policy without ``e_obs``
-    (`series_datasets`).
+    Its provider, the kind of its stations, its time step (``time_unit``), its tier,
+    whether its series are unverified as a whole (`DatasetDescriptor.unverified`) and
+    whether its values are a model's output (`DatasetDescriptor.model_output`), with the
+    page's own title and short label in ``lang`` without the words of its tier, which the
+    page labels itself: the GUI catalog's (``words.dataset.<key>``), or, for a provider
+    fed by files, which the catalog cannot know, its provider file's (ADR-033).
     """
     texts = _texts(lang)["texts"]
-    served = {provider.id for provider in shown}
     found: dict[str, dict[str, object]] = {}
-    for key in (*series_datasets(e_obs), *profile_datasets()):
+    for key in keys:
         descriptor = get_dataset(key)
-        if descriptor.provider not in served:
-            continue
-        adapter = get_provider(descriptor.provider).adapter
-        file = adapter.provider_file
+        file = get_provider(descriptor.provider).adapter.provider_file
         slug = key.replace(".", "_")
         if file is None or descriptor.kind is None:
             title = texts.get(
@@ -557,15 +434,13 @@ def _session_datasets(
             assert kind != "sea"
             title = localize(file.dataset_title(kind), lang)
             short = message("provider_files.short_daily", lang=lang)
-        inputs = {get_dataset(item).tier for item in descriptor.inputs or ()}
         found[key] = {
             "provider": descriptor.provider,
             "kind": descriptor.kind,
             "step": descriptor.time_unit,
             "tier": descriptor.tier,
-            "unverified": descriptor.tier != "verified"
-            and (descriptor.time_unit != "hour" or inputs == {descriptor.tier}),
-            "model_output": key in adapter.model_output,
+            "unverified": descriptor.unverified,
+            "model_output": descriptor.model_output,
             "title": str(title),
             "short": str(short),
         }
@@ -577,35 +452,13 @@ async def session(request: Request) -> Response:
     """
     ``obserwator-gui-session/1``: versions, the data root, providers, base maps, menus.
 
-    ``providers`` describes each provider for the page (names, its country as an ISO
-    3166-1 alpha-2 code, the prefix of its keys, the families of its stations
-    (``kinds``), the origins of its lines and of the border its stations were checked
-    against, the class of its source (``state`` or ``other``, ADR-034 D12), the
-    notice in the page's language of a source of the class
-    ``other`` and of PIG-PIB, null for IMGW-PIB and ČHMÚ, and ``joins``, the provider
-    whose stations its catalog describes, CAMELS-PL's IMGW-PIB, ADR-036, null for any
-    other) and ``datasets`` each series dataset served (`_session_datasets`), so the
-    page names no provider; ``attribution`` holds the lines of each origin
-    (PIG-PIB's W and CAMELS-PL's L filled as its current catalog's, `catalog_lines`),
-    their order, the ``fillable`` formulas among them whose filled lines take their
-    place (ADR-035, ADR-036) and the ``screen_lines`` the kit's strip
-    shows beside its own (each provider fed by files: its line, Nogat kit 1.2.0,
-    ADR-033; the catchments' L in short and LP; CM while Copernicus Marine is served,
-    `STRIP_ORIGINS`). No line or formula with the table's
-    placeholders of a release (``<version>``, ``<year>``, ``<doi>``) is served: a
-    provider whose L no release of the root fills is not in ``providers``, nor are its
-    origins, but where the root holds catchments their filled L stands for that L, in
-    its origin's lines and in ``order`` (`_without_release`, #8). ``root.analyses``
-    names the providers whose stations an analysis applies to (`ANALYSES_SLOTS`);
-    ``root.profiles`` the current profiles of each profile dataset (Copernicus
-    Marine's, ADR-047: their version and how many stations they hold), which the GUI
-    names and never draws; ``root.catchments`` the current CAMELS-PL catchments
-    (ADR-037: their version, ``release`` and the ``provider`` whose hydrological
-    stations have them), null without any or on an instance that does not serve that
-    provider. On an instance (ADR-025) only what it serves: its providers (the
-    featured one first), their datasets, the origins of their lines (the featured
-    provider's lines first in ``order``) and ``instance`` (`_instance_document`); null
-    without one.
+    What a deployment shows is `obserwator.store.served`'s, as ``GET /api/v1/server``,
+    ``datasets providers``, ``datasets list`` and ``store info`` give it (ADR-065), so the
+    page names no provider: ``root`` (`root_contents`, or the root's error), ``providers``
+    (`shown_providers`, each with its lines), ``datasets`` (`_session_datasets`),
+    ``attribution`` (`shown_lines`), ``compute`` (the programs and the bounds of the
+    computations) and ``instance`` (`_instance_document`). The page's own are ``basemaps``,
+    ``gui`` (the menu „Aplikacje”), ``terms`` and ``operator_email``.
     """
     params.only(request.query_params, ())
     state = _gui(request)
@@ -614,102 +467,29 @@ async def session(request: Request) -> Response:
     programs = await _thread(state.analyses.versions)
     config = state.config
     instance = config.instance
-    served = served_origins(instance)
-    first = (
-        Attribution()
-        if instance is None or instance.featured is None
-        else attribution(provider_origin(instance.featured))
-    )
-    every_shown = tuple(
-        get_provider(provider) for provider in served_providers(instance)
-    )
-    # CAMELS-PL without a release in the root: not listed, no line of its L (#8)
-    empty = _without_release(snapshot, every_shown)
-    shown = tuple(provider for provider in every_shown if provider.id not in empty)
-    e_obs = instance is not None and instance.e_obs
-    datasets_shown = await _thread(lambda: _session_datasets(shown, lang, e_obs=e_obs))
-    catalog_w = await _thread(
-        lambda: {
-            provider_origin(provider.id): catalog_lines(snapshot, provider.id)
-            for provider in shown
-        }
-    )
-    # The catchments follow their provider (ADR-037): none on an instance without it
-    catchments = (
-        snapshot.catchments
-        if instance is None or instance.serves(CATCHMENTS_PROVIDER)
-        else None
+    shown = shown_providers(snapshot, instance)
+    datasets_shown = await _thread(
+        lambda: _session_datasets(shown_datasets(shown, instance), lang)
     )
     held = (
         None
-        if catchments is None
+        if served_catchments(snapshot, instance) is None
         else await _thread(lambda: _readable_catchments(state, snapshot))
     )
-    # An L no release of the root fills (#8): the catchments' filled L stands for it
-    # (ADR-037), else the origins whose lines hold it and the provider's other origins
-    # are not listed
-    unfilled = {get_provider(provider).license.attribution for provider in empty}
-    standing = Attribution(() if held is None else filled(held.index.lines.attribution))
-
-    def stood_for(origin: Origin) -> bool:
-        """Whether the catchments' filled L stands for the unfilled L of an origin."""
-        return bool(standing) and bool(unfilled & set(attribution(origin).attribution))
-
-    without = {origin for provider in empty for origin in PROVIDER_ORIGINS[provider]}
-    listed = tuple(o for o in served if o not in without or stood_for(o))
-    every = attribution(*listed)
-
-    def lines_of(origin: Origin) -> Attribution:
-        """
-        An origin's lines, a provider's with the filled W or L of its catalog.
-
-        An L no release fills is the catchments' filled L, else it is left out (#8).
-        """
-        lines = attribution(origin)
-        found = catalog_w.get(origin) or (standing if stood_for(origin) else None)
-        lines = lines | found if found else lines
-        return Attribution(
-            tuple(line for line in lines.attribution if fills(line) != "L"),
-            lines.terms_notice,
+    lines = await _thread(
+        lambda: shown_lines(
+            snapshot,
+            instance,
+            catchments=() if held is None else held.index.lines.attribution,
+            strip=() if held is None else screen_lines(held),
         )
-
-    order = (
-        line
-        for given in (*first.attribution, *every.attribution)
-        for line in (standing.attribution if given in unfilled else (given,))
     )
 
     document = {
         "schema": SESSION_SCHEMA,
         "version": {"obserwator": state.version, **programs},
         "root": {
-            "catalogs": {p: v.to_dict() for p, v in snapshot.catalogs.items()},
-            "series": {
-                key: {
-                    **series.version.to_dict(),
-                    "year_type": series.year_type,
-                    "stations": len(series.stations),
-                }
-                for key, series in snapshot.series.items()
-            },
-            "profiles": {
-                key: {**profiles.version.to_dict(), "stations": len(profiles.stations)}
-                for key, profiles in snapshot.profiles.items()
-            },
-            "analyses": {
-                provider: None
-                if (version := snapshot.analyses.get(provider)) is None
-                else {**version.to_dict(), "programs": version.programs}
-                for provider in ANALYSES_SLOTS
-                if instance is None or instance.serves(provider)
-            },
-            "catchments": None
-            if catchments is None
-            else {
-                **catchments.to_dict(),
-                "release": catchments.release,
-                "provider": CATCHMENTS_PROVIDER,
-            },
+            **root_contents(snapshot, instance),
             "error": None
             if snapshot.error is None
             else hide_paths(error_body(snapshot.error, lang), state.directories()),
@@ -720,45 +500,20 @@ async def session(request: Request) -> Response:
                 "name": provider.name,
                 "country": provider.country,
                 "key_prefix": provider.key_prefix,
-                "kinds": list(provider.adapter.kinds),
-                "origin": provider_origin(provider.id),
-                "border": border_origin(provider.id),
+                "kinds": list(provider.kinds),
+                "origin": provider.origin,
+                "border": provider.border,
                 "source_class": provider.source_class,
                 "source_notice": None
-                if (notice := provider.adapter.source_notice) is None
+                if (notice := provider.source_notice) is None
                 else localize(notice, lang),
-                "joins": provider.adapter.joins,
-                **lines_of(provider_origin(provider.id)).fields(),
+                "joins": provider.joins,
+                **lines["origins"][provider.origin],
             }
             for provider in shown
         },
         "datasets": datasets_shown,
-        "attribution": {
-            "origins": {origin: lines_of(origin).fields() for origin in listed},
-            "order": list(dict.fromkeys(order)),
-            "terms_order": list(
-                dict.fromkeys([*first.terms_notice, *every.terms_notice])
-            ),
-            "fillable": [
-                line
-                for line in every.attribution
-                if fillable(line) and line not in unfilled
-            ],
-            "screen_lines": [
-                *(
-                    file.screen_line()
-                    for provider in shown
-                    if (file := provider.adapter.provider_file) is not None
-                ),
-                *([] if held is None else screen_lines(held)),
-                *(
-                    {"text": line}
-                    for origin in STRIP_ORIGINS
-                    if origin in listed
-                    for line in attribution(origin).attribution
-                ),
-            ],
-        },
+        "attribution": lines,
         # The base maps the deployment allows, in the kit's catalogue's order and shape
         # (ADR-040): the page offers them in its legend and draws the chosen one
         "basemaps": [dict(entry) for entry in config.basemaps.entries],
@@ -844,71 +599,6 @@ async def station(request: Request) -> Response:
     return json_response(request, document, etag=etag)
 
 
-def _slice(
-    document: Mapping[str, Any],
-    variables: tuple[str, ...] | None,
-    start: date | None,
-    end: date | None,
-) -> dict[str, Any]:
-    """
-    The rows of a series document between two dates, of some variables.
-
-    The rows of an hourly series are its hours: those of the UTC days ``start`` to
-    ``end``, each variable's runs of a tier cut to them.
-    """
-    dates: list[str] = document["dates"]
-    first = (
-        0
-        if start is None
-        else next(
-            (i for i, d in enumerate(dates) if d[:10] >= start.isoformat()), len(dates)
-        )
-    )
-    last = (
-        len(dates)
-        if end is None
-        else next(
-            (i for i, d in enumerate(dates) if d[:10] > end.isoformat()), len(dates)
-        )
-    )
-    names = variables or tuple(document["values"])
-    out = {
-        key: value
-        for key, value in document.items()
-        if key
-        not in ("dates", "hydro_year", "values", "flags", "period", "extremes", "tiers")
-    }
-    out["dates"] = dates[first:last]
-    out["hydro_year"] = document["hydro_year"][first:last]
-    out["units"] = {name: document["units"].get(name) for name in names}
-    out["values"] = {name: document["values"][name][first:last] for name in names}
-    out["flags"] = {
-        name: [
-            [row - first, flag]
-            for row, flag in document["flags"][name]
-            if first <= row < last
-        ]
-        for name in names
-    }
-    if "period" in document:
-        out["period"] = document["period"][first:last]
-        out["extremes"] = {
-            key: values[first:last]
-            for key, values in document["extremes"].items()
-            if key.removesuffix("_precision").rsplit("_", 1)[0] in names
-        }
-    if "tiers" in document:
-        out["tiers"] = {
-            name: [
-                [max(low, first) - first, min(high, last - 1) - first, tier]
-                for low, high, tier in document["tiers"][name]
-                if low < last and high >= first
-            ]
-            for name in names
-        }
-    return out
-
-
 @_route
 async def series(request: Request) -> Response:
     """A station's series of a dataset: dates, values (null = none) and flags."""
@@ -935,7 +625,7 @@ async def series(request: Request) -> Response:
     )
     lines = await _thread(lambda: served_lines(snapshot, dataset))
     body = {
-        **_slice(document, variables, start, end),
+        **slice_document(document, variables, start, end),
         **(attribution(*dataset_origins(dataset)) | lines).fields(),
     }
     response = json_response(
@@ -1353,26 +1043,17 @@ async def current_station(request: Request) -> Response:
 # --- the chart of „teraz” (ADR-030's step O6) -------------------------------------------
 
 
-def _newest_hour(held: Held | None) -> datetime | None:
-    """The newest stored hour of a station's hourly series: the last with a value."""
-    lasts = [] if held is None else [c.last for c in held.variables.values() if c.last]
-    return datetime.fromisoformat(max(lasts)) if lasts else None
-
-
 @_route
 async def subdaily(request: Request) -> Response:
     """
     The hours of a station's chart in „teraz” (ADR-030's step O6): its hourly series and the live tail.
 
-    ``stored``: the station's hours of the data root's hourly series (ADR-031) from
-    00:00 UTC of the day ``from`` on, read from the months of that range only (every
-    stored hour without ``from``), each variable's tiers as runs of rows, the months'
-    versions and ``last``, its newest stored hour. ``live``: when that hour is older
-    than the current one, the hours after it that the station's provider gives now
-    (`LiveTail`: asked at most once per 10 minutes, the answers spooled), with their
-    tier, when they came and the error of a failed request; null when nothing was
-    asked. The lines are those of the tiers served and of the live tail. A station
-    without the chart is ``not_found`` before any request (`hourly_chart`).
+    The document is `obserwator.store.cards.subdaily_document`'s, as the command
+    ``series subdaily`` gives it: the stored hours from the day ``from`` on, read from
+    the months of that range only, and, when the newest of them is older than the
+    current hour, the hours after it that the provider gives now (`LiveTail`: asked at
+    most once per 10 minutes, the answers spooled). A station without the chart is
+    ``not_found`` before any request (`hourly_chart`).
     """
     query = request.query_params
     params.only(query, ("from",))
@@ -1380,76 +1061,27 @@ async def subdaily(request: Request) -> Response:
     state = _gui(request)
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
-    feature = snapshot.features[code]
-    dataset, live = hourly_chart(feature)
-    descriptor = get_dataset(dataset)
-    names = tuple(descriptor.variables)
-    series = snapshot.series.get(dataset)
-    held = None if series is None else series.stations.get(code)
-    since = _newest_hour(held)
-    stored: dict[str, Any] = {
-        "dates": [],
-        "values": {name: [] for name in names},
-        "flags": {name: [] for name in names},
-        "tiers": {name: [] for name in names},
-        "versions": [],
-    }
-    if held is not None:
-        month = None if start is None else f"{start:%Y-%m}"
-        document, _ = await _thread(
-            lambda: state.root.series_document(dataset, code, since=month)
+    chart = await _thread(
+        lambda: subdaily_stored(
+            snapshot,
+            code,
+            start,
+            read=lambda dataset, month: state.root.series_document(
+                dataset, code, since=month
+            )[0],
         )
-        part = _slice(document, None, start, None)
-        stored = {key: part[key] for key in stored}
-    stored["last"] = None if since is None else iso_utc(since)
+    )
     tail = None
-    if live is not None and (since is None or since < utc_hour(state.tail.now())):
-        tail = state.tail.cached(feature.provider, code, since)
+    if chart.wants(state.tail.now()):
+        tail = state.tail.cached(chart.provider, code, chart.since)
         if tail is None:
             tail = await _live_thread(
-                partial(state.tail.get, feature.provider, code, since)
+                partial(state.tail.get, chart.provider, code, chart.since)
             )
     lang = page_lang(request)
-    origins: list[Origin] = []
-    tiers = {get_dataset(key).tier: key for key in descriptor.inputs or ()}
-    shown = {tier for runs in stored["tiers"].values() for _, _, tier in runs}
-    origins += [dataset_origin(tiers[tier]) for tier in shown if tier in tiers]
-    recent: dict[str, Any] | None = None
-    if tail is not None and live is not None:
-        first = (
-            None
-            if start is None
-            else datetime(start.year, start.month, start.day, tzinfo=UTC)
-        )
-        times, values = tail.hours_after(since, first)
-        recent = {
-            "dataset": live,
-            "tier": get_dataset(live).tier,
-            "dates": [iso_utc(moment) for moment in times],
-            "values": {name: values.get(name, [None] * len(times)) for name in names},
-            "hours": tail.hours,
-            "fetched_at": tail.fetched_at,
-            "error": None
-            if tail.error is None
-            else error_body(tail.error, lang)["message"],
-        }
-        if times:
-            origins.append(dataset_origin(live))
-    lines = attribution(*origins)
-    if shown:
-        lines |= await _thread(
-            lambda: served_lines(snapshot, dataset, labels=stored["versions"])
-        )
-    body = {
-        "station": code,
-        "provider": feature.provider,
-        "dataset": dataset,
-        "from": None if start is None else start.isoformat(),
-        "units": dict(descriptor.variables),
-        "stored": stored,
-        "live": recent,
-        **lines.fields(),
-    }
+    body = await _thread(lambda: subdaily_document(snapshot, chart, tail))
+    if tail is not None and tail.error is not None:
+        body["live"]["error"] = error_body(tail.error, lang)["message"]
     etag = _etag(
         request,
         "subdaily",
@@ -1460,7 +1092,8 @@ async def subdaily(request: Request) -> Response:
         None if tail is None else tail.serial,
     )
     response = json_response(request, body, etag=etag)
-    return _used(request, response, "series", dataset if stored["dates"] else None)
+    used = chart.dataset if body["stored"]["dates"] else None
+    return _used(request, response, "series", used)
 
 
 def _pmaxtp_query(query: Mapping[str, str]) -> tuple[PmaxtpMethod, float, float]:
@@ -2097,13 +1730,8 @@ async def area_outline(request: Request) -> Response:
     found = None if instance is None else instance.area
     if found is None:
         raise GuiError("not_found", message("gui.errors.not_found", path="api/area"))
-    document = {
-        "type": "Feature",
-        "properties": {"mode": found.mode},
-        "geometry": found.geometry,
-    }
     return json_response(
-        request, document, etag=_etag(request, "area", found.mode, found.sha256)
+        request, found.document(), etag=_etag(request, "area", found.mode, found.sha256)
     )
 
 

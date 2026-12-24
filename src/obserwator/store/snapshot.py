@@ -1015,3 +1015,68 @@ def read_snapshot(
     return Snapshot(
         catalogs, features, series, joined=joined, profiles=profiles, every=every
     )
+
+
+def slice_document(
+    document: Mapping[str, Any],
+    variables: tuple[str, ...] | None,
+    start: date | None,
+    end: date | None,
+) -> dict[str, Any]:
+    """
+    The rows of a series document between two dates, of some variables.
+
+    The rows of an hourly series are its hours: those of the UTC days ``start`` to
+    ``end``, each variable's runs of a tier cut to them.
+    """
+    dates: list[str] = document["dates"]
+    first = (
+        0
+        if start is None
+        else next(
+            (i for i, d in enumerate(dates) if d[:10] >= start.isoformat()), len(dates)
+        )
+    )
+    last = (
+        len(dates)
+        if end is None
+        else next(
+            (i for i, d in enumerate(dates) if d[:10] > end.isoformat()), len(dates)
+        )
+    )
+    names = variables or tuple(document["values"])
+    out = {
+        key: value
+        for key, value in document.items()
+        if key
+        not in ("dates", "hydro_year", "values", "flags", "period", "extremes", "tiers")
+    }
+    out["dates"] = dates[first:last]
+    out["hydro_year"] = document["hydro_year"][first:last]
+    out["units"] = {name: document["units"].get(name) for name in names}
+    out["values"] = {name: document["values"][name][first:last] for name in names}
+    out["flags"] = {
+        name: [
+            [row - first, flag]
+            for row, flag in document["flags"][name]
+            if first <= row < last
+        ]
+        for name in names
+    }
+    if "period" in document:
+        out["period"] = document["period"][first:last]
+        out["extremes"] = {
+            key: values[first:last]
+            for key, values in document["extremes"].items()
+            if key.removesuffix("_precision").rsplit("_", 1)[0] in names
+        }
+    if "tiers" in document:
+        out["tiers"] = {
+            name: [
+                [max(low, first) - first, min(high, last - 1) - first, tier]
+                for low, high, tier in document["tiers"][name]
+                if low < last and high >= first
+            ]
+            for name in names
+        }
+    return out

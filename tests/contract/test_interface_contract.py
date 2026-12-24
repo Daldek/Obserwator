@@ -48,6 +48,7 @@ from obserwator.fetch import fetch_pmaxtp
 from obserwator.messages import localize
 from obserwator.store.types import page_cursor
 from obserwator.testing import FixtureRoots
+from tests.contract.conftest import FROZEN_AT
 from tests.contract.support import (
     BEZ_Q,
     DAILY,
@@ -165,13 +166,20 @@ class Case:
     ``"profiles"`` = the read-only roots of a mooring's profiles (`profile_roots`);
     ``"empty"``, ``"sources"`` and ``"fixture"`` = fresh roots for each
     interface (writes). ``serves``: the providers off by default that the servers'
-    instance serves for the case (`deploy`).
+    instance serves for the case (`deploy`). ``area``: whether the instance has one.
     """
 
     options: dict[str, object]
     store: str | None = None
     serves: tuple[str, ...] = ()
+    area: bool = False
 
+
+AREA = {
+    "type": "Polygon",
+    "coordinates": [[[14.0, 49.5], [16.0, 49.5], [16.0, 50.6], [14.0, 49.5]]],
+}
+"""The area of the instance of a case with ``area``."""
 
 # Kinds of ``Case.store`` that are fresh roots written by the command.
 WRITTEN = ("empty", "sources", "fixture")
@@ -308,6 +316,9 @@ CASES: dict[str, list[Case]] = {
         Case({"station": "0-203-1-900001"}, "served"),
         Case({"station": "123750000"}, "served"),
     ],
+    "series subdaily": [
+        Case({"station": "0-203-1-900001", "start": "2026-11-01"}, "served"),
+    ],
     "series handoff": [
         Case({"station": RABA, "variable": "H"}, "served"),
         Case({"station": "0-203-1-900001", "first_year": 2023}, "served"),
@@ -368,6 +379,7 @@ CASES: dict[str, list[Case]] = {
         Case({"version": CATCHMENTS, "limit": 2, "cursor": page_cursor(1)}, "served"),
     ],
     "catchments export": [Case({"station": SKOCZOW}, "served"), Case({}, "served")],
+    "instance area": [Case({}, area=True)],
     "commands list": [Case({}), Case({"lang": "en"})],
     "commands schema": [
         Case({"command": "series export"}),
@@ -385,7 +397,7 @@ PLANNED = [
 
 
 @pytest.fixture
-def recorded(imgw):
+def recorded(imgw, monkeypatch):
     """Recorded IMGW for every command: archives, station lists, live API, PMAXTP."""
     imgw.publish(H2024, V3, NEW)
     imgw.publish_catalog_sources()
@@ -393,6 +405,9 @@ def recorded(imgw):
     imgw.publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
     # Kept (ADR-058), so every interface answers the same values of the same time.
     fetch_pmaxtp(52.23, 21.01)
+    imgw.publish_hours(FROZEN_AT)
+    # Every interface of a server asks the provider again
+    monkeypatch.setattr("obserwator.store.live_tail.TAIL_TTL_S", 0.0)
     return imgw
 
 
@@ -417,6 +432,9 @@ def deploy(monkeypatch, tmp_path):
     def deployed(case: Case) -> None:
         states = "".join(f'{provider} = "visible"\n' for provider in case.serves)
         section = f"[obserwator.instance.providers]\n{states}" if states else ""
+        if case.area:
+            (tmp_path / "area.geojson").write_text(json.dumps(AREA), encoding="utf-8")
+            section = f'[obserwator.instance]\narea = "area.geojson"\n{section}'
         config.write_text(section, encoding="utf-8")
         monkeypatch.setenv("NOGAT_CONFIG", str(config))
         served_instance.cache_clear()

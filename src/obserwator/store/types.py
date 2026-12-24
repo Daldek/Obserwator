@@ -161,6 +161,11 @@ class StoreInfo:
         Name of the file that makes the root a read-only replica
         (``obserwator-replica.json``, ADR-063), which every write refuses; None
         for a root without it.
+    contents : Mapping of str to object or None, optional
+        The versions a data root serves now, where `store_info` was asked for them:
+        ``catalogs``, ``series``, ``profiles``, ``analyses`` and ``catchments``
+        (`obserwator.store.served.root_contents`, ADR-065). Written to the document
+        only when set.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-store-info/1"
@@ -174,6 +179,9 @@ class StoreInfo:
     providers: tuple[ProviderDescriptor, ...] = ()
     problem_codes: tuple[str, ...] = ()
     replica: str | None = None
+    contents: Mapping[str, object] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
 
 
 @dataclass(frozen=True)
