@@ -330,6 +330,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
   document names in `pending` what is still missing
   ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands) D7). The collections of
   `/ogcapi/` and the `ETag` of the stored answers no longer read every sidecar on each request.
+- **A restarted GUI or REST server has its data root in seconds, also with a cold disk
+  ([ADR-066](DECISIONS.md#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)).** It
+  read the index of every series at each start: minutes on a large root. What it read is now kept in
+  `<cache_dir>/obserwator/roots/` (a few MB, at most 200 MB) and holds while the version it
+  is of is unchanged; versions published while the server was down show once the root is
+  looked at, behind the requests. The first start, without that file, still reads the root.
+  `obserwator server` holds 360 MB after such a start instead of 498.
+  A service needs a writable `cache_dir` (`OBSERWATOR_CACHE_DIR`), else it logs
+  `root_not_kept` and reads the root each time. Nothing is written to the data root.
 - A key systemd gives a service as a credential (`LoadCredential=`, a file below
   `$CREDENTIALS_DIRECTORY`) is read with its mode `0440`: no warning, and an operator's
   instance starts with it. Any other key file still needs mode `0600`.

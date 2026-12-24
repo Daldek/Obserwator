@@ -8,7 +8,7 @@ One service, Obserwator's: its ``version`` (the package's, as ``/health`` report
 they hold behind a prefix (Nogat AGI-6.7), and ``capabilities``, each only when served:
 
 - ``stations``: a station collection of the OGC API (a served provider's current
-  catalog in the data root, `obserwator.api.ogcapi.station_providers`);
+  catalog in the data root, `obserwator.api.ogcapi.station_layers`);
 - ``current``: current data of a served provider (IMGW-PIB's ``current *``, or a pair
   ``current read`` reads whole, none of whose sources is private, ADR-043);
 - ``series``: a current series of a served dataset, none of whose sources is private
@@ -58,7 +58,7 @@ from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.computing import Computing, Kept
 from obserwator.api.front import front_keys
-from obserwator.api.ogcapi import data_root, station_providers
+from obserwator.api.ogcapi import data_root, station_layers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import _GROUP_PROVIDERS
@@ -68,7 +68,6 @@ from obserwator.gui._analyses import PROCESSES, TIMEOUT_S
 from obserwator.gui._catchments import screen_lines
 from obserwator.instance import Instance
 from obserwator.messages import message
-from obserwator.store.export import _catalogs
 from obserwator.store.served import (
     instance_state,
     shown_datasets,
@@ -182,7 +181,7 @@ def capabilities(
     series = root is not None and _series(root, instance)
     hec = series and root is not None and _series(root, instance, hec=True)
     found = {
-        "stations": bool(station_providers(root, instance, snapshot)),
+        "stations": bool(station_layers(root, instance, snapshot)),
         "current": _current_served(instance),
         "series": series,
         "hec-table": hec,
@@ -224,11 +223,8 @@ def _lines(
 ) -> Attribution:
     """The lines of the served providers' catalogs, current data and PMAXTP."""
     lines = Attribution()
-    if root is not None:
-        keep = None if instance is None else instance.keeps
-        for owner in station_providers(root, instance, snapshot):
-            for catalog in _catalogs(root, owner.id, None, keep):
-                lines |= catalog.lines
+    for layer in station_layers(root, instance, snapshot):
+        lines |= layer.lines
     group = _GROUP_PROVIDERS.get("current")
     if group is not None and _serves(instance, group):
         lines |= attribution("imgw", "imgw_hydro")
@@ -248,7 +244,16 @@ class _Described:
 
 
 def _describe(root: Path, instance: Instance | None, kept: Kept) -> _Described:
-    """The parts of the document that need the data root, from the snapshot kept."""
+    """
+    The parts of the document that need the data root, from the snapshot kept.
+
+    Raises
+    ------
+    ObserwatorError
+        Why the root could not be read.
+    """
+    if kept.snapshot.error is not None:
+        raise kept.snapshot.error
     return _Described(
         frozenset(capabilities(root, instance, kept.snapshot)),
         _lines(root, instance, kept.snapshot),

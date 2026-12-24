@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from obserwator.api import caching, computing
+from obserwator.api import caching, computing, ogcapi
 from obserwator.api.computing import Computing
 from obserwator.api.discovery import PENDING
 from obserwator.api.instance import served_instance
@@ -26,6 +26,7 @@ from obserwator.api.main import app
 from obserwator.config import settings
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui import _analyses, _root
+from obserwator.store import export, snapshot
 from tests.contract.nogat import validate
 from tests.contract.support import complete_server
 
@@ -142,6 +143,26 @@ def test_the_start_of_the_server_reads_the_root(client, gate):
 
     assert gate.reads == 1
     assert "pending" not in whole
+
+
+def test_a_restarted_server_describes_the_root_without_reading_an_index(
+    client, monkeypatch
+):
+    first = complete_server(client)
+    path = "/ogcapi/collections/stations-imgw/items"
+    stations = client.get(path).json()["features"]
+    monkeypatch.setattr(app.state, "computing", Computing())
+    ogcapi._layers.clear()
+
+    def no_index(path: Path) -> Any:
+        raise AssertionError(path)
+
+    monkeypatch.setattr(snapshot, "_json", no_index)
+    monkeypatch.setattr(export, "read_series_index", no_index)
+
+    assert complete_server(client) == first
+    assert client.get(path).json()["features"] == stations
+    assert any(item["properties"]["datasets"] for item in stations)
 
 
 def test_a_new_version_is_described_behind_the_requests(client, root, monkeypatch):

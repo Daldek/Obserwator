@@ -104,6 +104,12 @@ MESSAGES: dict[str, Text] = {
         "danych tylko w pamięci). Wskaż katalog danych poza {gui_dir} albo ustaw inny "
         "data_dir.",
     ),
+    "server.root_not_kept": Text(
+        "What was read of the data root was not kept for the next start, which reads all "
+        "of it again: {reason}",
+        "Odczyt katalogu danych nie został zachowany na następny start, który odczyta "
+        "go całego od nowa: {reason}",
+    ),
     "server.upstream_records": Text(
         "IMGW-PIB {source}: answered in {duration_ms} ms, {records} records",
         "IMGW-PIB {source}: odpowiedź w {duration_ms} ms, rekordów: {records}",
