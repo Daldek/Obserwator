@@ -109,7 +109,7 @@ def refused(answer, reason, lang="pl"):
     body = answer.json()
     assert body["schema"] == "obserwator-error/1"
     assert body["code"] == "unauthorized"
-    assert body["title"] == message("gui.errors.title_unauthorized", lang=lang)
+    assert body["title"] == message("errors.title_unauthorized", lang=lang)
     assert body["details"] == {"reason": reason}
     assert body["exit_code"] is None
 

@@ -94,7 +94,7 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 - Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
 - Store the analyses Hydrolog, Statystyk and Meteorolog compute for every station (101: characteristic levels and discharges, frequencies, regimes, trends of the years and half-years, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
 - Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([A provider fed by files](#a-provider-fed-by-files), [ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)).
-- Let an AI agent call the same 44 commands through MCP, the CLI, REST or Python, with one result envelope and stable error codes.
+- Let an AI agent call the same 45 commands through MCP, the CLI or Python, and 42 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
 
 ## When not to use
 
@@ -114,7 +114,7 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 |---|---|---|---|
 | Datasets and providers of the registry (offline) | `datasets list`, `datasets providers` | `datasets`, `providers` | none |
 | The registry of variables (offline) | `variables list` | `list_variables`, `get_variable` | none |
-| URLs of a dataset's files (offline) | `datasets files` | `archive_files` | IMGW-PIB, ČHMÚ, PIG-PIB, CAMELS-PL, SMHI, Syke, FMI (each provider's section gives its rules; Gdańskie Wody's files come from its stored station list: `store check`) |
+| URLs of a dataset's files (offline) | `datasets files` | `archive_files` | IMGW-PIB, ČHMÚ, PIG-PIB, CAMELS-PL, SMHI, Syke, FMI (the rules: each provider's section, for Syke and FMI the table of [Datasets](#datasets); Gdańskie Wody's files come from its stored station list: `store check`) |
 | Plain download of a dataset | `datasets download` | `download_archives` | IMGW-PIB public data terms; ČHMÚ, PIG-PIB, CAMELS-PL, SMHI, Syke and FMI CC BY 4.0 |
 | Find stations; export the catalogs | `stations find`, `stations export` | `find_stations`, `export_stations` | IMGW-PIB, ČHMÚ, PIG-PIB; Gdańskie Wody where named (`--provider GDANSKIEWODY`, its API key); the other providers from their stored catalogs (`--source store`) |
 | Current values of any provider's stations | `current read` | `read_current` | IMGW-PIB, ČHMÚ (meteorological: one station at a time), PIG-PIB, Copernicus Marine (a platform's newest values); Gdańskie Wody with its API key; the provider's terms |
@@ -411,8 +411,9 @@ from obserwator import archive_files, build_catalog, build_series, check_store, 
 # Providers: IMGW ("IMGW-PIB", pl.imgw.*, 9-digit codes), CHMU ("ČHMÚ", cz.chmu.*, WIGOS identifiers), GDANSKIEWODY
 # ("Gdańskie Wody", pl.gdanskiewody.*, codes GDANSKIEWODY-<no>; off in the servers, section "Gdańskie Wody (Gdańsk)")
 # PIG ("PIG-PIB", pl.pig.*, 1 to 6 digits; section "PIG-PIB groundwater (Poland)"), CMEMS ("Copernicus Marine", xx.cmems.*,
-# codes CMEMS-<platform_code>; off in the servers, section "Copernicus Marine (Baltic Sea)") and SMHI ("SMHI", se.smhi.*,
-# codes SMHI-M<id> and SMHI-H<id>; off in the servers, section "SMHI (Sweden)")
+# codes CMEMS-<platform_code>; off in the servers, section "Copernicus Marine (Baltic Sea)"), SMHI ("SMHI", se.smhi.*,
+# codes SMHI-M<id> and SMHI-H<id>; off in the servers, section "SMHI (Sweden)"), SYKE ("Syke", fi.syke.*, codes SYKE-<id>)
+# and FMI ("FMI", fi.fmi.*, codes FMI-<fmisid>), both off in the servers; CAMELS (pl.camels.*): section "CAMELS-PL (Poland)"
 for provider in providers():
     print(provider.id, provider.short_name, provider.country, provider.license.id)
 print([d.key for d in datasets(provider="CHMU")])  # hydro_daily, meteo_daily, hydro_stations, meteo_stations, hydro_now, meteo_now, then the six groundwater_* (section below)
@@ -907,7 +908,9 @@ except ObserwatorError as e:
 | `forbidden` | Not allowed | 12 | 403 |
 | `no_data` | No data: the request is valid but the source has none (e.g. a quantity a Gdańskie Wody station does not measure, `details.reason` `not_measured`; [ADR-034](DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other)) | 14 | 404 |
 | `unsupported` | Not supported (e.g. `command_not_rebuildable` from `command_for_version`) | 15 | 422 |
+| `unauthorized` | Authentication required (REST: a server with its clients' keys, asked without one it knows; the GUI's admin panel) | — | 401 |
 | `method_not_allowed` | Method not allowed | — | 405 |
+| `rate_limited` | Too many requests of one client (REST and the GUI) | — | 429 |
 | `internal_error` | Internal error | 1 | 500 |
 
 An error is an `obserwator-error/1` document with `code`, `title`, `message`, `hint`, `details` and `exit_code`; the codes come from the [shared registry](https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md) (`ERROR_CODES` in Python). The outcomes `partial` (10) and `failed` (11) are results, not errors: read `items[].status` and `error_code`. The most common errors:
@@ -1157,7 +1160,7 @@ Outside the catalog: `obserwator version`, `obserwator server`, `obserwator mcp`
 |---|---|
 | `0` | `status` `ok` |
 | `10` / `11` | `status` `partial` / `failed` (e.g. a `failed` or `stale_plan` item in `store sync`) — the full envelope is printed |
-| `2`–`9`, `1` | error according to the code table (`validation_error` 2 … `io_error` 9, `internal_error` 1) |
+| `2`–`9`, `12`, `14`, `15`, `1` | error according to the code table (`validation_error` 2 … `io_error` 9, `forbidden` 12, `no_data` 14, `unsupported` 15, `internal_error` 1) |
 | `130` | cancelled with Ctrl+C |
 
 A PMAXTP point inside the coordinate frame of Poland but outside the IMGW grid (e.g. Kaliningrad, Lviv, the Baltic Sea) gives `validation_error` (CLI 2, REST 400).
@@ -1863,7 +1866,7 @@ A tool is called with the command's options as arguments and answers with the en
 {"name": "obserwator_datasets_files", "arguments": {"dataset": "pl.imgw.hydro_daily", "years": [2023], "months": [1]}}
 ```
 
-**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 41 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
+**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 42 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
 
 ```bash
 OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=/srv/obserwator-raw obserwator server  # → http://127.0.0.1:8000/mcp
@@ -1871,7 +1874,7 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 
 ### MCP clients
 
-The 44 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
+The 45 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
 
 ```bash
 claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.0" obserwator mcp
@@ -2037,7 +2040,7 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_MCP_ALLOWED_HOSTS=dane.example.pl docker 
 docker compose --profile jobs run --rm jobs current poll
 ```
 
-The API's own port is published on `127.0.0.1:8000` of the host only; clients come through nginx (ports 80 and 443), which limits them. The answers of PMAXTP it keeps lie in the container and go with it; mount a directory and name it in `NOGAT_CACHE_DIR` to keep them longer. The image (`python:3.12-slim`) installs `.[api,mcp,store]` and runs a single uvicorn process (MCP sessions live in the process) with `--no-access-log --log-level warning`. `docker-compose.yml` passes `OBSERWATOR_MCP_ENABLED` (default `false`), `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`) and `OBSERWATOR_CORS_ORIGINS` (default empty: no cross-origin access) from the environment and `NOGAT_STATE_DIR=/state`, mounts the host's `${NOGAT_STATE_DIR:-../state}/obserwator` (relative to `docker/`) as `/state/obserwator`, where the server writes its logs (section [Server logs](#server-logs); the directory must be writable by the image's `appuser`, UID 1000: `mkdir -p <state_dir>/obserwator && chown 1000 <state_dir>/obserwator`), and gives both containers the logging driver `local` (`max-size: "1m"`, `max-file: "3"`). `nginx.conf` has `location = /mcp` with a request limit and no buffering, keeps no log (`access_log off;`, `error_log /dev/null;`, so a rejection of `limit_req` is not logged either) and passes no `X-Request-ID`.
+The API's own port is published on `127.0.0.1:8000` of the host only; clients come through nginx, which limits them, on port 80; port 443 is published too, but answers only once the HTTPS server of `nginx.conf`, commented out, is enabled with certificates. The service `app` is given no `OBSERWATOR_ROOT` and no `OBSERWATOR_RAW_ROOT`, so its store routes answer 503 `store_unavailable` (`not_configured`). The answers of PMAXTP it keeps lie in the container and go with it; mount a directory and name it in `NOGAT_CACHE_DIR` to keep them longer. The image (`python:3.12-slim`) installs `.[api,mcp,store]` and runs a single uvicorn process (MCP sessions live in the process) with `--no-access-log --log-level warning`. `docker-compose.yml` passes `OBSERWATOR_MCP_ENABLED` (default `false`), `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`) and `OBSERWATOR_CORS_ORIGINS` (default empty: no cross-origin access) from the environment and `NOGAT_STATE_DIR=/state`, mounts the host's `${NOGAT_STATE_DIR:-../state}/obserwator` (relative to `docker/`) as `/state/obserwator`, where the server writes its logs (section [Server logs](#server-logs); the directory must be writable by the image's `appuser`, UID 1000: `mkdir -p <state_dir>/obserwator && chown 1000 <state_dir>/obserwator`), and gives both containers the logging driver `local` (`max-size: "1m"`, `max-file: "3"`). `nginx.conf` has `location = /mcp` with a request limit and no buffering, keeps no log (`access_log off;`, `error_log /dev/null;`, so a rejection of `limit_req` is not logged either) and passes no `X-Request-ID`.
 
 The service `jobs` (profile `jobs`) runs one command of Obserwator and ends, by default `current poll --check`; a scheduler of the host calls it. It mounts the host's `OBSERWATOR_RAW_ROOT`, `OBSERWATOR_ROOT` and `${NOGAT_STATE_DIR:-../state}/obserwator`, which must belong to `OBSERWATOR_UID` and `OBSERWATOR_GID` (1000 by default).
 
@@ -2150,14 +2153,14 @@ The store is two plain directories, each with a marker of its own ([ADR-017](DEC
   .incoming/                                            # staging; never a version
 
 <data root>/obserwator-data.json                        # obserwator-data/1 marker
-  series/versions/<slug>/<label>_<sha8>/series.json[.meta.json] + stations/<code>.parquet   # <slug> imgw_*, chmu_*, gdanskiewody_* or pig_* (ADR-028)
+  series/versions/<slug>/<label>_<sha8>/series.json[.meta.json] + stations/<code>.parquet   # <slug> <acronym>_*, e.g. imgw_*, chmu_*, smhi_* (ADR-028)
   series/versions/<slug>/<YYYY-MM>/<label>_<sha8>/series.json[.meta.json] + stations/<code>.parquet   # a month of a sub-daily series (section "Hourly series")
   stations/versions/imgw_stations/<label>_<sha8>/stations.geojson[.meta.json]   # IMGW-PIB catalog
   stations/versions/chmu_stations/<label>_<sha8>/stations.geojson[.meta.json]   # ČHMÚ catalog
   stations/versions/pig_stations/<label>_<sha8>/stations.geojson[.meta.json]   # PIG-PIB catalog
   stations/versions/cmems_stations/<label>_<sha8>/stations.geojson[.meta.json]   # Copernicus Marine catalog (ADR-047)
   stations/versions/<acronym>_stations/<label>_<sha8>/stations.geojson[.meta.json]   # the catalog of a provider fed by files
-  analyses/versions/<pl.imgw|cz.chmu>/<label>_<sha8>/analyses.json[.meta.json] + stations/<code>.json + stations/<code>/<id>.json   # the programs' analyses (ADR-016)
+  analyses/versions/<key prefix>/<label>_<sha8>/analyses.json[.meta.json] + stations/<code>.json + stations/<code>/<id>.json   # the programs' analyses, <key prefix> e.g. pl.imgw (ADR-016)
   catchments/versions/imgw_catchments/<label>_<sha8>/catchments.json[.meta.json] + stations/<code>.geojson + map/<20|200>/<code>.geojson   # CAMELS-PL's catchments (ADR-037)
   profiles/versions/<slug>/<YYYY-MM>/<label>_<sha8>/profiles.json[.meta.json] + stations/<code>.parquet   # a month of a profile dataset, obserwator-profiles/1 (cmems_*_profiles, ADR-047)
   .incoming/                                            # staging; never a version
@@ -2398,7 +2401,7 @@ Beta (`Development Status :: 4 - Beta`); the version is `obserwator version`, an
 | [README.md](../README.md) | what Obserwator is, installation from the release tag and a first use |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | layers, store layout, data flow, CI/CD |
 | [CODEBASE.md](CODEBASE.md) | public API, command catalog, option and error tables, data formats |
-| [DECISIONS.md](DECISIONS.md) | architecture decision records [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) to [ADR-056](DECISIONS.md#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) |
+| [DECISIONS.md](DECISIONS.md) | architecture decision records [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) to [ADR-064](DECISIONS.md#adr-064-three-programs-compute-the-analyses) |
 | [PRD.md](PRD.md) | product requirements and scope |
 | [CHANGELOG.md](CHANGELOG.md) | changes per release, including the breaking changes and the migration from IMGWTools 2.1.1 |
 

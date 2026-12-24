@@ -1119,7 +1119,9 @@ def assert_reported_alike(
     return raised
 
 
-@pytest.mark.parametrize("code", list(ERROR_CODES))
+# ``unauthorized`` is answered before any command: by the layer of the clients' keys
+# (tests/unit/test_front_key_cache.py) and by the GUI's admin panel.
+@pytest.mark.parametrize("code", [code for code in ERROR_CODES if code in SCENARIOS])
 def test_every_error_code_is_reported_alike_by_every_interface(
     code,
     cli,

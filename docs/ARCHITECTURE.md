@@ -243,9 +243,9 @@ The CLI uses the library directly and downloads data straight from IMGW-PIB, ČH
 
 | Mode | Start | Tools | Writes |
 |---|---|---|---|
-| `read` (default) | `obserwator mcp` | 44 | none: writing commands have `check` fixed `true` (plan `obserwator-plan/1`), writing options (`output_dir`, `output`, `force`, `plan`) removed |
-| `write` | `obserwator mcp --allow-writes --allow-dir DIR` / `OBSERWATOR_MCP_ALLOW_WRITES=true` | 44 | `check` defaults to `true`; writes with `check: false`, only inside `--allow-dir` (an absent `root` is the default root of the command's kind and an absent `raw_root` the default raw root, which must lie inside too) |
-| `http` | `obserwator server` + `OBSERWATOR_MCP_ENABLED=true` → `/mcp` | 41 (commands with a REST route) | none (REST rules: the server's roots, `version` under `*/versions/`, hidden server paths) |
+| `read` (default) | `obserwator mcp` | 45 | none: writing commands have `check` fixed `true` (plan `obserwator-plan/1`), writing options (`output_dir`, `output`, `force`, `plan`) removed |
+| `write` | `obserwator mcp --allow-writes --allow-dir DIR` / `OBSERWATOR_MCP_ALLOW_WRITES=true` | 45 | `check` defaults to `true`; writes with `check: false`, only inside `--allow-dir` (an absent `root` is the default root of the command's kind and an absent `raw_root` the default raw root, which must lie inside too) |
+| `http` | `obserwator server` + `OBSERWATOR_MCP_ENABLED=true` → `/mcp` | 42 (commands with a REST route) | none (REST rules: the server's roots, `version` under `*/versions/`, hidden server paths) |
 
 Results: `structuredContent` = envelope `obserwator-result/1` (the CLI `--json` stdout bytes also as text), `isError=false` for every envelope; errors `isError=true` with the CLI's `obserwator-error/1` document (`OSError` → `io_error`, other exceptions → `internal_error`; refused write → `forbidden`, `details.reason="writes_disabled"`, `no_allowed_dir` or `outside_allowed_dirs`). Streams up to 256 KiB as text with `result={schema: "obserwator-stream/1", format, bytes, lines}`. The server speaks English only (AGI-9.2: tool descriptions, instructions, error documents; `OBSERWATOR_LANG` does not reach it), so the tool list does not depend on the connection or the user's setting; Polish text is only an explicit `lang: "pl"` argument of `obserwator_commands_list`, `obserwator_commands_schema` and `obserwator_commands_guide`.
 

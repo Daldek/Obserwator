@@ -1,5 +1,5 @@
 """
-Catalog of the 43 data commands and the single dispatcher of public functions.
+Catalog of the data commands and the single dispatcher of public functions.
 
 ``data_commands`` describes every operation of Obserwator. Each
 command calls exactly one public function whose parameters carry the option
@@ -1908,7 +1908,7 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
 
 def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
     """
-    Return the catalog of all 42 data commands or its view for one provider.
+    Return the catalog of all data commands or its view for one provider.
 
     Parameters
     ----------

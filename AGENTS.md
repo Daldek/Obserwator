@@ -52,7 +52,7 @@ A command returns the envelope `obserwator-result/1` `{schema, tool, version, co
 |`failed`|11|no item succeeded (in a plan: `check_failed`); the envelope is complete|
 |`cancelled`|130|cancelled (Ctrl+C, a cancelled request); a partial `result` or `null`|
 
-An error has a code of a closed registry, one in every interface; `details.option` names the wrong option. Codes (CLI exit/HTTP status; `—`: never): `validation_error` (2/400), `not_found` (3/404), `conflict` (4/409), `source_unavailable` (5/502), `missing_dependency` (6/503), `data_error` (7/500), `store_unavailable` (8/503), `io_error` (9/500), `cancelled` (130/—), `forbidden` (12/403), `no_data` (14/404), `unsupported` (15/422), `method_not_allowed` (—/405), `rate_limited` (—/429), `internal_error` (1/500).
+An error has a code of a closed registry, one in every interface; `details.option` names the wrong option. Codes (CLI exit/HTTP status; `—`: never): `validation_error` (2/400), `not_found` (3/404), `conflict` (4/409), `source_unavailable` (5/502), `missing_dependency` (6/503), `data_error` (7/500), `store_unavailable` (8/503), `io_error` (9/500), `cancelled` (130/—), `forbidden` (12/403), `no_data` (14/404), `unsupported` (15/422), `unauthorized` (—/401), `method_not_allowed` (—/405), `rate_limited` (—/429), `internal_error` (1/500).
 
 ## Datasets
 
