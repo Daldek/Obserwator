@@ -599,8 +599,8 @@ def test_the_server_document_is_nogat_server_1(client):
     validate(document, "server-1")
     (service,) = document["services"]
     assert service["tool"] == "obserwator"
-    assert service["api"] == {"1": "/api/v1"}
-    assert service["ogcapi"] == "/ogcapi/"
+    assert service["api"] == {"1": "../v1"}
+    assert service["ogcapi"] == "../../ogcapi/"
     # IMGW-PIB's daily hydrological series is one series hec converts (ADR-045).
     dss = importlib.util.find_spec("hecdss") is not None
     assert service["capabilities"] == [

@@ -4,8 +4,8 @@
 Schema: ``schemas/nogat/server-1.schema.json``.
 
 One service, Obserwator's: its ``version`` (the package's, as ``/health`` reports it),
-``api`` ``{"1": "/api/v1"}``, ``ogcapi`` ``/ogcapi/`` and ``capabilities``, each only when
-served:
+``api`` ``{"1": "../v1"}`` and ``ogcapi`` ``../../ogcapi/``, relative to the document so that
+they hold behind a prefix (Nogat AGI-6.7), and ``capabilities``, each only when served:
 
 - ``stations``: a station collection of the OGC API (a served provider's current
   catalog in the data root, `obserwator.api.ogcapi.station_providers`);
@@ -55,8 +55,8 @@ __all__ = ["SCHEMA", "server_document"]
 
 SCHEMA = "nogat-server/1"
 TOOL = "obserwator"
-API = {"1": "/api/v1"}
-OGCAPI = "/ogcapi/"
+API = {"1": "../v1"}
+OGCAPI = "../../ogcapi/"
 TERMS_PAGE = "terms.html"
 HEC_DSS_MODULE = "hecdss"
 """The module of the extra ``hec`` (HEC's ``hecdss``), which writes HEC-DSS files."""

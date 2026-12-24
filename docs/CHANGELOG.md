@@ -162,6 +162,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **`GET /api/v1/server` gives its addresses relative to the document** (Nogat AGI-6.7): `api` is `{"1": "../v1"}` and `ogcapi` `../../ogcapi/`, where `/api/v1` and `/ogcapi/` lost the prefix of a proxy or a mount. Resolve them against the address of the document; without a prefix they name the same addresses.
 - **`obserwator server` without `--host` answers on `127.0.0.1` only. Before the upgrade:**
   a server that another computer or a container's network calls needs `--host 0.0.0.0` (or
   `OBSERWATOR_HOST=0.0.0.0`) in its unit or command; the image and the compose file of this
