@@ -42,9 +42,6 @@ versioned store. Reports about the following are in scope:
   captured answer;
 - a data provider's API key (`OBSERWATOR_<PROVIDER>_API_KEY` or the file of
   `…_API_KEY_FILE`): one logged or written to a URL, an envelope or a sidecar;
-- the deployment's scripts and units (`deploy/`: the timers, `obserwator-jobs.sh`,
-  `obserwator-backup.sh`): a write outside the roots, `state_dir` and the backup target, or
-  a deletion outside the script's own snapshots;
 - the MCP server (`obserwator mcp` over stdio and `/mcp` of the REST server), including
   the sandbox of writes (`--allow-writes`, `--allow-dir`): any write or path outside the
   allowed directories;

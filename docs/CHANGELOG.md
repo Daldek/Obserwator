@@ -130,6 +130,13 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - The GUI answers at most 16 API calls of one client at a time; its further ones wait.
 - `docker/docker-compose.yml` publishes the API's own port on `127.0.0.1:8000` only;
   clients of other computers come through nginx.
+- **The compose service `jobs` runs Obserwator itself**, one command per run: call
+  `docker compose --profile jobs run --rm jobs current poll` (was `… jobs current`). It no
+  longer waits up to 10 minutes for the provider's name to resolve: the next poll asks
+  again a source this one did not reach.
+- [USAGE](USAGE.md#timers) gives, under „Timers” and „Backups”, the scheduled calls, how
+  often each is due, the builds after them and what to copy, without the clock times and
+  steps of one deployment.
 - **Rybczyński's zones are withheld** (`water_level_zones.H`; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog),
   erratum of 2026-12-24): the upper limit of the medium zone was computed by a wrong rule,
   too low at every gauge compared (Kłodzko: 105 cm, by the right rule 160 cm). The GUI shows
@@ -144,6 +151,13 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   0.15.0 removed 15 of the commands the analyses call. **If you built with Hydrolog 0.15.0**,
   most of your results are failed ones: name a Hydrolog 0.12.0
   (`OBSERWATOR_HYDROLOG_COMMAND`, [USAGE](USAGE.md)) and run `analyses build` again.
+
+### Removed
+
+- **`deploy/`**: `obserwator-jobs.sh`, `obserwator-backup.sh` and their systemd units, with
+  their tests, and the ready-made unit of the GUI in USAGE. The repository holds no script
+  or unit of a host any more; installed copies go on working, since they call only the
+  program's commands.
 
 ### Fixed
 
