@@ -6,7 +6,7 @@
 // intensity,heavy,maxima}`, `precipitation_quantiles[.Nd]`) or of IMGW-PIB's PMAXTP
 // (api/pmaxtp); the page picks, sorts for display, formats and draws.
 
-import { Chart, fmt, html, lang, t, tn, useContext, useEffect, useMemo, useState } from "../../lib.js";
+import { Chart, fmt, fmtDateTime, html, lang, t, tn, useContext, useEffect, useMemo, useState } from "../../lib.js";
 import { pmaxtpQuery, usePmaxtp } from "../../pmaxtp/state.js";
 import { Figures, Notices, ResultLines, Section, Seg, Table } from "../common.js";
 import { IntervalCaption, LevelSwitch, bandLabel, bandPoints, boundsAt, figureNote, intervalAt, levelShown, levelText, levelsOf, withInterval } from "../intervals.js";
@@ -819,7 +819,9 @@ function PmaxtpCaptions({ pmaxtp, lines }) {
   if (loading) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.loading")}</p>`;
   if (error) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.failed", { error: error.message })}</p>`;
   if (!lines.length) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.no_duration", { hours: pmaxtp.hours })}</p>`;
+  const stale = lines.find((line) => line.doc.stale);
   return html`<p class="muted me-caption">
+    ${stale ? `${t("pmaxtp.result.stale", { date: fmtDateTime(stale.doc.fetched_at) })} ` : null}
     ${t("meteo.precipitation.quantiles.pmaxtp_caption", { hours: pmaxtp.hours, point: `${fmt(point.lat, 4)}° N, ${fmt(point.lon, 4)}° E`, years: lines[0].doc.edition.replace("-", "–") })}
     ${" "}<a href=${`?${new URLSearchParams({ view: "pmaxtp", ...pmaxtpQueryPoint(point) }).toString()}`}>${t("meteo.precipitation.quantiles.pmaxtp_link")}</a>
   </p>`;

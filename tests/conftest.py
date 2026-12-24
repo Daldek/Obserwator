@@ -21,6 +21,13 @@ _SESSION_STATE = tempfile.mkdtemp(prefix="obserwator-tests-state-")
 os.environ[_STATE_ENV] = _SESSION_STATE
 atexit.register(shutil.rmtree, _SESSION_STATE, ignore_errors=True)
 
+# So is the cache directory: a fixture of the session or of a module runs before the
+# directory of each test (`isolated_pmaxtp`) is set.
+_CACHE_ENV = "OBSERWATOR_CACHE_DIR"
+_SESSION_CACHE = tempfile.mkdtemp(prefix="obserwator-tests-cache-")
+os.environ[_CACHE_ENV] = _SESSION_CACHE
+atexit.register(shutil.rmtree, _SESSION_CACHE, ignore_errors=True)
+
 # Nor does the user's ``nogat.toml`` reach the session: its settings (the roots, the
 # publication of the captures in ``[obserwator.capture]``) would decide what tests see,
 # so a suite passing on one machine fails on another. ``NOGAT_CONFIG`` names an empty
@@ -53,6 +60,14 @@ def isolated_reference_dir(tmp_path_factory, monkeypatch):
     data_dir = tmp_path_factory.mktemp("data")
     monkeypatch.setattr(settings, "reference_dir", data_dir)
     return data_dir
+
+
+@pytest.fixture(autouse=True)
+def isolated_pmaxtp(tmp_path_factory, monkeypatch):
+    """Each test starts without PMAXTP kept in ``cache_dir`` or in the user's raw root."""
+    monkeypatch.setenv(_CACHE_ENV, str(tmp_path_factory.mktemp("cache")))
+    if "OBSERWATOR_RAW_ROOT" not in os.environ:
+        monkeypatch.setenv("OBSERWATOR_DATA_DIR", str(tmp_path_factory.mktemp("home")))
 
 
 @pytest.fixture(scope="session")

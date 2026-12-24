@@ -3316,7 +3316,7 @@ def _version_records(
                 columns.append(f"{name}_tier")
             if half_year:
                 columns += [f"{name}_start", f"{name}_end"]
-                # Additive columns as well; older files lack them (ADR-058).
+                # Additive columns as well; older files lack them (ADR-059).
                 columns += [
                     column
                     for field in ("occurrences", "start_precision", "end_precision")
@@ -3422,7 +3422,7 @@ def _records(
                 )
             if row.get(f"{name}_provider_error"):
                 # Beside ``missing``, so a reader that does not know the column reads no
-                # value there (ADR-058).
+                # value there (ADR-059).
                 if value is not None:
                     raise ObserwatorDataError(
                         message(

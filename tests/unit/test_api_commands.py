@@ -25,6 +25,7 @@ from obserwator.commands import (
 )
 from obserwator.config import Settings, settings, store_root
 from obserwator.exceptions import ERROR_CODES
+from obserwator.fetch import fetch_pmaxtp
 from obserwator.messages import localize
 from obserwator.stations import HYDRO_MAP_API_URL
 from obserwator.store import current_version, init_store
@@ -212,6 +213,8 @@ def live(imgw):
     imgw.router.get(f"{API}/synop").respond(json=SYNOP)
     imgw.router.get(f"{API}/warningsmeteo").respond(json=METEO_WARNINGS)
     imgw.router.get(HYDRO_MAP_API_URL).respond(json=MAP)
+    # Kept (ADR-058), so REST and Python answer the same values of the same time.
+    fetch_pmaxtp(52.23, 21.01)
     return imgw
 
 

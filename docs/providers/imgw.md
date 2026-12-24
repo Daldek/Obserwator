@@ -1,6 +1,6 @@
 # Provider note: IMGW-PIB, what its published values are not
 
-IMGW-PIB's verified archives (danepubliczne.imgw.pl) read against their own format descriptions on 2026-12-23 and 2026-12-24: 19.9 million daily hydrological rows, 0.8 million half-year rows and 16.2 million daily meteorological ones. The rules are in [ADR-058](../DECISIONS.md#adr-058-values-a-provider-published-that-are-known-to-be-wrong).
+IMGW-PIB's verified archives (danepubliczne.imgw.pl) read against their own format descriptions on 2026-12-23 and 2026-12-24: 19.9 million daily hydrological rows, 0.8 million half-year rows and 16.2 million daily meteorological ones. The rules are in [ADR-059](../DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong).
 
 ## Values known to be wrong
 

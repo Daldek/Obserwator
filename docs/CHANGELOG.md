@@ -43,6 +43,16 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   JSON file and in the columns `edition` and `fetched_at` of its CSV, before `attribution`;
   the row „Atlas” of the GUI's results. A reader that takes the CSV's columns by number
   finds the lines two columns further.
+- **PMAXTP answers are kept by grid cell and serve when IMGW-PIB does not
+  ([ADR-058](DECISIONS.md#adr-058-pmaxtp-answers-kept-by-grid-cell)).** `pmaxtp fetch`,
+  `fetch_pmaxtp`, REST, MCP and the GUI read a point from the cell stored in the raw root,
+  else from an answer of the same cell kept for less than 30 days, else ask IMGW-PIB and
+  keep its answer in `<cache_dir>/obserwator/pmaxtp/` (at most 10,000 files and 50 MB).
+  When IMGW-PIB does not answer, an older kept answer is given with the warning
+  `kept_answer` and its date; without one the error `source_unavailable` names the atlas.
+  New optional field `source` (`live`, `kept`, `store`) of `PMaXTPResult`
+  (`obserwator-pmaxtp-result/1`), of the GUI's document (with `stale`) and of its JSON
+  file; new parameter `on_notice` of `fetch_pmaxtp` and `fetch_pmaxtp_async`.
 - `IMGW_PMAXTP_EDITION` and `IMGW_PMAXTP_FIRST_EDITION` in `obserwator.urls`.
 - A live test compares the address Obserwator asks with the one IMGW-PIB's page asks
   (`tests/live/test_pmaxtp_live.py`), so the next change of the atlas is noticed.
@@ -63,7 +73,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 ### Changed
 
 - **Values IMGW-PIB published that are known to be wrong are no values of a series
-  ([ADR-058](DECISIONS.md#adr-058-values-a-provider-published-that-are-known-to-be-wrong)).**
+  ([ADR-059](DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong)).**
   They get the flag `provider_error`: the „sea-level pressure” of Śnieżka, Kasprowy Wierch
   and Zakopane, which is the height of a pressure surface (22,053 days), three discharges
   that are damaged missing codes (69999.999, 90999.999 and 19999.999 m³/s, until now the
@@ -74,6 +84,12 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   half-year series of IMGW-PIB again once. A series built so is read by 3.12.0 and older,
   as `missing`. A consumer that checks `<V>_flag` of an export against a closed list needs
   the new word.
+- `pmaxtp fetch` may answer without a request, so its `--check` says so when the point is
+  stored or kept. To have IMGW-PIB asked whatever is kept, use `pmaxtp sync`. A program
+  that calls `fetch_pmaxtp` as a library now writes to `cache_dir`; a test of such a
+  program points `OBSERWATOR_CACHE_DIR` at a directory of its own.
+- `pmaxtp_limit` and `pmaxtp_total_limit` count only the points IMGW-PIB is really asked
+  for: a stored or kept one is free.
 - **PMAXTP gives the present atlas, and design depths change
   ([ADR-057](DECISIONS.md#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)).** In
   November 2026 IMGW-PIB replaced the atlas on its page: the values now come from the
@@ -137,6 +153,20 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - The GUI answers at most 16 API calls of one client at a time; its further ones wait.
 - `docker/docker-compose.yml` publishes the API's own port on `127.0.0.1:8000` only;
   clients of other computers come through nginx.
+- **Rybczyński's zones are withheld** (`water_level_zones.H`; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog),
+  erratum of 2026-12-24): the upper limit of the medium zone was computed by a wrong rule,
+  too low at every gauge compared (Kłodzko: 105 cm, by the right rule 160 cm). The GUI shows
+  „Czas trwania i strefy” without them and says why; `analyses list` leaves them out,
+  `analyses read` answers `not_found` with `details.reason` `withheld`, and `analyses export`
+  leaves them out and names them in `withheld`. Do not use zones read or exported from an
+  earlier version. No stored file changes and nothing is computed again; the zones come back
+  corrected.
+- **`analyses build` and the computations on request refuse a Hydrolog other than 0.12, 0.13
+  or 0.14** before they compute (`missing_dependency`, `details.reason`
+  `hydrolog_unsupported`), with the way out in the hint; „Stan” says the same. Hydrolog
+  0.15.0 removed 15 of the commands the analyses call. **If you built with Hydrolog 0.15.0**,
+  most of your results are failed ones: name a Hydrolog 0.12.0
+  (`OBSERWATOR_HYDROLOG_COMMAND`, [USAGE](USAGE.md)) and run `analyses build` again.
 
 ### Fixed
 
@@ -147,6 +177,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   within 60 s is given up.
 - An answer of a provider is read up to 64 MB (an archive up to 512 MB), unpacked, and at
   most 300 s; past it the request is `source_unavailable` (`details.reason` `too_large`).
+- A build of the analyses that lost most of its results no longer replaces a good version:
+  when more than half of the results computed again that were good in the current version (20
+  or more) fail, the provider is `failed`, `problems` says how many, and the current version
+  stays. It was published with the status `ok`.
 - A point outside the grid is again `validation_error` and not `data_error`: the present
   service names it in other words („Brak danych dla wskazanego punktu”).
 

@@ -1,7 +1,7 @@
 // PMAXTP of a point (ADR-013 D11): the box `fetch_pmaxtp` accepts, the point as IMGW-PIB's URL
 // rounds it (four decimals, Obserwator `urls.py`), and the result from the server
-// (api/pmaxtp: `fetch_pmaxtp`, kept there for 24 hours and asked of IMGW-PIB one point at a
-// time, never stored).
+// (api/pmaxtp: `fetch_pmaxtp`, from the server's memory, its copy of the data, its kept
+// answers or, one point at a time, IMGW-PIB; ADR-058).
 
 import { api } from "../api.js";
 import { fmt, lang, t, useEffect, useState } from "../lib.js";

@@ -4462,7 +4462,23 @@ def _pmaxtp_url(options: Options) -> str:
 
 
 def _check_pmaxtp_fetch(options: Options, hooks: Hooks) -> StorePlan:
-    return _live("pmaxtp fetch", [_pmaxtp_url(options)])
+    from obserwator import _pmaxtp_kept
+
+    url = _pmaxtp_url(options)
+    found = _pmaxtp_kept.near(
+        options["latitude"], options["longitude"], options.get("method", "POT")
+    )
+    if found is None:
+        return _live("pmaxtp fetch", [url])
+    return _reading(
+        "pmaxtp fetch",
+        message(
+            "commands.pmaxtp_near",
+            edition=found.edition,
+            date=str(found.fetched_at)[:10],
+            source=found.source,
+        ),
+    )
 
 
 def _check_pmaxtp_url(options: Options, hooks: Hooks) -> StorePlan:

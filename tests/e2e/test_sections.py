@@ -35,7 +35,8 @@ def test_a_part_names_the_failure_of_one_of_its_results(
     )
     levels = title.locator("xpath=../..")
     figures = levels.locator(".figures")
-    expect(figures).to_contain_text("NTW", timeout=WAIT)
+    expect(figures).to_contain_text("Klasa modalna", timeout=WAIT)
+    expect(levels.locator('[data-part="zones-withheld"]')).to_contain_text("wstrzymane")
     expect(levels.locator(".ana-error")).to_have_count(0)
     session = page.request.get(f"{stored_url}api/session").json()
     label = session["root"]["series"]["pl.imgw.hydro_daily"]["version"]
@@ -43,8 +44,7 @@ def test_a_part_names_the_failure_of_one_of_its_results(
         [f"szereg {label}"]
     )
 
-    # May: Hydrolog fails the duration curves computed on request (its error document),
-    # Rybczyński's zones stay stored
+    # May: Hydrolog fails the duration curves computed on request (its error document)
     def failed(route: Any) -> None:
         stored = page.request.get(route.request.url.split("?")[0]).json()
         route.fulfill(
@@ -61,7 +61,6 @@ def test_a_part_names_the_failure_of_one_of_its_results(
     page.route("**/api/analysis/*/duration_curve.*?month=5", failed)
     card.get_by_role("combobox", name="Miesiąc").select_option("5")
     expect(levels.locator(".ana-error")).to_have_text(FAILED, timeout=WAIT)
-    expect(figures).to_contain_text("NTW")
 
 
 LOW_FLOW = json.loads(

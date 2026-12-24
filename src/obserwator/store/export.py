@@ -787,7 +787,7 @@ def _tell_errors(
     names: Sequence[str],
     on_notice: NoticeHook | None,
 ) -> None:
-    """The warning ``provider_errors`` of values left out as known to be wrong (ADR-058)."""
+    """The warning ``provider_errors`` of values left out as known to be wrong (ADR-059)."""
     if on_notice is None or not provider_errors(dataset):
         return
     days: dict[str, list[date]] = {name: [] for name in names}

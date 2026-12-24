@@ -410,10 +410,15 @@ def test_public_pmaxtp_fetch_keeps_a_day_per_point_at_four_decimals(
     again = public.get(f"{path}?latitude=52.23&longitude=21.01")
 
     pot = "https://powietrze.imgw.pl/tpmax-api-2026/point/P/KS/52.2300/21.0100"
+    # Past its day the point is read from the answer kept on disk (ADR-058).
     assert asked(upstream) == [
         pot,
         "https://powietrze.imgw.pl/tpmax-api-2026/point/A/KS/52.2300/21.0100",
-        pot,
+    ]
+    assert [r.json()["result"]["source"] for r in (first, late, again)] == [
+        "live",
+        "live",
+        "kept",
     ]
     assert first.headers["cache-control"] == "public, max-age=86400"
     # The answer names the point of the day's cache, at IMGW-PIB's four decimals.

@@ -49,6 +49,7 @@ from obserwator.exceptions import (
 from obserwator.gui._http import GuiError, etag_of
 from obserwator.gui._root import Snapshot
 from obserwator.messages import message
+from obserwator.store.analyses import WITHHELD
 
 PROCESSES = 2
 """Computations on request running at a time."""
@@ -160,7 +161,7 @@ def document(result: AnalysisResult | AnalysisSummary) -> dict[str, Any]:
 
 def _absent(exc: ObserwatorStoreError) -> bool:
     """Whether a store error says that nothing is stored (no version, no station, no id)."""
-    return exc.code == "not_found"
+    return exc.code == "not_found" and (exc.details or {}).get("reason") != WITHHELD
 
 
 class Analyses:

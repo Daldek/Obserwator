@@ -51,7 +51,14 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
-from obserwator._hydrolog import Call, Deadline, Hydrolog, open_hydrolog, program_words
+from obserwator._hydrolog import (
+    Call,
+    Deadline,
+    Hydrolog,
+    open_hydrolog,
+    program_words,
+    require_supported,
+)
 from obserwator._provider_errors import errors_digest, provider_errors
 from obserwator._version import __version__
 from obserwator.attribution import (
@@ -154,6 +161,14 @@ _SIDECAR = f"{ANALYSES_FILE}.meta.json"
 _SCRATCH_PREFIX = "obserwator-analyses-"
 _COMMAND = "analyses build"
 _RESULT = "hydrolog-result/1"
+# A stored result of a formula version before the one named is not given out: its
+# rule was wrong. The files stay as they are (ADR-016, erratum of 2026-12-24).
+_WITHHELD = {"water_level_zones.H": ("rybczynski_zones", 2, "analyses.withheld_zones")}
+WITHHELD: Final = "withheld"
+"""``details.reason`` of the refusal of such a result."""
+# A build keeps the current version when more than half of at least this many
+# results, good there and computed again, are good no more.
+_COLLAPSE_RESULTS = 20
 _FORMATS = ("json", "csv")
 # Stations of one Hydrolog process per round: the start of a process (about 1.5 s,
 # mostly imports) is paid once for all their calls.
@@ -266,7 +281,7 @@ class AnalysisSummary:
         characteristics the provider published; None when it read the files
         of its series (``series export``).
     own_notices : tuple of Mapping or None, optional
-        What Obserwator, not Hydrolog, has to say of the result (ADR-058): objects
+        What Obserwator, not Hydrolog, has to say of the result (ADR-059): objects
         with ``level``, ``code``, ``message`` and ``details``, as Hydrolog's
         ``notices``. ``level_definition_changed``: a trend or a homogeneity test of
         the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the
@@ -352,6 +367,9 @@ class ProviderAnalyses:
     status : {"new", "unchanged", "cancelled", "failed"}
         ``unchanged`` when every station was carried forward whole and the
         stations are those of the current version: nothing was written.
+        ``failed`` when more than half of the results computed again that were
+        good in the current version (20 or more) are good no more: nothing was
+        published and the current version stays.
     version : Path or None
         ``analyses.json`` of the new or unchanged version.
     stations : int
@@ -407,7 +425,8 @@ class AnalysesReport:
     ----------
     status : {"new", "unchanged", "cancelled", "failed"}
         ``new`` when a provider got a new version, ``unchanged`` when none
-        did, ``failed`` without series to analyse.
+        did, ``failed`` without series to analyse or when no provider got a
+        new version and one failed.
     hydrolog_version : str or None
         The version of the Hydrolog that computed the results.
     providers : tuple of ProviderAnalyses
@@ -458,7 +477,7 @@ class _Series:
     version: str
     sha256: str
     index: SeriesIndex
-    errors: bool = False  # built with the present list of known errors (ADR-058)
+    errors: bool = False  # built with the present list of known errors (ADR-059)
 
 
 @dataclass(frozen=True)
@@ -955,7 +974,7 @@ def _picked(
 
 
 # IMGW-PIB's daily water level is the mean of the day from this day on; before it is
-# mostly the reading of 06:00 UTC (measured 2026-12-24 against the telemetry, ADR-058).
+# mostly the reading of 06:00 UTC (measured 2026-12-24 against the telemetry, ADR-059).
 _LEVEL_DATASET: Final = "pl.imgw.hydro_daily"
 _LEVEL_CHANGE: Final = date(2009, 11, 1)
 _OF_TIME: Final = frozenset({"stats mann-kendall", "stats homogeneity"})
@@ -1308,9 +1327,32 @@ def _record(version: _Version, code: str) -> dict[str, Any]:
     return record
 
 
+def _is_withheld(entry: Mapping[str, Any]) -> bool:
+    """Whether a stored result comes from a formula version that is not given out."""
+    rule = _WITHHELD.get(str(entry["analysis"]))
+    if rule is None or entry["status"] != "ok":
+        return False
+    return int((entry.get("formula_versions") or {}).get(rule[0], 0)) < rule[1]
+
+
+def _withheld(analysis: str) -> ObserwatorStoreError:
+    return ObserwatorStoreError(
+        message(_WITHHELD[analysis][2]),
+        code="not_found",
+        details={"option": "analysis", "value": analysis, "reason": WITHHELD},
+    )
+
+
+def _given(record: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """The stored results of a record that are given out."""
+    return [entry for entry in record["results"] if not _is_withheld(entry)]
+
+
 def _entry(record: Mapping[str, Any], analysis: str) -> Mapping[str, Any]:
     for entry in record["results"]:
         if entry["analysis"] == analysis:
+            if _is_withheld(entry):
+                raise _withheld(analysis)
             return cast(Mapping[str, Any], entry)
     raise ObserwatorStoreError(
         message(
@@ -1320,7 +1362,7 @@ def _entry(record: Mapping[str, Any], analysis: str) -> Mapping[str, Any]:
         details={
             "option": "analysis",
             "value": analysis,
-            "allowed": [entry["analysis"] for entry in record["results"]],
+            "allowed": [entry["analysis"] for entry in _given(record)],
         },
     )
 
@@ -2299,6 +2341,36 @@ def _answered(entries: Iterable[_Entry]) -> tuple[int, int]:
     return statuses.count("ok"), statuses.count("failed")
 
 
+def _collapsed(
+    works: Iterable[_Work], records: Mapping[str, Mapping[str, Any]]
+) -> tuple[int, int] | None:
+    """
+    The results a build lost and those it could lose, when it lost too many to publish.
+
+    Counted are the results computed again that are good in the current version;
+    lost are those that failed now or were not called. None below
+    `_COLLAPSE_RESULTS` of them or when at most half were lost.
+    """
+
+    def good(record: Mapping[str, Any]) -> set[str]:
+        return {
+            str(entry["analysis"])
+            for entry in record["results"]
+            if entry["status"] == "ok"
+        }
+
+    before = lost = 0
+    for work in works:
+        if work.record is None:
+            continue
+        again = good(work.record) & {item.definition.id for item in work.compute}
+        before += len(again)
+        lost += len(again - good(records[work.station.code]))
+    if before < _COLLAPSE_RESULTS or 2 * lost <= before:
+        return None
+    return lost, before
+
+
 def _build_provider(
     root: Path,
     plan: _ProviderPlan,
@@ -2327,6 +2399,7 @@ def _build_provider(
     entries: dict[str, Mapping[str, Any]] = {}
     ok = failed = done = computed = resumed = carried = 0
     path: Path | None = None
+    collapsed: tuple[int, int] | None = None
     try:
         digest = definitions_digest()
         # Before the cleanup, which removes the leftovers older than 24 hours.
@@ -2419,15 +2492,43 @@ def _build_provider(
                 raise
         if stopped():
             raise ObserwatorCancelledError(message("common.cancelled"))
-        path = _publish(root, staging, plan, records, entries, version, selected, named)
+        collapsed = _collapsed(plan.works, records)
+        if collapsed is None:
+            path = _publish(
+                root, staging, plan, records, entries, version, selected, named
+            )
     except ObserwatorCancelledError:
         return ProviderAnalyses(provider.id, "cancelled", None, total, 0, 0, 0, 0)
     finally:
         # Not published, the stations computed or resumed stay for the next
-        # build (`_take`); the scratch directory never stays.
-        if path is not None or not (computed or resumed):
+        # build (`_take`), but not a collapsed one; the scratch directory never stays.
+        if path is not None or collapsed is not None or not (computed or resumed):
             shutil.rmtree(staging, ignore_errors=True)
         shutil.rmtree(scratch, ignore_errors=True)
+    if path is None:
+        lost, before = cast(tuple[int, int], collapsed)
+        return ProviderAnalyses(
+            provider.id,
+            "failed",
+            None,
+            total,
+            computed,
+            carried,
+            ok,
+            failed,
+            (
+                message(
+                    "analyses.build_collapsed",
+                    provider=provider.short_name,
+                    lost=lost,
+                    before=before,
+                    version=version,
+                ),
+            ),
+            resumed=resumed,
+            results_computed=plan.results_computed(),
+            results_carried=plan.results_carried(),
+        )
     if on_notice is not None:
         on_notice(
             Notice(
@@ -2459,7 +2560,7 @@ def _overall(
         return "cancelled"
     if "new" in statuses:
         return "new"
-    if statuses == {"failed"}:
+    if "failed" in statuses:
         return "failed"
     return "unchanged"
 
@@ -2567,7 +2668,8 @@ def build_analyses(
         ``workers`` is not a positive integer.
     ObserwatorError
         Code ``missing_dependency`` (``details.reason`` ``hydrolog_missing``)
-        without Hydrolog's program; ``source_unavailable``
+        without Hydrolog's program and ``hydrolog_unsupported`` for a version
+        it cannot work with, both before anything runs; ``source_unavailable``
         (``hydrolog_failed``) when the program fails as a whole.
     ObserwatorStoreError
         If ``root`` is not a supported store.
@@ -2783,7 +2885,8 @@ def list_analyses(
     Returns
     -------
     tuple of AnalysisSummary
-        The station's analyses in registry order, without Hydrolog's answers.
+        The station's analyses in registry order, without Hydrolog's answers and
+        without a result that is withheld (`read_analysis`).
 
     Raises
     ------
@@ -2798,7 +2901,7 @@ def list_analyses(
     code, provider = _code(station)
     found = _station_version(version, root, provider)
     record = _record(found, code)
-    return tuple(_summary(record, entry, found) for entry in record["results"])
+    return tuple(_summary(record, entry, found) for entry in _given(record))
 
 
 def _envelope(document: Mapping[str, Any], datasets: Iterable[str]) -> dict[str, Any]:
@@ -2876,7 +2979,8 @@ def read_analysis(
         If ``station`` is no station code.
     ObserwatorStoreError
         Code ``not_found``: as `list_analyses`, or the station has no stored
-        ``analysis`` (``details.allowed`` lists those it has).
+        ``analysis`` (``details.allowed`` lists those it has), or the result is
+        withheld because its rule was wrong (``details.reason`` ``withheld``).
     ObserwatorDataError
         If a file of the version does not match its SHA-256.
     """
@@ -2921,7 +3025,7 @@ def _selected(
     record: Mapping[str, Any], analyses: Iterable[str] | None
 ) -> list[Mapping[str, Any]]:
     if analyses is None:
-        return list(record["results"])
+        return _given(record)
     if isinstance(analyses, str) or not isinstance(analyses, Iterable):
         raise ObserwatorValidationError(
             message("analyses.analyses_not_list"),
@@ -3026,6 +3130,10 @@ def export_analyses(
     ``series export``, ``attribution`` and ``terms_notice``, one line per row
     from the first (ADR-028).
 
+    A withheld result (`read_analysis`) is left out: ``json`` then names it in
+    ``withheld`` (``analysis``, ``message``), and ``on_notice`` gets the notice
+    ``analysis_withheld``.
+
     Parameters
     ----------
     version : str, os.PathLike or None, optional
@@ -3046,8 +3154,8 @@ def export_analyses(
     on_progress : ProgressHook or None, optional
         Called every 256 rows and once at the end (``unit="row"``).
     on_notice : NoticeHook or None, optional
-        Receives the ``license_terms`` notice of the provider before the
-        first line.
+        Receives the ``license_terms`` notice of the provider and an
+        ``analysis_withheld`` notice before the first line.
     cancel : Cancel or None, optional
         Polled before the first line, every 256 rows and before the file is
         moved into place.
@@ -3082,6 +3190,18 @@ def export_analyses(
     lines = _record_lines(record)
     if on_notice is not None:
         on_notice(Notice("info", "license_terms", provider.license_notice(lines)))
+    withheld = (
+        {
+            str(entry["analysis"]): message(_WITHHELD[str(entry["analysis"])][2])
+            for entry in record["results"]
+            if _is_withheld(entry)
+        }
+        if analyses is None
+        else {}
+    )
+    if on_notice is not None:
+        for why in withheld.values():
+            on_notice(Notice("warning", "analysis_withheld", why))
     hydrolog_version = str(record["hydrolog"]["version"])
     documents = [json.loads(_line(found, entry)) for entry in chosen]
     if format == "json":
@@ -3123,6 +3243,16 @@ def export_analyses(
             "series_versions": _record_series(record),
             "hydrolog_version": hydrolog_version,
             "results": results,
+            **(
+                {
+                    "withheld": [
+                        {"analysis": name, "message": why}
+                        for name, why in withheld.items()
+                    ]
+                }
+                if withheld
+                else {}
+            ),
             "attribution": list(lines.attribution),
             "terms_notice": list(lines.terms_notice),
         }
@@ -3297,18 +3427,22 @@ def compute_analysis(
         bounds, or ``timeout`` is not positive.
     ObserwatorStoreError
         Code ``not_found`` (``details.reason`` ``no_series``) when the
-        station's series (or its catalog entry) do not allow the analysis.
+        station's series (or its catalog entry) do not allow the analysis, or
+        ``withheld`` when its rule in the supported Hydrolog is wrong.
     ObserwatorDataError
         Code ``data_error`` (``details.reason`` ``dependency_failed``) when an
         analysis it takes a number from gave none.
     ObserwatorError
-        Code ``missing_dependency`` (``hydrolog_missing``) without Hydrolog;
+        Code ``missing_dependency`` (``hydrolog_missing``) without Hydrolog and
+        (``hydrolog_unsupported``) with a version it cannot work with;
         ``source_unavailable`` with ``details.reason`` ``timeout`` past the
         timeout or ``hydrolog_failed``.
     ObserwatorCancelledError
         If ``cancel`` returned ``True``.
     """
     definition = get_definition(analysis)
+    if definition.id in _WITHHELD:
+        raise _withheld(definition.id)
     code, provider = _code(station)
     overrides = _overrides(definition, options)
     seconds = _timeout(timeout)
@@ -3329,7 +3463,9 @@ def compute_analysis(
             code="not_found",
             details={"reason": "no_series", "option": "station", "value": code},
         )
-    hydrolog = Hydrolog(program_words(), None)
+    words = program_words()
+    require_supported(words)
+    hydrolog = Hydrolog(words, None)
     deadline = Deadline.after(seconds)
     scratch = _scratch()
     try:

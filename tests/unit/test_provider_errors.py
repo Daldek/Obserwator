@@ -1,4 +1,4 @@
-"""Known wrong values of a provider (ADR-058): no value in a series, never in the raw file."""
+"""Known wrong values of a provider (ADR-059): no value in a series, never in the raw file."""
 
 import json
 import shutil
@@ -136,7 +136,7 @@ def test_the_parser_and_the_raw_file_keep_what_the_provider_published():
 
 
 def test_a_reader_that_does_not_know_the_flag_reads_a_missing_value(august):
-    # `<V>_flag` holds only the four flags of obserwator-series/1 before ADR-058, whose
+    # `<V>_flag` holds only the four flags of obserwator-series/1 before ADR-059, whose
     # readers refuse another one; the new column is beside it.
     _, _, report = august
     stations = report.version.parent / "stations"

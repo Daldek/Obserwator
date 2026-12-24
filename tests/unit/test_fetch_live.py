@@ -237,9 +237,9 @@ async def test_fetch_pmaxtp_amp_result_is_unchanged(respx_mock, pmaxtp_api_respo
         assert answer.edition == "1996-2025"
         fetched = datetime.fromisoformat(answer.fetched_at)
         assert abs(datetime.now(UTC) - fetched) < timedelta(minutes=1)
-        assert answer.model_copy(update={"edition": None, "fetched_at": None}) == (
-            expected
-        )
+        named = {"edition": None, "fetched_at": None, "source": None}
+        assert answer.source == "live"
+        assert answer.model_copy(update=named) == expected
 
 
 def test_fetch_pmaxtp_method_is_keyword_only(respx_mock):

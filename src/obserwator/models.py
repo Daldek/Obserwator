@@ -21,7 +21,7 @@ from obserwator.messages import message
 
 Flag = Literal["value", "missing", "no_phenomenon", "accumulated", "provider_error"]
 Precision = Literal["year", "month", "day", "hour", "minute"]
-"""How exactly a provider gives the time of an extremum (ADR-058)."""
+"""How exactly a provider gives the time of an extremum (ADR-059)."""
 Tier = Literal["verified", "telemetry", "operational"]
 """What a point of a sub-daily series is (ADR-030 D1, ADR-031): the tier of its input."""
 
@@ -41,7 +41,7 @@ class Measurement:
         ``"no_phenomenon"`` when the phenomenon did not occur,
         ``"accumulated"`` for a sum covering preceding missing days,
         ``"provider_error"`` in a series where the provider published a value
-        known to be wrong (ADR-058): no value.
+        known to be wrong (ADR-059): no value.
     quality : int or None, optional
         ČHMÚ ``QUALITY`` code 0-5 (0 good, 1 suspect, 2 poor, 3 estimated,
         4 missing, 5 unknown), kept as published; it never changes ``value``
@@ -102,7 +102,7 @@ class NormalizedRecord:
         ``extrema_dates``: ``"year"``, ``"month"``, ``"day"``, ``"hour"`` or
         ``"minute"``; what it does not give is the first of the unit (a month
         alone its first day, 00:00). None where it is not known (a series built
-        before ADR-058) and for other units (an optional field of
+        before ADR-059) and for other units (an optional field of
         ``obserwator-record/1``, written only when set).
     time : datetime or None, optional
         The start of the hour of a sub-daily series (UTC, ADR-031); None for
@@ -386,6 +386,13 @@ class PMaXTPResult(BaseModel):
     fetched_at: str | None = Field(
         default=None,
         description="When IMGW-PIB gave the values (UTC, ISO 8601 with Z)",
+    )
+    source: Literal["live", "kept", "store"] | None = Field(
+        default=None,
+        description=(
+            "Where the values were read: live (IMGW-PIB just gave them), kept (an "
+            "answer kept of the same grid cell) or store (the cell in the raw root)"
+        ),
     )
 
 

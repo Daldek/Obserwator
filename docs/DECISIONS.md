@@ -56,7 +56,8 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 |
 | [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) | Every scheduled download as one call: Archiwista's schedule | 2026-12-12 | Accepted (3.10.0; D9 decided 2026-12-13); ADR-049 to ADR-055 are reserved by the branches `feature/sources-*` |
 | [ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named) | PMAXTP: the atlas IMGW-PIB shows, its edition named | 2026-12-23 | Accepted |
-| [ADR-058](#adr-058-values-a-provider-published-that-are-known-to-be-wrong) | Values a provider published that are known to be wrong | 2026-12-24 | Accepted |
+| [ADR-058](#adr-058-pmaxtp-answers-kept-by-grid-cell) | PMAXTP: answers kept by grid cell | 2026-12-24 | Accepted |
+| [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) | Values a provider published that are known to be wrong | 2026-12-24 | Accepted |
 
 ---
 
@@ -873,6 +874,8 @@ Additive: the directory `analyses/` of the root, the documents `obserwator-analy
 
 **2026-12-06 — D6, D7 and the resume of 2026-11-21 ([ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change)).** D7's carry-forward is per analysis: each result of `stations/<code>.json` keeps its `fingerprint` (the digest of its definition and of those it depends on, the variant and the station files it reads, the catalog values its picks read, Hydrolog's version and the fingerprints of the results it reads) and the record the `not_called` fingerprints of the analyses left out (D8). A build computes the analyses whose fingerprint changed or that the current version lacks, carries the other results by hard links into one record and drops the analyses the station no longer has; a station with nothing to compute or drop keeps its record, as D7 kept it. The registry digest no longer decides anything: `definitions` of the record and of `analyses.json` stay as information. The resume takes per result what an interrupted build staged with the fingerprint and series of now. `analyses build` gains `analyses` (`--analyses ID[,ID…]`). A record stored before 3.6.0 has no fingerprints: the first build of 3.6.0 computes every station once.
 
+**2026-12-24 — D3, D7, D8, D9 (a Hydrolog that lacks the commands, a build that lost its results, a wrong rule).** Hydrolog 0.15.0 removed 15 commands that 86 of the 101 definitions call, and nothing checked the version: a build ended with `ok`, its results failed with `not_found`, and D7 made that version current over a good one. **The program:** Hydrolog 0.12, 0.13 and 0.14 are accepted; `open_hydrolog` refuses another version before anything runs (`missing_dependency`, `details.reason` `hydrolog_unsupported`), `compute_analysis` asks once per process, and every batch checks the version it reports. **The build:** a provider's version is not published when more than half of the results computed again that were good in the current version, at least 20 of them, fail or are not called: `status` `failed`, the staging directory removed. Below 20 a loss may be the station's own (a corrected record). **The zones:** `rybczynski_zones` version 1 ended the medium zone at a duration of 50 %, which is not Rybczyński's rule. The stored `water_level_zones.H` of that version are withheld by the readers (`analyses list|read|export`, the GUI), with a sentence that says why; no file changes and nothing is computed again. A result of version 2 is given out as any other. Rejected: a Hydrolog 0.12.x with the corrected rule (its new version string computes every result again, D7); the definition removed from the registry (the next build would drop the results); refusing by the command list of the program (0.14 leaves the commands out of its list and still runs them).
+
 ## ADR-017: The data root
 
 **Date:** 2026-11-13  
@@ -1264,7 +1267,7 @@ The datasets of D4 (declared in `_PENDING` until the step named served them; eve
 | Dataset | Tier | `time_unit` | `archive_scope` | One version holds | Default (D5) | Served from |
 |---|---|---|---|---|---|---|
 | `pl.imgw.hydro_operational` | `operational` | `hour` | `country_day` | every answer of hydro-back's `station/hydro/…` of a UTC day: the night's `status/data`, `discharge` and `water-temperature`, the GUI's live tail, the station pages that `pl.imgw.hydro_details` reads | `private` | O2 |
-| `pl.imgw.hydro_telemetry` | `telemetry` | `ten_minutes` | `country` | the zip of a month (H `B00020S`, Q `B00050S`, T `B00100S` of every station; `999` as [ADR-058](#adr-058-values-a-provider-published-that-are-known-to-be-wrong) D5 says) | `public` | O2 |
+| `pl.imgw.hydro_telemetry` | `telemetry` | `ten_minutes` | `country` | the zip of a month (H `B00020S`, Q `B00050S`, T `B00100S` of every station; `999` as [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) D5 says) | `public` | O2 |
 | `pl.imgw.hydro_current` | `operational` | `snapshot` | `country_day` | the answers of `api/data/hydro` of a UTC day | `public` | H2a |
 | `pl.imgw.meteo_current` | `operational` | `snapshot` | `country_day` | `api/data/meteo` | `public` | H2a |
 | `pl.imgw.meteo_synop_current` | `operational` | `snapshot` | `country_day` | `api/data/synop` | `public` | H2a |
@@ -2193,7 +2196,32 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 
 **Tests.** `tests/unit/test_store_pmaxtp.py` („The editions of the atlas”, on a whole recorded answer), `tests/unit/test_fetch_live.py`, `tests/unit/gui/test_app.py`, `tests/live/test_pmaxtp_live.py`.
 
-## ADR-058: Values a provider published that are known to be wrong
+---
+
+## ADR-058: PMAXTP: answers kept by grid cell
+
+**Date:** 2026-12-24  
+**Status:** Accepted
+
+**Context.** A point of PMAXTP was asked of IMGW-PIB each time, but for a server's memory of a day keyed by four decimals of the coordinates: two clicks 20 m apart were two requests for one cell of the grid, a restart emptied the memory, and while IMGW-PIB's service did not answer every point failed, those asked an hour earlier and those stored by `pmaxtp sync` included. The atlas changes once in years. Nogat's ECO-130 asks for the answers to be kept with their edition and date, asked again after 30 days, and served when the source does not answer.
+
+**Decisions.**
+
+- **D1 One order for every interface.** `fetch_pmaxtp` reads the first of: the cell of the current edition in the default raw root, whatever its age, since it is the deployment's own choice; the kept answer younger than 30 days; IMGW-PIB. The CLI, REST, MCP and the GUI call it, so none has an order of its own. `source` of the result says `store`, `kept` or `live`, and `fetched_at` is always the time IMGW-PIB gave the values. `pmaxtp sync` asks IMGW-PIB every time and writes the store only.
+- **D2 When IMGW-PIB fails** (no connection, an HTTP error, a body that is no answer), the kept answer is given whatever its age, with the warning `kept_answer`, which names its date; without one the error stays, and `source_unavailable` names the atlas. A point outside the grid is an answer, not a failure.
+- **D3 A cache, in `cache_dir`.** `<cache_dir>/obserwator/pmaxtp/<edition>/<method>/<indX>_<indY>.json.gz` holds the document of a plain `cell.json` (`obserwator-pmaxtp/1` with `fetched_at` and PMAXTP's lines), about 5 kB. At most 10,000 files and 50 MB of every edition together, the least recently used (the file's time) going first. A file is put in place whole with `os.replace`, so several processes share the directory without a lock; at worst two ask for the same cell at once. A file that cannot be read, or names another edition, method or cell, is as good as none. A directory that cannot be written costs a warning in the log, never the answer.
+- **D4 The key is the cell.** The grid's origin and step are constants, so the cell of a point is known before the request. The indices IMGW-PIB answers with must be the ones computed: an answer of another cell is served and not kept, so a changed grid cannot put one place's values at another.
+- **D5 Only real requests count.** In the GUI and a public REST server a point in memory, in the store or among the kept answers is neither counted by `pmaxtp_limit` and `pmaxtp_total_limit` nor waits for the live request; a point whose cell another request brought while it waited gives its place back. An old answer served in place of a failure is logged as a failed `upstream_fetch`, stays in memory for a minute, and the point is then asked again.
+
+**Alternatives rejected.** The capture spool of `state_dir` ([ADR-030](#adr-030-captures-and-the-operational-tier) D7): it gathers every answer by day until `store sync` seals it, so it has neither a key to read by nor a bound, and a design rainfall is no observation of a day. Writing the raw root: a server writes no store without its operator's switch, and a store never forgets. SQLite: one file more to migrate and lock, for a lookup by name. The memory of the servers alone: empty after a restart, when it is needed. An option to skip the kept answers: `pmaxtp sync` already asks IMGW-PIB every time. Another model's depth in place of a missing one: Nogat's ECO-130 forbids it.
+
+**Consequences.** `fetch_pmaxtp` writes to `cache_dir`, also in the programs that call it as a library; the directory may be deleted at any time. Up to a day more than 30 may pass before a server asks again, since its memory keeps a point for a day. A stored cell is served until `pmaxtp sync` renews it. With a next edition both constants change ([ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)), the files of the former one are no longer read and go first.
+
+**Tests.** `tests/unit/test_pmaxtp_kept.py`.
+
+---
+
+## ADR-059: Values a provider published that are known to be wrong
 
 **Date:** 2026-12-24  
 **Status:** Accepted

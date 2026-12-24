@@ -242,7 +242,7 @@
     },
     {
       "name": "PMaXTPResult",
-      "signature": "class (*, method: str, latitude: float, longitude: float, data: obserwator.models.PMaXTPData, edition: str | None = None, fetched_at: str | None = None)"
+      "signature": "class (*, method: str, latitude: float, longitude: float, data: obserwator.models.PMaXTPData, edition: str | None = None, fetched_at: str | None = None, source: Literal['live', 'kept', 'store'] | None = None)"
     },
     {
       "name": "PMaXTPStoreResult",
@@ -586,11 +586,11 @@
     },
     {
       "name": "fetch_pmaxtp",
-      "signature": "(latitude: float, longitude: float, *, method: Literal['POT', 'AMP'] = 'POT', timeout: float = 30.0, validate_coords: bool = True) -> obserwator.models.PMaXTPResult"
+      "signature": "(latitude: 'float', longitude: 'float', *, method: \"Literal['POT', 'AMP']\" = 'POT', timeout: 'float' = 30.0, validate_coords: 'bool' = True, on_notice: 'NoticeHook | None' = None) -> 'PMaXTPResult'"
     },
     {
       "name": "fetch_pmaxtp_async",
-      "signature": "(latitude: float, longitude: float, *, method: Literal['POT', 'AMP'] = 'POT', timeout: float = 30.0, validate_coords: bool = True) -> obserwator.models.PMaXTPResult"
+      "signature": "(latitude: 'float', longitude: 'float', *, method: \"Literal['POT', 'AMP']\" = 'POT', timeout: 'float' = 30.0, validate_coords: 'bool' = True, on_notice: 'NoticeHook | None' = None) -> 'PMaXTPResult'"
     },
     {
       "name": "fetch_synop",

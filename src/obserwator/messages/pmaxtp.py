@@ -1,8 +1,33 @@
-"""Messages of ``store/pmaxtp.py``."""
+"""Messages of ``store/pmaxtp.py`` and ``_pmaxtp_kept.py``."""
 
 from obserwator.messages import Text
 
 MESSAGES = {
+    "atlas_unavailable": Text(
+        "IMGW-PIB's PMAXTP atlas ({edition}) did not answer and no answer is kept for "
+        "this place: {error}",
+        "Atlas PMAXTP IMGW-PIB ({edition}) nie odpowiedział, a dla tego miejsca nie ma "
+        "zachowanej odpowiedzi: {error}",
+    ),
+    "kept_instead": Text(
+        "IMGW-PIB's PMAXTP atlas ({edition}) did not answer; these are the values it "
+        "gave on {date}: {error}",
+        "Atlas PMAXTP IMGW-PIB ({edition}) nie odpowiedział; to wartości, które podał "
+        "{date}: {error}",
+    ),
+    "store_passed_over": Text(
+        "The raw root could not be read ({code}), so PMAXTP was not taken from it",
+        "Nie udało się odczytać katalogu surowego ({code}), więc PMAXTP nie pochodzi "
+        "z niego",
+    ),
+    "answer_not_kept": Text(
+        "The PMAXTP answer was not kept for later: {reason}",
+        "Odpowiedź PMAXTP nie została zachowana na później: {reason}",
+    ),
+    "cell_not_expected": Text(
+        "it is of the grid cell {answered}, not {cell}",
+        "dotyczy komórki siatki {answered}, nie {cell}",
+    ),
     "unknown_pmaxtp_method_allowed_pot": Text(
         "Unknown PMAXTP method: {method!r}; allowed POT, AMP",
         "Nieznana metoda PMAXTP: {method!r}; dozwolone POT, AMP",

@@ -328,7 +328,8 @@ def _recorded_http(
     ``cases=None`` replays every interaction of ``recordings`` in file order. A
     replayed answer is no provider's answer: unless ``keep`` (a test of the captures),
     the library's requests keep none in the capture spool (`obserwator.captures`), so a
-    fixture built on a machine with a real spool never reaches it (ADR-030 D7).
+    fixture built on a machine with a real spool never reaches it (ADR-030 D7). Nor is
+    PMAXTP read from, or kept in, the raw root and the cache of the machine (ADR-058).
     """
     recorded = _interactions(recordings)
     queues: dict[tuple[str, str], deque[Mapping[str, Any]]] = {}
@@ -364,6 +365,10 @@ def _recorded_http(
             stack.enter_context(
                 mock.patch("obserwator.captures.keep_response", return_value=None)
             )
+            for name in ("near", "keep"):
+                stack.enter_context(
+                    mock.patch(f"obserwator._pmaxtp_kept.{name}", return_value=None)
+                )
         yield
     left = sorted(f"{method} {url}" for (method, url), queue in queues.items() if queue)
     if left:

@@ -402,7 +402,7 @@ def test_the_rows_of_the_older_telemetry_zips_are_read_alike(raw, data, clock):
 def test_a_real_999_is_told_from_the_code_by_the_records_beside_it(
     raw, data, clock, before, after, kept
 ):
-    # The file writes a level or a discharge of 999 as it writes no value (ADR-058).
+    # The file writes a level or a discharge of 999 as it writes no value (ADR-059).
     at = "2026-10-20 06:00"
     beside = {"2026-10-20 05:50": before, "2026-10-20 06:10": after, at: "999"}
 

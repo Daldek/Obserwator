@@ -111,13 +111,13 @@ _METHODS: Final[Mapping[str, int]] = {
     # 2 (3.6.0): a negative snow cover or snow water equivalent is missing (ADR-001
     # erratum of 2026-12-06).
     "pl.imgw.meteo_synop_daily": 2,
-    # 2: how exactly IMGW-PIB gives the times of an extremum (ADR-058).
+    # 2: how exactly IMGW-PIB gives the times of an extremum (ADR-059).
     "pl.imgw.hydro_semiannual": 2,
 }
 
 # The flags of a file's ``<V>_flag``. ``provider_error`` is ``missing`` there and true in
 # ``<V>_provider_error``, a column only a station with such a value has: a reader older
-# than ADR-058 refuses a flag it does not know and reads no value of a missing one.
+# than ADR-059 refuses a flag it does not know and reads no value of a missing one.
 _FLAGS = ("value", "missing", "no_phenomenon", "accumulated")
 _NO_VALUE: Final = frozenset({"missing", "provider_error"})
 _PRECISIONS: Final[tuple[Precision, ...]] = ("year", "month", "day", "hour", "minute")
@@ -760,7 +760,7 @@ def _reusable(
     series, nor another subset (ADR-026). A version of another method than its
     dataset's (`_METHODS`; ``method`` of a month of an hourly series) is rebuilt
     once, and so is one built with another list of the provider's known errors
-    (`errors_digest`, ADR-058).
+    (`errors_digest`, ADR-059).
     """
     dataset = str(version.meta.get("dataset"))
     return (
@@ -2260,7 +2260,7 @@ def build_series(
                     context=given,
                 )
                 # What the provider published and is known to be wrong is no value of
-                # a series (ADR-058); the raw file and its parser keep it.
+                # a series (ADR-059); the raw file and its parser keep it.
                 records = without_errors(descriptor.key, records)
                 if index - 1 in overlapping:
                     records = _unseen(records, seen)

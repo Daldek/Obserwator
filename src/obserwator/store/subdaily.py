@@ -16,7 +16,7 @@ versions of the raw root (ADR-031 D3):
   day (closed days: today's hours, the 10-minute tail and the forecasts never enter),
   the latest answer of an hour winning within the dataset;
 - IMGW-PIB's telemetry: the zip of M, its rows at minute 00 (``999`` is a value where a
-  record beside it is near it, else no value, ADR-058);
+  record beside it is near it, else no value, ADR-059);
 - ČHMÚ's validated hours: the file of every station of the year of M;
 - Gdańskie Wody's month files (ADR-034 D8): those of M and of the month before, whose
   last provider day runs to 05:00 UTC of M's first day (`ProviderAdapter.held_period`);
@@ -173,7 +173,7 @@ _TELEMETRY_ROW: Final = re.compile(
 )
 _TELEMETRY_NONE: Final = 999.0
 # The file writes its code of no value and a real 999 cm or 999 m3/s alike, so the
-# records beside one tell (ADR-058): a run of real 999 has within an hour of either end a
+# records beside one tell (ADR-059): a run of real 999 has within an hour of either end a
 # record of the station and parameter between these shares of it.
 _TELEMETRY_NEAR: Final = (0.8 * _TELEMETRY_NONE, 1.25 * _TELEMETRY_NONE)
 _TELEMETRY_REACH: Final = timedelta(hours=1)
