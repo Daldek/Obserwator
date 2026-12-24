@@ -49,8 +49,31 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - The GUI and the documentation say that IMGW-PIB's page shows the probabilities from
   0.1 % up, and that the four rarer ones its service still gives may be out of order.
 
+- **How exactly IMGW-PIB dates a half-year extremum.** `<V>_start_precision` and
+  `<V>_end_precision` (`year`, `month`, `day`, `hour`, `minute`) in the Parquet and the
+  exports of `pl.imgw.hydro_semiannual`, `extrema_precision` of a record,
+  `extremum_start_precision` and `extremum_end_precision` of `HydroSemiAnnualRecord`. A
+  month alone still is its first day in `<V>_start`; the GUI now shows the month.
+- `own_notices` of an analysis: what Obserwator, not Hydrolog, has to say of a result.
+  `level_definition_changed`: a trend or a homogeneity test of the daily water level
+  crosses 2009-11-01, from which IMGW-PIB gives the mean of the day and before which
+  mostly the reading of 06:00 UTC; the note of `H` gives what was measured.
+  `provider_errors`: the series it read leaves out known wrong values.
+
 ### Changed
 
+- **Values IMGW-PIB published that are known to be wrong are no values of a series
+  ([ADR-058](DECISIONS.md#adr-058-values-a-provider-published-that-are-known-to-be-wrong)).**
+  They get the flag `provider_error`: the „sea-level pressure” of Śnieżka, Kasprowy Wierch
+  and Zakopane, which is the height of a pressure surface (22,053 days), three discharges
+  that are damaged missing codes (69999.999, 90999.999 and 19999.999 m³/s, until now the
+  characteristic discharges of their stations), and single days of sunshine, fresh snow,
+  ground temperature and of fields of 0 or 1. The list with the evidence is
+  `_data/provider_errors.json`, described in [providers/imgw.md](providers/imgw.md); the
+  raw files stay as published. **After the upgrade** `series build` writes the daily and
+  half-year series of IMGW-PIB again once. A series built so is read by 3.12.0 and older,
+  as `missing`. A consumer that checks `<V>_flag` of an export against a closed list needs
+  the new word.
 - **PMAXTP gives the present atlas, and design depths change
   ([ADR-057](DECISIONS.md#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)).** In
   November 2026 IMGW-PIB replaced the atlas on its page: the values now come from the

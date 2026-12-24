@@ -1082,7 +1082,7 @@ def _slice(
         out["extremes"] = {
             key: values[first:last]
             for key, values in document["extremes"].items()
-            if key.rsplit("_", 1)[0] in names
+            if key.removesuffix("_precision").rsplit("_", 1)[0] in names
         }
     if "tiers" in document:
         out["tiers"] = {

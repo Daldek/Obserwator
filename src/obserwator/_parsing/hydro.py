@@ -5,7 +5,7 @@ import re
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, Literal, overload
+from typing import Any, Final, Literal, overload
 
 from obserwator._parsing.common import (
     EXTREMUM_MAP,
@@ -32,6 +32,7 @@ from obserwator.models import (
     HydroSemiAnnualRecord,
     Measurement,
     NormalizedRecord,
+    Precision,
 )
 
 
@@ -102,9 +103,13 @@ def _semi_annual_layout(rows: list[list[str]], filename: str) -> _SemiAnnualLayo
     return layout
 
 
-def _extremum_time(cells: list[str]) -> str | None:
+_PRECISIONS: Final[tuple[Precision, ...]] = ("year", "month", "day", "hour", "minute")
+_Time = tuple[str | None, Precision | None]
+
+
+def _extremum_time(cells: list[str]) -> _Time:
     """
-    IMGW extremum time fields as ``YYYY-MM-DD`` or ``YYYY-MM-DD HH:MM``.
+    IMGW extremum time fields as ``YYYY-MM-DD`` or ``YYYY-MM-DD HH:MM``, with their precision.
 
     Fields are read up to the first empty one; a missing month or day is the
     first of the published unit, a day 29-31 beyond the end of a shorter month
@@ -118,19 +123,20 @@ def _extremum_time(cells: list[str]) -> str | None:
             break
         parts.append(int(text))
     if not parts:
-        return None
+        return None, None
+    precision = _PRECISIONS[len(parts) - 1]
     year, month, day = (parts + [1, 1])[:3]
     if 28 < day <= 31:
         day = min(day, calendar.monthrange(year, month)[1])
     moment = datetime(year, month, day)
     if len(parts) < 4:
-        return moment.date().isoformat()
+        return moment.date().isoformat(), precision
     hour, minute = (parts[3:] + [0])[:2]
     if (hour, minute) == (24, 0):
         moment += timedelta(days=1)
     else:
         moment = moment.replace(hour=hour, minute=minute)
-    return moment.isoformat(sep=" ", timespec="minutes")
+    return moment.isoformat(sep=" ", timespec="minutes"), precision
 
 
 def _parse_semi_annual(
@@ -208,8 +214,10 @@ def _parse_semi_annual(
                 param=param,
                 extremum=extremum,
                 value=value,
-                extremum_start_date=start,
-                extremum_end_date=end,
+                extremum_start_date=start[0],
+                extremum_end_date=end[0],
+                extremum_start_precision=start[1],
+                extremum_end_precision=end[1],
             ),
         )
 
@@ -479,6 +487,8 @@ def parse_semi_annual_csv(
     the published unit (``1952,01,,`` gives ``1952-01-01``), a day 29-31
     beyond the end of a shorter month (``09,31``) its last day, a published
     hour without minutes ``HH:00`` and hour 24 midnight of the next day.
+    ``extremum_start_precision`` and ``extremum_end_precision`` name the last
+    unit given.
 
     IMGW logs an extremum separately for every measurement interval in
     which it occurred, so a plateau (a peak or low that persists across
@@ -550,12 +560,21 @@ def _moment(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
 
-def _earliest(first: datetime | None, second: datetime | None) -> datetime | None:
-    return second if first is None else first if second is None else min(first, second)
+_Dated = tuple[datetime | None, Precision | None]
+"""A time of an extremum and how exactly it is given."""
 
 
-def _latest(first: datetime | None, second: datetime | None) -> datetime | None:
-    return second if first is None else first if second is None else max(first, second)
+def _rank(dated: _Dated) -> int:
+    return -1 if dated[1] is None else _PRECISIONS.index(dated[1])
+
+
+def _outer(first: _Dated, second: _Dated, *, latest: bool) -> _Dated:
+    """The earlier (or later) of two times; of equal ones the more exactly given."""
+    if first[0] is None or second[0] is None:
+        return second if first[0] is None else first
+    if first[0] == second[0]:
+        return max(first, second, key=_rank)
+    return first if (first[0] > second[0]) is latest else second
 
 
 @dataclass
@@ -565,8 +584,8 @@ class _SemiAnnualValue:
     period: Literal["winter", "summer", "annual"]
     start: date  # period start
     measurement: Measurement
-    first: datetime | None  # earliest extremum start
-    last: datetime | None  # latest extremum end
+    first: _Dated  # earliest extremum start
+    last: _Dated  # latest extremum end
     occurrences: int = 1
 
 
@@ -599,8 +618,9 @@ def normalize_hydro_archive(
       IMGW repeats a min/max row for every occurrence of the extremum; such
       rows with the same value are merged into one record with the earliest
       start, the latest end and the number of rows in
-      ``extrema_occurrences``. Semi-annual records are yielded after all
-      members have been read.
+      ``extrema_occurrences``; ``extrema_precision`` says how exactly IMGW
+      gives both times. Semi-annual records are yielded after all members
+      have been read.
 
     Parameters
     ----------
@@ -712,8 +732,14 @@ def normalize_hydro_archive(
                 period, start = starts[record.period]
                 column = f"{record.param}_{record.extremum}"
                 measurement = _measurement(record.value)
-                first = _moment(record.extremum_start_date)
-                last = _moment(record.extremum_end_date)
+                first = (
+                    _moment(record.extremum_start_date),
+                    record.extremum_start_precision,
+                )
+                last = (
+                    _moment(record.extremum_end_date),
+                    record.extremum_end_precision,
+                )
                 semi_key = (station.station_code, record.hydro_year, period, column)
                 merged = semi_annual.get(semi_key)
                 if merged is None:
@@ -733,8 +759,8 @@ def normalize_hydro_archive(
                             member=member,
                         )
                     )
-                merged.first = _earliest(merged.first, first)
-                merged.last = _latest(merged.last, last)
+                merged.first = _outer(merged.first, first, latest=False)
+                merged.last = _outer(merged.last, last, latest=True)
                 merged.occurrences += 1
     yield from monthly.values()
     for (code, hydro_year, _, column), merged in semi_annual.items():
@@ -745,6 +771,7 @@ def normalize_hydro_archive(
             hydro_year,
             merged.period,
             {column: merged.measurement},
-            extrema_dates={column: (merged.first, merged.last)},
+            extrema_dates={column: (merged.first[0], merged.last[0])},
             extrema_occurrences={column: merged.occurrences},
+            extrema_precision={column: (merged.first[1], merged.last[1])},
         )

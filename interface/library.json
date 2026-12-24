@@ -22,7 +22,7 @@
     },
     {
       "name": "AnalysisResult",
-      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, envelope: collections.abc.Mapping[str, Any] | None, error: collections.abc.Mapping[str, Any] | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, envelope: collections.abc.Mapping[str, Any] | None, error: collections.abc.Mapping[str, Any] | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None)"
     },
     {
       "name": "AnalysisSource",
@@ -30,7 +30,7 @@
     },
     {
       "name": "AnalysisSummary",
-      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None)"
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None)"
     },
     {
       "name": "AnalysisVariant",
@@ -170,7 +170,7 @@
     },
     {
       "name": "Measurement",
-      "signature": "class (value: float | None, flag: Literal['value', 'missing', 'no_phenomenon', 'accumulated'], quality: int | None = None, source_flag: str | None = None, tier: Literal['verified', 'telemetry', 'operational'] | None = None)"
+      "signature": "class (value: float | None, flag: Literal['value', 'missing', 'no_phenomenon', 'accumulated', 'provider_error'], quality: int | None = None, source_flag: str | None = None, tier: Literal['verified', 'telemetry', 'operational'] | None = None)"
     },
     {
       "name": "Meta",
@@ -186,7 +186,7 @@
     },
     {
       "name": "NormalizedRecord",
-      "signature": "class (station_code: str, dataset: str, date: datetime.date, hydro_year: int, period: Literal['winter', 'summer', 'annual'] | None, measurements: collections.abc.Mapping[str, obserwator.models.Measurement], attributes: collections.abc.Mapping[str, str | None] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, extrema_dates: collections.abc.Mapping[str, tuple[datetime.datetime | None, datetime.datetime | None]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, extrema_occurrences: collections.abc.Mapping[str, int] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, time: datetime.datetime | None = None)"
+      "signature": "class (station_code: str, dataset: str, date: datetime.date, hydro_year: int, period: Literal['winter', 'summer', 'annual'] | None, measurements: collections.abc.Mapping[str, obserwator.models.Measurement], attributes: collections.abc.Mapping[str, str | None] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, extrema_dates: collections.abc.Mapping[str, tuple[datetime.datetime | None, datetime.datetime | None]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, extrema_occurrences: collections.abc.Mapping[str, int] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, time: datetime.datetime | None = None, extrema_precision: collections.abc.Mapping[str, tuple[Literal['year', 'month', 'day', 'hour', 'minute'] | None, Literal['year', 'month', 'day', 'hour', 'minute'] | None]] | None = None)"
     },
     {
       "name": "Notice",

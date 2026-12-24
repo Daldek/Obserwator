@@ -393,6 +393,7 @@ MESSAGES: dict[str, Text] = {
     "words.flag.missing": Text("missing", "brak"),
     "words.flag.no_phenomenon": Text("no phenomenon", "brak zjawiska"),
     "words.flag.accumulated": Text("sum of several days", "suma z kilku dni"),
+    "words.flag.provider_error": Text("provider's error", "błąd dostawcy"),
     "words.period.winter": Text("winter (XI–IV)", "zima (XI–IV)"),
     "words.period.summer": Text("summer (V–X)", "lato (V–X)"),
     "words.period.annual": Text("year", "rok"),

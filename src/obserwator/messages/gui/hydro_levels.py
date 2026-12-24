@@ -591,6 +591,20 @@ _NOTICES: dict[str, Text] = {
         "{missing} of {total} values are missing and were left out of the analysis.",
         "Brakuje {missing} z {total} wartości; analiza je pominęła.",
     ),
+    "sections.notice.level_definition_changed": Text(
+        "The years cross {date}: from that day IMGW-PIB's daily water level is the mean "
+        "of the day, before it mostly the reading of 06:00 UTC. The provider does not "
+        "document it, and the change alone can shift the result.",
+        "Lata obejmują {date}: od tego dnia dobowy stan wody IMGW-PIB jest średnią "
+        "doby, wcześniej był przeważnie odczytem z 6:00 UTC. Dostawca tego nie opisuje, "
+        "a sama ta zmiana może przesunąć wynik.",
+    ),
+    "sections.notice.provider_errors": Text(
+        "Values of {variables} that the provider published and that are known to be "
+        "wrong are left out.",
+        "Pominięto wartości {variables}, które dostawca opublikował, a o których "
+        "wiadomo, że są błędne.",
+    ),
     "sections.notice.missing_pairs_removed": Text(
         "{missing} of {total} H–Q pairs lack a value and were left out of the fit.",
         "{missing} z {total} par H–Q nie ma jednej z wartości; dopasowanie je "

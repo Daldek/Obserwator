@@ -15,7 +15,8 @@ versions of the raw root (ADR-031 D3):
   answer with status 200 only the full hours of the UTC days before the answer's own
   day (closed days: today's hours, the 10-minute tail and the forecasts never enter),
   the latest answer of an hour winning within the dataset;
-- IMGW-PIB's telemetry: the zip of M, its rows at minute 00 (``999`` is no value);
+- IMGW-PIB's telemetry: the zip of M, its rows at minute 00 (``999`` is a value where a
+  record beside it is near it, else no value, ADR-058);
 - ČHMÚ's validated hours: the file of every station of the year of M;
 - Gdańskie Wody's month files (ADR-034 D8): those of M and of the month before, whose
   last provider day runs to 05:00 UTC of M's first day (`ProviderAdapter.held_period`);
@@ -65,6 +66,7 @@ from array import array
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any, Final, Literal
@@ -170,6 +172,14 @@ _TELEMETRY_ROW: Final = re.compile(
     r"([^;]*);([^;]*);([0-9]{4}-[0-9]{2})-([0-9]{2}) ([0-9]{2}):00;([^;]*);?"
 )
 _TELEMETRY_NONE: Final = 999.0
+# The file writes its code of no value and a real 999 cm or 999 m3/s alike, so the
+# records beside one tell (ADR-058): a run of real 999 has within an hour of either end a
+# record of the station and parameter between these shares of it.
+_TELEMETRY_NEAR: Final = (0.8 * _TELEMETRY_NONE, 1.25 * _TELEMETRY_NONE)
+_TELEMETRY_REACH: Final = timedelta(hours=1)
+# The method of a month (`extra.method`) in which a 999 was kept as a value; any other
+# month holds what it held before and stays current.
+_KEPT_999: Final = 2
 # The series of ČHMÚ's ``recent`` day files and of its validated hourly files.
 _RECENT_SERIES: Final[Mapping[str, str]] = source_codes("CHMU", "cz.chmu.hydro_recent")
 _RECENT_FILE: Final = re.compile(r"[0-9]{8}_(.+)\.json")
@@ -364,6 +374,7 @@ class _Tier:
         self.hours = hours
         self.series: dict[tuple[str, str], tuple[array[float], bytearray]] = {}
         self.days = bytearray(hours // 24)
+        self.method = 1
 
     def put(self, station: str, variable: str, hour: int, value: float | None) -> None:
         """Record the value of an hour, or that it has none."""
@@ -564,8 +575,9 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
     IMGW-PIB's telemetry of a month: the rows at minute 00 of every ``.csv`` member.
 
     Rows ``code;param;YYYY-MM-DD HH:MM;value`` of ``B00020S`` (H), ``B00050S`` (Q)
-    and ``B00100S`` (T), with a trailing ``;`` in the zips of 2008-2020; ``999`` is no
-    value and a decimal comma is read as a point.
+    and ``B00100S`` (T), with a trailing ``;`` in the zips of 2008-2020; a decimal
+    comma is read as a point and ``999`` is no value, unless the 10-minute records
+    beside it show that it is one (`_real_999`).
 
     Raises
     ------
@@ -580,6 +592,7 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
             for info in sorted(package.infolist(), key=lambda entry: entry.filename):
                 if info.is_dir() or not info.filename.lower().endswith(".csv"):
                     continue
+                doubtful: dict[tuple[str, str], set[int]] = {}
                 with (
                     package.open(info) as member,
                     io.TextIOWrapper(
@@ -603,8 +616,23 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
                         if not codes[code] or not math.isfinite(number):
                             continue
                         value = None if number == _TELEMETRY_NONE else number
-                        tier.put(code, variable, (day - 1) * 24 + hour, value)
+                        at = (day - 1) * 24 + hour
+                        tier.put(code, variable, at, value)
                         held = True
+                        if value is None:
+                            doubtful.setdefault((code, row[2].strip()), set()).add(at)
+                if not doubtful:
+                    continue
+                with (
+                    package.open(info) as member,
+                    io.TextIOWrapper(
+                        member, encoding="utf-8", errors="replace"
+                    ) as rows,
+                ):
+                    for code, parameter, at in _real_999(rows, doubtful, reading.month):
+                        variable = _TELEMETRY_PARAMS[parameter]
+                        tier.put(code, variable, at, _TELEMETRY_NONE)
+                        tier.method = _KEPT_999
     except (
         zipfile.BadZipFile,
         zlib.error,
@@ -622,6 +650,54 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
             )
         ) from exc
     return held
+
+
+def _real_999(
+    rows: Iterable[str],
+    doubtful: Mapping[tuple[str, str], Collection[int]],
+    month: _Month,
+) -> Iterator[tuple[str, str, int]]:
+    """
+    The hours of ``doubtful`` whose 999 is a value: station, parameter and hour.
+
+    ``rows`` are those of one member again, every 10 minutes. From the hour the records
+    are followed back and on, each within an hour of the one before, past every other
+    999 to the first other number: one of the two between `_TELEMETRY_NEAR` shows a
+    level or a discharge passing 999, or staying there for hours.
+    """
+    records: dict[tuple[str, str], dict[datetime, float]] = {
+        key: {} for key in doubtful
+    }
+    for line in rows:
+        cells = line.strip().split(";")
+        if len(cells) < 4 or (key := (cells[0].strip(), cells[1].strip())) not in (
+            records
+        ):
+            continue
+        try:
+            moment = datetime.fromisoformat(cells[2].strip())
+            number = float(cells[3].strip().replace(",", "."))
+        except ValueError:
+            continue
+        if math.isfinite(number):
+            records[key][moment.replace(tzinfo=UTC)] = number
+    low, high = _TELEMETRY_NEAR
+
+    def near(run: Iterable[tuple[datetime, float]]) -> bool:
+        for (last, _), (moment, number) in pairwise(run):
+            if abs(moment - last) > _TELEMETRY_REACH:
+                return False
+            if number != _TELEMETRY_NONE:
+                return low <= number <= high
+        return False
+
+    for (code, parameter), hours in doubtful.items():
+        found = sorted(records[(code, parameter)].items())
+        places = {moment: place for place, (moment, _) in enumerate(found)}
+        for hour in sorted(hours):
+            place = places[month.time(hour)]
+            if near(reversed(found[: place + 1])) or near(found[place:]):
+                yield code, parameter, hour
 
 
 def _chmu_hourly(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> bool:
@@ -899,6 +975,11 @@ class _MonthInputs:
     contributors: list[_Input] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
     cancelled: bool = False
+
+    @property
+    def method(self) -> int:
+        """The method of the month's version: above 1 when a 999 was kept as a value."""
+        return max((tier.method for tier in self.tiers), default=1)
 
 
 class _Inputs:
@@ -1358,6 +1439,7 @@ def _write_month(
                     "derived": "series",
                     "series_schema": SERIES_SCHEMA,
                     "source_files": source_files,
+                    **({"method": read.method} if read.method > 1 else {}),
                 },
             }
 
@@ -1384,6 +1466,7 @@ def _write_month(
                     winner is not None
                     and winner.path.parent == target
                     and winner.manifest == manifest
+                    and winner.method == read.method
                 ):
                     # A concurrent build of the same inputs published first.
                     return _report(
@@ -1461,7 +1544,7 @@ def _build_month(
     lines = _month_lines(descriptor, month, read)
     current = _current_series(_series_versions(path, descriptor, month.text))
     if current is not None and _reusable(
-        current, _manifest(read.contributors), lines, None
+        current, _manifest(read.contributors), lines, None, method=read.method
     ):
         series = json.loads(current.path.read_text(encoding="utf-8"))
         recorded = [
@@ -1749,6 +1832,7 @@ def check_months(
                 _manifest(read.contributors),
                 _month_lines(descriptor, month, read),
                 None,
+                method=read.method,
             )
             state = "current" if valued and reusable else "outdated"
         if read.problems or valued:

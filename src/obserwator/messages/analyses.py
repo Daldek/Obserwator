@@ -544,4 +544,18 @@ MESSAGES = {
     "title_trend_summer_days": Text(
         "Trend of the summer days", "Trend liczby dni gorących"
     ),
+    "level_definition_changed": Text(
+        "The years cross {day}: from that day IMGW-PIB's daily water level is the mean "
+        "of the day, before it mostly the reading of 06:00 UTC. The provider does not "
+        "document it, and the change alone can shift the extremes and the result",
+        "Lata obejmują {day}: od tego dnia dobowy stan wody IMGW-PIB jest średnią doby, "
+        "wcześniej był przeważnie odczytem z 6:00 UTC. Dostawca tego nie opisuje, a "
+        "sama ta zmiana może przesunąć ekstrema i wynik",
+    ),
+    "provider_errors": Text(
+        "Values of {variables} that the provider published and that are known to be "
+        "wrong are left out of the series ({dataset})",
+        "W szeregu ({dataset}) pominięto wartości {variables}, które dostawca "
+        "opublikował, a o których wiadomo, że są błędne",
+    ),
 }

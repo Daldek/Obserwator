@@ -56,6 +56,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 |
 | [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) | Every scheduled download as one call: Archiwista's schedule | 2026-12-12 | Accepted (3.10.0; D9 decided 2026-12-13); ADR-049 to ADR-055 are reserved by the branches `feature/sources-*` |
 | [ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named) | PMAXTP: the atlas IMGW-PIB shows, its edition named | 2026-12-23 | Accepted |
+| [ADR-058](#adr-058-values-a-provider-published-that-are-known-to-be-wrong) | Values a provider published that are known to be wrong | 2026-12-24 | Accepted |
 
 ---
 
@@ -1263,7 +1264,7 @@ The datasets of D4 (declared in `_PENDING` until the step named served them; eve
 | Dataset | Tier | `time_unit` | `archive_scope` | One version holds | Default (D5) | Served from |
 |---|---|---|---|---|---|---|
 | `pl.imgw.hydro_operational` | `operational` | `hour` | `country_day` | every answer of hydro-back's `station/hydro/…` of a UTC day: the night's `status/data`, `discharge` and `water-temperature`, the GUI's live tail, the station pages that `pl.imgw.hydro_details` reads | `private` | O2 |
-| `pl.imgw.hydro_telemetry` | `telemetry` | `ten_minutes` | `country` | the zip of a month (H `B00020S`, Q `B00050S`, T `B00100S` of every station; `999` missing) | `public` | O2 |
+| `pl.imgw.hydro_telemetry` | `telemetry` | `ten_minutes` | `country` | the zip of a month (H `B00020S`, Q `B00050S`, T `B00100S` of every station; `999` as [ADR-058](#adr-058-values-a-provider-published-that-are-known-to-be-wrong) D5 says) | `public` | O2 |
 | `pl.imgw.hydro_current` | `operational` | `snapshot` | `country_day` | the answers of `api/data/hydro` of a UTC day | `public` | H2a |
 | `pl.imgw.meteo_current` | `operational` | `snapshot` | `country_day` | `api/data/meteo` | `public` | H2a |
 | `pl.imgw.meteo_synop_current` | `operational` | `snapshot` | `country_day` | `api/data/synop` | `public` | H2a |
@@ -2191,3 +2192,26 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Design depths change with the upgrade ([CHANGELOG](CHANGELOG.md)). Consumers read the tables as before and may show the new fields; a consumer that keeps depths of its own keeps the former atlas's until it fetches them again. Before a next edition, the live test fails; then the answers of both addresses are compared and both constants change.
 
 **Tests.** `tests/unit/test_store_pmaxtp.py` („The editions of the atlas”, on a whole recorded answer), `tests/unit/test_fetch_live.py`, `tests/unit/gui/test_app.py`, `tests/live/test_pmaxtp_live.py`.
+
+## ADR-058: Values a provider published that are known to be wrong
+
+**Date:** 2026-12-24  
+**Status:** Accepted
+
+**Context.** Every value of IMGW-PIB's stored daily and half-year archives was compared with an independent reading of the files: the series held what the files hold. Some of it cannot be true: three daily discharges are damaged missing codes (69999.999, 90999.999, 19999.999 m³/s, each the only discharge of its station, so the stored characteristic discharges were those numbers), and the sea-level pressure of three mountain stations is the height of the 850 or 925 hPa surface. Three more things were unsaid: the daily water level changes its meaning on 2009-11-01; a half-year extremum dated by its month alone looked like its first day; and the telemetry's 999 was read as no value, although the files hold real discharges and levels of 999.
+
+**Decisions.**
+
+- **D1 One list, only of what is certain.** `_data/provider_errors.json` names the dataset, the station, the variable and the days of each wrong value, why it is wrong and the evidence. A value enters it when it is impossible or its true meaning is proved. A doubtful value stays a value and is named in [providers/imgw.md](providers/imgw.md). An entry names the published value, or the limits a true value has, so a value the provider corrects is a value again without a change here.
+- **D2 The raw files and their parsers stay as published.** The list applies where a series is built. `read_archive` and `store export` give what the file gives.
+- **D3 No value, with a flag of its own.** `Measurement.flag` is `provider_error` and the value null, so nothing computed of a series takes it. In the Parquet the flag column says `missing` and an additional column `<V>_provider_error` is true, written only for a station with such a value: Obserwator up to 3.12.0, and Archiwista through it, refuses a flag it does not know and would refuse the whole station. CSV, JSON and the exported Parquet carry the word `provider_error`. An export also gives the notice `provider_errors` with the days and the reason.
+- **D4 A change of the list builds the series again once.** The sidecar holds `extra.provider_errors`, the SHA-256 of which values are named; a change of the words alone builds nothing.
+- **D5 999 in the telemetry.** The file writes its code and a real 999 alike. A run of 999 is a value when a record within an hour of either end is between 0.8 and 1.25 of it, else no value. By this rule each of the 4,521 records with 999 from 2008-01 to 2026-11 is a value (4,509 discharges, 12 levels) and the code occurs nowhere; the rule stays for a file that has it. Only a month in which a 999 was kept is of method 2 (`extra.method`), so the other months stay current.
+- **D6 The precision of an extremum's time.** `extrema_precision` and the columns `<V>_start_precision` and `<V>_end_precision` say `year`, `month`, `day`, `hour` or `minute`; the times themselves do not change.
+- **D7 The daily water level.** The note of `H` says what was measured. A trend or a homogeneity test of the daily level whose years cross 2009-11-01 gets Obserwator's notice `level_definition_changed`, in `own_notices` beside Hydrolog's envelope, never inside it. The values are not corrected: the mean of a day cannot be had from one reading.
+
+**Alternatives rejected.** The new flag in the Parquet's `<V>_flag`: every older reader fails on the station. Removing the values as `missing` without a word: nobody could tell them from a gap. The heights as a variable of their own: three stations, a quantity nobody asked for; they stay in the raw file. Limits per variable instead of a list (no discharge above 10,000 m³/s): they would also reject what is only unusual, and pass the wrong values of ordinary size. Correcting fresh snow by a tenth: a guess written as a measurement.
+
+**Consequences.** `series build` of the five daily and half-year datasets writes new versions once, and the analyses reading them are computed again. The stations 151239994, 149220090 and 154170050 no longer have a discharge, nor its analyses. The months with a 999 at a full hour are built again; the others are `unchanged`.
+
+**Tests.** `tests/unit/test_provider_errors.py`, `tests/unit/test_series_subdaily.py`.

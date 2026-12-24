@@ -15,7 +15,7 @@ import uuid
 import zlib
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path, PurePosixPath
@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 from obserwator._install import install_command
 from obserwator._parsing import CARRY_DATASETS, normalize_in_sequence
+from obserwator._provider_errors import errors_digest, without_errors
 from obserwator._version import __version__
 from obserwator.attribution import Attribution, attribution, dataset_origins, fillable
 from obserwator.datasets import (
@@ -51,7 +52,7 @@ from obserwator.exceptions import (
     io_error,
 )
 from obserwator.messages import message, reason
-from obserwator.models import Flag, Measurement, NormalizedRecord
+from obserwator.models import Flag, Measurement, NormalizedRecord, Precision
 from obserwator.store.content import stored_form
 from obserwator.store.types import (
     Cancel,
@@ -110,9 +111,16 @@ _METHODS: Final[Mapping[str, int]] = {
     # 2 (3.6.0): a negative snow cover or snow water equivalent is missing (ADR-001
     # erratum of 2026-12-06).
     "pl.imgw.meteo_synop_daily": 2,
+    # 2: how exactly IMGW-PIB gives the times of an extremum (ADR-058).
+    "pl.imgw.hydro_semiannual": 2,
 }
 
+# The flags of a file's ``<V>_flag``. ``provider_error`` is ``missing`` there and true in
+# ``<V>_provider_error``, a column only a station with such a value has: a reader older
+# than ADR-058 refuses a flag it does not know and reads no value of a missing one.
 _FLAGS = ("value", "missing", "no_phenomenon", "accumulated")
+_NO_VALUE: Final = frozenset({"missing", "provider_error"})
+_PRECISIONS: Final[tuple[Precision, ...]] = ("year", "month", "day", "hour", "minute")
 _PERIODS = ("winter", "summer", "annual")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _INT8 = range(-128, 128)
@@ -670,6 +678,7 @@ class _SeriesVersion:
     lines: Attribution = Attribution()
     subset: SeriesSubset | None = None
     method: int = 1
+    errors: str | None = None
 
 
 def _series_versions(
@@ -717,6 +726,7 @@ def _series_versions(
             method = extra.get("method", 1)
             if type(method) is not int or method < 1:
                 continue
+            errors = extra.get("provider_errors")
             _downloaded(meta)
             document = json.loads(content)
             lines = Attribution(
@@ -726,7 +736,9 @@ def _series_versions(
             subset = _document_subset(document.get("subset"))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-        result.append(_SeriesVersion(main, meta, manifest, lines, subset, method))
+        result.append(
+            _SeriesVersion(main, meta, manifest, lines, subset, method, errors)
+        )
     return result
 
 
@@ -735,6 +747,8 @@ def _reusable(
     manifest: tuple[tuple[str, str], ...],
     lines: Attribution,
     subset: SeriesSubset | None,
+    *,
+    method: int | None = None,
 ) -> bool:
     """
     Whether a series version stays current: the same inputs, lines, subset and method.
@@ -744,13 +758,17 @@ def _reusable(
     once, so the store's products carry them; one whose CP names the processing
     (before ECO-071) stays current, as it holds CP. A subset is never the full
     series, nor another subset (ADR-026). A version of another method than its
-    dataset's (`_METHODS`) is rebuilt once.
+    dataset's (`_METHODS`; ``method`` of a month of an hourly series) is rebuilt
+    once, and so is one built with another list of the provider's known errors
+    (`errors_digest`, ADR-058).
     """
+    dataset = str(version.meta.get("dataset"))
     return (
         version.manifest == manifest
         and version.lines == lines
         and version.subset == subset
-        and version.method == _METHODS.get(str(version.meta.get("dataset")), 1)
+        and version.method == (method or _METHODS.get(dataset, 1))
+        and version.errors == errors_digest(dataset)
     )
 
 
@@ -1126,9 +1144,9 @@ _Key = tuple[date, str | None]
 # quality and source flag.
 _Shared = dict[tuple[str, float | None, bool, int | None, str | None], Measurement]
 # One spilled record: date ordinal, hydrological year, period, then the
-# (variable, value, flag, quality, source flag), (variable, (start, end)) and
-# (variable, occurrences) entries of its measurements, extremum dates and
-# extremum occurrence counts.
+# (variable, value, flag, quality, source flag), (variable, (start, end)),
+# (variable, occurrences) and (variable, (start, end) precision) entries of its
+# measurements, extremum dates, extremum occurrence counts and extremum precision.
 _Row = tuple[
     int,
     int,
@@ -1136,6 +1154,7 @@ _Row = tuple[
     tuple[tuple[str, float | None, Flag, int | None, str | None], ...],
     tuple[tuple[str, tuple[datetime | None, datetime | None]], ...],
     tuple[tuple[str, int], ...],
+    tuple[tuple[str, tuple[Precision | None, Precision | None]], ...],
 ]
 # Records queued in memory before they are appended to the station files.
 _SPILL_ROWS = 200_000
@@ -1147,6 +1166,9 @@ class _Station:
     extrema: dict[_Key, dict[str, tuple[datetime | None, datetime | None]]]
     occurrences: dict[_Key, dict[str, int]]
     hydro_years: set[int]
+    precision: dict[_Key, dict[str, tuple[Precision | None, Precision | None]]] = field(
+        default_factory=dict
+    )
 
 
 def _shared(
@@ -1180,7 +1202,7 @@ def _collect(
     shared: _Shared,
 ) -> None:
     """Fold one spilled record into its station; conflicting values raise."""
-    ordinal, hydro_year, period, measurements, extrema, occurrences = row
+    ordinal, hydro_year, period, measurements, extrema, occurrences, precision = row
     day = date.fromordinal(ordinal)
     key = (day, period if descriptor.time_unit == "half_year" else None)
     columns = station.values.setdefault(key, {})
@@ -1219,6 +1241,8 @@ def _collect(
                 )
             )
         counts[variable] = count
+    if precision:
+        station.precision.setdefault(key, {}).update(precision)
     station.hydro_years.add(hydro_year)
 
 
@@ -1257,9 +1281,9 @@ class _Spill:
                         key=self._descriptor.key,
                     )
                 )
-            if (measurement.value is None) != (
-                measurement.flag == "missing"
-            ) or measurement.flag not in _FLAGS:
+            if (measurement.value is None) != (measurement.flag in _NO_VALUE) or (
+                measurement.flag not in _FLAGS and measurement.flag not in _NO_VALUE
+            ):
                 raise ObserwatorDataError(
                     message(
                         "series.inconsistent_flag_variable_station",
@@ -1299,6 +1323,7 @@ class _Spill:
                 tuple(measurements),
                 tuple(record.extrema_dates.items()),
                 tuple(record.extrema_occurrences.items()),
+                tuple((record.extrema_precision or {}).items()),
             )
         )
         self.stations.add(code)
@@ -1379,10 +1404,19 @@ def _station_table(
         columns[f"{variable}_value"] = pa.array(
             [item.value for item in measurements], pa.float64()
         )
+        wrong = [item.flag == "provider_error" for item in measurements]
         columns[f"{variable}_flag"] = pa.DictionaryArray.from_arrays(
-            pa.array([_FLAGS.index(item.flag) for item in measurements], pa.int8()),
+            pa.array(
+                [
+                    _FLAGS.index("missing" if error else item.flag)
+                    for item, error in zip(measurements, wrong, strict=True)
+                ],
+                pa.int8(),
+            ),
             flags,
         )
+        if any(wrong):
+            columns[f"{variable}_provider_error"] = pa.array(wrong, pa.bool_())
         # ČHMÚ meteo: QUALITY as published and FLAG verbatim, both nullable.
         if "quality" in descriptor.measurement_fields:
             columns[f"{variable}_quality"] = pa.array(
@@ -1407,6 +1441,25 @@ def _station_table(
                 [station.occurrences.get(key, {}).get(variable) for key, _ in keys],
                 pa.int32(),
             )
+            given = [
+                station.precision.get(key, {}).get(variable, (None, None))
+                for key, _ in keys
+            ]
+            for side, edge in enumerate(("start", "end")):
+                columns[f"{variable}_{edge}_precision"] = (
+                    pa.DictionaryArray.from_arrays(
+                        pa.array(
+                            [
+                                None
+                                if item[side] is None
+                                else _PRECISIONS.index(item[side])
+                                for item in given
+                            ],
+                            pa.int8(),
+                        ),
+                        pa.array(_PRECISIONS, pa.string()),
+                    )
+                )
     return pa.table(columns).replace_schema_metadata(_table_metadata(descriptor, lines))
 
 
@@ -2095,6 +2148,7 @@ def build_series(
     sources = [item.version.file for item in used]
     manifest = _manifest(used)
     method = _METHODS.get(descriptor.key, 1)
+    errors = errors_digest(descriptor.key)
     lines = _series_lines(descriptor, read, station_sources, subset)
     current = _current_series(_series_versions(path, descriptor))
     if current is not None and _reusable(current, manifest, lines, subset):
@@ -2205,6 +2259,9 @@ def build_series(
                     skipped_months=skipped,
                     context=given,
                 )
+                # What the provider published and is known to be wrong is no value of
+                # a series (ADR-058); the raw file and its parser keep it.
+                records = without_errors(descriptor.key, records)
                 if index - 1 in overlapping:
                     records = _unseen(records, seen)
                 if per_station:
@@ -2399,6 +2456,7 @@ def build_series(
                         "series_schema": SERIES_SCHEMA,
                         "source_files": source_files,
                         **({"method": method} if method > 1 else {}),
+                        **({"provider_errors": errors} if errors else {}),
                     },
                 }
 
@@ -2435,6 +2493,7 @@ def build_series(
                         and winner.manifest == manifest
                         and winner.subset == subset
                         and winner.method == method
+                        and winner.errors == errors
                     ):
                         # A concurrent build of the same inputs published first.
                         return _report(

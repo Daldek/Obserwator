@@ -747,6 +747,12 @@ MESSAGES: dict[str, Text] = {
         "the phenomenon did not occur: 0 in the series, marked in the table",
         "zjawisko nie wystąpiło: 0 w szeregu, oznaczone w tabeli",
     ),
+    "station.data.flag_def.provider_error": Text(
+        "the provider published a value known to be wrong: no value here and in the "
+        "analyses",
+        "dostawca opublikował wartość, o której wiadomo, że jest błędna: tu i w "
+        "analizach nie ma wartości",
+    ),
     "station.data.table": Text("Table", "Tabela"),
     "station.data.date": Text("Date", "Data"),
     "station.data.year": Text("Year", "Rok"),

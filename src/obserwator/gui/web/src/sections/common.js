@@ -468,7 +468,8 @@ function rangeNotice(notice) {
 }
 
 /**
- * The notices of Hydrolog's results (e.g. `short_reference_period`), each once (a range
+ * The notices of Hydrolog's results (e.g. `short_reference_period`) and Obserwator's own of
+ * them (`own_notices`), each once (a range
  * notice once per parameter, `interval_not_computed` once per reason and fit), in the
  * page's language where the catalog words the code (`sections.notice.<code>`, its
  * placeholders the notice's `details`; `interval_not_computed` by its `details.reason`,
@@ -480,8 +481,9 @@ export function Notices({ states }) {
   const seen = new Set();
   const items = [];
   for (const state of states) {
-    const notices = (state.data && state.data.envelope && state.data.envelope.notices) || [];
-    for (const notice of notices) {
+    const hydrologs = (state.data && state.data.envelope && state.data.envelope.notices) || [];
+    const own = (state.data && state.data.own_notices) || [];
+    for (const notice of [...hydrologs, ...own]) {
       const key = Object.hasOwn(RANGE_NOTICES, notice.code)
         ? `${notice.code} ${(notice.details || {}).parameter}`
         : isIntervalNotice(notice)

@@ -522,7 +522,7 @@
         "type": "object"
       },
       "AnalysisResult": {
-        "description": "One analysis of a station with Hydrolog's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and Hydrolog's document: ``envelope`` (its\n``hydrolog-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``hydrolog-error/1``) of a ``failed``\none. A stored ``envelope`` echoes the absolute paths of the series files\nHydrolog read, in a scratch directory that no longer exists. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.",
+        "description": "One analysis of a station with Hydrolog's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and Hydrolog's document: ``envelope`` (its\n``hydrolog-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``hydrolog-error/1``) of a ``failed``\none. A stored ``envelope`` echoes the absolute paths of the series files\nHydrolog read, in a scratch directory that no longer exists. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are Hydrolog's.",
         "properties": {
           "analyses_version": {
             "anyOf": [
@@ -635,6 +635,21 @@
             "title": "Options",
             "type": "object"
           },
+          "own_notices": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Notices"
+          },
           "provider": {
             "title": "Provider",
             "type": "string"
@@ -721,7 +736,7 @@
         "type": "object"
       },
       "AnalysisSummary": {
-        "description": "One analysis of a station without Hydrolog's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The Hydrolog command.\noptions : Mapping of str to object\n    The options given to Hydrolog, file names relative to the directory\n    of the series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    ``{\"version\": …}`` of the Hydrolog that computed it.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (Hydrolog's envelope, Nogat CMP-2.8); empty\n    for a failed analysis and a Hydrolog before 0.9.0. A record stored\n    before Obserwator 3.1.0 has none, so `list_analyses` gives none for it\n    while `read_analysis` reads them from Hydrolog's stored envelope.\ncomputed_at : datetime\n    When Hydrolog computed it (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with Hydrolog's envelope, ``failed`` with its error document.\nerror_code : str or None\n    Hydrolog's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), Hydrolog's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).",
+        "description": "One analysis of a station without Hydrolog's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The Hydrolog command.\noptions : Mapping of str to object\n    The options given to Hydrolog, file names relative to the directory\n    of the series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    ``{\"version\": …}`` of the Hydrolog that computed it.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (Hydrolog's envelope, Nogat CMP-2.8); empty\n    for a failed analysis and a Hydrolog before 0.9.0. A record stored\n    before Obserwator 3.1.0 has none, so `list_analyses` gives none for it\n    while `read_analysis` reads them from Hydrolog's stored envelope.\ncomputed_at : datetime\n    When Hydrolog computed it (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with Hydrolog's envelope, ``failed`` with its error document.\nerror_code : str or None\n    Hydrolog's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), Hydrolog's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not Hydrolog, has to say of the result (ADR-058): objects\n    with ``level``, ``code``, ``message`` and ``details``, as Hydrolog's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``provider_errors``: the series it read leaves out values\n    the provider published that are known to be wrong. None (left out) without\n    any.",
         "properties": {
           "analyses_version": {
             "anyOf": [
@@ -809,6 +824,21 @@
             "additionalProperties": true,
             "title": "Options",
             "type": "object"
+          },
+          "own_notices": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Notices"
           },
           "provider": {
             "title": "Provider",
@@ -3904,14 +3934,15 @@
         "type": "object"
       },
       "Measurement": {
-        "description": "Single measured value with its data-quality flag.\n\nAttributes\n----------\nvalue : float or None\n    Measured value; None when missing, ``0`` for ``\"no_phenomenon\"``.\nflag : {\"value\", \"missing\", \"no_phenomenon\", \"accumulated\"}\n    ``\"value\"`` for a regular measurement, ``\"missing\"`` for no data,\n    ``\"no_phenomenon\"`` when the phenomenon did not occur,\n    ``\"accumulated\"`` for a sum covering preceding missing days.\nquality : int or None, optional\n    ČHMÚ ``QUALITY`` code 0-5 (0 good, 1 suspect, 2 poor, 3 estimated,\n    4 missing, 5 unknown), kept as published; it never changes ``value``\n    or ``flag``. None when the source publishes no quality (IMGW-PIB,\n    ČHMÚ hydrology) or leaves it empty.\nsource_flag : str or None, optional\n    ČHMÚ ``FLAG`` verbatim, also codes outside the ČHMÚ dictionary (e.g.\n    ``\"T\"`` unmeasurable trace of precipitation, ``\"M\"`` manual gauge);\n    None when absent.\ntier : {\"verified\", \"telemetry\", \"operational\"} or None, optional\n    The tier of the input a value of a sub-daily series came from (ADR-031):\n    a higher tier replaces a lower one per station, variable and hour; None\n    without a value and for every other series (an optional field of\n    ``obserwator-record/1``, written only when set).",
+        "description": "Single measured value with its data-quality flag.\n\nAttributes\n----------\nvalue : float or None\n    Measured value; None when missing or known to be wrong, ``0`` for\n    ``\"no_phenomenon\"``.\nflag : {\"value\", \"missing\", \"no_phenomenon\", \"accumulated\", \"provider_error\"}\n    ``\"value\"`` for a regular measurement, ``\"missing\"`` for no data,\n    ``\"no_phenomenon\"`` when the phenomenon did not occur,\n    ``\"accumulated\"`` for a sum covering preceding missing days,\n    ``\"provider_error\"`` in a series where the provider published a value\n    known to be wrong (ADR-058): no value.\nquality : int or None, optional\n    ČHMÚ ``QUALITY`` code 0-5 (0 good, 1 suspect, 2 poor, 3 estimated,\n    4 missing, 5 unknown), kept as published; it never changes ``value``\n    or ``flag``. None when the source publishes no quality (IMGW-PIB,\n    ČHMÚ hydrology) or leaves it empty.\nsource_flag : str or None, optional\n    ČHMÚ ``FLAG`` verbatim, also codes outside the ČHMÚ dictionary (e.g.\n    ``\"T\"`` unmeasurable trace of precipitation, ``\"M\"`` manual gauge);\n    None when absent.\ntier : {\"verified\", \"telemetry\", \"operational\"} or None, optional\n    The tier of the input a value of a sub-daily series came from (ADR-031):\n    a higher tier replaces a lower one per station, variable and hour; None\n    without a value and for every other series (an optional field of\n    ``obserwator-record/1``, written only when set).",
         "properties": {
           "flag": {
             "enum": [
               "value",
               "missing",
               "no_phenomenon",
-              "accumulated"
+              "accumulated",
+              "provider_error"
             ],
             "title": "Flag",
             "type": "string"
@@ -4220,7 +4251,7 @@
         "type": "object"
       },
       "NormalizedRecord": {
-        "description": "Dataset-independent record of one station and one time unit.\n\nAttributes\n----------\nstation_code : str\n    Station code: nine IMGW-PIB digits or a ČHMÚ WIGOS identifier\n    (e.g. ``\"0-203-1-001000\"``).\ndataset : str\n    Full dataset key, e.g. ``\"pl.imgw.hydro_daily\"`` or\n    ``\"cz.chmu.hydro_daily\"``.\ndate : date\n    Calendar start of the time unit (day, first day of the month or\n    start of the half-year period); the UTC day of an hour.\nhydro_year : int\n    Hydrological year (November-October) of the unit.\nperiod : {\"winter\", \"summer\", \"annual\"} or None\n    Half-year period for semi-annual data, None otherwise.\nmeasurements : Mapping of str to Measurement\n    Values keyed by variable code, only for columns physically present\n    in the input.\nattributes : Mapping of str to str or None, optional\n    Qualitative attributes kept as text, e.g. ``\"precip_type\"``.\nextrema_dates : Mapping of str to tuple of (datetime or None, datetime or None), optional\n    Start and end time of an extremum, keyed by variable column, e.g.\n    ``\"Q_max\"``. When IMGW publishes several occurrences of the same\n    extremum value, the earliest start and the latest end.\nextrema_occurrences : Mapping of str to int, optional\n    Number of IMGW rows (occurrences of the extremum) merged into the\n    value of a semi-annual column, keyed like ``extrema_dates``.\ntime : datetime or None, optional\n    The start of the hour of a sub-daily series (UTC, ADR-031); None for\n    every other unit (an optional field of ``obserwator-record/1``,\n    written only when set).",
+        "description": "Dataset-independent record of one station and one time unit.\n\nAttributes\n----------\nstation_code : str\n    Station code: nine IMGW-PIB digits or a ČHMÚ WIGOS identifier\n    (e.g. ``\"0-203-1-001000\"``).\ndataset : str\n    Full dataset key, e.g. ``\"pl.imgw.hydro_daily\"`` or\n    ``\"cz.chmu.hydro_daily\"``.\ndate : date\n    Calendar start of the time unit (day, first day of the month or\n    start of the half-year period); the UTC day of an hour.\nhydro_year : int\n    Hydrological year (November-October) of the unit.\nperiod : {\"winter\", \"summer\", \"annual\"} or None\n    Half-year period for semi-annual data, None otherwise.\nmeasurements : Mapping of str to Measurement\n    Values keyed by variable code, only for columns physically present\n    in the input.\nattributes : Mapping of str to str or None, optional\n    Qualitative attributes kept as text, e.g. ``\"precip_type\"``.\nextrema_dates : Mapping of str to tuple of (datetime or None, datetime or None), optional\n    Start and end time of an extremum, keyed by variable column, e.g.\n    ``\"Q_max\"``. When IMGW publishes several occurrences of the same\n    extremum value, the earliest start and the latest end.\nextrema_occurrences : Mapping of str to int, optional\n    Number of IMGW rows (occurrences of the extremum) merged into the\n    value of a semi-annual column, keyed like ``extrema_dates``.\nextrema_precision : Mapping of str to tuple of (str or None, str or None) or None, optional\n    How exactly the provider gives the start and the end of\n    ``extrema_dates``: ``\"year\"``, ``\"month\"``, ``\"day\"``, ``\"hour\"`` or\n    ``\"minute\"``; what it does not give is the first of the unit (a month\n    alone its first day, 00:00). None where it is not known (a series built\n    before ADR-058) and for other units (an optional field of\n    ``obserwator-record/1``, written only when set).\ntime : datetime or None, optional\n    The start of the hour of a sub-daily series (UTC, ADR-031); None for\n    every other unit (an optional field of ``obserwator-record/1``,\n    written only when set).",
         "properties": {
           "attributes": {
             "additionalProperties": {
@@ -4284,6 +4315,58 @@
             },
             "title": "Extrema Occurrences",
             "type": "object"
+          },
+          "extrema_precision": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "year",
+                            "month",
+                            "day",
+                            "hour",
+                            "minute"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "year",
+                            "month",
+                            "day",
+                            "hour",
+                            "minute"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extrema Precision"
           },
           "hydro_year": {
             "title": "Hydro Year",

@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Literal, cast, overload
 
 from obserwator._parsing.meteo import DATASET_ATTRIBUTES
+from obserwator._provider_errors import errors_notice, provider_errors
 from obserwator.attribution import Attribution, fillable
 from obserwator.config import store_root
 from obserwator.datasets import (
@@ -389,17 +390,39 @@ def _record_json(
             for name, span in record.extrema_dates.items()
         },
         "extrema_occurrences": dict(record.extrema_occurrences),
+        **(
+            {}
+            if record.extrema_precision is None
+            else {
+                "extrema_precision": {
+                    name: list(given)
+                    for name, given in record.extrema_precision.items()
+                }
+            }
+        ),
     }
 
 
+# The columns of a half-year extremum after its value and flag.
+_EXTREMUM_FIELDS = (
+    "start",
+    "end",
+    "occurrences",
+    "start_precision",
+    "end_precision",
+)
+
+
 def _extrema(record: NormalizedRecord, name: str) -> list[str]:
-    """``<V>_start``, ``<V>_end`` and ``<V>_occurrences`` cells of a half-year record."""
+    """The cells of `_EXTREMUM_FIELDS` of a half-year record."""
     first, last = record.extrema_dates.get(name, (None, None))
     occurrences = record.extrema_occurrences.get(name)
     return [
         _timestamp(first),
         _timestamp(last),
         "" if occurrences is None else str(occurrences),
+        str(_precision(name, 0)(record) or ""),
+        str(_precision(name, 1)(record) or ""),
     ]
 
 
@@ -471,7 +494,7 @@ def _archive_lines(
     for name, unit in descriptor.variables.items():
         header += [f"{name} [{unit}]", f"{name}_flag", *_field_names(name, descriptor)]
         if descriptor.time_unit == "half_year":
-            header += [f"{name}_start", f"{name}_end", f"{name}_occurrences"]
+            header += [f"{name}_{field}" for field in _EXTREMUM_FIELDS]
     header += [*attributes, "attribution", "terms_notice"]
     rows = (_archive_row(record, descriptor, attributes) for record in chained())
     return (_csv_line(header),), _csv_lines(_with_lines(rows, lines))
@@ -693,6 +716,10 @@ def _occurrences(name: str) -> Callable[[NormalizedRecord], object]:
     return lambda record: record.extrema_occurrences.get(name)
 
 
+def _precision(name: str, side: int) -> Callable[[NormalizedRecord], object]:
+    return lambda record: (record.extrema_precision or {}).get(name, (None, None))[side]
+
+
 def _series_columns(
     descriptor: DatasetDescriptor, names: Sequence[str], year_type: str
 ) -> list[_Column]:
@@ -702,7 +729,8 @@ def _series_columns(
     ``date``, ``year`` (of ``year_type``), ``period`` of half-years, then per
     variable the value (``<V> [<unit>]``), ``<V>_flag``, the extra fields of the
     dataset (``<V>_quality``, ``<V>_source_flag``) and the extremum columns of
-    half-years (``<V>_start``, ``<V>_end``, ``<V>_occurrences``). A sub-daily
+    half-years (``<V>_start``, ``<V>_end``, ``<V>_occurrences``,
+    ``<V>_start_precision``, ``<V>_end_precision``). A sub-daily
     series (ADR-031) has ``time`` instead of ``date`` and ``<V>_tier`` after
     the flag of every variable.
     """
@@ -736,6 +764,8 @@ def _series_columns(
                 _plain(f"{name}_start", "timestamp", _extremum(name, 0)),
                 _plain(f"{name}_end", "timestamp", _extremum(name, 1)),
                 _plain(f"{name}_occurrences", "int", _occurrences(name)),
+                _plain(f"{name}_start_precision", "text", _precision(name, 0)),
+                _plain(f"{name}_end_precision", "text", _precision(name, 1)),
             ]
     return columns
 
@@ -748,6 +778,26 @@ def _compact(value: object) -> str:
 def _license_json(license_: License) -> dict[str, str | None]:
     """The licence of provider data: its identifier and the addresses of its terms."""
     return {"id": license_.id, "url": license_.url, "terms_url": license_.terms_url}
+
+
+def _tell_errors(
+    dataset: str,
+    station: str,
+    records: Iterable[NormalizedRecord],
+    names: Sequence[str],
+    on_notice: NoticeHook | None,
+) -> None:
+    """The warning ``provider_errors`` of values left out as known to be wrong (ADR-058)."""
+    if on_notice is None or not provider_errors(dataset):
+        return
+    days: dict[str, list[date]] = {name: [] for name in names}
+    for record in records:
+        for name in names:
+            if record.measurements[name].flag == "provider_error":
+                days[name].append(record.date)
+    told = errors_notice(dataset, station, days)
+    if told is not None:
+        on_notice(Notice("warning", "provider_errors", told))
 
 
 def _series_version(series: Path, descriptor: DatasetDescriptor) -> str:
@@ -944,7 +994,8 @@ def export_series(
     header row ``date,year,<V> [<unit>],<V>_flag,…,attribution,terms_notice``;
     ČHMÚ meteo series add ``<V>_quality`` and ``<V>_source_flag`` after the
     flag of every variable, half-year series add ``period`` and ``<V>_start`` /
-    ``<V>_end`` extremum dates with ``<V>_occurrences`` (number of merged IMGW
+    ``<V>_end`` extremum dates with ``<V>_start_precision`` / ``<V>_end_precision``
+    (how exactly IMGW gives them) and ``<V>_occurrences`` (number of merged IMGW
     rows). The columns ``attribution`` and ``terms_notice`` hold the lines of
     `obserwator.attribution` (ADR-012, ADR-028), one line per cell from the
     first data row down, the rest joined with a line feed into the last row
@@ -1133,6 +1184,7 @@ def export_series(
     # The lines the versions exported hold: PIG-PIB's W names their years and days.
     lines = _version_lines(descriptor, versions)
     _license(descriptor, lines, on_notice)
+    _tell_errors(key, station, records, names, on_notice)
     columns = _series_columns(descriptor, names, chosen)
     done = message("export.series_exported", station=station)
     label = message("export.station_progress", station=station)
@@ -1197,7 +1249,9 @@ def _export_joined(
     ``series`` are series versions of one provider's daily datasets, in order
     of precedence. For every day and variable the measurement of the first
     series with one other than ``missing`` is kept, so no day is counted
-    twice; a day between the first and the last record without a measurement
+    twice; a value of a later series also replaces one the first provider's
+    file has wrong (``provider_error``). A day between the first and the last
+    record without a measurement
     of a variable is ``missing``. The columns are the variables of the first
     dataset, then those only the others have; the provider's lines are the
     first dataset's.
@@ -1222,7 +1276,11 @@ def _export_joined(
             values = days.setdefault(record.date, {})
             for name, measurement in record.measurements.items():
                 held = values.get(name)
-                if held is None or held.flag == "missing":
+                if (
+                    held is None
+                    or held.flag == "missing"
+                    or (held.value is None and measurement.value is not None)
+                ):
                     values[name] = measurement
     if not days:
         raise ObserwatorDataError(
@@ -1296,8 +1354,8 @@ def _station_csv(
 
 # The statistics of a variable in IMGW-PIB's half-year file, in its column order.
 _HALF_YEAR_STATISTICS = ("min", "mean", "max")
-# Value, flag, start, end and occurrences of a statistic without a value.
-_NO_VALUE = ("", "missing", "", "", "")
+# Value, flag and `_EXTREMUM_FIELDS` of a statistic without a value.
+_NO_VALUE = ("", "missing", "", "", "", "", "")
 
 
 def _complete(
@@ -1318,7 +1376,7 @@ def _complete(
 
 def _extreme_cells(values: Sequence[tuple[date, float]], extreme: float) -> list[str]:
     """
-    The cells of an extreme of a half-year: value, flag, start, end, occurrences.
+    The cells of an extreme of a half-year: value, flag and `_EXTREMUM_FIELDS`.
 
     ``values`` hold every day of the half-year, so the days at the extreme form
     runs of consecutive days: the start is the first day of the first run, the
@@ -1327,13 +1385,21 @@ def _extreme_cells(values: Sequence[tuple[date, float]], extreme: float) -> list
     """
     at = [day for day, value in values if value == extreme]
     runs = 1 + sum((later - earlier).days > 1 for earlier, later in pairwise(at))
-    return [_number(extreme), "value", at[0].isoformat(), at[-1].isoformat(), str(runs)]
+    return [
+        _number(extreme),
+        "value",
+        at[0].isoformat(),
+        at[-1].isoformat(),
+        str(runs),
+        "day",
+        "day",
+    ]
 
 
 def _mean_cells(values: Sequence[tuple[date, float]]) -> list[str]:
     """The cells of a mean: no dates and one occurrence, as in IMGW-PIB's file."""
     mean = math.fsum(value for _, value in values) / len(values)
-    return [_number(mean), "value", "", "", "1"]
+    return [_number(mean), "value", "", "", "1", "", ""]
 
 
 def _half_year_cells(values: Sequence[tuple[date, float]] | None) -> list[str]:
@@ -1370,7 +1436,7 @@ def _half_year_table(
     The columns are those `export_series` gives of ``pl.imgw.hydro_semiannual``
     without the attribution: ``date,year,period`` and, per variable of ``units``
     and statistic ``min``, ``mean``, ``max``, ``<V>_<statistic> [<unit>]`` with
-    ``_flag``, ``_start``, ``_end`` and ``_occurrences``. Each hydrological year
+    ``_flag`` and `_EXTREMUM_FIELDS`. Each hydrological year
     ``Y`` of ``days`` (November of ``Y`` − 1 to October of ``Y``) has three rows:
     ``winter`` (XI–IV, dated November 1 of ``Y`` − 1) and ``summer`` (V–X, dated
     May 1 of ``Y``) with the lowest, mean and highest daily value, and ``annual``
@@ -1388,9 +1454,7 @@ def _half_year_table(
             header += [
                 f"{column} [{unit}]",
                 f"{column}_flag",
-                f"{column}_start",
-                f"{column}_end",
-                f"{column}_occurrences",
+                *(f"{column}_{field}" for field in _EXTREMUM_FIELDS),
             ]
     first, last = min(days), max(days)
     rows: list[list[str]] = []
