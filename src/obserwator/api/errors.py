@@ -3,7 +3,8 @@ RFC 9457 problem documents of the REST API (ADR-002 D7).
 
 Every error answer of the application is an ``application/problem+json``
 document with ``type``, ``title``, ``status``, ``detail``, ``instance``,
-``code``, ``details`` and, when one fits, ``hint`` (AGI-6.3): library errors by
+``code``, ``details`` and, when one fits, ``hint`` (AGI-6.3), and for an invalid option
+``errors``, one ``{pointer, type, message}`` per fault: library errors by
 their ``code`` with the hint of `obserwator.error_report.error_hint`, pydantic request
 validation (400 ``validation_error``), unknown routes (404 ``not_found``),
 wrong methods (405 ``method_not_allowed``), file-system errors (``io_error``)
@@ -17,7 +18,7 @@ directory that contains them. No cache keeps an error (``Cache-Control: no-store
 """
 
 import tempfile
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Callable, Coroutine, Mapping, Sequence
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, cast
@@ -68,6 +69,22 @@ PROBLEM_SCHEMA: dict[str, object] = {
         },
         "hint": {"type": "string", "minLength": 1},
         "details": {"type": "object"},
+        "errors": {
+            "type": "array",
+            "minItems": 1,
+            "description": "validation_error: the options at fault. pointer is a JSON "
+            "Pointer (RFC 6901), /query/<option> or /body/<option>",
+            "items": {
+                "type": "object",
+                "required": ["pointer", "type", "message"],
+                "properties": {
+                    "pointer": {"type": "string", "pattern": "^/(query|body)(/.*)?$"},
+                    "type": {"type": "string", "minLength": 1},
+                    "message": {"type": "string", "minLength": 1},
+                },
+                "additionalProperties": False,
+            },
+        },
     },
     "additionalProperties": False,
 }
@@ -216,6 +233,7 @@ def problem_response(
     *,
     hint: str | None = None,
     headers: Mapping[str, str] | None = None,
+    errors: Sequence[Mapping[str, str]] = (),
 ) -> JSONResponse:
     """
     Build the ``application/problem+json`` answer of an error code.
@@ -237,6 +255,10 @@ def problem_response(
         the language of the request); left out when ``None``.
     headers : Mapping[str, str] or None, optional
         Extra response headers, e.g. ``Allow`` of a 405 answer.
+    errors : sequence of Mapping, optional
+        The faults of an invalid request, each ``pointer`` (`_pointer`), ``type`` and
+        ``message``; without them a ``validation_error`` naming ``details.option`` has
+        the one of that option.
 
     Returns
     -------
@@ -265,6 +287,17 @@ def problem_response(
     }
     if hint:
         body["hint"] = cast(str, hide_server_paths(localize(hint, language)))
+    option = (details or {}).get("option")
+    if errors:
+        body["errors"] = hide_server_paths([dict(error) for error in errors])
+    elif spec.code == "validation_error" and isinstance(option, str) and option:
+        body["errors"] = [
+            {
+                "pointer": _pointer(_place(request, option), option),
+                "type": str((details or {}).get("reason") or "invalid"),
+                "message": body["detail"],
+            }
+        ]
     response = JSONResponse(
         body,
         status_code=status,
@@ -275,6 +308,27 @@ def problem_response(
     response.headers.add_vary_header("Accept-Language")
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def _pointer(*parts: str) -> str:
+    """The JSON Pointer (RFC 6901) of a part of the request: ``/query/<option>``."""
+    return "".join(f"/{part.replace('~', '~0').replace('/', '~1')}" for part in parts)
+
+
+def _named(location: tuple[int | str, ...]) -> list[str]:
+    """
+    The place and the option of a pydantic error location: ``["body", "latitude"]``.
+
+    What follows them names pydantic's own alternatives of a type, nothing of the
+    request; a number after ``body`` is the position of invalid JSON.
+    """
+    return [part for part in location[:2] if isinstance(part, str)] or ["body"]
+
+
+def _place(request: Request, option: str) -> str:
+    """Where a request gives an option: a POST in its body, ``check`` in the query."""
+    in_query = request.method != "POST" or option in request.query_params
+    return "query" if in_query else "body"
 
 
 def _option(location: tuple[int | str, ...]) -> str:
@@ -298,12 +352,26 @@ async def _obserwator_error(request: Request, exc: ObserwatorError) -> Response:
 
 
 async def _validation_error(request: Request, exc: RequestValidationError) -> Response:
-    errors = [
-        {"option": _option(tuple(error["loc"])), "message": str(error["msg"])}
-        for error in exc.errors()
-    ]
+    found = exc.errors()
     return problem_response(
-        request, "validation_error", _VALIDATION_DETAIL, {"errors": errors}
+        request,
+        "validation_error",
+        _VALIDATION_DETAIL,
+        # The form of 3.0.0, beside `errors`: the option without its place.
+        {
+            "errors": [
+                {"option": _option(tuple(error["loc"])), "message": str(error["msg"])}
+                for error in found
+            ]
+        },
+        errors=[
+            {
+                "pointer": _pointer(*_named(tuple(error["loc"]))),
+                "type": str(error["type"]),
+                "message": str(error["msg"]),
+            }
+            for error in found
+        ],
     )
 
 

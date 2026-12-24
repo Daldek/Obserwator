@@ -112,7 +112,10 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
   and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while
   `page.truncated` is true.
 * Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,
-  never kept by a cache (`Cache-Control: no-store`).
+  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in
+  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.
+  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error
+  registry: read `code`.
 * The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by
   default); every answer names its language in `Content-Language`.
 * Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets
@@ -140,9 +143,10 @@ downloaded sources (`store check|sync|export`, `pmaxtp check|sync|read`), and
 catalogs, analyses, `store info|scan`); `series build` and `store catalog` read the
 raw root and write the data root. A command whose root is not configured answers 503
 `store_unavailable`. Writing (POST without `?check=true`) is off by default (403
-`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true`, `OBSERWATOR_STORE_WRITE_TOKEN`
-and the header `X-API-Key`; `?check=true` returns the plan `obserwator-plan/1` without
-writing and without a token.
+`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key
+(`keys/obserwator-api.key` of its configuration, else the file of
+`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan
+`obserwator-plan/1` without writing and without a key.
 """
 API_VERSION = __version__
 
@@ -175,7 +179,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """
     Start the logs, check ``nogat.toml``, run the session manager of ``/mcp`` with the app.
 
-    ``[obserwator.instance]``, the layout of the roots and the write token are checked
+    ``[obserwator.instance]``, the layout of the roots and the run key are checked
     once (`obserwator.api.instance.check_start`): a problem stops the start.
 
     The lifecycle record ``start`` sums up the settings (`SERVER_LOG`); ``stop`` follows
@@ -202,7 +206,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                 install_command("mcp"),
             )
         check_config()  # an unusable settings file stops the server instead of being ignored
-        check_start()  # the instance, the roots' layouts, the write token (ADR-025)
+        check_start()  # the instance, the roots' layouts, the run key (ADR-025)
         records = UseRecords.for_server()
         app.state.use_records = records
         await records.start()
@@ -485,8 +489,8 @@ def run_server(
     Parameters
     ----------
     host, port : str and int, optional
-        The address to listen on; ``OBSERWATOR_HOST`` and ``OBSERWATOR_PORT`` when
-        omitted.
+        The address to listen on; ``OBSERWATOR_HOST`` (``127.0.0.1``, this computer
+        only) and ``OBSERWATOR_PORT`` when omitted.
     reload : bool, optional
         Restart when the code changes; by default unless ``OBSERWATOR_ENV=production``.
     """

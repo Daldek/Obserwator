@@ -6,7 +6,7 @@ Gdańskie Wody Sp. z o.o. publishes the
 hourly values of its rain gauges, water-level gauges and weather and water-quality
 stations of the Gdańsk agglomeration through an API with a key
 (``https://pomiary.gdanskiewody.pl/rest/``; the facts in ``docs/providers/
-gdanskiewody.md``). Its key is ``OBSERWATOR_GDANSKIE_WODY_API_KEY`` or the file of
+gdanskiewody.md``). Its key is in ``keys/obserwator-gdanskie-wody-api.key`` or the file of
 ``OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE`` (D2), sent as ``Authorization: Bearer`` and
 never written anywhere; every error is an HTTP 200 answer whose body says so (D7).
 

@@ -38,8 +38,10 @@ MESSAGES = {
         "Zapis do magazynu przez REST jest wyłączony (OBSERWATOR_STORE_WRITES_ENABLED)",
     ),
     "writing_store_needs_configured_obserwator": Text(
-        "Writing to the store needs a configured OBSERWATOR_STORE_WRITE_TOKEN",
-        "Zapis do magazynu wymaga skonfigurowanego OBSERWATOR_STORE_WRITE_TOKEN",
+        "Writing to the store needs the server's run key: keys/obserwator-api.key of "
+        "its configuration directory or the file OBSERWATOR_API_KEY_FILE names",
+        "Zapis do magazynu wymaga klucza serwera: keys/obserwator-api.key w jego "
+        "katalogu konfiguracji albo pliku, który wskazuje OBSERWATOR_API_KEY_FILE",
     ),
     "missing_invalid_x_api_key": Text(
         "A missing or invalid X-API-Key header",

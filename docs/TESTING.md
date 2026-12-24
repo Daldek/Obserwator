@@ -172,7 +172,7 @@ tests/
 uv run pytest tests/live/test_interfaces_live.py -m live   # IMGW-PIB: 52 tests
 uv run pytest tests/live -m live -k obserwator_mcp         # the MCP leg only (obserwator mcp)
 uv run pytest tests/live/test_chmu_live.py -m live         # ČHMÚ: 22 tests, approx. 31 MB
-uv run pytest tests/live/test_gdanskiewody_live.py -m live # Gdańskie Wody: 3 tests, at most 4 paced requests; skipped without OBSERWATOR_GDANSKIE_WODY_API_KEY[_FILE]
+uv run pytest tests/live/test_gdanskiewody_live.py -m live # Gdańskie Wody: 3 tests, at most 4 paced requests; skipped without keys/obserwator-gdanskie-wody-api.key or OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE
 uv run pytest tests/live/test_pmaxtp_live.py -m live      # the address of PMAXTP (ADR-057): 1 test, one request
 uv run pytest tests/live/test_pig_live.py -m live         # PIG-PIB's logger table (ADR-041): 1 test, one request
 ```

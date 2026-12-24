@@ -100,7 +100,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-6.7 | Language negotiation (`Accept-Language`, `Content-Language`) | Implemented |
 | FR-6.8 | Agent guide `GET /llms.txt` | Implemented |
 | FR-6.9 | MCP Streamable HTTP `/mcp` (`OBSERWATOR_MCP_ENABLED`) | Implemented — read and plan only |
-| FR-6.10 | Store commands | Implemented — only with the server's `OBSERWATOR_RAW_ROOT` (raw root) and `OBSERWATOR_ROOT` (data root); writes need `OBSERWATOR_STORE_WRITES_ENABLED` + write token (`OBSERWATOR_STORE_WRITE_TOKEN` or `…_FILE`) |
+| FR-6.10 | Store commands | Implemented — only with the server's `OBSERWATOR_RAW_ROOT` (raw root) and `OBSERWATOR_ROOT` (data root); writes need `OBSERWATOR_STORE_WRITES_ENABLED` + the run key (`keys/obserwator-api.key` or the file of `OBSERWATOR_API_KEY_FILE`) |
 | FR-6.11 | Request logging (Nogat's `nogat_logging`: `<state_dir>/obserwator/logs/<kind>-YYYY-MM-DD.jsonl`, kept 14 days, no client addresses) | Implemented ([ADR-019](DECISIONS.md#adr-019-nogat-server-logs)) |
 | FR-6.14 | Cross-origin access only from the configured origins (`OBSERWATOR_CORS_ORIGINS`, none by default), never with credentials; the security headers the GUI sends (`nosniff`, `Referrer-Policy`, `Permissions-Policy`) | Implemented (3.1.0) |
 | FR-6.15 | An operator's instance (`[obserwator.instance]` of `nogat.toml`): the providers and the area served, filtered on the server for every route | Implemented (3.1.0, [ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)) |

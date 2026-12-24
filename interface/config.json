@@ -6,7 +6,21 @@
     "OBSERWATOR_ADMIN_API_KEY_FILE": {
       "secret": true
     },
+    "OBSERWATOR_API_KEY": {
+      "files": [
+        "keys/obserwator-api.key",
+        "OBSERWATOR_API_KEY_FILE"
+      ],
+      "secret": true
+    },
+    "OBSERWATOR_API_KEY_FILE": {
+      "secret": true
+    },
     "OBSERWATOR_GDANSKIE_WODY_API_KEY": {
+      "files": [
+        "keys/obserwator-gdanskie-wody-api.key",
+        "OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE"
+      ],
       "secret": true
     },
     "OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE": {
@@ -83,7 +97,7 @@
       "secret": false
     },
     "host": {
-      "default": "0.0.0.0",
+      "default": "127.0.0.1",
       "secret": false
     },
     "hydrolog_command": {

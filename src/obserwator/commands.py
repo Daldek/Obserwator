@@ -5083,7 +5083,7 @@ def _input_schema(spec: DataCommand, lang: Lang) -> dict[str, object]:
     function, check twin, result, effects, CLI flags, REST route, rules,
     examples, exclusive groups).
     """
-    group, name = spec.name.split(" ", 1)
+    group = spec.name.split(" ", 1)[0]
     schema: dict[str, object] = {
         "$schema": _DIALECT,
         "title": spec.name,
@@ -5117,14 +5117,7 @@ def _input_schema(spec: DataCommand, lang: Lang) -> dict[str, object]:
             "command": f"obserwator {spec.name}",
             "flags": {option.name: _flags(option) for option in spec.options},
         },
-        "rest": None
-        if spec.method is None
-        else {
-            "method": spec.method,
-            "path": f"/api/v1/{group}/{name}",
-            "server_options": [o.name for o in spec.options if o.rest == "server"],
-            "local_options": [o.name for o in spec.options if o.rest == "local"],
-        },
+        "rest": _rest_entry(spec),
         "rules": [localize(rule, lang) for rule in spec.rules],
         "examples": [
             {"call": example.call, "result": copy.deepcopy(example.result)}
@@ -5306,7 +5299,7 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
 
 def _entry(spec: DataCommand, lang: Lang) -> dict[str, object]:
     """The ``commands-1`` entry of ``spec`` (AGI-2.2) with Obserwator's extensions."""
-    group, name = spec.name.split(" ", 1)
+    group = spec.name.split(" ", 1)[0]
     description = localize(spec.description, lang)
     polish = localize(spec.description, "pl")
     writes = _writes(spec)
@@ -5356,17 +5349,36 @@ def _entry(spec: DataCommand, lang: Lang) -> dict[str, object]:
         entry["exclusive"] = [list(names) for names in spec.exclusive]
     if spec.store_only:
         entry["store_only"] = True
-    entry["rest"] = (
-        None
-        if spec.method is None
-        else {
-            "method": spec.method,
-            "path": f"/api/v1/{group}/{name}",
-            "server_options": [o.name for o in spec.options if o.rest == "server"],
-            "local_options": [o.name for o in spec.options if o.rest == "local"],
-        }
-    )
+    entry["rest"] = _rest_entry(spec)
     return entry
+
+
+def _rest_route(spec: DataCommand) -> dict[str, object] | None:
+    """
+    The route of a command on the REST server, None without one (Nogat AGI-6.1).
+
+    ``key`` says whether a run needs the server's run key: a ``POST`` writes a root of
+    the server. An export, whose only writes go to local options, answers inline.
+    """
+    if spec.method is None:
+        return None
+    return {
+        "method": spec.method,
+        "path": f"/api/v1/{spec.name.replace(' ', '/')}",
+        "key": spec.method == "POST",
+    }
+
+
+def _rest_entry(spec: DataCommand) -> dict[str, object] | None:
+    """`_rest_route` with the options a request may not give: the server's, the local."""
+    route = _rest_route(spec)
+    if route is None:
+        return None
+    return {
+        **route,
+        "server_options": [o.name for o in spec.options if o.rest == "server"],
+        "local_options": [o.name for o in spec.options if o.rest == "local"],
+    }
 
 
 def _catalog(lang: Lang, entries: list[dict[str, object]]) -> dict[str, object]:
@@ -5406,10 +5418,10 @@ def command_schema(
     (the type of the envelope's ``result``), ``requires`` (options required by
     another option), ``alternatives`` (groups of options of which exactly one is
     required), ``exclusive``, ``store_only`` (no plain mode) and ``rest`` (the
-    route, or null); per option ``format`` (``date``), ``items`` (the JSON
-    Schema of a list item), ``writes`` (``add`` or ``replace``: giving it writes
-    a file), ``store_only`` (valid only with a store) and ``flags`` (the CLI
-    flags).
+    route with ``key``, whether a run needs the server's run key, or null); per
+    option ``format`` (``date``), ``items`` (the JSON Schema of a list item),
+    ``writes`` (``add`` or ``replace``: giving it writes a file), ``store_only``
+    (valid only with a store) and ``flags`` (the CLI flags).
 
     Parameters
     ----------
@@ -5486,7 +5498,8 @@ def list_commands(*, lang: Lang = "en") -> dict[str, object]:
         command itself when ``--check`` plans it, else null), ``writes``,
         ``network``, ``idempotent`` (the ``effects`` of `command_schema`),
         ``result`` (``object``, ``list`` or ``stream``), ``result_type`` and
-        ``rest`` (method and path, or null).
+        ``rest`` (method, path and ``key``, whether a run needs the server's run key,
+        or null).
 
     Raises
     ------
@@ -5497,7 +5510,7 @@ def list_commands(*, lang: Lang = "en") -> dict[str, object]:
     language = cast(Lang, _choice(_LANGUAGE, lang))
     rows: list[dict[str, object]] = []
     for spec in _COMMANDS:
-        group, name = spec.name.split(" ", 1)
+        group = spec.name.split(" ", 1)[0]
         writes = _writes(spec)
         rows.append(
             {
@@ -5512,9 +5525,7 @@ def list_commands(*, lang: Lang = "en") -> dict[str, object]:
                 "idempotent": spec.idempotent,
                 "result": spec.result,
                 "result_type": _RESULT_TYPES[spec.name],
-                "rest": None
-                if spec.method is None
-                else {"method": spec.method, "path": f"/api/v1/{group}/{name}"},
+                "rest": _rest_route(spec),
             }
         )
     return {

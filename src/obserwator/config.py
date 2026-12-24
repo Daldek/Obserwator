@@ -7,12 +7,14 @@ same key in a ``.env`` file of the working directory, the shared variable
 the section ``[obserwator]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared
 keys, those and ``basemap_mirrors``), the default; a command-line option goes before all
 of them. A variable set and empty is unset, but for ``basemaps`` and the deprecated
-``gui_basemap_url``, where it means no base map (`_EmptyVariables`). The store write
-token, the GUI's admin key and a provider's API key (`provider_key`) are credentials:
-only the environment (and ``.env``) may give them, or a file the environment names,
-never ``nogat.toml`` (DEV-18.4). `environment_report` is the document of ``obserwator
-config show --json`` (DEV-18.6); `check_config` rejects an unusable ``nogat.toml``;
-`credential_problems` and `check_credentials` find a weak key or token and
+``gui_basemap_url``, where it means no base map (`_EmptyVariables`). The REST server's run
+key (`configured_token`), the GUI's admin key and a provider's API key (`provider_key`)
+are credentials, never read from ``nogat.toml`` (DEV-18.4): the run key and a provider's
+key come from their fixed key file, ``<config>/nogat/keys/obserwator-<name>.key``, then
+from the file a ``*_FILE`` variable names (Nogat DEV-13.1); a variable that holds a key
+itself is read as a deprecated form until 4.0.0. `environment_report` is the document of
+``obserwator config show --json`` (DEV-18.6); `check_config` rejects an unusable
+``nogat.toml``; `credential_problems` and `check_credentials` find a weak key or token and
 `check_root_layout` a root of an unknown layout as a server starts (ADR-025).
 """
 
@@ -21,7 +23,7 @@ import logging
 import os
 import stat
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
@@ -63,11 +65,13 @@ __all__ = [
     "check_config",
     "check_credentials",
     "check_root_layout",
+    "check_run_key",
     "configured_token",
     "credential_error",
     "credential_keys",
     "credential_problems",
     "credential_providers",
+    "deprecated_credentials",
     "environment_report",
     "human_language",
     "provider_key",
@@ -189,8 +193,9 @@ class Settings(BaseSettings):
     # Environment
     env: Literal["development", "production"] = "development"
 
-    # API Server
-    host: str = "0.0.0.0"
+    # API Server: this computer only (Nogat AGI-6.9); another address by --host,
+    # OBSERWATOR_HOST or [obserwator] host.
+    host: str = "127.0.0.1"
     port: int = 8000
 
     # Directories (DEV-18.2): stores live in <data_dir>/obserwator (the data root) and
@@ -222,16 +227,18 @@ class Settings(BaseSettings):
     # configured roots, never to the default <data_dir>/obserwator, and the catalog
     # routes of commands with a root answer 503 store_unavailable without the root
     # of their kind. The CLI, the library and the MCP server use `store_root`.
-    # Writes (POST without ?check=true) need both flags below and the X-API-Key
-    # header; the token is compared in constant time and is a credential:
-    # environment only, the variable or, without it, the text of the file
-    # OBSERWATOR_STORE_WRITE_TOKEN_FILE names (a secret file of mode 0600, ADR-025).
+    # Writes (POST without ?check=true) need store_writes_enabled, the server's run key
+    # and the X-API-Key header, compared in constant time. The run key is a credential
+    # (`configured_token`): the file keys/obserwator-api.key of the configuration
+    # directory, else the file OBSERWATOR_API_KEY_FILE names, else the deprecated
+    # OBSERWATOR_STORE_WRITE_TOKEN or the file of OBSERWATOR_STORE_WRITE_TOKEN_FILE.
     root: Path | None = None
     # The raw root (OBSERWATOR_RAW_ROOT, [obserwator] raw_root; ADR-017): the
     # downloaded archives, station sources and PMAXTP cells; the default of the CLI,
     # the library and the MCP server is <data_dir>/obserwator-raw.
     raw_root: Path | None = None
     store_writes_enabled: bool = False
+    api_key_file: Path | None = None
     store_write_token: SecretStr | None = None
     store_write_token_file: Path | None = None
     # Server directory with user station-location CSVs offered to the catalog
@@ -518,15 +525,87 @@ def check_config() -> None:
 
 SECRET_MIN_BYTES = 32
 """The shortest key or token in bytes (ADR-025 D10): ``openssl rand -hex 32`` gives 64."""
-_SECRETS: dict[str, tuple[str, str]] = {
-    "token": ("store_write_token", "store_write_token_file"),
-    "admin": ("admin_api_key", "admin_api_key_file"),
-}
-"""The credentials by their use: the REST server's write token, the GUI's admin key."""
+RUN_KEY = "api"
+"""The name of the REST server's run key: ``keys/obserwator-api.key`` (Nogat AGI-6.8)."""
 
 
 def _variable(key: str) -> str:
     return f"{environment.PREFIX}{key.upper()}"
+
+
+@dataclass(frozen=True)
+class _Place:
+    """
+    A place that gives a credential: a key file, or a variable holding the key itself.
+
+    Attributes
+    ----------
+    name : str
+        ``keys/<file>`` or the variable, as texts and ``config show`` name it.
+    path : Path or None
+        The key file; None for a variable that holds the key.
+    value : str
+        That variable's key.
+    deprecated : bool
+        A form removed in 4.0.0.
+    told : bool
+        An unreadable or blank file is a problem to report, not only no key.
+    """
+
+    name: str
+    path: Path | None = None
+    value: str = field(default="", repr=False)
+    deprecated: bool = False
+    told: bool = False
+
+
+def _fixed_place(name: str) -> list[_Place]:
+    """The fixed key file of a credential when it is there, readable or not."""
+    shown, path = environment.key_file(name)
+    try:
+        path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    except OSError:
+        pass  # a directory that refuses: the file may be there, and no other replaces it
+    return [_Place(shown, path, told=True)]
+
+
+def _held(key: str, value: SecretStr | None, *, deprecated: bool) -> list[_Place]:
+    """The variable of ``key`` when it holds a key."""
+    text = "" if value is None else value.get_secret_value().strip()
+    return [_Place(_variable(key), value=text, deprecated=deprecated)] if text else []
+
+
+def _places(use: Literal["token", "admin"], current: "Settings") -> list[_Place]:
+    """
+    The places that give a server's credential, in their order; the first one is read.
+
+    ``token`` is the REST server's run key (Nogat AGI-6.8): the fixed key file, the file
+    of ``OBSERWATOR_API_KEY_FILE``, then its deprecated names. ``admin`` is the GUI's.
+    """
+    if use == "admin":
+        places = _held("admin_api_key", current.admin_api_key, deprecated=False)
+        if current.admin_api_key_file is not None:
+            places.append(
+                _Place(_variable("admin_api_key_file"), current.admin_api_key_file)
+            )
+        return places
+    places = _fixed_place(RUN_KEY)
+    if current.api_key_file is not None:
+        places.append(
+            _Place(_variable("api_key_file"), current.api_key_file, told=True)
+        )
+    places += _held("store_write_token", current.store_write_token, deprecated=True)
+    if current.store_write_token_file is not None:
+        places.append(
+            _Place(
+                _variable("store_write_token_file"),
+                current.store_write_token_file,
+                deprecated=True,
+            )
+        )
+    return places
 
 
 _UTF16_BOMS = {codecs.BOM_UTF16_LE: "UTF-16LE", codecs.BOM_UTF16_BE: "UTF-16BE"}
@@ -574,12 +653,15 @@ def read_secret_file(path: Path) -> str | None:
 
 def configured_token(current: "Settings | None" = None) -> str | None:
     """
-    The REST server's store write token, read now.
+    The REST server's run key, read now (Nogat AGI-6.8, DEV-13.1).
 
-    ``OBSERWATOR_STORE_WRITE_TOKEN`` as given, else the text of the file
-    ``OBSERWATOR_STORE_WRITE_TOKEN_FILE`` names (`read_secret_file`: UTF-8, a BOM and
-    surrounding white space dropped; ADR-025 D10), so a rotated file counts without
-    a restart.
+    The first of these that is there gives it: the key file ``keys/obserwator-api.key``
+    of the configuration directory, the file ``OBSERWATOR_API_KEY_FILE`` names, and the
+    deprecated ``OBSERWATOR_STORE_WRITE_TOKEN`` and the file
+    ``OBSERWATOR_STORE_WRITE_TOKEN_FILE`` names. A file is read on every call
+    (`read_secret_file`: UTF-8, a BOM and surrounding white space dropped; ADR-025
+    D10), so a rotated one counts without a restart; one that cannot be used gives no
+    key, and no later place replaces it.
 
     Parameters
     ----------
@@ -589,24 +671,42 @@ def configured_token(current: "Settings | None" = None) -> str | None:
     Returns
     -------
     str or None
-        The token; None when neither gives one (blank, a missing or unreadable file,
-        or one that is not UTF-8).
+        The key; None when no place gives one, or the first is blank, missing,
+        unreadable or not UTF-8.
     """
-    chosen = settings if current is None else current
-    if chosen.store_write_token is not None:
-        token = chosen.store_write_token.get_secret_value()
-        if token:
-            return token
-    if chosen.store_write_token_file is None:
-        return None
-    return read_secret_file(chosen.store_write_token_file)
+    return _first(_places("token", settings if current is None else current))[0]
 
 
-def _file_problems(path: Path, option: str) -> tuple[str, list[dict[str, str]]]:
-    """The text of a key file and its problems: not UTF-8, open to group or others."""
+def _first(places: list[_Place]) -> tuple[str | None, list[dict[str, str]]]:
+    """The key of the first place, None without one, and the problems of its file."""
+    if not places:
+        return None, []
+    place = places[0]
+    if place.path is None:
+        return place.value, []
+    text, problems = _file_problems(place.path, place.name, told=place.told)
+    return text or None, problems
+
+
+def _file_problems(
+    path: Path, option: str, *, told: bool = False
+) -> tuple[str, list[dict[str, str]]]:
+    """
+    The text of a key file and its problems: not UTF-8, open to group or others.
+
+    With ``told`` also a file that is missing, unreadable or blank.
+    """
     found, encoding = _read_secret(path)
     text = found or ""
     problems: list[dict[str, str]] = []
+    if told and found is None and encoding is None:
+        problems.append(
+            {
+                "code": "secret_file_unreadable",
+                "option": option,
+                "message": message("config.secret_file_unreadable", name=option),
+            }
+        )
     if encoding is not None:
         problems.append(
             {
@@ -645,37 +745,35 @@ def credential_problems(
     A key or token shorter than `SECRET_MIN_BYTES` bytes, a key file that group or
     others may access (any permission bit but the owner's; not checked on Windows)
     and a key file that is not UTF-8 text (UTF-16 from Windows PowerShell 5.1, say),
-    of which no key is read. Only the credential in force counts: the variable when
-    it is set, else the file. A missing or unreadable file is no problem here: no key
-    is set. A provider's API key (ADR-034 D2) has only the problems of its file: the
-    provider, not the operator, chooses its length.
+    of which no key is read. Only the credential in force counts: the first place that
+    is there. A fixed key file, or the one ``OBSERWATOR_API_KEY_FILE`` names, that is
+    missing, unreadable or blank is a problem too, since no later place replaces it; of
+    an older ``*_FILE`` variable it only means that no key is set. A provider's API key
+    (ADR-034 D2) has only the problems of its file: the provider, not the operator,
+    chooses its length.
 
     Parameters
     ----------
     use : {"token", "admin"} or None, optional
-        The REST server's write token, the GUI's admin key, or all of them and the
+        The REST server's run key, the GUI's admin key, or all of them and the
         provider keys (None).
 
     Returns
     -------
     list of dict
-        ``code`` (``short_secret``, ``secret_file_mode`` or ``secret_file_encoding``),
-        ``option`` (the variable) and ``message``; the secret itself is never named.
+        ``code`` (``short_secret``, ``secret_file_mode``, ``secret_file_encoding`` or
+        ``secret_file_unreadable``), ``option`` (the variable or ``keys/<file>``) and
+        ``message``; the secret itself is never named.
     """
     current = Settings()
     problems: list[dict[str, str]] = []
-    for name, (value_key, file_key) in _SECRETS.items():
-        if use is not None and name != use:
-            continue
-        value: SecretStr | None = getattr(current, value_key)
-        path: Path | None = getattr(current, file_key)
-        text = value.get_secret_value().strip() if value is not None else ""
-        option = _variable(value_key)
-        if not text and path is not None:
-            option = _variable(file_key)
-            text, found = _file_problems(path, option)
-            problems.extend(found)
+    uses: tuple[Literal["token", "admin"], ...] = ("token", "admin")
+    for name in uses if use is None else (use,):
+        places = _places(name, current)
+        text, found = _first(places)
+        problems.extend(found)
         if text and len(text.encode("utf-8")) < SECRET_MIN_BYTES:
+            option = places[0].name
             problems.append(
                 {
                     "code": "short_secret",
@@ -691,9 +789,91 @@ def credential_problems(
     return problems
 
 
+def _deprecated(places: list[_Place], files: tuple[str, str]) -> list[dict[str, str]]:
+    """The problem ``deprecated_credential`` of each place removed in 4.0.0."""
+    return [
+        {
+            "code": "deprecated_credential",
+            "option": place.name,
+            "message": message(
+                "config.deprecated_credential",
+                name=place.name,
+                key_file=files[0],
+                file_variable=files[1],
+            ),
+        }
+        for place in places
+        if place.deprecated
+    ]
+
+
+def _run_key_files() -> tuple[str, str]:
+    """The two places of the run key (Nogat DEV-13.1): its fixed file, the variable."""
+    return environment.key_file(RUN_KEY)[0], _variable("api_key_file")
+
+
+def deprecated_credentials() -> list[dict[str, str]]:
+    """
+    The variables in use that no longer give a credential from 4.0.0 (Nogat DEV-13.1).
+
+    ``OBSERWATOR_STORE_WRITE_TOKEN`` and ``OBSERWATOR_STORE_WRITE_TOKEN_FILE``, the
+    former names of the run key, and a provider's ``OBSERWATOR_<STEM>_API_KEY``, which
+    holds the key itself. Each is still read, after the credential's fixed key file.
+
+    Returns
+    -------
+    list of dict
+        ``code`` ``deprecated_credential``, ``option`` (the variable) and ``message``,
+        which names the two places to move the key to.
+    """
+    problems = _deprecated(_places("token", Settings()), _run_key_files())
+    for provider in credential_providers():
+        problems += _deprecated(_provider_places(provider), _provider_files(provider))
+    return problems
+
+
+def _run_key_in_environment() -> dict[str, str] | None:
+    """The problem of a set ``OBSERWATOR_API_KEY``, which no version ever read."""
+    variable = _variable("api_key")
+    if not (_environment_value(variable) or "").strip():
+        return None
+    key_file, file_variable = _run_key_files()
+    return {
+        "code": "credential_in_environment",
+        "option": variable,
+        "message": message(
+            "config.credential_in_environment",
+            name=variable,
+            key_file=key_file,
+            file_variable=file_variable,
+        ),
+    }
+
+
+def check_run_key() -> None:
+    """
+    Refuse a run key held by ``OBSERWATOR_API_KEY`` itself, as the REST server starts.
+
+    A variable is read by every program its process starts and by who may list the
+    environment, so a key stands in a file only (Nogat DEV-13.1).
+
+    Raises
+    ------
+    ObserwatorValidationError
+        ``details.option`` ``OBSERWATOR_API_KEY`` and ``details.reason``
+        ``credential_in_environment``; the message names the two files, never the value.
+    """
+    problem = _run_key_in_environment()
+    if problem is not None:
+        raise ObserwatorValidationError(
+            problem["message"],
+            details={"option": problem["option"], "reason": problem["code"]},
+        )
+
+
 def credential_keys() -> tuple[str, ...]:
     """
-    The keys only the environment may give: `CREDENTIAL_KEYS` and the providers'.
+    The keys ``nogat.toml`` never gives: `CREDENTIAL_KEYS` and the providers'.
 
     Returns
     -------
@@ -740,30 +920,48 @@ def _environment_value(variable: str) -> str | None:
     return None
 
 
+def _provider_files(provider: ProviderDescriptor) -> tuple[str, str]:
+    """The two places of a provider's key (Nogat DEV-13.1): its fixed file, the variable."""
+    credential = _credential_of(provider)
+    return environment.key_file(credential.key_name)[0], credential.file_variable
+
+
+def _provider_places(provider: ProviderDescriptor) -> list[_Place]:
+    """
+    The places that give a provider's key, in their order; the first one is read.
+
+    The fixed key file, then the variables as they always were: the one holding the key,
+    deprecated, before the one naming a file.
+    """
+    credential = _credential_of(provider)
+    places = _fixed_place(credential.key_name)
+    value = (_environment_value(credential.variable) or "").strip()
+    if value:
+        places.append(_Place(credential.variable, value=value, deprecated=True))
+    path = (_environment_value(credential.file_variable) or "").strip()
+    if path:
+        places.append(_Place(credential.file_variable, Path(path)))
+    return places
+
+
 def _provider_secret(
     provider: ProviderDescriptor,
 ) -> tuple[str | None, list[dict[str, str]]]:
     """A provider's key now and the problems of its file, as the admin key's (ADR-020)."""
-    variable, file_variable = _provider_variables(provider)
-    text = (_environment_value(variable) or "").strip()
-    if text:
-        return text, []
-    path = _environment_value(file_variable)
-    if path is None or not path.strip():
-        return None, []
-    text, problems = _file_problems(Path(path.strip()), file_variable)
-    return text or None, problems
+    return _first(_provider_places(provider))
 
 
 def provider_key(provider: str, /) -> str:
     """
     The API key of a provider, read now (ADR-034 D2, D7).
 
-    ``OBSERWATOR_<STEM>_API_KEY``, else the text of the file
-    ``OBSERWATOR_<STEM>_API_KEY_FILE`` names (`read_secret_file`), from the
-    environment or ``.env`` only, never from ``nogat.toml``; a key file group or
-    others may access, or one that is not UTF-8, is a warning of the logger
-    ``obserwator.config``. The key itself is never logged.
+    The text of ``keys/obserwator-<stem>-api.key`` in the configuration directory (Nogat
+    DEV-13.1), else the deprecated ``OBSERWATOR_<STEM>_API_KEY``, else the text of the
+    file ``OBSERWATOR_<STEM>_API_KEY_FILE`` names (`read_secret_file`), the variables
+    from the environment or ``.env`` only, never from ``nogat.toml``; a key file group
+    or others may access, or one that is not UTF-8, is a warning of the logger
+    ``obserwator.config``, and so, once in a process, is the deprecated variable. The
+    key itself is never logged.
 
     Parameters
     ----------
@@ -786,12 +984,21 @@ def provider_key(provider: str, /) -> str:
         If the provider declares no credential.
     """
     descriptor = get_provider(provider)
-    key, problems = _provider_secret(descriptor)
+    places = _provider_places(descriptor)
+    key, problems = _first(places)
     for problem in problems:
         _LOG.warning("%s", problem["message"])
+    if places and places[0].deprecated and places[0].name not in _TOLD:
+        _TOLD.add(places[0].name)
+        (told,) = _deprecated(places[:1], _provider_files(descriptor))
+        _LOG.warning("%s", told["message"])
     if key is None:
         raise credential_error(descriptor.id, "missing_credentials")
     return key
+
+
+_TOLD: set[str] = set()
+"""The deprecated variables `provider_key` has warned of: a run asks for a key per request."""
 
 
 def credential_error(
@@ -817,7 +1024,7 @@ def credential_error(
         ``details.provider`` (the identifier) and a hint naming the variables.
     """
     descriptor = get_provider(provider)
-    variable, file_variable = _provider_variables(descriptor)
+    key_file, file_variable = _provider_files(descriptor)
     missing = reason == "missing_credentials"
     return ObserwatorError(
         message(
@@ -830,7 +1037,7 @@ def credential_error(
         details={"reason": reason, "provider": descriptor.id},
         hint=message(
             "config.provider_key_hint" if missing else "config.provider_key_renew",
-            variable=variable,
+            key_file=key_file,
             file_variable=file_variable,
         ),
     )
@@ -843,7 +1050,7 @@ def check_credentials(use: Literal["token", "admin"], *, strict: bool) -> None:
     Parameters
     ----------
     use : {"token", "admin"}
-        The REST server's write token or the GUI's admin key.
+        The REST server's run key or the GUI's admin key.
     strict : bool
         Refuse instead of warning: a deployment with ``[obserwator.instance]``.
 
@@ -961,6 +1168,16 @@ def _origin(
     return {"source": "default", "name": None}
 
 
+def _source(files: tuple[str, str], places: list[_Place]) -> dict[str, object]:
+    """A credential's entry of ``credential_sources``, never its value (DEV-18.6)."""
+    return {
+        "state": "present" if places else "missing",
+        "files": list(files),
+        "source": places[0].name if places else None,
+        "hidden": len(places) > 1 and places[0].name == files[0],
+    }
+
+
 def _tree_size(root: Path) -> int:
     """Bytes of the files below ``root``; a hard-linked file counts once."""
     total = 0
@@ -1033,7 +1250,12 @@ def environment_report() -> dict[str, object]:
         the credentials: ``value``, ``source`` ``default``, ``env``, ``dotenv``
         or ``file`` and ``name``, the variable or the table), ``credentials``
         (each credential variable ``present`` or ``missing``, those of every
-        provider key after the servers'; the value is never given), ``store``
+        provider key after the servers'; the value is never given),
+        ``credential_sources`` (by the credential's name, ``OBSERWATOR_API_KEY`` the
+        run key's: its ``state``, ``present`` or ``missing``, its two ``files``, the
+        fixed key file and the variable naming another one, its ``source``, the place
+        it comes from or null, and ``hidden``, whether the fixed file takes the place
+        of another; Nogat DEV-18.6), ``store``
         (the data root, its source, whether it exists and
         its size in bytes; hard-linked files counted once), ``raw_store``
         (the same of the raw root, ADR-017), ``instance`` (the resolved
@@ -1050,8 +1272,11 @@ def environment_report() -> dict[str, object]:
         starting, base maps the GUI cannot use (``invalid_basemaps``), which keep it
         from starting, a deprecated base-map setting it translates
         (``deprecated_basemap_setting``, ADR-040), a capture spool that cannot be
-        written or whose last write failed, a weak key or token, a leftover
-        ``api_keys.json`` of the deprecated ``obserwator admin``).
+        written or whose last write failed, a weak key or token, a run key held by
+        ``OBSERWATOR_API_KEY`` itself (``credential_in_environment``), which keeps the
+        REST server from starting, a variable that no longer gives a key from 4.0.0
+        (``deprecated_credential``), a leftover ``api_keys.json`` of the deprecated
+        ``obserwator admin``).
     """
     from obserwator.captures import SECTION as CAPTURE_SECTION
     from obserwator.captures import capture_report, spool_problem
@@ -1070,10 +1295,16 @@ def environment_report() -> dict[str, object]:
             credentials[variable] = "present" if value is not None else "missing"
             continue
         keys[name] = {"value": _plain(value), **_origin(name, layers)}
+    sources = {
+        _variable("api_key"): _source(_run_key_files(), _places("token", current))
+    }
     for provider in credential_providers():
         for variable in _provider_variables(provider):
             present = (_environment_value(variable) or "").strip()
             credentials[variable] = "present" if present else "missing"
+        sources[_provider_variables(provider)[0]] = _source(
+            _provider_files(provider), _provider_places(provider)
+        )
     secret_keys = credential_keys()
     ignored = [
         {
@@ -1093,7 +1324,15 @@ def environment_report() -> dict[str, object]:
     files, invalid_files = _provider_files_report()
     problems.extend(invalid_files)
     problems.extend(basemap_problems(current))
-    problems.extend(dict(problem) for problem in credential_problems())
+    held = _run_key_in_environment()
+    problems.extend(
+        dict(problem)
+        for problem in (
+            *([] if held is None else [held]),
+            *credential_problems(),
+            *deprecated_credentials(),
+        )
+    )
     if current.api_keys_file.expanduser().is_file():
         problems.append(
             {
@@ -1127,6 +1366,7 @@ def environment_report() -> dict[str, object]:
         },
         "keys": keys,
         "credentials": credentials,
+        "credential_sources": sources,
         "store": described("data"),
         "raw_store": described("raw"),
         "instance": instance,
