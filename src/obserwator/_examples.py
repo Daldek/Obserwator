@@ -950,6 +950,17 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             _page(_STROZA_CATCHMENT, "obserwator-catchment-summary/1"),
         ),
     ),
+    "catchments read": (
+        Example(
+            "obserwator catchments read --root /data/obserwator --station 149180100 --json",
+            {
+                "schema": "obserwator-catchment/1",
+                "station": "149180100",
+                "held": True,
+                "area_km2": 498.847,
+            },
+        ),
+    ),
     "catchments export": (
         Example(
             "obserwator catchments export --root /data/obserwator --station 149190310",

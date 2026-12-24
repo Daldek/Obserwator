@@ -94,7 +94,7 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 - Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
 - Store the analyses Hydrolog, Statystyk and Meteorolog compute for every station (101: characteristic levels and discharges, frequencies, regimes, trends of the years and half-years, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
 - Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([A provider fed by files](#a-provider-fed-by-files), [ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)).
-- Let an AI agent call the same 50 commands through MCP, the CLI or Python, and 47 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
+- Let an AI agent call the same 51 commands through MCP, the CLI or Python, and 48 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
 
 ## When not to use
 
@@ -132,7 +132,7 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | A sea platform's profiles (offline) | `profiles read` | `read_profile` | Copernicus Marine's profiles in the data root |
 | Stations' analyses computed by Hydrolog, Statystyk and Meteorolog | `analyses build`, `analyses list`, `analyses read`, `analyses export` | `build_analyses`, `list_analyses`, `read_analysis`, `export_analyses` | the series of the data root |
 | One analysis with changed options, computed now and not stored | `analyses compute` | `compute_analysis` | the series of the data root |
-| CAMELS-PL catchments of IMGW-PIB's gauges | `catchments build`, `catchments list`, `catchments export` | `build_catchments`, `list_catchments`, `export_catchments` | CAMELS-PL (CC BY 4.0) read from Kartograf's store |
+| CAMELS-PL catchments of IMGW-PIB's gauges | `catchments build`, `catchments list`, `catchments read`, `catchments export` | `build_catchments`, `list_catchments`, `read_catchment`, `export_catchments` | CAMELS-PL (CC BY 4.0) read from Kartograf's store |
 | The area of the operator's instance as GeoJSON (offline) | `instance area` | `read_instance_area` | `nogat.toml` ([An operator's instance](#deploying-an-instance-for-an-operator)) |
 | The catalog itself | `commands list`, `commands schema`, `commands guide` | `list_commands`, `command_schema`, `agent_guide` | none |
 
@@ -794,7 +794,13 @@ subset = compute_analysis(data, station="149190310", analysis="characteristic.Q"
 The catchment boundaries of IMGW-PIB's gauges are CAMELS-PL's ([ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)). Kartograf, not Obserwator, fetches them: `kartograf hydro download --product camels --country pl --whole-country` keeps the two GeoPackages of a CAMELS-PL release (catchments and gauging stations, EPSG:2180) in Kartograf's store (Kartograf ADR-062). `build_catchments` reads them through Kartograf's read API, checks them against their sidecars (dataset `pl.camels.camels`, SHA-256, layer, fields, codes) and publishes one version of `catchments:pl.imgw.catchments` in the data root. It needs the extra `catchments` (`kartograf>=0.9.0,<1`, `shapely>=2.2` with GEOS 3.14, `pyproj`, `pyogrio`); the readers and the exports do not.
 
 ```python
-from obserwator import build_catchments, check_catchments, export_catchments, list_catchments
+from obserwator import (
+    build_catchments,
+    check_catchments,
+    export_catchments,
+    list_catchments,
+    read_catchment,
+)
 
 # Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT,
 # [kartograf] root in nogat.toml, <data_dir>/kartograf); it is only read
@@ -804,6 +810,8 @@ report.status, report.release, report.catchments, report.repaired   # "new", "2.
 
 (raba,) = list_catchments(root="/data/obserwator", stations=["149190310"])
 raba.area_km2, raba.upstream                     # 644.611, ("149190340", …) — the gauges upstream
+
+read_catchment("/data/obserwator", station="149190310")["map"]   # its outline and those upstream, simplified for a map
 
 export_catchments(root="/data/obserwator", station="149190310", format="gpkg",
                   output="obserwator_catchment_149190310.gpkg")
@@ -1155,6 +1163,7 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator analyses export` | `export_analyses` | `check_command` | `GET /api/v1/analyses/export` |
 | `obserwator catchments build` | `build_catchments` | `check_catchments` | `POST /api/v1/catchments/build` |
 | `obserwator catchments list` | `list_catchments` | — | `GET /api/v1/catchments/list` |
+| `obserwator catchments read` | `read_catchment` | — | `GET /api/v1/catchments/read` |
 | `obserwator catchments export` | `export_catchments` | `check_command` | `GET /api/v1/catchments/export` |
 | `obserwator instance area` | `read_instance_area` | — | `GET /api/v1/instance/area` |
 | `obserwator commands list` | `list_commands` | — | `GET /api/v1/commands/list` |
@@ -1423,11 +1432,11 @@ Every GET answer under `/api/v1` and `/ogcapi` has a strong `ETag` (with the pac
 
 `GET /api/v1/server` answers `nogat-server/1` (`schemas/nogat/server-1.schema.json`): the version, `api` `{"1": "../v1"}`, `capabilities` (`stations`, `current`, `series`, `hec-table`, `hec-dss`, `analyses`, each only when served: `current` without a pair whose source is private, `hec-table` where a served series is one `series hec` converts, `hec-dss` with the extra `hec` too), `ogcapi` `../../ogcapi/`, both relative to the address of the document, `gui` (`[nogat.gui] obserwator`), `instance`, `terms` (the GUI's regulamin and its version) and the served providers' `attribution` and `terms_notice`.
 
-Beside the standard's fields the service holds Obserwator's own, what a page that shows its data needs ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)): `providers` (the ids shown, the featured one first) and `datasets` (the keys of the series and profiles served), each described by `datasets providers` and `datasets list`; `lines` (`origins`: the attribution lines of each origin, `order`, `terms_order`, `fillable`, `screen_lines`); `compute` (`programs`: the version of each program of the analyses, null for one that cannot compute; `processes`, `timeout_s`); and in `instance` of a declared `[obserwator.instance]` its `others_opacity`, `providers`, `start`, `area` (`instance area` gives its outline), `pmaxtp` and `current`. `store info?contents=true` gives the versions of the data root those parts were made from. The server reads its data root as it starts, up to minutes for a large one: until then the document answers at once with `pending`, the names of the fields still missing (`providers`, `datasets`, `lines`, `compute`) or not complete (`capabilities`, `instance`, `attribution`, `terms_notice`), and `stations read`, `series subdaily`, `series handoff` and `store info?contents=true` answer `503` `store_unavailable`, `details.reason` `reading`, with `Retry-After`, when the reading outlasts 20 s.
+Beside the standard's fields the service holds Obserwator's own, what a page that shows its data needs ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)): `providers` (the ids shown, the featured one first) and `datasets` (the keys of the series and profiles served), each described by `datasets providers` and `datasets list`; `lines` (`origins`: the attribution lines of each origin, `order`, `terms_order`, `fillable`, `screen_lines`); `compute` (`programs`: the version of each program of the analyses, null for one that cannot compute; `processes`, `timeout_s`); and in `instance` of a declared `[obserwator.instance]` its `others_opacity`, `providers`, `start`, `area` (`instance area` gives its outline), `pmaxtp` and `current`. `store info?contents=true` gives the versions of the data root those parts were made from. The server reads its data root as it starts, up to minutes for a large one: until then the document answers at once with `pending`, the names of the fields still missing (`providers`, `datasets`, `lines`, `compute`) or not complete (`capabilities`, `instance`, `attribution`, `terms_notice`), and `/ogcapi/`, `stations read`, `series subdaily`, `series handoff`, `catchments read` and `store info?contents=true` answer `503` `store_unavailable`, `details.reason` `reading`, with `Retry-After`, when the reading outlasts 20 s.
 
 The links of the OGC API are absolute, at the address the client used: the request's `Host` and scheme and, on a server with its clients' keys, the prefix the front sends in `X-Forwarded-Prefix` (never `X-Forwarded-Host`). A front may so serve the collections of several tools at one address without a change to their answers; the ids of Obserwator's collections are registered in Nogat's `ecosystem.yaml` and no other tool has them. Without a key file the prefix is uvicorn's `--root-path`.
 
-`/ogcapi/` is OGC API – Features, Part 1 (Core, GeoJSON, OpenAPI 3.0 at `/ogcapi/api`, CRS84; every path answers GET and HEAD): `stations-<provider>` (each served provider's current station catalog, flat properties, `datasets` the series that hold a station) and `latest-<provider>-<kind>` (one per provider and kind `current read` reads whole and whose source is not private, so none of ČHMÚ's meteorological data, read per station only: the latest readings at the catalog's points, from the same snapshot, per variable its value, `<variable>_unit` and `<variable>_time` (UTC), with `tier` and `fetched_at`; its description starting „dane operacyjne, niezweryfikowane”, in English „operational data, unverified”); `items` pages by `limit` (1,000 by default, at most 10,000) and `offset` with `next` links and `numberMatched`, filters by `bbox`, and carries `attribution` and `terms_notice`; an unknown collection or feature is 404 with a hint naming where they are listed. QGIS opens it as „WFS / OGC API – Features” at `https://<host>/ogcapi/`.
+`/ogcapi/` is OGC API – Features, Part 1 (Core, GeoJSON, OpenAPI 3.0 at `/ogcapi/api`, CRS84; every path answers GET and HEAD): `stations-<provider>` (each served provider's current station catalog, flat properties, `datasets` and `profiles` the series and the profile datasets that hold a station, joined with `;`, `first_year` and `last_year` of its record in any of them) and `latest-<provider>-<kind>` (one per provider and kind `current read` reads whole and whose source is not private, so none of ČHMÚ's meteorological data, read per station only: the latest readings at the catalog's points, from the same snapshot, per variable its value, `<variable>_unit` and `<variable>_time` (UTC), with `tier` and `fetched_at`; its description starting „dane operacyjne, niezweryfikowane”, in English „operational data, unverified”); `items` pages by `limit` (1,000 by default, at most 10,000) and `offset` with `next` links and `numberMatched`, filters by `bbox`, and carries `attribution` and `terms_notice`; an unknown collection or feature is 404 with a hint naming where they are listed. QGIS opens it as „WFS / OGC API – Features” at `https://<host>/ogcapi/`.
 
 A `latest-*` feature names the period of a sum as `<variable>_period` (ISO 8601: `PT10M` of IMGW-PIB's and ČHMÚ's precipitation, `PT1H` of Gdańskie Wody's; the field is in every feature of such a collection, null without a value) and carries one `tier`, since every row of `current read` is `operational`.
 
@@ -1721,7 +1730,7 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 | `variables list` | unchanged (no provider) |
 | `datasets files` | a dataset of an `off` provider → 404; a station not served → 404 |
 | `instance area` | the area of the instance; 404 (`no_area`) without one |
-| `stations read`, `series subdaily`, `series handoff`, `analyses compute` | a station not served and one that does not exist → 404; the card names the series and profiles of served datasets only |
+| `stations read`, `series subdaily`, `series handoff`, `analyses compute`, `catchments read` | a station not served and one that does not exist → 404; the card names the series and profiles of served datasets only |
 | `stations find`, `stations export` | an `off` provider → 404; without `provider` the one served provider is chosen; items, the export and its lines of served stations only (`keep`) |
 | `current read` | an `off` provider (`provider`) or a station not served → 404 before any request; a source `private` in `[obserwator.capture]` → 404 (`private`); served while IMGW-PIB is `off` for the other providers |
 | `current hydro`, `meteo`, `hydro-states` | IMGW-PIB `off` → 404 before any request; a station not served → 404; with `clip` the items outside the area dropped |
@@ -1920,7 +1929,7 @@ A tool is called with the command's options as arguments and answers with the en
 {"name": "obserwator_datasets_files", "arguments": {"dataset": "pl.imgw.hydro_daily", "years": [2023], "months": [1]}}
 ```
 
-**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 47 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
+**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 48 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
 
 ```bash
 OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=/srv/obserwator-raw obserwator server  # → http://127.0.0.1:8000/mcp
@@ -1928,7 +1937,7 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 
 ### MCP clients
 
-The 50 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
+The 51 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
 
 ```bash
 claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1" obserwator mcp

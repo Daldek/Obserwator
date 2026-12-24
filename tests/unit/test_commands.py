@@ -105,6 +105,7 @@ SPEC_COMMANDS = [
     "analyses export",
     "catchments build",
     "catchments list",
+    "catchments read",
     "catchments export",
     "instance area",
     "commands list",
@@ -357,6 +358,7 @@ VALID: dict[str, list[dict[str, object]]] = {
         }
     ],
     "catchments build": [{"root": ROOT, "kartograf_root": "/data/kartograf"}],
+    "catchments read": [{"root": ROOT, "station": "149180100"}],
     "catchments list": [
         {"root": ROOT},
         {
@@ -538,6 +540,10 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     "analyses export": [
         ({"root": ROOT, "station": RABA, "format": "xlsx"}, "format"),
         ({"root": ROOT, "station": RABA, "analyses": ["x"]}, "analyses"),
+    ],
+    "catchments read": [
+        ({"root": ROOT}, "station"),
+        ({"root": ROOT, "station": "149180100", "version": "x"}, "version"),
     ],
     "catchments list": [({"root": ROOT, "stations": ["0-203-1-001000"]}, "stations")],
     "catchments export": [
@@ -1295,6 +1301,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         },
         "catchments build": {"root": root, "kartograf_root": kartograf_root},
         "catchments list": {"root": root, "stations": "149180100"},
+        "catchments read": {"root": root, "station": RABA},
         "catchments export": {
             "root": root,
             "station": "149180100",

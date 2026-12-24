@@ -480,10 +480,10 @@ MESSAGES = {
         "bez pobierania.",
     ),
     "datasets_download_description": Text(
-        "Download the source files of a dataset as plain files or into the raw root. "
+        "Download the source files of a dataset. "
         "Plain files (--output-dir) are named like the provider's server paths, an "
         "existing one needs --force; --root stores versions.",
-        "Pobierz pliki źródłowe zbioru: zwykłe albo do katalogu surowego. Zwykłe "
+        "Pobierz pliki źródłowe zbioru. Zwykłe "
         "pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący "
         "plik wymaga --force; --root zapisuje wersje.",
     ),
@@ -540,12 +540,12 @@ MESSAGES = {
         "wyszukiwaniu po obszarze",
     ),
     "current_read_description": Text(
-        "Read the current values of a provider's stations (obserwator-current/1). One "
-        "row per station and variable with a value: its value, unit, time, flag and "
+        "Read the current values of a provider's stations. A document "
+        "obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and "
         "tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's "
         "automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
-        "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1). Jeden wiersz "
-        "na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom "
+        "Odczytaj bieżące wartości stacji dostawcy. Dokument obserwator-current/1, "
+        "jeden wiersz na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom "
         "danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne "
         "punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego "
         "kluczem).",
@@ -587,10 +587,10 @@ MESSAGES = {
         "pliki now czyta się stacja po stacji)",
     ),
     "variables_list_description": Text(
-        "List the registry of variables (obserwator-variables/1). Each gives its unit "
+        "List the registry of variables. Each gives its unit "
         "as the files write it, its UCUM code, its CF standard name where one fits, "
         "the kinds of station, a definition and each provider's own codes.",
-        "Wypisz rejestr zmiennych (obserwator-variables/1). Każda podaje jednostkę, "
+        "Wypisz rejestr zmiennych. Każda podaje jednostkę, "
         "jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje "
         "stacji, definicję i własne kody każdego dostawcy.",
     ),
@@ -647,14 +647,14 @@ MESSAGES = {
         "Zbuduj adres URL API PMAXTP dla punktu. Offline, bez pobierania.",
     ),
     "pmaxtp_check_description": Text(
-        "Check the PMAXTP cell in the raw root without downloading data.",
-        "Sprawdź komórkę PMAXTP w katalogu surowym bez pobierania.",
+        "Check the PMAXTP cell in the raw root. Nothing is downloaded.",
+        "Sprawdź komórkę PMAXTP w katalogu surowym. Bez pobierania.",
     ),
     "pmaxtp_sync_description": Text(
-        "Download the PMAXTP cell of a point into the raw root or as plain files. "
-        "The plain files (--output-dir) are cell.json and response.json.",
-        "Pobierz komórkę PMAXTP punktu do katalogu surowego albo jako zwykłe pliki. "
-        "Zwykłe pliki (--output-dir) to cell.json i response.json.",
+        "Download the PMAXTP cell of a point. Into the raw root, or as plain files "
+        "(--output-dir): cell.json and response.json.",
+        "Pobierz komórkę PMAXTP punktu. Do katalogu surowego albo jako zwykłe pliki "
+        "(--output-dir): cell.json i response.json.",
     ),
     "pmaxtp_read_description": Text(
         "Read a saved PMAXTP cell from the raw root. It works offline.",
@@ -669,10 +669,10 @@ MESSAGES = {
         "już w katalogu (podzielony magazyn) są najpierw sprawdzane.",
     ),
     "store_info_description": Text(
-        "Show the state of a raw or data root and the supported contracts. Offline, "
+        "Show the state of a raw or data root. Also the supported contracts. Offline, "
         "without writing.",
-        "Pokaż stan katalogu surowego lub danych i obsługiwane kontrakty. Offline, "
-        "bez zapisu.",
+        "Pokaż stan katalogu surowego lub danych. Także obsługiwane kontrakty. "
+        "Offline, bez zapisu.",
     ),
     "store_versions_description": Text(
         "List the current versions of a raw or data root. The one each dataset serves "
@@ -688,14 +688,14 @@ MESSAGES = {
         "Wypisz wersje i problemy katalogu surowego lub danych. Offline, bez zapisu.",
     ),
     "store_check_description": Text(
-        "Check the freshness of the dataset archives without downloading data. "
+        "Check the freshness of the dataset archives. Nothing is downloaded. "
         "Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's "
         "telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station "
         "metadata without a signal are always downloaded by store sync; the captures "
         "(*_current, *_operational, cz.chmu.hydro_recent) are checked offline "
         "against the capture spool, the closed UTC days from --start to --end when "
         "given.",
-        "Sprawdź aktualność archiwów zbiorów bez pobierania danych. Źródła: listing "
+        "Sprawdź aktualność archiwów zbiorów. Bez pobierania danych. Źródła: listing "
         "i HEAD (IMGW-PIB), listing magazynu danych (telemetria IMGW-PIB), sam "
         "listing serwera (ČHMÚ); listy stacji przez HEAD, metadane stacji bez "
         "sygnału store sync pobiera zawsze; zapisy (*_current, *_operational, "
@@ -941,8 +941,8 @@ MESSAGES = {
         "identyfikator WIGOS)",
     ),
     "series_read_description": Text(
-        "Read the values and flags of one station's series from the data root.",
-        "Odczytaj wartości i flagi szeregu stacji z katalogu danych.",
+        "Read the values and flags of one station's series.",
+        "Odczytaj wartości i flagi szeregu stacji.",
     ),
     "series_summary_description": Text(
         "Show the coverage of stations and variables of a series. It reads "
@@ -1030,13 +1030,13 @@ MESSAGES = {
         "Pierwszy rok {first} jest późniejszy niż ostatni {last}",
     ),
     "series_hec_description": Text(
-        "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. "
+        "Give one station's water level and flow for HEC-RAS or HEC-HMS. "
         "A tab-separated table to paste, with its start, interval and units, or a "
         "HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an "
         "hourly one at its hour; the stage is an elevation where the station catalog "
         "has a gauge zero.",
-        "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo "
-        "HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem "
+        "Podaj stan wody i przepływ stacji dla HEC-RAS albo HEC-HMS. "
+        "Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem "
         "i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca "
         "swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog "
         "stacji ma zero wodowskazu.",
@@ -1145,6 +1145,12 @@ MESSAGES = {
         "mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa "
         "zostawiają bieżącą wersję.",
     ),
+    "catchments_read_description": Text(
+        "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all "
+        "of them simplified for a map; catchments export gives the full ones.",
+        "Odczytaj zlewnię wodowskazu. Jej powierzchnia, wodowskazy powyżej i granice ich "
+        "zlewni uproszczone dla mapy; pełne daje catchments export.",
+    ),
     "catchments_list_description": Text(
         "List the catchments. Each gives the gauge's area, the gauges upstream and the "
         "CAMELS-PL release.",
@@ -1178,10 +1184,10 @@ MESSAGES = {
         "tutaj, a opcje jednej komendy pobierz przez commands schema.",
     ),
     "commands_schema_description": Text(
-        "Describe a command or the whole catalog as obserwator-commands/1. Each "
-        "command has its options, effects, rules, examples and errors.",
-        "Opisz komendę albo cały katalog jako obserwator-commands/1. Każda komenda "
-        "ma opcje, skutki, reguły, przykłady i błędy.",
+        "Describe a command or the whole catalog. In the document obserwator-commands/1 "
+        "each command has its options, effects, rules, examples and errors.",
+        "Opisz komendę albo cały katalog. W dokumencie obserwator-commands/1 każda "
+        "komenda ma opcje, skutki, reguły, przykłady i błędy.",
     ),
     "commands_guide_format_help": Text(
         "Guide format: agents (AGENTS.md) or llms (llms.txt)",

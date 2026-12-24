@@ -502,6 +502,41 @@
           ]
         },
         {
+          "name": "catchments read",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "commands",
           "options": []
         },

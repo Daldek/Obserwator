@@ -933,6 +933,7 @@ _VERSIONED = frozenset(
         "analyses read",
         "analyses export",
         "catchments list",
+        "catchments read",
         "catchments export",
         "pmaxtp read",
         "store export",

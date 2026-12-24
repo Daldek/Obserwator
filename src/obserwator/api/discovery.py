@@ -75,6 +75,7 @@ from obserwator.store.served import (
     shown_lines,
     shown_providers,
 )
+from obserwator.store.snapshot import Snapshot
 
 __all__ = ["SCHEMA", "server_document"]
 
@@ -163,7 +164,9 @@ def _current_served(instance: Instance | None) -> bool:
     return bool(_current.served_pairs(instance))
 
 
-def capabilities(root: Path | None, instance: Instance | None) -> list[str]:
+def capabilities(
+    root: Path | None, instance: Instance | None, snapshot: Snapshot | None
+) -> list[str]:
     """
     What the server serves, in Obserwator's words of ``nogat-server/1``, in their order.
 
@@ -173,11 +176,13 @@ def capabilities(root: Path | None, instance: Instance | None) -> list[str]:
         The server's usable data root (`obserwator.api.ogcapi.data_root`).
     instance : Instance or None
         The instance the server applies.
+    snapshot : Snapshot or None
+        What the server keeps of that root; None without it.
     """
     series = root is not None and _series(root, instance)
     hec = series and root is not None and _series(root, instance, hec=True)
     found = {
-        "stations": bool(station_providers(root, instance)),
+        "stations": bool(station_providers(root, instance, snapshot)),
         "current": _current_served(instance),
         "series": series,
         "hec-table": hec,
@@ -214,12 +219,14 @@ def terms(instance: Instance | None) -> dict[str, str] | None:
     return {"url": urljoin(address, TERMS_PAGE), "version": found["version"]}
 
 
-def _lines(root: Path | None, instance: Instance | None) -> Attribution:
+def _lines(
+    root: Path | None, instance: Instance | None, snapshot: Snapshot | None
+) -> Attribution:
     """The lines of the served providers' catalogs, current data and PMAXTP."""
     lines = Attribution()
     if root is not None:
         keep = None if instance is None else instance.keeps
-        for owner in station_providers(root, instance):
+        for owner in station_providers(root, instance, snapshot):
             for catalog in _catalogs(root, owner.id, None, keep):
                 lines |= catalog.lines
     group = _GROUP_PROVIDERS.get("current")
@@ -243,8 +250,8 @@ class _Described:
 def _describe(root: Path, instance: Instance | None, kept: Kept) -> _Described:
     """The parts of the document that need the data root, from the snapshot kept."""
     return _Described(
-        frozenset(capabilities(root, instance)),
-        _lines(root, instance),
+        frozenset(capabilities(root, instance, kept.snapshot)),
+        _lines(root, instance, kept.snapshot),
         instance_state(instance, kept.snapshot),
         _own(instance, kept),
     )
@@ -302,7 +309,7 @@ def server_document(
     if root is not None:
         made = computing.described(root, partial(_describe, root, instance))
     # Current data need no root, so they are told while it is read
-    held = set(capabilities(None, instance))
+    held = set(capabilities(None, instance, None))
     if made is not None:
         held |= made.capabilities - {"current"}
     service: dict[str, Any] = {
@@ -332,7 +339,7 @@ def server_document(
     regulamin = None if fronted else terms(instance)
     if regulamin is not None:
         service["terms"] = regulamin
-    lines = _lines(None, instance) if made is None else made.lines
+    lines = _lines(None, instance, None) if made is None else made.lines
     service.update(lines.fields())
     if made is not None:
         service.update(made.own)

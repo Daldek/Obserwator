@@ -11,9 +11,9 @@ import pytest
 pytest.importorskip("kartograf")
 
 from obserwator.attribution import release_line
-from obserwator.gui import _catchments
-from obserwator.gui._catchments import map_levels
 from obserwator.instance import parse_instance
+from obserwator.store import catchment_map
+from obserwator.store.catchment_map import map_levels
 from obserwator.store.catchments import read_catchments_index
 from tests.unit.gui.catchments import GORKI, SKOCZOW, USTRON, WISLA, add_catchments
 from tests.unit.gui.conftest import HYDRO, read_only
@@ -186,11 +186,11 @@ def test_the_map_draws_the_finest_level_within_the_vertex_budget(
 
     own = vertices(SKOCZOW, 20)
     above = sum(vertices(code, 20) for code in upstream)
-    monkeypatch.setattr(_catchments, "MAP_VERTICES", own + above)
+    monkeypatch.setattr(catchment_map, "MAP_VERTICES", own + above)
     assert map_levels(index, SKOCZOW, upstream) == (20, 20)
     # One vertex short: the gauge keeps its fine outline, those upstream go coarse
-    monkeypatch.setattr(_catchments, "MAP_VERTICES", own + above - 1)
+    monkeypatch.setattr(catchment_map, "MAP_VERTICES", own + above - 1)
     assert map_levels(index, SKOCZOW, upstream) == (20, 200)
     # Not even the gauge's own fine outline fits: both coarse
-    monkeypatch.setattr(_catchments, "MAP_VERTICES", own - 1)
+    monkeypatch.setattr(catchment_map, "MAP_VERTICES", own - 1)
     assert map_levels(index, SKOCZOW, upstream) == (200, 200)

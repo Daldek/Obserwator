@@ -29,6 +29,7 @@ from obserwator.store.analysis_registry import (
 )
 from obserwator.store.cards import make_handoff, read_station, read_subdaily
 from obserwator.store.catalog import RootArg, build_catalog, check_catalog
+from obserwator.store.catchment_map import read_catchment
 from obserwator.store.catchments import (
     CatchmentsReport,
     CatchmentSummary,
@@ -165,6 +166,7 @@ __all__ = [
     "iter_store",
     "list_analyses",
     "list_catchments",
+    "read_catchment",
     "make_handoff",
     "open_store",
     "read_analysis",

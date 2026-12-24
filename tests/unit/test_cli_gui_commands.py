@@ -35,6 +35,7 @@ from tests.contract.support import (
     complete_server,
     use_fake_programs,
 )
+from tests.unit.gui.catchments import SKOCZOW, add_catchments
 from tests.unit.gui.conftest import (
     ANNUAL_MAXIMA,
     HYDRO,
@@ -44,6 +45,7 @@ from tests.unit.gui.conftest import (
     write_program,
 )
 from tests.unit.gui.hourly import CHMU, IMGW, FakeTail, plant_hours
+from tests.unit.gui.sea import add_sea
 
 NOW = "2026-12-24T12:00:00Z"
 GUI = "https://obserwator.example.org"
@@ -83,6 +85,8 @@ def root(request: pytest.FixtureRequest, stored_root: Path, fixture_root: Path) 
     asked = getattr(request, "param", None)
     if asked == "hours":
         return request.getfixturevalue("hours_root")
+    if asked == "outlines":
+        return request.getfixturevalue("outlines_root")
     return fixture_root if asked == "bare" else stored_root
 
 
@@ -600,6 +604,101 @@ def test_the_session_is_what_four_answers_give(
         assert contents == {
             name: held for name, held in shown["root"].items() if name != "error"
         }
+
+
+@pytest.fixture(scope="module")
+def outlines_root(fixture_root: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The fixture root with CAMELS-PL's catchments and their gauges."""
+    base = tmp_path_factory.mktemp("outlines")
+    shutil.copytree(fixture_root, base / "data")
+    add_catchments(base / "data", base)
+    return base / "data"
+
+
+@pytest.mark.parametrize("root", ["outlines"], indirect=True)
+@pytest.mark.parametrize("station", [SKOCZOW, HYDRO, HYDRO_CHMU])
+def test_the_catchment_is_the_routes_without_its_files(gui, cli, rest, station):
+    shown = gui(f"catchments/{station}")
+    files = shown.pop("files", None)
+
+    printed = cli("catchments read", station=station)
+    served = rest("catchments read", station=station).json()
+
+    assert printed["result"] == served["result"] == shown
+    # The addresses of the files are the page's; the command is `catchments export`
+    assert (files is not None) == shown["held"] == (station == SKOCZOW)
+    if shown["held"]:
+        assert [gauge["code"] for gauge in shown["upstream"]]
+        assert_lines(printed)
+        assert_lines(served)
+
+
+@pytest.mark.parametrize("root", ["outlines"], indirect=True)
+def test_the_outlines_follow_the_instance(configure, rest):
+    configure('[obserwator.instance.providers]\nIMGW = "off"\n')
+
+    refused = rest("catchments read", station=SKOCZOW)
+    without = rest("catchments read", station=HYDRO_CHMU)
+
+    assert refused.status_code == 404
+    assert without.json()["details"]["reason"] == "no_catchments"
+
+
+def test_a_root_without_catchments_gives_no_outlines(rest):
+    answer = rest("catchments read", station=HYDRO)
+
+    assert (answer.status_code, answer.json()["code"]) == (404, "not_found")
+    assert answer.json()["details"] == {"option": "root", "reason": "no_catchments"}
+
+
+def test_the_ogc_stations_have_the_years_and_profiles_of_the_layer(
+    configure, tmp_path, monkeypatch
+):
+    """``first_year``, ``last_year`` and ``profiles`` as ``api/stations`` gives them."""
+    data = tmp_path / "data"
+    add_sea(data, tmp_path / "work")
+    monkeypatch.setattr(settings, "root", data)
+    configure('[obserwator.instance.providers]\nCMEMS = "visible"\n')
+    config = GuiConfig.resolve(root=data)
+    with TestClient(build_app(config)) as client:
+        layer = client.get("/api/stations").json()["stations"]
+    expected = {
+        item["code"]: (item["first"], item["last"], item.get("profiles", []))
+        for item in layer
+    }
+
+    found = {}
+    client = TestClient(rest_app)
+    for owner in {item["provider"] for item in layer}:
+        items = f"/ogcapi/collections/stations-{owner.lower()}/items"
+        for feature in client.get(items).json()["features"]:
+            held = feature["properties"]
+            years = (held["first_year"], held["last_year"])
+            assert all(year is None or isinstance(year, int) for year in years)
+            found[feature["id"]] = (
+                *(None if year is None else str(year) for year in years),
+                held["profiles"].split(";") if held["profiles"] else [],
+            )
+
+    assert found == expected
+    assert any(profiles for _, _, profiles in found.values())
+
+
+@pytest.mark.parametrize("station", [HYDRO, METEO_CHMU])
+def test_the_ogc_station_has_the_years_of_its_card(gui, station):
+    card = gui(f"stations/{station}")
+    provider = card["provider"].lower()
+
+    feature = TestClient(rest_app).get(
+        f"/ogcapi/collections/stations-{provider}/items/{station}"
+    )
+
+    held = feature.json()["properties"]
+    assert (held["first_year"], held["last_year"], held["profiles"]) == (
+        int(card["first"]),
+        int(card["last"]),
+        "",
+    )
 
 
 def test_a_raw_root_has_no_contents(cli, fixture_raw_root):

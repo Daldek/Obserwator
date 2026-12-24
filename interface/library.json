@@ -781,6 +781,10 @@
       "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, provider: str | None = None) -> tuple[obserwator.store.types.StationFeature, ...]"
     },
     {
+      "name": "read_catchment",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, station: str) -> dict[str, Any]"
+    },
+    {
       "name": "read_current",
       "signature": "(*, provider: str, kind: str, station: str | None = None, variables: str | collections.abc.Sequence[str] | None = None, timeout: float = 30.0) -> obserwator.current.CurrentReading"
     },

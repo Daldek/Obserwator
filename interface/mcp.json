@@ -767,6 +767,36 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
+        "title": "obserwator catchments read"
+      },
+      "description": "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all of them simplified for a map; catchments export gives the full ones.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "root": {
+            "description": "Data root: base of a relative version or the root whose current catchments are read; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_catchments_read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
         "title": "obserwator commands guide"
       },
       "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
@@ -832,7 +862,7 @@
         "readOnlyHint": true,
         "title": "obserwator commands schema"
       },
-      "description": "Describe a command or the whole catalog as obserwator-commands/1. Each command has its options, effects, rules, examples and errors.",
+      "description": "Describe a command or the whole catalog. In the document obserwator-commands/1 each command has its options, effects, rules, examples and errors.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -884,6 +914,7 @@
               "analyses export",
               "catchments build",
               "catchments list",
+              "catchments read",
               "catchments export",
               "instance area",
               "commands list",
@@ -1053,7 +1084,7 @@
         "readOnlyHint": true,
         "title": "obserwator current read"
       },
-      "description": "Read the current values of a provider's stations (obserwator-current/1). One row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).\n\nRules:\n- kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind\n- station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)",
+      "description": "Read the current values of a provider's stations. A document obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).\n\nRules:\n- kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind\n- station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1199,7 +1230,7 @@
         "readOnlyHint": true,
         "title": "obserwator datasets download"
       },
-      "description": "Download the source files of a dataset as plain files or into the raw root. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1557,7 +1588,7 @@
         "readOnlyHint": true,
         "title": "obserwator pmaxtp check"
       },
-      "description": "Check the PMAXTP cell in the raw root without downloading data.",
+      "description": "Check the PMAXTP cell in the raw root. Nothing is downloaded.",
       "inputSchema": {
         "additionalProperties": false,
         "dependentRequired": {
@@ -1713,7 +1744,7 @@
         "readOnlyHint": true,
         "title": "obserwator pmaxtp sync"
       },
-      "description": "Download the PMAXTP cell of a point into the raw root or as plain files. The plain files (--output-dir) are cell.json and response.json.\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "description": "Download the PMAXTP cell of a point. Into the raw root, or as plain files (--output-dir): cell.json and response.json.\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
       "inputSchema": {
         "additionalProperties": false,
         "dependentRequired": {
@@ -2279,7 +2310,7 @@
         "readOnlyHint": true,
         "title": "obserwator series hec"
       },
-      "description": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "description": "Give one station's water level and flow for HEC-RAS or HEC-HMS. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict",
       "inputSchema": {
         "additionalProperties": false,
         "oneOf": [
@@ -2392,7 +2423,7 @@
         "readOnlyHint": true,
         "title": "obserwator series read"
       },
-      "description": "Read the values and flags of one station's series from the data root.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end",
+      "description": "Read the values and flags of one station's series.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end",
       "inputSchema": {
         "additionalProperties": false,
         "oneOf": [
@@ -2965,7 +2996,7 @@
         "readOnlyHint": true,
         "title": "obserwator store check"
       },
-      "description": "Check the freshness of the dataset archives without downloading data. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets",
+      "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3218,7 +3249,7 @@
         "readOnlyHint": true,
         "title": "obserwator store info"
       },
-      "description": "Show the state of a raw or data root and the supported contracts. Offline, without writing.",
+      "description": "Show the state of a raw or data root. Also the supported contracts. Offline, without writing.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3589,7 +3620,7 @@
         "readOnlyHint": true,
         "title": "obserwator variables list"
       },
-      "description": "List the registry of variables (obserwator-variables/1). Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+      "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},

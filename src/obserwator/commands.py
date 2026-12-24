@@ -280,6 +280,7 @@ _STORE_FUNCTIONS = (
     "build_catchments",
     "check_catchments",
     "list_catchments",
+    "read_catchment",
     "export_catchments",
 )
 # Public module of every function the catalog dispatches to (resolved per call).
@@ -1863,6 +1864,16 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         result_type="CatchmentSummary",
         root="data",
         result="list",
+        method="GET",
+    ),
+    # The outlines a map draws (ADR-065).
+    _command(
+        "catchments read",
+        message("commands.catchments_read_description"),
+        (_CATCHMENTS_ROOT, replace(_STATION_OPTION, required=True)),
+        function="read_catchment",
+        result_type="dict",
+        root="data",
         method="GET",
     ),
     _command(
@@ -4273,6 +4284,7 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "analyses export": _analyses_lines,
     "catchments build": _catchments_lines,
     "catchments list": _catchments_lines,
+    "catchments read": _document_lines,
     "catchments export": _catchments_lines,
 }
 
@@ -5171,6 +5183,7 @@ _CHECKS: dict[str, Checker] = {
     "analyses export": _check_analyses("analyses export"),
     "catchments build": _twin("check_catchments"),
     "catchments list": _check_catchments("catchments list"),
+    "catchments read": _check_station("catchments read"),
     "catchments export": _check_catchments("catchments export"),
     "instance area": lambda options, hooks: _reading(
         "instance area", message("commands.instance_area_description")

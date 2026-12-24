@@ -21,7 +21,9 @@ Collections, each only as the instance serves it (ADR-025 D3):
   without a location), the station's code its ``id``, the catalog's properties flat (a
   scalar as it is, an object or a list as compact JSON text, every property of the
   collection in every feature, null where a station has none), ``provider`` and
-  ``datasets``: the keys of the current series that hold the station, joined with ``;``.
+  ``datasets`` and ``profiles``: the keys of the current series and of the profile
+  datasets that hold the station, joined with ``;``, and ``first_year`` and
+  ``last_year`` of its record in any of them, as the GUI's station layer has them.
 - ``latest-<provider>-<kind>`` (``latest-imgw-hydro``): one per pair ``current read``
   reads whole (ADR-043; `obserwator.api._current.served_pairs`: not ČHMÚ's
   meteorological data, read per station only) whose provider is served, none of whose
@@ -67,6 +69,7 @@ from starlette.datastructures import URL
 from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import Caching, cached, catalog_state
+from obserwator.api.computing import Computing
 from obserwator.api.errors import accept_language
 from obserwator.api.front import link_to
 from obserwator.api.instance import served_instance
@@ -80,6 +83,7 @@ from obserwator.instance import Instance
 from obserwator.messages import Lang, message
 from obserwator.store import store_info
 from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact, _holdings
+from obserwator.store.snapshot import Snapshot, record_years
 from obserwator.store.types import CommandResult
 
 __all__ = [
@@ -212,12 +216,17 @@ def _flat(value: object) -> object:
 
 
 def _stations(
-    root: Path, owner: ProviderDescriptor, instance: Instance | None
+    root: Path,
+    owner: ProviderDescriptor,
+    instance: Instance | None,
+    snapshot: Snapshot,
 ) -> _Layer | None:
     """The stations of a provider's current catalog the instance keeps; None without."""
     state = catalog_state(root, owner.id, series=True)
     if state[0][1] is None:
         return None
+    # The years and profiles of each station, as the kept snapshot has them (ADR-065)
+    state = (*state, ("snapshot", ";".join(snapshot.key)))
     key = (STATIONS, str(root), owner.id, state, _instance_key(instance))
 
     def build() -> _Layer | None:
@@ -241,7 +250,13 @@ def _stations(
             properties.update(
                 (name, _flat(station.properties.get(name))) for name in others
             )
-            properties["datasets"] = ";".join(held.get(station.station_code, {}))
+            code = station.station_code
+            properties["datasets"] = ";".join(held.get(code, {}))
+            profiles = snapshot.profiles_of(code)
+            properties["profiles"] = ";".join(p["dataset"] for p in profiles)
+            years = record_years([*snapshot.datasets_of(code), *profiles])
+            for name, year in years.items():
+                properties[f"{name}_year"] = None if year is None else int(year)
             features.append(
                 {
                     "type": "Feature",
@@ -264,7 +279,7 @@ def _stations(
 
 
 def station_providers(
-    root: Path | None, instance: Instance | None
+    root: Path | None, instance: Instance | None, snapshot: Snapshot | None
 ) -> tuple[ProviderDescriptor, ...]:
     """
     The providers with a station collection: served, with a current catalog kept.
@@ -275,13 +290,16 @@ def station_providers(
         The server's data root (`data_root`); None: none.
     instance : Instance or None
         The instance the server applies.
+    snapshot : Snapshot or None
+        What the server keeps of that root; None without it.
     """
-    if root is None:
+    if root is None or snapshot is None:
         return ()
     return tuple(
         owner
         for owner in providers()
-        if _serves(instance, owner.id) and _stations(root, owner, instance) is not None
+        if _serves(instance, owner.id)
+        and _stations(root, owner, instance, snapshot) is not None
     )
 
 
@@ -419,15 +437,18 @@ def _identifier(owner: ProviderDescriptor, kind: str | None) -> str:
     return f"{STATIONS}-{acronym}" if kind is None else f"{LATEST}-{acronym}-{kind}"
 
 
-def _collections(root: Path | None, instance: Instance | None) -> list[_Collection]:
+def _collections(
+    root: Path | None, instance: Instance | None, computing: Computing
+) -> list[_Collection]:
     """Every collection served, in the registry's order, each provider's stations first."""
     found: list[_Collection] = []
     if root is None:
         return found
+    snapshot = computing.snapshot(root)
     for owner in providers():
         if not _serves(instance, owner.id):
             continue
-        stations = _stations(root, owner, instance)
+        stations = _stations(root, owner, instance, snapshot)
         if stations is None:
             continue
         found.append(_Collection(_identifier(owner, None), owner, None, stations))
@@ -438,7 +459,7 @@ def _collections(root: Path | None, instance: Instance | None) -> list[_Collecti
     return found
 
 
-def _collection(collection_id: str) -> _Collection:
+def _collection(collection_id: str, computing: Computing) -> _Collection:
     """The collection of an id, read for its provider only; ``not_found`` without one."""
     root, instance = data_root(), served_instance()
     prefix, _, rest = collection_id.partition("-")
@@ -452,7 +473,7 @@ def _collection(collection_id: str) -> _Collection:
             break
         if prefix not in (STATIONS, LATEST):
             break
-        stations = _stations(root, owner, instance)
+        stations = _stations(root, owner, instance, computing.snapshot(root))
         if stations is None:
             break
         return _Collection(collection_id, owner, kind or None, stations)
@@ -766,7 +787,7 @@ def collections(request: Request) -> Response:
     lang = _lang(request)
     base = _base(request)
     instance = served_instance()
-    found = _collections(data_root(), instance)
+    found = _collections(data_root(), instance, request.app.state.computing)
     document = {
         "links": [_link(f"{base}/collections", "self", JSON)],
         "collections": [_metadata(collection, base, lang) for collection in found],
@@ -785,7 +806,7 @@ def collection(request: Request, collection_id: str) -> Response:
     """One collection, as ``collections`` describes it."""
     _only(request, ("f",))
     lang = _lang(request)
-    found = _collection(collection_id)
+    found = _collection(collection_id, request.app.state.computing)
     document = _metadata(found, _base(request), lang)
     key = _instance_key(served_instance())
     return _answer(
@@ -801,7 +822,7 @@ def items(request: Request, collection_id: str) -> Response:
     offset = _whole_number(given, "offset", 0) or 0
     box = _box(given)
     _check_datetime(given)
-    found = _collection(collection_id)
+    found = _collection(collection_id, request.app.state.computing)
     layer, caching = _features(request, found)
     matched = [f for f in layer.features if box is None or _inside(f, box)]
     page = matched[offset : offset + limit]
@@ -838,7 +859,7 @@ def items(request: Request, collection_id: str) -> Response:
 def feature(request: Request, collection_id: str, feature_id: str) -> Response:
     """One feature of a collection, by its ``id``, with its lines."""
     _only(request, ("f",))
-    found = _collection(collection_id)
+    found = _collection(collection_id, request.app.state.computing)
     layer, caching = _features(request, found)
     place = layer.ids.get(feature_id)
     if place is None:

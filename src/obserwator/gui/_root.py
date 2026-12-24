@@ -28,13 +28,13 @@ from typing import Any, Literal
 
 from obserwator.datasets import Kind, get_provider
 from obserwator.exceptions import ObserwatorError
-from obserwator.gui._catchments import ServedCatchments, read_served
 from obserwator.gui._http import etag_of
 from obserwator.instance import Instance
 from obserwator.store import (
     StationFeature,
     export_stations,
 )
+from obserwator.store.catchment_map import ServedCatchments, read_served
 from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT, version_trace
 from obserwator.store.served import current_analyses
 from obserwator.store.snapshot import (

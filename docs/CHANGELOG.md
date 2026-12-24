@@ -51,13 +51,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - **The notice `current_data_kept`:** `current *` and `current read` of a REST server that
   answers from its own cache say when the provider does not answer now, and when the data
   served were fetched.
-- **Five commands give what until now only the GUI's page got
+- **Six commands give what until now only the GUI's page got
   ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)),** each in Python, the
   CLI, REST (`GET`) and MCP:
   - `stations read` (`read_station`): a station's card, its catalog entry with the series and
     profiles that hold it and the coverage of each variable (`obserwator-station-card/1`);
   - `series subdaily` (`read_subdaily`): a hydrological station's stored hours with their
     tiers and the later ones its provider gives now (`obserwator-subdaily/1`);
+  - `catchments read` (`read_catchment`): a gauge's CAMELS-PL catchment and those upstream,
+    their outlines simplified for a map (`obserwator-catchment/1`);
   - `instance area` (`read_instance_area`): the area of the operator's instance as GeoJSON
     (`obserwator-instance-area/1`);
   - `series handoff` (`make_handoff`): a station's daily discharge or water level, or the annual
@@ -72,6 +74,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   data root serves now with their numbers of stations; `datasets providers` gains `kinds`,
   `origin`, `border`, `source_class`, `source_notice` and `joins`, `datasets list` gains
   `unverified` and `model_output`.
+- `first_year`, `last_year` and `profiles` of each station in the collections `stations-*` of
+  `/ogcapi/`: the years of its record in any series or profiles, and the profile datasets that
+  hold it, joined with `;`.
 - `overridable` of each analysis in `analyses list`: the options `analyses compute` takes, with
   their types and bounds.
 - `unauthorized` (HTTP 401) is in the error registry: `ERROR_CODES`, `ErrorCode`,
