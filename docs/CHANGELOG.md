@@ -66,6 +66,20 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **The field names of Nogat's data model are read beside the old ones
+  ([ADR-068](DECISIONS.md#adr-068-the-new-names-of-fields-are-read-the-old-ones-written), Nogat DAT-1.1).**
+  Obserwator still writes and answers with the old names.
+  - The results of a Hydrolog, Statystyk or Meteorolog that renamed its fields
+    (`tmean_degc`, `discharge_at_reference_m3_per_s`, `duration_percent`,
+    `exceedances_percent`) are read as before. **No stored analysis is computed again.**
+  - A station file of a provider may give `gauge_zero_vertical_crs`, a key as `EPSG:9651`,
+    in place of `gauge_zero_datum`, and a series file the columns `hydro_year` and
+    `calendar_year`.
+  - `--station` and `--stations` take `<provider>:<code>`: `IMGW:149180010`.
+  - Copernicus Marine's datasets, slots and stored versions are found by `eu.cmems.*` as by
+    `xx.cmems.*`.
+  - The schemas in `schemas/` and the OpenAPI document name both, the old name
+    `deprecated`; a document needs one of the two.
 - **`obserwator --version` and `-V`** print the program and its version.
 - **`store sync --plan` reads what `store sync --check --json` prints**, the whole envelope,
   as well as a bare `obserwator-plan/1`.

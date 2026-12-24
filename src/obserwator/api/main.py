@@ -57,6 +57,7 @@ from starlette.applications import Starlette
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from obserwator import _environment as environment
+from obserwator._field_names import both_names
 from obserwator._http_headers import security_headers
 from obserwator._install import install_command
 from obserwator._version import __version__
@@ -351,6 +352,10 @@ def _openapi_here() -> dict[str, Any]:
     if app.openapi_schema is None:
         document = _OPENAPI()
         parts = document["components"]
+        parts["schemas"] = {
+            name: both_names(form) if "properties" in form else form
+            for name, form in parts["schemas"].items()
+        }
         parts["schemas"]["ClientRefusal"] = REFUSAL_SCHEMA
         parts["securitySchemes"]["ClientKey"] = {
             "type": "http",
