@@ -105,12 +105,8 @@ def provider():
             )
         return _envelope(command, options, result)
 
-    served = app.state.live
-    app.state.live = LiveCache(
-        clock=lambda: 0.0, start=lambda job: job(), run=run, limits=(1, 9, 60)
-    )
-    yield asked
-    app.state.live = served
+    app.state.live = LiveCache(clock=lambda: 0.0, run=run, limits=(1, 9, 60))
+    return asked
 
 
 def bearer(key):

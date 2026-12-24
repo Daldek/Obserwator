@@ -58,11 +58,11 @@ catalog.
 Every GET answer carries a strong ETag and the ``Cache-Control`` of its resource class
 (`obserwator.api.caching`, ADR-044): ``catalog`` and ``versioned`` a day,
 ``current_series`` an hour, ``current_data`` the remaining life of the server's cache
-(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. On a
-server for the public (`obserwator.api.front.serves_public`) ``stations find`` without
-``source=store`` and ``store check`` are ``forbidden`` before the root is looked up, and
-``current *``, ``current read`` and ``pmaxtp fetch`` answer from the server's own cache
-(`LiveCache`), narrowed to the request's options and paged as `run_command` pages.
+(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. The
+commands that ask a provider answer from the server's own cache (`LiveCache`), narrowed to
+the request's options and paged as `run_command` pages; ``store check`` alone asks on each
+request. On a server for the public (`obserwator.api.front.serves_public`) that one and
+``stations find`` without ``source=store`` are ``forbidden`` before the root is looked up.
 
 A successful answer (an envelope ``ok`` or ``partial``, not a plan) of a provider whose
 adapter keeps records of use (Copernicus Marine's licence 2.6, ADR-047) is counted in
@@ -99,6 +99,7 @@ from pydantic import (
     WithJsonSchema,
     create_model,
 )
+from tuga import Provided
 
 import obserwator
 from obserwator._file_names import (
@@ -121,9 +122,9 @@ from obserwator.api.caching import (
 from obserwator.api.computing import COMMANDS, Computing, waiting_threads
 from obserwator.api.deprecation import SUNSET, DeprecatedRoute
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
-from obserwator.api.front import client_of, serves_public
+from obserwator.api.front import client_of
 from obserwator.api.instance import Scope, scope_of, served_instance
-from obserwator.api.public import Fresh, LiveCache, refuse
+from obserwator.api.public import LiveCache, refuse
 from obserwator.commands import (
     _input_schemas,
     _root_kind,
@@ -829,7 +830,7 @@ def _respond(
     if "user_locations" in options:
         options["user_locations"] = _user_locations(options["user_locations"])
     data: bytes | None = None
-    fresh: Fresh | None = None
+    fresh: Provided[CommandResult[object]] | None = None
     with ExitStack() as stack:
         document = options.pop(_PLAN, None)
         if document is not None:
@@ -858,15 +859,16 @@ def _respond(
             if kept.answers(route.spec.name, normalized):
                 # From the snapshot and within the bounds the server keeps (ADR-065).
                 run = partial(kept.run, client=client_of(request))
-            if serves_public() and LiveCache.serves(route.spec.name):
+            if LiveCache.serves(route.spec.name, normalized):
                 # From the server's own cache, never one provider request per request.
                 live: LiveCache = request.app.state.live
-                whole, fresh = live.answer(
+                fresh = live.answer(
                     route.spec.name,
                     normalized,
                     client=client_of(request),
+                    keep=None if scope is None else scope.instance.keeps,
                 )
-                run = partial(LiveCache.narrowed, whole)
+                run = partial(LiveCache.narrowed, fresh.value)
             envelope = (
                 run(route.spec.name, options=normalized)
                 if scope is None
@@ -973,14 +975,14 @@ def _caching(
     route: _Route,
     options: Mapping[str, object],
     root: Path | None,
-    fresh: Fresh | None,
+    fresh: Provided[CommandResult[object]] | None,
 ) -> Caching:
     """
     The resource class of a GET answer and what its ETag is made from (ADR-044).
 
-    An answer of the server's cache is ``current_data`` with the snapshot's serials
-    and remaining life; one asked of a provider for this request (the server not
-    public) too, with ``max-age=0``. A stored version read by ``version`` is
+    An answer of the server's cache is ``current_data`` with the time its provider was
+    asked and its remaining life; one asked of a provider for this request (``store
+    check``) too, with ``max-age=0``. A stored version read by ``version`` is
     ``versioned``, the current one ``current_series`` with the versions it reads;
     the registry's, the catalog's and the station catalogs' answers are ``catalog``
     with the versions of the catalogs (and of the series ``stations export`` names);
@@ -990,8 +992,8 @@ def _caching(
     instance = served_instance()
     key = None if instance is None else instance.key
     if fresh is not None:
-        return Caching("current_data", (key, fresh.serials), fresh.max_age)
-    store_search = name == "stations find" and options.get("source") == "store"
+        return Caching("current_data", (key, fresh.fetched_at), int(fresh.remaining))
+    store_search = name == "stations find"
     if route.spec.network and not store_search:
         return Caching("current_data", (key,), 0)
     if name in _VERSIONED:
@@ -1130,6 +1132,20 @@ def _option_schema(route: _Route, option: CommandOption) -> dict[str, Any]:
     return schema
 
 
+_KEPT_CURRENT = (
+    "again after 600 s; while it does not answer, the last answer is served for an hour "
+    "at most, with the notice current_data_kept."
+)
+_KEPT_TEXTS = {
+    "pmaxtp fetch": "a point's answer is kept for a day, then read from the raw root or "
+    "the answers kept by grid cell. A server for the public (one with clients' keys, or "
+    "OBSERWATOR_API_PUBLIC) rounds the point to four decimals.",
+    "series subdaily": "for the hours after the stored ones at most once in 600 s for a "
+    "station.",
+}
+"""How long the server keeps what a command asks a provider for (`LiveCache`)."""
+
+
 def _description(route: _Route) -> str:
     lines = [cast(str, route.schema["description"])]
     rules = cast(list[str], route.schema["x-obserwator"]["rules"])
@@ -1157,17 +1173,18 @@ def _description(route: _Route) -> str:
             "",
             "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
             "asks no provider for a request: it refuses this command (403 forbidden)"
-            + (" unless source=store." if route.spec.name == "stations find" else "."),
+            + (
+                " unless source=store. Any other keeps the answer of source=live a day."
+                if route.spec.name == "stations find"
+                else "."
+            ),
         ]
     elif route.spec.network:
         lines += [
             "",
-            "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
-            "answers it from its own cache: "
-            "current data from a snapshot of the whole answer at most 600 s old, "
-            "PMAXTP from a day's cache of the point at four decimals, the raw root or "
-            "the answers kept by grid cell "
-            "(Cache-Control max-age: the cache's remaining life).",
+            "The server asks the provider once for all its clients "
+            "(Cache-Control max-age: how long the answer still holds): "
+            + _KEPT_TEXTS.get(route.spec.name, _KEPT_CURRENT),
         ]
     return "\n".join(lines)
 

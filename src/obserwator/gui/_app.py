@@ -1117,7 +1117,7 @@ async def _pmaxtp_document(
     request: Request, method: PmaxtpMethod, latitude: float, longitude: float
 ) -> dict[str, Any]:
     """
-    PMAXTP of a point, its new points bounded (`obserwator.gui._live.PointCache`).
+    PMAXTP of a point, its new points bounded (`obserwator.gui._live.Pmaxtp`).
 
     Its thread is none of the `READERS`: a point waits for IMGW-PIB, and the reads of
     the data root never wait for a point.

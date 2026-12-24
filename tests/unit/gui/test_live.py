@@ -405,7 +405,7 @@ def test_only_so_many_new_points_wait_for_the_live_request(live):
     for thread in waiting:
         thread.start()
     until = time.monotonic() + 20
-    while pmaxtp._points._waiting < PMAXTP_WAITING and time.monotonic() < until:
+    while pmaxtp._waiting < PMAXTP_WAITING and time.monotonic() < until:
         time.sleep(0.01)
 
     error = refused(pmaxtp, 51.0)

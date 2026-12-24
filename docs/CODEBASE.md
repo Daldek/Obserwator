@@ -81,13 +81,12 @@ src/obserwator/
 │   ├── instance.py       # [obserwator.instance] on the REST routes (ADR-025): check_start (the instance, the roots' layouts, the write token), Scope of each request (current read reduced to the rows of the stations served)
 │   ├── publication.py    # [obserwator.capture] on the REST routes (ADR-030 D5): guard, refuse_version (a private source of a tier other than verified → not_found; current read of a private pair)
 │   ├── front.py          # the clients' keys (ADR-062): front_keys (read once), Front (tuga.Layer around the app when there is a key file: 401, each key's limit, writes and /mcp 403), serves_public (a front's server or api_public), client_of (the key's client, else the address)
-│   ├── public.py         # api_public (ADR-044; deprecated, only without a key file): PublicMode (each address's limit, 429 rate_limited; every POST and /mcp 403 public_read_only), refuse (stations find without source=store, store check: public_live), LiveCache (current * and current read from a snapshot ≤ 600 s, pmaxtp fetch a day per point, then the store and the kept answers of _pmaxtp_kept.py; the GUI's Snapshots and PointCache)
+│   ├── public.py         # LiveCache: the providers' answers in every mode (tuga.ProviderCache; KEPT_S: a source's whole answer an hour, asked again after 600 s, one station 600 s, stations find live and a point of PMAXTP a day). For the public: refuse (stations find without source=store, store check: public_live), the new points of PMAXTP bounded. PublicMode, api_public's (ADR-044; deprecated, only without a key file): each address's limit, 429 rate_limited; every POST and /mcp 403 public_read_only
 │   ├── caching.py        # Caching by resource class (server, catalog, versioned, current_series, current_data): strong ETag of the inputs, lines and body, Cache-Control, 304 (cached; either form of the tag), EncodedTag (a gzip answer's ETag ends with -gzip), DistinctVary (each field of Vary once)
 │   ├── ogcapi.py         # OGC API – Features at /ogcapi/ (Part 1 Core, GeoJSON, OAS 3.0, CRS84): stations-<provider>, latest-<provider>-<kind> from current read's snapshot, paging, bbox, the OpenAPI 3.0.3 definition
 │   ├── discovery.py      # GET /api/v1/server: nogat-server/1 (capabilities, ogcapi, gui, instance, terms, lines; Obserwator's own providers, datasets, lines, compute)
 │   ├── _current.py       # current read's tables as the server looks them up (obserwator.current): sources, variables, by_station, served_pairs (read whole, served, not private), lines
-│   ├── errors.py         # application/problem+json handlers, hide_server_paths, accept_language
-│   └── schemas.py        # HealthCheck
+│   └── errors.py         # application/problem+json handlers, hide_server_paths, accept_language
 ├── cli/                  # Typer/Click CLI [optional: obserwator[cli]]
 │   ├── main.py           # Entry point (obserwator command): version, server, mcp, gui, admin, config + catalog groups
 │   ├── gui_cmd.py        # obserwator gui serve (outside the catalog, ADR-013)

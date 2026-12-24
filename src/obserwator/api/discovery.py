@@ -52,6 +52,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
 
+import tuga
+
 from obserwator import _environment as environment
 from obserwator import _version
 from obserwator.api import _current
@@ -76,11 +78,9 @@ from obserwator.store.served import (
 )
 from obserwator.store.snapshot import Snapshot
 
-__all__ = ["SCHEMA", "server_document"]
+__all__ = ["server_document"]
 
-SCHEMA = "nogat-server/1"
 TOOL = "obserwator"
-API = {"1": "../v1"}
 OGCAPI = "../../ogcapi/"
 CAPABILITIES = ("stations", "current", "series", "hec-table", "hec-dss", "analyses")
 """Obserwator's words of ``capabilities``, in their order."""
@@ -317,35 +317,31 @@ def server_document(
     held = set(capabilities(None, instance, None))
     if made is not None:
         held |= made.capabilities - {"current"}
-    service: dict[str, Any] = {
-        "tool": TOOL,
-        "version": _version.__version__,
-        "api": dict(API),
-        "capabilities": [word for word in CAPABILITIES if word in held],
-        "ogcapi": OGCAPI,
-    }
-    fronted = front_keys() is not None
-    gui = environment.gui_addresses().get(TOOL)
-    if gui and not fronted:
-        service["gui"] = gui
+    described: dict[str, Any] = {}
     if instance is not None and instance.declared:
-        described = {
-            name: value
-            for name, value in (
-                ("title", instance.title),
-                ("featured_provider", instance.featured),
-            )
-            if value
-        }
+        named = {"title": instance.title, "featured_provider": instance.featured}
+        described = {name: value for name, value in named.items() if value}
         if made is not None:
             described |= made.state or {}
-        if described:
-            service["instance"] = described
+    fronted = front_keys() is not None
     regulamin = None if fronted else terms(instance)
-    if regulamin is not None:
-        service["terms"] = regulamin
     lines = _lines(None, instance, None) if made is None else made.lines
-    service.update(lines.fields())
+    document = tuga.server_document(
+        [
+            tuga.Service(
+                tool=TOOL,
+                version=_version.__version__,
+                capabilities=[word for word in CAPABILITIES if word in held],
+                ogcapi=OGCAPI,
+                gui=None if fronted else environment.gui_addresses().get(TOOL) or None,
+                instance=described or None,
+                terms=regulamin,
+                attribution=lines.attribution or None,
+                terms_notice=lines.terms_notice or None,
+            )
+        ]
+    )
+    [service] = document["services"]
     if made is not None:
         service.update(made.own)
     elif root is not None:
@@ -353,7 +349,6 @@ def server_document(
         service["pending"] = [
             name for name in PENDING if name != "instance" or declared
         ]
-    document = {"schema": SCHEMA, "services": [service]}
     key = None if instance is None else instance.key
     version = None if regulamin is None else regulamin["version"]
     return document, lines, (key, version)

@@ -183,6 +183,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **`obserwator server` asks a provider once for all its clients in every mode (Nogat
+  AGI-6.8),** not only behind a front or with `api_public`. `current *` and
+  `current read` are asked again after 10 minutes and, while the provider fails, served for
+  an hour at most with the notice `current_data_kept`; one station asked by its code, or
+  one kind of warnings, is kept for 10 minutes, `stations find` with `source=live` and a
+  point of `pmaxtp fetch` for a day. `Cache-Control` gives the time left (it was `max-age=0`). `store check` asks on
+  every request, as before, and so do the commands, the library and `obserwator mcp`. The
+  collections `latest-*` are served for an hour at most too, on every server.
+- The ETag of current data and PMAXTP is made from the time the provider was asked.
 - **The paths of the OpenAPI document are those below the API's base (Nogat AGI-6.2):**
   `/stations/find`, no longer `/api/v1/stations/find`, and `servers` is that base,
   `../v1` at `/api/v1/openapi.json` and `api/v1` at `/openapi.json`. No address of the
@@ -196,8 +205,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
   ask a provider again after 10 minutes, as before; while it does not answer, they serve
   the last snapshot for up to an hour, not until it answers. Then the answer is the
   provider's error (`source_unavailable`). The later hours of `series subdaily` go after a
-  failed request at once. A server that is not for the public changes nothing
-  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document),
+  failed request at once. ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document),
   erratum of 2026-12-24).
 - **`GET /api/v1/server` gives its addresses relative to the document** (Nogat AGI-6.7): `api` is `{"1": "../v1"}` and `ogcapi` `../../ogcapi/`, where `/api/v1` and `/ogcapi/` lost the prefix of a proxy or a mount. Resolve them against the address of the document; without a prefix they name the same addresses.
 - **`obserwator server` without `--host` answers on `127.0.0.1` only. Before the upgrade:**
