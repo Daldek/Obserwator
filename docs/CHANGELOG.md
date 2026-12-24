@@ -48,6 +48,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **The notice `current_data_kept`:** `current *` and `current read` of a REST server that
+  answers from its own cache say when the provider does not answer now, and when the data
+  served were fetched.
 - **Five commands give what until now only the GUI's page got
   ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)),** each in Python, the
   CLI, REST (`GET`) and MCP:
@@ -176,6 +179,14 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **A server for the public serves current data for at most an hour after it asked for them.**
+  The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
+  ask a provider again after 10 minutes, as before; while it does not answer, they serve
+  the last snapshot for up to an hour, not until it answers. Then the answer is the
+  provider's error (`source_unavailable`). The later hours of `series subdaily` go after a
+  failed request at once. A server that is not for the public changes nothing
+  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document),
+  erratum of 2026-12-24).
 - **`GET /api/v1/server` gives its addresses relative to the document** (Nogat AGI-6.7): `api` is `{"1": "../v1"}` and `ogcapi` `../../ogcapi/`, where `/api/v1` and `/ogcapi/` lost the prefix of a proxy or a mount. Resolve them against the address of the document; without a prefix they name the same addresses.
 - **`obserwator server` without `--host` answers on `127.0.0.1` only. Before the upgrade:**
   a server that another computer or a container's network calls needs `--host 0.0.0.0` (or

@@ -2005,18 +2005,23 @@ def build_app(
                     root=str(config.root),
                 ),
             )
+
+        def public() -> bool:
+            """Whether the GUI is an operator's, for anybody (`GuiConfig.operator`)."""
+            return config.operator is not None
+
         state = GuiState(
             config=config,
             root=DataRoot(config.root, scope=config.instance),
             analyses=Analyses(config.root, queue=config.analyses_queue),
-            current=CurrentData(log=log),
+            current=CurrentData(log=log, public=public),
             pmaxtp=Pmaxtp(
                 log=log,
                 limit=config.pmaxtp_limit,
                 total=config.pmaxtp_total_limit,
                 window=config.request_window,
             ),
-            tail=LiveTail(log=log),
+            tail=LiveTail(log=log, public=public),
             traffic=TrafficState(
                 limit=config.request_limit,
                 window=config.request_window,

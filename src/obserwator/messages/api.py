@@ -199,8 +199,12 @@ MESSAGES = {
         "bieżące {kind} dostawcy {provider} czyta się stacja po stacji",
     ),
     "no_snapshot": Text(
-        "{source}: the data provider has not answered yet",
-        "{source}: dostawca danych jeszcze nie odpowiedział",
+        "{source}: the data provider gives no answer now",
+        "{source}: dostawca danych nie daje teraz odpowiedzi",
+    ),
+    "current_data_kept": Text(
+        "The data provider does not answer now; these data were fetched at {fetched_at}",
+        "Dostawca danych teraz nie odpowiada; te dane pobrano {fetched_at}",
     ),
     "upstream_records": Text(
         "{source}: answered in {duration_ms} ms, {records} records",

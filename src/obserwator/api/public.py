@@ -20,9 +20,11 @@ request; ADR-044), which 4.0.0 removes:
 - `LiveCache`: every other command that asks a provider (``network``) answers only from
   the server's own cache, the GUI's code (`obserwator.gui._live`), never by one request
   to a provider per request of a client: ``current *`` and ``current read`` from a
-  snapshot of the whole answer of their source (`Snapshots`, at most `CURRENT_TTL_S`
-  old, an expired one served while its refresh runs), narrowed to the request's options
-  as the provider would narrow it; ``pmaxtp fetch`` from a day's cache per method and
+  snapshot of the whole answer of their source (`Snapshots`, asked again after
+  `CURRENT_TTL_S`, an expired one served while its refresh runs and, with the notice
+  `KEPT_NOTICE`, while the provider fails, at most `CURRENT_KEPT_S` after it was asked
+  for), narrowed to the request's options as the provider would narrow it;
+  ``pmaxtp fetch`` from a day's cache per method and
   point at the four decimals of IMGW-PIB's address (`PointCache`), whose answer names
   that point, then from the raw root and the answers kept on disk
   (`obserwator._pmaxtp_kept`, ADR-058). The OGC API's ``latest-*`` collections read the same snapshots in either
@@ -351,6 +353,8 @@ _LIVE: Mapping[str, _Live] = {
 """The commands of current data answered from a snapshot of their whole answer."""
 PMAXTP = "pmaxtp fetch"
 """The command answered from the day's cache of points."""
+KEPT_NOTICE = "current_data_kept"
+"""The notice of a snapshot served although the last request to its provider failed."""
 
 
 class LiveCache:
@@ -382,7 +386,12 @@ class LiveCache:
         limits: tuple[int, int, int] = (30, 120, 60),
     ) -> None:
         self.snapshots: Snapshots[CommandResult[object]] = Snapshots(
-            clock=clock, log=log, start=start, record=log_upstream, count=_records
+            clock=clock,
+            log=log,
+            start=start,
+            record=log_upstream,
+            count=_records,
+            public=serves_public,
         )
         limit, total, window = limits
         self.points: PointCache[CommandResult[object]] = PointCache(
@@ -431,7 +440,8 @@ class LiveCache:
         ObserwatorError
             ``forbidden`` (``public_live``) for ``current read`` of a pair read per
             station only; ``rate_limited`` for a new point of PMAXTP past the bounds;
-            the provider's error when its source never answered.
+            the provider's error when its source never answered or, for the public, not
+            for `CURRENT_KEPT_S`.
         """
         if command == PMAXTP:
             return self._point(options, client)
@@ -455,7 +465,14 @@ class LiveCache:
             int(self.snapshots.remaining(snapshot)),
             snapshot.fetched_at,
         )
-        return snapshot.items, fresh
+        if snapshot.error is None:
+            return snapshot.items, fresh
+        kept = Notice(
+            "warning",
+            KEPT_NOTICE,
+            message("api.current_data_kept", fetched_at=snapshot.fetched_at),
+        )
+        return replace(snapshot.items, notices=(*snapshot.items.notices, kept)), fresh
 
     def _point(
         self, options: Mapping[str, object], client: str

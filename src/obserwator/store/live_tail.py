@@ -7,7 +7,9 @@ station at a time and one live request for the whole server. The adapter of the 
 (`ProviderAdapter.live_tail`) asks hydro-back with the smallest ``hoursInterval`` it takes
 that reaches the hours since the newest stored one and one more, at most 1,009, or ČHMÚ's
 ``now`` file, and hands every answer to the capture spool (ADR-030 D7). The GUI's chart of
-„teraz” and the command ``series subdaily`` (ADR-065) read it.
+„teraz” and the command ``series subdaily`` (ADR-065) read it. A failed request leaves the
+hours of the one before beside its error, but on a server for the public, which serves no
+hour asked of a provider longer than those 10 minutes.
 
 Every request to a provider is one app record ``upstream_fetch`` (`upstream_record`): its
 source, duration, outcome and error code, never a client's address.
@@ -306,6 +308,9 @@ class LiveTail:
         Where each request is logged (`log_tail`).
     stations : int, optional
         How many stations' tails stay in memory at most.
+    public : callable, optional
+        Whether the answers go out to anybody, asked per failure: then a failed request
+        keeps no hours of the one before. False by default.
     """
 
     def __init__(
@@ -316,12 +321,14 @@ class LiveTail:
         now: Callable[[], datetime] = _utc,
         log: ServerLog | None = None,
         stations: int = TAIL_STATIONS,
+        public: Callable[[], bool] = lambda: False,
     ) -> None:
         self._fetch = fetch or _adapter_tail
         self._clock = clock
         self._now = now
         self._log = log
         self._stations = stations
+        self._public = public
         self._tails: OrderedDict[tuple[str, str], tuple[float, Tail]] = OrderedDict()
         self._state = threading.Condition()
         self._asking: set[tuple[str, str]] = set()
@@ -370,7 +377,7 @@ class LiveTail:
         -------
         Tail
             Its hours after ``since``, or the error of its request beside the hours
-            of the one before.
+            of the one before (none of them on a server for the public).
         """
         key = (provider, code)
         with self._state:
@@ -424,7 +431,7 @@ class LiveTail:
                 if not isinstance(exc, ObserwatorError):
                     raise
                 serial = next(_SERIALS)
-                if known is not None and known.start is not None:
+                if known is not None and known.start is not None and not self._public():
                     return replace(known, error=exc, serial=serial)
                 return Tail(asked_at=now, hours=hours, error=exc, serial=serial)
             seconds = time.perf_counter() - began
