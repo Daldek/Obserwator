@@ -167,7 +167,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   New optional field `source` (`live`, `kept`, `store`) of `PMaXTPResult`
   (`obserwator-pmaxtp-result/1`), of the GUI's document (with `stale`) and of its JSON
   file; new parameter `on_notice` of `fetch_pmaxtp` and `fetch_pmaxtp_async`.
-
 - **How exactly IMGW-PIB dates a half-year extremum.** `<V>_start_precision` and
   `<V>_end_precision` (`year`, `month`, `day`, `hour`, `minute`) in the Parquet and the
   exports of `pl.imgw.hydro_semiannual`, `extrema_precision` of a record,
@@ -288,7 +287,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
     instead of a fit.
   - *Heavy precipitation* (`precipitation.heavy`): a day exactly on the 95th or 99th
     percentile is no longer counted above it.
-
 - **`read_series` validates the station it reads, not every station of the version.** The
   checksum and the header of `series.json` and the station's own entry and Parquet file
   are checked as before, in each month of an hourly series too; a damaged entry or a
