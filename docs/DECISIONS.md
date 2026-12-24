@@ -59,6 +59,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-058](#adr-058-pmaxtp-answers-kept-by-grid-cell) | PMAXTP: answers kept by grid cell | 2026-12-24 | Accepted |
 | [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) | Values a provider published that are known to be wrong | 2026-12-24 | Accepted |
 | [ADR-060](#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour) | Bounds of a variable, steps of a level, and a month's first hour | 2026-12-24 | Accepted |
+| [ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) | The writing routes leave the REST server | 2026-12-24 | Accepted (deprecated in 3.x, removed in 4.0.0) |
 
 ---
 
@@ -2270,3 +2271,26 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** `series build` writes the daily series of SMHI and Syke, ČHMÚ's hydrological one and every other daily series with a bounded variable again once; only stations with a value left out change their bytes, so only their analyses are computed again. The months of Copernicus Marine whose first hour comes from the file before are written again. The notices reach an analysis when it is computed again.
 
 **Tests.** `tests/unit/test_impossible_values.py`, `tests/unit/test_provider_errors.py`, `tests/unit/test_provider_cmems.py`.
+
+---
+
+## ADR-061: The writing routes leave the REST server
+
+**Date:** 2026-12-24  
+**Status:** Accepted; deprecated in 3.x, removed in 4.0.0  
+**Standard:** Nogat AGI-6.8, AGI-6.10, ECO-113, REL-1.1, REL-1.5; amends [ADR-002](#adr-002-one-command-catalog-and-consistent-interfaces) D10
+
+**Context.** Seven routes of `obserwator server` write a store: `POST` of `store/sync`, `store/catalog`, `store/import`, `series/build`, `analyses/build`, `catchments/build` and `pmaxtp/sync`. Each runs within its request, and a run may take hours, so any proxy in front ends it with a time-out; AGI-6.10 asks for a job there or for no route. In a deployment the raw roots have one writer (ECO-113), which calls the command or the library where the store lies, and the builds run from a timer on the host that serves them. A search of every project of the ecosystem on 2026-12-24 found no caller of the seven: one front and one library name `store/sync` in tests of their own.
+
+**Decisions.**
+
+- **D1 No route in 4.0.0.** `rest` of the seven commands becomes `null`. The commands stay in the catalog, the CLI, the library and `obserwator mcp`.
+- **D2 Until then they work as before**, plans included: `rest` of the catalog names the route while the server serves it, with `key` true. OpenAPI marks them `deprecated`, and every answer of theirs, a refusal too, carries `Deprecation` (RFC 9745) and `Sunset` (RFC 8594).
+- **D3 One end date, one constant.** `api.deprecation.SUNSET` is `Sun, 31 Oct 2027 23:59:59 GMT`: 4.0.0 does not come before 2027-11-01, the first day of a hydrological year. A release may move it later, never earlier. Whatever else 3.x removes from the API takes the same class `DeprecatedRoute` and the same date.
+- **D4 The headers speak of a route.** A setting, a default or a mode of the server is announced to its operator, at the start and in `config show`.
+
+**Alternatives rejected.** The routes as jobs (`long: true`, `nogat-job/1`): a queue, its limits and its restarts for a caller nobody has, and a second writer beside ECO-113's one. Removal in 3.x: REL-1.1. `Deprecation` without a date: a client asks „until when?” first.
+
+**Consequences.** `/mcp` offers the commands that have a route, so in 4.0.0 the seven plans leave it too; `obserwator mcp` on stdio keeps them. With them goes the last use of `OBSERWATOR_STORE_WRITES_ENABLED` and of the run key ([ADR-025](#adr-025-an-operators-instance-obserwatorinstance) erratum of the same day): 4.0.0 settles whether both go or wait for another keyed command.
+
+**Tests.** `tests/unit/test_api_commands.py`.

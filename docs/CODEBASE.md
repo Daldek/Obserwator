@@ -68,6 +68,7 @@ src/obserwator/
 │   └── plain.py          # plain_actions: the obserwator-plan/1 actions of a plain write
 ├── api/                  # FastAPI REST API [optional: obserwator[api]]
 │   ├── main.py           # App entry point (/health, /api/v1, /api/v1/server, /llms.txt, /ogcapi/, /mcp; GET / redirects to /api/v1/docs/); middleware: GZip, EncodedTag, CORS, DistinctVary, PublicMode, security headers, access log; the lifespan keeps the server's records of use (UseRecords.for_server, ADR-047)
+│   ├── deprecation.py    # Routes that 4.0.0 removes (ADR-061): DeprecatedRoute (Deprecation and Sunset on every answer), DEPRECATED, SUNSET, the one end date
 │   ├── api_docs.py       # The API page at /api/v1/docs/ (Nogat AGI-6.12): Nogat's kit 1.6.0 nogat-api-docs.html, .js, .css, byte copies in nogat/, no-cache, ETag, CSP 'self'; /api/v1/docs, /docs and /redoc 308 to it
 │   ├── routes/commands.py# Routes generated from the catalog (commands._input_schemas, x-obserwator.rest), Accept-Language (English by default), the resource class of each GET answer (_caching); a successful answer serving a CMEMS dataset counted in the records of use (ADR-047)
 │   ├── instance.py       # [obserwator.instance] on the REST routes (ADR-025): check_start (the instance, the roots' layouts, the write token), Scope of each request (current read reduced to the rows of the stations served)

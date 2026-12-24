@@ -37,9 +37,11 @@ without ``?check=true``) need ``OBSERWATOR_STORE_WRITES_ENABLED``, the server's 
 (`obserwator.config.configured_token`: ``keys/obserwator-api.key``, else the file of
 ``OBSERWATOR_API_KEY_FILE``, read on each write) and a matching ``X-API-Key``
 (constant-time comparison) and are checked before the root; without the key the answer
-is ``403``, in 4.0.0 ``401`` (Nogat AGI-6.8). List commands page by ``limit`` (default
-and maximum ``OBSERWATOR_API_MAX_LIMIT``) and ``cursor`` (``page.next_cursor`` of the
-previous answer). With ``[obserwator.instance]`` every route serves only what the instance
+is ``403``, in 4.0.0 ``401`` (Nogat AGI-6.8). Every ``POST`` route writes and is
+deprecated: 4.0.0 removes it (`obserwator.api.deprecation`, ADR-061), and until then it
+works as before. List commands page by ``limit`` (default and maximum
+``OBSERWATOR_API_MAX_LIMIT``) and ``cursor`` (``page.next_cursor`` of the previous
+answer). With ``[obserwator.instance]`` every route serves only what the instance
 serves (ADR-025, `obserwator.api.instance`): a provider, dataset, version or station
 not served is ``not_found`` before any request, a list keeps only the items served
 before it is paged. A capture dataset whose publication state is ``private``
@@ -77,7 +79,7 @@ import tempfile
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal, NoReturn, TypedDict, cast
@@ -115,6 +117,7 @@ from obserwator.api.caching import (
     pointers,
     series_pointers,
 )
+from obserwator.api.deprecation import SUNSET, DeprecatedRoute
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
 from obserwator.api.instance import Scope, scope_of, served_instance
 from obserwator.api.public import Fresh, LiveCache, refuse
@@ -1115,6 +1118,10 @@ def _description(route: _Route) -> str:
     if route.method == "POST":
         lines += [
             "",
+            f"Deprecated: 4.0.0, not before {SUNSET + timedelta(days=1):%Y-%m-%d}, "
+            f"removes this route. Run `obserwator {route.spec.name}` or the Python "
+            f"function `{route.spec.function}` on the computer that keeps the store.",
+            "",
             "Writing needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in "
             "the header X-API-Key; ?check=true returns the obserwator-plan/1 plan "
             "without writing and without a key. A missing or wrong key is 403 "
@@ -1313,6 +1320,8 @@ def _add_route(route: _Route) -> None:
         else JSONResponse,
         responses=responses,
         openapi_extra=extra or None,
+        deprecated=route.method == "POST" or None,
+        route_class_override=DeprecatedRoute if route.method == "POST" else None,
     )
 
 

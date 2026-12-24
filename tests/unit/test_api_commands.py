@@ -7,6 +7,7 @@ import re
 import shutil
 import sys
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import httpx
@@ -15,6 +16,7 @@ import respx
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
+from obserwator.api import deprecation
 from obserwator.api.errors import hide_server_paths
 from obserwator.api.main import app
 from obserwator.commands import (
@@ -120,6 +122,22 @@ POST_CASES = [
     ("series build", {"dataset": PRECIP}, "data"),
     ("analyses build", {"stations": [RABA]}, "data"),
 ]
+
+
+# A body each writing command takes without its required options missing.
+WRITE_BODIES = {name: body for name, body, _ in POST_CASES} | {
+    "store import": {"provider_file": "siec.toml"},
+    "catchments build": {},
+}
+
+
+def assert_announced(response):
+    """The answer says when its route was deprecated and when it may be gone."""
+    deprecated = response.headers["deprecation"]
+    assert re.fullmatch(r"@\d+", deprecated)  # RFC 9745: a structured date
+    assert datetime.fromtimestamp(int(deprecated[1:]), UTC) == deprecation.DEPRECATED
+    sunset = parsedate_to_datetime(response.headers["sunset"])
+    assert sunset == deprecation.SUNSET
 
 
 def path_of(command):
@@ -315,6 +333,8 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
     for key, schema in expected.items():
         operation, meta = served[key], schema["x-obserwator"]
         assert operation["operationId"] == meta["operation_id"]
+        # The writing routes, all of them and nothing else, go in 4.0.0 (ADR-061).
+        assert operation.get("deprecated", False) is (key[0] == "POST")
         assert operation["tags"] == [meta["group"]]
         assert "422" not in operation["responses"]
         problem_schema = operation["responses"]["4XX"]["content"]
@@ -520,6 +540,7 @@ def test_api_post_route_answers_the_run_command_envelope(
     )
     assert response.json()["status"] == "ok"
     assert str(tmp_path) not in response.text
+    assert_announced(response)
 
 
 def test_api_pmaxtp_read_takes_the_version_returned_by_pmaxtp_sync(
@@ -544,6 +565,40 @@ def test_api_pmaxtp_read_takes_the_version_returned_by_pmaxtp_sync(
         "pmaxtp read", options={**query, "root": empty_raw_root}
     ).to_json(root=empty_raw_root, server=True)
     assert pinned.json()["result"]["data"] == synced["result"]["data"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "store sync",
+        "store catalog",
+        "store import",
+        "series build",
+        "analyses build",
+        "catchments build",
+        "pmaxtp sync",
+    ],
+)
+def test_api_every_answer_of_a_writing_route_announces_its_end(
+    client, writable, command
+):
+    """Refused, invalid, without a root: each answer of the route, and of no other."""
+    path = path_of(command)
+    refused = client.post(path, json={})
+    unknown = client.post(path, json={"colour": "red"}, headers=writable)
+    unready = client.post(f"{path}?check=true", json=WRITE_BODIES[command])
+    for response, status in ((refused, 403), (unknown, 400), (unready, 503)):
+        assert response.status_code == status, response.text
+        assert_announced(response)
+
+    read = client.get("/api/v1/commands/list")
+    assert {"deprecation", "sunset"}.isdisjoint(read.headers)
+
+
+def test_the_end_date_is_the_published_one_and_after_the_deprecation():
+    assert deprecation.DEPRECATED < deprecation.SUNSET
+    # A release may move it later, never earlier (Nogat REL-1.5).
+    assert datetime(2027, 10, 31, 23, 59, 59, tzinfo=UTC) <= deprecation.SUNSET
 
 
 @pytest.mark.parametrize(("command", "body", "kind"), POST_CASES)
@@ -1136,11 +1191,10 @@ def test_api_no_route_takes_a_place_to_write_from_a_request(
     else:
         # store import runs only with a provider file (tests/contract/test_file_provider.py),
         # catchments build with Kartograf's store (tests/contract, KARTOGRAF_ROOT)
-        bodies = {name: body for name, body, _ in POST_CASES}
-        bodies["store import"] = {"provider_file": "siec.toml"}
-        bodies["catchments build"] = {}
         response = client.post(
-            path_of(command), json={**bodies[command], option: "x"}, headers=writable
+            path_of(command),
+            json={**WRITE_BODIES[command], option: "x"},
+            headers=writable,
         )
         errors = problem(response, 400, "validation_error")["details"]["errors"]
         assert {error["option"] for error in errors} == {option}
