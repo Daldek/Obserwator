@@ -28,14 +28,30 @@ from typing import cast
 import platformdirs
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
-from tuga import ClientKeys, Health, Layer, Service, TugaError, caller, client_keys
+from tuga import (
+    ClientKeys,
+    Health,
+    Layer,
+    Service,
+    TugaError,
+    absolute_link,
+    caller,
+    client_keys,
+)
 
 from obserwator import _environment as environment
 from obserwator import _version
 from obserwator.config import FRONT_KEY, _environment_value, settings
 from obserwator.exceptions import ErrorCode, ObserwatorError
 
-__all__ = ["Front", "client_of", "front_keys", "read_front_keys", "serves_public"]
+__all__ = [
+    "Front",
+    "client_of",
+    "front_keys",
+    "link_to",
+    "read_front_keys",
+    "serves_public",
+]
 
 MCP_PATH = "/mcp"
 """The MCP server over HTTP: its calls would come back through this layer without a key."""
@@ -102,6 +118,27 @@ def client_of(request: Request) -> str:
         return request.client.host if request.client else ""
     client = caller(request.scope).client
     return f"{client.name} {client.key}"
+
+
+def link_to(request: Request, path: str) -> str:
+    """
+    An absolute link to a path of this server, at the address the client used.
+
+    For the OGC API only, whose clients follow an ``href`` as it is (Nogat AGI-6.9):
+    the request's ``Host`` and scheme, then the prefix a front sent in
+    ``X-Forwarded-Prefix``. Without clients' keys that header is anybody's and is not
+    read; uvicorn's ``--root-path`` is then the prefix.
+
+    Parameters
+    ----------
+    request : Request
+        A request `Front` let through.
+    path : str
+        The path below the server's root, with its query.
+    """
+    if front_keys() is None:
+        return f"{str(request.base_url).rstrip('/')}{path}"
+    return absolute_link(request.scope, path)
 
 
 class Front:

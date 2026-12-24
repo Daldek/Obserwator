@@ -60,6 +60,10 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `Cache-Control: public`. The OpenAPI document names the key (`ClientKey`) and the `401`.
   Without such a file nothing changes. The extra `api` now installs
   [Tuga](https://github.com/Daldek/Tuga), the ecosystem's library of these rules.
+- The links of the OGC API name the address and the prefix a front serves it at
+  (`X-Forwarded-Prefix` of a request with a client's key; Nogat AGI-6.9), so its
+  collections stand beside other tools' at one address. `/ogcapi` redirects to `/ogcapi/`
+  with a relative `Location`.
 - `credential_sources` of `obserwator config show --json`: the two places of each of these
   keys and the one it comes from.
 - `errors` of a validation answer: `{pointer, type, message}` for each option at fault, the
