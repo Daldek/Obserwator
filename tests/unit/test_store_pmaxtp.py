@@ -9,12 +9,15 @@ import pytest
 import respx
 
 from obserwator.attribution import attribution
+from obserwator.commands import check_command, command_for_version
 from obserwator.exceptions import (
     ObserwatorDataError,
+    ObserwatorError,
     ObserwatorStoreError,
     ObserwatorValidationError,
 )
-from obserwator.store import init_store, iter_store
+from obserwator.fetch import fetch_pmaxtp
+from obserwator.store import current_version, init_store, iter_store
 from obserwator.store.pmaxtp import check_pmaxtp, read_pmaxtp, sync_pmaxtp
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "store"
@@ -70,13 +73,14 @@ def test_cell_key_comes_from_api_response(store):
     assert cell == {
         "schema": "obserwator-pmaxtp/1",
         "method": "POT",
+        "edition": "1996-2025",
         "ind_x": 751,
         "ind_y": 317,
         "center": {"lon": 21.007098333333, "lat": 52.234416666667},
         "data": {
-            "ks": {"15": {"50": 13.34}},
-            "sg": {"15": {"50": 14.1}},
-            "rb": {"15": {"50": 0.3}},
+            "ks": {"15": {"50": 13.93}},
+            "sg": {"15": {"50": 14.47}},
+            "rb": {"15": {"50": 0.55}},
         },
         # PS, PP, M; N, RK (ADR-012 D4)
         **attribution("pmaxtp").fields(),
@@ -90,13 +94,15 @@ def test_cell_key_comes_from_api_response(store):
     )
     assert meta["request"]["ind_x"] == 751 and meta["request"]["latitude"] == 52.23
     assert meta["extra"]["derived"] == "pmaxtp"
+    assert meta["extra"]["edition"] == result.result.edition == "1996-2025"
+    assert meta["downloaded_at"].startswith(result.result.fetched_at[:-1])
     assert meta["extra"]["version"]["label_source"] == "downloaded"
     assert meta["license"] == {
         "id": "IMGW-PIB",
         "attribution": ". ".join(attribution("pmaxtp").attribution),
         "url": "https://klimat.imgw.pl/opady-maksymalne",
     }
-    assert result.result.data.get_precipitation(15, 50) == 13.34
+    assert result.result.data.get_precipitation(15, 50) == 13.93
     assert result.result.latitude == 52.23
     assert any(n.code == "license_terms" for n in notices)
 
@@ -119,7 +125,7 @@ def test_second_point_in_same_cell_reuses_version_and_amp_is_separate(store):
         "AMP",
         "751_317",
     )
-    assert amp.result.data.get_precipitation(15, 50) == 12.8
+    assert amp.result.data.get_precipitation(15, 50) == 12.05
 
 
 def test_raw_response_is_stored_byte_identical_beside_cell(store):
@@ -275,7 +281,7 @@ def test_read_pmaxtp_offline_current_and_explicit_version(store):
             version=old.version.parent.relative_to(store.root),
         )
         assert current.data.get_precipitation(15, 50) == 20.0
-        assert previous.data.get_precipitation(15, 50) == 13.34
+        assert previous.data.get_precipitation(15, 50) == 13.93
         assert (current.latitude, current.longitude) == (
             52.234416666667,
             21.007098333333,
@@ -309,3 +315,122 @@ def test_unknown_method_names_the_option(store):
     with pytest.raises(ObserwatorValidationError) as error:
         check_pmaxtp(store, latitude=52.23, longitude=21.01, method="XYZ")
     assert error.value.details == {"option": "method", "allowed": ["POT", "AMP"]}
+
+
+# --------------------------------------------------------------------------
+# The editions of the atlas
+# --------------------------------------------------------------------------
+
+ANSWER = json.loads(
+    (FIXTURES.parent / "pmaxtp" / "answer_1996-2025_POT.json").read_text(
+        encoding="utf-8"
+    )
+)
+"""A whole answer of the atlas of 1996-2025, as IMGW-PIB gave it."""
+KAMIENNIK = {"latitude": 51.0154, "longitude": 15.8898}
+CELL = {"ind_x": 240, "ind_y": 439}
+SLOT = "pmaxtp:pl.imgw.pmaxtp:POT/240_439"
+FORMER_24H = 128.58
+"""24 h, p = 1 % of the cell in the atlas of 1986-2015 [mm]."""
+
+
+@pytest.fixture
+def former(store):
+    """A store with the cell as it was written before cells named their edition."""
+    payload = json.loads(json.dumps(ANSWER["json"]))
+    payload["data"]["ks"]["1440"]["1"] = FORMER_24H
+    with respx.mock as router:
+        router.get(ANSWER["url"]).mock(return_value=httpx.Response(200, json=payload))
+        stored = sync_pmaxtp(store, **KAMIENNIK)
+    cell = json.loads(stored.version.read_bytes())
+    del cell["edition"]
+    data = json.dumps(cell, ensure_ascii=False).encode()
+    sidecar = stored.version.with_name("cell.json.meta.json")
+    meta = json.loads(sidecar.read_text(encoding="utf-8"))
+    del meta["extra"]["edition"]
+    meta["sha256"], meta["size_bytes"] = hashlib.sha256(data).hexdigest(), len(data)
+    # Downloaded later than any sync of the test: only its edition keeps it aside.
+    meta["downloaded_at"] = "2099-01-01T00:00:00Z"
+    stored.version.write_bytes(data)
+    sidecar.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    directory = stored.version.parent
+    renamed = directory.with_name(f"{directory.name[:-8]}{meta['sha256'][:8]}")
+    directory.rename(renamed)
+    return renamed / "cell.json"
+
+
+def test_a_whole_answer_of_the_current_atlas(respx_mock):
+    respx_mock.get(ANSWER["url"]).respond(json=ANSWER["json"])
+
+    result = fetch_pmaxtp(**KAMIENNIK)
+
+    assert result.edition == ANSWER["edition"] == "1996-2025"
+    assert result.data.get_precipitation(1440, 1) == 145.00
+    assert result.data.get_precipitation(5, 1) == 20.69
+    tables = (result.data.ks, result.data.sg, result.data.rb)
+    assert [(len(t), {len(row) for row in t.values()}) for t in tables] == [
+        (16, {27})
+    ] * 3
+
+
+def test_a_cell_of_the_former_atlas_is_never_current(store, former):
+    relative = former.relative_to(store.root)
+
+    with pytest.raises(ObserwatorStoreError) as error:
+        read_pmaxtp(store, **CELL)
+    assert error.value.code == "not_found"
+    assert error.value.details == {
+        "reason": "other_edition",
+        "edition": "1986-2015",
+        "version": relative.as_posix(),
+    }
+    assert current_version(store, slot=SLOT) is None
+    plan = check_pmaxtp(store, **KAMIENNIK, **CELL)
+    assert "1986-2015" in plan.actions[0].detail
+    planned = check_command("pmaxtp read", options={**CELL, "root": store.root})
+    assert [action.status for action in planned.result.actions] == ["missing"]
+
+
+def test_a_cell_of_the_former_atlas_stays_readable_with_its_edition(store, former):
+    before = former.read_bytes()
+
+    kept = read_pmaxtp(store, **CELL, version=former)
+
+    assert (kept.edition, kept.fetched_at) == ("1986-2015", "2099-01-01T00:00:00Z")
+    assert kept.data.get_precipitation(1440, 1) == FORMER_24H
+    assert [entry.kind for entry in iter_store(store)] == ["pmaxtp"]
+
+    with respx.mock as router:
+        router.get(ANSWER["url"]).mock(
+            return_value=httpx.Response(200, json=ANSWER["json"])
+        )
+        synced = sync_pmaxtp(store, **KAMIENNIK)
+        again = sync_pmaxtp(store, **KAMIENNIK)
+
+    assert (synced.status, again.status) == ("new", "unchanged")
+    current = read_pmaxtp(store, **CELL)
+    assert current.edition == "1996-2025"
+    assert current.data.get_precipitation(1440, 1) == 145.00
+    assert current_version(store, slot=SLOT).version == synced.version
+    assert former.read_bytes() == before
+
+
+def test_no_command_is_given_for_a_cell_of_the_former_atlas(store, former):
+    with pytest.raises(ObserwatorError) as error:
+        command_for_version(former.relative_to(store.root), root=store.root)
+
+    assert error.value.code == "unsupported"
+    assert error.value.details["reason"] == "command_not_rebuildable"
+    assert error.value.details["edition"] == "1986-2015"
+
+
+def test_a_plain_cell_names_its_edition_and_time(tmp_path):
+    with respx.mock as router:
+        recorded(router, FIRST)
+        result = sync_pmaxtp(
+            output_dir=tmp_path / "out", latitude=52.23, longitude=21.01
+        )
+
+    cell = json.loads(result.version.read_bytes())
+    assert cell["edition"] == result.result.edition == "1996-2025"
+    assert cell["fetched_at"] == result.result.fetched_at

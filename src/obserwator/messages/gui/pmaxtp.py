@@ -140,6 +140,10 @@ MESSAGES: dict[str, Text] = {
     ),
     "pmaxtp.result.method": Text("Method", "Metoda"),
     "pmaxtp.result.point": Text("Point", "Punkt"),
+    "pmaxtp.result.edition": Text("Atlas edition", "Atlas"),
+    "pmaxtp.result.edition_years": Text(
+        "from the precipitation series of {years}", "z ciągów opadów {years}"
+    ),
     "pmaxtp.result.fetched": Text("IMGW-PIB's answer", "Odpowiedź IMGW-PIB"),
     "pmaxtp.result.cache": Text(
         "kept in the server's memory for up to 24 h, never stored",
@@ -150,6 +154,12 @@ MESSAGES: dict[str, Text] = {
         "Rows: rainfall duration t [min]; columns: exceedance probability p [%].",
         "Wiersze: czas trwania opadu t [min]; kolumny: prawdopodobieństwo "
         "przewyższenia p [%].",
+    ),
+    "pmaxtp.result.rare": Text(
+        "IMGW-PIB's page shows p from 0.1 % up; the values of the rarer rains, which "
+        "its service still gives, may be out of order.",
+        "Strona IMGW-PIB pokazuje p od 0,1 %; wartości rzadszych opadów, które serwis "
+        "nadal podaje, mogą nie rosnąć po kolei.",
     ),
     "pmaxtp.result.monograph": Text(
         "Monograph of the PMAXTP project (Open Access, CC BY 4.0):",

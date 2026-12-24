@@ -8,7 +8,7 @@ Examples
 --------
 >>> from obserwator.urls import build_pmaxtp_url
 >>> build_pmaxtp_url(52.23, 21.01, method="AMP")
-'https://powietrze.imgw.pl/tpmax-api/point/A/KS/52.2300/21.0100'
+'https://powietrze.imgw.pl/tpmax-api-2026/point/A/KS/52.2300/21.0100'
 """
 
 from typing import Literal
@@ -18,7 +18,14 @@ from obserwator.messages import message
 
 IMGW_PUBLIC_DATA_URL = "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne"
 IMGW_API_URL = "https://danepubliczne.imgw.pl/api/data"
-IMGW_PMAXTP_URL = "https://powietrze.imgw.pl/tpmax-api/point"
+# The address and the edition of the atlas change together: the years of the series
+# behind the values are in no answer. The live test compares the address with the one
+# IMGW-PIB's own page asks.
+IMGW_PMAXTP_URL = "https://powietrze.imgw.pl/tpmax-api-2026/point"
+IMGW_PMAXTP_EDITION = "1996-2025"
+"""The edition of the PMAXTP atlas at `IMGW_PMAXTP_URL`: the years of its series."""
+IMGW_PMAXTP_FIRST_EDITION = "1986-2015"
+"""The edition of the values stored before a cell named its own."""
 _PMAXTP_METHODS = ("POT", "AMP")
 
 
@@ -98,6 +105,8 @@ __all__ = [
     "IMGW_PUBLIC_DATA_URL",
     "IMGW_API_URL",
     "IMGW_PMAXTP_URL",
+    "IMGW_PMAXTP_EDITION",
+    "IMGW_PMAXTP_FIRST_EDITION",
     "build_pmaxtp_url",
     "build_api_url",
 ]

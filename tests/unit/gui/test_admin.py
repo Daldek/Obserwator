@@ -23,7 +23,7 @@ from obserwator.gui._basemaps import Basemaps, catalogue
 from obserwator.gui._feedback import Feedback
 from obserwator.gui._root import Snapshot, Version
 from obserwator.messages import message
-from tests.unit.gui.conftest import HYDROLOG_VERSION, gui_config
+from tests.unit.gui.conftest import HYDRO, HYDROLOG_VERSION, gui_config
 
 KEY = "klucz-0123456789"
 ADMIN = {"X-Admin-Key": KEY}
@@ -618,6 +618,30 @@ def test_status_warns_of_what_is_missing_and_fails_what_is_broken(
         "stored_analyses": "failed",
         "hydrolog_command": "warning",
     }
+
+
+def test_status_names_a_hydrolog_that_lacks_the_commands(
+    make_client, hydrolog, tmp_path, key
+):
+    newer = tmp_path / "newer.py"
+    recorded = Path(hydrolog[1]).read_text(encoding="utf-8")
+    newer.write_text(recorded.replace(HYDROLOG_VERSION, "0.15.0"), encoding="utf-8")
+    client = make_client(hydrolog=(sys.executable, str(newer)))
+
+    answer = client.get("/api/admin/status", headers={**ADMIN, "Accept-Language": "en"})
+    asked = client.get(
+        f"/api/analysis/{HYDRO}/flood_frequency.Q", headers={"Accept-Language": "pl"}
+    )
+
+    check = answer.json()["checks"][2]
+    assert (check["name"], check["status"]) == ("hydrolog_command", "failed")
+    assert check["detail"].startswith(
+        message("analyses.hydrolog_unsupported", version="0.15.0")
+    )
+    assert (asked.status_code, asked.json()["code"]) == (503, "missing_dependency")
+    assert asked.json()["message"] == message(
+        "analyses.hydrolog_unsupported", lang="pl", version="0.15.0"
+    )
 
 
 def test_stored_analyses_name_the_providers_that_lack_them():

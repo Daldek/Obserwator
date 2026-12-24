@@ -750,8 +750,8 @@ class Pmaxtp:
         dict
             ``method``, ``latitude``, ``longitude``, ``durations`` [min],
             ``probabilities`` [%], ``data`` (the tables of the answer),
-            ``fetched_at``, ``source_url`` (IMGW-PIB's own answer) and the
-            equivalent ``command`` line.
+            ``edition`` (of the atlas), ``fetched_at``, ``source_url`` (IMGW-PIB's
+            own answer) and the equivalent ``command`` line.
 
         Raises
         ------
@@ -778,7 +778,8 @@ class Pmaxtp:
             "probabilities": sorted(first, key=float),
             "data": {name: data[name] for name in ("ks", "sg", "rb")},
             "unit": "mm",
-            "fetched_at": utc_now(),
+            "edition": result.edition,
+            "fetched_at": result.fetched_at,
             "source_url": obserwator.build_pmaxtp_url(
                 latitude, longitude, method=method
             ),

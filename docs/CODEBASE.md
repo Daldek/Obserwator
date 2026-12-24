@@ -245,7 +245,7 @@ Every live function but `download_archives` has an `*_async` twin with identical
 |Model|Description|
 |---|---|
 |`PMaXTPData`|Precipitation quantiles (ks, sg, rb) with `get_precipitation(duration_minutes, probability_percent)`, `get_confidence_bound` and `get_estimation_error`; the probability is a number, one of the 27 published percentages 0.01 to 99.9 (`50` and `50.0` are one key), any other number is `validation_error` with `details.allowed`|
-|`PMaXTPResult`|Complete PMAXTP result with metadata|
+|`PMaXTPResult`|Complete PMAXTP result with metadata: the method, the point, the `edition` of the atlas and `fetched_at` ([ADR-057](DECISIONS.md#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named))|
 |`HydroCurrentData`, `MeteoCurrentData`, `SynopData`|Current measurements (`station_code`)|
 |`WarningData`|Weather/hydro warning (`kind`, `event`, `level`, ...)|
 |`HydroState`|Station with coordinates and `water_state`|

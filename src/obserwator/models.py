@@ -358,6 +358,17 @@ class PMaXTPResult(BaseModel):
     latitude: float = Field(description="Latitude of the point (WGS84)")
     longitude: float = Field(description="Longitude of the point (WGS84)")
     data: PMaXTPData = Field(description="PMAXTP precipitation data (ks, sg, rb)")
+    edition: str | None = Field(
+        default=None,
+        description=(
+            "Edition of the PMAXTP atlas: the years of the series its values come "
+            "from, e.g. 1996-2025"
+        ),
+    )
+    fetched_at: str | None = Field(
+        default=None,
+        description="When IMGW-PIB gave the values (UTC, ISO 8601 with Z)",
+    )
 
 
 class HydroCurrentData(BaseModel):

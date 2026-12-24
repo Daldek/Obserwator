@@ -34,11 +34,11 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 The release 3.10.0 with the CLI and the GUI:
 
 ```bash
-uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"
+uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"
 obserwator version
 ```
 
-`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator version` prints `Obserwator v3.10.0`. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`store catalog`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
+`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator version` prints `Obserwator v3.12.1`. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`store catalog`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
 
 | Extra | Adds |
 |---|---|
@@ -55,7 +55,15 @@ obserwator version
 
 Kartograf is installed from its tag, not from PyPI (a project of that name there is another one): with `catchments` (or `full`) add `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
 
-Hydrolog is a program Obserwator calls, not an extra: from 3.6.0 on, `analyses build` and the GUI's choices computed on request require Hydrolog >= 0.12.0 ([v0.12.0](https://github.com/Daldek/Hydrolog/releases/tag/v0.12.0); `OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`). Reading the stored analyses needs no Hydrolog.
+Hydrolog is a program Obserwator calls, not an extra: `analyses build` and the GUI's choices computed on request need Hydrolog 0.12, 0.13 or 0.14 (`OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`) and refuse any other version before they compute (`missing_dependency`, `details.reason` `hydrolog_unsupported`): Hydrolog 0.15.0 removed 15 of the commands they call. Where a newer Hydrolog is installed, keep [v0.12.0](https://github.com/Daldek/Hydrolog/releases/tag/v0.12.0) in an environment of its own and name its program:
+
+```bash
+uv venv --python 3.12 ~/hydrolog-0120
+uv pip install --python ~/hydrolog-0120 "hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.12.0"
+export OBSERWATOR_HYDROLOG_COMMAND="$HOME/hydrolog-0120/bin/hydrolog"
+```
+
+Reading the stored analyses needs no Hydrolog.
 
 Writing to the versioned store needs a file system with hard links, as Kartograf's store (its ADR-036): ext4, APFS, NTFS and SMB shares that support them work; on FAT/exFAT, some NAS and FUSE file systems, and on an SMB share mounted on macOS, `store init` and every write end with `conflict` (`details.reason="not_atomic"`). Reading the store and writing plain files (`--output-dir`, `--output`) need no hard links.
 
@@ -120,7 +128,7 @@ Obserwator can be used as a library in other Python projects (e.g. HydroLOG). Fu
 
 ### PMAXTP data (maximum precipitation of a given duration and probability of exceedance)
 
-PMAXTP is IMGW-PIB's „maksymalne opady o określonym czasie trwania i prawdopodobieństwie przewyższenia” (the PMAXTP project, ed. B. Ozga-Zieliński, 2022): quantiles of precipitation of 16 durations (5 min to 72 h) for 27 probabilities of exceedance, the basis of design storms. It is not the probable maximum precipitation (PMP) of WMO-No. 1045, which is an upper bound and has no probability. IMGW-PIB fitted the models at 100 stations (1986–2015) and interpolated their quantiles over a grid of Poland by kriging; `fetch_pmaxtp` asks for the cell of that grid holding the point, so IMGW-PIB's own answer for one of its stations may differ at the same place. Of the two samples, IMGW-PIB recommends POT for p ≥ 50 % (e.g. drainage design: the result lies on the safe side) and holds AMP and POT equivalent for p < 50 % (the monograph, p. 23).
+PMAXTP is IMGW-PIB's „maksymalne opady o określonym czasie trwania i prawdopodobieństwie przewyższenia” (the PMAXTP project, ed. B. Ozga-Zieliński, 2022): quantiles of precipitation of 16 durations (5 min to 72 h) for 27 probabilities of exceedance, the basis of design storms. It is not the probable maximum precipitation (PMP) of WMO-No. 1045, which is an upper bound and has no probability. IMGW-PIB fitted the models at 100 stations and interpolated their quantiles over a grid of Poland by kriging; `fetch_pmaxtp` asks for the cell of that grid holding the point, so IMGW-PIB's own answer for one of its stations may differ at the same place. Of the two samples, IMGW-PIB recommends POT for p ≥ 50 % (e.g. drainage design: the result lies on the safe side) and holds AMP and POT equivalent for p < 50 % (the monograph, p. 23).
 
 ```python
 from obserwator import fetch_pmaxtp
@@ -140,7 +148,11 @@ rare = result.data.get_precipitation(15, 0.01)  # fractional probability: a numb
 # to get_confidence_bound and get_estimation_error.
 ```
 
-`fetch_pmaxtp` returns a `PMaXTPResult`; the CLI envelope's `result` is the same document.
+`fetch_pmaxtp` returns a `PMaXTPResult`; the CLI envelope's `result` is the same document. Its `edition` names the atlas the values are of, by the years of the precipitation series behind them, and `fetched_at` when IMGW-PIB gave them (UTC).
+
+**The edition of the atlas.** Obserwator asks the atlas IMGW-PIB's page shows, of the series of 1996–2025 (`edition` `"1996-2025"`). Until 3.12.0 it asked the former one, of 1986–2015, whose values differ either way by duration, probability and place ([CHANGELOG](CHANGELOG.md)): two depths may be compared only within one edition. The former atlas can no longer be fetched. A cell stored from it stays in the raw root: `pmaxtp read --version <version>` reads it with `edition` `"1986-2015"`, while `pmaxtp read` without a version, `pmaxtp check` and `current_version` never take it for the current one (`not_found`, `details.reason` `other_edition`); `pmaxtp sync` writes the present atlas's version beside it.
+
+**The rarest probabilities.** IMGW-PIB's page shows 23 probabilities, from 0.1 % up. Its service still gives the four rarer ones (0.01, 0.02, 0.03 and 0.05 %), and Obserwator passes them on as received, but some break the order: a rarer rain smaller than a more frequent one, or a longer rain smaller than a shorter one. Check them before use.
 
 ### Current data
 
@@ -695,7 +707,7 @@ obserwator series build --dataset se.smhi.hydro_daily
 
 Every number of an analysis is Hydrolog's ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), Nogat ECO-059): `build_analyses` exports the current series of every station of the data root, runs the calls of the registry through Hydrolog's program and stores each answer byte for byte as a version of the data root, one per provider (`analyses/versions/<key prefix>/…`, slot `analyses:<key prefix>.analyses`, e.g. `pl.imgw`, `cz.chmu`, `se.smhi`, `fi.syke`, `fi.fmi`; see "Directory layout"); it reads no raw root. The readers return Hydrolog's answer with the series versions, options and Hydrolog version it came from. The program is the setting `hydrolog_command` (`OBSERWATOR_HYDROLOG_COMMAND`, `[obserwator] hydrolog_command`; a command line, e.g. `"/opt/hydrolog/.venv/bin/hydrolog"`); without it `hydrolog` on `PATH`; no command option chooses it. Without a program `build_analyses` and `compute_analysis` end with `missing_dependency` (`details.reason="hydrolog_missing"`); the readers need no Hydrolog.
 
-The analyses need Hydrolog 0.12.0 or later (3.6.0: the half-years' homogeneity parts and the snow's short months; 0.10.0 since [ADR-038](DECISIONS.md#adr-038-intervals-of-the-quantiles-and-of-the-median-annual-duration-curve), 0.9.0 since the [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog) erratum of 2026-11-21): the registry's results and the GUI's texts follow it (spells over 1 January in the year they end, the hydrothermal season April–September, normals of several months from the monthly normals, the exact Mann–Kendall p below 10 values, `freeze_thaw_days`, the refusals with `details.reason`). Nothing checks it: an older Hydrolog computes, and its results lack those fields. Each result keeps the `formula_versions` of Hydrolog's envelope (Nogat CMP-2.8): the version of every formula with a spec that gave it, in the station's record, in `AnalysisSummary.formula_versions` and `AnalysisResult.formula_versions`, per result of an `analyses export` JSON and in the CSV column `formula_versions` (`mann_kendall=1;sen_slope=1`).
+The analyses need Hydrolog 0.12, 0.13 or 0.14 (0.12.0 since 3.6.0: the half-years' homogeneity parts and the snow's short months; 0.10.0 since [ADR-038](DECISIONS.md#adr-038-intervals-of-the-quantiles-and-of-the-median-annual-duration-curve), 0.9.0 since the [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog) erratum of 2026-11-21): the registry's results and the GUI's texts follow it (spells over 1 January in the year they end, the hydrothermal season April–September, normals of several months from the monthly normals, the exact Mann–Kendall p below 10 values, `freeze_thaw_days`, the refusals with `details.reason`). Another version is refused before the first computation. Each result keeps the `formula_versions` of Hydrolog's envelope (Nogat CMP-2.8): the version of every formula with a spec that gave it, in the station's record, in `AnalysisSummary.formula_versions` and `AnalysisResult.formula_versions`, per result of an `analyses export` JSON and in the CSV column `formula_versions` (`mann_kendall=1;sen_slope=1`).
 
 Intervals ([ADR-038](DECISIONS.md#adr-038-intervals-of-the-quantiles-and-of-the-median-annual-duration-curve), Nogat ECO-091): `flood_frequency.Q`, `low_flow.Q`, `duration_curve.H`, `duration_curve.Q` and `precipitation_quantiles[.2d|.3d|.5d|.10d]` ask Hydrolog for `confidence_level` `[0.95, 0.68]`, so each stored result carries Hydrolog 0.10.0's `intervals` at both levels: per fit (`/distributions/<i>/intervals/<j>`), in the low-flow fit (`/fisher_tippett/intervals/<j>`) and for the median annual duration curve (`/intervals/<j>` beside `/annual_median_values`), each entry `confidence_level`, `ci_method` (`parametric_bootstrap`, `delta`, `order_statistics` or `null`), `ci_lower`, `ci_upper` (aligned with `quantiles` or `curve_exceedance_percents`, an element `null` where undefined) and `ci_samples`. The long CSV of `analyses export` has one row per scalar of them (e.g. `path` `/distributions/0/intervals/1/ci_upper/18`, the 68 % upper bound at T = 100; a `null` bound is an empty `value`). An older Hydrolog refuses the option `confidence_level`, so these analyses fail with it. `confidence_level` is overridable on request (`compute_analysis` and the GUI's `api/analysis/{code}/{id}`: 1 to 5 levels in (0, 1), e.g. `confidence_level=0.9,0.99`); a result stored before Hydrolog 0.10.0 has no `intervals` until the next `analyses build`.
 
@@ -738,6 +750,8 @@ subset = compute_analysis(data, station="149190310", analysis="characteristic.Q"
 - **The first full build of 3.9.0 computes every IMGW-PIB and ČHMÚ result once** ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi), „Analyses as of 3.9.0”): the digest of 3.8 named every dataset of an input, the digest of 3.9 only the station's provider's. Until that build their stored versions stay current and are served as they are (`--check` reports them `newer`); `analyses build --stations <codes>` with the stations of SMHI's, Syke's and FMI's daily series (e.g. those of `series summary -d se.smhi.hydro_daily`) computes those alone and leaves IMGW-PIB and ČHMÚ `unchanged`.
 - **Resume (Nogat ECO-073):** a build that ends before it publishes a provider's version (cancelled, an error, Ctrl+C, a killed process) keeps the stations it computed in its staging directory `.incoming/<host>_<pid>_<token>/` of the data root. The next `analyses build` takes from there by hard links, without a Hydrolog call, each result it would compute whose record is whole, whose fingerprint, series versions and station Parquet files are those of now and whose file matches its SHA-256, and computes the rest; a station whose analyses to compute were all taken is `resumed` (progress status `resumed`, `ProviderAnalyses.resumed`; `--check` counts them), and the version is the one an uninterrupted build would publish. It never changes another build's staging directory (that build may still run); the cleanup removes those older than 24 hours once their results are taken. Run a long build outside an agent's or a terminal's session, as a user systemd unit on an account with `loginctl enable-linger` (Nogat DEV-17.6), and if it stops anyway, start it again: `systemd-run --user --unit=obserwator-analyses --collect -p StandardOutput=file:"$HOME/analyses.out" -p StandardError=file:"$HOME/analyses.err" "$(command -v obserwator)" analyses build --root "$DATA" --workers 2`.
 - **Failures:** an analysis Hydrolog answers with an error is stored with `status="failed"` and Hydrolog's `hydrolog-error/1` document; one whose input number (a pick from another analysis) is missing is not stored.
+- **A build that lost most results is not published:** when more than half of the results computed again that were good in the current version (20 or more of them) fail or are not called, the provider's `status` is `failed`, `problems` says how many, the exit code is 10 or 11, and the current version stays. Nothing of such a build is kept for the next one.
+- **Withheld results:** `water_level_zones.H` (Rybczyński's zones) is not given out while its stored `formula_versions` say `rybczynski_zones` 1, because the upper limit of the medium zone was computed by a wrong rule. `analyses list` leaves it out, `analyses read` and `compute_analysis` answer `not_found` with `details.reason` `withheld`, and `analyses export` leaves it out, names it in `withheld` of its JSON and gives the notice `analysis_withheld`. The stored files stay as they are; the zones come back corrected.
 - **Options on the fly:** `compute_analysis` takes only the overridable options of the analysis or of an analysis it depends on (`analysis_definitions()` lists them with types and bounds), never a file or a column, minus `locked` (e.g. `durations_days` for `precipitation_quantiles.2d`, whose pick reads a position of that list); anything else is `validation_error`. `timeout` (30 s) bounds the whole computation (`source_unavailable`, `details.reason="timeout"`). It is a Python function only, not a catalog command, so REST and MCP never start Hydrolog on request.
 - **Spells:** the stored `spells.dry`/`spells.wet` list only spells of 10 days or more; their summaries count every spell.
 - **Half-years of ČHMÚ:** ČHMÚ publishes no half-year characteristics, so `characteristic.{H,Q,T}.half_years` of a ČHMÚ station read the file Obserwator computes of its daily series (`cz.chmu.hydro_daily`) with the definitions of IMGW-PIB's `pl.imgw.hydro_semiannual`, in the columns `series export` gives of that file: per hydrological year (XI–X) `winter` (XI–IV) and `summer` (V–X) with the lowest, mean and highest daily value, the first and last day of each extreme and the number of its runs of days, and `annual` with the mean of the year only, as IMGW-PIB publishes it; a half-year with a day without a value has no values. IMGW-PIB stations read IMGW-PIB's published file; the flood frequency, homogeneity and seasonality of ČHMÚ stations read the daily series. Such a result says so: `derived` is `"half_years"` in its entry of `stations/<code>.json`, in `AnalysisSummary` and `AnalysisResult` and in `export_analyses` (`json`: per result; `csv`: the column `derived` after `value`); it is None (an empty cell) where an analysis read the provider's series ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), erratum 2026-11-21).
@@ -814,7 +828,7 @@ call = command_for_version("series/versions/imgw_hydro_daily/2026-10-19_b85f50c3
 | station list or station metadata (`*_stations`, `*_now`, `pl.imgw.hydro_details`, `pl.imgw.meteo_details`) | `store sync --datasets <key>` |
 | station catalog | `store catalog --raw-root <raw> --provider <provider>` |
 | series version (or its station file) | `series build --raw-root <raw> --dataset <key>` (with `--stations` and `--years` of a subset, [ADR-026](DECISIONS.md#adr-026-series-of-chosen-stations-and-years)) |
-| PMAXTP cell | `pmaxtp sync --latitude --longitude --method --ind-x --ind-y` |
+| PMAXTP cell (of the present atlas; one of 1986–2015 is refused) | `pmaxtp sync --latitude --longitude --method --ind-x --ind-y` |
 | analyses version (or one of its station files) | `analyses build` |
 | catchments version (or one of its gauge files) | `catchments build` |
 
@@ -1385,14 +1399,14 @@ The tables `[nogat.gui]` and `[nogat.operator]` of `nogat.toml` are no settings 
 | `api/catchments/{code}` | an IMGW-PIB gauge's catchment ([ADR-037](DECISIONS.md#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)): `held`, the release and the version and, when held, its name, water body, area, repair reason, the gauges upstream (`code`, `name`, `river`, `area_km2`), the outlines chosen for the map (`map`: the tolerances, vertices, the catchment and the upstream ones), the files, the licence and the lines; a gauge without a catchment `held: false`; a root without catchments `404` (`no_catchments`); the session names the version in `root.catchments` |
 | `api/current`, `api/current/{code}` | the points of „Pomiary bieżące”; one IMGW-PIB station's current values with their times (and its synoptic report where it pairs) |
 | `api/station/{code}/subdaily?from=YYYY-MM-DD` | „Wykres godzinowy” of „Pomiary bieżące”: `stored`, the hours of the station's hourly series from 00:00 UTC of `from` on (every stored hour without it): `dates`, `values`, `flags`, each variable's `tiers` as runs `[first_row, last_row, tier]`, the months' `versions` and `last`, the newest stored hour; `live`, the hours after it asked of the provider now (`dataset`, `tier`, `dates`, `values`, `hours` asked, `fetched_at`, `error`), null when the stored hours reach the current hour; the lines of the tiers shown and of the live tail. A station that is not hydrological (`details.reason` `kind`), of a provider without an hourly series (`provider`) or whose series or live source is `private` (`private`) is `404` before any request; `api/stations/{code}` says in `subdaily` whether this route serves the station |
-| `api/pmaxtp?latitude=&longitude=&method=POT\|AMP` | PMAXTP of a point: the KS, SG and RB tables, IMGW-PIB's address of its answer and the equivalent `pmaxtp fetch` line |
+| `api/pmaxtp?latitude=&longitude=&method=POT\|AMP` | PMAXTP of a point: the KS, SG and RB tables, the edition of the atlas, IMGW-PIB's address of its answer and the equivalent `pmaxtp fetch` line |
 | `api/downloads/{code}`, `api/downloads/stations?provider=&kind=` | the files offered: a station's series and its stored analyses, or the stations; each format with its file name, address, command line and licence, and the names of each stored analysis's own files (`analyses.each`: `{id: {json, csv}}`). The names follow Nogat DEV-19.21, as REST's: `obserwator_series_<dataset key>_<code>`, `obserwator_stations[_<imgw\|chmu>][_<kind>]`, `obserwator_analyses_<code>[_<id>]`, `obserwator_pmaxtp_<method>_<lat>_<lon>`; the page names the climate stripes `obserwator_climate-stripes_<code>_<first>_<last>[_axis]` and the kit the hand-off `obserwator_handoff_<subject>.json` |
 | `api/files/series/{dataset}/{code}?format=csv\|json\|parquet` | `export_series`: the file `obserwator series export` writes |
 | `api/files/stations?format=geojson\|csv&provider=&kind=` | `export_stations`: the file `obserwator stations export` writes |
 | `api/files/analyses/{code}?format=json\|csv&analysis=` | `export_analyses`: the file `obserwator analyses export` writes, every stored analysis of the station or the one `analysis` |
 | `api/files/analysis/{code}/{id}?<options>` | one analysis result as a JSON file (`obserwator-analysis/1`), stored or computed with the person's options |
 | `api/files/catchment/{code}?format=geojson\|gpkg` | `export_catchments`: the file `obserwator catchments export` writes, `obserwator_catchment_<code>.<format>` |
-| `api/files/pmaxtp?latitude=&longitude=&method=&format=csv\|json` | PMAXTP of a point packed by the server: CSV, or JSON `obserwator-pmaxtp-export/1`, with PMAXTP's lines |
+| `api/files/pmaxtp?latitude=&longitude=&method=&format=csv\|json` | PMAXTP of a point packed by the server: CSV, or JSON `obserwator-pmaxtp-export/1`, with the edition of the atlas, the time of the answer and PMAXTP's lines |
 | `POST api/files/table/{code}` | a table of the station panel as CSV, `obserwator_table_<code>_<table>.csv`: the page sends `{"table": id, "analyses": [ids], "datasets": [keys], "columns": [names], "rows": [[cells]]}` (`application/json`, at most 2 MiB, 20,000 rows and 100 columns, from the page's own site); the server checks that the station has those stored analyses or series, writes the cells and adds the columns `attribution` and `terms_notice` of their lines; `400`, `403`, `404`, `413` otherwise |
 | `api/handoff/{code}?variable=Q\|H&resolution=daily\|annual&…` | `nogat-handoff/1` around `hydrolog-series/1`: Q or H daily over the hydrological years chosen, or the annual maxima of a flood-frequency result with its command, options and numbers |
 | `api/prototype/stripes/{code}` | the climate stripes, a prototype of their colour scale: `obserwator-gui-stripes/1` |
@@ -1560,13 +1574,13 @@ The checks of „Stan”, each `ok`, `warning` or `failed` with a detail in the 
 |---|---|---|---|
 | `data_root_marker` | the data root holds `obserwator-data.json`; the detail names the root and the stations of its current catalogs | — | no marker, or the root cannot be read: the map shows no station |
 | `stored_analyses` | every provider with a current catalog has stored analyses ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)); the detail names each version and its Hydrolog | none stored, or none of a provider with a catalog: its stations show no analysis | the root cannot be read |
-| `hydrolog_command` | Hydrolog's program answers `config show` now; the detail names its version | the server started without the program (`OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`): only stored results are shown | the program does not answer: computations on request fail |
+| `hydrolog_command` | Hydrolog's program answers `config show` now; the detail names its version (0.12, 0.13 or 0.14) | the server started without the program (`OBSERWATOR_HYDROLOG_COMMAND`, else `hydrolog` on `PATH`): only stored results are shown | the program does not answer or is of another version: computations on request fail |
 
 ### Deploying an instance for an operator
 
 An operator runs Obserwator on his own infrastructure from the same code; everything that is his lives in his files, never in the checkout ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).
 
-**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
+**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
 
 **Files under one configuration directory** (`/config` in a container, `NOGAT_CONFIG=/config/nogat.toml`): `nogat.toml`, the area, the logo, the regulamin and the secret files. Relative paths of `[obserwator.instance]` start at `nogat.toml`'s directory.
 
@@ -1811,7 +1825,7 @@ Where an agent starts:
 }
 ```
 
-- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0", "obserwator", "mcp"]`.
+- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1", "obserwator", "mcp"]`.
 - Writes: `"args": ["mcp", "--allow-writes", "--allow-dir", "/dane/obserwator", "--allow-dir", "/dane/obserwator-raw"]` (or `OBSERWATOR_MCP_ALLOW_WRITES=true`; `--allow-dir` can be repeated). Without `--allow-writes` the server does not write: writing commands have the `check` argument fixed to `true` and return an `obserwator-plan/1` plan, and writing options (`output_dir`, `output`, `force`, `plan`) are unavailable (an attempt → `forbidden`, `details.reason="writes_disabled"`). With the flag, `check` defaults to `true` and writing requires `check: false` — the user decides about writes in the configuration, not the model. Writing without `--allow-dir` is `forbidden` (`no_allowed_dir`), and a target (`root`, `raw_root`, `output_dir`, `output` or a default root) outside these directories is `forbidden` (`outside_allowed_dirs`).
 - Language: the MCP server always speaks English (tool descriptions, instructions, error documents; AGI-9.2), regardless of `OBSERWATOR_LANG`. There is no `--lang` option; an agent gets Polish text only on explicit request (the `lang: "pl"` argument of the `obserwator_commands_list`, `obserwator_commands_schema`, `obserwator_commands_guide` tools).
 - `root` as in the CLI: a tool argument, else the default root of the command's kind — the data root (`OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator`) or, for the commands of the raw root, the raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`); `raw_root` of `obserwator_series_build` and `obserwator_store_catalog` defaults to the raw root. With `--allow-dir` every root a call uses, a default root included, must lie within one of the directories; relative paths are resolved from the server's working directory, and the server instructions give the working directory and both default roots.
@@ -1835,8 +1849,8 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 The 44 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
 
 ```bash
-claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp
-codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0" obserwator mcp
+claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1" obserwator mcp
+codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1" obserwator mcp
 ```
 
 Cursor reads `.cursor/mcp.json`:
@@ -1846,7 +1860,7 @@ Cursor reads `.cursor/mcp.json`:
   "mcpServers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1", "obserwator", "mcp"]
     }
   }
 }
@@ -1859,7 +1873,7 @@ VS Code reads `.vscode/mcp.json`, whose key is `servers`:
   "servers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.10.0", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1", "obserwator", "mcp"]
     }
   }
 }

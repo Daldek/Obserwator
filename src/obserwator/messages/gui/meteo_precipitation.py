@@ -465,12 +465,12 @@ MESSAGES: dict[str, Text] = {
     ),
     "meteo.precipitation.quantiles.t_col": Text("T [years]", "T [lata]"),
     "meteo.precipitation.quantiles.pmaxtp_caption": Text(
-        "POT and AMP: IMGW-PIB's PMAXTP (precipitation lasting {hours} h) of the cell "
-        "of its grid at the point {point}, asked of IMGW-PIB, not computed here. "
-        "PMAXTP's data have their own terms:",
-        "POT i AMP: PMAXTP IMGW-PIB (opad o czasie trwania {hours} h) dla oczka jego "
-        "siatki w punkcie {point}, pobrane z IMGW-PIB, nie liczone tutaj. Dane PMAXTP "
-        "mają własne warunki korzystania:",
+        "POT and AMP: IMGW-PIB's PMAXTP (precipitation lasting {hours} h, the atlas of "
+        "{years}) of the cell of its grid at the point {point}, asked of IMGW-PIB, not "
+        "computed here. PMAXTP's data have their own terms:",
+        "POT i AMP: PMAXTP IMGW-PIB (opad o czasie trwania {hours} h, atlas z ciągów "
+        "{years}) dla oczka jego siatki w punkcie {point}, pobrane z IMGW-PIB, nie "
+        "liczone tutaj. Dane PMAXTP mają własne warunki korzystania:",
     ),
     "meteo.precipitation.quantiles.pmaxtp_link": Text(
         "All PMAXTP tables of this point", "Wszystkie tabele PMAXTP tego punktu"

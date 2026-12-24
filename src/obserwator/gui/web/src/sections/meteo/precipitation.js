@@ -820,7 +820,7 @@ function PmaxtpCaptions({ pmaxtp, lines }) {
   if (error) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.failed", { error: error.message })}</p>`;
   if (!lines.length) return html`<p class="muted me-caption">${t("meteo.precipitation.pmaxtp.no_duration", { hours: pmaxtp.hours })}</p>`;
   return html`<p class="muted me-caption">
-    ${t("meteo.precipitation.quantiles.pmaxtp_caption", { hours: pmaxtp.hours, point: `${fmt(point.lat, 4)}° N, ${fmt(point.lon, 4)}° E` })}
+    ${t("meteo.precipitation.quantiles.pmaxtp_caption", { hours: pmaxtp.hours, point: `${fmt(point.lat, 4)}° N, ${fmt(point.lon, 4)}° E`, years: lines[0].doc.edition.replace("-", "–") })}
     ${" "}<a href=${`?${new URLSearchParams({ view: "pmaxtp", ...pmaxtpQueryPoint(point) }).toString()}`}>${t("meteo.precipitation.quantiles.pmaxtp_link")}</a>
   </p>`;
 }

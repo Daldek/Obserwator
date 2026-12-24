@@ -46,8 +46,10 @@ from obserwator import (
     read_meta,
     read_series_index,
 )
-from obserwator._hydrolog import program_words
+from obserwator._hydrolog import program_words, require_supported
 from obserwator.attribution import Attribution, attribution
+from obserwator.commands import run_command
+from obserwator.messages import message
 from obserwator.store import analysis_registry as registry
 from obserwator.store.export import _export_half_years
 from tests.contract.support import (
@@ -74,7 +76,7 @@ ANSWERS: dict[str, Any] = json.loads(
     (FAKE_HYDROLOG.parent / "answers.json").read_text(encoding="utf-8")
 )
 FAILING = {key for key, answer in ANSWERS.items() if "error" in answer}
-VERSION = "1.0.0.dev0"  # the fake's version
+VERSION = "0.12.0"  # the fake's version
 SLOTS = {"IMGW": "pl.imgw", "CHMU": "cz.chmu"}
 METEO = "123750000"  # an IMGW-PIB precipitation station of the fixture
 CHMU_METEO = "0-203-0-90001"  # a ČHMÚ climate station of the fixture
@@ -107,6 +109,7 @@ def fake_hydrolog(monkeypatch):
         "FAKE_HYDROLOG_SLEEP",
         "FAKE_HYDROLOG_FAIL",
         "FAKE_HYDROLOG_LOG",
+        "FAKE_HYDROLOG_ANSWERS",
     ):
         monkeypatch.delenv(name, raising=False)
     use_fake_hydrolog(monkeypatch)
@@ -467,10 +470,10 @@ def test_a_rebuild_carries_every_station_until_hydrologs_version_changes(
     assert snapshot(root / "analyses") == before
 
     # Hydrolog's next development build of the same release (REL-1.1) computes anew.
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "1.0.0.dev1")
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
     upgraded = build_analyses(root)
 
-    assert (upgraded.status, upgraded.hydrolog_version) == ("new", "1.0.0.dev1")
+    assert (upgraded.status, upgraded.hydrolog_version) == ("new", "0.13.0")
     assert [
         (item.status, item.computed, item.carried) for item in upgraded.providers
     ] == [("new", item.stations, 0) for item in upgraded.providers]
@@ -543,7 +546,7 @@ def test_stations_computes_only_the_chosen_stations_and_keeps_the_stored_ones(
     )
     runs = batches()
     assert called(runs) == {RABA}
-    assert sum(len(run["calls"]) for run in runs) == len(
+    assert sum(len(run["calls"]) for run in runs) == 1 + len(  # the withheld zones
         list_analyses(root=root, station=RABA)
     )
 
@@ -620,6 +623,168 @@ def test_without_hydrologs_program_nothing_runs(
 
     assert "missing_dependency" in declared("analyses build")
     assert stamps(root) == before
+
+
+@pytest.mark.parametrize("version", ["0.11.2", "0.15.0", "1.0.0", "unknown"])
+def test_a_hydrolog_without_the_commands_is_refused_before_it_computes(
+    version, tmp_path, fixture_root, monkeypatch, batches
+):
+    root = copy(fixture_root, tmp_path / "store")
+    before = stamps(root)
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", version)
+    require_supported.cache_clear()
+
+    for call in (
+        lambda: build_analyses(root),
+        lambda: check_analyses(root),
+        lambda: compute_analysis(root, station=RABA, analysis="characteristic.Q"),
+    ):
+        with pytest.raises(ObserwatorError) as error:
+            call()
+        assert (error.value.code, error.value.details) == (
+            "missing_dependency",
+            {
+                "reason": "hydrolog_unsupported",
+                "version": version,
+                "supported": ">=0.12,<0.15",
+            },
+        )
+        assert "Hydrolog@v0.12.0" in str(error.value.hint)
+
+    assert batches() == []
+    assert stamps(root) == before
+
+
+def test_a_hydrolog_replaced_while_the_process_runs_is_refused(built, monkeypatch):
+    compute_analysis(built, station=RABA, analysis="characteristic.Q")
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.15.0")
+
+    with pytest.raises(ObserwatorError) as error:
+        compute_analysis(built, station=RABA, analysis="characteristic.Q")
+
+    assert error.value.details["reason"] == "hydrolog_unsupported"
+
+
+def lost(command: str) -> dict[str, Any]:
+    """Hydrolog's answer to a command it does not have."""
+    return {
+        "error": {
+            "schema": "hydrolog-error/1",
+            "code": "not_found",
+            "title": "Not found",
+            "message": f"Unknown command {command!r}",
+            "exit_code": 3,
+        }
+    }
+
+
+def test_a_build_that_loses_most_good_results_keeps_the_current_version(
+    tmp_path, built, monkeypatch
+):
+    root = copy(built, tmp_path / "store")
+    before = snapshot(root / "analyses")
+    answers = tmp_path / "answers.json"
+    answers.write_text(
+        json.dumps({key: lost(key) for key in ANSWERS if key != "stats characteristic"})
+    )
+    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(answers))
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+
+    report = build_analyses(root)
+
+    assert report.status == "failed"
+    assert [(item.status, item.version) for item in report.providers] == [
+        ("failed", None)
+    ] * len(report.providers)
+    assert all(len(item.problems) == 1 for item in report.providers)
+    assert report.files == ()
+    assert snapshot(root / "analyses") == before
+    assert not any((root / ".incoming").iterdir())
+    assert run_command("analyses build", options={"root": root}).status == "failed"
+
+
+def test_a_build_that_loses_a_few_good_results_is_published(
+    tmp_path, built, monkeypatch
+):
+    root = copy(built, tmp_path / "store")
+    answers = tmp_path / "answers.json"
+    answers.write_text(json.dumps({"stats regime": lost("stats regime")}))
+    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(answers))
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+
+    report = build_analyses(root)
+
+    assert {item.status for item in report.providers} == {"new"}
+    # One station's few results are its own: all of them may fail
+    answers.write_text(json.dumps({key: lost(key) for key in ANSWERS}))
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.14.0")
+    alone = build_analyses(root, stations=[RABA], analyses=["characteristic.Q"])
+    assert alone.status == "new"
+
+
+# --------------------------------------------------------------------------
+# Withheld results
+# --------------------------------------------------------------------------
+
+ZONES = "water_level_zones.H"
+
+
+def test_zones_of_the_wrong_rule_are_stored_and_not_given_out(built):
+    (version,) = slot(built, "IMGW").iterdir()
+    stored = records(version)[RABA]["results"]
+    (entry,) = [item for item in stored if item["analysis"] == ZONES]
+    assert (entry["status"], entry["formula_versions"]) == (
+        "ok",
+        {"rybczynski_zones": 1},
+    )
+    notices: list[Any] = []
+
+    listed = [item.analysis for item in list_analyses(root=built, station=RABA)]
+    (text,) = export_analyses(root=built, station=RABA, on_notice=notices.append)
+    table = "".join(export_analyses(root=built, station=RABA, format="csv"))
+
+    assert listed == [item["analysis"] for item in stored if item is not entry]
+    document = json.loads(text)
+    assert [item["analysis"] for item in document["results"]] == listed
+    reason = message("analyses.withheld_zones")
+    assert document["withheld"] == [{"analysis": ZONES, "message": reason}]
+    assert [item.message for item in notices if item.code == "analysis_withheld"] == [
+        reason
+    ]
+    assert ZONES not in table
+    for refused in (
+        lambda: read_analysis(root=built, station=RABA, analysis=ZONES),
+        lambda: export_analyses(root=built, station=RABA, analyses=[ZONES]),
+        lambda: compute_analysis(built, station=RABA, analysis=ZONES),
+    ):
+        with pytest.raises(ObserwatorStoreError) as error:
+            refused()
+        assert (
+            error.value.code,
+            error.value.details["reason"],
+            error.value.detail,
+        ) == (
+            "not_found",
+            "withheld",
+            reason,
+        )
+
+
+def test_zones_of_the_corrected_rule_are_given_out(tmp_path, fixture_root, monkeypatch):
+    answers = tmp_path / "answers.json"
+    key = "hydrometrics water-level-zones"
+    corrected = {**ANSWERS[key], "formula_versions": {"rybczynski_zones": 2}}
+    answers.write_text(json.dumps({key: corrected}))
+    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(answers))
+    root = copy(fixture_root, tmp_path / "store")
+    build_analyses(root, stations=[RABA], analyses=[ZONES])
+
+    result = read_analysis(root=root, station=RABA, analysis=ZONES)
+    (text,) = export_analyses(root=root, station=RABA)
+
+    assert result.envelope is not None
+    assert result.envelope["result"] == ANSWERS[key]["result"]
+    assert "withheld" not in json.loads(text)
 
 
 # --------------------------------------------------------------------------
@@ -884,7 +1049,7 @@ def test_analyses_versions_are_entries_of_their_slot_and_the_newest_is_current(
     for name, _, version, _ in first:
         assert current_version(root, slot=name).version == version
 
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "1.0.1")
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
     upgraded = build_analyses(root)
 
     newer = {
@@ -907,7 +1072,7 @@ def test_a_broken_analyses_version_is_refused_not_passed_over(
 ):
     root = copy(built, tmp_path / "store")
     (older,) = slot(root, "IMGW").iterdir()
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "1.0.1")
+    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
     assert build_analyses(root).status == "new"
     (newer,) = set(slot(root, "IMGW").iterdir()) - {older}
     (newer / "analyses.json.meta.json").write_text("{", encoding="utf-8")

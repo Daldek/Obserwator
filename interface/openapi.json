@@ -466,7 +466,7 @@
         "type": "object"
       },
       "AnalysesReport": {
-        "description": "Result of `build_analyses`: one analyses version per provider.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new`` when a provider got a new version, ``unchanged`` when none\n    did, ``failed`` without series to analyse.\nhydrolog_version : str or None\n    The version of the Hydrolog that computed the results.\nproviders : tuple of ProviderAnalyses\n    Per provider with analysed stations, in registry order.\nproblems : tuple of str, optional\n    Why nothing was built.\nfiles : tuple of FileResult, optional\n    The ``analyses.json`` of every new or unchanged version (DEV-19.19).",
+        "description": "Result of `build_analyses`: one analyses version per provider.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new`` when a provider got a new version, ``unchanged`` when none\n    did, ``failed`` without series to analyse or when no provider got a\n    new version and one failed.\nhydrolog_version : str or None\n    The version of the Hydrolog that computed the results.\nproviders : tuple of ProviderAnalyses\n    Per provider with analysed stations, in registry order.\nproblems : tuple of str, optional\n    Why nothing was built.\nfiles : tuple of FileResult, optional\n    The ``analyses.json`` of every new or unchanged version (DEV-19.19).",
         "properties": {
           "files": {
             "default": [],
@@ -4575,6 +4575,30 @@
             "$ref": "#/components/schemas/PMaXTPData",
             "description": "PMAXTP precipitation data (ks, sg, rb)"
           },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Edition of the PMAXTP atlas: the years of the series its values come from, e.g. 1996-2025",
+            "title": "Edition"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When IMGW-PIB gave the values (UTC, ISO 8601 with Z)",
+            "title": "Fetched At"
+          },
           "latitude": {
             "description": "Latitude of the point (WGS84)",
             "title": "Latitude",
@@ -5881,7 +5905,7 @@
         "type": "object"
       },
       "ProviderAnalyses": {
-        "description": "The analyses version of one provider in a build.\n\nAttributes\n----------\nprovider : str\n    ``ProviderDescriptor.id``.\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``unchanged`` when every station was carried forward whole and the\n    stations are those of the current version: nothing was written.\nversion : Path or None\n    ``analyses.json`` of the new or unchanged version.\nstations : int\n    Stations in the version: ``computed + carried + resumed`` of a new or\n    unchanged one.\ncomputed : int\n    Stations with an analysis computed by Hydrolog in this build.\ncarried : int\n    Stations without an analysis to compute: carried forward from the\n    previous version, their record written anew only where it loses an\n    analysis the station no longer has.\nresults_ok : int\n    Analyses Hydrolog answered with its envelope, in this build or in the\n    interrupted one it resumed.\nresults_failed : int\n    Analyses Hydrolog answered with its error document, in this build or in\n    the interrupted one it resumed.\nproblems : tuple of str, optional\n    Why the build failed.\nresumed : int, optional\n    Stations whose analyses to compute were all taken from the staging\n    directory of an interrupted build: computed there and not again (Nogat\n    ECO-073).\nresults_computed : int, optional\n    Analyses of the version computed for it: by Hydrolog in this build or\n    in the interrupted one it resumed, or left out because a number they\n    take from another result is missing (ADR-016 D8) (ADR-046).\nresults_carried : int, optional\n    Analyses carried forward from the previous version, each with its\n    stored fingerprint (ADR-046).",
+        "description": "The analyses version of one provider in a build.\n\nAttributes\n----------\nprovider : str\n    ``ProviderDescriptor.id``.\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``unchanged`` when every station was carried forward whole and the\n    stations are those of the current version: nothing was written.\n    ``failed`` when more than half of the results computed again that were\n    good in the current version (20 or more) are good no more: nothing was\n    published and the current version stays.\nversion : Path or None\n    ``analyses.json`` of the new or unchanged version.\nstations : int\n    Stations in the version: ``computed + carried + resumed`` of a new or\n    unchanged one.\ncomputed : int\n    Stations with an analysis computed by Hydrolog in this build.\ncarried : int\n    Stations without an analysis to compute: carried forward from the\n    previous version, their record written anew only where it loses an\n    analysis the station no longer has.\nresults_ok : int\n    Analyses Hydrolog answered with its envelope, in this build or in the\n    interrupted one it resumed.\nresults_failed : int\n    Analyses Hydrolog answered with its error document, in this build or in\n    the interrupted one it resumed.\nproblems : tuple of str, optional\n    Why the build failed.\nresumed : int, optional\n    Stations whose analyses to compute were all taken from the staging\n    directory of an interrupted build: computed there and not again (Nogat\n    ECO-073).\nresults_computed : int, optional\n    Analyses of the version computed for it: by Hydrolog in this build or\n    in the interrupted one it resumed, or left out because a number they\n    take from another result is missing (ADR-016 D8) (ADR-046).\nresults_carried : int, optional\n    Analyses carried forward from the previous version, each with its\n    stored fingerprint (ADR-046).",
         "properties": {
           "carried": {
             "title": "Carried",
@@ -8730,7 +8754,7 @@
   "info": {
     "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`).\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n\n## Public mode\n\nWith `OBSERWATOR_API_PUBLIC=true` the server is for clients outside the machine: every\nPOST (`?check=true` included) and `/mcp` answer 403 `forbidden`, `stations find`\nwithout `source=store` and `store check` too; `current *`, `current read` and `pmaxtp\nfetch` answer from the server's own cache (current data at most 600 s old, PMAXTP of a\npoint a day); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in\n`OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`); answers are\n`Cache-Control: public`.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store check|sync|export`, `pmaxtp check|sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|scan`); `series build` and `store catalog` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true`, `OBSERWATOR_STORE_WRITE_TOKEN`\nand the header `X-API-Key`; `?check=true` returns the plan `obserwator-plan/1` without\nwriting and without a token.\n",
     "title": "Obserwator API",
-    "version": "3.12.0"
+    "version": "3.12.1"
   },
   "openapi": "3.1.0",
   "paths": {

@@ -706,6 +706,26 @@ def test_the_stored_results_download_as_analyses_export_makes_them(
     problem(unknown, 404, "not_found")
 
 
+def test_the_zones_of_the_wrong_rule_are_withheld_and_not_computed(
+    make_client, stored_root, hydrolog
+):
+    client = make_client(stored_root, hydrolog=hydrolog)
+    zones = "water_level_zones.H"
+
+    listed = client.get(f"/api/analyses/{HYDRO}").json()["analyses"]
+    files = client.get(f"/api/downloads/{HYDRO}").json()["analyses"]
+
+    assert zones not in {entry["analysis"] for entry in listed}
+    assert zones not in files["each"]
+    for path in (
+        f"/api/analysis/{HYDRO}/{zones}",
+        f"/api/files/analysis/{HYDRO}/{zones}",
+        f"/api/files/analyses/{HYDRO}?format=csv&analysis={zones}",
+    ):
+        body = problem(client.get(path), 404, "not_found")
+        assert body["message"] == message("analyses.withheld_zones", lang="pl")
+
+
 def test_an_analysis_is_computed_by_hydrolog_once_and_served_again(
     make_client, hydrolog
 ):
@@ -859,14 +879,14 @@ def test_pmaxtp_of_a_point_with_its_tables_its_source_and_command(client):
     )
     assert answer["durations"] == ["15"]
     assert answer["probabilities"] == ["50"]
-    assert answer["data"]["ks"] == {"15": {"50": 13.34}}
+    assert answer["data"]["ks"] == {"15": {"50": 13.93}}
     assert answer["unit"] == "mm"
     assert answer["source_url"] == obserwator.build_pmaxtp_url(
         latitude, longitude, method="POT"
     )
     assert obserwator.parse_command(answer["command"]).command == "pmaxtp fetch"
     assert answer["attribution"] == list(attribution("pmaxtp").attribution)
-    assert amp["data"]["ks"] == {"15": {"50": 12.8}}
+    assert amp["data"]["ks"] == {"15": {"50": 12.05}}
 
 
 def test_pmaxtp_of_a_point_is_fetched_once_per_method(make_client, live):
@@ -914,7 +934,7 @@ def test_a_point_outside_the_pmaxtp_grid_is_refused_with_imgws_reason(make_clien
     answer = client.get("/api/pmaxtp", params={"latitude": "54.9", "longitude": "23.9"})
 
     body = problem(answer, 400, "validation_error", "en")
-    assert "undefined: lat 54.9000, lon: 23.9000" in body["message"]
+    assert "Brak danych dla wskazanego punktu" in body["message"]
 
 
 def test_pmaxtp_files_hold_the_tables_and_pmaxtp_lines(client):
@@ -935,20 +955,24 @@ def test_pmaxtp_files_hold_the_tables_and_pmaxtp_lines(client):
         "table",
         "duration [min]",
         "p=50% [mm]",
+        "edition",
+        "fetched_at",
         "attribution",
         "terms_notice",
     ]
-    assert [row[:6] for row in rows[1:]] == [
-        ["POT", "52.2300", "21.0100", "ks", "15", "13.34"],
-        ["POT", "52.2300", "21.0100", "sg", "15", "14.1"],
-        ["POT", "52.2300", "21.0100", "rb", "15", "0.3"],
+    exported = json.loads(document.content)
+    fetched = exported["fetched_at"]
+    assert [row[:8] for row in rows[1:]] == [
+        ["POT", "52.2300", "21.0100", "ks", "15", "13.93", "1996-2025", fetched],
+        ["POT", "52.2300", "21.0100", "sg", "15", "14.47", "1996-2025", fetched],
+        ["POT", "52.2300", "21.0100", "rb", "15", "0.55", "1996-2025", fetched],
     ]
     lines = attribution("pmaxtp")
-    assert [row[6] for row in rows[1:]] == list(lines.attribution)
-    assert [row[7] for row in rows[1:]] == [*lines.terms_notice, "", ""]
-    exported = json.loads(document.content)
+    assert [row[8] for row in rows[1:]] == list(lines.attribution)
+    assert [row[9] for row in rows[1:]] == [*lines.terms_notice, "", ""]
     assert exported["schema"] == "obserwator-pmaxtp-export/1"
-    assert exported["data"]["rb"] == {"15": {"50": 0.3}}
+    assert exported["edition"] == "1996-2025"
+    assert exported["data"]["rb"] == {"15": {"50": 0.55}}
     assert exported["terms_notice"] == list(lines.terms_notice)
     bad_parameter(
         client.get("/api/files/pmaxtp", params={**query, "format": "xlsx"}), "format"
