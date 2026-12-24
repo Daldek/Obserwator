@@ -613,7 +613,7 @@ def test_analyses_of_an_off_provider_are_404_and_its_data_stop_a_build(
 def test_analyses_build_of_a_root_without_the_off_provider_is_served(
     client, monkeypatch, tmp_path
 ):
-    use_fake_programs(monkeypatch, tmp_path / "scratch")
+    use_fake_programs(monkeypatch)
     roots = build_fixture_store(tmp_path / "raw", data_root=tmp_path / "data")
     monkeypatch.setattr(settings, "root", roots.data.root)
     deploy(tmp_path, monkeypatch, CHMU_OFF)
@@ -627,7 +627,7 @@ def test_analyses_build_of_a_root_without_the_off_provider_is_served(
 def test_analyses_under_clip_read_only_the_stations_inside(
     client, monkeypatch, tmp_path, fixture_root
 ):
-    use_fake_programs(monkeypatch, tmp_path / "scratch")
+    use_fake_programs(monkeypatch)
     root = Path(shutil.copytree(fixture_root, tmp_path / "data"))
     run_command("analyses build", options={"root": root})
     monkeypatch.setattr(settings, "root", root)

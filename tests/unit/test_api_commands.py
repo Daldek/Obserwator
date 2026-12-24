@@ -258,9 +258,9 @@ def frozen(monkeypatch):
 
 
 @pytest.fixture
-def programs(monkeypatch, tmp_path_factory):
-    """The programs are the recorded fakes; its series files in one directory."""
-    use_fake_programs(monkeypatch, tmp_path_factory.mktemp("programs") / "scratch")
+def programs(monkeypatch):
+    """The programs are the recorded fakes."""
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture

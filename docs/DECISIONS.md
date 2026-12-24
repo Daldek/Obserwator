@@ -888,6 +888,8 @@ Additive: the directory `analyses/` of the root, the documents `obserwator-analy
 
 **2026-12-24 — D10 ([ADR-065](#adr-065-the-pages-computations-as-commands)).** `compute_analysis` is the catalog command `analyses compute` too. The reason against it, that any REST or MCP client could start programs on the server, is met by the bounds the GUI's server already had: two computations at a time, 30 s each, a queue half of which one client may hold, 500 results in memory.
 
+**2026-12-24 — D1, D6 (no path of the computer that built).** A program echoes the absolute path of each series file it read (`inputs`, the text of an error), so a stored line, and with it `analyses read`, named a directory of the computer that built the version. `_compute` now removes the directory of the scratch, `<anything>/obserwator-analyses-*/`, and keeps the file's name; the rest of the line stays byte for byte. The lines of an earlier version keep the path in their files, whose SHA-256 the record holds, and `read_analysis` and `export_analyses` remove it as they read. No fingerprint has a path in it, so nothing is computed again. Two builds of the same series store the same lines wherever their scratch is.
+
 ## ADR-017: The data root
 
 **Date:** 2026-11-13  

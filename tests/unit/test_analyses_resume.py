@@ -154,10 +154,8 @@ def linked(version: Path, leftover: Path, code: str) -> bool:
 
 
 def test_a_resumed_build_computes_only_the_rest_and_stores_the_uninterrupted_version(
-    tmp_path, fixture_root, monkeypatch, frozen, batches
+    tmp_path, fixture_root, frozen, batches
 ):
-    # One scratch directory for every build: the lines echo its paths.
-    use_fake_programs(monkeypatch, tmp_path / "scratch")
     whole = copy(fixture_root, tmp_path / "whole")
     expected = build_analyses(whole)
     imgw, chmu = (set(records(item.version.parent)) for item in expected.providers)

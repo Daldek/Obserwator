@@ -168,6 +168,14 @@ STATION_SCHEMA: Final = "obserwator-station-analyses/1"
 EXPORT_SCHEMA: Final = "obserwator-analyses-export/1"
 _SIDECAR = f"{ANALYSES_FILE}.meta.json"
 _SCRATCH_PREFIX = "obserwator-analyses-"
+# The path of such a directory in a program's JSON line: at the start of a string,
+# spaces included, or within a text; `tempfile.mkdtemp` adds eight characters. A Windows
+# path has its backslashes doubled.
+_SCRATCH_PATH = re.compile(
+    rb"""(?:(?<=")(?:/|[A-Za-z]:)[^"]*?|(?:/|[A-Za-z]:\\\\)[^\s"']*?)"""
+    + _SCRATCH_PREFIX.encode()
+    + rb"""[a-z0-9_]{8}(?:/|\\\\)"""
+)
 _COMMAND = "analyses build"
 # A stored result of a formula version before the one named is not given out: its
 # rule was wrong. The files stay as they are (ADR-016, erratum of 2026-12-24).
@@ -364,8 +372,8 @@ class AnalysisResult:
     The fields of `AnalysisSummary` and the document of ``program``: ``envelope``
     (its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an
     ``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``
-    one. A stored ``envelope`` echoes the absolute paths of the series files
-    the program read, in a scratch directory that no longer exists. ``derived``
+    one. ``inputs`` names the series files the program read, without the
+    directory of the computer that computed. ``derived``
     ``"half_years"`` says that the analysis read the half-year characteristics
     Obserwator computed of the daily series, not ones the provider published.
     ``own_notices`` are Obserwator's; those in ``envelope`` are the program's.
@@ -1009,6 +1017,18 @@ def _scratch(root: Path | None = None) -> Path:
     return Path(tempfile.mkdtemp(prefix=_SCRATCH_PREFIX, dir=directory))
 
 
+def _without_scratch(line: bytes) -> bytes:
+    """
+    A program's line with the series files of `_scratch` by their names alone.
+
+    A program writes the absolute paths of the files it read (``inputs``, the text of
+    an error); the directory is of the computer that computed, and is gone.
+    """
+    if _SCRATCH_PREFIX.encode() not in line:
+        return line
+    return _SCRATCH_PATH.sub(b"", line)
+
+
 @dataclass(frozen=True)
 class _Outcome:
     """A program's answer to the call of one analysis of a station."""
@@ -1368,7 +1388,8 @@ def _compute(
             scratch, f"{name}-{number}", calls, deadline=deadline, cancel=cancel
         )
         number += 1
-        for (station, planned, options), line in zip(owners, lines, strict=True):
+        for (station, planned, options), written in zip(owners, lines, strict=True):
+            line = _without_scratch(written)
             document = cast(Mapping[str, Any], json.loads(line))
             outcome = _Outcome(
                 planned,
@@ -1609,6 +1630,16 @@ def _line(version: _Version, entry: Mapping[str, Any]) -> bytes:
     if hashlib.sha256(content).hexdigest() != entry.get("sha256"):
         raise _broken(path, message("analyses.checksum_mismatch", name=path.name))
     return content
+
+
+def _document(version: _Version, entry: Mapping[str, Any]) -> dict[str, Any]:
+    """
+    The stored answer of ``entry`` as it is given out.
+
+    A version built before 3.13.0 has the directory of its build in the lines
+    (`_without_scratch`); its files stay as they are.
+    """
+    return cast(dict[str, Any], json.loads(_without_scratch(_line(version, entry))))
 
 
 def _document_lines(
@@ -2139,7 +2170,7 @@ def _finish(
 
     The results taken from interrupted builds are linked already (`_take`),
     those carried forward are linked from the ``current`` version and the
-    answers of ``computed`` written as the programs gave them; the record follows
+    answers of ``computed`` written as `_compute` gave them; the record follows
     its result files. A computed result names the series of its own files as
     this build exported them and those of the analyses it depends on as
     their results name them.
@@ -3276,7 +3307,8 @@ def read_analysis(
     -------
     AnalysisResult
         The summary's fields with ``envelope`` (``<program>-result/1``) or
-        ``error`` (``<program>-error/1``) as the program wrote them.
+        ``error`` (``<program>-error/1``) as the program wrote them, its files
+        without their directory.
 
     Raises
     ------
@@ -3293,7 +3325,7 @@ def read_analysis(
     found = _station_version(version, root, provider)
     record = _record(found, code)
     entry = _entry(record, analysis)
-    return _result(_summary(record, entry, found), json.loads(_line(found, entry)))
+    return _result(_summary(record, entry, found), _document(found, entry))
 
 
 # --------------------------------------------------------------------------
@@ -3318,35 +3350,9 @@ def nothing_stored(exc: ObserwatorStoreError) -> bool:
     return exc.code == "not_found" and (exc.details or {}).get("reason") != WITHHELD
 
 
-def _file_names(value: object) -> object:
-    """An envelope's ``inputs`` with each absolute path written as its file name."""
-    if isinstance(value, Mapping):
-        return {key: _file_names(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_file_names(item) for item in value]
-    if isinstance(value, str) and os.path.isabs(value):
-        return Path(value).name
-    return value
-
-
-def _without_scratch(document: Mapping[str, Any]) -> Mapping[str, Any]:
-    """
-    A program's document without the directory its series files were in.
-
-    It echoes their absolute paths in ``inputs``, in a scratch directory that no longer
-    exists: only their file names say something.
-    """
-    if "inputs" not in document:
-        return document
-    return {**document, "inputs": _file_names(document["inputs"])}
-
-
 def analysis_document(result: AnalysisResult | AnalysisSummary) -> dict[str, Any]:
-    """The JSON document of an analysis, its files named without a server's directory."""
-    found = cast(dict[str, Any], jsonable(result))
-    if isinstance(found.get("envelope"), dict):
-        found["envelope"] = _without_scratch(found["envelope"])
-    return found
+    """The JSON document of an analysis."""
+    return cast(dict[str, Any], jsonable(result))
 
 
 def _cell(value: object) -> str:
@@ -3557,7 +3563,7 @@ def export_analyses(
     if on_notice is not None:
         for why in withheld.values():
             on_notice(Notice("warning", "analysis_withheld", why))
-    documents = [json.loads(_line(found, entry)) for entry in chosen]
+    documents = [_document(found, entry) for entry in chosen]
     if format == "json":
         results = []
         for entry, document in zip(chosen, documents, strict=True):
@@ -3906,4 +3912,4 @@ def compute_analysis(
         tuple(outcome.notices) or None,
         outcome.program,
     )
-    return _result(summary, _without_scratch(outcome.document))
+    return _result(summary, outcome.document)

@@ -344,30 +344,17 @@ def command_line(*words: str) -> str:
     return shlex.join(words)
 
 
-def use_fake_programs(
-    monkeypatch: pytest.MonkeyPatch, scratch: Path | None = None
-) -> None:
+def use_fake_programs(monkeypatch: pytest.MonkeyPatch) -> None:
     """
-    Run the recorded programs; with ``scratch``, in one fixed directory of series files.
+    Run the recorded programs.
 
     ``OBSERWATOR_<TOOL>_COMMAND`` names the fake for this process and every
-    process it starts. The programs' lines echo the paths of the series files, so
-    one fixed scratch directory (made by each computation and removed after it,
-    as the temporary one) makes the stored bytes of equal builds equal.
+    process it starts.
     """
     _known.cache_clear()
     for tool in TOOLS.values():
         words = (sys.executable, str(FAKE_PROGRAM), tool.id)
         monkeypatch.setenv(tool.variable, command_line(*words))
-    if scratch is None:
-        return
-    fixed = scratch
-
-    def made(root: Path | None = None) -> Path:
-        fixed.mkdir(parents=True)
-        return fixed
-
-    monkeypatch.setattr("obserwator.store.analyses._scratch", made)
 
 
 def build_served_analyses(root: Path) -> None:

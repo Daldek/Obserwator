@@ -88,14 +88,9 @@ def no_obserwator_root(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def programs(monkeypatch, tmp_path_factory):
-    """
-    The programs are the recorded fakes, for this process and the processes it starts.
-
-    Its series files go to one directory per test, so the stored lines, which
-    echo their paths, are the same in Python, the CLI, REST and MCP.
-    """
-    use_fake_programs(monkeypatch, tmp_path_factory.mktemp("programs") / "scratch")
+def programs(monkeypatch):
+    """The programs are the recorded fakes, for this process and those it starts."""
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture

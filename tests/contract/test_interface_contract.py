@@ -20,8 +20,10 @@ everywhere; slots and versions taken from answers work in ``current_version`` an
 import functools
 import importlib
 import json
+import re
 import shutil
 import sys
+import tempfile
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +48,7 @@ from obserwator.datasets import get_dataset
 from obserwator.exceptions import describe_os_error
 from obserwator.fetch import fetch_pmaxtp
 from obserwator.messages import localize
+from obserwator.store.analyses import _SCRATCH_PREFIX
 from obserwator.store.types import page_cursor
 from obserwator.testing import FixtureRoots
 from tests.contract.conftest import FROZEN_AT
@@ -63,6 +66,7 @@ from tests.contract.support import (
     WISLA,
     FakeImgw,
     as_served,
+    build_served_analyses,
     canonical,
     cli_words,
     command_document,
@@ -596,9 +600,8 @@ def assert_alike(
             assert printed.stderr.count(line_of(notice)) == 1
         return
     local = python.to_json(root=root)
-    # REST hides every server directory: the root, and the temporary directory
-    # of the series files whose paths Hydrolog's stored envelopes echo; it serves
-    # what the servers' filter keeps (a provider off by default, ADR-034).
+    # REST hides every server directory and serves what the servers' filter keeps
+    # (a provider off by default, ADR-034).
     served = as_served(
         command, hide_server_paths(python.to_json(root=root, server=True)), requested
     )
@@ -704,6 +707,83 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
             # root of its kind (ADR-017 D2).
             for slot in slots(python.to_json(root=root)):
                 assert current_version(roots.of_slot(slot), slot=slot).slot == slot
+
+
+@pytest.fixture(scope="module")
+def built_elsewhere(tmp_path_factory, served_root):
+    """The served data root with analyses that name the scratch directory of their build."""
+    root = tmp_path_factory.mktemp("elsewhere") / "data"
+    shutil.copytree(served_root, root, ignore=shutil.ignore_patterns("analyses"))
+    scratch = tmp_path_factory.mktemp("build host")
+    with pytest.MonkeyPatch.context() as patch:
+        # As the builds before 3.13.0 stored the programs' lines
+        patch.setattr("obserwator.store.analyses._without_scratch", lambda line: line)
+        patch.setattr(tempfile, "tempdir", str(scratch))
+        build_served_analyses(root)
+    stored = (path.read_text("utf-8") for path in root.glob("analyses/**/*.json"))
+    assert any(in_json(str(scratch)) in text for text in stored)
+    return root
+
+
+# A path of a computer in a text; an example's /data/obserwator and a JSON Pointer are none.
+LOCAL_PATH = re.compile(
+    r"(?<![\w.:/~<-])(?:/(?:home|tmp|var|private|root|mnt|srv|opt|usr|Users)/|[A-Za-z]:\\)"
+)
+SCRATCH = re.compile(_SCRATCH_PREFIX + r"[a-z0-9_]{8}(?:/|\\)")
+OGC = "/ogcapi/collections"
+
+
+def test_no_public_answer_or_file_names_a_path_of_the_computer_that_built_the_data(
+    cli,
+    rest,
+    server,
+    monkeypatch,
+    built_elsewhere,
+    fixture_roots,
+    served_raw_root,
+    profile_roots,
+    recorded,
+    frozen,
+    relative_reference_dir,
+    deploy,
+):
+    shared = read_only(Roots(built_elsewhere, served_raw_root), profile_roots)
+    builders = [
+        in_json(str(path))
+        for path in (tempfile.gettempdir(), Path.home(), fixture_roots.data.root.parent)
+    ]
+    texts = {}
+    for command, cases in CASES.items():
+        for number, case in enumerate(cases):
+            if case.store in WRITTEN:
+                continue
+            deploy(case)
+            roots = None if case.store is None else shared[case.store]
+            serve(server, monkeypatch, roots)
+            root = None if roots is None else roots.root(command)
+            options = resolved(case.options, root)
+            answered = rest.request(**rest_request(command, options))
+            assert answered.status_code == 200, (command, answered.text)
+            texts[f"{command} {number}"] = answered.text
+            if command.startswith("analyses"):  # a person's own computer hides nothing
+                printed = cli(*cli_words(command, rooted(options, root)))
+                assert not SCRATCH.search(printed.stdout), command
+    deploy(Case({}))
+    serve(server, monkeypatch, shared["served"])
+    for collection in rest.get(OGC).json()["collections"]:
+        items = f"{OGC}/{collection['id']}/items"
+        texts[items] = rest.get(items, params={"limit": 1000}).text
+
+    assert any(name.startswith(OGC) for name in texts)
+    found = {
+        name: text[max(0, place.start() - 40) : place.end() + 60]
+        for name, text in texts.items()
+        if (place := LOCAL_PATH.search(text))
+    }
+    assert found == {}
+    for name, text in texts.items():
+        assert not SCRATCH.search(text), name
+        assert not any(path in text for path in builders), name
 
 
 @pytest.mark.parametrize(("command", "case"), PLANNED)
