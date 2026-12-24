@@ -1852,6 +1852,7 @@ async def pmaxtp_file(request: Request) -> Response:
                         "data",
                         "edition",
                         "fetched_at",
+                        "source",
                         "source_url",
                     )
                 },

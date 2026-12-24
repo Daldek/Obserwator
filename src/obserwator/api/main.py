@@ -126,7 +126,7 @@ With `OBSERWATOR_API_PUBLIC=true` the server is for clients outside the machine:
 POST (`?check=true` included) and `/mcp` answer 403 `forbidden`, `stations find`
 without `source=store` and `store check` too; `current *`, `current read` and `pmaxtp
 fetch` answer from the server's own cache (current data at most 600 s old, PMAXTP of a
-point a day); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in
+point a day, then from its store and the answers it keeps by grid cell); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in
 `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`); answers are
 `Cache-Control: public`.
 

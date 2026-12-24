@@ -24,7 +24,8 @@ server is open to clients outside the machine:
   old, an expired one served while its refresh runs), narrowed to the request's options
   as the provider would narrow it; ``pmaxtp fetch`` from a day's cache per method and
   point at the four decimals of IMGW-PIB's address (`PointCache`), whose answer names
-  that point. The OGC API's ``latest-*`` collections read the same snapshots in either
+  that point, then from the raw root and the answers kept on disk
+  (`obserwator._pmaxtp_kept`, ADR-058). The OGC API's ``latest-*`` collections read the same snapshots in either
   mode (`obserwator.api.ogcapi`).
 
 Without the setting nothing of this applies: a network command asks its provider per
@@ -43,6 +44,7 @@ from typing import TYPE_CHECKING, Any, cast
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from obserwator import _pmaxtp_kept
 from obserwator.api import _current
 from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.errors import problem_response
@@ -50,6 +52,7 @@ from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
+    PmaxtpMethod,
     PointCache,
     Snapshots,
     _in_thread,
@@ -57,9 +60,10 @@ from obserwator.gui._live import (
 )
 from obserwator.gui._traffic import RateLimit
 from obserwator.messages import message
-from obserwator.store.types import CommandResult
+from obserwator.store.types import CommandResult, Notice
 
 if TYPE_CHECKING:
+    from obserwator.models import PMaXTPResult
     from obserwator.nogat_logging import ServerLog
 
 __all__ = ["Fresh", "LiveCache", "PublicMode", "log_upstream", "refuse"]
@@ -383,6 +387,9 @@ class LiveCache:
             log=log,
             record=log_upstream,
             source=PMAXTP,
+            stands_in=lambda envelope: _pmaxtp_kept.stands_in(
+                cast("PMaXTPResult", envelope.result)
+            ),
         )
         self._run = run
 
@@ -455,9 +462,26 @@ class LiveCache:
         }
         if "method" in options:
             point["method"] = options["method"]
-        key = (options.get("method"), f"{latitude:.4f}", f"{longitude:.4f}")
+        method: PmaxtpMethod = "AMP" if options.get("method") == "AMP" else "POT"
+
+        def near() -> CommandResult[object] | None:
+            notices: list[Notice] = []
+            found = _pmaxtp_kept.near(
+                round(latitude, 4),
+                round(longitude, 4),
+                method,
+                on_notice=notices.append,
+            )
+            if found is None:
+                return None
+            return _envelope(PMAXTP, point, found, tuple(notices))
+
+        key = (method, f"{latitude:.4f}", f"{longitude:.4f}")
         kept = self.points.get(
-            key, partial(self._run, PMAXTP, options=point), client=client
+            key,
+            partial(self._run, PMAXTP, options=point),
+            client=client,
+            near=near,
         )
         fresh = Fresh((kept.serial,), int(self.points.remaining(kept)), kept.fetched_at)
         return kept.value, fresh

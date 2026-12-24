@@ -145,9 +145,18 @@ MESSAGES: dict[str, Text] = {
         "from the precipitation series of {years}", "z ciągów opadów {years}"
     ),
     "pmaxtp.result.fetched": Text("IMGW-PIB's answer", "Odpowiedź IMGW-PIB"),
-    "pmaxtp.result.cache": Text(
-        "kept in the server's memory for up to 24 h, never stored",
-        "w pamięci serwera do 24 h, niezapisywana",
+    "pmaxtp.result.source.asked": Text(
+        "the server keeps it and asks IMGW-PIB again after 30 days",
+        "serwer ją przechowuje i pyta IMGW-PIB ponownie po 30 dniach",
+    ),
+    "pmaxtp.result.source.store": Text(
+        "from this service's own copy of the data",
+        "z kopii danych przechowywanej w tym serwisie",
+    ),
+    "pmaxtp.result.stale": Text(
+        "IMGW-PIB's service does not answer now: these are the values it gave on "
+        "{date}.",
+        "Serwis IMGW-PIB teraz nie odpowiada: to wartości, które podał {date}.",
     ),
     "pmaxtp.result.table_label": Text("PMAXTP table", "Tabela PMAXTP"),
     "pmaxtp.result.axes": Text(

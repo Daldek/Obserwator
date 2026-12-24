@@ -156,6 +156,12 @@ MESSAGES = {
         "Description of the command catalog obserwator-commands/1 (offline)",
         "Opis katalogu komend obserwator-commands/1 (offline)",
     ),
+    "pmaxtp_near": Text(
+        "PMAXTP of this place is here (source: {source}): the atlas of {edition}, "
+        "IMGW-PIB's answer of {date}; no request",
+        "PMAXTP tego miejsca jest na miejscu (source: {source}): atlas {edition}, "
+        "odpowiedź IMGW-PIB z {date}; bez żądania",
+    ),
     "pmaxtp_url": Text(
         "PMAXTP API URL (offline): {pmaxtp_url}",
         "Adres API PMAXTP (offline): {pmaxtp_url}",
@@ -624,8 +630,12 @@ MESSAGES = {
         "jedną dziesiątą) jest pomijane bez zapytania",
     ),
     "pmaxtp_fetch_description": Text(
-        "Fetch the PMAXTP maximum precipitation of a point. Live, without saving.",
-        "Pobierz opady maksymalne PMAXTP dla punktu. Na żywo, bez zapisu.",
+        "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw "
+        "root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); "
+        "pmaxtp sync always asks IMGW-PIB.",
+        "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, "
+        "inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, "
+        "fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
     ),
     "pmaxtp_url_description": Text(
         "Build the PMAXTP API URL of a point. Offline, without downloading.",

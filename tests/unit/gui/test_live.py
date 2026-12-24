@@ -269,6 +269,7 @@ def test_pmaxtp_tables_are_ordered_by_duration_and_probability():
         ),
         edition="1996-2025",
         fetched_at="2026-12-23T21:35:13Z",
+        source="live",
     )
 
     document = Pmaxtp(lambda latitude, longitude, *, method: answer).get(

@@ -261,6 +261,13 @@ class RateLimit:
             times.append(now)
             return None
 
+    def give_back(self, address: str) -> None:
+        """Take back the last request `admit` counted of ``address``: it asked nothing."""
+        with self._lock:
+            times = self._windows.get(client_key(address))
+            if times:
+                times.pop()
+
     def _sweep(self, now: float) -> None:
         self._windows = {
             address: times

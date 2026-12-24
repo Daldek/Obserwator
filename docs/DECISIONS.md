@@ -56,6 +56,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 |
 | [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) | Every scheduled download as one call: Archiwista's schedule | 2026-12-12 | Accepted (3.10.0; D9 decided 2026-12-13); ADR-049 to ADR-055 are reserved by the branches `feature/sources-*` |
 | [ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named) | PMAXTP: the atlas IMGW-PIB shows, its edition named | 2026-12-23 | Accepted |
+| [ADR-058](#adr-058-pmaxtp-answers-kept-by-grid-cell) | PMAXTP: answers kept by grid cell | 2026-12-24 | Accepted |
 
 ---
 
@@ -2191,3 +2192,26 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Design depths change with the upgrade ([CHANGELOG](CHANGELOG.md)). Consumers read the tables as before and may show the new fields; a consumer that keeps depths of its own keeps the former atlas's until it fetches them again. Before a next edition, the live test fails; then the answers of both addresses are compared and both constants change.
 
 **Tests.** `tests/unit/test_store_pmaxtp.py` („The editions of the atlas”, on a whole recorded answer), `tests/unit/test_fetch_live.py`, `tests/unit/gui/test_app.py`, `tests/live/test_pmaxtp_live.py`.
+
+---
+
+## ADR-058: PMAXTP: answers kept by grid cell
+
+**Date:** 2026-12-24  
+**Status:** Accepted
+
+**Context.** A point of PMAXTP was asked of IMGW-PIB each time, but for a server's memory of a day keyed by four decimals of the coordinates: two clicks 20 m apart were two requests for one cell of the grid, a restart emptied the memory, and while IMGW-PIB's service did not answer every point failed, those asked an hour earlier and those stored by `pmaxtp sync` included. The atlas changes once in years. Nogat's ECO-130 asks for the answers to be kept with their edition and date, asked again after 30 days, and served when the source does not answer.
+
+**Decisions.**
+
+- **D1 One order for every interface.** `fetch_pmaxtp` reads the first of: the cell of the current edition in the default raw root, whatever its age, since it is the deployment's own choice; the kept answer younger than 30 days; IMGW-PIB. The CLI, REST, MCP and the GUI call it, so none has an order of its own. `source` of the result says `store`, `kept` or `live`, and `fetched_at` is always the time IMGW-PIB gave the values. `pmaxtp sync` asks IMGW-PIB every time and writes the store only.
+- **D2 When IMGW-PIB fails** (no connection, an HTTP error, a body that is no answer), the kept answer is given whatever its age, with the warning `kept_answer`, which names its date; without one the error stays, and `source_unavailable` names the atlas. A point outside the grid is an answer, not a failure.
+- **D3 A cache, in `cache_dir`.** `<cache_dir>/obserwator/pmaxtp/<edition>/<method>/<indX>_<indY>.json.gz` holds the document of a plain `cell.json` (`obserwator-pmaxtp/1` with `fetched_at` and PMAXTP's lines), about 5 kB. At most 10,000 files and 50 MB of every edition together, the least recently used (the file's time) going first. A file is put in place whole with `os.replace`, so several processes share the directory without a lock; at worst two ask for the same cell at once. A file that cannot be read, or names another edition, method or cell, is as good as none. A directory that cannot be written costs a warning in the log, never the answer.
+- **D4 The key is the cell.** The grid's origin and step are constants, so the cell of a point is known before the request. The indices IMGW-PIB answers with must be the ones computed: an answer of another cell is served and not kept, so a changed grid cannot put one place's values at another.
+- **D5 Only real requests count.** In the GUI and a public REST server a point in memory, in the store or among the kept answers is neither counted by `pmaxtp_limit` and `pmaxtp_total_limit` nor waits for the live request; a point whose cell another request brought while it waited gives its place back. An old answer served in place of a failure is logged as a failed `upstream_fetch`, stays in memory for a minute, and the point is then asked again.
+
+**Alternatives rejected.** The capture spool of `state_dir` ([ADR-030](#adr-030-captures-and-the-operational-tier) D7): it gathers every answer by day until `store sync` seals it, so it has neither a key to read by nor a bound, and a design rainfall is no observation of a day. Writing the raw root: a server writes no store without its operator's switch, and a store never forgets. SQLite: one file more to migrate and lock, for a lookup by name. The memory of the servers alone: empty after a restart, when it is needed. An option to skip the kept answers: `pmaxtp sync` already asks IMGW-PIB every time. Another model's depth in place of a missing one: Nogat's ECO-130 forbids it.
+
+**Consequences.** `fetch_pmaxtp` writes to `cache_dir`, also in the programs that call it as a library; the directory may be deleted at any time. Up to a day more than 30 may pass before a server asks again, since its memory keeps a point for a day. A stored cell is served until `pmaxtp sync` renews it. With a next edition both constants change ([ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)), the files of the former one are no longer read and go first.
+
+**Tests.** `tests/unit/test_pmaxtp_kept.py`.

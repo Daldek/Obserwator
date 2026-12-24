@@ -372,6 +372,13 @@ class PMaXTPResult(BaseModel):
         default=None,
         description="When IMGW-PIB gave the values (UTC, ISO 8601 with Z)",
     )
+    source: Literal["live", "kept", "store"] | None = Field(
+        default=None,
+        description=(
+            "Where the values were read: live (IMGW-PIB just gave them), kept (an "
+            "answer kept of the same grid cell) or store (the cell in the raw root)"
+        ),
+    )
 
 
 class HydroCurrentData(BaseModel):
