@@ -21,12 +21,14 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import threading
+import time
 from collections import Counter, OrderedDict
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from anyio import to_thread
+from anyio import CapacityLimiter, to_thread
 
 from obserwator import (
     AnalysisDefinition,
@@ -42,6 +44,7 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
 )
 from obserwator.gui._http import GuiError, etag_of
+from obserwator.gui._root import in_thread
 from obserwator.messages import message
 from obserwator.store.analyses import (
     analysis_document,
@@ -59,6 +62,10 @@ RESULTS = 500
 """Results computed on request kept in memory."""
 BUSY_S = 10
 """The ``Retry-After`` of a computation that finds the queue full."""
+READS = 4
+"""Reads of stored results and questions to the programs running at a time."""
+ASK_AGAIN_S = 60.0
+"""How long a program that did not answer is taken for unusable before it is asked again."""
 
 DEFINITIONS: Mapping[str, AnalysisDefinition] = {
     definition.id: definition for definition in analysis_definitions()
@@ -113,11 +120,27 @@ class Analyses:
             except ObserwatorError as exc:
                 self._missing[tool.id] = exc
         self._versions: Mapping[str, str | None] | None = None
+        self._silent: frozenset[str] = frozenset()
+        self._ask_at = 0.0
         self._asking = threading.Lock()
+        self._asking_again = False
         self._results: OrderedDict[str, AnalysisResult] = OrderedDict()
         self._lock = threading.Lock()
         self._running: dict[str, asyncio.Future[AnalysisResult]] = {}
         self._slots: asyncio.Semaphore | None = None
+        self._threads: CapacityLimiter | None = None
+
+    async def _thread[T](self, function: Callable[[], T]) -> T:
+        """
+        Run ``function`` in a thread that no other work of the server can take.
+
+        Whoever waits here may hold a thread of the server's common pool (a route of
+        ``obserwator server`` does): work that took its thread from that pool too would
+        never start once such requests hold all of it.
+        """
+        if self._threads is None:
+            self._threads = CapacityLimiter(PROCESSES + READS)
+        return await to_thread.run_sync(function, limiter=self._threads)
 
     def found(self, tool: str) -> bool:
         """Whether the program of a tool was found when the app started."""
@@ -125,22 +148,49 @@ class Analyses:
 
     def versions(self) -> Mapping[str, str | None]:
         """
-        The version of each program by tool, asked once.
+        The version of each program by tool; only the first call waits for the programs.
 
-        None for a program that is not there or cannot compute the analyses.
+        None for a program that is not there or cannot compute the analyses, which holds
+        until the server starts again, and for one that did not answer (busy, stopped
+        at its time limit): that one is asked again behind the requests, at most once
+        in `ASK_AGAIN_S`.
         """
         with self._asking:
             if self._versions is None:
-                self._versions = {tool: self._version(tool) for tool in TOOLS}
-            return self._versions
+                self._ask(dict.fromkeys(TOOLS), TOOLS)
+        return self.known_versions() or {}
 
-    def _version(self, tool: str) -> str | None:
-        if not self.found(tool):
-            return None
+    def known_versions(self) -> Mapping[str, str | None] | None:
+        """`versions` as last known, without waiting; None before the first answer."""
+        if self._silent and time.monotonic() >= self._ask_at:
+            with self._lock:
+                again, self._asking_again = not self._asking_again, True
+            if again:
+                in_thread(self._ask_silent)
+        return self._versions
+
+    def _ask_silent(self) -> None:
+        """Ask the programs that did not answer the last time once more."""
         try:
-            return open_program(TOOLS[tool]).version
-        except ObserwatorError:
-            return None
+            self._ask(dict(self._versions or {}), self._silent)
+        finally:
+            self._asking_again = False
+
+    def _ask(self, known: dict[str, str | None], tools: Iterable[str]) -> None:
+        """Ask ``tools`` for their versions and keep them beside the ``known`` ones."""
+        silent = set()
+        for tool in tools:
+            if not self.found(tool):
+                continue
+            try:
+                known[tool] = open_program(TOOLS[tool]).version
+            except ObserwatorError as exc:
+                if exc.code == "source_unavailable":
+                    silent.add(tool)
+        self._ask_at = time.monotonic() + ASK_AGAIN_S
+        if known != self._versions:
+            self._versions = known
+        self._silent = frozenset(silent)
 
     def list(self, station: str) -> tuple[dict[str, Any], ...]:
         """
@@ -234,7 +284,7 @@ class Analyses:
         """
         definition_of(analysis)
         if not overrides:
-            stored = await to_thread.run_sync(self.stored, station, analysis)
+            stored = await self._thread(partial(self.stored, station, analysis))
             if stored is not None:
                 return {**stored, "source": "stored"}, etag_of(
                     "stored", stored.get("analyses_version"), station, analysis
@@ -294,7 +344,7 @@ class Analyses:
                     details=missing.details,
                     hint=missing.hint,
                 )
-        programs = await to_thread.run_sync(self.versions)
+        programs = self.known_versions() or await self._thread(self.versions)
         key = etag_of(
             "computed",
             versions,
@@ -357,7 +407,7 @@ class Analyses:
         self, station: str, analysis: str, overrides: Mapping[str, Any], client: str
     ) -> AnalysisResult:
         async with self._slot(client):
-            return await to_thread.run_sync(
+            return await self._thread(
                 lambda: compute_analysis(
                     self.root,
                     station=station,

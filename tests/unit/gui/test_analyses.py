@@ -23,7 +23,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from obserwator import read_analysis
+from obserwator import ObserwatorError, read_analysis
 from obserwator.gui import _analyses
 from obserwator.gui._analyses import Analyses
 from obserwator.gui._app import build_app
@@ -308,6 +308,51 @@ def test_a_program_that_fails_is_unavailable_and_not_kept(
     assert failed.json()["details"]["reason"] == "hydrolog_failed"
     assert again.status_code == 200
     assert len(ran(batches)) == 2
+
+
+def test_a_program_that_did_not_answer_at_the_start_is_asked_again(
+    stored_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_fake_programs(monkeypatch)
+    opened, answers = _analyses.open_program, {"hydrolog": False}
+
+    def ask(program: Any, *rest: Any) -> Any:
+        if program.id == "hydrolog" and not answers["hydrolog"]:
+            raise ObserwatorError("busy", code="source_unavailable")
+        return opened(program, *rest)
+
+    monkeypatch.setattr(_analyses, "open_program", ask)
+    monkeypatch.setattr(_analyses, "ASK_AGAIN_S", 0.0, raising=False)
+    analyses = Analyses(stored_root)
+    first = dict(analyses.versions())
+    answers["hydrolog"] = True
+
+    deadline = time.monotonic() + 20
+    while analyses.versions()["hydrolog"] is None and time.monotonic() < deadline:
+        time.sleep(0.02)
+
+    assert first["hydrolog"] is None
+    assert first["statystyk"] is not None
+    assert None not in analyses.versions().values()
+
+
+def test_a_program_that_cannot_compute_is_not_asked_again(
+    stored_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_fake_programs(monkeypatch)
+    asked: list[str] = []
+
+    def ask(program: Any, *rest: Any) -> Any:
+        asked.append(program.id)
+        raise ObserwatorError("too old", code="missing_dependency")
+
+    monkeypatch.setattr(_analyses, "open_program", ask)
+    monkeypatch.setattr(_analyses, "ASK_AGAIN_S", 0.0, raising=False)
+    analyses = Analyses(stored_root)
+
+    for _ in range(3):
+        assert set(analyses.versions().values()) == {None}
+    assert len(asked) == len(_analyses.TOOLS)
 
 
 def test_a_computation_past_the_time_limit_is_stopped(

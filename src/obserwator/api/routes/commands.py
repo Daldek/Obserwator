@@ -84,6 +84,7 @@ from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal, NoReturn, TypedDict, cast
 
+from anyio import to_thread
 from fastapi import APIRouter, Body, Depends, Request, Security
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.security import APIKeyHeader
@@ -117,7 +118,7 @@ from obserwator.api.caching import (
     pointers,
     series_pointers,
 )
-from obserwator.api.computing import Computing
+from obserwator.api.computing import COMMANDS, Computing, waiting_threads
 from obserwator.api.deprecation import SUNSET, DeprecatedRoute
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
 from obserwator.api.front import client_of, serves_public
@@ -1060,6 +1061,21 @@ class _Endpoint:
         return response
 
 
+class _WaitingEndpoint(_Endpoint):
+    """
+    Endpoint of a GET route of `obserwator.api.computing.COMMANDS`.
+
+    Such a request may wait long for a computation, a provider or the root, so it waits
+    in a thread kept for these routes (`waiting_threads`): the threads of every other
+    route stay free.
+    """
+
+    async def __call__(self, *, request: Request) -> Response:  # type: ignore[override]
+        return await to_thread.run_sync(
+            partial(super().__call__, request=request), limiter=waiting_threads()
+        )
+
+
 # --------------------------------------------------------------------------
 # Route generation and OpenAPI
 # --------------------------------------------------------------------------
@@ -1311,9 +1327,10 @@ def _add_route(route: _Route) -> None:
                 }
             },
         }
+    waits = route.spec.name in COMMANDS
     router.add_api_route(
         route.path,
-        _Endpoint(route, body),
+        _WaitingEndpoint(route, None) if waits else _Endpoint(route, body),
         methods=[route.method],
         name=route.operation_id,
         operation_id=route.operation_id,
