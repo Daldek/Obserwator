@@ -1253,18 +1253,18 @@ def poll_current(
     """
     Ask each polled source of current data once and keep its answer in the spool (D9).
 
-    The hourly poll of ADR-030 D9, which the deployment's timer runs
-    (``obserwator-current.timer``, at :15): one GET of each source an adapter
-    declares (`ProviderAdapter.polled`; IMGW-PIB's ``api/data/hydro``, ``meteo``,
-    ``synop``, ``warningshydro``, ``warningsmeteo`` and hydro.imgw.pl's map of water
-    states), one at a time, every answer written to the capture spool through its
-    adapter (`ProviderAdapter.capture`) and nothing else: no root is written and no
-    record parsed. ``store sync`` of the six capture datasets seals the closed days
-    into versions. The declared interval of a source is a ceiling (D9): a source
-    asked less than its interval ago (less a tenth, a timer's jitter) is skipped. A
-    request that never reached its source (its name not resolved, the connection
-    refused or broken before an answer) is no poll of it, so the next run asks it
-    again; an answer of any status and a timeout once connected count.
+    The hourly poll of ADR-030 D9, which the deployment's timer runs: one GET of
+    each source an adapter declares (`ProviderAdapter.polled`; IMGW-PIB's
+    ``api/data/hydro``, ``meteo``, ``synop``, ``warningshydro``, ``warningsmeteo``
+    and hydro.imgw.pl's map of water states), one at a time, every answer written to
+    the capture spool through its adapter (`ProviderAdapter.capture`) and nothing
+    else: no root is written and no record parsed. ``store sync`` of the six capture
+    datasets seals the closed days into versions. The declared interval of a source
+    is a ceiling (D9): a source asked less than its interval ago (less a tenth, a
+    timer's jitter) is skipped. A request that never reached its source (its name not
+    resolved, the connection refused or broken before an answer) is no poll of it, so
+    the next run asks it again; an answer of any status and a timeout once connected
+    count.
 
     Parameters
     ----------
