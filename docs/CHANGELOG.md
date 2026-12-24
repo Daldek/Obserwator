@@ -287,6 +287,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- A key systemd gives a service as a credential (`LoadCredential=`, a file below
+  `$CREDENTIALS_DIRECTORY`) is read with its mode `0440`: no warning, and an operator's
+  instance starts with it. Any other key file still needs mode `0600`.
 - A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
   raw or data root, like one in a store of Kartograf (Nogat DEV-19.12).
 - **The first hour of a month of Copernicus Marine's series and profiles.** A buoy that

@@ -706,11 +706,31 @@ def _first(places: list[_Place]) -> tuple[str | None, list[dict[str, str]]]:
     return text or None, problems
 
 
+def _from_systemd(path: Path) -> bool:
+    """
+    Whether a file is a credential systemd gives the unit (``LoadCredential=``).
+
+    One below the directory ``CREDENTIALS_DIRECTORY`` names, links resolved on both
+    sides. systemd may give it mode 0440 with an ACL for the unit's user, in a directory
+    only that user enters, so its mode says nothing of who reads it.
+    """
+    directory = os.environ.get("CREDENTIALS_DIRECTORY", "")
+    if not os.path.isabs(directory):
+        return False
+    try:
+        found = path.expanduser().resolve()
+        return found.is_relative_to(Path(directory).resolve())
+    except (OSError, RuntimeError):
+        return False
+
+
 def _file_problems(
     path: Path, option: str, *, told: bool = False
 ) -> tuple[str, list[dict[str, str]]]:
     """
     The text of a key file and its problems: not UTF-8, open to group or others.
+
+    The mode of a credential of systemd is not looked at (`_from_systemd`).
 
     With ``told`` also a file that is missing, unreadable or blank.
     """
@@ -741,7 +761,7 @@ def _file_problems(
         mode = stat.S_IMODE(path.expanduser().stat().st_mode)
     except OSError:
         mode = 0
-    if text and os.name != "nt" and mode & 0o077:
+    if text and os.name != "nt" and mode & 0o077 and not _from_systemd(path):
         problems.append(
             {
                 "code": "secret_file_mode",
@@ -761,7 +781,8 @@ def credential_problems(
     The weak or unusable credentials in force (ADR-025 D10).
 
     A key or token shorter than `SECRET_MIN_BYTES` bytes, a key file that group or
-    others may access (any permission bit but the owner's; not checked on Windows)
+    others may access (any permission bit but the owner's; not checked on Windows nor of
+    a credential systemd gives the unit, below ``CREDENTIALS_DIRECTORY``)
     and a key file that is not UTF-8 text (UTF-16 from Windows PowerShell 5.1, say),
     of which no key is read. Only the credential in force counts: the first place that
     is there. A fixed key file, or the one ``OBSERWATOR_API_KEY_FILE`` names, that is

@@ -4,7 +4,7 @@
 
 ## Czym jest Obserwator
 
-Obserwator to biblioteka Pythona, CLI `obserwator`, REST API i serwer MCP do publicznych danych hydrologicznych i meteorologicznych. Archiwa trafiają do wersjonowanego katalogu surowego (niezmienne wersje SHA-256) albo zwykłych plików; szeregi, katalogi i analizy z nich trafiają do katalogu danych, czytane offline.
+Obserwator udostępnia publiczne dane hydrologiczne i meteorologiczne. Archiwa trafiają do wersjonowanego katalogu surowego (niezmienne wersje SHA-256) albo zwykłych plików; szeregi, katalogi i analizy z nich trafiają do katalogu danych, czytane offline.
 
 Nieobsługiwane: prognozy, klimatyczne `now` i `recent` ČHMÚ, PMAXTP poza Polską. Instalacja z tagu Git wydania, nie z PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<wersja>"` (wersja z nagłówka; `[mcp]`: serwer MCP, `[store]`: szeregi Parquet).
 
