@@ -227,11 +227,11 @@ def source_of(root: Path, dataset: str, station: str) -> AnalysisSource:
     )
 
 
-def recreate_series(root: Path, version: Path) -> Path:
+def recreate_series(root: Path, version: Path, directory: Path) -> Path:
     """
-    The series files of a version's stations, exported again where Hydrolog read them.
+    The series files of a version's stations, exported again into ``directory``.
 
-    The envelopes name them (``inputs``) in the scratch directory of the build,
+    The envelopes name them (``inputs``) without the scratch directory of the build,
     which the build removed; each export gives the bytes the build gave
     Hydrolog (``export_sha256`` of the record), and the half-year
     characteristics computed of a series are computed again where an analysis
@@ -239,14 +239,14 @@ def recreate_series(root: Path, version: Path) -> Path:
     """
     stations = records(version)
     named = {
-        Path(value)
+        value
         for record in stations.values()
         for entry in record["results"]
         for name, value in load(version / entry["file"]).get("inputs", {}).items()
         if name in SERIES_FILES
     }
-    (directory,) = {path.parent for path in named}
-    assert not directory.exists()
+    assert all(Path(value).name == value for value in named)
+    directory.mkdir()
     for code, record in stations.items():
         derived = {
             key
@@ -265,8 +265,14 @@ def recreate_series(root: Path, version: Path) -> Path:
                 _export_half_years(
                     series, station=code, output=directory / f"{name}_half_years.csv"
                 )
-    assert all(path.is_file() for path in named)
+    assert all((directory / value).is_file() for value in named)
     return directory
+
+
+def named_alone(lines: list[bytes], directory: Path) -> list[bytes]:
+    """The programs' lines without the path of ``directory``, as a build stores them."""
+    path = json.dumps(f"{directory.resolve()}{os.sep}", ensure_ascii=False)[1:-1]
+    return [line.replace(path.encode(), b"") for line in lines]
 
 
 def tool_of(command: str) -> str:
@@ -427,8 +433,9 @@ def test_build_stores_each_line_of_a_program_verbatim_with_its_record_and_sideca
             for path in version.rglob("*")
             if path.is_file()
         } == files
-        # Every stored line is the fake's answer to the stored call, byte for byte.
-        directory = recreate_series(root, version)
+        # Every stored line is the fake's answer to the stored call, byte for byte but
+        # for the directory of the series files.
+        directory = recreate_series(root, version, tmp_path / version.parent.name)
         entries = [
             (entry, (version / entry["file"]).read_bytes())
             for record in stations.values()
@@ -442,7 +449,7 @@ def test_build_stores_each_line_of_a_program_verbatim_with_its_record_and_sideca
             ]
             assert own
             replayed = fake_lines(directory, tool, [call for call, _ in own])
-            assert replayed == [line for _, line in own]
+            assert named_alone(replayed, directory) == [line for _, line in own]
 
 
 def test_check_plans_a_build_without_computing_or_writing(
@@ -697,11 +704,7 @@ def test_stations_computes_only_the_chosen_stations_and_keeps_the_stored_ones(
     assert sidecar.request == {"stations": [BEZ_Q], "analyses": None}
 
 
-def test_two_workers_store_the_same_results_as_one(
-    tmp_path, fixture_root, monkeypatch, frozen
-):
-    # One scratch directory for both builds: the lines echo its paths.
-    use_fake_programs(monkeypatch, tmp_path / "scratch")
+def test_two_workers_store_the_same_results_as_one(tmp_path, fixture_root, frozen):
     trees = []
     for workers in (1, 2):
         root = copy(fixture_root, tmp_path / f"store{workers}")
@@ -1424,7 +1427,7 @@ def test_every_line_stored_by_the_real_programs_is_the_answer_of_its_single_call
     for item in report.providers:
         assert item.version is not None
         version = item.version.parent
-        directory = recreate_series(root, version)
+        directory = recreate_series(root, version, tmp_path / version.parent.name)
         calls += [
             (directory, entry, (version / entry["file"]).read_bytes())
             for record in records(version).values()
@@ -1443,7 +1446,7 @@ def test_every_line_stored_by_the_real_programs_is_the_answer_of_its_single_call
             timeout=600,
             check=False,
         )
-        if answered.stdout == line:
+        if named_alone([answered.stdout], directory) == [line]:
             return None
         return entry["file"], answered.returncode, answered.stderr[-300:]
 

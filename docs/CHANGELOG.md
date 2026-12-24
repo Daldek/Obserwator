@@ -307,6 +307,10 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **No answer names a directory of the computer that built the analyses.** `analyses read`
+  and the errors in `analyses export` gave the path of the series file a program had read
+  (`envelope.inputs.input_file`, `half_year_file`); now they give its name. A new build
+  stores no such path; versions built before are cleaned as they are read, their files stay.
 - **`GET /api/v1/server` answers at once.** It read the data root in the request: minutes for
   the first on a large root, seconds for each later one. The server now reads the root as it
   starts and looks for new versions behind the requests; until the first reading ends the

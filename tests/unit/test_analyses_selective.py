@@ -514,8 +514,6 @@ def test_a_record_stored_without_fingerprints_is_computed_in_full_once(
 def test_an_interrupted_build_resumes_into_the_version_an_uninterrupted_build_stores(
     tmp_path, stored, monkeypatch, frozen, batches
 ):
-    # One scratch directory for every build: the lines echo its paths.
-    use_fake_programs(monkeypatch, tmp_path / "scratch")
     root = copy(stored[1], tmp_path / "store")
     old = current(root)["IMGW"]
     use_definitions(

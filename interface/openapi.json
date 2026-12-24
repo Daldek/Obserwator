@@ -663,7 +663,7 @@
         "type": "object"
       },
       "AnalysisResult": {
-        "description": "One analysis of a station with the program's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and the document of ``program``: ``envelope``\n(its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``\none. A stored ``envelope`` echoes the absolute paths of the series files\nthe program read, in a scratch directory that no longer exists. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are the program's.",
+        "description": "One analysis of a station with the program's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and the document of ``program``: ``envelope``\n(its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``\none. ``inputs`` names the series files the program read, without the\ndirectory of the computer that computed. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are the program's.",
         "properties": {
           "analyses_version": {
             "anyOf": [
