@@ -32,7 +32,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-024](#adr-024-coordinates-and-an-area-filter-in-the-live-station-search) | Coordinates and an area filter in the live station search | 2026-11-21 | Accepted |
 | [ADR-025](#adr-025-an-operators-instance-obserwatorinstance) | An operator's instance: `[obserwator.instance]` | 2026-11-21 | Accepted; D4's basemap amended by [ADR-040](#adr-040-the-maps-base-maps-are-nogats-shared-catalogue) |
 | [ADR-026](#adr-026-series-of-chosen-stations-and-years) | Series of chosen stations and years | 2026-11-21 | Accepted |
-| [ADR-027](#adr-027-the-guis-memory-what-it-keeps-of-the-data-root) | The GUI's memory: what it keeps of the data root | 2026-11-21 | Accepted |
+| [ADR-027](#adr-027-the-guis-memory-what-it-keeps-of-the-data-root) | The GUI's memory: what it keeps of the data root | 2026-11-21 | Accepted; D1 amended by [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) |
 | [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) | National provider names, locations named by their dataset, two CSV attribution columns | 2026-11-21 | Accepted |
 | [ADR-029](#adr-029-provider-adapters) | Provider adapters | 2026-11-23 | Accepted |
 | [ADR-030](#adr-030-captures-and-the-operational-tier) | Captures and the operational tier | 2026-11-23 | Accepted; ČHMÚ's missing and short day files told and asked again by its erratum of 2026-12-09; the jobs' order after a boot, their lock, their wait for the network, a poll that reached no source and the telemetry's year before by its erratum of 2026-12-11; the stamps of the harvests' days, ČHMÚ's `gaps.json` and the units of the night, the evening and the weekly run superseded by [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) (a harvest's record beside its answers, Archiwista's schedule); hydro-back asked only the `hoursInterval` values it takes by its erratum of 2026-12-17 |
@@ -63,7 +63,8 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-062](#adr-062-the-rest-server-behind-a-front) | The REST server behind a front: the clients' keys, public caching, the port | 2026-12-24 | Accepted |
 | [ADR-063](#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root) | Current versions as a list, and the read-only replica of a root | 2026-12-24 | Accepted |
 | [ADR-064](#adr-064-three-programs-compute-the-analyses) | Three programs compute the analyses | 2026-12-24 | Accepted |
-| [ADR-065](#adr-065-the-pages-computations-as-commands) | The page's computations as commands | 2026-12-24 | Accepted |
+| [ADR-065](#adr-065-the-pages-computations-as-commands) | The page's computations as commands | 2026-12-24 | Accepted; D7 extended by [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) |
+| [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) | What a server read of its root, kept for the next start | 2026-12-24 | Accepted |
 
 ---
 
@@ -1217,6 +1218,10 @@ On a full data root an idle GUI held 1.5 GB (RSS) after a typical set of request
 ### Consequences
 
 Measured on a full data root: the snapshot of the root takes 113 MB instead of 724 MB in one process, a cached precipitation document grows the process by its own size instead of 100–200 MB. The GUI's answers are unchanged.
+
+### Errata
+
+**2026-12-24 — D1 ([ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)).** The summaries of the indexes are kept on the disk too, and are read without parsing what they leave out.
 
 ---
 
@@ -2421,3 +2426,26 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 ### Errata
 
 **2026-12-24 — D3, D7.** A route that waits for a computation, a provider or the root holds a thread while it waits, and the computation it waits for needs one too: with 40 such requests at once the server's common threads were all taken and it stopped answering. The routes of D1 now wait in threads of their own, as many as the bounds let wait and 16 more, and the computations have theirs; at most 8 requests wait for the first reading, the others are `store_unavailable` at once. A root with a version that cannot be read is an error of the OGC station layers too, not stations without years. A program that did not answer is asked again after a minute, and so is a server document that ended with an error; a program that is missing or too old holds until the next start.
+
+---
+
+## ADR-066: What a server read of its root, kept for the next start
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat DEV-18.2, DEV-19.1; amends [ADR-027](#adr-027-the-guis-memory-what-it-keeps-of-the-data-root) D1 and extends [ADR-065](#adr-065-the-pages-computations-as-commands) D7
+
+**Context.** The GUI and `obserwator server` keep the summaries of ADR-027 in memory only, so every start read the whole root: a minute with a warm disk, up to 16 minutes with a cold one on a root of 3,700 monthly versions, during which a page has no stations. The first reading was profiled. It took: the sidecars of all 7,800 versions, asked twice; the indexes (3,700 `series.json`), whose millions of ranges without a value were parsed into dates only to be counted; a look at each of some 260,000 Parquet files for its existence; and, once the snapshot was there, every daily index again, to name in the OGC collections the series that hold a station. No Parquet footer was read.
+
+**Decisions.**
+
+- **D1 What a summary leaves out is not read.** `series_summary` checks the bytes of an index against its sidecar and counts the ranges; it parses none and looks for no Parquet file. `read_series_index` keeps every check for the readers of the values. The sidecars are asked once (`read_versions`), and the OGC collections take the series and their checksums from the snapshot.
+- **D2 One file per root in `cache_dir`.** `<cache_dir>/obserwator/roots/<id>.json.gz` (`obserwator-kept-root/1`, private to the program) holds the current version of each slot and the summary of each series and profiles index, 4 MB for the root above. The `<id>` is of the root's path and the datasets served. There are at most 8 files and 200 MB, the least recently used going first; a file is put in place whole, with mode `0600`. It is a cache: it may be deleted at any time. The data root is never written, not even when `cache_dir` lies in it. There is no setting.
+- **D3 It follows the validity of the store.** A version's directory never changes once written, and a publication changes the directory of its slot. A kept version holds while the times of its slot's directory and of the versions in it are the same and its main file has the same size and time; a summary holds for that version alone. Any other slot is asked again, alone. A file that is missing, damaged or of another form is as good as none, and the root is read.
+- **D4 The start does not wait for the check.** The first snapshot is made of the kept file and the current catalogs; the root is looked at at once behind it, and what was published while the server was down shows when that look ends, as a new version does while it runs.
+
+**Alternatives rejected.** The check before the first snapshot: the times of 13,600 directories took 36 s when they were not in memory, and a server that ran on would show the older version for up to a minute too. The summaries in the root, beside the indexes: a change of the store's contract, and a server writes no root. The whole snapshot in the file: catalogs and instance would need rules of their own, for a second saved. SQLite: rows to migrate and lock, for a file read whole once per start. `pickle`: a damaged or foreign file could run code. A setting to switch it off: nobody would have a reason to.
+
+**Consequences.** Measured on a root of 3,700 monthly versions, the files' pages dropped from memory (`posix_fadvise`): before, the document was complete 230 s after a start, and not within 36 minutes while other programs kept the disk busy; now 18 to 90 s with the disk as busy, of which up to 37 s were the program's own start. The snapshot and the document take 7 s of it with a warm disk. The first start, without the file, reads as many files as before and stays as slow on a busy disk (45 minutes). The server holds 360 MB, at most 364, after a start from the file (before 498, at most 663). Until the look behind the start ends the answers can be those of the versions current when the server last looked: half a second with the directories in memory, minutes on a cold and busy disk. A server without a writable `cache_dir` logs one warning (`root_not_kept`) and reads the root at each start, faster than before by D1. A change of what a summary holds raises the number of the file's form.
+
+**Tests.** `tests/unit/gui/test_kept_root.py`, `tests/unit/test_api_server_at_once.py`.

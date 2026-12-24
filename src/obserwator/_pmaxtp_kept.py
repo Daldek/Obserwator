@@ -19,20 +19,17 @@ recently used files go first past `ENTRIES` or `BYTES`. A file appears whole
 
 from __future__ import annotations
 
-import contextlib
 import gzip
 import json
 import logging
-import os
-import tempfile
 import zlib
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
 
-from obserwator import _environment as environment
-from obserwator.config import Settings, store_root
+from obserwator._cache_files import bound, cache_directory, put, used
+from obserwator.config import store_root
 from obserwator.exceptions import (
     ObserwatorConnectionError,
     ObserwatorDataError,
@@ -87,14 +84,9 @@ def cell_of(latitude: float, longitude: float) -> tuple[int, int]:
     )
 
 
-def _directory() -> Path:
-    cache: Path = Settings().cache_dir
-    return (cache / environment.TOOL / DIRECTORY).expanduser().absolute()
-
-
 def _file(method: Method, cell: tuple[int, int]) -> Path:
     name = f"{cell[0]}_{cell[1]}.json.gz"
-    return _directory() / IMGW_PMAXTP_EDITION / method / name
+    return cache_directory(DIRECTORY) / IMGW_PMAXTP_EDITION / method / name
 
 
 def _old(result: PMaXTPResult) -> bool:
@@ -159,8 +151,7 @@ def _kept(
         )
     except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError):
         return None
-    with contextlib.suppress(OSError):
-        os.utime(path)  # the time of its last use (`_bound`)
+    used(path)
     return result
 
 
@@ -317,35 +308,5 @@ def keep(payload: Mapping[str, Any], result: PMaXTPResult, method: Method) -> No
 def _write(path: Path, document: Mapping[str, Any]) -> None:
     """Put a kept answer in place whole, then drop the least used past the bounds."""
     text = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".", suffix=".tmp")
-    try:
-        with os.fdopen(handle, "wb") as stream:
-            stream.write(gzip.compress(text.encode("utf-8")))
-        os.replace(temporary, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(temporary)
-        raise
-    _bound(path.parents[2])
-
-
-def _bound(directory: Path) -> None:
-    """Remove the least recently used files past `ENTRIES` or `BYTES`, any edition's."""
-    found: list[tuple[float, int, str]] = []
-    for folder, _, names in os.walk(directory):
-        for name in names:
-            path = os.path.join(folder, name)
-            # Another process may remove a file at any time.
-            with contextlib.suppress(FileNotFoundError):
-                status = os.stat(path)
-                found.append((status.st_mtime, status.st_size, path))
-    count, size = len(found), sum(entry[1] for entry in found)
-    if count <= ENTRIES and size <= BYTES:
-        return
-    for _, length, path in sorted(found):
-        if count <= ENTRIES and size <= BYTES:
-            return
-        with contextlib.suppress(FileNotFoundError):
-            os.unlink(path)
-        count, size = count - 1, size - length
+    put(path, gzip.compress(text.encode("utf-8")))
+    bound(path.parents[2], ENTRIES, BYTES)
