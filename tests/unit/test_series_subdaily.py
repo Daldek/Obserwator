@@ -395,6 +395,57 @@ def test_the_rows_of_the_older_telemetry_zips_are_read_alike(raw, data, clock):
         assert values(rows(version, code), "H") == answered("H", code)
 
 
+@pytest.mark.parametrize(
+    ("before", "after", "kept"),
+    [("1001", "998", True), ("1005", None, True), ("120", "121", False)],
+)
+def test_a_real_999_is_told_from_the_code_by_the_records_beside_it(
+    raw, data, clock, before, after, kept
+):
+    # The file writes a level or a discharge of 999 as it writes no value (ADR-059).
+    at = "2026-10-20 06:00"
+    beside = {"2026-10-20 05:50": before, "2026-10-20 06:10": after, at: "999"}
+
+    def edit(table):
+        for row in table:
+            parts = row.split(";")
+            if parts[:2] == [GLOGOW, "B00020S"] and parts[2] in beside:
+                if beside[parts[2]] is None:
+                    continue
+                row = ";".join([*parts[:3], beside[parts[2]], *parts[4:]])
+            yield row
+
+    store_telemetry(raw, edited_zip(edit))
+
+    version = build_october(raw, data).months[0].version
+
+    levels = values(rows(version, GLOGOW), "H")
+    assert levels.get(datetime(2026, 10, 20, 6, tzinfo=UTC)) == (999 if kept else None)
+    # Only a month holding such a value is of another method: the others stay current.
+    assert sidecar(version)["extra"].get("method") == (2 if kept else None)
+    assert build_october(raw, data).months[0].status == "unchanged"
+
+
+def test_a_level_that_stays_at_999_for_hours_is_a_value_in_each_of_them(
+    raw, data, clock
+):
+    def edit(table):
+        for row in table:
+            parts = row.split(";")
+            if parts[:2] == [GLOGOW, "B00020S"]:
+                if "2026-10-20 03:00" <= parts[2] <= "2026-10-20 09:00":
+                    row = ";".join([*parts[:3], "999", *parts[4:]])
+                elif parts[2] == "2026-10-20 09:10":
+                    row = ";".join([*parts[:3], "997", *parts[4:]])
+            yield row
+
+    store_telemetry(raw, edited_zip(edit))
+
+    levels = values(rows(build_october(raw, data).months[0].version, GLOGOW), "H")
+    steady = [levels.get(datetime(2026, 10, 20, h, tzinfo=UTC)) for h in range(3, 10)]
+    assert steady == [999] * 7
+
+
 def test_only_full_hours_of_closed_days_enter_and_each_month_gets_its_version(
     raw, data, clock
 ):

@@ -387,9 +387,19 @@ MESSAGES = {
     # nothing beyond them.
     "note_imgw_hydro_daily_h": Text(
         "Water level of the day (COSTAN); no value where IMGW-PIB's database has no "
-        "data (9999 or NULL in the source file)",
+        "data (9999 or NULL in the source file). Its meaning changes on 2009-11-01, "
+        "which IMGW-PIB does not document: on the days that tell the two apart, from "
+        "then on it is within 1 cm of the mean of 00:00-23:00 UTC on 93-96 % of days "
+        "(5 months to 2010-03), before then on 12-26 %, and of the 06:00 UTC reading on "
+        "24-46 % (10 months from 2008-01); up to 70 stations a month, compared with the "
+        "telemetry; before 2008 not checked",
         "Stan wody w danym dniu (COSTAN); brak wartości, gdy baza IMGW-PIB nie ma "
-        "danych (9999 albo NULL w pliku źródłowym)",
+        "danych (9999 albo NULL w pliku źródłowym). Jego znaczenie zmienia się "
+        "2009-11-01, czego IMGW-PIB nie opisuje: w dniach, które pozwalają je "
+        "odróżnić, odtąd różni się od średniej z 00:00-23:00 UTC najwyżej o 1 cm w "
+        "93-96 % dni (5 miesięcy do 2010-03), wcześniej w 12-26 %, a od odczytu z "
+        "6:00 UTC w 24-46 % (10 miesięcy od 2008-01); do 70 stacji w miesiącu, "
+        "porównanie z telemetrią; lat przed 2008 nie sprawdzono",
     ),
     "note_imgw_hydro_daily_q": Text(
         "Discharge of the day (COPRZP); no value on a day for which the discharge "
@@ -416,11 +426,16 @@ MESSAGES = {
     "note_imgw_hydro_semiannual": Text(
         "{statistic} of the winter or summer half-year or of the year (PLWLKS with "
         "PLRDZW = {quantity} and PLWSKEX = {code}); _start and _end: the date of "
-        "occurrence of the extremum, from and to; no value where the observations "
-        "were interrupted",
+        "occurrence of the extremum, from and to; _start_precision and _end_precision: "
+        "how exactly IMGW-PIB gives it (year, month, day, hour or minute; the rest is "
+        "the first of the unit, so a month alone is its first day); no value where the "
+        "observations were interrupted",
         "{statistic} w półroczu zimowym albo letnim albo w roku (PLWLKS przy PLRDZW = "
         "{quantity} i PLWSKEX = {code}); _start i _end: data wystąpienia ekstremum, "
-        "od i do; brak wartości, gdy obserwacje były przerwane",
+        "od i do; _start_precision i _end_precision: z jaką dokładnością podaje ją "
+        "IMGW-PIB (year, month, day, hour albo minute; reszta to początek jednostki, "
+        "więc sam miesiąc to jego pierwszy dzień); brak wartości, gdy obserwacje były "
+        "przerwane",
     ),
     "stat_imgw_h_min": Text("Minimum water level", "Minimalny stan wody"),
     "stat_imgw_h_mean": Text("Mean water level", "Średni stan wody"),
@@ -558,8 +573,17 @@ MESSAGES = {
         "Średnie dobowe ciśnienie na poziomie stacji (PPPS)",
     ),
     "note_imgw_pressure_sea": Text(
-        "Mean daily pressure at sea level (PPPM)",
-        "Średnie dobowe ciśnienie na poziomie morza (PPPM)",
+        "Mean daily pressure at sea level (PPPM). No value (provider_error) at three "
+        "mountain stations where the column holds the height in metres of the 850 hPa "
+        "surface (Śnieżka 350150510 to 2015-03-31, Kasprowy Wierch 349190650 to "
+        "2015-04-30, from 1993) or of the 925 hPa surface (Zakopane 349190625, "
+        "1998-06-01 to 2015-03-31); the heights are in PPPM of the raw s_d_t files",
+        "Średnie dobowe ciśnienie na poziomie morza (PPPM). Brak wartości "
+        "(provider_error) na trzech stacjach górskich, dla których kolumna zawiera "
+        "wysokość w metrach powierzchni 850 hPa (Śnieżka 350150510 do 2015-03-31, "
+        "Kasprowy Wierch 349190650 do 2015-04-30, od 1993) albo 925 hPa (Zakopane "
+        "349190625, od 1998-06-01 do 2015-03-31); wysokości są w kolumnie PPPM surowych "
+        "plików s_d_t",
     ),
     "note_imgw_p_day": Text(
         "Precipitation sum of the day (WODZ)", "Suma opadu dzień (WODZ)"

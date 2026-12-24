@@ -3305,7 +3305,8 @@ def _version_records(
         # alive at interpreter exit can abort the process after its output (issue #3).
         # It skips an absent column silently, so the columns are checked here.
         file = pq.ParquetFile(pa.BufferReader(data))
-        # ``<V>_occurrences`` is an additive obserwator-series/1 column; older files lack it.
+        # ``<V>_occurrences`` and ``<V>_provider_error`` are additive obserwator-series/1
+        # columns; older files lack them.
         present = set(file.schema_arrow.names)
         for name in names:
             columns += [f"{name}_value", f"{name}_flag"]
@@ -3315,8 +3316,14 @@ def _version_records(
                 columns.append(f"{name}_tier")
             if half_year:
                 columns += [f"{name}_start", f"{name}_end"]
-                if f"{name}_occurrences" in present:
-                    columns.append(f"{name}_occurrences")
+                # Additive columns as well; older files lack them (ADR-059).
+                columns += [
+                    column
+                    for field in ("occurrences", "start_precision", "end_precision")
+                    if (column := f"{name}_{field}") in present
+                ]
+            if f"{name}_provider_error" in present:
+                columns.append(f"{name}_provider_error")
         missing = [column for column in columns if column not in present]
         if missing:
             raise ValueError(
@@ -3413,6 +3420,20 @@ def _records(
                         day=moment or day,
                     )
                 )
+            if row.get(f"{name}_provider_error"):
+                # Beside ``missing``, so a reader that does not know the column reads no
+                # value there (ADR-059).
+                if value is not None:
+                    raise ObserwatorDataError(
+                        message(
+                            "reader.inconsistent_flag_variable_station",
+                            flag="provider_error",
+                            name=name,
+                            station=station,
+                            day=moment or day,
+                        )
+                    )
+                flag = "provider_error"
             tier: Tier | None = None
             if tiers is not None:
                 tier = row.get(f"{name}_tier", tiers[0] if value is not None else None)
@@ -3439,6 +3460,11 @@ def _records(
             for name in names
             if (count := row.get(f"{name}_occurrences")) is not None
         }
+        precision = {
+            name: (row[f"{name}_start_precision"], row[f"{name}_end_precision"])
+            for name in names
+            if half_year and f"{name}_start_precision" in row
+        }
         yield NormalizedRecord(
             station,
             dataset,
@@ -3449,6 +3475,7 @@ def _records(
             extrema_dates=extrema,
             extrema_occurrences=occurrences,
             time=moment,
+            extrema_precision=precision or None,
         )
 
 

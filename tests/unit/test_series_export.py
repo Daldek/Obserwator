@@ -276,6 +276,8 @@ def test_half_year_has_period_and_extrema_columns_and_rejects_calendar(root, tmp
         "H_max_start",
         "H_max_end",
         "H_max_occurrences",
+        "H_max_start_precision",
+        "H_max_end_precision",
         *ATTRIBUTION_COLUMNS,
     ]
     assert {row["period"] for row in data} == {"winter", "summer", "annual"}

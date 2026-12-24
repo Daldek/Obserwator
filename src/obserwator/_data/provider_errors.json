@@ -1,0 +1,952 @@
+{
+  "schema": "obserwator-provider-errors/1",
+  "errors": [
+    {
+      "id": "pressure-surface-350150510",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "pressure_sea",
+      "station": "350150510",
+      "reason": "pressure_surface_850",
+      "first": "1993-06-01",
+      "last": "2015-03-31",
+      "valid": [
+        960.0,
+        1080.0
+      ],
+      "evidence": "The height of the 850 hPa surface computed by the hypsometric equation from the station pressure (PPPS) and mean temperature (STD) of the same day correlates with PPPM at 0.99998, median difference 10 gpm, from 1998 on (Śnieżka).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "pressure-surface-349190650",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "pressure_sea",
+      "station": "349190650",
+      "reason": "pressure_surface_850",
+      "first": "1993-08-01",
+      "last": "2015-04-30",
+      "valid": [
+        960.0,
+        1080.0
+      ],
+      "evidence": "The height of the 850 hPa surface computed by the hypsometric equation from the station pressure (PPPS) and mean temperature (STD) of the same day correlates with PPPM at 0.99998, median difference 4 gpm, from 1998 on (Kasprowy Wierch).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "pressure-surface-349190625",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "pressure_sea",
+      "station": "349190625",
+      "reason": "pressure_surface_925",
+      "first": "1998-06-01",
+      "last": "2015-03-31",
+      "valid": [
+        960.0,
+        1080.0
+      ],
+      "evidence": "The height of the 925 hPa surface computed by the hypsometric equation from the station pressure (PPPS) and mean temperature (STD) of the same day correlates with PPPM at 0.99999, median difference 0.2 gpm, from 1998 on (Zakopane).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "missing-code-151239994",
+      "dataset": "pl.imgw.hydro_daily",
+      "variable": "Q",
+      "station": "151239994",
+      "reason": "damaged_missing_code",
+      "days": {
+        "1993-08-18": 69999.999
+      },
+      "evidence": "The only discharge of the station (Okuninka (Tratwa), Tarasienka); the days around it have the missing code 99999.999, and no other daily discharge in Poland exceeds 6920 m3/s.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "missing-code-149220090",
+      "dataset": "pl.imgw.hydro_daily",
+      "variable": "Q",
+      "station": "149220090",
+      "reason": "damaged_missing_code",
+      "days": {
+        "2005-10-21": 90999.999
+      },
+      "evidence": "The only discharge of the station (Myczkowce, San); the days around it have the missing code 99999.999, and no other daily discharge in Poland exceeds 6920 m3/s.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "missing-code-154170050",
+      "dataset": "pl.imgw.hydro_daily",
+      "variable": "Q",
+      "station": "154170050",
+      "reason": "damaged_missing_code",
+      "days": {
+        "1985-09-30": 19999.999
+      },
+      "evidence": "The only discharge of the station (Gardna Wielka, Lake Gardno); the days around it have the missing code 99999.999, and no other daily discharge in Poland exceeds 6920 m3/s.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-349190600",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "349190600",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "1973-06-01": 17.1,
+        "2017-10-09": 12.2
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 16.2 h on 1973-06-01, 11.3 h on 2017-10-09.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-349190650",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "349190650",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "1983-09-02": 14.4,
+        "2009-08-20": 15.5
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 13.7 h on 1983-09-02, 14.5 h on 2009-08-20.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-350150510",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "350150510",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2005-10-19": 12.3,
+        "2005-10-27": 11.2
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 10.8 h on 2005-10-19, 10.3 h on 2005-10-27.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-350190550",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "350190550",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2022-01-31": 18.0
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 9.3 h on 2022-01-31.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-350200570",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "350200570",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2024-01-10": 9.0
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 8.4 h on 2024-01-10.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-351160418",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "351160418",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2016-11-28": 12.3,
+        "2017-01-05": 18.0,
+        "2017-01-06": 18.0,
+        "2017-01-07": 12.6,
+        "2017-01-08": 12.8,
+        "2017-01-10": 12.4,
+        "2017-01-11": 12.5,
+        "2017-02-10": 12.7,
+        "2017-02-11": 18.0,
+        "2017-02-12": 18.0,
+        "2017-02-13": 18.0,
+        "2018-11-29": 12.7,
+        "2018-11-30": 8.9
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 8.3 h on 2016-11-28, 8.0 h on 2017-01-05, 8.1 h on 2017-01-06, 8.1 h on 2017-01-07, 8.1 h on 2017-01-08, 8.2 h on 2017-01-10, 8.2 h on 2017-01-11, 9.7 h on 2017-02-10, 9.8 h on 2017-02-11, 9.8 h on 2017-02-12, 9.9 h on 2017-02-13, 8.3 h on 2018-11-29, 8.3 h on 2018-11-30.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-351180435",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "351180435",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2021-08-25": 15.0,
+        "2021-09-03": 14.4
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 14.2 h on 2021-08-25, 13.6 h on 2021-09-03.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-351180455",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "351180455",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2020-07-01": 17.9,
+        "2020-07-02": 17.8,
+        "2020-07-04": 17.8,
+        "2020-07-05": 17.9
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 16.6 h on 2020-07-01, 16.6 h on 2020-07-02, 16.6 h on 2020-07-04, 16.5 h on 2020-07-05.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-351190469",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "351190469",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2014-05-22": 16.6
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 16.0 h on 2014-05-22.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-352200375",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "352200375",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2016-06-27": 18.0
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 16.8 h on 2016-06-27.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-354170125",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "354170125",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "2017-05-01": 18.0
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 15.2 h on 2017-05-01.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "sunshine-354190160",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "sunshine",
+      "station": "354190160",
+      "reason": "sunshine_longer_than_day",
+      "days": {
+        "1991-10-12": 11.8
+      },
+      "evidence": "The day from sunrise to sunset at the station, with refraction and the dip of the horizon at its elevation, had 10.9 h on 1991-10-12.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "occurrence-snow-349200628",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "snow_cover_occurrence",
+      "station": "349200628",
+      "reason": "occurrence_not_0_1",
+      "first": "2020-05-08",
+      "last": "2020-05-08",
+      "valid": [
+        0.0,
+        1.0
+      ],
+      "evidence": "1 days with the value 8 and an empty status, in a field of 0 or 1.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "occurrence-snow-354210185",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "snow_cover_occurrence",
+      "station": "354210185",
+      "reason": "occurrence_not_0_1",
+      "first": "2021-01-08",
+      "last": "2021-01-08",
+      "valid": [
+        0.0,
+        1.0
+      ],
+      "evidence": "1 days with the value 8 and an empty status, in a field of 0 or 1.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "occurrence-lightning-351160418",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "lightning_occurrence",
+      "station": "351160418",
+      "reason": "occurrence_not_0_1",
+      "first": "1987-07-01",
+      "last": "1987-07-01",
+      "valid": [
+        0.0,
+        1.0
+      ],
+      "evidence": "1 days with the value 4 and an empty status, in a field of 0 or 1.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "occurrence-lightning-353210285",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "lightning_occurrence",
+      "station": "353210285",
+      "reason": "occurrence_not_0_1",
+      "first": "1994-01-01",
+      "last": "1994-03-31",
+      "valid": [
+        0.0,
+        1.0
+      ],
+      "evidence": "83 days with the value 9 and an empty status, in a field of 0 or 1.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "duration-354150100",
+      "dataset": "pl.imgw.meteo_synop_daily",
+      "variable": "wind_10_duration",
+      "station": "354150100",
+      "reason": "duration_longer_than_day",
+      "days": {
+        "2019-09-17": 24.5
+      },
+      "evidence": "More hours than a day has.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-249190930",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "249190930",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2022-01-07": 31.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 0 and 3 cm on 2022-01-07 (fresh snow 31).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-250150020",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "250150020",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2011-01-20": 53.0,
+        "2011-01-21": 35.0,
+        "2011-01-22": 33.0,
+        "2011-01-24": 31.0,
+        "2011-01-26": 53.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 0 and 3 cm on 2011-01-20 (fresh snow 53), 3 and 7 cm on 2011-01-21 (fresh snow 35), 7 and 10 cm on 2011-01-22 (fresh snow 33), 10 and 11 cm on 2011-01-24 (fresh snow 31), 11 and 14 cm on 2011-01-26 (fresh snow 53).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-250150170",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "250150170",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2016-02-21": 95.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 13 and 24 cm on 2016-02-21 (fresh snow 95).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-250150210",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "250150210",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2011-05-03": 105.0,
+        "2011-05-04": 175.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 0 and 10 cm on 2011-05-03 (fresh snow 105), 10 and 27 cm on 2011-05-04 (fresh snow 175).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-250160160",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "250160160",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2013-03-13": 41.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 9 and 13 cm on 2013-03-13 (fresh snow 41).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-250180210",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "250180210",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2023-12-02": 71.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 8 and 14 cm on 2023-12-02 (fresh snow 71).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-250180450",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "250180450",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2022-12-11": 22.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 2 and 3 cm on 2022-12-11 (fresh snow 22).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-251150130",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "251150130",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2013-02-13": 91.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 0 and 9 cm on 2013-02-13 (fresh snow 91).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-251150390",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "251150390",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2012-01-17": 154.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 0 and 14 cm on 2012-01-17 (fresh snow 154).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-251160020",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "251160020",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2016-01-07": 44.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 3 and 6 cm on 2016-01-07 (fresh snow 44).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "fresh-snow-252170030",
+      "dataset": "pl.imgw.meteo_precip_daily",
+      "variable": "fresh_snow",
+      "station": "252170030",
+      "reason": "fresh_snow_in_millimetres",
+      "days": {
+        "2016-01-07": 51.0
+      },
+      "evidence": "Snow cover of the day before and of the day: 0 and 5 cm on 2016-01-07 (fresh snow 51).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249180010",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249180010",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2007-12-27": 9.7
+      },
+      "evidence": "Air temperature, minimum and maximum: -9.4 and -3.7 °C on 2007-12-27 (at the ground 9.7).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249190350",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249190350",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1979-01-03": 12.2
+      },
+      "evidence": "Air temperature, minimum and maximum: -13.6 and -11.5 °C on 1979-01-03 (at the ground 12.2).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249190680",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249190680",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2005-04-18": 38.0
+      },
+      "evidence": "Air temperature, minimum and maximum: 0.7 and 9.6 °C on 2005-04-18 (at the ground 38).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249200180",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249200180",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1966-01-08": 20.5,
+        "1971-04-18": 32.4,
+        "1977-07-16": 30.8,
+        "2005-01-29": 28.8
+      },
+      "evidence": "Air temperature, minimum and maximum: -18.9 and -7.5 °C on 1966-01-08 (at the ground 20.5), 2.5 and 12.1 °C on 1971-04-18 (at the ground 32.4), 6.6 and 18.2 °C on 1977-07-16 (at the ground 30.8), -14.8 and -8.4 °C on 2005-01-29 (at the ground 28.8).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249200370",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249200370",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1963-12-10": 12.7
+      },
+      "evidence": "Air temperature, minimum and maximum: -13.3 and 0 °C on 1963-12-10 (at the ground 12.7).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249210140",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249210140",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2012-02-11": 26.5
+      },
+      "evidence": "Air temperature, minimum and maximum: -22.4 and -12 °C on 2012-02-11 (at the ground 26.5).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249220040",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249220040",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1987-05-08": 30.0,
+        "2017-01-23": 18.0,
+        "2024-03-01": 33.1
+      },
+      "evidence": "Air temperature, minimum and maximum: 2.4 and 10.4 °C on 1987-05-08 (at the ground 30), -13.8 and 1.5 °C on 2017-01-23 (at the ground 18), 4.6 and 8.4 °C on 2024-03-01 (at the ground 33.1).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249220210",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249220210",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2017-01-24": 20.0
+      },
+      "evidence": "Air temperature, minimum and maximum: -16.2 and -2.4 °C on 2017-01-24 (at the ground 20).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-249229989",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "249229989",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1993-07-15": 99.0
+      },
+      "evidence": "Air temperature, minimum and maximum: 3.5 and 17.1 °C on 1993-07-15 (at the ground 99).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250160520",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250160520",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1965-02-01": 35.1
+      },
+      "evidence": "Air temperature, minimum and maximum: -5.5 and -0.6 °C on 1965-02-01 (at the ground 35.1).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250170240",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250170240",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2001-12-23": 17.6
+      },
+      "evidence": "Air temperature, minimum and maximum: -10 and -1.2 °C on 2001-12-23 (at the ground 17.6).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250180380",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250180380",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1999-02-11": 7.9
+      },
+      "evidence": "Air temperature, minimum and maximum: -7.5 and -3.2 °C on 1999-02-11 (at the ground 7.9).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250190160",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250190160",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2018-03-20": 9.4
+      },
+      "evidence": "Air temperature, minimum and maximum: -8 and -1 °C on 2018-03-20 (at the ground 9.4).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250200280",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250200280",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2006-01-30": 14.7
+      },
+      "evidence": "Air temperature, minimum and maximum: -11.8 and -0.5 °C on 2006-01-30 (at the ground 14.7).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250210050",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250210050",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2012-12-14": 17.2,
+        "2018-02-24": 17.2,
+        "2023-11-29": 12.9
+      },
+      "evidence": "Air temperature, minimum and maximum: -11.4 and -5.5 °C on 2012-12-14 (at the ground 17.2), -13.7 and -7.5 °C on 2018-02-24 (at the ground 17.2), -8.5 and -4.9 °C on 2023-11-29 (at the ground 12.9).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250210240",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250210240",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2011-01-29": 11.0
+      },
+      "evidence": "Air temperature, minimum and maximum: -7 and -1.3 °C on 2011-01-29 (at the ground 11).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-250240010",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "250240010",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2025-12-25": 16.1
+      },
+      "evidence": "Air temperature, minimum and maximum: -13.9 and -3.6 °C on 2025-12-25 (at the ground 16.1).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251160150",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251160150",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2010-02-08": 9.8,
+        "2010-02-09": 9.5
+      },
+      "evidence": "Air temperature, minimum and maximum: -8.8 and -5 °C on 2010-02-08 (at the ground 9.8), -8.4 and -3.5 °C on 2010-02-09 (at the ground 9.5).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251160170",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251160170",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2013-06-03": 73.6
+      },
+      "evidence": "Air temperature, minimum and maximum: 11.7 and 17.4 °C on 2013-06-03 (at the ground 73.6).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251170090",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251170090",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2004-12-22": 18.6
+      },
+      "evidence": "Air temperature, minimum and maximum: -13.5 and -3.5 °C on 2004-12-22 (at the ground 18.6).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251170290",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251170290",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2002-12-20": 14.9,
+        "2010-01-28": 14.5,
+        "2013-01-24": 8.0
+      },
+      "evidence": "Air temperature, minimum and maximum: -10 and -4.1 °C on 2002-12-20 (at the ground 14.9), -10.7 and 1.9 °C on 2010-01-28 (at the ground 14.5), -7.4 and -3.9 °C on 2013-01-24 (at the ground 8).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-cold-251170320",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251170320",
+      "reason": "ground_minimum_too_low",
+      "days": {
+        "1999-03-09": -96.5
+      },
+      "evidence": "Air temperature, minimum and maximum: -2.4 and 5 °C on 1999-03-09 (at the ground -96.5).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251180090",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251180090",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2004-10-16": 47.0
+      },
+      "evidence": "Air temperature, minimum and maximum: 6.4 and 13.3 °C on 2004-10-16 (at the ground 47).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251190050",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251190050",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2002-10-06": 33.0
+      },
+      "evidence": "Air temperature, minimum and maximum: 5.5 and 11.2 °C on 2002-10-06 (at the ground 33).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251210040",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251210040",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2013-03-14": 12.7
+      },
+      "evidence": "Air temperature, minimum and maximum: -9.6 and -2.7 °C on 2013-03-14 (at the ground 12.7).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251220070",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251220070",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2003-02-22": 17.9
+      },
+      "evidence": "Air temperature, minimum and maximum: -10.1 and 0.8 °C on 2003-02-22 (at the ground 17.9).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-251229996",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "251229996",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1975-11-25": 2.6,
+        "1975-11-26": 7.7,
+        "1976-01-05": 7.5,
+        "1976-01-07": 8.7,
+        "1976-01-08": 14.4,
+        "1976-01-15": 10.3,
+        "1976-01-16": 12.2,
+        "1976-01-18": 10.0,
+        "1976-01-26": 5.2,
+        "1976-01-27": 4.0,
+        "1976-01-28": 3.3,
+        "1976-01-30": 4.6,
+        "1976-01-31": 7.6,
+        "1980-03-20": 7.7,
+        "1980-03-21": 9.5,
+        "1980-03-22": 10.0
+      },
+      "evidence": "Air temperature, minimum and maximum: -10.1 and -7.5 °C on 1975-11-25 (at the ground 2.6), -14.5 and -6.8 °C on 1975-11-26 (at the ground 7.7), -13.1 and -5.6 °C on 1976-01-05 (at the ground 7.5), -12.5 and -3.8 °C on 1976-01-07 (at the ground 8.7), -11.6 and 2.9 °C on 1976-01-08 (at the ground 14.4), -11.4 and -1.1 °C on 1976-01-15 (at the ground 10.3), -17.5 and -5.3 °C on 1976-01-16 (at the ground 12.2), -11.9 and -1.9 °C on 1976-01-18 (at the ground 10), -10.8 and -5.6 °C on 1976-01-26 (at the ground 5.2), -10.1 and -6.1 °C on 1976-01-27 (at the ground 4), -10.7 and -7.4 °C on 1976-01-28 (at the ground 3.3), -13.2 and -8.6 °C on 1976-01-30 (at the ground 4.6), -17.4 and -9.8 °C on 1976-01-31 (at the ground 7.6), -11.1 and -3.4 °C on 1980-03-20 (at the ground 7.7), -11 and -1.5 °C on 1980-03-21 (at the ground 9.5), -10.5 and -0.5 °C on 1980-03-22 (at the ground 10).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-252150120",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "252150120",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2002-12-12": 16.0
+      },
+      "evidence": "Air temperature, minimum and maximum: -12.4 and -3.6 °C on 2002-12-12 (at the ground 16).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-252160110",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "252160110",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1985-01-03": 8.6
+      },
+      "evidence": "Air temperature, minimum and maximum: -7.3 and -4.3 °C on 1985-01-03 (at the ground 8.6).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-252170110",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "252170110",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2004-01-06": 12.0,
+        "2004-01-23": 19.3
+      },
+      "evidence": "Air temperature, minimum and maximum: -10.5 and -5.1 °C on 2004-01-06 (at the ground 12), -15.9 and -4.5 °C on 2004-01-23 (at the ground 19.3).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-252230120",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "252230120",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1991-01-28": 10.7
+      },
+      "evidence": "Air temperature, minimum and maximum: -8.9 and -0.9 °C on 1991-01-28 (at the ground 10.7).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-252239998",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "252239998",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "1972-01-16": 26.8
+      },
+      "evidence": "Air temperature, minimum and maximum: -26.7 and -15.4 °C on 1972-01-16 (at the ground 26.8).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-253150190",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "253150190",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2001-12-24": 8.7
+      },
+      "evidence": "Air temperature, minimum and maximum: -6.9 and -3.4 °C on 2001-12-24 (at the ground 8.7).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-253160090",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "253160090",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2004-03-08": 13.5
+      },
+      "evidence": "Air temperature, minimum and maximum: -8.3 and 0.7 °C on 2004-03-08 (at the ground 13.5).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-253170210",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "253170210",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2000-01-13": 10.1
+      },
+      "evidence": "Air temperature, minimum and maximum: -6.2 and -1 °C on 2000-01-13 (at the ground 10.1).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-253210130",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "253210130",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2009-12-21": 21.0
+      },
+      "evidence": "Air temperature, minimum and maximum: -21 and -10 °C on 2009-12-21 (at the ground 21).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-253220070",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "253220070",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2012-02-01": 25.1
+      },
+      "evidence": "Air temperature, minimum and maximum: -21.2 and -12 °C on 2012-02-01 (at the ground 25.1).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-254170140",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "254170140",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2009-02-21": 18.6
+      },
+      "evidence": "Air temperature, minimum and maximum: -13.5 and -0.5 °C on 2009-02-21 (at the ground 18.6).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "ground-254180170",
+      "dataset": "pl.imgw.meteo_climate_daily",
+      "variable": "Tground",
+      "station": "254180170",
+      "reason": "ground_minimum_above_maximum",
+      "days": {
+        "2005-12-19": 12.2
+      },
+      "evidence": "Air temperature, minimum and maximum: -11.8 and -2.5 °C on 2005-12-19 (at the ground 12.2).",
+      "found": "2026-12-24"
+    }
+  ]
+}

@@ -62,6 +62,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 GOLDEN = FIXTURES / "export_golden" / "series_export_hydro_semiannual.csv"
 MISSING = ("", "missing", "", "", "")
 """Value, flag, start, end and occurrences of a statistic without a value."""
+EXTREMUM_FIELDS = ("start", "end", "occurrences", "start_precision", "end_precision")
 
 
 @pytest.fixture(autouse=True)
@@ -215,9 +216,7 @@ def test_half_years_of_daily_values_have_the_statistics_of_imgws_file():
             for column in (
                 f"{name}_{statistic} [{unit}]",
                 f"{name}_{statistic}_flag",
-                f"{name}_{statistic}_start",
-                f"{name}_{statistic}_end",
-                f"{name}_{statistic}_occurrences",
+                *(f"{name}_{statistic}_{field}" for field in EXTREMUM_FIELDS),
             )
         ),
     ]
@@ -232,6 +231,12 @@ def test_half_years_of_daily_values_have_the_statistics_of_imgws_file():
         )
     ]
     table = {(int(row[1]), row[2]): dict(zip(header, row, strict=True)) for row in rows}
+    # A day of a daily series is all that dates an extreme computed of it.
+    assert {
+        (row[f"H_min_{edge}"] != "", row[f"H_min_{edge}_precision"])
+        for row in table.values()
+        for edge in ("start", "end")
+    } == {(True, "day"), (False, "")}
     statistics = [f"{name}_{s}" for name in ("H", "Q") for s in ("min", "mean", "max")]
     # 2022: only its last days, no complete half-year
     for period in ("winter", "summer", "annual"):

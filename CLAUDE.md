@@ -58,6 +58,7 @@ src/obserwator/
 ├── nogat_logging.py      # Nogat's server logs: reference module, byte copy, never edited (ADR-019)
 ├── attribution.py        # provider attribution lines and terms notice of every product (ADR-012)
 ├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), xx/cmems.py (Copernicus Marine, ADR-047), se/smhi.py, fi/syke.py and fi/fmi.py (SMHI, Syke and FMI, ADR-048), files.py (every provider fed by files, ADR-033)
+├── _provider_errors.py   # values a provider published that are known to be wrong (ADR-059), flagged provider_error in a series
 ├── _provider_files.py    # provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, ProviderFile
 ├── messages/             # message catalog: English text with a Polish variant per key (ADR-006); gui/ = the GUI's texts
 ├── _parsing/             # IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB, Copernicus Marine (NetCDF, extra cmems), SMHI (smhi.py: station lists, archive CSVs, latest months), Syke (syke.py: OData tables and year files) and FMI (fmi.py: WFS station list and daily years) parsers (ADR-048); files.py: the station and series files of a provider fed by files

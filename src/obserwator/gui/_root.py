@@ -956,8 +956,8 @@ def _series_document(
     hourly = bool(series.months)
     if half_year:
         for name in names:
-            extremes[f"{name}_start"] = []
-            extremes[f"{name}_end"] = []
+            for field in ("start", "end", "start_precision", "end_precision"):
+                extremes[f"{name}_{field}"] = []
     for row, record in enumerate(_records(code, series, since)):
         time = record.time
         dates.append(
@@ -979,6 +979,9 @@ def _series_document(
                 start, end = record.extrema_dates.get(name, (None, None))
                 extremes[f"{name}_start"].append(_day(start))
                 extremes[f"{name}_end"].append(_day(end))
+                given = (record.extrema_precision or {}).get(name, (None, None))
+                extremes[f"{name}_start_precision"].append(given[0])
+                extremes[f"{name}_end_precision"].append(given[1])
             if hourly and measurement.value is not None and measurement.tier:
                 runs = tiers[name]
                 if runs and runs[-1][2] == measurement.tier:

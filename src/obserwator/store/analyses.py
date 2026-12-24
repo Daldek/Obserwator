@@ -47,7 +47,7 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
@@ -59,6 +59,7 @@ from obserwator._hydrolog import (
     program_words,
     require_supported,
 )
+from obserwator._provider_errors import errors_digest, provider_errors
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
@@ -123,6 +124,7 @@ from obserwator.store.reader import (
     read_meta,
     read_series_index,
 )
+from obserwator.store.series import _hydro_year
 from obserwator.store.types import (
     Cancel,
     Meta,
@@ -278,6 +280,14 @@ class AnalysisSummary:
         Obserwator computed of the daily series (ČHMÚ publishes none), not
         characteristics the provider published; None when it read the files
         of its series (``series export``).
+    own_notices : tuple of Mapping or None, optional
+        What Obserwator, not Hydrolog, has to say of the result (ADR-059): objects
+        with ``level``, ``code``, ``message`` and ``details``, as Hydrolog's
+        ``notices``. ``level_definition_changed``: a trend or a homogeneity test of
+        the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the
+        mean of the day; ``provider_errors``: the series it read leaves out values
+        the provider published that are known to be wrong. None (left out) without
+        any.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-summary/1"
@@ -299,6 +309,9 @@ class AnalysisSummary:
     terms_notice: tuple[str, ...]
     analyses_version: str | None
     derived: str | None = None
+    own_notices: tuple[Mapping[str, Any], ...] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -313,6 +326,7 @@ class AnalysisResult:
     Hydrolog read, in a scratch directory that no longer exists. ``derived``
     ``"half_years"`` says that the analysis read the half-year characteristics
     Obserwator computed of the daily series, not ones the provider published.
+    ``own_notices`` are Obserwator's; those in ``envelope`` are Hydrolog's.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis/1"
@@ -336,6 +350,9 @@ class AnalysisResult:
     terms_notice: tuple[str, ...]
     analyses_version: str | None
     derived: str | None = None
+    own_notices: tuple[Mapping[str, Any], ...] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -460,6 +477,7 @@ class _Series:
     version: str
     sha256: str
     index: SeriesIndex
+    errors: bool = False  # built with the present list of known errors (ADR-059)
 
 
 @dataclass(frozen=True)
@@ -484,6 +502,7 @@ def _current_series(root: Path, keys: Iterable[str]) -> dict[str, _Series]:
             _relative(root, entry.version.parent),
             entry.meta.sha256,
             read_series_index(entry.version),
+            entry.meta.extra.get("provider_errors") == errors_digest(key),
         )
     return found
 
@@ -841,6 +860,7 @@ class _Outcome:
     line: bytes
     document: Mapping[str, Any]
     datasets: tuple[str, ...]
+    notices: Sequence[Mapping[str, Any]] = ()
 
     @property
     def ok(self) -> bool:
@@ -951,6 +971,61 @@ def _picked(
         for column, pick in enumerate(picks):
             values[pick.option] = [row[column] for row in rows]
     return values
+
+
+# IMGW-PIB's daily water level is the mean of the day from this day on; before it is
+# mostly the reading of 06:00 UTC (measured 2026-12-24 against the telemetry, ADR-059).
+_LEVEL_DATASET: Final = "pl.imgw.hydro_daily"
+_LEVEL_CHANGE: Final = date(2009, 11, 1)
+_OF_TIME: Final = frozenset({"stats mann-kendall", "stats homogeneity"})
+
+
+def _own_notices(
+    station: _Station, planned: _Planned, options: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """What Obserwator has to say of a result: `AnalysisSummary.own_notices`."""
+    found: list[dict[str, Any]] = []
+
+    def add(level: str, code: str, text: str, details: Mapping[str, Any]) -> None:
+        found.append(
+            {"level": level, "code": code, "message": text, "details": dict(details)}
+        )
+
+    definition = planned.definition
+    datasets = _datasets_of(station, planned)
+    if (
+        definition.command in _OF_TIME
+        and "H" in definition.id.split(".")
+        and _LEVEL_DATASET in datasets
+    ):
+        years = [year for year in options.get("years") or () if isinstance(year, int)]
+        if years and min(years) < _hydro_year(_LEVEL_CHANGE) <= max(years):
+            add(
+                "warning",
+                "level_definition_changed",
+                message("analyses.level_definition_changed", day=_LEVEL_CHANGE),
+                {"date": _LEVEL_CHANGE.isoformat()},
+            )
+    variables = {name for item in planned.variant.inputs for name in item.variables}
+    for key in datasets:
+        if not station.series[key].errors:
+            continue
+        wrong = sorted(
+            {
+                entry.variable
+                for entry in provider_errors(key)
+                if entry.station == station.code and entry.variable in variables
+            }
+        )
+        if wrong:
+            names = ", ".join(wrong)
+            add(
+                "info",
+                "provider_errors",
+                message("analyses.provider_errors", variables=names, dataset=key),
+                {"dataset": key, "variables": names},
+            )
+    return found
 
 
 def _datasets_of(station: _Station, planned: _Planned) -> tuple[str, ...]:
@@ -1070,6 +1145,7 @@ def _compute(
                 line,
                 cast(Mapping[str, Any], json.loads(line)),
                 _datasets_of(station, planned),
+                _own_notices(station, planned, options),
             )
             outcomes[station.code][planned.definition.id] = outcome
             answers[station.code][planned.definition.id] = outcome.document
@@ -1383,6 +1459,7 @@ def _summary(
         lines.terms_notice,
         version.directory.name,
         entry.get("derived"),
+        tuple(entry.get("own_notices") or ()) or None,
     )
 
 
@@ -1853,6 +1930,11 @@ def _finish(
                     "file": relative,
                     "sha256": _write(staging / relative, outcome.line),
                     "fingerprint": work.fingerprints[definition.id],
+                    **(
+                        {"own_notices": list(outcome.notices)}
+                        if outcome.notices
+                        else {}
+                    ),
                 },
                 stamp,
                 {"version": computed.version},
@@ -2859,6 +2941,7 @@ def _result(summary: AnalysisSummary, document: Mapping[str, Any]) -> AnalysisRe
         summary.terms_notice,
         summary.analyses_version,
         summary.derived,
+        summary.own_notices,
     )
 
 
@@ -3141,6 +3224,11 @@ def export_analyses(
                     "derived": entry.get("derived"),
                     "result": document.get("result") if ok else None,
                     "notices": document.get("notices", []) if ok else [],
+                    **(
+                        {"own_notices": entry["own_notices"]}
+                        if entry.get("own_notices")
+                        else {}
+                    ),
                     "error": None if ok else document,
                     "attribution": list(found_lines.attribution),
                     "terms_notice": list(found_lines.terms_notice),
@@ -3434,5 +3522,6 @@ def compute_analysis(
         lines.terms_notice,
         None,
         outcome.planned.derived,
+        tuple(outcome.notices) or None,
     )
     return _result(summary, outcome.document)
