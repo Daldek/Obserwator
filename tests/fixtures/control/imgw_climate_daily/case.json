@@ -1,0 +1,118 @@
+{
+  "spec": "imgw_climate_daily",
+  "function": "obserwator._parsing.meteo.normalize_meteo_archive",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_meteorologiczne/dobowe/klimat/1966_1970/1969_k.zip",
+    "retrieved": "2026-11-12",
+    "sha256": "dd1e8b81458d81db0c3c902d301942530794c58180db3a3862f6fcad4c9767e2",
+    "piece": "Sukowice (250180380), 1 and 30 August 1969",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "dataset": "pl.imgw.meteo_climate_daily",
+    "filename": "1969_k.zip",
+    "data": {
+      "zip": {
+        "k_d_1969.csv": "k_d_1969.csv"
+      }
+    },
+    "year": 1969,
+    "month": 8
+  },
+  "expected": {
+    "count": 31,
+    "records": [
+      {
+        "station": "250180380",
+        "date": "1969-08-01",
+        "hydro_year": 1969,
+        "Tmax": [
+          27.3,
+          "value"
+        ],
+        "Tmin": [
+          14.4,
+          "value"
+        ],
+        "Tmean": [
+          20.3,
+          "value"
+        ],
+        "Tground": [
+          12.5,
+          "value"
+        ],
+        "P": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "snow_cover": [
+          null,
+          "missing"
+        ]
+      },
+      {
+        "station": "250180380",
+        "date": "1969-08-02",
+        "hydro_year": 1969,
+        "Tmax": [
+          null,
+          "missing"
+        ],
+        "Tmin": [
+          null,
+          "missing"
+        ],
+        "Tmean": [
+          null,
+          "missing"
+        ],
+        "Tground": [
+          null,
+          "missing"
+        ],
+        "P": [
+          null,
+          "missing"
+        ],
+        "snow_cover": [
+          null,
+          "missing"
+        ]
+      },
+      {
+        "station": "250180380",
+        "date": "1969-08-30",
+        "hydro_year": 1969,
+        "Tmax": [
+          17.5,
+          "value"
+        ],
+        "Tmin": [
+          11.6,
+          "value"
+        ],
+        "Tmean": [
+          14.8,
+          "value"
+        ],
+        "Tground": [
+          10.1,
+          "value"
+        ],
+        "P": [
+          0.8,
+          "value"
+        ],
+        "snow_cover": [
+          0.0,
+          "no_phenomenon"
+        ]
+      }
+    ]
+  }
+}

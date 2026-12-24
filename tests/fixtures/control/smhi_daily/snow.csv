@@ -1,0 +1,13 @@
+﻿Stationsnamn;Stationsnummer;Stationsnät;Mäthöjd (meter över marken)
+Tåsan;102460;SMHIs stationsnät;0.0
+
+Parameternamn;Beskrivning;Enhet
+Snödjup;momentanvärde, 1 gång/dygn, kl 06;meter
+
+Tidsperiod (fr.o.m);Tidsperiod (t.o.m);Höjd (meter över havet);Latitud (decimalgrader);Longitud (decimalgrader)
+1997-12-01 00:00:00;1998-04-30 23:59:59;260.0;60.7677;12.8455
+2013-07-01 00:00:00;2026-11-30 23:59:59;255.614;60.7657;12.8457
+
+Datum;Tid (UTC);Snödjup;Kvalitet;;Tidsutsnitt:
+1997-12-02;06:00:00;0.48;G;;Kvalitetskontrollerade historiska data (utom de senaste 3 mån)
+1997-12-16;06:00:00;0.19;G;;Tidsperiod (fr.o.m.) = 1997-12-01 00:00:00 (UTC)

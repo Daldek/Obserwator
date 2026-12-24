@@ -1,0 +1,60 @@
+{
+  "spec": "smhi_daily",
+  "function": "obserwator._parsing.smhi.daily_records",
+  "source": {
+    "url": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/1/station/2357/period/corrected-archive/data.csv",
+    "retrieved": "2026-12-07",
+    "piece": "the reader's fixture: the head and the first days of Abisko's daily discharge",
+    "attribution": [
+      "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI), https://opendata.smhi.se, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane SMHI zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "values": {
+      "file": "../../smhi/hydroobs-p1-2357-corrected.csv"
+    },
+    "api": "hydroobs",
+    "parameter": "1",
+    "dataset": "se.smhi.hydro_daily",
+    "station": "2357",
+    "variable": "Q"
+  },
+  "expected": {
+    "head": [
+      {
+        "station": "2357",
+        "date": "1984-08-17",
+        "hydro_year": 1984,
+        "Q": [
+          107.0,
+          "value",
+          null,
+          "G"
+        ]
+      },
+      {
+        "station": "2357",
+        "date": "1984-08-18",
+        "hydro_year": 1984,
+        "Q": [
+          104.0,
+          "value",
+          null,
+          "G"
+        ]
+      },
+      {
+        "station": "2357",
+        "date": "1984-08-19",
+        "hydro_year": 1984,
+        "Q": [
+          99.4,
+          "value",
+          null,
+          "G"
+        ]
+      }
+    ]
+  }
+}

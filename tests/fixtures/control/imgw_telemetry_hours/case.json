@@ -1,0 +1,29 @@
+{
+  "spec": "imgw_telemetry_hours",
+  "function": "obserwator.store.subdaily._telemetry",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/datastore/getfiledown/Arch/Telemetria/Hydro/2010/Hydro_2010-05.zip",
+    "retrieved": "2026-12-10",
+    "sha256": "ff231e98e01f463d20861d0ad57ecc19fab8bee91ab1c69f74fd0b4abd12c70e",
+    "piece": "the level of 150200150 from 07:00 to 09:00 on 18 May 2010",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "month": "2010-05",
+    "dataset": "pl.imgw.hydro_telemetry",
+    "data": {
+      "zip": {
+        "B00020S_2010_05.csv": "B00020S_2010_05.csv"
+      }
+    }
+  },
+  "expected": {
+    "150200150 H 2010-05-18T07:00:00Z": 997.0,
+    "150200150 H 2010-05-18T08:00:00Z": 999.0,
+    "150200150 H 2010-05-18T09:00:00Z": 1000.0
+  }
+}

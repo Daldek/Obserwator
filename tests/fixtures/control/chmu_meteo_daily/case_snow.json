@@ -1,0 +1,55 @@
+{
+  "spec": "chmu_meteo_daily",
+  "function": "obserwator._parsing.chmu.parse_chmu_meteo_daily",
+  "source": {
+    "url": "https://opendata.chmi.cz/meteorology/climate/historical_csv/data/daily/snow/dly-0-20000-0-11406-SCE.csv",
+    "retrieved": "2026-11-21",
+    "sha256": "d0e335e8c66bf8efca25e42117a95aea6ca566a04665f8c81464394aa0bcd2f5",
+    "piece": "Cheb (0-20000-0-11406), 19 to 21 March 1961",
+    "attribution": [
+      "Źródło danych: Český hydrometeorologický ústav (ČHMÚ), https://opendata.chmi.cz, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane ČHMÚ zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "content": {
+      "file": "dly-0-20000-0-11406-SCE.csv"
+    },
+    "filename": "dly-0-20000-0-11406-SCE.csv"
+  },
+  "expected": [
+    {
+      "station": "0-20000-0-11406",
+      "date": "1961-03-19",
+      "hydro_year": 1961,
+      "snow_cover": [
+        0.0,
+        "no_phenomenon",
+        0,
+        null
+      ]
+    },
+    {
+      "station": "0-20000-0-11406",
+      "date": "1961-03-20",
+      "hydro_year": 1961,
+      "snow_cover": [
+        0.0,
+        "value",
+        0,
+        "N"
+      ]
+    },
+    {
+      "station": "0-20000-0-11406",
+      "date": "1961-03-21",
+      "hydro_year": 1961,
+      "snow_cover": [
+        3.0,
+        "value",
+        0,
+        null
+      ]
+    }
+  ]
+}

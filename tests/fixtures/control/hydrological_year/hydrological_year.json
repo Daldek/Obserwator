@@ -1,0 +1,24 @@
+{
+  "schema": "nogat-hydrological-year/1",
+  "description": "Reference cases of the hydrological year (DAT-3.4): the year and the half of a day, the first and the last day of a year and its number of days. A project that computes the year itself tests its function with them.",
+  "days": [
+    {"date": "2023-10-31", "hydro_year": 2023, "half": "summer"},
+    {"date": "2023-11-01", "hydro_year": 2024, "half": "winter"},
+    {"date": "2023-12-31", "hydro_year": 2024, "half": "winter"},
+    {"date": "2024-01-01", "hydro_year": 2024, "half": "winter"},
+    {"date": "2024-02-29", "hydro_year": 2024, "half": "winter"},
+    {"date": "2024-04-30", "hydro_year": 2024, "half": "winter"},
+    {"date": "2024-05-01", "hydro_year": 2024, "half": "summer"},
+    {"date": "2024-10-31", "hydro_year": 2024, "half": "summer"},
+    {"date": "2024-11-01", "hydro_year": 2025, "half": "winter"},
+    {"date": "1999-12-31", "hydro_year": 2000, "half": "winter"},
+    {"date": "2000-01-01", "hydro_year": 2000, "half": "winter"}
+  ],
+  "years": [
+    {"hydro_year": 1900, "start": "1899-11-01", "end": "1900-10-31", "days": 365},
+    {"hydro_year": 2000, "start": "1999-11-01", "end": "2000-10-31", "days": 366},
+    {"hydro_year": 2023, "start": "2022-11-01", "end": "2023-10-31", "days": 365},
+    {"hydro_year": 2024, "start": "2023-11-01", "end": "2024-10-31", "days": 366},
+    {"hydro_year": 2100, "start": "2099-11-01", "end": "2100-10-31", "days": 365}
+  ]
+}

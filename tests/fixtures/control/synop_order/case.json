@@ -1,0 +1,26 @@
+{
+  "spec": "synop_order",
+  "function": "obserwator.store.series._superseded",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_meteorologiczne/dobowe/synop/2024/",
+    "retrieved": "2026-11-12",
+    "piece": "the names of two files: station 120's archive of 2024 and a month of the whole country",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "files": [
+      "dane_meteorologiczne/dobowe/synop/2024/2024_120_s.zip",
+      "dane_meteorologiczne/dobowe/synop/2026/2026_01_s.zip"
+    ]
+  },
+  "expected": [
+    [
+      "120",
+      2024
+    ]
+  ]
+}

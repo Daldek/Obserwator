@@ -1,0 +1,63 @@
+{
+  "spec": "pig_readings",
+  "function": "obserwator._parsing.pig.parse_pig_readings",
+  "source": {
+    "url": "https://cbdgmapa.pgi.gov.pl/arcgis/rest/services/hydrogeologia/mwp/MapServer/1/query",
+    "retrieved": "2026-11-24",
+    "sha256": "48128d230e014f36a5c3196b3bbfedf9c93745b3c36b669e40028d332f27e10a",
+    "piece": "three rows of the readings of October 2026: two depths and a spring's yield; the elevations are RZEDNA_TERENU of layer 0; the sha256 is of the capture",
+    "attribution": [
+      "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej (wytworzono 2015–2026, pozyskano 2026-11-27), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane PIG-PIB zostały przetworzone",
+      "Dane pochodzą z monitoringu wód podziemnych państwowej służby geologicznej (PIG-PIB), nie od państwowej służby hydrologiczno-meteorologicznej",
+      "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html"
+    ]
+  },
+  "arguments": {
+    "content": {
+      "gzip": "capture.jsonl"
+    },
+    "filename": "capture.jsonl",
+    "elevations": {
+      "6716": 55.04,
+      "575": 78.75
+    }
+  },
+  "expected": [
+    {
+      "station": "575",
+      "date": "2026-10-08",
+      "hydro_year": 2026,
+      "depth_to_water": [
+        -0.53,
+        "value"
+      ],
+      "H_asl": [
+        79.28,
+        "value"
+      ]
+    },
+    {
+      "station": "741",
+      "date": "2026-10-26",
+      "hydro_year": 2026,
+      "spring_yield": [
+        0.02,
+        "value"
+      ]
+    },
+    {
+      "station": "6716",
+      "date": "2026-10-15",
+      "hydro_year": 2026,
+      "depth_to_water": [
+        3.38,
+        "value"
+      ],
+      "H_asl": [
+        51.66,
+        "value"
+      ]
+    }
+  ]
+}
