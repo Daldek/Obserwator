@@ -1193,7 +1193,7 @@
           "properties": {
             "schema": {
               "type": "string",
-              "pattern": "^obserwator-[a-z0-9-]+/[1-9][0-9]*$"
+              "pattern": "^(obserwator-[a-z0-9-]+|nogat-handoff)/[1-9][0-9]*$"
             }
           }
         },
