@@ -48,6 +48,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
@@ -59,7 +60,6 @@ from obserwator._hydrolog import (
     program_words,
     require_supported,
 )
-from obserwator._provider_errors import errors_digest, provider_errors
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
@@ -85,9 +85,10 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
     io_error,
 )
-from obserwator.messages import message, reason
+from obserwator.messages import Message, message, reason
 from obserwator.output import FileResult, OutputReport
 from obserwator.store.analysis_registry import (
+    _HYDRO_DAILY,
     AnalysisDefinition,
     AnalysisPick,
     AnalysisVariant,
@@ -113,6 +114,7 @@ from obserwator.store.export import (
     _with_lines,
     export_series,
 )
+from obserwator.store.level_steps import LevelStep, level_steps
 from obserwator.store.reader import (
     ANALYSES_DIR,
     ANALYSES_FILE,
@@ -285,9 +287,10 @@ class AnalysisSummary:
         with ``level``, ``code``, ``message`` and ``details``, as Hydrolog's
         ``notices``. ``level_definition_changed``: a trend or a homogeneity test of
         the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the
-        mean of the day; ``provider_errors``: the series it read leaves out values
-        the provider published that are known to be wrong. None (left out) without
-        any.
+        mean of the day; ``level_datum_step``: the daily level it read steps for good
+        within its years, so its datum or the gauge changed (`level_steps`, ADR-060);
+        ``provider_errors``: the series it read leaves out values the provider
+        published that are wrong. None (left out) without any.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-summary/1"
@@ -477,7 +480,6 @@ class _Series:
     version: str
     sha256: str
     index: SeriesIndex
-    errors: bool = False  # built with the present list of known errors (ADR-059)
 
 
 @dataclass(frozen=True)
@@ -502,7 +504,6 @@ def _current_series(root: Path, keys: Iterable[str]) -> dict[str, _Series]:
             _relative(root, entry.version.parent),
             entry.meta.sha256,
             read_series_index(entry.version),
-            entry.meta.extra.get("provider_errors") == errors_digest(key),
         )
     return found
 
@@ -980,6 +981,53 @@ _LEVEL_CHANGE: Final = date(2009, 11, 1)
 _OF_TIME: Final = frozenset({"stats mann-kendall", "stats homogeneity"})
 
 
+@lru_cache(maxsize=256)
+def _wrong_variables(series: Path, code: str) -> frozenset[str]:
+    """The variables of a station's series file with a value left out as wrong."""
+    import pyarrow.parquet as pq
+
+    names = pq.read_schema(series.parent / "stations" / f"{code}.parquet").names
+    mark = "_provider_error"
+    return frozenset(name.removesuffix(mark) for name in names if name.endswith(mark))
+
+
+@lru_cache(maxsize=256)
+def _steps(series: Path, code: str) -> tuple[LevelStep, ...]:
+    """The steps of a station's daily level (`level_steps`)."""
+    import pyarrow.parquet as pq
+
+    table = pq.read_table(
+        series.parent / "stations" / f"{code}.parquet", columns=["date", "H_value"]
+    )
+    held = [
+        (day, level)
+        for day, level in zip(
+            table["date"].to_pylist(), table["H_value"].to_pylist(), strict=True
+        )
+        if level is not None
+    ]
+    return tuple(level_steps([day for day, _ in held], [level for _, level in held]))
+
+
+def _step_notice(
+    station: _Station, key: str, options: Mapping[str, Any]
+) -> Message | None:
+    """What the steps of a daily level within an analysis' years are; None for none."""
+    years = [year for year in options.get("years") or () if isinstance(year, int)]
+    first = min(years) if years else options.get("first_year")
+    last = max(years) if years else options.get("last_year")
+    steps = [
+        step
+        for step in _steps(station.series[key].path, station.code)
+        if (first is None or first <= _hydro_year(step.before))
+        and (last is None or _hydro_year(step.after) <= last)
+    ]
+    if not steps:
+        return None
+    listed = ", ".join(f"{step.after} ({step.size:+.0f} cm)" for step in steps)
+    return message("analyses.level_datum_step", steps=listed)
+
+
 def _own_notices(
     station: _Station, planned: _Planned, options: Mapping[str, Any]
 ) -> list[dict[str, Any]]:
@@ -1008,14 +1056,17 @@ def _own_notices(
             )
     variables = {name for item in planned.variant.inputs for name in item.variables}
     for key in datasets:
-        if not station.series[key].errors:
-            continue
+        if "H" in definition.id.split(".") and key in _HYDRO_DAILY:
+            told = _step_notice(station, key, options)
+            if told is not None:
+                add(
+                    "warning",
+                    "level_datum_step",
+                    told,
+                    {"steps": told.params["steps"]},
+                )
         wrong = sorted(
-            {
-                entry.variable
-                for entry in provider_errors(key)
-                if entry.station == station.code and entry.variable in variables
-            }
+            variables & _wrong_variables(station.series[key].path, station.code)
         )
         if wrong:
             names = ", ".join(wrong)

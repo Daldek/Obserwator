@@ -72,6 +72,7 @@ from types import MappingProxyType
 from typing import Any, Final, Literal
 from urllib.parse import parse_qs
 
+from obserwator._provider_errors import Bound, bounds, errors_digest
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.captures import Spooled, _instant, from_record
@@ -151,11 +152,14 @@ _REACH: Final = 43
 """Days before a capture day whose hours its answers may hold (ADR-031 D3)."""
 _TIERS: Final[tuple[Tier, ...]] = ("verified", "telemetry", "operational")
 """The tiers, highest first: the dictionary of the ``<V>_tier`` columns."""
-# The tier index of an hour without a value, and the states of an input's hour: no
-# record (0), a record without a value, a value.
+# The tier index of an hour without a value and of one whose only values are beyond the
+# bounds of the variable (ADR-060), and the states of an input's hour: no record (0), a
+# record without a value, a value, a value beyond the bounds.
 _NONE: Final = 255
+_REFUSED: Final = 254
 _ABSENT: Final = 1
 _VALUE: Final = 2
+_WRONG: Final = 3
 _VALUE_FLAG: Final = _FLAGS.index("value")
 _MISSING_FLAG: Final = _FLAGS.index("missing")
 # hydro-back's series of a station below the address of its capture dataset.
@@ -366,12 +370,14 @@ class _Tier:
     The records of one input in a month: per station and variable, an hour's state.
 
     A series holds the values of the month's hours and their states: no record, a
-    record without a value, or a value. A record put later replaces the one of its
-    hour, so an input read in time order keeps the latest record of every hour.
+    record without a value, or a value, or one beyond the ``limits`` of its variable. A
+    record put later replaces the one of its hour, so an input read in time order keeps
+    the latest record of every hour.
     """
 
-    def __init__(self, hours: int) -> None:
+    def __init__(self, hours: int, limits: Mapping[str, Bound]) -> None:
         self.hours = hours
+        self.limits = limits
         self.series: dict[tuple[str, str], tuple[array[float], bytearray]] = {}
         self.days = bytearray(hours // 24)
         self.method = 1
@@ -382,8 +388,11 @@ class _Tier:
         if entry is None:
             entry = (array("d", bytes(8 * self.hours)), bytearray(self.hours))
             self.series[(station, variable)] = entry
+        bound = self.limits.get(variable)
         if value is None:
             entry[1][hour] = _ABSENT
+        elif bound is not None and bound.holds(value):
+            entry[1][hour] = _WRONG
         else:
             entry[0][hour] = value
             entry[1][hour] = _VALUE
@@ -981,6 +990,15 @@ class _MonthInputs:
         """The method of the month's version: above 1 when a 999 was kept as a value."""
         return max((tier.method for tier in self.tiers), default=1)
 
+    @property
+    def refused(self) -> bool:
+        """Whether an input holds a value beyond the bounds of its variable (ADR-060)."""
+        return any(
+            _WRONG in states
+            for tier in self.tiers
+            for _, states in tier.series.values()
+        )
+
 
 class _Inputs:
     """The input slots of a sub-daily series and their current versions, each read once."""
@@ -1069,6 +1087,9 @@ class _Inputs:
         """
         The input versions holding hours of a month, in ``inputs`` and slot order.
 
+        A file that ends before the month and completes its first hour
+        (`ProviderAdapter.before_month`) follows the month's own of its input.
+
         Also read by the profiles of a dataset of the time unit ``profile``
         (`obserwator.store.profiles`, ADR-047). Returns the slots with their current
         versions and the problems of the unreadable ones (the build's station sources
@@ -1076,7 +1097,14 @@ class _Inputs:
         """
         picked: list[tuple[_Slot, _Input]] = []
         problems = list(self._failed)
-        for slot in self._by_month.get(month, ()):
+        adapter = get_provider(self.descriptor.provider).adapter
+        for slot in sorted(
+            self._by_month.get(month, ()),
+            key=lambda slot: (
+                slot.order,
+                adapter.before_month(slot.archive, month.first),
+            ),
+        ):
             version = self._version(slot)
             if isinstance(version, str):
                 problems.append(version)
@@ -1106,7 +1134,8 @@ class _Inputs:
         (`ProviderAdapter.series_read`). The station sources are inputs of a month
         that has a record.
         """
-        result = _MonthInputs([_Tier(month.hours) for _ in self.ranks])
+        limits = bounds(self.descriptor.key)
+        result = _MonthInputs([_Tier(month.hours, limits) for _ in self.ranks])
         picked, problems = self.picked(month)
         result.problems.extend(problems)
         result.read.extend(item for _, item in picked)
@@ -1170,15 +1199,16 @@ class _Merged:
             for _, labels in columns.values()
             for label in set(labels)
         }
-        return sorted(found - {_NONE})
+        return sorted(found - {_NONE, _REFUSED})
 
 
 def _merge(read: _MonthInputs, ranks: Sequence[int], hours: int) -> _Merged:
     """
     The winning value of every station, variable and hour, and the days with a record.
 
-    The first input (in ``inputs`` order) with a value of an hour gives it and its tier;
-    a station without any value is left out.
+    The first input (in ``inputs`` order) with a value of an hour gives it and its tier,
+    a value beyond the bounds being none (ADR-060); a station without any value is left
+    out.
     """
     known = bytearray(hours // 24)
     for tier in read.tiers:
@@ -1198,7 +1228,9 @@ def _merge(read: _MonthInputs, ranks: Sequence[int], hours: int) -> _Merged:
                 if states[hour] == _VALUE:
                     values[hour], labels[hour] = found[hour], rank
                     break
-        if labels.count(_NONE) < hours:
+                if states[hour] == _WRONG:
+                    labels[hour] = _REFUSED
+        if any(label < _REFUSED for label in labels):
             stations.setdefault(station, {})[variable] = (values, labels)
     return _Merged(stations, [day for day, flag in enumerate(known) if flag])
 
@@ -1218,7 +1250,9 @@ def _station_table(
 
     ``time`` (``timestamp[us, tz=UTC]``), ``hydro_year`` and per variable
     ``<V>_value`` and ``<V>_flag``, with ``<V>_tier`` when the version has more than
-    one tier (null without a value); ``lines`` are those of the month's version.
+    one tier (null without a value) and ``<V>_provider_error`` where a value lies beyond
+    the bounds, as in a daily series (ADR-059); ``lines`` are those of the month's
+    version.
     """
     data: dict[str, Any] = {
         "time": pa.array(
@@ -1231,21 +1265,29 @@ def _station_table(
         series = columns.get(variable)
         labels = [_NONE] * len(rows) if series is None else [series[1][h] for h in rows]
         values = [
-            None if series is None or label == _NONE else series[0][hour]
+            None if series is None or label >= _REFUSED else series[0][hour]
             for hour, label in zip(rows, labels, strict=True)
         ]
         data[f"{variable}_value"] = pa.array(values, pa.float64())
         data[f"{variable}_flag"] = pa.DictionaryArray.from_arrays(
             pa.array(
-                [_MISSING_FLAG if label == _NONE else _VALUE_FLAG for label in labels],
+                [
+                    _MISSING_FLAG if label >= _REFUSED else _VALUE_FLAG
+                    for label in labels
+                ],
                 pa.int8(),
             ),
             flags,
         )
+        if _REFUSED in labels:
+            data[f"{variable}_provider_error"] = pa.array(
+                [label == _REFUSED for label in labels], pa.bool_()
+            )
         if tiered:
             data[f"{variable}_tier"] = pa.DictionaryArray.from_arrays(
                 pa.array(
-                    [None if label == _NONE else label for label in labels], pa.int8()
+                    [None if label >= _REFUSED else label for label in labels],
+                    pa.int8(),
                 ),
                 tiers,
             )
@@ -1265,11 +1307,11 @@ def _coverage(
     with one; the hours of days without any record are unknown, never gaps.
     """
     labels = series[1] if series is not None else None
-    valued = [hour for hour in rows if labels is not None and labels[hour] != _NONE]
+    valued = [hour for hour in rows if labels is not None and labels[hour] < _REFUSED]
     runs: list[list[int]] = []
     if labels is not None and valued:
         for hour in rows:
-            if not valued[0] < hour < valued[-1] or labels[hour] != _NONE:
+            if not valued[0] < hour < valued[-1] or labels[hour] < _REFUSED:
                 continue
             if runs and runs[-1][1] == hour - 1:
                 runs[-1][1] = hour
@@ -1440,6 +1482,11 @@ def _write_month(
                     "series_schema": SERIES_SCHEMA,
                     "source_files": source_files,
                     **({"method": read.method} if read.method > 1 else {}),
+                    **(
+                        {"provider_errors": errors_digest(descriptor.key)}
+                        if read.refused
+                        else {}
+                    ),
                 },
             }
 
@@ -1544,7 +1591,12 @@ def _build_month(
     lines = _month_lines(descriptor, month, read)
     current = _current_series(_series_versions(path, descriptor, month.text))
     if current is not None and _reusable(
-        current, _manifest(read.contributors), lines, None, method=read.method
+        current,
+        _manifest(read.contributors),
+        lines,
+        None,
+        method=read.method,
+        refused=read.refused,
     ):
         series = json.loads(current.path.read_text(encoding="utf-8"))
         recorded = [
@@ -1833,6 +1885,7 @@ def check_months(
                 _month_lines(descriptor, month, read),
                 None,
                 method=read.method,
+                refused=read.refused,
             )
             state = "current" if valued and reusable else "outdated"
         if read.problems or valued:

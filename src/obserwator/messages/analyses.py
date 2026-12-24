@@ -579,10 +579,18 @@ MESSAGES = {
         "wcześniej był przeważnie odczytem z 6:00 UTC. Dostawca tego nie opisuje, a "
         "sama ta zmiana może przesunąć ekstrema i wynik",
     ),
+    "level_datum_step": Text(
+        "The levels step for good at {steps}: the gauge zero or the height system "
+        "changed, or the river there did. The levels before and after are not "
+        "comparable, and the result mixes them",
+        "Stany zmieniają się trwale skokiem: {steps}. Zmieniło się zero wodowskazu albo "
+        "układ wysokości, albo samo koryto. Stanów sprzed i po skoku nie można "
+        "porównywać, a wynik je łączy",
+    ),
     "provider_errors": Text(
-        "Values of {variables} that the provider published and that are known to be "
+        "Values of {variables} that the provider published and that are "
         "wrong are left out of the series ({dataset})",
         "W szeregu ({dataset}) pominięto wartości {variables}, które dostawca "
-        "opublikował, a o których wiadomo, że są błędne",
+        "opublikował, a które są błędne",
     ),
 }

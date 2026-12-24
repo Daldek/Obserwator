@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Literal, cast, overload
 
 from obserwator._parsing.meteo import DATASET_ATTRIBUTES
-from obserwator._provider_errors import errors_notice, provider_errors
+from obserwator._provider_errors import errors_digest, errors_notice
 from obserwator.attribution import Attribution, fillable
 from obserwator.config import store_root
 from obserwator.datasets import (
@@ -788,7 +788,7 @@ def _tell_errors(
     on_notice: NoticeHook | None,
 ) -> None:
     """The warning ``provider_errors`` of values left out as known to be wrong (ADR-059)."""
-    if on_notice is None or not provider_errors(dataset):
+    if on_notice is None or errors_digest(dataset) is None:
         return
     days: dict[str, list[date]] = {name: [] for name in names}
     for record in records:

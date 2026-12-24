@@ -262,7 +262,7 @@ class ProviderAdapter(Protocol):
     `dataset_origin`, `dataset_origins`,
     `station_origins`, `indexed`, `index_files`, `station_key`, `archive_station`,
     `download`, `folders`, `folder_names`, `listed_station`, `listing`, `month_files`,
-    `settled`, `held_period`, `station_file`, `optional_action`, `location_files`,
+    `settled`, `held_period`, `before_month`, `station_file`, `optional_action`, `location_files`,
     `harvest_requests`, `live_tail`, `series_reads`, `hourly_points`, `series_read`,
     `published`, `publication_gaps`, `replaced`, `series_sources`, `capture_extra`,
     `run_file`, `harvest_answer`, `release`, `archive_release`, `verify_file`,
@@ -1580,6 +1580,27 @@ class ProviderAdapter(Protocol):
             from one release (ADR-036).
         """
         return tuple(archives)
+
+    def before_month(self, archive: ArchiveFile, first: date, /) -> bool:
+        """
+        Whether a file ends before a month and only completes the month's first hour.
+
+        Such a file is read after the month's own files of its input, and gives the hour
+        only where its record is nearer (ADR-060).
+
+        Parameters
+        ----------
+        archive : ArchiveFile
+            A file of an input of a sub-daily series or of profiles.
+        first : datetime.date
+            The month's first day.
+
+        Returns
+        -------
+        bool
+            False by default; Copernicus Marine's file of the month before.
+        """
+        return False
 
     def hourly_points(
         self,

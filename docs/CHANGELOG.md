@@ -68,6 +68,9 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `level_definition_changed`: a trend or a homogeneity test of the daily water level
   crosses 2009-11-01, from which IMGW-PIB gives the mean of the day and before which
   mostly the reading of 06:00 UTC; the note of `H` gives what was measured.
+  `level_datum_step`: the daily level it read steps for good, by more than its own range
+  on either side, so the gauge zero or the height system changed (42 sites of Syke, 7 of
+  IMGW-PIB, 1 of ČHMÚ).
   `provider_errors`: the series it read leaves out known wrong values.
 
 ### Changed
@@ -84,6 +87,18 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   half-year series of IMGW-PIB again once. A series built so is read by 3.12.0 and older,
   as `missing`. A consumer that checks `<V>_flag` of an export against a closed list needs
   the new word.
+- **Impossible values of every provider are no values of a series
+  ([ADR-060](DECISIONS.md#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour)).**
+  The list takes those of SMHI and Syke: daily precipitation of up to 1,074,784 mm at
+  eleven Swedish gauges (1,024 days, at Söråker still going on), a water temperature in
+  hundredths of a kelvin (`SMHI-H80289`, the whole record), a discharge of 46 m³/s from
+  42 km² without rain (`SMHI-H2422`), codes of no value as levels, and 9,409 levels Syke
+  interpolated between two height systems. Beside the list a value beyond a world record
+  or the freezing of water has the flag `provider_error` at every provider, in daily and
+  hourly series: 584 negative snow depths of SMHI, 62 water temperatures of ČHMÚ below
+  −1 °C. **After the upgrade** `series build` writes the daily series again once; only
+  the stations with such a value change. Lists: [smhi.md](providers/smhi.md),
+  [syke.md](providers/syke.md), [chmu.md](providers/chmu.md).
 - `pmaxtp fetch` may answer without a request, so its `--check` says so when the point is
   stored or kept. To have IMGW-PIB asked whatever is kept, use `pmaxtp sync`. A program
   that calls `fetch_pmaxtp` as a library now writes to `cache_dir`; a test of such a
@@ -184,6 +199,12 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
+- **The first hour of a month of Copernicus Marine's series and profiles.** A buoy that
+  reports at :55 has its value of 00:00 in the file of the month before, which a month's
+  build did not read; it does now, and takes the nearer of two records
+  ([ADR-060](DECISIONS.md#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour)).
+  In October 2026 five moorings and four tide gauges gain the hour and two platforms get
+  a nearer record. `series build` writes the months again that gain by it.
 - PMAXTP of a point waits in threads of its own, so the GUI's other answers do not wait for
   IMGW-PIB; a point that failed is asked again after 60 s, not on every request.
 - A table of a card is turned into CSV off the event loop and is at most 8 MB (`413`

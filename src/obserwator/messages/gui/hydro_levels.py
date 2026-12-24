@@ -599,11 +599,19 @@ _NOTICES: dict[str, Text] = {
         "doby, wcześniej był przeważnie odczytem z 6:00 UTC. Dostawca tego nie opisuje, "
         "a sama ta zmiana może przesunąć wynik.",
     ),
+    "sections.notice.level_datum_step": Text(
+        "The levels step for good at {steps}: the gauge zero or the height system "
+        "changed, or the river there did. The levels before and after are not "
+        "comparable, and the result mixes them.",
+        "Stany zmieniają się trwale skokiem: {steps}. Zmieniło się zero wodowskazu albo "
+        "układ wysokości, albo samo koryto. Stanów sprzed i po skoku nie można "
+        "porównywać, a wynik je łączy.",
+    ),
     "sections.notice.provider_errors": Text(
-        "Values of {variables} that the provider published and that are known to be "
-        "wrong are left out.",
-        "Pominięto wartości {variables}, które dostawca opublikował, a o których "
-        "wiadomo, że są błędne.",
+        "Values of {variables} that the provider published and that are wrong are left "
+        "out.",
+        "Pominięto wartości {variables}, które dostawca opublikował, a które są "
+        "błędne.",
     ),
     "sections.notice.missing_pairs_removed": Text(
         "{missing} of {total} H–Q pairs lack a value and were left out of the fit.",
