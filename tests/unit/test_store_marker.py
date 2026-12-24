@@ -410,7 +410,9 @@ def test_a_kartograf_layout_is_not_an_obserwator_layout(tmp_path):
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", [MARKER, DATA_MARKER, "kartograf-store.json"])
+@pytest.mark.parametrize(
+    "name", [MARKER, DATA_MARKER, "kartograf-store.json", "koga-store.json"]
+)
 def test_a_store_does_not_nest_in_a_store_of_any_tool(tmp_path, name):
     (tmp_path / "outer" / "inner").mkdir(parents=True)
     (tmp_path / "outer" / name).write_text('{"schema": "x/1"}', encoding="utf-8")
@@ -435,7 +437,9 @@ def test_the_root_of_another_tool_is_not_an_obserwator_store(tmp_path):
     assert "kartograf-store.json" in error.value.detail
 
 
-@pytest.mark.parametrize("name", [MARKER, DATA_MARKER, "kartograf-store.json"])
+@pytest.mark.parametrize(
+    "name", [MARKER, DATA_MARKER, "kartograf-store.json", "koga-store.json"]
+)
 def test_a_root_does_not_contain_a_store_of_any_tool(tmp_path, name):
     (tmp_path / "outer" / "inner").mkdir(parents=True)
     (tmp_path / "outer" / "inner" / name).write_text("{}", encoding="utf-8")

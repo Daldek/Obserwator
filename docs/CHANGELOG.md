@@ -282,6 +282,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
+  raw or data root, like one in a store of Kartograf (Nogat DEV-19.12).
 - **The first hour of a month of Copernicus Marine's series and profiles.** A buoy that
   reports at :55 has its value of 00:00 in the file of the month before, which a month's
   build did not read; it does now, and takes the nearer of two records
