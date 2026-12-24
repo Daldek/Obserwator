@@ -367,13 +367,16 @@ MESSAGES = {
         "nadpisuje",
     ),
     "station_option_help": Text(
-        "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
-        "Kod stacji (9 cyfr IMGW-PIB albo identyfikator WIGOS)",
+        "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as "
+        "<provider>:<code>, e.g. IMGW:149180010",
+        "Kod stacji (9 cyfr IMGW-PIB albo identyfikator WIGOS), także jako "
+        "<dostawca>:<kod>, np. IMGW:149180010",
     ),
     "stations_help": Text(
-        "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
+        "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers), "
+        "each also as <provider>:<code>",
         "Kody stacji (9 cyfr IMGW-PIB albo identyfikatory WIGOS) rozdzielone "
-        "przecinkami",
+        "przecinkami, każdy także jako <dostawca>:<kod>",
     ),
     "archive_stations_help": Text(
         "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. "
@@ -1522,13 +1525,13 @@ MESSAGES = {
     ),
     "pattern_station": Text(
         "station code of 9 digits (IMGW-PIB), a WIGOS identifier, e.g. 0-203-1-001000, "
-        "or <ID>-<code> of a provider fed by files",
+        "or <ID>-<code> of a provider fed by files, alone or as <provider>:<code>",
         "kod stacji z 9 cyfr (IMGW-PIB), identyfikator WIGOS, np. 0-203-1-001000, "
-        "albo <ID>-<kod> dostawcy zasilanego plikami",
+        "albo <ID>-<kod> dostawcy zasilanego plikami, sam albo jako <dostawca>:<kod>",
     ),
     "pattern_imgw_station": Text(
-        "IMGW-PIB station code of 9 digits",
-        "kod stacji IMGW-PIB z 9 cyfr",
+        "IMGW-PIB station code of 9 digits, alone or as IMGW:<code>",
+        "kod stacji IMGW-PIB z 9 cyfr, sam albo jako IMGW:<kod>",
     ),
     "pattern_synop_station": Text(
         "synoptic station code of 5 digits",

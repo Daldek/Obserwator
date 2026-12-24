@@ -169,9 +169,10 @@ _RANGE = "^[0-9]{1,4}-[0-9]{1,4}$"
 _YEAR = "(1[7-9][0-9]{2}|2[01][0-9]{2}|2200)"
 _PERIOD = f"^({_YEAR}(-{_YEAR}?)?|-{_YEAR})$"
 _PERIOD_NAMES = ("first_year", "last_year")
-_STATION = STATION_CODE_PATTERN
+# A station: its code, or `<provider>:<code>` (Nogat DAT-2.1).
+_STATION = f"^([A-Z][A-Z0-9]{{1,15}}:)?{STATION_CODE_PATTERN[1:]}"
 # Live IMGW-PIB readings accept only IMGW-PIB codes.
-_IMGW_STATION = "^[0-9]{9}$"
+_IMGW_STATION = "^(IMGW:)?[0-9]{9}$"
 _SYNOP_STATION = "^[0-9]{5}$"
 # The end of a harvest's window, local time (ADR-030 D9).
 _PACE_UNTIL = "^([01][0-9]|2[0-3]):[0-5][0-9]$"
@@ -2390,7 +2391,33 @@ def _text(option: CommandOption, value: object) -> str:
             value=text,
             pattern=option.pattern,
         )
+    if option.pattern in (_STATION, _IMGW_STATION):
+        return _station_code(option, text)
     return text
+
+
+def _station_code(option: CommandOption, text: str) -> str:
+    """The code of a station given as ``<code>`` or ``<provider>:<code>`` (DAT-2.1)."""
+    named, colon, code = text.rpartition(":")
+    if not colon:
+        return text
+    with _named(option):
+        provider = get_provider(named)
+    if not re.fullmatch(provider.station_code_pattern, code):
+        _fail(
+            message(
+                "commands.option_expected",
+                name=option.name,
+                expected=message(
+                    "commands.pattern_default", pattern=provider.station_code_pattern
+                ),
+                text=text,
+            ),
+            option=option.name,
+            value=text,
+            pattern=provider.station_code_pattern,
+        )
+    return code
 
 
 def _date(option: CommandOption, value: object) -> date:
@@ -2417,16 +2444,23 @@ def _path(option: CommandOption, value: object) -> Path:
     return Path(text).expanduser()
 
 
+@contextmanager
+def _named(option: CommandOption) -> Iterator[None]:
+    """Name ``option`` in the error of a lookup in the registry."""
+    try:
+        yield
+    except ObserwatorValidationError as exc:
+        raise ObserwatorValidationError(
+            exc.detail,
+            details={**exc.details, "option": option.name},
+            hint=exc.hint,
+        ) from exc
+
+
 def _choice_text(option: CommandOption, text: str) -> str:
     if option.name in ("dataset", "datasets"):
-        try:
+        with _named(option):
             text = get_dataset(text).key
-        except ObserwatorValidationError as exc:
-            raise ObserwatorValidationError(
-                exc.detail,
-                details={**exc.details, "option": option.name},
-                hint=exc.hint,
-            ) from exc
     elif option.name == "provider":
         # A key prefix (cz.chmu) names its provider, like dataset aliases.
         text = get_provider(text).id

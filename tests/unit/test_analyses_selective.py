@@ -404,7 +404,8 @@ def test_analyses_computes_the_named_ones_and_keeps_the_others_as_they_stand(
 ):
     root = copy(stored[1], tmp_path / "store")
     old = current(root)
-    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")  # every result is stale
+    # Every result is stale; one version later, four commands only renamed fields.
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all,all")
     named = "mann_kendall.Q.max"
     together = {named, "characteristic.Q"}  # with the stale result it reads
     planned = check_analyses(root, analyses=[named])
@@ -425,7 +426,7 @@ def test_analyses_computes_the_named_ones_and_keeps_the_others_as_they_stand(
         for summary in list_analyses(root=root, station=RABA)
     } == {
         summary.analysis: summary.program.computation_version
-        + (summary.analysis in together)
+        + 2 * (summary.analysis in together)
         for summary in list_analyses(old["IMGW"], station=RABA)
     }
     sidecar = load(report.providers[0].version.parent / "analyses.json.meta.json")

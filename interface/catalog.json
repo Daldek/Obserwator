@@ -114,11 +114,11 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -742,12 +742,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -1272,12 +1272,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -1949,12 +1949,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -2077,12 +2077,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -2715,7 +2715,7 @@
             "--station"
           ],
           "name": "station",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
           "type": "string"
         },
@@ -2873,11 +2873,11 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^[0-9]{9}$",
+            "pattern": "^(IMGW:)?[0-9]{9}$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
           "type": "array"
         },
@@ -2971,12 +2971,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         }
@@ -3550,7 +3550,7 @@
             "--station"
           ],
           "name": "station",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
           "type": "string"
         },
@@ -3727,7 +3727,7 @@
             "--station"
           ],
           "name": "station",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
           "type": "string"
         },
@@ -4000,7 +4000,7 @@
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "string"
         },
@@ -4574,11 +4574,11 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -4952,11 +4952,11 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -5924,7 +5924,7 @@
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -6206,11 +6206,11 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -6508,12 +6508,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -6723,12 +6723,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -7375,12 +7375,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -7762,12 +7762,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -8038,17 +8038,17 @@
           "type": "string"
         },
         {
-          "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
+          "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers), each also as <provider>:<code>",
           "flags": [
             "--stations"
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "array"
         },
@@ -8196,12 +8196,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -8452,11 +8452,11 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -9172,12 +9172,12 @@
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         }
@@ -10149,11 +10149,11 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
