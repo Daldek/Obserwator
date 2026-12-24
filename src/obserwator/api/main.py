@@ -147,6 +147,10 @@ raw root and write the data root. A command whose root is not configured answers
 (`keys/obserwator-api.key` of its configuration, else the file of
 `OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan
 `obserwator-plan/1` without writing and without a key.
+
+Every POST route is deprecated and works as before until 4.0.0, which removes it, not
+before 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where
+it is kept, by the command line or the Python library.
 """
 API_VERSION = __version__
 

@@ -26,6 +26,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE` names.
 - **`403 forbidden` for a write with a missing or wrong key** (`details.reason`
   `invalid_api_key`, `write_token_missing`): from 4.0.0 `401 unauthorized`.
+- **The seven writing routes of the REST server
+  ([ADR-061](DECISIONS.md#adr-061-the-writing-routes-leave-the-rest-server)):** `POST` of
+  `/api/v1/store/sync`, `store/catalog`, `store/import`, `series/build`,
+  `analyses/build`, `catchments/build` and `pmaxtp/sync`, their plans (`?check=true`)
+  included, and with them the plans of these commands at `/mcp`. They are `deprecated` in
+  the OpenAPI document and each of their answers carries `Deprecation` and `Sunset`:
+  4.0.0 does not come before 2027-11-01. Run the same command (`obserwator store sync`)
+  or Python function (`sync_store`) on the computer that keeps the store; the commands,
+  the library and `obserwator mcp` keep them.
 - **The URN `type` of a problem document** (`urn:obserwator:error:<code>`): from 4.0.0 the
   address of the code in Nogat's error registry. Read `code`.
 
