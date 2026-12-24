@@ -299,8 +299,9 @@ def make_client(
     ) -> TestClient:
         _known.cache_clear()
         for tool in TOOLS.values():
-            there = program is not None and tool.id in tools
-            words = (*program, tool.id) if there else (str(tmp_path / "no-program"),)
+            words: tuple[str, ...] = (str(tmp_path / "no-program"),)
+            if program is not None and tool.id in tools:
+                words = (*program, tool.id)
             monkeypatch.setenv(tool.variable, command_line(*words))
         gui_dir = changes.pop("gui_dir", tmp_path / f"state-{len(opened)}")
         config = gui_config(root or read_only_root, gui_dir, **changes)
