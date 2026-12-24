@@ -40,11 +40,14 @@ uvicorn runs with ``access_log=False`` and ``log_config=None`` (`run_server`; on
 command line ``--no-access-log --log-level warning``).
 """
 
+import asyncio
 import logging
+import weakref
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager, nullcontext
 from typing import Any, cast
 
+from anyio import CapacityLimiter, to_thread
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -225,6 +228,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
         check_config()  # an unusable settings file stops the server instead of being ignored
         check_start()  # the instance, the roots' layouts, the run key (ADR-025)
+        discovery.begin(served_instance(), app.state.computing)
         records = UseRecords.for_server()
         app.state.use_records = records
         await records.start()
@@ -477,13 +481,34 @@ async def api_info(request: Request) -> Response:
             "instance, terms and the served providers' attribution and terms_notice; "
             "then Obserwator's own fields: providers, datasets, lines (each origin's "
             "lines and their order) and compute (the programs and the bounds of the "
-            "computations)",
+            "computations). Until the server has read its data root the names of the "
+            "fields still missing or not complete are in pending",
             "content": {"application/json": {"schema": {"type": "object"}}},
         }
     },
 )
-def server(request: Request) -> Response:
+async def server(request: Request) -> Response:
     """What the server serves: nogat-server/1, one GET for a client such as Goniec."""
+    # In a thread kept for it: a front asks it to see that the server is there, also
+    # while every thread of the other routes waits for a disk or a provider
+    return await to_thread.run_sync(_server, request, limiter=_server_thread())
+
+
+_SERVER_THREADS: weakref.WeakKeyDictionary[
+    asyncio.AbstractEventLoop, CapacityLimiter
+] = weakref.WeakKeyDictionary()
+"""The thread of ``/api/v1/server`` of each event loop (each server)."""
+
+
+def _server_thread() -> CapacityLimiter:
+    loop = asyncio.get_running_loop()
+    found = _SERVER_THREADS.get(loop)
+    if found is None:
+        found = _SERVER_THREADS[loop] = CapacityLimiter(1)
+    return found
+
+
+def _server(request: Request) -> Response:
     instance = served_instance()
     document, lines, inputs = discovery.server_document(
         instance, request.app.state.computing

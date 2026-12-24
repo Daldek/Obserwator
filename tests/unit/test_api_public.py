@@ -38,7 +38,7 @@ from obserwator.fetch import DownloadResult
 from obserwator.store import current_version, export, write_archive
 from obserwator.store.series import build_series
 from tests.contract.nogat import validate
-from tests.contract.support import FakeImgw
+from tests.contract.support import FakeImgw, complete_server
 from tests.unit.test_hec import DAILY, MISSING_T, RABA, SEPTEMBER, hec_roots
 from tests.unit.test_station_sources import meteo_answer
 
@@ -633,6 +633,7 @@ def test_vary_names_each_field_once_though_gzip_adds_its_own(client):
 
 
 def test_the_server_document_is_nogat_server_1(client):
+    complete_server(client)
     response = client.get("/api/v1/server")
 
     assert response.status_code == 200
@@ -660,13 +661,13 @@ def test_the_server_document_names_only_what_the_instance_and_the_captures_serve
 ):
     only_pig = '[obserwator.instance.providers]\nIMGW = "off"\nCHMU = "off"\n'
     configure(tmp_path, f"[obserwator.instance]\n{only_pig}")
-    pig = client.get("/api/v1/server").json()["services"][0]["capabilities"]
+    pig = complete_server(client)["capabilities"]
     configure(
         tmp_path,
         f"[obserwator.instance]\n{only_pig}"
         '[obserwator.capture]\n"pl.pig.groundwater_operational" = "private"\n',
     )
-    private = client.get("/api/v1/server").json()["services"][0]["capabilities"]
+    private = complete_server(client)["capabilities"]
 
     # PIG-PIB's series have no HEC type, and its current data are its automatic points.
     assert pig == ["stations", "current", "series"]

@@ -173,6 +173,16 @@ MESSAGES = {
         "poleceń",
     ),
     # The public mode of the REST server (api_public, ADR-044; Nogat DEV-15.9).
+    "reading": Text(
+        "The server still reads its data root for the first time. Try again in "
+        "{seconds} s.",
+        "Serwer jeszcze czyta swój katalog danych po raz pierwszy. Spróbuj ponownie za "
+        "{seconds} s.",
+    ),
+    "reading_failed": Text(
+        "The data root could not be read; the next request reads it again",
+        "Nie udało się odczytać katalogu danych; przeczyta go następne żądanie",
+    ),
     "rate_limited": Text(
         "Too many requests. Try again in {seconds} s.",
         "Zbyt wiele żądań. Spróbuj ponownie za {seconds} s.",

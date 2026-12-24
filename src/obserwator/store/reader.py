@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import time
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
@@ -1958,6 +1959,44 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
     """
     word = slot.partition(":")[0] if isinstance(slot, str) else ""
     return _current(_open(root, kind=_SLOT_ROOTS.get(word)), slot)
+
+
+def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
+    """
+    What changes when a version appears below ``directory``: its directories' times.
+
+    Every publication renames a finished directory into its slot, so the slot's
+    directory changes; a version that an interrupted publication left is completed by a
+    file in it, so its own changes. The trace names each directory down to the versions,
+    a month's between, with the times of its last change: a few tens of milliseconds for
+    thousands of versions whose sidecars take seconds to read and check. Equal traces of
+    one directory mean equal current versions; nothing is said of files changed by hand.
+
+    Parameters
+    ----------
+    directory : Path
+        A slot's directory, or one that holds slots (``series/versions``).
+
+    Returns
+    -------
+    tuple of (str, int, int)
+        Each directory's path, ``st_mtime_ns`` and ``st_ctime_ns``, sorted; empty when
+        ``directory`` is not there.
+    """
+    found: list[tuple[str, int, int]] = []
+    left = [str(directory)]
+    while left:
+        place = left.pop()
+        try:
+            state = os.stat(place)
+            found.append((place, state.st_mtime_ns, state.st_ctime_ns))
+            if _VERSION_DIR.match(os.path.basename(place)):
+                continue
+            with os.scandir(place) as entries:
+                left += [e.path for e in entries if e.is_dir(follow_symlinks=False)]
+        except (FileNotFoundError, NotADirectoryError):
+            continue  # it went between the listing and the look, or was never there
+    return tuple(sorted(found))
 
 
 def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry | None:

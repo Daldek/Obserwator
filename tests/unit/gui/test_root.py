@@ -6,6 +6,7 @@ import gc
 import shutil
 from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -162,6 +163,35 @@ def test_requests_take_the_last_snapshot_while_one_re_read_runs(
     assert held.jobs == []
 
 
+def test_the_versions_are_read_again_only_when_a_directory_of_one_changed(
+    fixture_root, tmp_path, clock, monkeypatch
+):
+    root = tmp_path / "root"
+    shutil.copytree(fixture_root, root)
+    data = DataRoot(root, clock=clock, background=inline)
+    first = data.snapshot()
+    asked = []
+    known = snapshot.current_version
+
+    def counted(*args, **kwargs):
+        asked.append(kwargs["slot"])
+        return known(*args, **kwargs)
+
+    monkeypatch.setattr(snapshot, "current_version", counted)
+    clock.now += RELOAD_AFTER_S + 1
+    data.snapshot()
+    unchanged = data.snapshot()
+    none_asked = list(asked)
+    place = Path(first.catalogs["CHMU"].path).parent
+    shutil.rmtree(place)
+    clock.now += RELOAD_AFTER_S + 1
+    data.snapshot()
+
+    assert unchanged is first
+    assert none_asked == []
+    assert "CHMU" not in data.snapshot().catalogs
+
+
 def test_a_re_read_that_fails_is_tried_again_a_minute_later(
     fixture_root, tmp_path, clock, monkeypatch
 ):
@@ -173,6 +203,8 @@ def test_a_re_read_that_fails_is_tried_again_a_minute_later(
     monkeypatch.setattr(
         snapshot, "current_version", lambda *a, **k: (_ for _ in ()).throw(OSError("x"))
     )
+    # As if a version had come: without one nothing is read
+    monkeypatch.setattr(_root, "version_trace", lambda path: ((str(path), 0, 0),))
 
     with pytest.raises(OSError):
         held.run()

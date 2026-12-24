@@ -32,6 +32,7 @@ from obserwator.gui._config import GuiConfig
 from tests.contract.support import (
     build_served_analyses,
     command_line,
+    complete_server,
     use_fake_programs,
 )
 from tests.unit.gui.conftest import (
@@ -516,9 +517,7 @@ PAGES_OWN = ("schema", "basemaps", "gui", "terms", "operator_email")
 
 def session_of(rest: Callable[..., Any]) -> dict[str, Any]:
     """``api/session`` as four answers of the server give it, without `PAGES_OWN`."""
-    answer = TestClient(rest_app).get("/api/v1/server")
-    assert answer.status_code == 200, answer.text
-    service = answer.json()["services"][0]
+    service = complete_server(TestClient(rest_app))
     known = {p["id"]: p for p in rest("datasets providers").json()["result"]}
     keys = {d["key"]: d for d in rest("datasets list").json()["result"]}
     info = rest("store info", contents="true").json()["result"]

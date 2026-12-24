@@ -35,7 +35,7 @@ from obserwator.store import (
     StationFeature,
     export_stations,
 )
-from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT
+from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT, version_trace
 from obserwator.store.served import current_analyses
 from obserwator.store.snapshot import (
     CATALOG_SLOTS,
@@ -51,6 +51,8 @@ from obserwator.store.snapshot import (
     series_document,
 )
 
+VERSION_TREES = ("stations", "series", "profiles", "analyses", "catchments")
+"""The directories of a data root that hold what the snapshot reads."""
 RELOAD_AFTER_S = 60.0
 """How long the current versions are trusted before the root is asked again [s]."""
 SERIES_DOCUMENTS = 32
@@ -187,6 +189,7 @@ class DataRoot:
         self._checked_at = -1e18
         self._refreshing = False
         self._versions: tuple[tuple[str, str], ...] | None = None
+        self._trace: object = None
         self._series_docs: OrderedDict[tuple[str, ...], tuple[dict[str, Any], int]] = (
             OrderedDict()
         )
@@ -253,6 +256,14 @@ class DataRoot:
             raise
         return self._snapshot or last
 
+    def kept(self) -> Snapshot | None:
+        """
+        The last snapshot, without waiting for the root; None before the first is read.
+
+        It is asked again in the background as `snapshot` asks.
+        """
+        return None if self._snapshot is None else self.snapshot()
+
     def _refresh(self) -> None:
         """One re-read of the root behind the requests (`snapshot`)."""
         try:
@@ -262,7 +273,20 @@ class DataRoot:
                 self._refreshing = False
 
     def _reread(self) -> None:
-        """Read the current versions; the catalogs and series again when they changed."""
+        """
+        Read the current versions; the catalogs and series again when they changed.
+
+        Nothing is read while no directory of a version changed (`version_trace`) and
+        the same datasets are served.
+        """
+        trace = (
+            tuple(version_trace(self.path / name) for name in VERSION_TREES),
+            series_datasets(self._e_obs),
+            profile_datasets(),
+        )
+        last = self._snapshot
+        if last is not None and last.error is None and trace == self._trace:
+            return
         try:
             versions = self._current()
             analyses = current_analyses(self.path)
@@ -278,7 +302,7 @@ class DataRoot:
             snapshot.analyses != analyses or snapshot.catchments != catchments
         ):
             snapshot = replace(snapshot, analyses=analyses, catchments=catchments)
-        self._snapshot, self._versions = snapshot, known
+        self._snapshot, self._versions, self._trace = snapshot, known, trace
 
     def _read(self) -> Snapshot:
         try:

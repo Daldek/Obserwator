@@ -3,8 +3,9 @@ What ``obserwator server`` computes for a page of a station, as the GUI does (AD
 
 `COMMANDS` are answered from what the server keeps, not by a function that reads the data
 root again for each request: one snapshot of the root's current versions (`DataRoot`:
-read on the first such request, asked again once a minute, reduced to what the instance
-serves) and the computations on request within the GUI's bounds (`Analyses`: two at a
+read by a thread of its own when the server starts, asked again once a minute, reduced to
+what the instance serves; a request the first reading outlasts is ``store_unavailable``
+with ``Retry-After``) and the computations on request within the GUI's bounds (`Analyses`: two at a
 time, 30 s each, ``analyses_queue`` waiting and half of them of one client, the last 500
 results in memory); the hours after a station's stored ones come from one `LiveTail`,
 which asks a provider at most once per 10 minutes and station. The documents are those of the commands' functions, made by the same
@@ -15,9 +16,11 @@ truth values and words the registry lists, and the programs are those of the set
 
 from __future__ import annotations
 
+import logging
 import threading
-from collections.abc import Mapping
-from dataclasses import replace
+from collections.abc import Callable, Mapping
+from contextlib import suppress
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -32,8 +35,8 @@ from obserwator.config import settings
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._analyses import Analyses
-from obserwator.gui._root import DataRoot
-from obserwator.instance import area_document, provider_of_code
+from obserwator.gui._root import DataRoot, in_thread
+from obserwator.instance import Instance, area_document, provider_of_code
 from obserwator.messages import message
 from obserwator.store.analyses import _assignments
 from obserwator.store.analysis_registry import _chain, get_definition
@@ -54,7 +57,9 @@ if TYPE_CHECKING:
     from obserwator.gui._catchments import ServedCatchments
     from obserwator.nogat_logging import ServerLog
 
-__all__ = ["COMMANDS", "Computing"]
+__all__ = ["COMMANDS", "Computing", "Kept"]
+
+_LOG = logging.getLogger(__name__)
 
 COMMANDS = frozenset(
     {
@@ -66,31 +71,168 @@ COMMANDS = frozenset(
     }
 )
 """The commands answered from what the server keeps of its data root and instance."""
+READING_WAIT_S = 20.0
+"""How long a request that needs the snapshot waits for the first reading of the root."""
+READING_RETRY_S = 30
+"""The ``Retry-After`` of a request that the first reading outlasts."""
 TAILS_WAITING = 16
 """How many requests may wait for the one live request of the server at a time."""
 TAIL_BUSY_S = 5
 """The ``Retry-After`` of a request that finds `TAILS_WAITING` waiting."""
 
 
+@dataclass(frozen=True)
+class Kept:
+    """
+    What the server kept of its data root at one reading, for `Computing.described`.
+
+    Attributes
+    ----------
+    snapshot : Snapshot
+        The current versions, as the instance serves them.
+    catchments : ServedCatchments or None
+        The catchments served; None without any that can be read.
+    programs : Mapping of str to str or None
+        The version of each program of the analyses; None for one that cannot compute.
+    """
+
+    snapshot: Snapshot
+    catchments: ServedCatchments | None
+    programs: Mapping[str, str | None]
+
+
+class _Reading:
+    """
+    The data root as the server keeps it for one instance, read by a thread of its own.
+
+    The first reading of a large root takes minutes (the index of every series), so no
+    request does it: `begin` starts it, `data` waits for it for a while only, and
+    `described` never waits.
+    """
+
+    def __init__(self, root: Path, instance: Instance | None, queue: int) -> None:
+        self.analyses = Analyses(root, queue=queue)
+        self._root = root
+        self._instance = instance
+        self._lock = threading.Lock()
+        self._data: DataRoot | None = None
+        self._read = threading.Event()
+        self._failed: BaseException | None = None
+        self._working = False
+        self._described: tuple[Snapshot, object] | None = None
+
+    def begin(self, describe: Callable[[Kept], object] | None = None) -> None:
+        """Read the root and describe it in the background, unless that is being done."""
+        with self._lock:
+            if self._working:
+                return
+            self._working = True
+        in_thread(partial(self._work, describe))
+
+    def _work(self, describe: Callable[[Kept], object] | None) -> None:
+        try:
+            if self._data is None:
+                data = DataRoot(self._root, scope=self._instance)
+                data.snapshot()
+                self._data = data
+                self._read.set()
+            if describe is not None:
+                snapshot = self._data.snapshot()
+                self._described = (snapshot, self._describe(describe, snapshot))
+        except Exception as exc:
+            _LOG.exception("%s", message("api.reading_failed"))
+            self._failed = exc
+            self._read.set()
+        finally:
+            with self._lock:
+                self._working = False
+
+    def _describe(
+        self, describe: Callable[[Kept], object], snapshot: Snapshot
+    ) -> object:
+        """What ``describe`` makes of a snapshot; an error of the root in its place."""
+        assert self._data is not None
+        held = None
+        with suppress(ObserwatorError):
+            if served_catchments(snapshot, self._instance) is not None:
+                held = self._data.catchments(snapshot)
+        try:
+            return describe(Kept(snapshot, held, self.analyses.versions()))
+        except ObserwatorError as exc:
+            return exc
+
+    def data(self) -> DataRoot:
+        """The data root once read; ``store_unavailable`` while its first reading lasts."""
+        if self._data is None:
+            self.begin()
+            self._read.wait(READING_WAIT_S)
+        if self._data is None:
+            if self._failed is not None:
+                failed, self._failed = self._failed, None
+                self._read.clear()
+                raise failed
+            raise ObserwatorError(
+                message("api.reading", seconds=READING_RETRY_S),
+                code="store_unavailable",
+                details={"reason": "reading", "retry_after": READING_RETRY_S},
+            )
+        return self._data
+
+    def described[T](self, describe: Callable[[Kept], T]) -> T | None:
+        """The last description, without waiting; a newer snapshot is described behind it."""
+        snapshot = None if self._data is None else self._data.kept()
+        last = self._described
+        if last is None or last[0] is not snapshot:
+            self.begin(describe)
+        if last is None:
+            return None
+        if isinstance(last[1], ObserwatorError):
+            raise last[1]
+        return cast("T", last[1])
+
+
 class Computing:
-    """The server's snapshot of its data root and its computations, made when first asked."""
+    """The server's snapshot of its data root and its computations."""
 
     def __init__(self, log: ServerLog | None = None) -> None:
         self._lock = threading.Lock()
         self._tail = LiveTail(log=log, public=serves_public)
         self._asking = threading.BoundedSemaphore(TAILS_WAITING)
-        self._made: tuple[tuple[object, ...], DataRoot, Analyses] | None = None
+        self._made: tuple[tuple[object, ...], _Reading] | None = None
 
-    def _parts(self, root: Path) -> tuple[DataRoot, Analyses]:
+    def _reading(self, root: Path) -> _Reading:
         """What is kept of ``root`` for the instance and the queue in force."""
         instance = served_instance()
         queue = settings.analyses_queue
         key = (root, None if instance is None else instance.key, queue)
         with self._lock:
             if self._made is None or self._made[0] != key:
-                data = DataRoot(root, scope=instance)
-                self._made = (key, data, Analyses(root, queue=queue))
-            return self._made[1], self._made[2]
+                self._made = (key, _Reading(root, instance, queue))
+            return self._made[1]
+
+    def described[T](self, root: Path, describe: Callable[[Kept], T]) -> T | None:
+        """
+        What ``describe`` made of the snapshot kept, at once: never by a request.
+
+        Parameters
+        ----------
+        root : Path
+            The data root.
+        describe : callable
+            ``describe(kept)``, run in a thread of the server's own after each new
+            snapshot; the same function on every call.
+
+        Returns
+        -------
+        object or None
+            Its last result; None until the first reading of the root has ended.
+
+        Raises
+        ------
+        ObserwatorError
+            The one ``describe`` ended with.
+        """
+        return self._reading(root).described(describe)
 
     @staticmethod
     def answers(command: str, options: Mapping[str, object]) -> bool:
@@ -143,7 +285,8 @@ class Computing:
         if command == "store info":
             return _envelope(command, options, self._info(root))
         station = given["station"]
-        data, analyses = self._parts(root)
+        reading = self._reading(root)
+        analyses = reading.analyses
 
         def overrides(name: str) -> dict[str, Any]:
             text = given.get("options")
@@ -163,6 +306,7 @@ class Computing:
                 )
             )
             return _envelope(command, options, result)
+        data = reading.data()
         snapshot = _readable(data.snapshot())
         if command == "stations read":
             return _envelope(command, options, station_card(snapshot, station))
@@ -241,23 +385,16 @@ class Computing:
             self._asking.release()
 
     def snapshot(self, root: Path) -> Snapshot:
-        """The current versions of ``root`` as the instance serves them."""
-        return self._parts(root)[0].snapshot()
+        """
+        The current versions of ``root`` as the instance serves them.
 
-    def catchments(self, root: Path) -> ServedCatchments | None:
-        """The current catchments served; None without any that can be read."""
-        data = self._parts(root)[0]
-        snapshot = data.snapshot()
-        if served_catchments(snapshot, served_instance()) is None:
-            return None
-        try:
-            return data.catchments(snapshot)
-        except ObserwatorError:
-            return None
-
-    def programs(self, root: Path) -> Mapping[str, str | None]:
-        """The version of each program of the analyses, None for one not usable."""
-        return self._parts(root)[1].versions()
+        Raises
+        ------
+        ObserwatorError
+            ``store_unavailable`` (``details.reason`` ``reading``,
+            ``details.retry_after``) while the first reading lasts.
+        """
+        return self._reading(root).data().snapshot()
 
 
 def _readable(snapshot: Snapshot) -> Snapshot:
