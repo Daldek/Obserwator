@@ -4,7 +4,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
-## [Unreleased]
+## [3.12.1] - 2026-12-24
+
+A patch for everyone who takes design rainfall (PMAXTP) or the water level zones from
+Obserwator, and for operators who build the analyses. Three things were wrong up to 3.12.0:
+
+- PMAXTP depths came from the former atlas (1986–2015), which IMGW-PIB's page no longer
+  shows. They now come from the atlas of 1996–2025 and **differ from those given earlier**.
+  Every answer names its atlas (`edition`), and a cell stored from the former one is no longer
+  taken for the current one.
+- The water level zones by Rybczyński were computed by a wrong rule. They are withheld until
+  they are corrected.
+- With Hydrolog 0.15.0 a build of the analyses failed in most results and still replaced the
+  good ones. An unsupported Hydrolog is now refused before it computes, and the message says
+  how to install a supported one.
+
+**After the upgrade:**
+
+1. Fetch the PMAXTP points you use again (`obserwator pmaxtp fetch`; `obserwator pmaxtp sync`
+   for the cells kept in the raw root), compute again what was designed with them, and name
+   the atlas in the report.
+2. Do not use zones read or exported from an earlier version.
+3. If you build the analyses, check that `hydrolog --version` says 0.12, 0.13 or 0.14
+   ([USAGE](USAGE.md), „Installation”). If you built with Hydrolog 0.15.0, run
+   `obserwator analyses build` again with a supported one; otherwise no build is needed.
+4. Restart the GUI and the REST server. The stores keep their format and lose nothing.
 
 ### Changed
 
@@ -36,8 +60,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
   **Results computed earlier** stay correct for the atlas they were made from, and are not
   the present design rainfall. Fetch the point again, compute again, and say in the report
-  which atlas the depth is of. Never set a depth from one atlas beside one from the other:
-  a difference between them is the atlas's, not the place's.
+  which atlas the depth is of. Do not compare a depth from one atlas with one from the
+  other: the difference between them is the atlas's, not the place's.
 - A PMAXTP cell stored by 3.12.0 or earlier is of the atlas of 1986–2015 and is no longer
   taken for the current one: `pmaxtp read` without `--version`, `pmaxtp check`, its plan and
   `current_version` pass it over (`not_found` with `details.reason` `other_edition`,
@@ -45,7 +69,6 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   reads it with `edition` `1986-2015`, and `pmaxtp sync` writes the present atlas's version
   beside it. `command_for_version` refuses it (`unsupported`, `command_not_rebuildable`),
   since the former atlas can no longer be fetched by a command.
-
 - **Rybczyński's zones are withheld** (`water_level_zones.H`; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog),
   erratum of 2026-12-24): the upper limit of the medium zone was computed by a wrong rule,
   too low at every gauge compared (Kłodzko: 105 cm, by the right rule 160 cm). The GUI shows
