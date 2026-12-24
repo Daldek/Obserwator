@@ -438,6 +438,15 @@
             "GET",
             "HEAD"
           ],
+          "name": "without_slash",
+          "path": "/ogcapi"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
           "name": "landing",
           "path": "/ogcapi/"
         },

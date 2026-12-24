@@ -2318,9 +2318,10 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 - **D6 `Cache-Control: public` for a front's answers.** The front is a shared cache; the data are the same for everybody and the key opens no one's own. A shared cache may keep an answer to a request with `Authorization` only when the answer says so (RFC 9111, 3.5).
 - **D7 `api_public` is deprecated**, announced at the start and in `config show` (`deprecated_api_public`), not by a header: the headers speak of a route ([ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) D4). With a key file it changes nothing.
 - **D8 The port 8001 in 4.0.0.** The ecosystem's register gives the server 8001; 8000 is the usual port of development servers. 3.x keeps the default and warns at the start of a server whose port nothing sets.
+- **D9 The links of the OGC API carry a front's prefix.** They are absolute, since QGIS follows an `href` as it is: the request's `Host`, its scheme and, from a request with a client's key, `X-Forwarded-Prefix`. So one answer reads right at the server's own `/ogcapi/` and at a front's address, which rewrites nothing. Without a key file the header is anybody's and is not read; there `--root-path` of uvicorn is the prefix, as before. A collection's id is one of the ecosystem's registry (`interfaces.ogcapi`), unique among its tools; a new one goes there first.
 
 **Alternatives rejected.** The layer around every 3.x server with the checks of D3 switched off one by one: settings that live for one major version. A key and `api_public` counted together: one front would pass the limit of one address at once. The key in `nogat.toml`: a credential never lies there (DEV-13.1).
 
 **Consequences.** A front's server needs a `request_limit` and `pmaxtp_limit` for all its traffic, since the front counts its own clients. A key file makes the whole server private, so a server that also answers clients without a key is another process with another configuration directory. The extra `api` depends on Tuga, which imports the standard library only.
 
-**Tests.** `tests/unit/test_front_key_cache.py`, with the ecosystem's own suite (`tuga.testing`).
+**Tests.** `tests/unit/test_front_key_cache.py`, with the ecosystem's own suite (`tuga.testing`); `tests/unit/test_ogc_links.py`.

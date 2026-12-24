@@ -7,7 +7,11 @@ longitude and latitude): the landing page ``/ogcapi/``, ``conformance``, ``api``
 ``items/{featureId}``. The links are absolute, made from the request's scheme and
 ``Host`` (QGIS takes an ``href`` as it is); behind a proxy the scheme of
 ``X-Forwarded-Proto`` from the local proxy only, as uvicorn takes it, and never
-``X-Forwarded-Host``, which a client could set to poison a shared cache.
+``X-Forwarded-Host``, which a client could set to poison a shared cache. A front with
+its key also sends the prefix it serves the API under (`obserwator.api.front.link_to`),
+so one answer reads right at this server's own address and at a front's, which serves
+the collections of several tools at one address (Nogat AGI-6.9); the collections' ids
+are unique in the ecosystem and stand in its registry.
 
 Collections, each only as the instance serves it (ADR-025 D3):
 
@@ -58,11 +62,13 @@ from typing import Any, cast
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
+from starlette.datastructures import URL
 
 from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import Caching, cached, catalog_state
 from obserwator.api.errors import accept_language
+from obserwator.api.front import link_to
 from obserwator.api.instance import served_instance
 from obserwator.api.public import Fresh, LiveCache
 from obserwator.attribution import Attribution
@@ -506,7 +512,7 @@ def _link(href: str, rel: str, kind: str, title: str | None = None) -> dict[str,
 
 def _base(request: Request) -> str:
     """The absolute address of the API's root, ``…/ogcapi``, without a closing slash."""
-    return f"{str(request.base_url).rstrip('/')}/ogcapi"
+    return link_to(request, "/ogcapi")
 
 
 def _metadata(collection: _Collection, base: str, lang: Lang) -> dict[str, Any]:
@@ -701,6 +707,13 @@ def _features(request: Request, collection: _Collection) -> tuple[_Layer, Cachin
     return layer, Caching("current_data", (key, layer.inputs), fresh.max_age)
 
 
+@router.api_route("", methods=["GET", "HEAD"])
+def without_slash(request: Request) -> Response:
+    """The landing page's address without its slash: ``307``, relative (AGI-6.9)."""
+    query = f"?{request.url.query}" if request.url.query else ""
+    return Response(status_code=307, headers={"Location": f"ogcapi/{query}"})
+
+
 @router.api_route("/", methods=["GET", "HEAD"])
 def landing(request: Request) -> Response:
     """The landing page: links to the definition, the conformance and the collections."""
@@ -793,12 +806,13 @@ def items(request: Request, collection_id: str) -> Response:
     matched = [f for f in layer.features if box is None or _inside(f, box)]
     page = matched[offset : offset + limit]
     href = f"{_base(request)}/collections/{found.id}"
+    this = URL(f"{href}/items").replace(query=request.url.query)
     links = [
-        _link(str(request.url), "self", GEOJSON),
+        _link(str(this), "self", GEOJSON),
         _link(href, "collection", JSON),
     ]
     if offset + limit < len(matched):
-        following = request.url.include_query_params(offset=offset + limit)
+        following = this.include_query_params(offset=offset + limit)
         links.append(_link(str(following), "next", GEOJSON))
     document: dict[str, Any] = {
         "type": "FeatureCollection",
