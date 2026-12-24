@@ -569,10 +569,13 @@ def meteo_points(meteo: Snapshot[Records]) -> list[dict[str, Any]]:
             "lat": record.get("latitude"),
             "lon": record.get("longitude"),
             "p10": record.get("precipitation_10min_mm"),
+            "p10_at": record.get("precipitation_10min_date"),
             "t": record.get("air_temp_c"),
             "t_at": record.get("air_temp_date"),
             "wind": record.get("wind_speed_ms"),
+            "wind_at": record.get("wind_speed_date"),
             "rh": record.get("humidity_percent"),
+            "rh_at": record.get("humidity_date"),
         }
         for code, record in (meteo.items or {}).items()
         if record.get("latitude") is not None and record.get("longitude") is not None

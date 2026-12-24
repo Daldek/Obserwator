@@ -30,7 +30,7 @@ from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.fetch import fetch_hydro_current, fetch_meteo_current
 from obserwator.providers.pl import gdanskiewody
 from tests.unit.test_paced import FakeClock
-from tests.unit.test_station_sources import meteo_answer
+from tests.unit.test_station_sources import hydro_answer, meteo_answer
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 OPERATIONAL = FIXTURES / "operational"
@@ -579,3 +579,45 @@ def test_the_check_of_current_read_names_the_first_address_and_asks_nothing(
     assert (action.command, action.status) == ("current read", "unverifiable")
     assert address in action.detail
     assert asked(server) == []
+
+
+def test_every_value_of_the_current_answers_keeps_its_own_time(server):
+    hydro, meteo = hydro_answer(), meteo_answer()
+    server.get(f"{IMGW_API}/hydro").respond(200, json=hydro)
+    server.get(f"{IMGW_API}/meteo").respond(200, json=meteo)
+    names = {
+        "stan_wody_data_pomiaru": "water_level_date",
+        "przeplyw_data": "flow_date",
+        "temperatura_wody_data_pomiaru": "water_temp_date",
+        "zjawisko_lodowe_data_pomiaru": "ice_phenomenon_date",
+        "zjawisko_zarastania_data_pomiaru": "overgrowth_date",
+        "temperatura_powietrza_data": "air_temp_date",
+        "wiatr_srednia_predkosc_data": "wind_speed_date",
+        "wilgotnosc_wzgledna_data": "humidity_date",
+        "opad_10min_data": "precipitation_10min_date",
+    }
+    # Values `current meteo` leaves out, so their times too
+    left_out = (
+        "temperatura_gruntu",
+        "wiatr_kierunek",
+        "wiatr_poryw_10min",
+        "wiatr_predkosc_maksymalna",
+    )
+
+    for answer, records in (
+        (hydro, fetch_hydro_current()),
+        (meteo, fetch_meteo_current()),
+    ):
+        given = {
+            (index, names[key], value)
+            for index, raw in enumerate(answer)
+            for key, value in raw.items()
+            if "_data" in key and value and not key.startswith(left_out)
+        }
+        kept = {
+            (index, name, value)
+            for index, record in enumerate(records)
+            for name, value in jsonable(record).items()
+            if name.endswith("_date") and value
+        }
+        assert given and kept == given

@@ -61,8 +61,11 @@ METEO_ITEMS = [
         "temperatura_powietrza": "10.4",
         "temperatura_powietrza_data": "2026-10-18 16:10:00",
         "wiatr_srednia_predkosc": "3.2",
+        "wiatr_srednia_predkosc_data": "2026-10-18 15:40:00",
         "wilgotnosc_wzgledna": "81.5",
+        "wilgotnosc_wzgledna_data": "2026-10-18 15:50:00",
         "opad_10min": "0.2",
+        "opad_10min_data": "2025-07-02 04:10:00",
     },
     {"kod_stacji": "249190311", "nazwa_stacji": "RABA GÓRNA", "opad_10min": None},
 ]
@@ -378,8 +381,11 @@ def test_fetch_meteo_current_maps_fields_and_missing_values(respx_mock):
         "air_temp_c": 10.4,
         "air_temp_date": "2026-10-18 16:10:00",
         "wind_speed_ms": 3.2,
+        "wind_speed_date": "2026-10-18 15:40:00",
         "humidity_percent": 81.5,
+        "humidity_date": "2026-10-18 15:50:00",
         "precipitation_10min_mm": 0.2,
+        "precipitation_10min_date": "2025-07-02 04:10:00",
     }
     assert sparse.station_code == "249190311"
     assert (

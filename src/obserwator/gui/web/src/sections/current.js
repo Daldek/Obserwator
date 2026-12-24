@@ -110,8 +110,8 @@ function MeteoNow({ doc }) {
   // A station measuring only precipitation reports nothing else: no empty tiles
   const others = [
     r.air_temp_c !== null ? { label: t("station.now.air_temperature"), value: amount(r.air_temp_c, 1, "°C"), note: at(r.air_temp_date) } : null,
-    r.wind_speed_ms !== null ? { label: t("station.now.wind_mean"), value: amount(r.wind_speed_ms, 1, "m/s") } : null,
-    r.humidity_percent !== null ? { label: t("station.now.humidity"), value: amount(r.humidity_percent, 0, "%") } : null,
+    r.wind_speed_ms !== null ? { label: t("station.now.wind_mean"), value: amount(r.wind_speed_ms, 1, "m/s"), note: at(r.wind_speed_date) } : null,
+    r.humidity_percent !== null ? { label: t("station.now.humidity"), value: amount(r.humidity_percent, 0, "%"), note: at(r.humidity_date) } : null,
   ].filter(Boolean);
   return html`
     <p class="now-class">
@@ -121,7 +121,7 @@ function MeteoNow({ doc }) {
     </p>
     ${r.precipitation_10min_mm === null && !others.length
       ? html`<p class="note-box">${t("station.now.no_values")}</p>`
-      : html`<${Figures} items=${[{ label: t("station.now.precipitation_10min"), value: amount(r.precipitation_10min_mm, 1, "mm") }, ...others]} />
+      : html`<${Figures} items=${[{ label: t("station.now.precipitation_10min"), value: amount(r.precipitation_10min_mm, 1, "mm"), note: at(r.precipitation_10min_date) }, ...others]} />
           ${others.length ? null : html`<p class="note">${t("station.now.only_precipitation")}</p>`}`}
     ${doc.synop ? html`<${Synop} report=${doc.synop} />` : null}
   `;

@@ -858,10 +858,12 @@ function StationTip({ station }) {
 }
 
 /** A value with its unit and the time of its measurement, or nothing without a value; a
- * stale value (`current hydro`'s `flow_stale`) is struck through and says so. */
+ * date of another year has its year. A stale value (`current hydro`'s `flow_stale`) is
+ * struck through and says so. */
 function Reading({ label, value, digits = 0, unit, at, stale = false }) {
   if (value === null || value === undefined) return null;
-  return html`<span class=${stale ? "tip-value stale" : "tip-value"}>${label}: <strong>${fmt(value, digits)} ${unit}</strong>${at ? html` <span class="muted">${measuredAt(at)}</span>` : null}${stale ? html` <span class="stale-note">${t("stations.tip.flow_stale")}</span>` : null}</span>`;
+  const year = Boolean(at) && !String(at).startsWith(String(new Date().getUTCFullYear()));
+  return html`<span class=${stale ? "tip-value stale" : "tip-value"}>${label}: <strong>${fmt(value, digits)} ${unit}</strong>${at ? html` <span class="muted">${measuredAt(at, { year })}</span>` : null}${stale ? html` <span class="stale-note">${t("stations.tip.flow_stale")}</span>` : null}</span>`;
 }
 
 function HydroTip({ row, station }) {
@@ -884,10 +886,10 @@ function MeteoTip({ row, station }) {
     <strong>${(station && station.name) || row.name || row.code}</strong>
     <span class="muted"><code>${row.code}</code> · ${providerName("IMGW")} · ${kindName("meteo")}</span>
     <span class="tip-class"><${SymbolIcon} shape="meteo" color=${entry.color} size=${13} />${entry.label}${entry.note ? ` (${entry.note})` : ""}</span>
-    <${Reading} label=${t("stations.tip.precipitation")} value=${row.p10} digits=${1} unit="mm" />
+    <${Reading} label=${t("stations.tip.precipitation")} value=${row.p10} digits=${1} unit="mm" at=${row.p10_at} />
     <${Reading} label=${t("stations.tip.air_temperature")} value=${row.t} digits=${1} unit="°C" at=${row.t_at} />
-    <${Reading} label=${t("stations.tip.wind")} value=${row.wind} digits=${1} unit="m/s" />
-    <${Reading} label=${t("stations.tip.humidity")} value=${row.rh} unit="%" />
+    <${Reading} label=${t("stations.tip.wind")} value=${row.wind} digits=${1} unit="m/s" at=${row.wind_at} />
+    <${Reading} label=${t("stations.tip.humidity")} value=${row.rh} unit="%" at=${row.rh_at} />
   `;
 }
 

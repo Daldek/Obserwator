@@ -315,8 +315,11 @@ class TestMeteoCurrentData:
             "air_temp_c": 10.4,
             "air_temp_date": "2026-10-18 16:10:00",
             "wind_speed_ms": 3.2,
+            "wind_speed_date": None,
             "humidity_percent": 81.5,
+            "humidity_date": None,
             "precipitation_10min_mm": 0.2,
+            "precipitation_10min_date": None,
         }
 
     def test_missing_or_null_values_are_none(self):
