@@ -43,6 +43,8 @@ export const HYDRO_STATES = Object.freeze([
 const HYDRO_BY_KEY = new Map(HYDRO_STATES.map((state) => [state.key, state]));
 /** The suffix of a state IMGW-PIB's map draws hollow: measured in the last 26 hours, not 2. */
 const OUTDATED = "Outdated";
+/** How old a value may be to give a class: 26 hours [ms]. */
+const KEPT_MS = 26 * 3_600_000;
 
 /**
  * The water state of IMGW-PIB's map as hydro.imgw.pl draws it.
@@ -85,15 +87,19 @@ function precipitationNote(key) {
 }
 
 /**
- * The class of a meteorological station by its latest 10-minute precipitation.
+ * The class of a meteorological station by its latest 10-minute precipitation; a total
+ * older than 26 hours gives none, as hydro.imgw.pl gives no older water state: IMGW-PIB
+ * goes on publishing the last value of a gauge that stopped, for years.
  *
  * @param {number|null} total [mm]
+ * @param {string|null} at "2026-11-13 13:10:00", UTC, the time of the total
  * @returns {{key: string, text: string, label: string, color: string, note: string|null}}
  *   `label` and `note` in the page's language
  */
-export function meteoClass(total) {
+export function meteoClass(total, at) {
   let key = "no-precip-data";
-  if (total !== null && total !== undefined && Number.isFinite(total)) {
+  const old = at ? Date.now() - Date.parse(`${at.trim().replace(" ", "T")}Z`) > KEPT_MS : false;
+  if (!old && total !== null && total !== undefined && Number.isFinite(total)) {
     key = total >= HEAVY_10_MIN ? "high-precip" : total > 0 ? "precip" : "no-precip";
   }
   const entry = METEO_BY_KEY.get(key);

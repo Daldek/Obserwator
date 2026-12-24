@@ -106,7 +106,7 @@ function Synop({ report }) {
 
 function MeteoNow({ doc }) {
   const r = doc.record;
-  const entry = meteoClass(r.precipitation_10min_mm);
+  const entry = meteoClass(r.precipitation_10min_mm, r.precipitation_10min_date);
   // A station measuring only precipitation reports nothing else: no empty tiles
   const others = [
     r.air_temp_c !== null ? { label: t("station.now.air_temperature"), value: amount(r.air_temp_c, 1, "°C"), note: at(r.air_temp_date) } : null,

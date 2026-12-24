@@ -320,7 +320,7 @@ function currentFeatures(doc, kind) {
   if (!doc) return EMPTY;
   const features = [];
   for (const row of kind === "hydro" ? [] : doc.meteo) {
-    const entry = meteoClass(row.p10);
+    const entry = meteoClass(row.p10, row.p10_at);
     features.push(point(row.lon, row.lat, { code: row.code, icon: `now-meteo-${entry.key}`, rank: METEO_RANK[entry.key] }));
   }
   for (const row of kind === "meteo" ? [] : doc.hydro) {
@@ -881,7 +881,7 @@ function HydroTip({ row, station }) {
 }
 
 function MeteoTip({ row, station }) {
-  const entry = meteoClass(row.p10);
+  const entry = meteoClass(row.p10, row.p10_at);
   return html`
     <strong>${(station && station.name) || row.name || row.code}</strong>
     <span class="muted"><code>${row.code}</code> · ${providerName("IMGW")} · ${kindName("meteo")}</span>

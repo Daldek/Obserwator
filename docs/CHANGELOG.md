@@ -316,7 +316,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `precipitation_10min_date`, `wind_speed_date`, `humidity_date`, `ice_phenomenon_date` and
   `overgrowth_date`, as IMGW-PIB writes them. It goes on publishing the last value of a sensor
   that stopped, so rain of years ago looked like that of the last 10 minutes. The GUI shows
-  the times, with the year when it is not this one.
+  the times, with the year when it is not this one, and a precipitation older than 26 hours
+  gives a station no rain symbol.
 - `GET /api/v1/store/scan` lists no version of a private source (`[obserwator.capture]`), as
   every other route of the server; the command line lists them all.
 - **No answer names a directory of the computer that built the analyses.** `analyses read`
