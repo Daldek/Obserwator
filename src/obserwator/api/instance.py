@@ -50,13 +50,16 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, NoReturn, cast
 
+from obserwator.api.front import front_keys
 from obserwator.attribution import Attribution
 from obserwator.commands import _ATTRIBUTIONS, _GROUP_PROVIDERS, run_command
 from obserwator.config import (
+    REGISTERED_PORT,
     check_credentials,
     check_root_layout,
     check_run_key,
     deprecated_credentials,
+    deprecated_settings,
     settings,
 )
 from obserwator.current import CurrentReading
@@ -118,8 +121,9 @@ def check_start(*, warn: bool = True) -> Instance | None:
     Parameters
     ----------
     warn : bool, optional
-        Log a weak run key of a server without an instance and a deprecated variable
-        that gives a key; ``obserwator server`` checks before it starts the server,
+        Log a weak run key of a server without an instance, and what 4.0.0 changes for
+        this server: a variable that gives a key, the public mode, the default port
+        when none is set; ``obserwator server`` checks before it starts the server,
         whose start logs them.
 
     Returns
@@ -137,11 +141,14 @@ def check_start(*, warn: bool = True) -> Instance | None:
         problem of ``[obserwator.instance]`` (``details.option``
         ``instance.<field>``) or, with the section, a weak run key
         (``details.option`` the variable, ``details.reason`` the problem).
+    ObserwatorError
+        The file of the clients' keys cannot be used (`obserwator.api.front`).
     ObserwatorStoreError
         ``store_unavailable``: ``OBSERWATOR_ROOT`` or ``OBSERWATOR_RAW_ROOT`` holds
         a root of a layout this version does not read.
     """
     check_run_key()
+    front_keys()
     check_provider_files()
     instance = served_instance()
     roots: tuple[tuple[RootKind, Path | None], ...] = (
@@ -155,8 +162,15 @@ def check_start(*, warn: bool = True) -> Instance | None:
     if instance is not None or warn:
         check_credentials("token", strict=instance is not None and instance.declared)
     if warn:
-        for problem in deprecated_credentials():
+        for problem in (*deprecated_credentials(), *deprecated_settings(settings)):
             _LOG.warning("%s", problem["message"])
+        if "port" not in settings.model_fields_set:
+            port = message(
+                "config.deprecated_default_port",
+                port=settings.port,
+                registered=REGISTERED_PORT,
+            )
+            _LOG.warning("%s", port)
     return instance
 
 

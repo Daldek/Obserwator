@@ -183,22 +183,20 @@ MESSAGES = {
         "(OBSERWATOR_API_PUBLIC)",
     ),
     "public_live": Text(
-        "The public API never asks a data provider for a request: {command} is "
-        "refused (OBSERWATOR_API_PUBLIC)",
-        "Publiczne API nie pyta dostawcy danych na żądanie: komenda {command} jest "
-        "odrzucona (OBSERWATOR_API_PUBLIC)",
+        "A server for the public never asks a data provider for a request: {command} "
+        "is refused",
+        "Serwer publiczny nie pyta dostawcy danych na żądanie: komenda {command} jest "
+        "odrzucona",
     ),
     "public_hint_store": Text(
         "Search the station catalogs of the server instead: source=store",
         "Zamiast tego szukaj w katalogach stacji serwera: source=store",
     ),
     "public_by_station": Text(
-        "The public API serves current data only from a snapshot of a whole answer, "
-        "and the {kind} current data of {provider} are read station by station "
-        "(OBSERWATOR_API_PUBLIC)",
-        "Publiczne API podaje dane bieżące tylko z migawki całej odpowiedzi, a dane "
-        "bieżące {kind} dostawcy {provider} czyta się stacja po stacji "
-        "(OBSERWATOR_API_PUBLIC)",
+        "A server for the public gives current data only from a snapshot of a whole "
+        "answer, and the {kind} current data of {provider} are read station by station",
+        "Serwer publiczny podaje dane bieżące tylko z migawki całej odpowiedzi, a dane "
+        "bieżące {kind} dostawcy {provider} czyta się stacja po stacji",
     ),
     "no_snapshot": Text(
         "{source}: the data provider has not answered yet",

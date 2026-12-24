@@ -43,9 +43,11 @@ from obserwator.store.writer import _scratch_beside
 
 __all__ = [
     "EXCEPTION_HANDLERS",
+    "NO_CLIENT_KEY",
     "PROBLEM_MEDIA_TYPE",
     "PROBLEM_RESPONSES",
     "PROBLEM_SCHEMA",
+    "REFUSAL_SCHEMA",
     "accept_language",
     "hide_server_paths",
     "problem_response",
@@ -90,14 +92,50 @@ PROBLEM_SCHEMA: dict[str, object] = {
 }
 """JSON Schema of a problem document, published in OpenAPI."""
 
+REFUSAL_SCHEMA: dict[str, object] = {
+    "title": "Refusal of a client",
+    "description": "The problem document of a server with clients' keys: "
+    "front_key_missing, front_key_invalid (401), public_read_only (403), "
+    "content_type (400), request_limit (429). Its type is the address of the code in "
+    "Nogat's error registry",
+    "type": "object",
+    "required": ["type", "title", "status", "detail", "code", "details"],
+    "properties": {
+        "type": {"type": "string", "format": "uri"},
+        "title": {"type": "string", "minLength": 1},
+        "status": {"type": "integer", "minimum": 400, "maximum": 599},
+        "detail": {"type": "string", "minLength": 1},
+        "instance": {"type": "string"},
+        "code": {"type": "string"},
+        "hint": {"type": "string", "minLength": 1},
+        "details": {
+            "type": "object",
+            "required": ["reason"],
+            "properties": {"reason": {"type": "string"}},
+        },
+    },
+}
+"""JSON Schema of a refusal of `obserwator.api.front.Front`: the component
+``ClientRefusal`` of the OpenAPI document."""
+_REFUSAL = {"$ref": "#/components/schemas/ClientRefusal"}
+
+NO_CLIENT_KEY: dict[str, Any] = {
+    "description": "A server with clients' keys, asked without one it knows; never kept "
+    "by a cache (no-store)",
+    "content": {PROBLEM_MEDIA_TYPE: {"schema": _REFUSAL}},
+}
+"""OpenAPI ``401`` of every operation but ``/health``."""
+
 PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     "4XX": {
-        "description": "Request error: validation (400), not allowed: a write, or in "
-        "the public mode any POST, a live search or a store check (403), no object or "
-        "route (404), method not allowed (405), conflict (409), not supported (422), "
-        "too many requests of the client's address in the public mode (429, "
-        "Retry-After); never kept by a cache (no-store)",
-        "content": {PROBLEM_MEDIA_TYPE: {"schema": PROBLEM_SCHEMA}},
+        "description": "Request error: validation (400), not allowed: a write, or on a "
+        "server for the public a writing route, a live search or a store check (403), "
+        "no object or route (404), method not allowed (405), conflict (409), not "
+        "supported (422), too many requests of one client on a server for the public "
+        "(429, Retry-After); never kept by a cache (no-store)",
+        "content": {
+            PROBLEM_MEDIA_TYPE: {"schema": {"anyOf": [PROBLEM_SCHEMA, _REFUSAL]}}
+        },
     },
     "5XX": {
         "description": "Server error: invalid data or file system (500), the IMGW "

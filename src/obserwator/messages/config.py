@@ -54,6 +54,24 @@ MESSAGES = {
         "{key_file} katalogu konfiguracji nogat albo w pliku, który wskazuje "
         "{file_variable}, i usuń {name}",
     ),
+    "deprecated_api_public": Text(
+        "api_public is deprecated and removed in v4.0.0: a server for clients outside "
+        "this computer serves a front that has a key of its own. Put the front's name "
+        "and key in {key_file} of the configuration directory of nogat, or in a file "
+        "{file_variable} names, and unset api_public",
+        "api_public jest wycofywane i znika w v4.0.0: serwer dla klientów spoza tego "
+        "komputera obsługuje front z własnym kluczem. Zapisz nazwę i klucz frontu w "
+        "pliku {key_file} katalogu konfiguracji nogat albo w pliku, który wskazuje "
+        "{file_variable}, i usuń api_public",
+    ),
+    "deprecated_default_port": Text(
+        "No port is set, so the server uses {port}, the default of 3.x; from v4.0.0 "
+        "the default is {registered}. Set the port: --port, OBSERWATOR_PORT or "
+        "[obserwator] port",
+        "Nie ustawiono portu, więc serwer używa {port}, domyślnego w wersjach 3.x; od "
+        "v4.0.0 domyślny jest {registered}. Ustaw port: --port, OBSERWATOR_PORT albo "
+        "[obserwator] port",
+    ),
     "secret_refused": Text(
         "{problem}. With [obserwator.instance] the server does not start with a "
         "weak or unreadable key or token (ADR-025).",

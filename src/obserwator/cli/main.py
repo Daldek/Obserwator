@@ -67,6 +67,7 @@ def version() -> None:
 
 @app.command(cls=ObserwatorCommand, help=message("cli.server_help", lang=_LANG))
 def server(
+    ctx: typer.Context,
     host: str = typer.Option(
         settings.host,
         metavar=message("cli.metavar_address", lang=_LANG),
@@ -112,7 +113,10 @@ def server(
         raise typer.Exit(
             _error_line(exc.code, exc.detail, exc.details, hint=exc.hint)
         ) from None
-    run_server(host=host, port=port, reload=reload)
+    # A port nobody gave stays the settings' own, which tells the start to warn of it.
+    source = ctx.get_parameter_source("port")
+    given = source is not None and source.name != "DEFAULT"
+    run_server(host=host, port=port if given else None, reload=reload)
 
 
 @app.command(cls=ObserwatorCommand, help=message("cli.mcp_help", lang=_LANG))

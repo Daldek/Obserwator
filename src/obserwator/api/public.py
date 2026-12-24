@@ -1,12 +1,12 @@
 """
-The public read-only mode of ``obserwator server`` (``api_public``, ADR-044).
+What a server whose answers go out to anybody asks its providers: only its own cache.
 
-It also holds the server's cache of the commands that ask a provider.
+Such a server serves a front (`obserwator.api.front`, ADR-062), or has the deprecated
+public mode ``OBSERWATOR_API_PUBLIC=true`` (``[obserwator] api_public``, read on every
+request; ADR-044), which 4.0.0 removes:
 
-With ``OBSERWATOR_API_PUBLIC=true`` (``[obserwator] api_public``, read on every request) the
-server is open to clients outside the machine:
-
-- `PublicMode`, an ASGI middleware: each client address is limited as the GUI's
+- `PublicMode`, an ASGI middleware, the public mode's alone, since the front's layer has
+  its own limit and refusals: each client address is limited as the GUI's
   (`obserwator.gui._traffic.RateLimit`; ``request_limit`` requests in
   ``request_window`` seconds, Nogat DEV-15.9), over the limit ``429`` ``rate_limited``
   with ``Retry-After``; uvicorn takes the address from ``X-Forwarded-For`` only from the
@@ -28,7 +28,7 @@ server is open to clients outside the machine:
   (`obserwator._pmaxtp_kept`, ADR-058). The OGC API's ``latest-*`` collections read the same snapshots in either
   mode (`obserwator.api.ogcapi`).
 
-Without the setting nothing of this applies: a network command asks its provider per
+On any other server nothing of this applies: a network command asks its provider per
 request, as before.
 """
 
@@ -48,6 +48,7 @@ from obserwator import _pmaxtp_kept
 from obserwator.api import _current
 from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.errors import problem_response
+from obserwator.api.front import front_keys, serves_public
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
 from obserwator.exceptions import ObserwatorError
@@ -85,7 +86,8 @@ class PublicMode:
     """
     ASGI middleware of the public mode: the limit of each address, every POST refused.
 
-    `settings.api_public` is read on every request; without it every request passes.
+    `settings.api_public` is read on every request; without it every request passes, and
+    so it does on a server with clients' keys, which `obserwator.api.front.Front` limits.
     The limit is ``request_limit`` requests of one address in ``request_window``
     seconds (`RateLimit`, the GUI's), every request counted.
 
@@ -111,7 +113,11 @@ class PublicMode:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Serve one request: over the limit ``429``, a POST or ``/mcp`` ``403``."""
-        if scope["type"] != "http" or not settings.api_public:
+        if (
+            scope["type"] != "http"
+            or not settings.api_public
+            or front_keys() is not None
+        ):
             await self.app(scope, receive, send)
             return
         path: str = scope["path"]
@@ -151,7 +157,7 @@ class PublicMode:
 
 def refuse(command: str, options: Mapping[str, object]) -> None:
     """
-    In the public mode, refuse a command that asks a provider on every request.
+    On a server for the public, refuse a command that asks a provider on every request.
 
     ``stations find`` without ``source=store`` and ``store check`` are ``forbidden``
     (``details.reason`` ``public_live``) before the server's root is looked up.
@@ -168,7 +174,7 @@ def refuse(command: str, options: Mapping[str, object]) -> None:
     ObserwatorError
         ``forbidden`` with ``details.reason`` ``public_live``.
     """
-    if not settings.api_public:
+    if not serves_public():
         return
     if command == "stations find":
         source = options.get("source")
@@ -395,7 +401,7 @@ class LiveCache:
 
     @staticmethod
     def serves(command: str) -> bool:
-        """Whether a command is answered from this cache in the public mode."""
+        """Whether a command is answered from this cache on a server for the public."""
         return command == PMAXTP or command in _LIVE
 
     def answer(
@@ -411,7 +417,8 @@ class LiveCache:
         options : Mapping of str to object
             The request's normalized options (`validate_command`).
         client : str, optional
-            Who asks: the client's address, whose new points of PMAXTP are counted.
+            Who asks (`obserwator.api.front.client_of`), whose new points of PMAXTP are
+            counted.
 
         Returns
         -------

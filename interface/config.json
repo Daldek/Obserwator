@@ -16,6 +16,16 @@
     "OBSERWATOR_API_KEY_FILE": {
       "secret": true
     },
+    "OBSERWATOR_FRONT_KEY": {
+      "files": [
+        "keys/obserwator-front.key",
+        "OBSERWATOR_FRONT_KEY_FILE"
+      ],
+      "secret": true
+    },
+    "OBSERWATOR_FRONT_KEY_FILE": {
+      "secret": true
+    },
     "OBSERWATOR_GDANSKIE_WODY_API_KEY": {
       "files": [
         "keys/obserwator-gdanskie-wody-api.key",

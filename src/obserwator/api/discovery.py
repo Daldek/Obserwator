@@ -24,7 +24,8 @@ regulamin the deployment's GUI serves at ``terms.html`` (DEV-15.7, ADR-042: the 
 with a usable ``[nogat.operator]``, else the instance's own) with its version from its
 first lines (``Wersja X.Y``), absent where there is none; ``attribution`` and
 ``terms_notice`` the lines of the served providers: those of their current station
-catalogs, IMGW-PIB's current data and PMAXTP where served.
+catalogs, IMGW-PIB's current data and PMAXTP where served. A server that serves a front
+names no ``gui`` and no ``terms``: they are the front's to give (Nogat AGI-6.7).
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from obserwator import _environment as environment
 from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
+from obserwator.api.front import front_keys
 from obserwator.api.ogcapi import data_root, station_providers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
@@ -215,8 +217,9 @@ def server_document(
         "capabilities": capabilities(root, instance),
         "ogcapi": OGCAPI,
     }
+    fronted = front_keys() is not None
     gui = environment.gui_addresses().get(TOOL)
-    if gui:
+    if gui and not fronted:
         service["gui"] = gui
     if instance is not None and instance.declared:
         described = {
@@ -229,7 +232,7 @@ def server_document(
         }
         if described:
             service["instance"] = described
-    regulamin = terms(instance)
+    regulamin = None if fronted else terms(instance)
     if regulamin is not None:
         service["terms"] = regulamin
     lines = _lines(root, instance)
