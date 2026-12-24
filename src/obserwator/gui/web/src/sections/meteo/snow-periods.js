@@ -1,9 +1,9 @@
-// „Dwa okresy” of the card „Śnieg”: Hydrolog's snow cover (`meteo
+// „Dwa okresy” of the card „Śnieg”: Meteorolog's snow cover (`climate
 // snow`, the id `snow`) of two periods the person chooses, side by side: the number of
 // complete winters and the means of the days with snow cover and of the winter's largest
-// depth over them. Each period is Hydrolog's computation on request with its first and last
+// depth over them. Each period is Meteorolog's computation on request with its first and last
 // winter, asked on „Przelicz” only (a period of the whole record is the stored result); the
-// page computes nothing: every number is a field of Hydrolog's summary (`period`), shown as
+// page computes nothing: every number is a field of Meteorolog's summary (`period`), shown as
 // it is.
 
 import { html, t } from "../../lib.js";
@@ -27,8 +27,8 @@ function choicesOf(period, record) {
 
 /**
  * The part „Dwa okresy” of the card „Śnieg”: two ranges of winters within the record and
- * Hydrolog's summary of each once the person applies it. A server without Hydrolog's program
- * (`session.compute.available` false) asks nothing and says so.
+ * Meteorolog's summary of each once the person applies it. A server without Meteorolog's
+ * program (`session.compute.available.meteorolog` false) asks nothing and says so.
  *
  * @param {{station: object, session: object|null, analyses: object[],
  *   record: {first: number, last: number}|null}} props `record`: the winters of the card's record
@@ -42,8 +42,8 @@ export function SnowPeriods({ station, session, analyses, record }) {
   if (!record || record.last <= record.first) return null;
   const title = t("meteo.snow.periods.title");
   const info = t("meteo.snow.periods.info");
-  if (session && session.compute && session.compute.available === false) {
-    return html`<${Section} title=${title} info=${info} guide="methods-snow-periods"><p class="note" data-part="snow-periods-unavailable">${t("meteo.snow.periods.no_hydrolog")}</p></${Section}>`;
+  if (session && !session.compute.available.meteorolog) {
+    return html`<${Section} title=${title} info=${info} guide="methods-snow-periods"><p class="note" data-part="snow-periods-unavailable">${t("meteo.snow.periods.no_program")}</p></${Section}>`;
   }
   const [a, b] = halves(record);
   const shown = (period, fallback) => period || fallback;

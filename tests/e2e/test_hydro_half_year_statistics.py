@@ -6,7 +6,7 @@ half-years beside the annual one, „Przepływy maksymalne i minimalne” the ho
 the half-years' maxima beside the annual maxima, each half-year chosen by a switch. On the
 stored results of the fixture root (``stored_url``, the recorded Hydrolog), whose daily
 characteristic has winter values and no summer ones, so only the winter is offered; the
-homogeneity is served from Hydrolog's own answers (`tests/fixtures/hydrolog/half_years.json`:
+homogeneity is served from Hydrolog's own answers (`tests/fixtures/programs/half_years.json`:
 Hydrolog 0.11.1's annual result, without the parts, and the result of Hydrolog's change of
 0.12.0, with ``before`` and ``after``) through the page's routes, as `test_intervals.py` serves
 its answers.
@@ -29,7 +29,7 @@ HYDRO_CHMU = FIXTURE_STATIONS["hydro_chmu"]
 WAIT = 20_000
 """How long a section may take to load [ms]."""
 ANSWERS: dict[str, Any] = json.loads(
-    (Path(__file__).parents[1] / "fixtures" / "hydrolog" / "half_years.json").read_text(
+    (Path(__file__).parents[1] / "fixtures" / "programs" / "half_years.json").read_text(
         encoding="utf-8"
     )
 )

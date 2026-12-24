@@ -1,18 +1,18 @@
 """
-The analyses of a station: Hydrolog's stored results, and a person's choices on request.
+The analyses of a station: the stored results, and a person's choices on request.
 
-``obserwator analyses build`` stores Hydrolog's result of every analysis of every station
+``obserwator analyses build`` stores the result of every analysis of every station
 over its whole record in the data root (ADR-016); the GUI lists and shows them
 (`list_analyses`, `read_analysis`). With a person's choices (a period, a distribution, a
-threshold) it asks Hydrolog to compute the analysis on the fly (`compute_analysis`,
+threshold) it has the analysis computed on the fly (`compute_analysis`,
 ADR-013 D7): at most two computations at a time, 30 s each, the result held in this server's
-memory only (500 results, per series versions, id, options and Hydrolog version) and
+memory only (500 results, per series versions, id, options and versions of the programs) and
 never written to the data root or to disk; requests for a result being computed wait for
 that computation. At most ``analyses_queue`` computations wait for a place, half of them
-of one client; past that the answer is ``rate_limited``. Hydrolog's program is the one
-``analyses build`` runs
-(``OBSERWATOR_HYDROLOG_COMMAND``, else ``hydrolog`` on ``PATH``), looked for once when the
-app starts: without it only stored results are served. A station without stored results
+of one client; past that the answer is ``rate_limited``. The programs of Hydrolog,
+Statystyk and Meteorolog are those ``analyses build`` runs (``OBSERWATOR_<TOOL>_COMMAND``,
+else the tool's name on ``PATH``), looked for once when the app starts: without one only
+the stored results of its analyses are served. A station without stored results
 lists no analyses; an id asked without stored result is computed on request.
 """
 
@@ -39,8 +39,8 @@ from obserwator import (
     list_analyses,
     read_analysis,
 )
-from obserwator._hydrolog import open_hydrolog, program_words
 from obserwator._jsonable import jsonable
+from obserwator._programs import TOOLS, open_program, program_words
 from obserwator.exceptions import (
     ObserwatorError,
     ObserwatorStoreError,
@@ -50,6 +50,7 @@ from obserwator.gui._http import GuiError, etag_of
 from obserwator.gui._root import Snapshot
 from obserwator.messages import message
 from obserwator.store.analyses import WITHHELD
+from obserwator.store.analysis_registry import _chain
 
 PROCESSES = 2
 """Computations on request running at a time."""
@@ -92,17 +93,9 @@ def overridable(definition: AnalysisDefinition) -> dict[str, AnalysisOption]:
     An option of an analysis it depends on is passed on to that analysis, unless the
     id keeps it fixed (``locked``), as `compute_analysis` does.
     """
-    needed = {definition.id}
-    pending = [definition]
-    while pending:
-        for name in pending.pop().depends_on:
-            if name not in needed:
-                needed.add(name)
-                pending.append(DEFINITIONS[name])
-    chain = [definition] + [
-        item
-        for item in DEFINITIONS.values()
-        if item.id in needed and item.id != definition.id
+    chain = [
+        definition,
+        *(item for item in _chain(definition) if item.id != definition.id),
     ]
     found: dict[str, AnalysisOption] = {}
     for item in chain:
@@ -135,7 +128,7 @@ def option_schema(option: AnalysisOption) -> dict[str, object]:
 
 
 def _names(value: object) -> object:
-    """Hydrolog's ``inputs`` with each absolute path written as its file name (ADR-013 D4)."""
+    """An envelope's ``inputs`` with each absolute path written as its file name (ADR-013 D4)."""
     if isinstance(value, Mapping):
         return {key: _names(item) for key, item in value.items()}
     if isinstance(value, list):
@@ -149,7 +142,7 @@ def document(result: AnalysisResult | AnalysisSummary) -> dict[str, Any]:
     """
     The JSON document of a stored or computed analysis (``obserwator-analysis/1``).
 
-    Hydrolog's envelope echoes the absolute paths of the series files it read, in a
+    A program's envelope echoes the absolute paths of the series files it read, in a
     scratch directory of the server: only their file names are shown (ADR-013 D4).
     """
     found = cast(dict[str, Any], jsonable(result))
@@ -168,9 +161,9 @@ class Analyses:
     """
     The analyses of the stations of one data root.
 
-    Hydrolog's program is looked for once, when the app starts (`program_words`):
-    without it the app computes nothing, as its session says, even if the setting
-    names a program later.
+    The programs are looked for once, when the app starts (`program_words`): without
+    one the app computes none of its analyses, as its session says, even if the
+    setting names a program later.
 
     Parameters
     ----------
@@ -185,37 +178,41 @@ class Analyses:
         self.root = root
         self._queue = queue
         self._waiting: Counter[str] = Counter()
-        self._missing: ObserwatorError | None = None
-        try:
-            program_words()
-        except ObserwatorError as exc:
-            self._missing = exc
-        self._version: str | None = None
-        self._asked = False
+        self._missing: dict[str, ObserwatorError] = {}
+        for tool in TOOLS.values():
+            try:
+                program_words(tool)
+            except ObserwatorError as exc:
+                self._missing[tool.id] = exc
+        self._versions: Mapping[str, str | None] | None = None
+        self._asking = threading.Lock()
         self._results: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._lock = threading.Lock()
         self._running: dict[str, asyncio.Future[dict[str, Any]]] = {}
         self._slots: asyncio.Semaphore | None = None
 
-    @property
-    def can_compute(self) -> bool:
-        """Whether Hydrolog's program was found when the app started."""
-        return self._missing is None
+    def found(self, tool: str) -> bool:
+        """Whether the program of a tool was found when the app started."""
+        return tool not in self._missing
 
-    def hydrolog_version(self) -> str | None:
-        """Hydrolog's version, asked of the program once; None without a program."""
-        with self._lock:
-            if self._asked:
-                return self._version
-        version: str | None = None
-        if self.can_compute:
-            try:
-                version = open_hydrolog().version
-            except ObserwatorError:  # shown as "unknown" in the session
-                version = None
-        with self._lock:
-            self._version, self._asked = version, True
-        return version
+    def versions(self) -> Mapping[str, str | None]:
+        """
+        The version of each program by tool, asked once.
+
+        None for a program that is not there or cannot compute the analyses.
+        """
+        with self._asking:
+            if self._versions is None:
+                self._versions = {tool: self._version(tool) for tool in TOOLS}
+            return self._versions
+
+    def _version(self, tool: str) -> str | None:
+        if not self.found(tool):
+            return None
+        try:
+            return open_program(TOOLS[tool]).version
+        except ObserwatorError:
+            return None
 
     def list(self, station: str) -> tuple[dict[str, Any], ...]:
         """
@@ -323,29 +320,36 @@ class Analyses:
         ------
         ObserwatorError
             ``not_found`` for an id that does not apply, ``missing_dependency``
-            without Hydrolog's program when the app started, ``source_unavailable``
+            without a program the id needs when the app started, ``source_unavailable``
             when it fails or exceeds `TIMEOUT_S`, ``data_error`` when an analysis
             the id takes a number from gave none, ``rate_limited``
             (``details.retry_after``) when too many computations wait.
         """
-        definition_of(analysis)
+        definition = definition_of(analysis)
         if not overrides:
             stored = await to_thread.run_sync(self.stored, station, analysis)
             if stored is not None:
                 return {**stored, "source": "stored"}, etag_of(
                     "stored", stored.get("analyses_version"), station, analysis
                 )
-        missing = self._missing
-        if missing is not None:
-            raise ObserwatorError(
-                missing.detail,
-                code=missing.code,
-                details=missing.details,
-                hint=missing.hint,
-            )
-        version = await to_thread.run_sync(self.hydrolog_version)
+        needed = sorted({item.program for item in _chain(definition)})
+        for tool in needed:
+            missing = self._missing.get(tool)
+            if missing is not None:
+                raise ObserwatorError(
+                    missing.detail,
+                    code=missing.code,
+                    details=missing.details,
+                    hint=missing.hint,
+                )
+        versions = await to_thread.run_sync(self.versions)
         key = etag_of(
-            "computed", snapshot.key, station, analysis, dict(overrides), version
+            "computed",
+            snapshot.key,
+            station,
+            analysis,
+            dict(overrides),
+            [versions[tool] for tool in needed],
         )
         with self._lock:
             hit = self._results.get(key)

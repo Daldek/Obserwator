@@ -3680,10 +3680,12 @@ def _status(result: object) -> Status:
             len(result.items) + sum(status in _DONE for status in builds),
         )
     if isinstance(result, _analyses.AnalysesReport):
+        # A program that cannot be used leaves its analyses as they are (ADR-064).
         providers_ = [item.status for item in result.providers]
+        unusable = [item.status for item in result.programs].count("unavailable")
         return _outcome(
             result.status == "cancelled",
-            providers_.count("failed") + int(result.status == "failed"),
+            providers_.count("failed") + int(result.status == "failed") + unusable,
             sum(status in _DONE for status in providers_),
         )
     # The captures import the store's types, so they come after the store package
@@ -4016,7 +4018,7 @@ def _analyses_build_lines(options: Options, result: object) -> Attribution:
     """
     The lines of the analyses versions a build wrote or kept.
 
-    Derived from each provider's data; of the stored lines only Hydrolog's own stay
+    Derived from each provider's data; of the stored lines only the programs' own stay
     (`carried`), as a version kept from before ECO-065 holds retired lines.
     """
     lines = Attribution()
@@ -5307,8 +5309,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
     the ``store`` extra or lack a version, and a run writing it can find it
     locked by another writer; a write can fail in the file system; a server
     refuses a write it does not allow and a path outside its allowed
-    directories. A build of the analyses runs Hydrolog's program, which can
-    fail or be stopped. A HEC form finds no value in a range or a gap that
+    directories. A build of the analyses runs programs, which can fail or be
+    stopped. A HEC form finds no value in a range or a gap that
     HEC-RAS's table cannot hold (ADR-045).
     """
     codes: set[str] = {"validation_error", "internal_error"}

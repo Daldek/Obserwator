@@ -18,7 +18,7 @@ DEV-15.6):
   directories written ``<data_dir>``, ``<cache_dir>``, ``<state_dir>``, credentials
   without values, those of ``credential_sources`` with their ``files``;
 * ``errors.json``: the codes Obserwator reports, with their exit and HTTP codes;
-* ``calls.json``: the Hydrolog command line of each analysis definition and each of
+* ``calls.json``: the command line of each analysis definition's program and each of
   its variants (``obserwator.store.analysis_registry``), the files and the values
   taken from other results written ``<file>`` and ``<picked>``.
 
@@ -173,7 +173,8 @@ def _value(value: object) -> str:
 
 
 def stored_calls() -> Mapping[str, Any]:
-    """Return the Hydrolog command line of each analysis definition and variant."""
+    """Return the command line of each analysis definition and variant."""
+    from obserwator._programs import TOOLS
     from obserwator.store.analysis_registry import analysis_definitions
 
     commands = []
@@ -183,10 +184,11 @@ def stored_calls() -> Mapping[str, Any]:
             options: dict[str, object] = {**definition.options, **variant.options}
             options.update({item.option: "<file>" for item in variant.inputs})
             options.update(dict.fromkeys(picked, "<picked>"))
-            words = ["hydrolog", *definition.command.split()]
+            words = [definition.program, *definition.command.split()]
             for name, value in options.items():
                 words += ["--" + name.replace("_", "-"), _value(value)]
-            commands.append({"producer": "Hydrolog", "line": shlex.join(words)})
+            producer = TOOLS[definition.program].name
+            commands.append({"producer": producer, "line": shlex.join(words)})
     return {"commands": commands, "rest": []}
 
 

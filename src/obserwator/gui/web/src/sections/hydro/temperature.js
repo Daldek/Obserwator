@@ -1,9 +1,9 @@
 // „Temperatura wody”: the harmonics of the annual cycle over the period
-// and per year (Hydrolog's `stats harmonics`, the registry's id `harmonics.T`), the days and runs of
-// days beyond 15, 20, 25 °C and below 1 °C (`stats threshold-events`,
+// and per year (Statystyk's `series harmonics`, the registry's id `harmonics.T`), the days and runs of
+// days beyond 15, 20, 25 °C and below 1 °C (`series threshold-events`,
 // `threshold_events.T.{ge15,ge20,ge25,lt1}`), each year's maximum with its date (`stats
-// characteristic`, `characteristic.T`) and the mean of each day of the year (`stats daily`,
-// `daily.T`). Every number is Hydrolog's; the curves are its harmonics evaluated at the
+// characteristic`, `characteristic.T`) and the mean of each day of the year (`aggregate daily`,
+// `daily.T`). Every number is the program's; the curves are its harmonics evaluated at the
 // days of the chart.
 
 import { Chart, fmt, html, t, tn, useMemo } from "../../lib.js";
@@ -24,14 +24,14 @@ function entryOf(analyses, id) {
   return (analyses || []).find((item) => item.analysis === id) || null;
 }
 
-/** A threshold as „≥ 20 °C” or „< 1 °C”, from the id's options (or Hydrolog's result). */
+/** A threshold as „≥ 20 °C” or „< 1 °C”, from the id's options (or the program's result). */
 function thresholdText(options, unitText = "\u00a0°C") {
   if (!options || options.threshold === undefined) return "";
   return `${options.direction === "below" ? "<" : "≥"} ${fmt(options.threshold, 0)}${unitText}`;
 }
 
 /**
- * Hydrolog's fit of the annual cycle evaluated at the days of the hydrological year (1 = 1 XI):
+ * The program's fit of the annual cycle evaluated at the days of the hydrological year (1 = 1 XI):
  * T(d) = A₀ + Σ Cₖ·cos(2πk(d − dₖ)/P), dₖ the day of the harmonic's first maximum.
  */
 function cycle(fit, period, count) {
@@ -41,7 +41,7 @@ function cycle(fit, period, count) {
   ]);
 }
 
-/** The annual cycle: the mean of each day over the years, Hydrolog's fit and its first harmonic. */
+/** The annual cycle: the mean of each day over the years, the program's fit and its first harmonic. */
 function cycleSpec(result, daily) {
   const fit = result.period;
   const series = [];
@@ -156,7 +156,7 @@ export function WaterTemperature({ station, analyses }) {
   const applyYears = (from, to) => setOpt({ from: record && from === record.first ? undefined : from, to: record && to === record.last ? undefined : to });
   const fit = hr && hr.period;
   const [h1, h2] = fit ? fit.harmonics : [];
-  // The CSV: Hydrolog's fields of each year, the harmonics' in °C, the days by threshold key
+  // The CSV: the program's fields of each year, the harmonics' in °C, the days by threshold key
   const columns = [
     { key: "year", label: t("hydro.temperature.col.year"), format: (v) => String(v) },
     { key: "days", label: t("hydro.temperature.col.days"), format: (v) => fmt(v, 0), csv: [["days_with_data", (v) => v]] },

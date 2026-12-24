@@ -4,7 +4,7 @@ A table of the station panel as a CSV file.
 ``POST api/files/table/{code}`` takes a table the page shows, ``{"table": id,
 "analyses": [ids], "datasets": [keys], "columns": [names], "rows": [[cells]]}`` as
 ``application/json`` of at most `BODY_MAX_BYTES` from the GUI's own page, and answers
-the file. The page gives the cells (Hydrolog's numbers as its result holds them, never
+the file. The page gives the cells (a program's numbers as its result holds them, never
 as the page writes them); the server gives everything else, so a table's file is named
 and attributed in the one place every other file of Obserwator is: its name by
 `obserwator._file_names.table_file_name`, its ``attribution`` and ``terms_notice``

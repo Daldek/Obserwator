@@ -1,9 +1,9 @@
-// „Trendy”: Hydrolog's Mann–Kendall test with Sen's slope (`stats
-// mann-kendall`) of the annual series of other analyses, one id each: the annual
+// „Trendy”: Statystyk's Mann–Kendall test with Sen's slope (`series
+// trend`) of the annual series of other analyses, one id each: the annual
 // precipitation total, the highest daily precipitation, the days with precipitation of at
 // least 10 mm, the longest dry spell, the annual mean temperature, the frost days and the
 // summer days (`mann_kendall.*`). The years and values each test was given come with its
-// result (`options`); the page draws them with the trend line Hydrolog fitted.
+// result (`options`); the page draws them with the trend line Statystyk fitted.
 
 import { Chart, fmt, html, t } from "../../lib.js";
 import { Notices, Section, Table, YearRange, pValueMethod, refusal } from "../common.js";
@@ -54,7 +54,7 @@ function decadeDigits(value, digits) {
 /**
  * Sen's slope per decade with its interval: „+0,42 mm [0,10–0,95]” (ADR-038; the bounds
  * written as the interval's common form, the minus sign only), the slope alone below 10
- * values, where Hydrolog gives no interval.
+ * values, where Statystyk gives no interval.
  */
 function slopeText(result, unit) {
   const slope = `${perDecade(result.sen_slope)} ${unit}`;

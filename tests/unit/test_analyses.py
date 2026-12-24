@@ -1,10 +1,9 @@
-"""Stored analyses computed by Hydrolog (ADR-016): build, carry-forward, reading, on the fly.
+"""Stored analyses (ADR-016, ADR-064): build, carry-forward, reading, on the fly.
 
-Hydrolog's program is the recorded fake of ``tests/fixtures/hydrolog``: the answers
-of the real Hydrolog on the ``complete_pl_cz`` fixture store. The test marked
-``hydrolog`` builds the same store with the real program named by
-``OBSERWATOR_HYDROLOG_COMMAND`` and repeats every stored line with one call of
-Hydrolog's CLI.
+The programs of Hydrolog, Statystyk and Meteorolog are the recorded fake of
+``tests/fixtures/programs``: the tools' answers on the ``complete_pl_cz`` fixture
+store. The test marked ``programs`` builds the same store with the real programs of
+``OBSERWATOR_<TOOL>_COMMAND`` and repeats every stored line with one call of its tool.
 """
 
 import csv
@@ -19,6 +18,7 @@ import tempfile
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -46,7 +46,7 @@ from obserwator import (
     read_meta,
     read_series_index,
 )
-from obserwator._hydrolog import program_words, require_supported
+from obserwator._programs import TOOLS, open_program
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import run_command
 from obserwator.messages import message
@@ -55,32 +55,32 @@ from obserwator.store.export import _export_half_years
 from tests.contract.support import (
     BEZ_Q,
     DAILY,
-    FAKE_HYDROLOG,
+    FAKE_PROGRAM,
     PRECIP,
     RABA,
     command_document,
     command_line,
     load,
+    needs_programs,
     schema_errors,
     sha256,
     snapshot,
     stamps,
     trailing_lines,
-    use_fake_hydrolog,
+    use_fake_programs,
+    use_real_programs,
 )
 
-# The real Hydrolog of the test marked ``hydrolog``, read before any test changes it.
-REAL_HYDROLOG = os.environ.get("OBSERWATOR_HYDROLOG_COMMAND")
-# The fake's recorded answers: a command (``#index`` for meteo indices) → result or error.
+# The fakes' recorded answers: a command (``#index`` for SPI's indices) → result or error.
 ANSWERS: dict[str, Any] = json.loads(
-    (FAKE_HYDROLOG.parent / "answers.json").read_text(encoding="utf-8")
+    (FAKE_PROGRAM.parent / "answers.json").read_text(encoding="utf-8")
 )
 FAILING = {key for key, answer in ANSWERS.items() if "error" in answer}
-VERSION = "0.12.0"  # the fake's version
+VERSION = "1.2.3"  # the fakes' version
 SLOTS = {"IMGW": "pl.imgw", "CHMU": "cz.chmu"}
 METEO = "123750000"  # an IMGW-PIB precipitation station of the fixture
 CHMU_METEO = "0-203-0-90001"  # a ČHMÚ climate station of the fixture
-# The options of the series files Hydrolog reads (AnalysisInput.option).
+# The options of the series files the programs read (AnalysisInput.option).
 SERIES_FILES = {
     item.option
     for definition in analysis_definitions()
@@ -96,23 +96,26 @@ def built(tmp_path_factory, fixture_root):
     root = tmp_path_factory.mktemp("built") / "store"
     shutil.copytree(fixture_root, root)
     with pytest.MonkeyPatch.context() as patch:
-        use_fake_hydrolog(patch)
+        use_fake_programs(patch)
         assert build_analyses(root).status == "new"
     return root
 
 
 @pytest.fixture(autouse=True)
-def fake_hydrolog(monkeypatch):
-    """Hydrolog's program is the fake, answering at once with its own version."""
+def fake_programs(monkeypatch):
+    """The three programs are the fake, answering at once with its own versions."""
     for name in (
-        "FAKE_HYDROLOG_VERSION",
-        "FAKE_HYDROLOG_SLEEP",
-        "FAKE_HYDROLOG_FAIL",
-        "FAKE_HYDROLOG_LOG",
-        "FAKE_HYDROLOG_ANSWERS",
+        "FAKE_PROGRAM_VERSION",
+        "FAKE_PROGRAM_RAISED",
+        "FAKE_PROGRAM_EARLIER",
+        "FAKE_PROGRAM_LACKS",
+        "FAKE_PROGRAM_SLEEP",
+        "FAKE_PROGRAM_FAIL",
+        "FAKE_PROGRAM_LOG",
+        "FAKE_PROGRAM_ANSWERS",
     ):
         monkeypatch.delenv(name, raising=False)
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture(autouse=True)
@@ -126,9 +129,9 @@ def temporary(monkeypatch, tmp_path):
 
 @pytest.fixture
 def batches(monkeypatch, tmp_path):
-    """The batches the fake ran since the last look: each its arguments and calls."""
-    log = tmp_path / "hydrolog.jsonl"
-    monkeypatch.setenv("FAKE_HYDROLOG_LOG", str(log))
+    """The batches the fakes ran since the last look: each its tool, arguments and calls."""
+    log = tmp_path / "programs.jsonl"
+    monkeypatch.setenv("FAKE_PROGRAM_LOG", str(log))
 
     def runs():
         found = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
@@ -266,14 +269,20 @@ def recreate_series(root: Path, version: Path) -> Path:
     return directory
 
 
-def fake_lines(directory: Path, calls: list[dict[str, Any]]) -> list[bytes]:
+def tool_of(command: str) -> str:
+    """The id of the tool whose command an analysis calls."""
+    (tool,) = [tool.id for tool in TOOLS.values() if command in tool.needs]
+    return tool
+
+
+def fake_lines(directory: Path, tool: str, calls: list[dict[str, Any]]) -> list[bytes]:
     """The lines the fake answers ``calls`` with, run as Obserwator runs a batch."""
     script, output = directory / "replay.jsonl", directory / "replay.out.jsonl"
     with script.open("w", encoding="utf-8", newline="\n") as stream:
         for call in calls:
             stream.write(json.dumps(call, ensure_ascii=False) + "\n")
     finished = subprocess.run(
-        [sys.executable, str(FAKE_HYDROLOG), "commands", "batch"]
+        [sys.executable, str(FAKE_PROGRAM), tool, "commands", "batch"]
         + ["--input-file", str(script), "--output", str(output), "--json"],
         capture_output=True,
         check=False,
@@ -283,7 +292,7 @@ def fake_lines(directory: Path, calls: list[dict[str, Any]]) -> list[bytes]:
 
 
 def call_of(entry: dict[str, Any], line: bytes) -> dict[str, Any]:
-    """The call a stored line answered: its options in the order Hydrolog echoed them."""
+    """The call a stored line answered: its options in the order the program echoed them."""
     echoed = json.loads(line).get("inputs")
     if echoed is None:  # an error document echoes nothing
         return {"command": entry["command"], "options": entry["options"]}
@@ -340,7 +349,7 @@ def cli_options(options: dict[str, Any]) -> list[str]:
 # --------------------------------------------------------------------------
 
 
-def test_build_stores_each_line_of_hydrolog_verbatim_with_its_record_and_sidecar(
+def test_build_stores_each_line_of_a_program_verbatim_with_its_record_and_sidecar(
     tmp_path, fixture_root, temporary
 ):
     root = copy(fixture_root, tmp_path / "store")
@@ -352,7 +361,10 @@ def test_build_stores_each_line_of_hydrolog_verbatim_with_its_record_and_sidecar
     assert [(file.path, file.status) for file in report.files] == [
         (item.version, "new") for item in report.providers
     ]
-    assert list(temporary.iterdir()) == []  # the series files of Hydrolog are gone
+    assert [(state.name, state.status) for state in report.programs] == [
+        (tool, "ok") for tool in TOOLS
+    ]
+    assert list(temporary.iterdir()) == []  # the series files of the programs are gone
     for item in report.providers:
         (version,) = slot(root, item.provider).iterdir()
         main, sidecar = version / "analyses.json", version / "analyses.json.meta.json"
@@ -422,10 +434,15 @@ def test_build_stores_each_line_of_hydrolog_verbatim_with_its_record_and_sidecar
             for record in stations.values()
             for entry in record["results"]
         ]
-        replayed = fake_lines(
-            directory, [call_of(entry, line) for entry, line in entries]
-        )
-        assert replayed == [line for _, line in entries]
+        for tool in TOOLS:
+            own = [
+                (call_of(entry, line), line)
+                for entry, line in entries
+                if tool_of(entry["command"]) == tool
+            ]
+            assert own
+            replayed = fake_lines(directory, tool, [call for call, _ in own])
+            assert replayed == [line for _, line in own]
 
 
 def test_check_plans_a_build_without_computing_or_writing(
@@ -438,7 +455,7 @@ def test_check_plans_a_build_without_computing_or_writing(
 
     assert [action.status for action in planned.actions] == ["missing", "missing"]
     assert stamps(root) == before
-    assert batches() == []  # Hydrolog was asked its version only
+    assert batches() == []  # the programs were asked for their commands only
     build_analyses(root)
     batches()
     assert [action.status for action in check_analyses(root).actions] == [
@@ -448,7 +465,7 @@ def test_check_plans_a_build_without_computing_or_writing(
     assert batches() == []
 
 
-def test_a_rebuild_carries_every_station_until_hydrologs_version_changes(
+def test_a_rebuild_computes_only_what_a_changed_command_computes(
     tmp_path, built, batches, monkeypatch
 ):
     root = copy(built, tmp_path / "store")
@@ -469,17 +486,137 @@ def test_a_rebuild_carries_every_station_until_hydrologs_version_changes(
     assert batches() == []
     assert snapshot(root / "analyses") == before
 
-    # Hydrolog's next development build of the same release (REL-1.1) computes anew.
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+    # A new release whose commands compute as before computes nothing (ECO-107).
+    monkeypatch.setenv("FAKE_PROGRAM_VERSION", "9.0.0")
+    released = build_analyses(root)
+
+    assert (released.status, released.hydrolog_version) == ("unchanged", "9.0.0")
+    assert batches() == []
+    assert snapshot(root / "analyses") == before
+
+    # A raised command computes its analyses anew and those that read their results.
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "stats characteristic")
+    raised = build_analyses(root)
+
+    assert raised.status == "new"
+    ran = {call["command"] for run in batches() for call in run["calls"]}
+    assert ran == {
+        "stats characteristic",
+        "hydrometrics rating-curve",
+        "series homogeneity",
+        "series threshold-events",
+        "series trend",
+    }
+    assert all(
+        item.results_computed and item.results_carried for item in raised.providers
+    )
+    after = {item.analysis: item for item in list_analyses(root=root, station=RABA)}
+    assert vars(after["characteristic.Q"].program) == {
+        "name": "hydrolog",
+        "version": "9.0.0",
+        "computation_version": 5,
+    }
+    assert after["mann_kendall.Q.max"].program.version == "9.0.0"
+    assert after["duration_curve.Q"].program.version == VERSION
+
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all,all")
     upgraded = build_analyses(root)
 
-    assert (upgraded.status, upgraded.hydrolog_version) == ("new", "0.13.0")
     assert [
         (item.status, item.computed, item.carried) for item in upgraded.providers
     ] == [("new", item.stations, 0) for item in upgraded.providers]
     assert [
         (item.results_computed, item.results_carried) for item in upgraded.providers
     ] == [(held(item.version.parent), 0) for item in upgraded.providers]
+
+
+def test_a_missing_program_leaves_its_analyses_and_computes_the_others(
+    tmp_path, built, monkeypatch, batches
+):
+    root = copy(built, tmp_path / "store")
+    before = {item.analysis: item for item in list_analyses(root=root, station=RABA)}
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")  # every result is stale
+    missing = command_line(str(tmp_path / "brak" / "hydrolog"))
+    monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", missing)
+    planned = check_analyses(root)
+
+    report = build_analyses(root)
+
+    assert "check_failed" in {action.status for action in planned.actions}
+    assert (report.status, report.hydrolog_version) == ("new", None)
+    assert [(state.name, state.status, state.reason) for state in report.programs] == [
+        ("hydrolog", "unavailable", "hydrolog_missing"),
+        ("statystyk", "ok", None),
+        ("meteorolog", "ok", None),
+    ]
+    assert len(report.problems) == 1 and "Hydrolog" in str(report.problems[0])
+    assert {run["tool"] for run in batches()} == {"statystyk", "meteorolog"}
+    after = {item.analysis: item for item in list_analyses(root=root, station=RABA)}
+    assert set(after) == set(before)
+    assert after["duration_curve.Q"].program != before["duration_curve.Q"].program
+    # Hydrolog's own results and what Statystyk computes of them stand as they were
+    for name in ("characteristic.Q", "mann_kendall.Q.max"):
+        assert after[name] == replace(
+            before[name], analyses_version=after[name].analyses_version
+        )
+    outcome = run_command("analyses build", options={"root": root})
+    assert outcome.status == "partial"
+
+    # With the program back, the next build computes exactly the rest.
+    use_fake_programs(monkeypatch)
+    batches()
+    build_analyses(root)
+    assert "characteristic.Q" in {
+        item.analysis
+        for item in list_analyses(root=root, station=RABA)
+        if item.program != before[item.analysis].program
+    }
+    ran = [call["command"] for run in batches() for call in run["calls"]]
+    assert "stats characteristic" in ran and "series duration-curve" not in ran
+
+
+def test_a_first_build_without_a_program_stores_the_others_results(
+    tmp_path, fixture_root, monkeypatch
+):
+    root = copy(fixture_root, tmp_path / "store")
+    missing = command_line(str(tmp_path / "brak" / "hydrolog"))
+    monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", missing)
+
+    report = build_analyses(root)
+
+    assert report.status == "new"
+    stored = {item.analysis for item in list_analyses(root=root, station=RABA)}
+    assert "duration_curve.Q" in stored
+    assert not stored & {"characteristic.Q", "mann_kendall.Q.max"}
+
+
+def test_results_stored_before_programs_were_named_are_hydrologs(tmp_path, built):
+    root = copy(built, tmp_path / "store")
+    (version,) = slot(root, "IMGW").iterdir()
+    main, path = version / "analyses.json", version / "stations" / f"{RABA}.json"
+    record = load(path)
+    record["hydrolog"] = {"version": "0.12.0"}
+    for entry in record["results"]:
+        entry.pop("program")
+        entry.pop("hydrolog", None)
+    path.write_text(json.dumps(record), encoding="utf-8")
+    document = load(main)
+    document["stations"][RABA]["sha256"] = sha256(path)
+    main.write_text(json.dumps(document), encoding="utf-8")
+    sidecar = version / "analyses.json.meta.json"
+    meta = load(sidecar)
+    meta |= {"sha256": sha256(main), "size_bytes": main.stat().st_size}
+    sidecar.write_text(json.dumps(meta), encoding="utf-8")
+    label = version.name.rpartition("_")[0]
+    version.rename(version.with_name(f"{label}_{meta['sha256'][:8]}"))
+
+    summaries = list_analyses(root=root, station=RABA)
+
+    assert {
+        (item.program.name, item.program.version, item.program.computation_version)
+        for item in summaries
+    } == {("hydrolog", "0.12.0", None)}
+    assert {item.hydrolog["version"] for item in summaries} == {"0.12.0"}
 
 
 def test_a_new_series_version_recomputes_its_changed_stations_and_links_the_others(
@@ -564,7 +701,7 @@ def test_two_workers_store_the_same_results_as_one(
     tmp_path, fixture_root, monkeypatch, frozen
 ):
     # One scratch directory for both builds: the lines echo its paths.
-    use_fake_hydrolog(monkeypatch, tmp_path / "scratch")
+    use_fake_programs(monkeypatch, tmp_path / "scratch")
     trees = []
     for workers in (1, 2):
         root = copy(fixture_root, tmp_path / f"store{workers}")
@@ -574,18 +711,18 @@ def test_two_workers_store_the_same_results_as_one(
     assert trees[0] == trees[1]
 
 
-def test_a_failing_program_publishes_nothing_and_is_hydrolog_failed(
+def test_a_program_that_fails_as_a_whole_publishes_nothing(
     tmp_path, fixture_root, monkeypatch, temporary
 ):
     root = copy(fixture_root, tmp_path / "store")
-    monkeypatch.setenv("FAKE_HYDROLOG_FAIL", "1")
+    monkeypatch.setenv("FAKE_PROGRAM_FAIL", "1")
 
     with pytest.raises(ObserwatorError) as error:
         build_analyses(root)
 
     assert (error.value.code, error.value.details["reason"]) == (
         "source_unavailable",
-        "hydrolog_failed",
+        "meteorolog_failed",
     )
     assert error.value.code in declared("analyses build")
     assert not (root / "analyses").exists()
@@ -594,18 +731,18 @@ def test_a_failing_program_publishes_nothing_and_is_hydrolog_failed(
 
 
 @pytest.mark.parametrize("setting", ["names a missing program", "is unset"])
-def test_without_hydrologs_program_nothing_runs(
-    setting, tmp_path, fixture_root, monkeypatch
-):
-    if setting == "is unset":  # and no hydrolog on PATH, nogat.toml or .env
-        monkeypatch.delenv("OBSERWATOR_HYDROLOG_COMMAND")
+def test_without_any_program_nothing_runs(setting, tmp_path, fixture_root, monkeypatch):
+    if setting == "is unset":  # and no program on PATH, nogat.toml or .env
+        for tool in TOOLS.values():
+            monkeypatch.delenv(tool.variable)
         monkeypatch.setenv("PATH", str(tmp_path / "pusty"))
         (tmp_path / "nogat.toml").write_text("", encoding="utf-8")
         monkeypatch.setenv("NOGAT_CONFIG", str(tmp_path / "nogat.toml"))
         monkeypatch.chdir(tmp_path)
     else:
-        missing = command_line(str(tmp_path / "brak" / "hydrolog"))
-        monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", missing)
+        missing = command_line(str(tmp_path / "brak" / "program"))
+        for tool in TOOLS.values():
+            monkeypatch.setenv(tool.variable, missing)
     root = copy(fixture_root, tmp_path / "store")
     before = stamps(root)
 
@@ -616,27 +753,36 @@ def test_without_hydrologs_program_nothing_runs(
     ):
         with pytest.raises(ObserwatorError) as error:
             call()
-        assert (error.value.code, error.value.details["reason"]) == (
-            "missing_dependency",
-            "hydrolog_missing",
-        )
+        assert error.value.code == "missing_dependency"
+        assert error.value.details["reason"].endswith("_missing")
 
     assert "missing_dependency" in declared("analyses build")
     assert stamps(root) == before
 
 
-@pytest.mark.parametrize("version", ["0.11.2", "0.15.0", "1.0.0", "unknown"])
-def test_a_hydrolog_without_the_commands_is_refused_before_it_computes(
-    version, tmp_path, fixture_root, monkeypatch, batches
+@pytest.mark.parametrize(
+    ("steering", "needed", "found"),
+    [
+        (
+            "FAKE_PROGRAM_LACKS",
+            {"stats characteristic": 4, "stats regime": 4},
+            {"stats characteristic": None, "stats regime": None},
+        ),
+        ("FAKE_PROGRAM_EARLIER", {"stats regime": 4}, {"stats regime": 3}),
+    ],
+    ids=["a missing command", "an earlier computation"],
+)
+def test_a_program_without_what_the_analyses_need_is_refused_before_it_computes(
+    steering, needed, found, tmp_path, fixture_root, monkeypatch, batches
 ):
     root = copy(fixture_root, tmp_path / "store")
     before = stamps(root)
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", version)
-    require_supported.cache_clear()
+    monkeypatch.setenv(steering, ",".join(needed))
+    only = ["characteristic.Q"]
 
     for call in (
-        lambda: build_analyses(root),
-        lambda: check_analyses(root),
+        lambda: build_analyses(root, analyses=only),
+        lambda: check_analyses(root, analyses=only),
         lambda: compute_analysis(root, station=RABA, analysis="characteristic.Q"),
     ):
         with pytest.raises(ObserwatorError) as error:
@@ -645,19 +791,25 @@ def test_a_hydrolog_without_the_commands_is_refused_before_it_computes(
             "missing_dependency",
             {
                 "reason": "hydrolog_unsupported",
-                "version": version,
-                "supported": ">=0.12,<0.15",
+                "version": VERSION,
+                "needed": needed,
+                "found": found,
             },
         )
-        assert "Hydrolog@v0.12.0" in str(error.value.hint)
+        assert "OBSERWATOR_HYDROLOG_COMMAND" in str(error.value.hint)
 
     assert batches() == []
     assert stamps(root) == before
 
 
-def test_a_hydrolog_replaced_while_the_process_runs_is_refused(built, monkeypatch):
+def test_a_program_replaced_while_the_process_runs_is_asked_again(built, monkeypatch):
     compute_analysis(built, station=RABA, analysis="characteristic.Q")
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.15.0")
+    monkeypatch.setenv("FAKE_PROGRAM_VERSION", "9.0.0")
+    later = compute_analysis(built, station=RABA, analysis="characteristic.Q")
+    assert later.program.version == "9.0.0"
+
+    monkeypatch.setenv("FAKE_PROGRAM_VERSION", "9.1.0")
+    monkeypatch.setenv("FAKE_PROGRAM_LACKS", "stats regime")
 
     with pytest.raises(ObserwatorError) as error:
         compute_analysis(built, station=RABA, analysis="characteristic.Q")
@@ -666,10 +818,10 @@ def test_a_hydrolog_replaced_while_the_process_runs_is_refused(built, monkeypatc
 
 
 def lost(command: str) -> dict[str, Any]:
-    """Hydrolog's answer to a command it does not have."""
+    """The answer of a program to a command it does not have."""
     return {
         "error": {
-            "schema": "hydrolog-error/1",
+            "schema": f"{tool_of(command.partition('#')[0])}-error/1",
             "code": "not_found",
             "title": "Not found",
             "message": f"Unknown command {command!r}",
@@ -687,8 +839,8 @@ def test_a_build_that_loses_most_good_results_keeps_the_current_version(
     answers.write_text(
         json.dumps({key: lost(key) for key in ANSWERS if key != "stats characteristic"})
     )
-    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(answers))
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+    monkeypatch.setenv("FAKE_PROGRAM_ANSWERS", str(answers))
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")
 
     report = build_analyses(root)
 
@@ -709,15 +861,15 @@ def test_a_build_that_loses_a_few_good_results_is_published(
     root = copy(built, tmp_path / "store")
     answers = tmp_path / "answers.json"
     answers.write_text(json.dumps({"stats regime": lost("stats regime")}))
-    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(answers))
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+    monkeypatch.setenv("FAKE_PROGRAM_ANSWERS", str(answers))
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")
 
     report = build_analyses(root)
 
     assert {item.status for item in report.providers} == {"new"}
     # One station's few results are its own: all of them may fail
     answers.write_text(json.dumps({key: lost(key) for key in ANSWERS}))
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.14.0")
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all,all")
     alone = build_analyses(root, stations=[RABA], analyses=["characteristic.Q"])
     assert alone.status == "new"
 
@@ -755,7 +907,6 @@ def test_zones_of_the_wrong_rule_are_stored_and_not_given_out(built):
     for refused in (
         lambda: read_analysis(root=built, station=RABA, analysis=ZONES),
         lambda: export_analyses(root=built, station=RABA, analyses=[ZONES]),
-        lambda: compute_analysis(built, station=RABA, analysis=ZONES),
     ):
         with pytest.raises(ObserwatorStoreError) as error:
             refused()
@@ -775,7 +926,7 @@ def test_zones_of_the_corrected_rule_are_given_out(tmp_path, fixture_root, monke
     key = "hydrometrics water-level-zones"
     corrected = {**ANSWERS[key], "formula_versions": {"rybczynski_zones": 2}}
     answers.write_text(json.dumps({key: corrected}))
-    monkeypatch.setenv("FAKE_HYDROLOG_ANSWERS", str(answers))
+    monkeypatch.setenv("FAKE_PROGRAM_ANSWERS", str(answers))
     root = copy(fixture_root, tmp_path / "store")
     build_analyses(root, stations=[RABA], analyses=[ZONES])
 
@@ -800,7 +951,7 @@ def test_zones_of_the_corrected_rule_are_given_out(tmp_path, fixture_root, monke
     ],
     ids=["IMGW", "CHMU"],
 )
-def test_list_and_read_give_hydrologs_answers_with_their_provenance(
+def test_list_and_read_give_the_programs_answers_with_their_provenance(
     station, kind, dataset, lines, built
 ):
     summaries = list_analyses(root=built, station=station)
@@ -815,9 +966,16 @@ def test_list_and_read_give_hydrologs_answers_with_their_provenance(
             summary.kind,
             summary.stored,
             summary.analyses_version,
-            summary.hydrolog,
             summary.inputs,
-        ) == (station, kind, True, version.name, {"version": VERSION}, (source,))
+        ) == (station, kind, True, version.name, (source,))
+        program = summary.program
+        assert (program.version, program.computation_version) == (
+            VERSION,
+            TOOLS[program.name].needs[summary.command],
+        )
+        assert summary.hydrolog == (
+            {"version": VERSION} if program.name == "hydrolog" else {}
+        )
         assert Attribution(summary.attribution, summary.terms_notice) == lines
         result = read_analysis(root=built, station=station, analysis=summary.analysis)
         key = answer_key({"command": summary.command, "options": summary.options})
@@ -877,7 +1035,7 @@ def test_export_gives_the_results_as_one_json_document_or_a_long_csv(built):
     assert [result["analysis"] for result in document["results"]] == list(summaries)
     for result in document["results"]:
         key = answer_key(result)
-        if key in FAILING:  # Hydrolog's error document instead of a result
+        if key in FAILING:  # the program's error document instead of a result
             assert (result["result"], result["error"]["code"]) == (
                 None,
                 "calculation_error",
@@ -906,7 +1064,8 @@ def test_export_gives_the_results_as_one_json_document_or_a_long_csv(built):
     assert all(row.endswith("\r\n") for row in rows)
     assert rows[0] == (
         "station,analysis,command,series_version,hydrolog_version,formula_versions,"
-        "path,value,derived,attribution,terms_notice\r\n"
+        "path,value,derived,program,program_version,computation_version,"
+        "attribution,terms_notice\r\n"
     )
     table = list(csv.DictReader(io.StringIO(text, newline="")))
     keys = {name: answer_key(vars(summaries[name])) for name in chosen}
@@ -923,9 +1082,16 @@ def test_export_gives_the_results_as_one_json_document_or_a_long_csv(built):
         holds(row["value"], value)
         for row, (_, _, value) in zip(table, expected, strict=True)
     )
-    assert {(row["series_version"], row["hydrolog_version"]) for row in table} == {
-        (summary.inputs[0].series_version, VERSION)
+    assert {
+        (row["series_version"], row["program_version"], row["program"]) for row in table
+    } <= {
+        (summary.inputs[0].series_version, VERSION, tool)
+        for tool in ("hydrolog", "statystyk")
     }
+    assert all(
+        row["hydrolog_version"] == (VERSION if row["program"] == "hydrolog" else "")
+        for row in table
+    )
     assert {(row["analysis"], row["formula_versions"]) for row in table} == {
         (
             name,
@@ -1049,7 +1215,7 @@ def test_analyses_versions_are_entries_of_their_slot_and_the_newest_is_current(
     for name, _, version, _ in first:
         assert current_version(root, slot=name).version == version
 
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")
     upgraded = build_analyses(root)
 
     newer = {
@@ -1072,7 +1238,7 @@ def test_a_broken_analyses_version_is_refused_not_passed_over(
 ):
     root = copy(built, tmp_path / "store")
     (older,) = slot(root, "IMGW").iterdir()
-    monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")
     assert build_analyses(root).status == "new"
     (newer,) = set(slot(root, "IMGW").iterdir()) - {older}
     (newer / "analyses.json.meta.json").write_text("{", encoding="utf-8")
@@ -1130,7 +1296,7 @@ def test_compute_answers_on_the_fly_and_keeps_nothing(fixture_root, temporary):
         None,
     )
     assert result.envelope is not None
-    assert result.envelope["result"] == ANSWERS["stats threshold-events"]["result"]
+    assert result.envelope["result"] == ANSWERS["series threshold-events"]["result"]
     # The threshold is copied from Hydrolog's answer of characteristic.H.
     assert (
         result.options["threshold"] == ANSWERS["stats characteristic"]["result"]["swx"]
@@ -1158,7 +1324,7 @@ def test_compute_passes_a_changed_option_on_to_the_analyses_it_depends_on(
     calls = {
         call["command"]: call["options"] for run in batches() for call in run["calls"]
     }
-    assert calls["stats threshold-events"] == result.options
+    assert calls["series threshold-events"] == result.options
     # characteristic.H declares first_year, not min_duration_days.
     assert calls["stats characteristic"]["first_year"] == 2024
     assert "min_duration_days" not in calls["stats characteristic"]
@@ -1221,7 +1387,7 @@ def test_compute_refuses_an_option_it_may_not_change(
 def test_compute_past_its_timeout_is_source_unavailable(
     fixture_root, monkeypatch, temporary
 ):
-    monkeypatch.setenv("FAKE_HYDROLOG_SLEEP", "60")
+    monkeypatch.setenv("FAKE_PROGRAM_SLEEP", "60")
     started = time.monotonic()
 
     with pytest.raises(ObserwatorError) as error:
@@ -1233,30 +1399,27 @@ def test_compute_past_its_timeout_is_source_unavailable(
         "source_unavailable",
         "timeout",
     )
-    assert time.monotonic() - started < 30  # Hydrolog was stopped, not awaited
+    assert time.monotonic() - started < 30  # the program was stopped, not awaited
     assert list(temporary.iterdir()) == []
 
 
 # --------------------------------------------------------------------------
-# The real Hydrolog
+# The real programs
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.hydrolog
-@pytest.mark.skipif(
-    REAL_HYDROLOG is None,
-    reason="needs Hydrolog's program: OBSERWATOR_HYDROLOG_COMMAND",
-)
-def test_every_line_stored_by_the_real_hydrolog_is_the_answer_of_its_single_call(
+@pytest.mark.programs
+@needs_programs
+def test_every_line_stored_by_the_real_programs_is_the_answer_of_its_single_call(
     tmp_path, fixture_root, monkeypatch
 ):
-    monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", str(REAL_HYDROLOG))
+    use_real_programs(monkeypatch)
     root = copy(fixture_root, tmp_path / "store")
 
     report = build_analyses(root, workers=2)
 
     assert report.status == "new", report.problems
-    program = program_words()
+    words = {tool.id: open_program(tool).words for tool in TOOLS.values()}
     calls = []
     for item in report.providers:
         assert item.version is not None
@@ -1272,7 +1435,8 @@ def test_every_line_stored_by_the_real_hydrolog_is_the_answer_of_its_single_call
     def single(call):
         directory, entry, line = call
         answered = subprocess.run(
-            [*program, *entry["command"].split(), *cli_options(entry["options"])]
+            [*words[tool_of(entry["command"])], *entry["command"].split()]
+            + cli_options(entry["options"])
             + ["--json"],
             cwd=directory,
             capture_output=True,

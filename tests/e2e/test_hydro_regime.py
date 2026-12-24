@@ -5,7 +5,7 @@ The hydrological sections „Niżówki”, „Czas trwania i strefy”, „Reżi
 
 The page draws the results of the analysis ids of the API (``api/analysis/{code}/{id}``):
 a section opens with the stored results, so the numbers it shows are compared with the
-stored documents (``source: stored``); a person's choice is computed by Hydrolog's program
+stored documents (``source: stored``); a person's choice is computed by its program
 on request and compared with the API's document of the same options (``source:
 computed``). Kłodzko (IMGW-PIB, discharge and water level 1951–2025) and Słupsk
 (IMGW-PIB, with water temperature since 1984).
@@ -22,15 +22,14 @@ from typing import Any
 import pytest
 from playwright.sync_api import expect
 
-from obserwator.messages import message
 from tests.e2e.conftest import THEMES, WIDTHS
 
-pytestmark = pytest.mark.hydrolog
+pytestmark = pytest.mark.programs
 
 KLODZKO = "150160180"
 SLUPSK = "154170010"
 WAIT = 120_000
-"""How long a section may take: Hydrolog computes a person's choice on request [ms]."""
+"""How long a section may take: a person's choice is computed on request [ms]."""
 MILLION = 1e6
 SOURCE = {True: "wynik zapisany", False: "policzony na żądanie"}
 """The provenance chip of a stored result and of one computed on request."""
@@ -38,7 +37,7 @@ SOURCE = {True: "wynik zapisany", False: "policzony na żądanie"}
 
 def analysis(base: str, code: str, id_: str, **overrides: Any) -> dict[str, Any]:
     """
-    Hydrolog's result of an id as the API serves it to the page: the stored one, or with
+    The result of an id as the API serves it to the page: the stored one, or with
     a person's ``overrides`` the one computed on request.
     """
     query = urllib.parse.urlencode(overrides)
@@ -78,8 +77,8 @@ def figure(card: Any, label: str) -> str:
 
 
 def provenance(card: Any, command: str, *, stored: bool = True) -> None:
-    """The section names Hydrolog's command and whether its result is stored or computed."""
-    chip = card.locator(".ana-prov .prov-hydrolog", has_text=SOURCE[stored]).filter(
+    """The section names the program's command and whether its result is stored or computed."""
+    chip = card.locator(".ana-prov .prov-program", has_text=SOURCE[stored]).filter(
         has=card.page.locator("code", has_text=command)
     )
     chip.first.wait_for(timeout=WAIT)
@@ -183,16 +182,15 @@ def test_low_water_periods_of_the_water_level_are_hydrologs(
     expect(card.get_by_role("button", name="Kopiuj do Hydrologa")).to_be_visible()
 
 
-def test_duration_curves_are_hydrologs_and_the_zones_are_withheld(
+def test_duration_curves_and_zones_are_the_programs(
     open_page: Any, analysis_url: str
 ) -> None:
     card = section(open_page, analysis_url, KLODZKO, "duration")
     flows = analysis(analysis_url, KLODZKO, "duration_curve.Q")
     levels = analysis(analysis_url, KLODZKO, "duration_curve.H")
-    expect(card.locator('[data-part="zones-withheld"]')).to_have_text(
-        message("analyses.withheld_zones", lang="pl")
-    )
-    expect(card.locator(".figures").filter(has_text="NTW")).to_have_count(0)
+    zones = analysis(analysis_url, KLODZKO, "water_level_zones.H")["zones"]
+    assert number(figure(card, "NTW")) == zones["ntw_upper"]
+    assert number(figure(card, "WTW")) == zones["stw_upper"]
     assert number(figure(card, "Klasa modalna")) == levels["modal_class"]["lower"]
     assert number(figure(card, "Q50 (mediana)")) == pytest.approx(
         flows["median"], abs=0.005
@@ -205,7 +203,8 @@ def test_duration_curves_are_hydrologs_and_the_zones_are_withheld(
     assert (
         number(cells[1]) == levels["values"][levels["exceedance_percents"].index(50.0)]
     )
-    provenance(card, "stats duration-curve")
+    provenance(card, "series duration-curve")
+    provenance(card, "hydrometrics water-level-zones")
 
 
 def test_regime_and_seasonality_are_hydrologs(
@@ -229,10 +228,10 @@ def test_regime_and_seasonality_are_hydrologs(
         maxima["years"]
     )
     for command in (
-        "stats daily",
-        "stats monthly",
+        "aggregate daily",
+        "aggregate monthly",
         "stats regime",
-        "stats seasonality",
+        "series seasonality",
     ):
         provenance(card, command)
 
@@ -294,8 +293,8 @@ def test_water_temperature_is_hydrologs(open_page: Any, analysis_url: str) -> No
     assert number(row[0]) == latest["year"]
     assert number(row[2]) == pytest.approx(latest["mean"], abs=0.005)
     for command in (
-        "stats harmonics",
-        "stats threshold-events",
+        "series harmonics",
+        "series threshold-events",
         "stats characteristic",
     ):
         provenance(card, command)
@@ -320,7 +319,7 @@ def test_trends_and_water_balance_are_hydrologs(
     assert number(figure(card, "Stała recesji k")) == pytest.approx(
         baseflow["recession"]["k"], abs=0.00005
     )
-    for command in ("stats mann-kendall", "stats runoff-volume", "stats baseflow"):
+    for command in ("series trend", "stats runoff-volume", "stats baseflow"):
         provenance(card, command)
 
 

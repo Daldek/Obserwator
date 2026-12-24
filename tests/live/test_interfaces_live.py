@@ -33,8 +33,8 @@ with the options of Python, ``root`` included: the structured content must be
 the Python envelope ``to_json(root)`` and the text content its JSON. Run it
 alone with ``-k obserwator_mcp``.
 
-The analyses commands (no request to IMGW) run the recorded Hydrolog of
-``tests/fixtures/hydrolog`` in every interface (``OBSERWATOR_HYDROLOG_COMMAND``): the
+The analyses commands (no request to IMGW) run the recorded programs of
+``tests/fixtures/programs`` in every interface (``OBSERWATOR_<TOOL>_COMMAND``): the
 seed stores the analyses of the station, which a build carries forward unchanged
 (a new version would differ in each interface by the moment of its build), and
 the read cases choose an analysis whose stored answer names no temporary file.
@@ -96,11 +96,12 @@ from obserwator import (
     sync_pmaxtp,
     sync_store,
 )
+from obserwator._programs import TOOLS
 from obserwator.config import settings
 from obserwator.messages import localize
 from obserwator.store.types import page_cursor
 from tests.contract.support import (
-    FAKE_HYDROLOG,
+    FAKE_PROGRAM,
     canonical,
     cli_words,
     command_document,
@@ -158,8 +159,11 @@ WRITES = {
     "series build",
     "analyses build",
 }
-# Hydrolog's program of every interface: the recorded one (no installed Hydrolog).
-HYDROLOG = command_line(sys.executable, str(FAKE_HYDROLOG))
+# The programs of every interface: the recorded ones (none installed).
+PROGRAMS = {
+    tool.variable: command_line(sys.executable, str(FAKE_PROGRAM), tool.id)
+    for tool in TOOLS.values()
+}
 # A stored analysis whose answer names no series file (only numbers of another).
 TREND = "mann_kendall.H.max"
 
@@ -642,7 +646,8 @@ class Live:
             patch.setattr(settings, "reference_dir", Path(DATA_DIR))
             patch.delenv("OBSERWATOR_ROOT", raising=False)
             patch.delenv("OBSERWATOR_RAW_ROOT", raising=False)
-            patch.setenv("OBSERWATOR_HYDROLOG_COMMAND", HYDROLOG)
+            for variable, line in PROGRAMS.items():
+                patch.setenv(variable, line)
             yield
 
     def save(self, name: str) -> None:
@@ -1194,7 +1199,7 @@ def live(tmp_path_factory) -> Iterator[Live]:
         if not key.startswith("OBSERWATOR_")
     }
     env["OBSERWATOR_REFERENCE_DIR"] = DATA_DIR
-    env["OBSERWATOR_HYDROLOG_COMMAND"] = HYDROLOG
+    env.update(PROGRAMS)
     served = env | {
         "OBSERWATOR_ROOT": str(base / "dane"),
         "OBSERWATOR_RAW_ROOT": str(base / "surowe"),

@@ -43,7 +43,7 @@ def answer_of(url):
 
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
-    """``nogat.toml`` with ``data_dir`` in the test's directory; no base map, no Hydrolog."""
+    """``nogat.toml`` with ``data_dir`` in the test's directory; no base map, no program."""
     data_dir = tmp_path / "data"
     toml = tmp_path / "nogat.toml"
     toml.write_text(f"[nogat]\ndata_dir = {json.dumps(str(data_dir))}\n", "utf-8")
@@ -55,6 +55,8 @@ def settings(tmp_path, monkeypatch):
         "OBSERWATOR_DATA_DIR",
         "NOGAT_DATA_DIR",
         "OBSERWATOR_HYDROLOG_COMMAND",
+        "OBSERWATOR_STATYSTYK_COMMAND",
+        "OBSERWATOR_METEOROLOG_COMMAND",
         "OBSERWATOR_REQUEST_LIMIT",
         "OBSERWATOR_GUI_BASEMAP_URL",
         "OBSERWATOR_GUI_BASEMAP_ATTRIBUTION",

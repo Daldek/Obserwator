@@ -1,5 +1,5 @@
 """
-Checks of the private API's parameters, before the data root or Hydrolog is touched.
+Checks of the private API's parameters, before the data root or a program is touched.
 
 Every parameter of a route is checked against the registries (station code patterns,
 dataset keys, variables, ISO dates, the analyses and their options) and an unknown one

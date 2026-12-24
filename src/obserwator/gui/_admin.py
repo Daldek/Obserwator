@@ -43,7 +43,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
-from obserwator._hydrolog import UNSUPPORTED, open_hydrolog
+from obserwator._programs import TOOLS, Tool, open_program
 from obserwator.config import Settings, read_secret_file
 from obserwator.datasets import get_provider
 from obserwator.exceptions import ObserwatorError
@@ -70,11 +70,16 @@ STATS_DAYS = 30
 """The days of ``api/admin/stats`` by default, up to today included."""
 BODY_MAX_BYTES = 1024
 """The largest body of ``PATCH api/admin/feedback/{id}`` [bytes]."""
-CHECKS = ("data_root_marker", "stored_analyses", "hydrolog_command")
+CHECKS = (
+    "data_root_marker",
+    "stored_analyses",
+    *(tool.setting for tool in TOOLS.values()),
+)
 """The checks of ``api/admin/status``, in their order: the data root's marker
-(``failed`` without it or when the root cannot be read), Hydrolog's stored analyses
-(``warning`` when a provider with a catalog has none) and Hydrolog's program
-(``warning`` when the server started without it, ``failed`` when it does not answer)."""
+(``failed`` without it or when the root cannot be read), the stored analyses
+(``warning`` when a provider with a catalog has none) and the program of each tool
+(``warning`` when the server started without it, ``failed`` when it does not answer or
+lacks what the analyses need)."""
 
 _REPORT_ID = re.compile(r"[0-9]{1,18}")
 
@@ -342,9 +347,13 @@ def _marker_check(root: Path, snapshot: Snapshot, lang: Lang) -> dict[str, str]:
 
 
 def _stored(provider: str, version: Version) -> str:
-    """A provider's stored analyses: its name, the version and Hydrolog's version."""
+    """A provider's stored analyses: its name, the version and the programs' versions."""
     shown = f"{get_provider(provider).short_name} {version.label}"
-    return f"{shown} (Hydrolog {version.hydrolog})" if version.hydrolog else shown
+    programs = ", ".join(
+        f"{TOOLS[tool].name} {'/'.join(found)}"
+        for tool, found in version.programs.items()
+    )
+    return f"{shown} ({programs})" if programs else shown
 
 
 def _analyses_check(snapshot: Snapshot, lang: Lang) -> dict[str, str]:
@@ -371,20 +380,34 @@ def _analyses_check(snapshot: Snapshot, lang: Lang) -> dict[str, str]:
     return _check(name, "ok", text)
 
 
-def _hydrolog_check(state: GuiState, lang: Lang) -> dict[str, str]:
-    """``hydrolog_command``: Hydrolog's program, found at the start, answers now."""
-    name = CHECKS[2]
-    if not state.analyses.can_compute:
-        text = message("gui.admin.check_hydrolog_missing", lang=lang)
+def _program_check(state: GuiState, tool: Tool, lang: Lang) -> dict[str, str]:
+    """``<tool>_command``: the tool's program, found at the start, answers now."""
+    name = tool.setting
+    if not state.analyses.found(tool.id):
+        text = message(
+            "gui.admin.check_program_missing",
+            lang=lang,
+            program=tool.name,
+            tool=tool.id,
+            variable=tool.variable,
+        )
         return _check(name, "warning", text)
     try:
-        version = open_hydrolog().version
+        version = open_program(tool).version
     except ObserwatorError as exc:
-        error = exc.localized(lang)
-        if (exc.details or {}).get("reason") != UNSUPPORTED:
-            error = message("gui.admin.check_hydrolog_failed", lang=lang, error=error)
-        return _check(name, "failed", error)
-    text = message("gui.admin.check_hydrolog_ok", lang=lang, version=str(version))
+        text = message(
+            "gui.admin.check_program_failed",
+            lang=lang,
+            program=tool.name,
+            error=exc.localized(lang),
+        )
+        return _check(name, "failed", text)
+    text = message(
+        "gui.admin.check_program_ok",
+        lang=lang,
+        program=tool.name,
+        version=str(version),
+    )
     return _check(name, "ok", text)
 
 
@@ -394,7 +417,7 @@ def _checks(state: GuiState, lang: Lang) -> list[dict[str, str]]:
     return [
         _marker_check(state.config.root, snapshot, lang),
         _analyses_check(snapshot, lang),
-        _hydrolog_check(state, lang),
+        *(_program_check(state, tool, lang) for tool in TOOLS.values()),
     ]
 
 

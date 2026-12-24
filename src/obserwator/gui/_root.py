@@ -237,9 +237,9 @@ class Version:
         months' slots and SHA-256 (`read_months`).
     downloaded_at : str or None
         When the version was made, ISO 8601 UTC.
-    hydrolog : str or None
-        The version of Hydrolog that computed stored analyses, as their sidecar
-        records it; None for the other kinds.
+    programs : Mapping of str to list of str
+        The versions of each program that computed stored analyses, by tool, as
+        their sidecar records them; empty for the other kinds.
     release : str or None
         The CAMELS-PL release the catchments were read from (``2.1.0``), as their
         sidecar records it; None for the other kinds.
@@ -250,7 +250,7 @@ class Version:
     label: str
     sha256: str
     downloaded_at: str | None
-    hydrolog: str | None = None
+    programs: Mapping[str, list[str]] = field(default_factory=dict)
     release: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -756,7 +756,10 @@ def _of_entry(
     if entry is None or entry.version is None or entry.meta is None:
         return None
     path = Path(entry.version)
-    hydrolog = entry.meta.extra.get("hydrolog_version")
+    programs: Any = entry.meta.extra.get("programs")
+    if programs is None:  # stored before 3.13.0, by Hydrolog alone
+        hydrolog = entry.meta.extra.get("hydrolog_version")
+        programs = {"hydrolog": [hydrolog]} if isinstance(hydrolog, str) else {}
     release = entry.meta.extra.get("release")
     return Version(
         slot,
@@ -764,7 +767,7 @@ def _of_entry(
         path.parent.name if label is None else label,
         entry.meta.sha256,
         _iso(entry.meta.downloaded_at),
-        hydrolog if isinstance(hydrolog, str) else None,
+        programs,
         str(release["version"]) if isinstance(release, dict) else None,
     )
 

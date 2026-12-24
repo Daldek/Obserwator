@@ -6,9 +6,11 @@ and raise ``ObserwatorStoreDependencyError`` when the ``[store]`` extra is missi
 
 from obserwator.store.analyses import (
     AnalysesReport,
+    AnalysisProgram,
     AnalysisResult,
     AnalysisSource,
     AnalysisSummary,
+    ProgramState,
     ProviderAnalyses,
     build_analyses,
     check_analyses,
@@ -95,6 +97,7 @@ __all__ = [
     "AnalysisInput",
     "AnalysisOption",
     "AnalysisPick",
+    "AnalysisProgram",
     "AnalysisResult",
     "AnalysisSource",
     "AnalysisSummary",
@@ -130,6 +133,7 @@ __all__ = [
     "StoreHandle",
     "StoreInfo",
     "StorePlan",
+    "ProgramState",
     "ProviderAnalyses",
     "SyncReport",
     "VersionResult",

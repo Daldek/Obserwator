@@ -116,7 +116,7 @@ function inputSpans(station, doc, variable) {
  *
  * @param {{station: object, doc: object|null, variable?: string, yearType?: string,
  *   result: object|null, opt: object, setOpt: (patch: object) => void, reference?: boolean}} props
- *   `doc` and `result`: an analysis of the card and its Hydrolog result (its period fields)
+ *   `doc` and `result`: an analysis of the card and its Meteorolog result (its period fields)
  */
 export function Periods({ station, doc, variable = "P", yearType = "calendar", result, opt, setOpt, reference = false }) {
   const record = recordYears(station, doc, variable, yearType);

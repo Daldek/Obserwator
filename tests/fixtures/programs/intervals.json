@@ -1,15 +1,15 @@
 {
- "_comment": "Real answers of Hydrolog 0.10.2 (ADR-0074) with the registry's options of Obserwator's feature/quantile-intervals (confidence_level [0.95, 0.68]), each the hydrolog-result/1 line of one call, its input paths cut to file names. flood_frequency, low_flow, duration_curve_q: the lines `analyses build` stored for Klodzko (IMGW-PIB 150160180, the half-year maxima 1951-2025 and the daily series), precipitation_quantiles for Krakow (250190390, climate series); flood_frequency_moments: Klodzko's half-years by the method of moments (fit_method); duration_curve_few_years: Klodzko's daily Q of the hydrological years 2020-2023 (too_few_complete_years at 0.95); flood_frequency_below_zero: the 34 Polana maxima of KZGW example 3.2 by a GEV of maximum likelihood (below_physical_range); flood_frequency_nonregular: the GEV quantiles of c = 0.6 at 30 plotting positions by maximum likelihood (nonregular_fit); precipitation_quantiles_few: five maxima whose L-moments refits fail (bootstrap_failures, below_physical_range); low_flow_below_zero: a daily series whose annual minima are Hydrolog's sample of station 223207 (below_physical_range); each of these is `hydrolog <command> ... --json` with the registry's options and the changes named. mann_kendall_q_max and mann_kendall_precipitation_sums: the stored lines of the same build (Sen's interval). flood_frequency_090, low_flow_090, precipitation_quantiles_090: the lines Hydrolog 0.9.0 gave for the same stations in a deployment's build of 2026-11-23, results without intervals.",
+ "_comment": "Real answers of Hydrolog 0.10.2 (ADR-0074) with the registry's options of Obserwator's feature/quantile-intervals (confidence_level [0.95, 0.68]), each the hydrolog-result/1 line of one call, its input paths cut to file names. flood_frequency, low_flow, duration_curve_q: the lines `analyses build` stored for Klodzko (IMGW-PIB 150160180, the half-year maxima 1951-2025 and the daily series), precipitation_quantiles for Krakow (250190390, climate series); flood_frequency_moments: Klodzko's half-years by the method of moments (fit_method); duration_curve_few_years: Klodzko's daily Q of the hydrological years 2020-2023 (too_few_complete_years at 0.95); flood_frequency_below_zero: the 34 Polana maxima of KZGW example 3.2 by a GEV of maximum likelihood (below_physical_range); flood_frequency_nonregular: the GEV quantiles of c = 0.6 at 30 plotting positions by maximum likelihood (nonregular_fit); precipitation_quantiles_few: five maxima whose L-moments refits fail (bootstrap_failures, below_physical_range); low_flow_below_zero: a daily series whose annual minima are Hydrolog's sample of station 223207 (below_physical_range); each of these is `hydrolog <command> ... --json` with the registry's options and the changes named. mann_kendall_q_max and mann_kendall_precipitation_sums: the stored lines of the same build (Sen's interval). flood_frequency_090, low_flow_090, precipitation_quantiles_090: the lines Hydrolog 0.9.0 gave for the same stations in a deployment's build of 2026-11-23, results without intervals. Their envelopes and commands bear the names of the tools that compute them since Hydrolog 0.15.0 (statystyk, meteorolog); the numbers are as they were.",
  "hydrolog_version": "0.10.2",
  "flood_frequency": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 74,
    "annual_maxima": [
     88.4,
@@ -2163,14 +2163,14 @@
   }
  },
  "duration_curve_q": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats duration-curve",
+  "command": "series duration-curve",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-duration-curve/1",
+   "schema": "statystyk-series-duration-curve/1",
    "first_year": 1951,
    "last_year": 2025,
    "period_years": 74,
@@ -3902,14 +3902,14 @@
   }
  },
  "mann_kendall_q_max": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats mann-kendall",
+  "command": "series trend",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-mann-kendall/1",
+   "schema": "statystyk-series-trend/1",
    "s_statistic": -107.0,
    "var_s": 45907.0,
    "z_score": -0.4947279067778893,
@@ -4086,14 +4086,14 @@
   }
  },
  "mann_kendall_precipitation_sums": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats mann-kendall",
+  "command": "series trend",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-mann-kendall/1",
+   "schema": "statystyk-series-trend/1",
    "s_statistic": 47.0,
    "var_s": 31199.0,
    "z_score": 0.2604278914106001,
@@ -4252,14 +4252,14 @@
   }
  },
  "flood_frequency_090": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.9.0",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 74,
    "annual_maxima": [
     88.4,
@@ -5803,14 +5803,14 @@
   }
  },
  "precipitation_quantiles_090": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.9.0",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 65,
    "annual_maxima": [
     34.4,
@@ -6750,14 +6750,14 @@
   }
  },
  "precipitation_quantiles": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 65,
    "annual_maxima": [
     34.4,
@@ -8182,14 +8182,14 @@
   }
  },
  "flood_frequency_moments": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 74,
    "annual_maxima": [
     88.4,
@@ -9315,14 +9315,14 @@
   }
  },
  "duration_curve_few_years": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats duration-curve",
+  "command": "series duration-curve",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-duration-curve/1",
+   "schema": "statystyk-series-duration-curve/1",
    "first_year": 2020,
    "last_year": 2023,
    "period_years": 4,
@@ -10873,14 +10873,14 @@
   }
  },
  "flood_frequency_below_zero": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 34,
    "annual_maxima": [
     10.2,
@@ -11393,14 +11393,14 @@
   }
  },
  "flood_frequency_nonregular": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 30,
    "annual_maxima": [
     4.517878,
@@ -11780,14 +11780,14 @@
   }
  },
  "precipitation_quantiles_few": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.10.2",
-  "command": "stats flood-frequency",
+  "command": "series frequency",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-flood-frequency/1",
+   "schema": "statystyk-series-frequency/1",
    "n_years": 5,
    "annual_maxima": [
     156.65490970015097,

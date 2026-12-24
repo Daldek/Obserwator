@@ -1,11 +1,11 @@
 """
-Climate stripes: the prototype of their colour scale, until Hydrolog has it.
+Climate stripes: the prototype of their colour scale, until Meteorolog has it.
 
 Ed Hawkins's warming stripes (showyourstripes.info) colour each year of a station by its
-annual mean air temperature. Hydrolog gives the annual means, the normal of the reference
+annual mean air temperature. Meteorolog gives the annual means, the normal of the reference
 period and each year's anomaly from it (the analysis ``temperature.means`` with
 ``reference_first_year`` and ``reference_last_year``): the normal is the scale's centre.
-This module computes only the rest of the scale, which moves to Hydrolog: the
+This module computes only the rest of the scale, which moves to Meteorolog: the
 spread, the sample standard deviation of the annual means of a period; the ±k standard
 deviations the 16 colours span; and the colour of each year's anomaly.
 
@@ -13,7 +13,7 @@ The two scales are those of the FAQ of showyourstripes.info ("How have these gra
 been made?"): the current page centres the colours on 1961–2010 and spans ±3.0 standard
 deviations of the annual means of 1901–2000; its version of June 2019 used 1971–2000 and
 ±2.6. A period with an annual mean in fewer than 80 % of its years (the rule of a normal,
-WMO-No. 1203, 4.4.2) falls back to the station's whole record: Hydrolog's normal of the
+WMO-No. 1203, 4.4.2) falls back to the station's whole record: Meteorolog's normal of the
 whole record for the centre, every annual mean for the spread.
 """
 
@@ -206,7 +206,7 @@ class StripeScale:
     Parameters
     ----------
     centre : float
-        The normal of the centre period [°C], Hydrolog's.
+        The normal of the centre period [°C], Meteorolog's.
     sd : float
         The standard deviation of the annual means [°C], positive.
     k : float
@@ -274,7 +274,7 @@ class StripeScale:
 
 
 def _result(document: Mapping[str, Any]) -> Mapping[str, Any] | None:
-    """Hydrolog's result of an analysis document that succeeded."""
+    """Meteorolog's result of an analysis document that succeeded."""
     if document.get("status") != "ok":
         return None
     envelope = document.get("envelope")
@@ -301,7 +301,7 @@ def normal_of(document: Mapping[str, Any]) -> float | None:
     Returns
     -------
     float or None
-        Hydrolog's ``period.normal_c``; None when the analysis failed or Hydrolog gave
+        Meteorolog's ``period.normal_c``; None when the analysis failed or Meteorolog gave
         no normal (fewer than 80 % of the reference years with an annual mean).
     """
     result = _result(document)
@@ -310,7 +310,7 @@ def normal_of(document: Mapping[str, Any]) -> float | None:
 
 
 def _slim(document: Mapping[str, Any]) -> dict[str, Any]:
-    """The analysis document without Hydrolog's result: its provenance, notices and lines."""
+    """The analysis document without Meteorolog's result: its provenance, notices and lines."""
     slim = dict(document)
     envelope = document.get("envelope")
     if isinstance(envelope, Mapping):
@@ -335,7 +335,7 @@ def _failed(
 
 
 def _years(result: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Hydrolog's years from the first to the last annual mean, a year missing as grey."""
+    """Meteorolog's years from the first to the last annual mean, a year missing as grey."""
     rows: dict[int, Mapping[str, Any]] = {}
     for row in result.get("years") or []:
         if isinstance(row, Mapping) and isinstance(row.get("year"), int):
@@ -375,7 +375,7 @@ def stripes_document(
     lang: Lang,
 ) -> dict[str, Any]:
     """
-    The stripes of a station from Hydrolog's ``temperature.means``, with the prototype's scale.
+    The stripes of a station from Meteorolog's ``temperature.means``, with the prototype's scale.
 
     Parameters
     ----------
@@ -399,7 +399,7 @@ def stripes_document(
     -------
     dict
         ``obserwator-gui-stripes/1``: ``status`` ``ok`` with ``years`` (``year``,
-        Hydrolog's ``tmean_c`` and ``anomaly_c``, ``colour``, ``months_missing``),
+        Meteorolog's ``tmean_c`` and ``anomaly_c``, ``colour``, ``months_missing``),
         ``grey``, ``scale``, ``palette``, ``scales`` (the FAQ's scales to choose
         from), the slim ``analysis`` document and the lines; or ``failed`` with an
         ``error``.
@@ -545,7 +545,7 @@ async def stripes(request: Request) -> Response:
     """
     ``GET api/prototype/stripes/{code}``: the climate stripes of a station (prototype).
 
-    Hydrolog's ``temperature.means`` with the centre as its reference period gives the
+    Meteorolog's ``temperature.means`` with the centre as its reference period gives the
     annual means, the normal and the anomalies (over the whole record when the centre
     has too few annual means); the prototype adds the colour scale.
 
@@ -567,7 +567,7 @@ async def stripes(request: Request) -> Response:
         ``validation_error`` for a wrong parameter, ``not_found`` for an unknown station.
     ObserwatorError
         From the analyses: ``not_found`` when the station has no daily mean temperature,
-        ``missing_dependency`` without Hydrolog, ``source_unavailable`` when it fails.
+        ``missing_dependency`` without Meteorolog, ``source_unavailable`` when it fails.
     """
     query = request.query_params
     params.only(query, QUERY)

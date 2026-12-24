@@ -133,7 +133,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `store catalog` — Build the station catalog stations.geojson of one provider.
 - `store import` — Import the files of a provider fed by files.
 - `series build` — Build the Parquet series of a dataset from the raw root.
-- `analyses build` — Compute and store the analyses of every station with Hydrolog.
+- `analyses build` — Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog.
 - `catchments build` — Build the CAMELS-PL catchments.
 
 ## Flags and values

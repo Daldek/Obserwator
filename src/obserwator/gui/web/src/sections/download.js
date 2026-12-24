@@ -13,7 +13,7 @@ import { copyText } from "../../nogat/nogat-handoff.js";
 import { api } from "../api.js";
 import { fmtDateTime, html, t, tn, useEffect, useRef, useState } from "../lib.js";
 import { datasetTitle, hydroDaily, sourceClass } from "../words.js";
-import { Section, Seg, Table } from "./common.js";
+import { Section, Seg, Table, programText } from "./common.js";
 import { HandoffButtons } from "./handoff.js";
 
 /** The names of the formats of a series file. */
@@ -98,7 +98,7 @@ function SeriesFiles({ entry }) {
 
 /** The stored analyses of the station: all in one file, and each on its own. */
 function ResultFiles({ code, analyses, stored }) {
-  const rows = (analyses || []).map((item) => ({ id: item.analysis, command: item.command }));
+  const rows = (analyses || []).map((item) => ({ id: item.analysis, program: item.program, command: item.command }));
   const formats = stored ? Object.keys(stored.formats) : [];
   const [chosen, setChosen] = useState(formats[0] || "json");
   const format = stored ? stored.formats[chosen] || stored.formats[formats[0]] : null;
@@ -118,7 +118,7 @@ function ResultFiles({ code, analyses, stored }) {
           <p class="note">
             ${t("station.files.results_version", {
               version: stored.version,
-              hydrolog: stored.hydrolog ? stored.hydrolog.version : "?",
+              programs: stored.programs.map(([name, version]) => programText(name, version)).join(", "),
               when: fmtDateTime(stored.computed_at),
             })}
           </p>`
@@ -131,7 +131,7 @@ function ResultFiles({ code, analyses, stored }) {
               {
                 key: "id",
                 label: t("station.files.analysis"),
-                format: (id, row) => html`<code>${id}</code><span class="cell-sub">hydrolog ${row.command}</span>`,
+                format: (id, row) => html`<code>${id}</code><span class="cell-sub">${row.program.name} ${row.command}</span>`,
               },
               {
                 key: "file",

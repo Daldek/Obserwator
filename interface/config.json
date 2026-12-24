@@ -133,6 +133,10 @@
       "default": false,
       "secret": false
     },
+    "meteorolog_command": {
+      "default": null,
+      "secret": false
+    },
     "pmaxtp_limit": {
       "default": 30,
       "secret": false
@@ -171,6 +175,10 @@
     },
     "state_dir": {
       "default": "<state_dir>",
+      "secret": false
+    },
+    "statystyk_command": {
+      "default": null,
       "secret": false
     },
     "store_writes_enabled": {

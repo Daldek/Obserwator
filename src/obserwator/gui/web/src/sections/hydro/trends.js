@@ -1,11 +1,11 @@
 // „Trendy i bilans”: the Mann–Kendall test with Sen's slope of the
-// annual maxima, means and minima (Hydrolog's `stats mann-kendall`, the registry's ids
+// annual maxima, means and minima (Statystyk's `series trend`, the registry's ids
 // `mann_kendall.{Q,H,T}.{max,mean,min}`, on the annual values of `characteristic.{Q,H,T}` that
 // the registry passes it and keeps in the result's options) and of those of the winter (XI–IV) and
 // summer (V–X) half-years (`mann_kendall.{Q,H}.{winter,summer}.{max,mean,min}`), the runoff
 // volumes (`stats runoff-volume`, `runoff_volume.Q`) and the baseflow
 // with its index (`stats baseflow`, `baseflow.Q`), over the whole record or the years the
-// person chooses. Every number is Hydrolog's; Sen's line is its slope and intercept
+// person chooses. Every number is the program's; Sen's line is its slope and intercept
 // evaluated at the ends of the chart.
 
 import { Chart, dayNumber, fmt, html, t, tn, useMemo } from "../../lib.js";
@@ -49,7 +49,7 @@ function pointsOf(doc) {
   return Array.isArray(options.years) && Array.isArray(options.values) ? options.years.map((year, at) => [year, options.values[at]]) : [];
 }
 
-/** The annual series with Hydrolog's Sen line over its years. */
+/** The annual series with the program's Sen line over its years. */
 function trendSpec(doc, variable, name) {
   const result = doc.envelope.result;
   const points = pointsOf(doc);
@@ -106,7 +106,7 @@ function TrendTable({ variable, half, states }) {
   });
   if (!rows.length) return null;
   const format = (value) => fmtV(value, variable);
-  // The CSV: Hydrolog's fields as they are, Sen's slope per year (the page shows it per decade)
+  // The CSV: the program's fields as they are, Sen's slope per year (the page shows it per decade)
   const raw = RAW_UNITS[variable];
   const columns = [
     {
@@ -262,7 +262,7 @@ function Runoff({ state, onYear }) {
   </${Section}>`;
 }
 
-/** The daily discharge of the year Hydrolog separated (the series) with its baseflow. */
+/** The daily discharge of the year the program separated (the series) with its baseflow. */
 function Separation({ station, result }) {
   const year = result.series_year;
   const series = useSeries(dailyDataset(station), station.code, ["Q"], { start: `${year - 1}-11-01`, end: `${year}-10-31` });

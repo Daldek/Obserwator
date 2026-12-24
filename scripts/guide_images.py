@@ -32,7 +32,9 @@ def _capture(page: Page, url: str, output: Path) -> None:
             welcome.click()
         card = page.locator(f'[data-section="{section}"]')
         card.locator(selector).first.wait_for()
-        card.locator(".acc-head").evaluate("(el) => el.scrollIntoView({block: 'start'})")
+        card.locator(".acc-head").evaluate(
+            "(el) => el.scrollIntoView({block: 'start'})"
+        )
 
     station("data", ".data-chart svg")
     page.get_by_role("searchbox").fill("Raba")

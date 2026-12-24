@@ -1,8 +1,8 @@
 // „Opady”: sums and normals, the monthly regime, days with
 // precipitation and the intensity, heavy precipitation, the maxima of 1 to 10 days and their
-// quantiles beside PMAXTP of the station's point, with Hydrolog's intervals of the quantiles
+// quantiles beside PMAXTP of the station's point, with Statystyk's intervals of the quantiles
 // at the stored level the person chooses (ADR-038, sections/intervals.js). Every number is a
-// field of Hydrolog's result of an analysis id (`precipitation.{sums,seasonality,days,
+// field of Meteorolog's result of an analysis id (`precipitation.{sums,seasonality,days,
 // intensity,heavy,maxima}`, `precipitation_quantiles[.Nd]`) or of IMGW-PIB's PMAXTP
 // (api/pmaxtp); the page picks, sorts for display, formats and draws.
 
@@ -591,13 +591,13 @@ function pmaxtpLine(state, minutes) {
   return new Map(Object.entries(table).map(([p, value]) => [Math.round(Number(p) * 1e4) / 1e4, value]));
 }
 
-/** The same computation as a command of Hydrolog's program (its values inline). */
+/** The same computation as a command of the program that made it (its values inline). */
 function commandLine(doc) {
   const options = (doc.envelope && doc.envelope.inputs) || doc.options || {};
   const parts = Object.entries(options)
     .filter(([, value]) => value !== null && value !== undefined)
     .map(([name, value]) => `--${name.replace(/_/g, "-")}=${Array.isArray(value) ? value.join(",") : value}`);
-  return `hydrolog ${doc.command} ${parts.join(" ")} --json`;
+  return `${doc.program.name} ${doc.command} ${parts.join(" ")} --json`;
 }
 
 /** A precipitation depth of the quantile tables [mm], one decimal. */
@@ -897,7 +897,7 @@ export function Precipitation({ station, session, analyses }) {
       days: 1,
       distribution: undefined,
       fit_method: undefined,
-      // the stored confidence level of the quantiles' intervals shown, never an option of Hydrolog's call
+      // the stored confidence level of the quantiles' intervals shown, never an option of the program's call
       level: undefined,
     },
     code,

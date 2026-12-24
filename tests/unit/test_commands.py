@@ -51,7 +51,7 @@ from tests.contract.support import (
     FakeImgw,
     archive_bytes,
     stamps,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 from tests.unit.test_store_catalog import sync_details, sync_sources
 
@@ -1130,7 +1130,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
     root, raw = tmp_path / "data", tmp_path / "raw"
     shutil.copytree(fixture_root, root)
     shutil.copytree(fixture_raw_root, raw)
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
     store.build_analyses(root)  # the analyses the reading commands plan to read
     # The catchments the reading commands plan to read, from Kartograf's fixture.
     store.build_catchments(root, kartograf_root=kartograf_root)

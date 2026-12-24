@@ -2,7 +2,7 @@
 
 The three interfaces run in this process: Python through ``run_command``, the
 ``obserwator`` CLI through Click's runner and REST through the FastAPI test client.
-Hydrolog's program is the recorded fake of ``tests/fixtures/hydrolog``.
+The programs of the analyses are the recorded fake of ``tests/fixtures/programs``.
 """
 
 import importlib
@@ -27,7 +27,7 @@ from tests.contract.support import (
     FakeImgw,
     build_profiles,
     build_served_analyses,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 
 FROZEN_AT = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)
@@ -86,14 +86,14 @@ def no_obserwator_root(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def hydrolog(monkeypatch, tmp_path_factory):
+def programs(monkeypatch, tmp_path_factory):
     """
-    Hydrolog's program is the recorded fake, for this process and the processes it starts.
+    The programs are the recorded fakes, for this process and the processes it starts.
 
     Its series files go to one directory per test, so the stored lines, which
     echo their paths, are the same in Python, the CLI, REST and MCP.
     """
-    use_fake_hydrolog(monkeypatch, tmp_path_factory.mktemp("hydrolog") / "scratch")
+    use_fake_programs(monkeypatch, tmp_path_factory.mktemp("programs") / "scratch")
 
 
 @pytest.fixture

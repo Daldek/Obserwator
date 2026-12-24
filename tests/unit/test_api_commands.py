@@ -50,7 +50,7 @@ from tests.contract.support import (
     input_schemas,
     schema_errors,
     stamps,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 
 API = "https://danepubliczne.imgw.pl/api/data"
@@ -258,9 +258,9 @@ def frozen(monkeypatch):
 
 
 @pytest.fixture
-def hydrolog(monkeypatch, tmp_path_factory):
-    """Hydrolog's program is the recorded fake; its series files in one directory."""
-    use_fake_hydrolog(monkeypatch, tmp_path_factory.mktemp("hydrolog") / "scratch")
+def programs(monkeypatch, tmp_path_factory):
+    """The programs are the recorded fakes; its series files in one directory."""
+    use_fake_programs(monkeypatch, tmp_path_factory.mktemp("programs") / "scratch")
 
 
 @pytest.fixture
@@ -522,7 +522,7 @@ def test_api_post_route_answers_the_run_command_envelope(
     fixture_raw_root,
     imgw,
     frozen,
-    hydrolog,
+    programs,
     relative_reference_dir,
     writable,
     command,
@@ -615,7 +615,7 @@ def test_api_check_true_plans_every_write_without_token_or_writes(
     fixture_raw_root,
     imgw,
     frozen,
-    hydrolog,
+    programs,
     relative_reference_dir,
     command,
     body,

@@ -1,15 +1,15 @@
 {
- "_comment": "Real answers of Hydrolog with the registry options of Obserwator feature/half-year-tests, each the hydrolog-result/1 line of one call computed on request (compute_analysis) on a deployment's data root of 2026-12-05, its input paths cut to file names. homogeneity: Zagan (IMGW-PIB 151150080) homogeneity.Q, the annual maxima of the IMGW-PIB half-year file, Hydrolog 0.11.1, without the parts; homogeneity_winter: the same station homogeneity.Q.winter, its 75 winter maxima of the half-year file (values and years), Hydrolog develop branch feature/homogeneity-parts-snow-months at daf5dca, the change of Hydrolog 0.12.0 (before and after; its version still reads 0.11.1); snow_first, snow_second: Jelenia Gora (IMGW-PIB 350150500, synoptic and climate series) snow of the winters 1961-1993 and 1994-2027, Hydrolog 0.11.1.",
+ "_comment": "Real answers of Hydrolog with the registry options of Obserwator feature/half-year-tests, each the hydrolog-result/1 line of one call computed on request (compute_analysis) on a deployment's data root of 2026-12-05, its input paths cut to file names. homogeneity: Zagan (IMGW-PIB 151150080) homogeneity.Q, the annual maxima of the IMGW-PIB half-year file, Hydrolog 0.11.1, without the parts; homogeneity_winter: the same station homogeneity.Q.winter, its 75 winter maxima of the half-year file (values and years), Hydrolog develop branch feature/homogeneity-parts-snow-months at daf5dca, the change of Hydrolog 0.12.0 (before and after; its version still reads 0.11.1); snow_first, snow_second: Jelenia Gora (IMGW-PIB 350150500, synoptic and climate series) snow of the winters 1961-1993 and 1994-2027, Hydrolog 0.11.1. Their envelopes and commands bear the names of the tools that compute them since Hydrolog 0.15.0 (statystyk, meteorolog); the numbers are as they were.",
  "hydrolog_version": "0.11.1",
  "homogeneity": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.11.1",
-  "command": "stats homogeneity",
+  "command": "series homogeneity",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-homogeneity/1",
+   "schema": "statystyk-series-homogeneity/1",
    "n_years": 75,
    "split_index": 37,
    "split_year": 1988,
@@ -141,14 +141,14 @@
   ]
  },
  "homogeneity_winter": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "statystyk-result/1",
+  "tool": "statystyk",
   "version": "0.11.1",
-  "command": "stats homogeneity",
+  "command": "series homogeneity",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-stats-homogeneity/1",
+   "schema": "statystyk-series-homogeneity/1",
    "n_years": 75,
    "split_index": 37,
    "split_year": 1988,
@@ -359,14 +359,14 @@
   ]
  },
  "snow_first": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "meteorolog-result/1",
+  "tool": "meteorolog",
   "version": "0.11.1",
-  "command": "meteo snow",
+  "command": "climate snow",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-meteo-snow/1",
+   "schema": "meteorolog-climate-snow/1",
    "first_year": 1961,
    "last_year": 1993,
    "period_years": 33,
@@ -820,14 +820,14 @@
   ]
  },
  "snow_second": {
-  "schema": "hydrolog-result/1",
-  "tool": "hydrolog",
+  "schema": "meteorolog-result/1",
+  "tool": "meteorolog",
   "version": "0.11.1",
-  "command": "meteo snow",
+  "command": "climate snow",
   "check": false,
   "status": "ok",
   "result": {
-   "schema": "hydrolog-meteo-snow/1",
+   "schema": "meteorolog-climate-snow/1",
    "first_year": 1994,
    "last_year": 2027,
    "period_years": 34,

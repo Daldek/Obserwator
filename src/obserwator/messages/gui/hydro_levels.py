@@ -77,8 +77,8 @@ _CHARACTERISTIC: dict[str, Text] = {
         "Years without a value: {years}.", "Lata bez wartości: {years}."
     ),
     "hydro.characteristic.caption_partial": Text(
-        "Years with days without a value (Hydrolog uses their days with one): {years}.",
-        "Lata z dniami bez wartości (Hydrolog liczy je z dni z wartością): {years}.",
+        "Years with days without a value: {years}; each counts from 300 days with one.",
+        "Lata z dniami bez wartości: {years}; rok liczy się od 300 dni z wartością.",
     ),
     "hydro.characteristic.caption_half": Text(
         "Small type: Hydrolog from IMGW-PIB's half-year characteristics, {from}–{to}, "
@@ -407,11 +407,12 @@ _EXTREMES: dict[str, Text] = {
         "mogą być wartościami chwilowymi).",
     ),
     "hydro.extremes.source_daily": Text(
-        "Maxima: Hydrolog's maxima of the complete hydrological years (XI–X) of the "
-        "daily series (the data root has no half-year characteristics of this station).",
-        "Maksima: maksima pełnych lat hydrologicznych (XI–X) szeregu dobowego, "
-        "wybrane przez Hydrologa (katalog danych nie ma charakterystyk półrocznych tej "
-        "stacji).",
+        "Maxima: the maxima of the hydrological years (XI–X) of the daily series with "
+        "at least 300 days with a value (the data root has no half-year "
+        "characteristics of this station).",
+        "Maksima: maksima lat hydrologicznych (XI–X) szeregu dobowego, które mają co "
+        "najmniej 300 dni z wartością (katalog danych nie ma charakterystyk "
+        "półrocznych tej stacji).",
     ),
     "hydro.extremes.fig_years": Text("Years", "Lat"),
     "hydro.extremes.fig_best": Text("Best (AIC)", "Najlepszy (AIC)"),
@@ -441,17 +442,21 @@ _EXTREMES: dict[str, Text] = {
     "hydro.extremes.col_parameters": Text("parameters", "parametry"),
     "hydro.extremes.fit_caption": Text(
         "* The KS p-value is approximate: the parameters were estimated from the "
-        "same sample (Hydrolog ranks by AIC). A² is compared with the 5 % critical "
-        "value of its fit, which Hydrolog gives for L-moments only (a parametric "
-        "bootstrap); A² of another method has none.",
-        "* p-value KS orientacyjne: parametry oszacowano z tej samej próby (Hydrolog "
+        "same sample (Statystyk ranks by AIC). A² is compared with the 5 % critical "
+        "value of its fit, which Statystyk gives for L-moments only (a parametric "
+        "bootstrap); A² of another method has none. „(?)” marks an A² below a critical "
+        "value that is inflated: it does not speak for the distribution.",
+        "* p-value KS orientacyjne: parametry oszacowano z tej samej próby (Statystyk "
         "porządkuje wg AIC). A² porównano z wartością krytyczną 5 % jego "
-        "dopasowania, którą Hydrolog podaje tylko dla L-momentów (bootstrap "
-        "parametryczny); A² innej metody jej nie ma.",
+        "dopasowania, którą Statystyk podaje tylko dla L-momentów (bootstrap "
+        "parametryczny); A² innej metody jej nie ma. „(?)” oznacza A² poniżej zawyżonej "
+        "wartości krytycznej: nie przemawia za rozkładem.",
     ),
     "hydro.extremes.incomplete": Text(
-        "Hydrolog left out the incomplete years: {years}.",
-        "Hydrolog pominął lata niepełne: {years}.",
+        "Years left out, with fewer than 300 days with a value or cut by the ends of "
+        "the record: {years}.",
+        "Pominięte lata, które mają mniej niż 300 dni z wartością albo są ucięte na "
+        "końcach zapisu: {years}.",
     ),
     "hydro.extremes.handoff_note": Text(
         "Hydrolog's GUI (“Statystyka przepływów”, reading the hand-off) computes the "
@@ -532,27 +537,27 @@ _EXTREMES: dict[str, Text] = {
     "hydro.extremes.low_info": Text(
         "NQ_T is the annual minimum discharge reached or undercut on average once in T "
         "years, estimated from the Fisher–Tippett distribution of minima (GEV for "
-        "minima) fitted to the annual minima of the complete hydrological years of the "
-        "daily series.\n\n"
+        "minima) fitted to the annual minima of the hydrological years of the daily "
+        "series.\n\n"
         "T = 1/F, Fₘ = m/(n + 1)\n"
         "where: T – return period [years], F – non-exceedance probability of NQ_T [–], "
         "Fₘ – non-exceedance probability of an empirical point [–], m – rank of the "
         "minimum in ascending order [–], n – number of annual minima [–]\n\n"
         "The annual minimum falls to the 10-year NQ (F = 10 %) or below on average "
-        "once in 10 years. Years with a day without a value are left out.\n\n"
+        "once in 10 years. A year counts from 300 days with a value.\n\n"
         "Sources: Fisher and Tippett 1928; Gumbel 1958 (Statistics of Extremes); "
         "WMO-No. 1029 (2009); data: IMGW-PIB (danepubliczne.imgw.pl), ČHMÚ "
         "(opendata.chmi.cz)",
         "NQ_T to przepływ minimalny roczny osiągany lub niższy średnio raz na T lat, "
         "wyznaczany z rozkładu Fishera–Tippetta minimów (GEV dla minimów) dopasowanego "
-        "do minimów rocznych pełnych lat hydrologicznych szeregu dobowego.\n\n"
+        "do minimów rocznych lat hydrologicznych szeregu dobowego.\n\n"
         "T = 1/F, Fₘ = m/(n + 1)\n"
         "gdzie: T – okres powtarzalności [lata], F – prawdopodobieństwo "
         "nieprzekroczenia NQ_T [–], Fₘ – prawdopodobieństwo nieprzekroczenia punktu "
         "empirycznego [–], m – numer minimum w szeregu rosnącym [–], n – liczba "
         "minimów rocznych [–]\n\n"
         "Minimum roczne spada do NQ 10-letniego (F = 10 %) lub niżej średnio raz na 10 "
-        "lat. Lata z dniem bez wartości są pominięte.\n\n"
+        "lat. Rok liczy się od 300 dni z wartością.\n\n"
         "Źródła: Fisher i Tippett 1928; Gumbel 1958 (Statistics of Extremes); WMO-No. "
         "1029 (2009); dane: IMGW-PIB (danepubliczne.imgw.pl), ČHMÚ (opendata.chmi.cz)",
     ),
@@ -619,16 +624,67 @@ _NOTICES: dict[str, Text] = {
         "pominęło.",
     ),
     "sections.notice.incomplete_years": Text(
-        "Hydrolog left out {skipped} of {total} hydrological years that are "
-        "incomplete (a value is needed on every day): {years}.",
-        "Hydrolog pominął {skipped} z {total} lat hydrologicznych, które są niepełne "
-        "(potrzebna jest wartość w każdym dniu): {years}.",
+        "{skipped} of {total} hydrological years were left out, with too few days with "
+        "a value or cut by the ends of the record: {years}.",
+        "Pominięto {skipped} z {total} lat hydrologicznych, które mają za mało dni z "
+        "wartością albo są ucięte na końcach zapisu: {years}.",
     ),
     "sections.notice.years_with_missing_days": Text(
-        "{count} of {total} hydrological years have days without a value; their "
+        "{count} of {total} hydrological years used have days without a value; their "
         "extremes are included and may be milder than the true ones: {years}.",
-        "{count} z {total} lat hydrologicznych ma dni bez wartości; ich ekstrema są "
-        "uwzględnione i mogą być łagodniejsze od prawdziwych: {years}.",
+        "{count} z {total} użytych lat hydrologicznych ma dni bez wartości; ich "
+        "ekstrema są uwzględnione i mogą być łagodniejsze od prawdziwych: {years}.",
+    ),
+    "sections.notice.record_cuts_years": Text(
+        "The record has values from {first_date} to {last_date}, only a part of the "
+        "hydrological years {years} (1 November – 31 October): these have no annual "
+        "values and are left out of the means, medians and fits over the years.",
+        "Zapis ma wartości od {first_date} do {last_date}, więc obejmuje tylko część lat "
+        "hydrologicznych {years} (1 listopada – 31 października): nie mają one wartości "
+        "rocznych, a średnie, mediany i dopasowania z wielolecia je pomijają.",
+    ),
+    "sections.notice.extremes_of_partial_years": Text(
+        "{extremes} of the period lies in the hydrological years {years}, of which the "
+        "record has only a part: a measured value stays, but the means, medians and "
+        "fits over the years do not include it.",
+        "{extremes} okresu przypada w latach hydrologicznych {years}, z których zapis ma "
+        "tylko część: wartość zmierzona zostaje, ale średnie, mediany i dopasowania z "
+        "wielolecia jej nie obejmują.",
+    ),
+    "sections.notice.extreme_left_out": Text(
+        "Years left out ({years}) have a {statistic} value than every year used: "
+        "{values} ({dates}; days with a value in the year: {days_with_data}). The "
+        "annual values and what is fitted to them do not include it.",
+        "W pominiętych latach ({years}) jest wartość {statistic} niż w każdym roku "
+        "użytym: {values} ({dates}; dni z wartością w roku: {days_with_data}). Wartości "
+        "roczne i dopasowane do nich rozkłady jej nie obejmują.",
+    ),
+    "sections.word.statistic.max": Text("higher", "większa"),
+    "sections.word.statistic.min": Text("lower", "mniejsza"),
+    "sections.notice.unit_assumed": Text(
+        "The series names no unit: its values were taken as {unit}.",
+        "Szereg nie podaje jednostki: jego wartości przyjęto w {unit}.",
+    ),
+    "sections.notice.reference_level_not_computed": Text(
+        "The curves of the periods {periods} give no finite water level at the "
+        "reference discharge of {reference_discharge_m3s} m³/s: that level is empty.",
+        "Krzywe okresów {periods} nie dają skończonego stanu wody przy przepływie "
+        "odniesienia {reference_discharge_m3s} m³/s: ten stan jest pusty.",
+    ),
+    "sections.notice.implausible_rating_curve": Text(
+        "Implausible rating curves, with b outside 1 to 4 or H₀ below the lowest level "
+        "by more than the range of the levels: {curves} (b = {b}; H₀ = {h0} cm). The "
+        "pairs may mix two relations of level and discharge.",
+        "Mało wiarygodne krzywe, z b spoza przedziału od 1 do 4 albo z H₀ niższym od "
+        "najniższego stanu o więcej niż rozstęp stanów: {curves} (b = {b}; H₀ = {h0} "
+        "cm). Pary łączą zapewne dwie zależności stanu i przepływu.",
+    ),
+    "sections.word.curves.all_pairs": Text("all pairs", "wszystkie pary"),
+    "sections.notice.zero_flow_threshold": Text(
+        "The threshold taken from the series is a discharge of 0 m³/s: no day is below "
+        "it, so there is no low-flow period. The river runs dry.",
+        "Próg z szeregu to przepływ 0 m³/s: żaden dzień nie ma mniejszego, więc nie ma "
+        "niżówek. Rzeka wysycha.",
     ),
     "sections.notice.short_years_left_out": Text(
         "{count} hydrological years have fewer than {minimum} days with a value and "
@@ -645,6 +701,40 @@ _NOTICES: dict[str, Text] = {
     "sections.notice.homogeneity_rejected": Text(
         "Homogeneity of the series rejected at α = {alpha} by: {tests}.",
         "Jednorodność szeregu odrzucona przy α = {alpha} przez: {tests}.",
+    ),
+    "sections.word.tests.mann_whitney": Text("Mann–Whitney", "test Manna–Whitneya"),
+    "sections.word.tests.kolmogorov_smirnov": Text(
+        "Kolmogorov–Smirnov", "test Kołmogorowa–Smirnowa"
+    ),
+    "sections.word.tests.pettitt": Text("Pettitt", "test Pettitta"),
+    "sections.notice.pettitt_cannot_reject": Text(
+        "The series is too short for Pettitt's test: with {values} values and α = "
+        "{alpha} it finds no change, however large (its smallest possible p is "
+        "{smallest_p_value}). That it did not reject homogeneity says nothing here.",
+        "Szereg jest za krótki na test Pettitta: przy {values} wartościach i α = "
+        "{alpha} test nie wykryje żadnej zmiany, nawet bardzo dużej (najmniejsza "
+        "możliwa wartość p to {smallest_p_value}). To, że nie odrzucił jednorodności, o "
+        "niczym tu nie świadczy.",
+    ),
+    "sections.notice.serial_correlation": Text(
+        "Neighbouring values are correlated (lag-1 correlation {lag_one_correlation}, "
+        "for independent values at most {upper_limit}), or the series holds a change of "
+        "another kind than the test looks for. The test takes the values as "
+        "independent; with correlated ones it finds a trend or a change that is not "
+        "there too often. Do not rest a decision on the test alone.",
+        "Kolejne wartości zależą od siebie (autokorelacja z krokiem 1 wynosi "
+        "{lag_one_correlation}, a dla wartości niezależnych najwyżej {upper_limit}) "
+        "albo szereg ma zmianę innego rodzaju niż ta, której szuka test. Test zakłada "
+        "wartości niezależne; przy zależnych zbyt często wykrywa trend albo zmianę, "
+        "których nie ma. Nie opieraj decyzji na samym teście.",
+    ),
+    "sections.notice.years_without_fit": Text(
+        "{count} hydrological years have enough days with a value but no fit of "
+        "{harmonics} harmonics of their own: their values are all equal or leave a gap "
+        "of {max_gap_days} days or more: {years}.",
+        "Lata z dość wieloma dniami z wartością, ale bez własnego dopasowania "
+        "{harmonics} harmonik ({count}), bo ich wartości są wszystkie równe albo mają "
+        "lukę co najmniej {max_gap_days} dni: {years}.",
     ),
     "sections.notice.negative_quantiles": Text(
         "The fitted Fisher–Tippett distribution reaches below zero flow: the quantiles "

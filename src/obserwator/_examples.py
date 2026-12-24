@@ -54,9 +54,10 @@ _ANALYSES_VERSION = "analyses/versions/pl.imgw/2026-11-13_5d1e0a27/analyses.json
 _RABA_ANALYSIS = {
     "station": "149190310",
     "analysis": "flood_frequency.Q",
-    "command": "stats flood-frequency",
+    "command": "series frequency",
     "status": "ok",
     "analyses_version": "2026-11-13_5d1e0a27",
+    "program": {"name": "statystyk", "version": "1.0.0", "computation_version": 3},
 }
 _CATCHMENTS_VERSION = (
     "catchments/versions/imgw_catchments/2026-10-07_f002980a/catchments.json"
@@ -783,7 +784,10 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             "obserwator analyses build --root /data/obserwator --json",
             {
                 "status": "new",
-                "hydrolog_version": "1.0.0",
+                "programs": [
+                    {"name": "hydrolog", "status": "ok", "version": "1.0.0"},
+                    {"name": "statystyk", "status": "ok", "version": "1.0.0"},
+                ],
                 "providers": [
                     {
                         "provider": "IMGW",
@@ -835,8 +839,8 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             {
                 **_RABA_ANALYSIS,
                 "envelope": {
-                    "schema": "hydrolog-result/1",
-                    "result": {"schema": "hydrolog-stats-flood-frequency/1"},
+                    "schema": "statystyk-result/1",
+                    "result": {"schema": "statystyk-series-frequency/1"},
                 },
             },
         ),
