@@ -146,7 +146,7 @@
     },
     {
       "name": "HydroCurrentData",
-      "signature": "class (*, station_code: str, station_name: str, river: str | None = None, province: str | None = None, latitude: float | None = None, longitude: float | None = None, water_level_cm: float | None = None, water_level_date: str | None = None, flow_m3s: float | None = None, flow_date: str | None = None, water_temp_c: float | None = None, water_temp_date: str | None = None, ice_phenomenon: str | None = None, overgrowth: str | None = None)"
+      "signature": "class (*, station_code: str, station_name: str, river: str | None = None, province: str | None = None, latitude: float | None = None, longitude: float | None = None, water_level_cm: float | None = None, water_level_date: str | None = None, flow_m3s: float | None = None, flow_date: str | None = None, water_temp_c: float | None = None, water_temp_date: str | None = None, ice_phenomenon: str | None = None, ice_phenomenon_date: str | None = None, overgrowth: str | None = None, overgrowth_date: str | None = None)"
     },
     {
       "name": "HydroState",
@@ -186,7 +186,7 @@
     },
     {
       "name": "MeteoCurrentData",
-      "signature": "class (*, station_code: str, station_name: str, latitude: float | None = None, longitude: float | None = None, air_temp_c: float | None = None, air_temp_date: str | None = None, wind_speed_ms: float | None = None, humidity_percent: float | None = None, precipitation_10min_mm: float | None = None)"
+      "signature": "class (*, station_code: str, station_name: str, latitude: float | None = None, longitude: float | None = None, air_temp_c: float | None = None, air_temp_date: str | None = None, wind_speed_ms: float | None = None, wind_speed_date: str | None = None, humidity_percent: float | None = None, humidity_date: str | None = None, precipitation_10min_mm: float | None = None, precipitation_10min_date: str | None = None)"
     },
     {
       "name": "MonthsArg",

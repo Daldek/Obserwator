@@ -65,6 +65,7 @@ from tests.contract.support import (
     V3,
     WISLA,
     FakeImgw,
+    answer_errors,
     as_served,
     build_served_analyses,
     canonical,
@@ -613,6 +614,8 @@ def assert_alike(
     assert answered.status_code == 200, answered.text
     assert answered.headers["content-type"] == "application/json"
     assert canonical(answered.json()) == canonical(served)
+    route = ROUTES[command]["rest"]
+    assert answer_errors(answered, route["method"], route["path"]) == []
     if root is None:  # no root to write as "." in REST: the bytes the CLI prints
         expected = compact(served).encode("utf-8") + b"\n"
         if served == local:

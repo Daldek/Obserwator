@@ -307,6 +307,16 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`current hydro` gives `flow_stale` again.** The CLI, REST and MCP left this computed field
+  out although the OpenAPI document requires it (3.12.1 and before too; Python has it), so a
+  front showed a discharge a year old as a current one.
+- The features of the OGC collections `stations-*` may be kept for an hour, no longer a day: a
+  page saw new series and years up to a day late.
+- **Every value of `current meteo` and `current hydro` has its own time.** New optional fields
+  `precipitation_10min_date`, `wind_speed_date`, `humidity_date`, `ice_phenomenon_date` and
+  `overgrowth_date`, as IMGW-PIB writes them. It goes on publishing the last value of a sensor
+  that stopped, so rain of years ago looked like that of the last 10 minutes. The GUI shows
+  the times, with the year when it is not this one.
 - **No answer names a directory of the computer that built the analyses.** `analyses read`
   and the errors in `analyses export` gave the path of the series file a program had read
   (`envelope.inputs.input_file`, `half_year_file`); now they give its name. A new build

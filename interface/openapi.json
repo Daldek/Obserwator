@@ -4045,6 +4045,18 @@
             "description": "Ice phenomenon code",
             "title": "Ice Phenomenon"
           },
+          "ice_phenomenon_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the ice phenomenon observation",
+            "title": "Ice Phenomenon Date"
+          },
           "latitude": {
             "anyOf": [
               {
@@ -4080,6 +4092,18 @@
             ],
             "description": "Overgrowth code",
             "title": "Overgrowth"
+          },
+          "overgrowth_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the overgrowth observation",
+            "title": "Overgrowth Date"
           },
           "province": {
             "anyOf": [
@@ -4648,7 +4672,7 @@
         "type": "object"
       },
       "MeteoCurrentData": {
-        "description": "Current measurement of an automatic meteorological station from IMGW API.\n\nData comes from: https://danepubliczne.imgw.pl/api/data/meteo",
+        "description": "Current measurement of an automatic meteorological station from IMGW API.\n\nData comes from: https://danepubliczne.imgw.pl/api/data/meteo\n\nIMGW-PIB keeps publishing the last value of a sensor that stopped, days or years\nold, so each value has its own date.",
         "properties": {
           "air_temp_c": {
             "anyOf": [
@@ -4673,6 +4697,18 @@
             ],
             "description": "Date of the air temperature measurement",
             "title": "Air Temp Date"
+          },
+          "humidity_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the humidity measurement",
+            "title": "Humidity Date"
           },
           "humidity_percent": {
             "anyOf": [
@@ -4710,6 +4746,18 @@
             "description": "Longitude (WGS84)",
             "title": "Longitude"
           },
+          "precipitation_10min_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the precipitation measurement",
+            "title": "Precipitation 10Min Date"
+          },
           "precipitation_10min_mm": {
             "anyOf": [
               {
@@ -4719,7 +4767,7 @@
                 "type": "null"
               }
             ],
-            "description": "Precipitation of the last 10 minutes [mm]",
+            "description": "Precipitation of 10 minutes [mm]",
             "title": "Precipitation 10Min Mm"
           },
           "station_code": {
@@ -4731,6 +4779,18 @@
             "description": "Station name",
             "title": "Station Name",
             "type": "string"
+          },
+          "wind_speed_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the wind speed measurement",
+            "title": "Wind Speed Date"
           },
           "wind_speed_ms": {
             "anyOf": [

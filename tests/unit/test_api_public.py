@@ -200,6 +200,10 @@ def test_public_refuses_what_asks_a_provider_on_every_request(public):
         "forbidden",
         "public_live",
     )
+    # A front's page reads its stations here: a night's update is there within the hour
+    layer = public.get("/ogcapi/collections/stations-imgw/items?limit=1")
+    assert layer.status_code == 200, layer.text
+    assert layer.headers["cache-control"] == "public, max-age=3600"
     found = public.get("/api/v1/stations/find?source=store")
     assert found.status_code == 200
     assert found.headers["cache-control"] == "public, max-age=86400"

@@ -144,7 +144,11 @@ def _convert(value: object, ctx: _Context) -> object:
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, BaseModel):
-        return _document(value, dict(value), ctx)
+        # The computed fields too, as the OpenAPI document requires them
+        computed = {
+            name: getattr(value, name) for name in type(value).model_computed_fields
+        }
+        return _document(value, dict(value) | computed, ctx)
     if isinstance(value, _plan_type()):
         return _convert(value._document(), ctx)
     if is_dataclass(value) and not isinstance(value, type):

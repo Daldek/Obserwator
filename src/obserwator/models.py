@@ -432,7 +432,13 @@ class HydroCurrentData(BaseModel):
         default=None, description="Date of the water temperature measurement"
     )
     ice_phenomenon: str | None = Field(default=None, description="Ice phenomenon code")
+    ice_phenomenon_date: str | None = Field(
+        default=None, description="Date of the ice phenomenon observation"
+    )
     overgrowth: str | None = Field(default=None, description="Overgrowth code")
+    overgrowth_date: str | None = Field(
+        default=None, description="Date of the overgrowth observation"
+    )
 
     @computed_field(  # type: ignore[prop-decorator]
         description=(
@@ -491,7 +497,9 @@ class HydroCurrentData(BaseModel):
             water_temp_c=_safe_float(data.get("temperatura_wody")),
             water_temp_date=data.get("temperatura_wody_data_pomiaru"),
             ice_phenomenon=data.get("zjawisko_lodowe"),
+            ice_phenomenon_date=data.get("zjawisko_lodowe_data_pomiaru"),
             overgrowth=data.get("zjawisko_zarastania"),
+            overgrowth_date=data.get("zjawisko_zarastania_data_pomiaru"),
         )
 
 
@@ -510,6 +518,9 @@ class MeteoCurrentData(BaseModel):
     Current measurement of an automatic meteorological station from IMGW API.
 
     Data comes from: https://danepubliczne.imgw.pl/api/data/meteo
+
+    IMGW-PIB keeps publishing the last value of a sensor that stopped, days or years
+    old, so each value has its own date.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-meteo-current/1"
@@ -525,11 +536,20 @@ class MeteoCurrentData(BaseModel):
     wind_speed_ms: float | None = Field(
         default=None, description="Mean wind speed [m/s]"
     )
+    wind_speed_date: str | None = Field(
+        default=None, description="Date of the wind speed measurement"
+    )
     humidity_percent: float | None = Field(
         default=None, description="Relative humidity [%]"
     )
+    humidity_date: str | None = Field(
+        default=None, description="Date of the humidity measurement"
+    )
     precipitation_10min_mm: float | None = Field(
-        default=None, description="Precipitation of the last 10 minutes [mm]"
+        default=None, description="Precipitation of 10 minutes [mm]"
+    )
+    precipitation_10min_date: str | None = Field(
+        default=None, description="Date of the precipitation measurement"
     )
 
     @classmethod
@@ -556,8 +576,11 @@ class MeteoCurrentData(BaseModel):
             air_temp_c=_safe_float(data.get("temperatura_powietrza")),
             air_temp_date=data.get("temperatura_powietrza_data"),
             wind_speed_ms=_safe_float(data.get("wiatr_srednia_predkosc")),
+            wind_speed_date=data.get("wiatr_srednia_predkosc_data"),
             humidity_percent=_safe_float(data.get("wilgotnosc_wzgledna")),
+            humidity_date=data.get("wilgotnosc_wzgledna_data"),
             precipitation_10min_mm=_safe_float(data.get("opad_10min")),
+            precipitation_10min_date=data.get("opad_10min_data"),
         )
 
 

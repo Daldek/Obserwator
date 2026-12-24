@@ -48,7 +48,8 @@ definition does not name, or a value it does not allow, is ``400`` ``validation_
 an unknown collection or feature ``404``, its hint naming where the collections or the
 features are listed. Ready for WFS: one feature source per collection, flat properties
 of one schema per collection, stable ids. Answers carry the caching headers of their
-class (`obserwator.api.caching`): ``catalog`` but ``latest-*``, ``current_data``.
+class (`obserwator.api.caching`): ``catalog``, the features of ``stations-*``
+``current_series``, those of ``latest-*`` ``current_data``.
 """
 
 from __future__ import annotations
@@ -712,7 +713,8 @@ def _features(request: Request, collection: _Collection) -> tuple[_Layer, Cachin
     key = _instance_key(served_instance())
     if collection.kind is None:
         layer = collection.stations
-        return layer, Caching("catalog", (key, layer.inputs))
+        # The years and datasets of a feature are those of the current series
+        return layer, Caching("current_series", (key, layer.inputs))
     live: LiveCache = request.app.state.live
     whole, fresh = live.answer(
         _current.COMMAND, {"provider": collection.owner.id, "kind": collection.kind}
