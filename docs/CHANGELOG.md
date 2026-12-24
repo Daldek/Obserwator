@@ -40,11 +40,26 @@ Everything below works in 3.x as before and goes in 4.0.0.
   the start, `config show` lists the problem `deprecated_api_public`.
 - **The default port 8000 of `obserwator server`:** 8001 from 4.0.0. A start with no port
   set warns; give `--port` or `OBSERWATOR_PORT`.
+- **`hydrolog` and `hydrolog_version` of the analyses** (`AnalysisSummary`, `AnalysisResult`,
+  `AnalysesReport`, the export's JSON and CSV, the sidecar's `extra`): read `program`,
+  `programs` or `program_version`. They are empty where another program computed the result.
 - **The URN `type` of a problem document** (`urn:obserwator:error:<code>`): from 4.0.0 the
   address of the code in Nogat's error registry. Read `code`.
 
 ### Added
 
+- **`program` of every analysis** (`AnalysisProgram`: `name`, `version`,
+  `computation_version`) in `analyses list|read|export` and of each `AnalysisDefinition`
+  (its name); `programs` of `analyses build` (`ProgramState`) says which program was used and
+  which could not be; the CSV of `analyses export` gains the columns `program`, `program_version` and
+  `computation_version` after `derived`, so a reader that takes its columns by number finds
+  the lines three columns further.
+- **The settings `statystyk_command` and `meteorolog_command`**
+  (`OBSERWATOR_STATYSTYK_COMMAND`, `OBSERWATOR_METEOROLOG_COMMAND`) beside
+  `hydrolog_command`; the GUI's „Stan” checks the three programs.
+- Polish and English texts for the notices the three tools give with their results: years cut
+  by the ends of a record, years with missing days, codes of gaps, critical values of
+  Anderson and Darling outside their simulated range, and others.
 - **The REST server's run key in a file, as in every tool of the ecosystem (Nogat AGI-6.8,
   DEV-13.1):** `keys/obserwator-api.key` of the user configuration directory, else the file
   `OBSERWATOR_API_KEY_FILE` names, read on every write. The key in a variable
@@ -134,7 +149,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
   exports of `pl.imgw.hydro_semiannual`, `extrema_precision` of a record,
   `extremum_start_precision` and `extremum_end_precision` of `HydroSemiAnnualRecord`. A
   month alone still is its first day in `<V>_start`; the GUI now shows the month.
-- `own_notices` of an analysis: what Obserwator, not Hydrolog, has to say of a result.
+- `own_notices` of an analysis: what Obserwator, not the program that computed it, has to say of a result.
   `level_definition_changed`: a trend or a homogeneity test of the daily water level
   crosses 2009-11-01, from which IMGW-PIB gives the mean of the day and before which
   mostly the reading of 06:00 UTC; the note of `H` gives what was measured.
@@ -232,8 +247,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - The README, USAGE and the GUI's guide install the release 3.12.0, no longer 3.10.0.
 - The illustrated Polish GUI guide now starts with the station code, distinguishes stored
   hourly series from live readings, and explains how to open and read the PMAXTP results
-  on a phone. It describes the handoff file picker and, with USAGE, how to set up a separate
-  Hydrolog 0.12.0–0.14.x runner for local analyses. The README and USAGE point readers to
+  on a phone. It describes the handoff file picker. The README and USAGE point readers to
   the current guide. Six updated screenshots show the Polish interface with example data.
 - `tests/contract/test_install_commands.py` reads every install command of the messages,
   the guides, the metadata and the documents, and compares the tag of the three documents
@@ -249,20 +263,35 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - [USAGE](USAGE.md#timers) gives, under „Timers” and „Backups”, the scheduled calls, how
   often each is due, the builds after them and what to copy, without the clock times and
   steps of one deployment.
-- **Rybczyński's zones are withheld** (`water_level_zones.H`; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog),
-  erratum of 2026-12-24): the upper limit of the medium zone was computed by a wrong rule,
-  too low at every gauge compared (Kłodzko: 105 cm, by the right rule 160 cm). The GUI shows
-  „Czas trwania i strefy” without them and says why; `analyses list` leaves them out,
-  `analyses read` answers `not_found` with `details.reason` `withheld`, and `analyses export`
-  leaves them out and names them in `withheld`. Do not use zones read or exported from an
-  earlier version. No stored file changes and nothing is computed again; the zones come back
-  corrected.
-- **`analyses build` and the computations on request refuse a Hydrolog other than 0.12, 0.13
-  or 0.14** before they compute (`missing_dependency`, `details.reason`
-  `hydrolog_unsupported`), with the way out in the hint; „Stan” says the same. Hydrolog
-  0.15.0 removed 15 of the commands the analyses call. **If you built with Hydrolog 0.15.0**,
-  most of your results are failed ones: name a Hydrolog 0.12.0
-  (`OBSERWATOR_HYDROLOG_COMMAND`, [USAGE](USAGE.md)) and run `analyses build` again.
+- **BREAKING for an operator: the analyses are computed by three programs, Hydrolog,
+  Statystyk and Meteorolog ([ADR-064](DECISIONS.md#adr-064-three-programs-compute-the-analyses)).**
+  Hydrolog 0.15.0 handed the statistics of series over to Statystyk and the climate indices to
+  Meteorolog; 86 of the 101 analyses are theirs. **Before the upgrade:** install the three
+  ([USAGE](USAGE.md#installation)), name them in `OBSERWATOR_HYDROLOG_COMMAND`,
+  `OBSERWATOR_STATYSTYK_COMMAND` and `OBSERWATOR_METEOROLOG_COMMAND`, check with
+  `obserwator analyses build --check`, and plan one full `analyses build`: every result is
+  computed again. Until then the stored results are read as before. A Hydrolog of 0.12 to
+  0.14 is refused (`missing_dependency`, `details.reason` `hydrolog_unsupported`), with the
+  commands it lacks. A program that is missing stops only its own analyses: the others are
+  computed and the build ends `partial` (exit code 10).
+- **A new release of a program computes again only what changed.** A result depends on the
+  `computation_version` of its command, no longer on the version of the program.
+- **The numbers of many analyses change with that build.** The rules are the tools' and their
+  changelogs give the reasons:
+  - *Years.* The characteristic values, trends, thresholds, low flows, regimes, homogeneity
+    and frequencies take every hydrological year with a value on at least 300 days that the
+    ends of the record do not cut. Until now a year with a missing day counted in some of
+    them and not in others, and the cut first and last years gave false extremes. A station
+    with short or broken years changes most.
+  - *Rybczyński's zones* (`water_level_zones.H`) are back by the rule of their source: the
+    upper limit of the medium zone is where a parallel to the chord touches the duration
+    curve (Kłodzko: 160 cm, until now 105 cm). Do not use zones read or exported from an
+    earlier version. A stored result of the former rule is withheld until the build
+    (`details.reason` `withheld`, `withheld` of `analyses export`).
+  - *Minimum flows.* A river that runs dry in several years gets a refusal that says so
+    instead of a fit.
+  - *Heavy precipitation* (`precipitation.heavy`): a day exactly on the 95th or 99th
+    percentile is no longer counted above it.
 
 - **`read_series` validates the station it reads, not every station of the version.** The
   checksum and the header of `series.json` and the station's own entry and Parquet file

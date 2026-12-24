@@ -21,7 +21,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-013](#adr-013-web-gui-obserwator-gui-serve) | Web GUI: `obserwator gui serve` | 2026-11-13 | Accepted; partly superseded by [ADR-030](#adr-030-captures-and-the-operational-tier) and [ADR-040](#adr-040-the-maps-base-maps-are-nogats-shared-catalogue); the paths of the guide and the regulamin amended by [ADR-042](#adr-042-english-identifiers); the start page's Open Graph tags added by its erratum of 2026-12-02 |
 | [ADR-014](#adr-014-harmonized-exports) | Harmonized exports | 2026-11-13 | Accepted |
 | [ADR-015](#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline) | Raw data only in `store sync`, station sources archived, catalogs offline | 2026-11-13 | Accepted; partly superseded by [ADR-030](#adr-030-captures-and-the-operational-tier) |
-| [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) | Stored analyses computed by Hydrolog | 2026-11-13 | Accepted; D7's carry-forward and the resume of its erratum of 2026-11-21 made per analysis by [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) (erratum of 2026-12-06) |
+| [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) | Stored analyses computed by Hydrolog | 2026-11-13 | Accepted; D7's carry-forward and the resume of its erratum of 2026-11-21 made per analysis by [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) (erratum of 2026-12-06); D1 to D3 widened to three programs by [ADR-064](#adr-064-three-programs-compute-the-analyses) |
 | [ADR-017](#adr-017-the-data-root) | The data root | 2026-11-13 | Accepted |
 | [ADR-018](#adr-018-state-borders-from-prg-and-rúian) | State borders from PRG and RÚIAN | 2026-11-14 | Accepted |
 | [ADR-019](#adr-019-nogat-server-logs) | Nogat server logs | 2026-11-14 | Accepted |
@@ -51,7 +51,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) | The registry of variables, current read, the opaque station code and the key convention | 2026-12-06 | Accepted |
 | [ADR-044](#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document) | The public read-only server: OGC API, caching and the server document | 2026-12-06 | Accepted |
 | [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) | A station's H and Q in the forms of HEC-RAS and HEC-HMS | 2026-12-06 | Accepted; D2 and D7 await confirmation |
-| [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) | Each analysis computed again only when its inputs change | 2026-12-06 | Accepted |
+| [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) | Each analysis computed again only when its inputs change | 2026-12-06 | Accepted; D8 superseded by [ADR-064](#adr-064-three-programs-compute-the-analyses) |
 | [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) | Copernicus Marine's Baltic in situ platforms: provider CMEMS | 2026-12-06 | Accepted (3.7.0; the platforms on the GUI's map in 3.8.0, erratum of 2026-12-07) |
 | [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 |
 | [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) | Every scheduled download as one call: Archiwista's schedule | 2026-12-12 | Accepted (3.10.0; D9 decided 2026-12-13); ADR-049 to ADR-055 are reserved by the branches `feature/sources-*` |
@@ -62,6 +62,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) | The writing routes leave the REST server | 2026-12-24 | Accepted (deprecated in 3.x, removed in 4.0.0) |
 | [ADR-062](#adr-062-the-rest-server-behind-a-front) | The REST server behind a front: the clients' keys, public caching, the port | 2026-12-24 | Accepted |
 | [ADR-063](#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root) | Current versions as a list, and the read-only replica of a root | 2026-12-24 | Accepted |
+| [ADR-064](#adr-064-three-programs-compute-the-analyses) | Three programs compute the analyses | 2026-12-24 | Accepted |
 
 ---
 
@@ -879,6 +880,8 @@ Additive: the directory `analyses/` of the root, the documents `obserwator-analy
 **2026-12-06 — D6, D7 and the resume of 2026-11-21 ([ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change)).** D7's carry-forward is per analysis: each result of `stations/<code>.json` keeps its `fingerprint` (the digest of its definition and of those it depends on, the variant and the station files it reads, the catalog values its picks read, Hydrolog's version and the fingerprints of the results it reads) and the record the `not_called` fingerprints of the analyses left out (D8). A build computes the analyses whose fingerprint changed or that the current version lacks, carries the other results by hard links into one record and drops the analyses the station no longer has; a station with nothing to compute or drop keeps its record, as D7 kept it. The registry digest no longer decides anything: `definitions` of the record and of `analyses.json` stay as information. The resume takes per result what an interrupted build staged with the fingerprint and series of now. `analyses build` gains `analyses` (`--analyses ID[,ID…]`). A record stored before 3.6.0 has no fingerprints: the first build of 3.6.0 computes every station once.
 
 **2026-12-24 — D3, D7, D8, D9 (a Hydrolog that lacks the commands, a build that lost its results, a wrong rule).** Hydrolog 0.15.0 removed 15 commands that 86 of the 101 definitions call, and nothing checked the version: a build ended with `ok`, its results failed with `not_found`, and D7 made that version current over a good one. **The program:** Hydrolog 0.12, 0.13 and 0.14 are accepted; `open_hydrolog` refuses another version before anything runs (`missing_dependency`, `details.reason` `hydrolog_unsupported`), `compute_analysis` asks once per process, and every batch checks the version it reports. **The build:** a provider's version is not published when more than half of the results computed again that were good in the current version, at least 20 of them, fail or are not called: `status` `failed`, the staging directory removed. Below 20 a loss may be the station's own (a corrected record). **The zones:** `rybczynski_zones` version 1 ended the medium zone at a duration of 50 %, which is not Rybczyński's rule. The stored `water_level_zones.H` of that version are withheld by the readers (`analyses list|read|export`, the GUI), with a sentence that says why; no file changes and nothing is computed again. A result of version 2 is given out as any other. Rejected: a Hydrolog 0.12.x with the corrected rule (its new version string computes every result again, D7); the definition removed from the registry (the next build would drop the results); refusing by the command list of the program (0.14 leaves the commands out of its list and still runs them).
+
+**2026-12-24 — D1 to D3 ([ADR-064](#adr-064-three-programs-compute-the-analyses)).** Statistics of series are Statystyk's and climate indices Meteorolog's, so each definition names its program, and a program is accepted by the `computation_version` of its commands, no longer by the version range of the erratum above. `obserwator._hydrolog` is `obserwator._programs`; the version is asked with `commands list`, not `config show`. `compute_analysis` no longer refuses the zones: a program that passes computes them by the corrected rule. The guard against a build that lost its results and the withholding of the stored zones of version 1 stay.
 
 ## ADR-017: The data root
 
@@ -1743,6 +1746,8 @@ The next build after this change and Hydrolog 0.10.x computes every station agai
 
 **2026-11-30 — Context, D4: the 68 % of the quantiles names its one-sided 84 % upper bound.** The interval at c = 0.68 is two-sided and central, the 16th to the 84th percentile, so its upper bound is the one-sided 84 % bound of the regulation (Dz.U. 2026 poz. 692, annex 3, note 3) and KZGW (2017) (c = 2β − 1, u_0.84 = 0.994); the Context's „KZGW's one-sided 84 % upper bound” holds for that bound, not for its number: a maximum-likelihood fit takes it from KZGW's delta method, while an L-moments fit takes it from the parametric bootstrap's 84th percentile, so it is not KZGW's number. In „Ekstrema” (maxima and NQ_T) and „Opady” the switch reads „95 % \| 68 % (górna granica 84 %)”, the caption under a quantile table at 68 % „[dolna–górna]: przedział ufności 68 % (górna granica jednostronna 84 %)” and the key figure „PU 68 %: dolna–górna (górna granica jednostronna 84 %)” (`sections.interval.level_upper`, `caption_upper`, `figure_upper`; `upperLevel` of `sections/intervals.js` names the bound at the level 0.68 only); the (i) of `sections.interval.info_flood` and `info_precipitation` states the L-moments caveat. 95 %, the bands' legend, the median annual duration curve and Sen's slope keep their texts; the stored results, `confidence_level` and `_INTERVAL_LEVELS` are unchanged, so no rebuild.
 
+**Erratum of 2026-12-24 ([ADR-064](#adr-064-three-programs-compute-the-analyses)).** D2's minimum version of Hydrolog is replaced by the `computation_version` of each command; `confidence_level` now goes to `series frequency` and `series duration-curve` of Statystyk and to `stats low-flow` of Hydrolog.
+
 ---
 
 ## ADR-039: The charts are Nogat's kit chart module
@@ -2031,6 +2036,8 @@ Additive under ECO-085: a new command, route and tool, the result `obserwator-he
 Additive under ECO-085: `fingerprint`, `not_called` and the per-result provenance of the station record, `results_computed` and `results_carried` of the report, `counts` of a plan action, `hydrolog_version` per result of the export's JSON, the sidecar's `request.analyses` and the option `analyses` (`AGENTS.md` and `llms.txt` are regenerated). Upgrading: the first build of 3.6.0 computes every station once, because the stored records have no per-result fingerprints (and moving to Hydrolog ≥ 0.11, whose new version string would recompute everything anyway); after it, adding a definition computes only it, a changed definition it and its dependents, and a new archive only the analyses reading the stations it changed. Tests: `tests/unit/test_analyses_selective.py` (a new, changed and removed definition, a changed station file of one dataset, `analyses` alone and with `stations`, an unknown id, a record without fingerprints, a resumed partial build equal to an uninterrupted one, `--check` counting what the build does) and the contract case of `analyses` in Python, CLI, REST and MCP.
 
 **Erratum of 2026-12-08 ([ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi), „Analyses as of 3.9.0”).** D1's `definition_digest` takes the station's provider: each input names only that provider's datasets, so a dataset of another provider added to the registry recomputes nothing at the stations of the others. Changing the form recomputes every result of IMGW-PIB and ČHMÚ once, in 3.9.0.
+
+**Erratum of 2026-12-24 ([ADR-064](#adr-064-three-programs-compute-the-analyses)).** D8's rejected alternative is the rule now, since Hydrolog, Statystyk and Meteorolog publish a `computation_version` per command: `hydrolog` in D1's fingerprint is replaced by `program`, `[tool, command, computation_version]`. Every result is computed once more by the first build.
 
 ---
 
@@ -2350,3 +2357,27 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** `StoreInfo` gains `replica`, a plan's action the reason `replica`; both additive. `catchments build` now refuses a root that nests a store before it computes, not after, and its plan says so. An Obserwator older than this one does not know the file: it writes into the copy, and its `store scan` reports an unknown item.
 
 **Tests.** `tests/unit/test_cli_current_versions.py`.
+
+## ADR-064: Three programs compute the analyses
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat ECO-059, ECO-085, ECO-107, AGI-4.1; changes [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) D1 to D3, [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) D1 and D8, [ADR-038](#adr-038-intervals-of-the-quantiles-and-of-the-median-annual-duration-curve) D2 (errata there)
+
+**Context.** Hydrolog 0.15.0 removed the 15 commands whose methods belong to Statystyk (frequency, trend, homogeneity, harmonics, seasonality, threshold events, duration curves, daily and monthly aggregates) and Meteorolog (precipitation, spells, SPI, temperature, snow, the hydrothermal coefficient). They compute 86 of the 101 analyses. Until now every result depended on Hydrolog's version string, so a release that changed no number computed every stored result again, and a rule changed under the same string computed none. All three tools give every command a `computation_version`, raised when its results change.
+
+**Decisions.**
+
+- **D1 Each definition names its program.** `AnalysisDefinition.program` is `hydrolog` (15 analyses), `statystyk` (71) or `meteorolog` (15). A round of the stations' calls goes to each program as one `commands batch`; a pick may take a number from another program's result.
+- **D2 One setting per program,** `<tool>_command` (`OBSERWATOR_<TOOL>_COMMAND`), else the tool's name on `PATH`. None of the programs is a dependency of the package.
+- **D3 A program is accepted by what it computes.** `obserwator._programs.TOOLS` names each command the registry calls with the lowest `computation_version` whose rule the GUI's texts describe; `commands list` of the program must give them. There is no upper bound: a later version is another result, with a fingerprint of its own.
+- **D4 The key of a result is program, command and `computation_version`** (ECO-107), in the place of Hydrolog's version. The package version is kept as provenance.
+- **D5 A program that cannot be used stops only its analyses** and those that read their results. They are carried as stored, the others are computed, the outcome is `partial`, and `programs`, `problems` and the notice `analyses_program_unavailable` name the program, what it lacks and the way out. A build none of whose programs can be used is `missing_dependency`.
+- **D6 `program` on every result** (`name`, `version`, `computation_version`), additive within `/1`. `hydrolog` and `hydrolog_version` stay until 4.0.0, empty for a result of another program. A result stored before reads as Hydrolog's.
+- **D7 Everything is computed once more.** The new key matches no stored fingerprint, and a translation of the old ones would claim results the new rules do not give.
+
+**Alternatives rejected.** Version ranges, as in the erratum of 2026-12-24 to ADR-016: a range says nothing of a build between releases and has to be raised with each release. One program calling the others: Hydrolog would depend on tools it does not need. The tools as Python dependencies: rejected in ADR-016 D2. Refusing a build when one program is missing: 15 analyses would stop 86.
+
+**Consequences.** An operator installs three programs and runs one full build. Documents gain `program`, `programs` and three CSV columns; `api/session` of the GUI gives the versions of the three programs and which of them can compute. A command that one of the tools removes or renames is refused before a build, not found in its results.
+
+**Tests.** `tests/unit/test_programs.py` (every call against the recorded catalogs of the three programs, and against the real ones with the marker `programs`), `tests/unit/test_analyses.py`.
