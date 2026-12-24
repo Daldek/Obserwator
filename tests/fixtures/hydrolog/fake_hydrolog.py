@@ -1,7 +1,7 @@
 """
 A recorded Hydrolog program for the offline tests of the stored analyses (ADR-016).
 
-It answers the two calls Obserwator makes, as Hydrolog 1.0 does:
+It answers the two calls Obserwator makes, as Hydrolog 0.12 does:
 
 - ``config show --json``: the envelope with ``version``;
 - ``commands batch --input-file CALLS --output RESULTS --json``: one line per call
@@ -14,7 +14,7 @@ It answers the two calls Obserwator makes, as Hydrolog 1.0 does:
   code 0, 10 or 11.
 
 The environment steers it: ``FAKE_HYDROLOG_VERSION`` (the version, else
-``1.0.0.dev0``), ``FAKE_HYDROLOG_SLEEP`` (seconds before a batch answers),
+``0.12.0``), ``FAKE_HYDROLOG_SLEEP`` (seconds before a batch answers),
 ``FAKE_HYDROLOG_FAIL`` (a batch ends with exit code 1 and an error document),
 ``FAKE_HYDROLOG_LOG`` (a file that gets one line per run: its arguments and
 calls), ``FAKE_HYDROLOG_ANSWERS`` (a JSON file of answers in the form of
@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).parent
-VERSION = os.environ.get("FAKE_HYDROLOG_VERSION", "1.0.0.dev0")
+VERSION = os.environ.get("FAKE_HYDROLOG_VERSION", "0.12.0")
 FILES = ("input_file", "half_year_file")
 
 

@@ -43,7 +43,7 @@ SPRING = "0-203-1-PP0744"
 """ČHMÚ's spring „Želechy” of the variant ``groundwater``: daily 2024, weekly 2014."""
 PMAXTP_POINT = (52.23, 21.01)
 """The point of the library's PMAXTP recordings."""
-HYDROLOG_VERSION = "0.0.0-test"
+HYDROLOG_VERSION = "0.12.0-test"
 """The version the recorded Hydrolog program names."""
 ANNUAL_MAXIMA = ([2023, 2024], [12.5, 30.25])
 """The hydrological years and annual maxima of every recorded Hydrolog result."""

@@ -233,7 +233,8 @@ def _stored_cell(
 ) -> tuple[tuple[Path, dict[str, Any]] | None, tuple[Path, dict[str, Any]] | None]:
     """The newest version of the current edition and the newest of another one."""
     slot = _validate_slot(root, _slot(method, ind_x, ind_y))
-    current, other = [], []
+    current: list[tuple[Path, dict[str, Any]]] = []
+    other: list[tuple[Path, dict[str, Any]]] = []
     for entry in _existing(slot, CELL_FILE):
         same = cell_edition(entry[1]["extra"]) == IMGW_PMAXTP_EDITION
         (current if same else other).append(entry)
@@ -852,7 +853,7 @@ def read_pmaxtp(
     if version is None:
         current, other = _stored_cell(handle.root, method, *cell)
         if current is None:
-            detail = message(
+            detail: str = message(
                 "pmaxtp.no_stored_pmaxtp_cell",
                 method=method,
                 cell_x=cell[0],

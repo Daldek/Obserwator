@@ -43,7 +43,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
-from obserwator._hydrolog import open_hydrolog
+from obserwator._hydrolog import UNSUPPORTED, open_hydrolog
 from obserwator.config import Settings, read_secret_file
 from obserwator.datasets import get_provider
 from obserwator.exceptions import ObserwatorError
@@ -380,10 +380,10 @@ def _hydrolog_check(state: GuiState, lang: Lang) -> dict[str, str]:
     try:
         version = open_hydrolog().version
     except ObserwatorError as exc:
-        text = message(
-            "gui.admin.check_hydrolog_failed", lang=lang, error=exc.localized(lang)
-        )
-        return _check(name, "failed", text)
+        error = exc.localized(lang)
+        if (exc.details or {}).get("reason") != UNSUPPORTED:
+            error = message("gui.admin.check_hydrolog_failed", lang=lang, error=error)
+        return _check(name, "failed", error)
     text = message("gui.admin.check_hydrolog_ok", lang=lang, version=str(version))
     return _check(name, "ok", text)
 

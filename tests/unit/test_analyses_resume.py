@@ -251,7 +251,7 @@ def test_a_station_whose_inputs_changed_since_the_interruption_is_computed_again
         }
         assert stale and stale < taken
     else:
-        monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "1.0.1")
+        monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
         stale = taken
     batches()
 

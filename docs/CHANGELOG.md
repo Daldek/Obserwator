@@ -46,6 +46,21 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   beside it. `command_for_version` refuses it (`unsupported`, `command_not_rebuildable`),
   since the former atlas can no longer be fetched by a command.
 
+- **Rybczyński's zones are withheld** (`water_level_zones.H`; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog),
+  erratum of 2026-12-24): the upper limit of the medium zone was computed by a wrong rule,
+  too low at every gauge compared (Kłodzko: 105 cm, by the right rule 160 cm). The GUI shows
+  „Czas trwania i strefy” without them and says why; `analyses list` leaves them out,
+  `analyses read` answers `not_found` with `details.reason` `withheld`, and `analyses export`
+  leaves them out and names them in `withheld`. Do not use zones read or exported from an
+  earlier version. No stored file changes and nothing is computed again; the zones come back
+  corrected.
+- **`analyses build` and the computations on request refuse a Hydrolog other than 0.12, 0.13
+  or 0.14** before they compute (`missing_dependency`, `details.reason`
+  `hydrolog_unsupported`), with the way out in the hint; „Stan” says the same. Hydrolog
+  0.15.0 removed 15 of the commands the analyses call. **If you built with Hydrolog 0.15.0**,
+  most of your results are failed ones: name a Hydrolog 0.12.0
+  (`OBSERWATOR_HYDROLOG_COMMAND`, [USAGE](USAGE.md)) and run `analyses build` again.
+
 ### Added
 
 - **Every PMAXTP product names its atlas and the time of the answer**, in optional fields:
@@ -64,6 +79,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
+- A build of the analyses that lost most of its results no longer replaces a good version:
+  when more than half of the results computed again that were good in the current version (20
+  or more) fail, the provider is `failed`, `problems` says how many, and the current version
+  stays. It was published with the status `ok`.
 - A point outside the grid is again `validation_error` and not `data_error`: the present
   service names it in other words („Brak danych dla wskazanego punktu”).
 
