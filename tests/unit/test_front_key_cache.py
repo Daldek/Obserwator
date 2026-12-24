@@ -26,6 +26,7 @@ from obserwator.commands import _envelope
 from obserwator.config import environment_report, settings
 from obserwator.exceptions import ObserwatorError
 from obserwator.models import PMaXTPData, PMaXTPResult
+from tests.contract.support import complete_server
 
 VARIABLE = "OBSERWATOR_FRONT_KEY_FILE"
 FIXED = "keys/obserwator-front.key"
@@ -250,10 +251,10 @@ def test_a_fronts_server_names_no_gui_and_no_regulamin(server, fronted):
         '[nogat.gui]\nobserwator = "https://obserwator.example/"\n', encoding="utf-8"
     )
 
-    asked = fronted.get("/api/v1/server", headers=bearer(OLD)).json()["services"][0]
+    asked = complete_server(fronted, bearer(OLD))
     (server / FIXED).unlink()
     front_keys.cache_clear()
-    before = fronted.get("/api/v1/server").json()["services"][0]
+    before = complete_server(fronted)
 
     assert "gui" in before
     assert {"gui", "terms"}.isdisjoint(asked)

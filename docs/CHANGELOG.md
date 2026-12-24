@@ -301,6 +301,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`GET /api/v1/server` answers at once.** It read the data root in the request: minutes for
+  the first on a large root, seconds for each later one. The server now reads the root as it
+  starts and looks for new versions behind the requests; until the first reading ends the
+  document names in `pending` what is still missing
+  ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands) D7). The collections of
+  `/ogcapi/` and the `ETag` of the stored answers no longer read every sidecar on each request.
 - A key systemd gives a service as a credential (`LoadCredential=`, a file below
   `$CREDENTIALS_DIRECTORY`) is read with its mode `0440`: no warning, and an operator's
   instance starts with it. Any other key file still needs mode `0600`.

@@ -20415,7 +20415,7 @@
                 }
               }
             },
-            "description": "The document nogat-server/1 (Nogat schemas/exchange/server-1.schema.json): one service, Obserwator's, with its version, api base, capabilities (stations, current, series, hec-table, hec-dss, analyses, each only when served), ogcapi, gui, instance, terms and the served providers' attribution and terms_notice; then Obserwator's own fields: providers, datasets, lines (each origin's lines and their order) and compute (the programs and the bounds of the computations)"
+            "description": "The document nogat-server/1 (Nogat schemas/exchange/server-1.schema.json): one service, Obserwator's, with its version, api base, capabilities (stations, current, series, hec-table, hec-dss, analyses, each only when served), ogcapi, gui, instance, terms and the served providers' attribution and terms_notice; then Obserwator's own fields: providers, datasets, lines (each origin's lines and their order) and compute (the programs and the bounds of the computations). Until the server has read its data root the names of the fields still missing or not complete are in pending"
           },
           "401": {
             "content": {

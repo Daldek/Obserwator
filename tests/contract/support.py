@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable, Iterator, Mapping
 from datetime import date, datetime
 from pathlib import Path
@@ -608,6 +609,19 @@ def envelope_errors(document: Any) -> list[str]:
     if listed != ("page" in document):
         errors.append("$.page: exactly the list commands have a page")
     return errors
+
+
+def complete_server(client: Any, headers: dict[str, str] | None = None) -> Any:
+    """Obserwator's service of ``GET /api/v1/server`` once the data root is read."""
+    until = time.monotonic() + 60
+    while True:
+        answer = client.get("/api/v1/server", headers=headers)
+        assert answer.status_code == 200, answer.text
+        (service,) = answer.json()["services"]
+        if "pending" not in service:
+            return service
+        assert time.monotonic() < until, service["pending"]
+        time.sleep(0.02)
 
 
 def _serves_dataset(instance: Instance, item: dict[str, Any]) -> bool:

@@ -48,8 +48,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 from typing import Literal
@@ -69,8 +70,12 @@ from obserwator.datasets import (
     providers,
 )
 from obserwator.store import current_version
-from obserwator.store.export import _current_series
-from obserwator.store.reader import series_months
+from obserwator.store.reader import (
+    _series_datasets,
+    _slot_location,
+    series_months,
+    version_trace,
+)
 
 __all__ = [
     "GZIP_TAG",
@@ -378,12 +383,44 @@ def pointers(root: Path, slots: Iterable[str]) -> tuple[tuple[str, str | None], 
     tuple of (str, str or None)
         Each slot with its version's SHA-256: an ETag's inputs.
     """
-    found: list[tuple[str, str | None]] = []
-    for slot in slots:
+
+    def pointer(slot: str) -> tuple[tuple[str, str | None], ...]:
         entry = current_version(root, slot=slot)
         meta = None if entry is None else entry.meta
-        found.append((slot, None if meta is None else meta.sha256))
-    return tuple(found)
+        return ((slot, None if meta is None else meta.sha256),)
+
+    return tuple(
+        pair
+        for slot in slots
+        for pair in _pointed(_slot_location(root, slot)[1], partial(pointer, slot))
+    )
+
+
+_POINTED: dict[Path, tuple[object, tuple[tuple[str, str | None], ...]]] = {}
+"""The pointers of each slot's directory and the trace they were read with."""
+_POINTED_KEPT = 4096
+"""How many directories' pointers stay in memory; past it all are read again."""
+
+
+def _pointed(
+    directory: Path, read: Callable[[], tuple[tuple[str, str | None], ...]]
+) -> tuple[tuple[str, str | None], ...]:
+    """
+    The pointers below a directory, read again only when a version of it changed.
+
+    Reading them parses the sidecar of every version, up to a second for one of many
+    sources and seconds for a series of thousands of months; the trace of the
+    directories (`version_trace`) tells whether it is needed.
+    """
+    trace = version_trace(directory)
+    known = _POINTED.get(directory)
+    if known is not None and known[0] == trace:
+        return known[1]
+    found = read()
+    if len(_POINTED) >= _POINTED_KEPT:
+        _POINTED.clear()
+    _POINTED[directory] = (trace, found)
+    return found
 
 
 def series_pointers(root: Path, dataset: str) -> tuple[tuple[str, str | None], ...]:
@@ -398,9 +435,13 @@ def series_pointers(root: Path, dataset: str) -> tuple[tuple[str, str | None], .
         A dataset key.
     """
     if monthly_series(get_dataset(dataset)):
-        return tuple(
-            (entry.slot or "", None if entry.meta is None else entry.meta.sha256)
-            for entry in series_months(root, dataset=dataset)
+        months = root / "series" / "versions" / get_dataset(dataset).slug
+        return _pointed(
+            months,
+            lambda: tuple(
+                (entry.slot or "", None if entry.meta is None else entry.meta.sha256)
+                for entry in series_months(root, dataset=dataset)
+            ),
         )
     return pointers(root, (f"series:{dataset}",))
 
@@ -434,12 +475,13 @@ def catalog_state(
     slots = (f"catalog:{_CATALOG_DATASETS[owner.id]}" for owner in owners)
     state = list(pointers(root, slots))
     if series:
-        chosen = (owner.id for owner in owners)
-        state.extend(
-            (
-                f"series:{descriptor.key}",
-                None if entry.meta is None else entry.meta.sha256,
-            )
-            for descriptor, entry in _current_series(root, chosen, kind)
+        chosen = {owner.id for owner in owners}
+        series_slots = (
+            f"series:{descriptor.key}"
+            for descriptor in _series_datasets().values()
+            if descriptor.provider in chosen
+            and kind in (None, descriptor.kind)
+            and not monthly_series(descriptor)
         )
+        state.extend(pair for pair in pointers(root, series_slots) if pair[1])
     return tuple(state)
