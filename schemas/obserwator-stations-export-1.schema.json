@@ -49,7 +49,7 @@
     },
     "dataset": {
       "type": "string",
-      "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+      "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
     },
     "license": {
       "type": "object",

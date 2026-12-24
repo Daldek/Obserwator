@@ -136,7 +136,7 @@
             "description": "Compute only these stations (comma-separated codes); the others are carried forward as they are",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -282,9 +282,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           }
         },
@@ -436,9 +436,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "version_path": {
@@ -482,9 +482,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "version_path": {
@@ -622,9 +622,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "version_path": {
@@ -702,7 +702,7 @@
           "station": {
             "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
             "minLength": 1,
-            "pattern": "^[0-9]{9}$",
+            "pattern": "^(IMGW:)?[0-9]{9}$",
             "type": "string"
           },
           "version_path": {
@@ -746,7 +746,7 @@
             "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
             "items": {
               "minLength": 1,
-              "pattern": "^[0-9]{9}$",
+              "pattern": "^(IMGW:)?[0-9]{9}$",
               "type": "string"
             },
             "minItems": 1,
@@ -778,9 +778,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           }
         },
@@ -965,7 +965,7 @@
           "station": {
             "description": "Station code (9 digits); none = all stations",
             "minLength": 1,
-            "pattern": "^[0-9]{9}$",
+            "pattern": "^(IMGW:)?[0-9]{9}$",
             "type": "string"
           }
         },
@@ -1044,7 +1044,7 @@
           "station": {
             "description": "Station code (9 digits); none = all stations",
             "minLength": 1,
-            "pattern": "^[0-9]{9}$",
+            "pattern": "^(IMGW:)?[0-9]{9}$",
             "type": "string"
           }
         },
@@ -1113,7 +1113,7 @@
           "station": {
             "description": "One station's code, of the provider's station_code_pattern (datasets providers); none = all its stations",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "variables": {
@@ -1317,7 +1317,7 @@
             "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -1449,7 +1449,7 @@
             "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -1821,7 +1821,7 @@
           "station": {
             "description": "Station code of the platform, e.g. CMEMS-DrogdenCU",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "variables": {
@@ -1916,7 +1916,7 @@
             "description": "Build only these stations: comma-separated codes of the dataset's provider (default: every station); a subset",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -2034,9 +2034,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "variables": {
@@ -2204,9 +2204,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "variable": {
@@ -2308,9 +2308,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "tz": {
@@ -2428,9 +2428,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
           "variables": {
@@ -2504,10 +2504,10 @@
             "type": "string"
           },
           "stations": {
-            "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
+            "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers), each also as <provider>:<code>",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -2578,9 +2578,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           }
         },
@@ -2668,7 +2668,7 @@
             "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers; default: all)",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -2904,9 +2904,9 @@
             "type": "string"
           },
           "station": {
-            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           }
         },
@@ -3291,7 +3291,7 @@
             "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,

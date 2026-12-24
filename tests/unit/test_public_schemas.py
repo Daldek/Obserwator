@@ -11,6 +11,7 @@ import json
 import re
 from datetime import UTC, date, datetime
 
+import jsonschema
 import pytest
 
 from obserwator import export_series, export_stations
@@ -110,6 +111,33 @@ def test_a_variable_without_a_kind_or_with_a_bad_dataset_key_breaks_the_schema()
 
     assert schema_errors(no_kind, "obserwator-variables-1")
     assert schema_errors(bad_dataset, "obserwator-variables-1")
+
+
+@pytest.mark.parametrize(
+    "names, accepted",
+    [
+        (("station",), True),
+        (("station_code",), True),
+        (("station", "station_code"), True),
+        ((), False),
+    ],
+)
+@pytest.mark.parametrize(
+    "name", ["obserwator-current-1", "obserwator-profile-1", *EXPORTS[:1]]
+)
+def test_a_station_goes_by_either_name_and_never_by_none(name, names, accepted):
+    schema = json.loads((SCHEMAS / f"{name}.schema.json").read_text("utf-8"))
+    if name == "obserwator-current-1":
+        schema = {**schema["$defs"]["row"], "$defs": schema["$defs"]}
+    assert schema["properties"]["station"]["deprecated"] is True
+    only = {key: schema[key] for key in ("anyOf", "$defs") if key in schema}
+    only["properties"] = {
+        key: schema["properties"][key] for key in ("station", "station_code")
+    }
+    document = dict.fromkeys(names, GDANSK)
+
+    assert jsonschema.Draft202012Validator(only).is_valid(document) is accepted
+    assert not {"station", "station_code"} & set(schema["required"])
 
 
 def test_a_reading_with_and_without_a_period_follows_its_schema():
