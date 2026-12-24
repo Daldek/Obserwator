@@ -210,7 +210,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `pace_min`, `user_locations_file`, where it was `version`, `pace_minutes`,
   `user_locations`.
 - **A truth value has both forms, `--x` and `--no-x`,** apart from `--force`.
-- **Statystyk and Meteorolog get their options in the names the installed version knows,**
+- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
   the old ones or those of the same convention; no stored result is computed again.
 - **A server for the public serves current data for at most an hour after it asked for them.**
   The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
