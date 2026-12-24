@@ -57,7 +57,7 @@ from __future__ import annotations
 import re
 import threading
 from collections import OrderedDict
-from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -69,7 +69,7 @@ from starlette.datastructures import URL
 
 from obserwator import _version
 from obserwator.api import _current
-from obserwator.api.caching import Caching, cached, catalog_state
+from obserwator.api.caching import Caching, cached, pointers
 from obserwator.api.computing import Computing
 from obserwator.api.errors import accept_language
 from obserwator.api.front import link_to
@@ -78,13 +78,21 @@ from obserwator.api.public import Fresh, LiveCache
 from obserwator.attribution import Attribution
 from obserwator.config import settings
 from obserwator.current import CurrentReading, CurrentRow
-from obserwator.datasets import ProviderDescriptor, providers
+from obserwator.datasets import ProviderDescriptor, monthly_series, providers
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.instance import Instance
 from obserwator.messages import Lang, message
 from obserwator.store import store_info
-from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact, _holdings
-from obserwator.store.snapshot import Snapshot, record_years
+from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact
+from obserwator.store.reader import _series_datasets
+from obserwator.store.snapshot import (
+    Snapshot,
+    record_years,
+    series_summary,
+)
+from obserwator.store.snapshot import (
+    _version as _current_version,
+)
 from obserwator.store.types import CommandResult
 
 __all__ = [
@@ -93,7 +101,7 @@ __all__ = [
     "MAX_LIMIT",
     "data_root",
     "router",
-    "station_providers",
+    "station_layers",
 ]
 
 router = APIRouter(prefix="/ogcapi", include_in_schema=False)
@@ -216,6 +224,56 @@ def _flat(value: object) -> object:
     return _compact(value)
 
 
+def _pointers(
+    root: Path, owner: ProviderDescriptor, snapshot: Snapshot
+) -> tuple[tuple[str, str], ...]:
+    """
+    The slot and SHA-256 of a provider's catalog and of its series that are not hourly.
+
+    As `obserwator.api.caching.catalog_state` gives them, but from the snapshot: only a
+    series it leaves out (one the server does not serve,
+    `obserwator.store.snapshot.series_datasets`) is asked of the root. The sidecars of
+    a series of many sources take seconds to read and hundreds of MB. Empty without a
+    catalog.
+    """
+    catalog = snapshot.catalogs.get(owner.id)
+    if catalog is None:
+        return ()
+    found = [(catalog.slot, catalog.sha256)]
+    for descriptor in _series_datasets().values():
+        if descriptor.provider != owner.id or monthly_series(descriptor):
+            continue
+        series = snapshot.series.get(descriptor.key)
+        if series is not None:
+            found.append((series.version.slot, series.version.sha256))
+            continue
+        found += [
+            (slot, sha256)
+            for slot, sha256 in pointers(root, (f"series:{descriptor.key}",))
+            if sha256 is not None
+        ]
+    return tuple(found)
+
+
+def _held(
+    root: Path, slots: Iterable[str], snapshot: Snapshot
+) -> dict[str, Container[str]]:
+    """
+    The stations of each series, by dataset, of the slots `_pointers` lists.
+
+    The snapshot has them; only the index of a series it leaves out is read.
+    """
+    held: dict[str, Container[str]] = {}
+    for slot in slots:
+        key = slot.partition(":")[2]
+        series = snapshot.series.get(key)
+        if series is not None:
+            held[key] = series.stations
+        elif (version := _current_version(slot, root)) is not None:
+            held[key] = frozenset(series_summary(version).stations)
+    return held
+
+
 def _stations(
     root: Path,
     owner: ProviderDescriptor,
@@ -223,11 +281,12 @@ def _stations(
     snapshot: Snapshot,
 ) -> _Layer | None:
     """The stations of a provider's current catalog the instance keeps; None without."""
-    state = catalog_state(root, owner.id, series=True)
-    if state[0][1] is None:
+    found = _pointers(root, owner, snapshot)
+    if not found:
         return None
+    slots = [slot for slot, _ in found[1:]]
     # The years and profiles of each station, as the kept snapshot has them (ADR-065)
-    state = (*state, ("snapshot", ";".join(snapshot.key)))
+    state = (*found, ("snapshot", ";".join(snapshot.key)))
     key = (STATIONS, str(root), owner.id, state, _instance_key(instance))
 
     def build() -> _Layer | None:
@@ -236,7 +295,7 @@ def _stations(
             catalogs = _catalogs(root, owner.id, None, keep)
         except ObserwatorError:
             return None  # no station of the catalog is kept
-        _, held = _holdings(root, catalogs, None)
+        held = _held(root, slots, snapshot)
         (catalog,) = catalogs
         names = dict.fromkeys(
             name for station in catalog.stations for name in station.properties
@@ -252,7 +311,9 @@ def _stations(
                 (name, _flat(station.properties.get(name))) for name in others
             )
             code = station.station_code
-            properties["datasets"] = ";".join(held.get(code, {}))
+            properties["datasets"] = ";".join(
+                key for key, stations in held.items() if code in stations
+            )
             profiles = snapshot.profiles_of(code)
             properties["profiles"] = ";".join(p["dataset"] for p in profiles)
             years = record_years([*snapshot.datasets_of(code), *profiles])
@@ -279,11 +340,11 @@ def _stations(
     return _layer(key, build)
 
 
-def station_providers(
+def station_layers(
     root: Path | None, instance: Instance | None, snapshot: Snapshot | None
-) -> tuple[ProviderDescriptor, ...]:
+) -> tuple[_Layer, ...]:
     """
-    The providers with a station collection: served, with a current catalog kept.
+    The station collection of each provider served that has a current catalog kept.
 
     Parameters
     ----------
@@ -297,10 +358,10 @@ def station_providers(
     if root is None or snapshot is None:
         return ()
     return tuple(
-        owner
+        layer
         for owner in providers()
         if _serves(instance, owner.id)
-        and _stations(root, owner, instance, snapshot) is not None
+        and (layer := _stations(root, owner, instance, snapshot)) is not None
     )
 
 

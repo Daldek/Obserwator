@@ -167,7 +167,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   New optional field `source` (`live`, `kept`, `store`) of `PMaXTPResult`
   (`obserwator-pmaxtp-result/1`), of the GUI's document (with `stale`) and of its JSON
   file; new parameter `on_notice` of `fetch_pmaxtp` and `fetch_pmaxtp_async`.
-
 - **How exactly IMGW-PIB dates a half-year extremum.** `<V>_start_precision` and
   `<V>_end_precision` (`year`, `month`, `day`, `hour`, `minute`) in the Parquet and the
   exports of `pl.imgw.hydro_semiannual`, `extrema_precision` of a record,
@@ -288,7 +287,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
     instead of a fit.
   - *Heavy precipitation* (`precipitation.heavy`): a day exactly on the 95th or 99th
     percentile is no longer counted above it.
-
 - **`read_series` validates the station it reads, not every station of the version.** The
   checksum and the header of `series.json` and the station's own entry and Parquet file
   are checked as before, in each month of an hourly series too; a damaged entry or a
@@ -316,7 +314,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `precipitation_10min_date`, `wind_speed_date`, `humidity_date`, `ice_phenomenon_date` and
   `overgrowth_date`, as IMGW-PIB writes them. It goes on publishing the last value of a sensor
   that stopped, so rain of years ago looked like that of the last 10 minutes. The GUI shows
-  the times, with the year when it is not this one.
+  the times, with the year when it is not this one, and a precipitation older than 26 hours
+  gives a station no rain symbol.
 - `GET /api/v1/store/scan` lists no version of a private source (`[obserwator.capture]`), as
   every other route of the server; the command line lists them all.
 - **No answer names a directory of the computer that built the analyses.** `analyses read`
@@ -329,6 +328,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
   document names in `pending` what is still missing
   ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands) D7). The collections of
   `/ogcapi/` and the `ETag` of the stored answers no longer read every sidecar on each request.
+- **A restarted GUI or REST server has its data root in seconds, also with a cold disk
+  ([ADR-066](DECISIONS.md#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)).** It
+  read the index of every series at each start: minutes on a large root. What it read is now kept in
+  `<cache_dir>/obserwator/roots/` (a few MB, at most 200 MB) and holds while the version it
+  is of is unchanged; versions published while the server was down show once the root is
+  looked at, behind the requests. The first start, without that file, still reads the root.
+  `obserwator server` holds 360 MB after such a start instead of 498.
+  A service needs a writable `cache_dir` (`OBSERWATOR_CACHE_DIR`), else it logs
+  `root_not_kept` and reads the root each time. Nothing is written to the data root.
 - A key systemd gives a service as a credential (`LoadCredential=`, a file below
   `$CREDENTIALS_DIRECTORY`) is read with its mode `0440`: no warning, and an operator's
   instance starts with it. Any other key file still needs mode `0600`.

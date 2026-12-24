@@ -11,7 +11,9 @@ counted, not kept), the most recent series documents (at most 32 and 2 million c
 and the 4 most recent files of the stations. The chart of „teraz” reads the months of an
 hourly series (ADR-031) from the first of its range on (ADR-030's step O6), a document of
 its own. The current CAMELS-PL catchments (ADR-037) are read once per version and IMGW-PIB
-catalog through `list_catchments` and `read_catchments_index` (`ServedCatchments`).
+catalog through `list_catchments` and `read_catchments_index` (`ServedCatchments`). What
+a reading found of the indexes stays in ``cache_dir`` (`obserwator.gui._kept_root`), so a
+restarted server has its snapshot in seconds and asks the root behind the requests.
 """
 
 from __future__ import annotations
@@ -23,29 +25,36 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from dataclasses import replace
+from itertools import chain
 from pathlib import Path
 from typing import Any, Literal
 
 from obserwator.datasets import Kind, get_provider
 from obserwator.exceptions import ObserwatorError
+from obserwator.gui import _kept_root
 from obserwator.gui._http import etag_of
+from obserwator.gui._kept_root import Reading
 from obserwator.instance import Instance
 from obserwator.store import (
     StationFeature,
     export_stations,
 )
 from obserwator.store.catchment_map import ServedCatchments, read_served
-from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT, version_trace
-from obserwator.store.served import current_analyses
+from obserwator.store.reader import (
+    CATCHMENTS_PROVIDER,
+    CATCHMENTS_SLOT,
+    _open,
+    version_trace,
+)
+from obserwator.store.served import ANALYSES_SLOTS
 from obserwator.store.snapshot import (
-    CATALOG_SLOTS,
     Snapshot,
-    _profile_versions,
-    _series_versions,
-    _version,
+    Version,
+    Versions,
     compact,
     profile_datasets,
     read_snapshot,
+    read_versions,
     record_years,
     series_datasets,
     series_document,
@@ -147,9 +156,11 @@ class DataRoot:
     """
     The data root, read only, its current versions asked again at most once a minute.
 
-    The first read is made on the first request, which waits for it; every later one
-    runs in the background (`snapshot`), so no request waits for the root. Made, it
-    imports what a read of a series needs (`import_readers`).
+    The first request waits for the first snapshot: made of what an earlier server kept
+    of the root (`obserwator.gui._kept_root`), in seconds, else of the root itself. Every
+    look at the root after it runs in the background (`snapshot`), so no request waits
+    for one; after a start from the kept file the first comes at once. Made, it imports
+    what a read of a series needs (`import_readers`).
 
     Parameters
     ----------
@@ -178,7 +189,7 @@ class DataRoot:
         scope: Instance | None = None,
     ) -> None:
         import_readers()
-        self.path = path
+        self.path = path.expanduser().absolute()
         self._reload_after_s = reload_after_s
         self._clock = clock
         self._background = background
@@ -188,7 +199,7 @@ class DataRoot:
         self._snapshot: Snapshot | None = None
         self._checked_at = -1e18
         self._refreshing = False
-        self._versions: tuple[tuple[str, str], ...] | None = None
+        self._versions: Versions | None = None
         self._trace: object = None
         self._series_docs: OrderedDict[tuple[str, ...], tuple[dict[str, Any], int]] = (
             OrderedDict()
@@ -200,31 +211,14 @@ class DataRoot:
         self._served: tuple[tuple[str, str], ServedCatchments] | None = None
         self._served_lock = threading.Lock()
 
-    def _current(self) -> tuple[tuple[str, str], ...]:
-        """
-        The slot and SHA-256 of every current version read (the pointers only).
-
-        Of each catalog, series and profiles; of an hourly series and of profiles, of
-        each month's version.
-        """
-        found = []
-        for slot in CATALOG_SLOTS.values():
-            version = _version(slot, self.path)
-            if version is not None:
-                found.append((slot, version.sha256))
-        for key in series_datasets(self._e_obs):
-            found.extend((v.slot, v.sha256) for v in _series_versions(key, self.path))
-        for key in profile_datasets():
-            found.extend((v.slot, v.sha256) for v in _profile_versions(key, self.path))
-        return tuple(found)
-
     def snapshot(self) -> Snapshot:
         """
         The current versions, read again in the background after a minute.
 
-        Only the first call reads the root itself (the others wait for it); later, the
-        call that finds the read older than a minute starts one re-read (`background`)
-        and every call takes the last snapshot until that re-read replaces it.
+        Only the first call reads, the kept file or the root itself (the others wait for
+        it); later, the call that finds the read older than a minute starts one re-read
+        (`background`) and every call takes the last snapshot until that re-read replaces
+        it. A first snapshot from the kept file starts one at once.
 
         Returns
         -------
@@ -236,11 +230,13 @@ class DataRoot:
         """
         with self._lock:
             if self._snapshot is None:
-                self._checked_at = self._clock()
-                self._reread()
-                assert self._snapshot is not None
-                return self._snapshot
-            if (
+                self._snapshot = self._kept_snapshot()
+                if self._snapshot is None:
+                    self._checked_at = self._clock()
+                    self._reread()
+                    assert self._snapshot is not None
+                    return self._snapshot
+            elif (
                 self._refreshing
                 or self._clock() - self._checked_at < self._reload_after_s
             ):
@@ -272,12 +268,53 @@ class DataRoot:
             with self._lock:
                 self._refreshing = False
 
+    def _kept_snapshot(self) -> Snapshot | None:
+        """
+        The snapshot of the last reading kept, None without one that can be used.
+
+        The versions are those of that reading: the root is asked only for its marker and
+        its catalogs. What was published since shows once the re-read behind it ends.
+        """
+        kept = _kept_root.load(self._kept_file(), self.path)
+        if not kept.slots:
+            return None
+        try:
+            _open(self.path, kind="data")
+            versions = self._ask(kept.current, kept.months)
+        except ObserwatorError:
+            return None
+        snapshot = self._read(versions, Reading(self.path, kept, {}))
+        if snapshot.error is not None:
+            return None
+        self._versions = versions
+        return self._beside(snapshot, kept.current)
+
+    def _kept_file(self) -> Path:
+        """The file that keeps what is read of the root for the datasets served."""
+        served = (*series_datasets(self._e_obs), *profile_datasets())
+        return _kept_root.file_of(self.path, served)
+
+    def _ask(
+        self,
+        current: Callable[[str], Version | None],
+        months: Callable[[str, str], list[str]] | None = None,
+    ) -> Versions:
+        """The current versions of what is served, each asked of ``current``."""
+        return read_versions(
+            self.path,
+            series_datasets(self._e_obs),
+            profile_datasets(),
+            current=current,
+            months=months,
+        )
+
     def _reread(self) -> None:
         """
         Read the current versions; the catalogs and series again when they changed.
 
         Nothing is read while no directory of a version changed (`version_trace`) and
-        the same datasets are served.
+        the same datasets are served; when one did, only what the kept file does not hold
+        (`Reading`).
         """
         trace = (
             tuple(version_trace(self.path / name) for name in VERSION_TREES),
@@ -287,26 +324,51 @@ class DataRoot:
         last = self._snapshot
         if last is not None and last.error is None and trace == self._trace:
             return
+        place = self._kept_file()
+        kept = _kept_root.load(place, self.path)
+        reading = Reading(
+            self.path, kept, _kept_root.states(chain.from_iterable(trace[0]))
+        )
         try:
-            versions = self._current()
-            analyses = current_analyses(self.path)
-            catchments = _version(CATCHMENTS_SLOT, self.path)
+            _open(self.path, kind="data")
+            versions = self._ask(reading.current)
+            snapshot, known = self._snapshot, self._versions
+            if snapshot is None or versions != known:
+                snapshot = self._read(versions, reading)
+                known = versions if snapshot.error is None else None
+            if snapshot.error is None:
+                snapshot = self._beside(snapshot, reading.current)
         except ObserwatorError as exc:
             self._snapshot, self._versions = Snapshot(error=exc), None
             return
-        snapshot, known = self._snapshot, self._versions
-        if snapshot is None or versions != known:
-            snapshot = self._read()
-            known = versions if snapshot.error is None else None
-        if snapshot.error is None and (
-            snapshot.analyses != analyses or snapshot.catchments != catchments
-        ):
-            snapshot = replace(snapshot, analyses=analyses, catchments=catchments)
         self._snapshot, self._versions, self._trace = snapshot, known, trace
+        if known is not None and (left := reading.left(known)) is not None:
+            _kept_root.keep(place, self.path, left)
 
-    def _read(self) -> Snapshot:
+    @staticmethod
+    def _beside(
+        snapshot: Snapshot, current: Callable[[str], Version | None]
+    ) -> Snapshot:
+        """The snapshot with the current analyses and catchments, itself if it has them."""
+        analyses = {
+            provider: version
+            for provider, slot in ANALYSES_SLOTS.items()
+            if (version := current(slot)) is not None
+        }
+        catchments = current(CATCHMENTS_SLOT)
+        if snapshot.analyses == analyses and snapshot.catchments == catchments:
+            return snapshot
+        return replace(snapshot, analyses=analyses, catchments=catchments)
+
+    def _read(self, versions: Versions, reading: Reading) -> Snapshot:
         try:
-            snapshot = read_snapshot(self.path, scope=self._scope)
+            snapshot = read_snapshot(
+                self.path,
+                scope=self._scope,
+                versions=versions,
+                series_of=reading.series,
+                profiles_of=reading.profiles,
+            )
         except ObserwatorError as exc:
             return Snapshot(error=exc)
         layer = [

@@ -10,7 +10,10 @@ a command of one station reads only that station's providers (``station``). Ever
 page shows of a station is made from it (`obserwator.store.cards`). An hourly series
 (ADR-031) is one series, the current version of each of its months; of Copernicus Marine's
 profiles (ADR-047) a snapshot keeps what each month's index says of a station, its
-variables, depths and hours, and reads no profile.
+variables, depths and hours, and reads no profile. What a summary leaves out is not
+looked at: the ranges without a value are counted, the Parquet files not asked for
+(`read_series_index` checks both). A server passes `read_versions` and `read_snapshot`
+what it kept of an earlier reading (`obserwator.gui._kept_root`).
 """
 
 from __future__ import annotations
@@ -18,11 +21,13 @@ from __future__ import annotations
 import gc
 import hashlib
 import json
+import os
 import pickle
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -38,18 +43,18 @@ from obserwator.datasets import (
     providers,
 )
 from obserwator.exceptions import ObserwatorDataError, ObserwatorError
-from obserwator.messages import message
+from obserwator.messages import message, reason
 from obserwator.models import NormalizedRecord
 from obserwator.store.reader import (
     PROFILES_DIR,
     PROFILES_SCHEMA,
+    _json,
     current_version,
     read_catalog,
     read_series,
-    read_series_index,
-    series_months,
 )
-from obserwator.store.types import StationFeature, StationSeriesIndex, StoreEntry
+from obserwator.store.series import SERIES_SCHEMA
+from obserwator.store.types import StationFeature, StoreEntry
 
 if TYPE_CHECKING:
     from obserwator.instance import Instance
@@ -60,7 +65,9 @@ CATALOG_SLOTS: Mapping[str, str] = {
 }
 """The catalog of each provider, as `current_version` names it (CAMELS-PL's attributes)."""
 _MONTH = re.compile(r"[0-9]{4}-(0[1-9]|1[0-2])")
-"""The directory of a month of a profile dataset (``YYYY-MM``, ADR-047)."""
+"""The directory of a month of an hourly series or a profile dataset (``YYYY-MM``)."""
+SERIES_DIR = "series/versions"
+"""Directory of the series of a data root, one directory per dataset."""
 
 
 def series_datasets(e_obs: bool = False, *, every: bool = False) -> tuple[str, ...]:
@@ -177,6 +184,9 @@ class Version:
     release : str or None
         The CAMELS-PL release the catchments were read from (``2.1.0``), as their
         sidecar records it; None for the other kinds.
+    stamp : tuple of (int, int)
+        The size and the time of the last change of the main file [bytes, ns]: a
+        summary kept of it holds for no other (`obserwator.gui._kept_root`).
     """
 
     slot: str
@@ -186,6 +196,7 @@ class Version:
     downloaded_at: str | None
     programs: Mapping[str, list[str]] = field(default_factory=dict)
     release: str | None = None
+    stamp: tuple[int, int] = (0, 0)
 
     def to_dict(self) -> dict[str, Any]:
         """The version as the API shows it: label, SHA-256 and date."""
@@ -241,23 +252,78 @@ class Held(NamedTuple):
     variables: Mapping[str, Coverage]
 
 
-def _held(entry: StationSeriesIndex) -> Held:
-    return Held(
-        entry.rows,
-        {
-            name: Coverage(
-                coverage.unit,
-                coverage.period,
-                _iso(coverage.first),
-                _iso(coverage.last),
-                coverage.with_value,
-                coverage.accumulated,
-                len(coverage.gaps),
+class Summary(NamedTuple):
+    """
+    What is kept of the index of one series version (`series_summary`).
+
+    Attributes
+    ----------
+    year_type : str
+        ``hydrological`` or ``calendar``.
+    stations : Mapping of str to Held
+        Every station of the index.
+    """
+
+    year_type: str
+    stations: Mapping[str, Held]
+
+
+def series_summary(version: Version) -> Summary:
+    """
+    Read what is kept of a series version from its ``series.json``.
+
+    The bytes are checked against the sidecar. Unlike `read_series_index`, which a
+    reader of the values calls, it takes the index as its writer made it: no range
+    without a value is parsed, only counted, and no Parquet file is looked for. On a
+    root of thousands of months these are most of the work, and with a cold disk most
+    of the reading.
+
+    Parameters
+    ----------
+    version : Version
+        A series version, of an hourly series one month's.
+
+    Returns
+    -------
+    Summary
+
+    Raises
+    ------
+    ObserwatorError
+        When the file differs from its sidecar or is no index.
+    """
+    document = _json(version.path)
+    try:
+        if document["schema"] != SERIES_SCHEMA:
+            raise ValueError(
+                message("reader.unsupported_schema", schema=document["schema"])
             )
-            for name, coverage in entry.variables.items()
-            if coverage.first is not None
-        },
-    )
+        return Summary(
+            str(document["year_type"]),
+            {
+                code: Held(
+                    int(entry["rows"]),
+                    {
+                        name: Coverage(
+                            str(item["unit"]),
+                            name.partition("@")[2] or None,
+                            str(item["first"]),
+                            str(item["last"]),
+                            int(item["with_value"]),
+                            int(item["accumulated"]),
+                            len(item["gaps"]),
+                        )
+                        for name, item in entry["variables"].items()
+                        if item["first"] is not None
+                    },
+                )
+                for code, entry in document["stations"].items()
+            },
+        )
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ObserwatorDataError(
+            message("reader.invalid_series_index", path=version.path, exc=reason(exc))
+        ) from exc
 
 
 def _joined(earlier: Held, later: Held) -> Held:
@@ -355,15 +421,18 @@ def compact[T](make: Callable[[], T]) -> T:
     return found
 
 
-def read_held(dataset: str, version: Version) -> Series:
+def read_held(
+    dataset: str,
+    version: Version,
+    summary: Callable[[Version], Summary] = series_summary,
+) -> Series:
     """
     A dataset's current series with what the GUI shows of its index (`Held`).
 
     The index lists every range without a value of every variable of every station;
     the GUI shows only how many there are. On a full root the ranges are most of the
-    index: 1.8 million of the snow variables of the precipitation series, 230 MB in
-    memory once read, 600 MB while `read_series_index` reads them; the summary is
-    `compact`.
+    index: 1.8 million of the snow variables of the precipitation series; the summary
+    is `compact`.
 
     Parameters
     ----------
@@ -371,6 +440,8 @@ def read_held(dataset: str, version: Version) -> Series:
         The dataset.
     version : Version
         Its current series version.
+    summary : callable, optional
+        Gives the summary of a version; `series_summary`, which reads it, by default.
 
     Returns
     -------
@@ -380,18 +451,17 @@ def read_held(dataset: str, version: Version) -> Series:
     Raises
     ------
     ObserwatorError
-        When the index cannot be read (`read_series_index`).
+        When the index cannot be read (`series_summary`).
     """
-
-    def summary() -> tuple[str, dict[str, Held]]:
-        index = read_series_index(version.path)
-        return index.year_type, {code: _held(e) for code, e in index.stations.items()}
-
-    year_type, stations = compact(summary)
-    return Series(dataset, version, year_type, stations)
+    found = compact(lambda: summary(version))
+    return Series(dataset, version, found.year_type, found.stations)
 
 
-def read_months(dataset: str, months: Sequence[Version]) -> Series:
+def read_months(
+    dataset: str,
+    months: Sequence[Version],
+    summary: Callable[[Version], Summary] = series_summary,
+) -> Series:
     """
     An hourly series (ADR-031) as one series: the current version of each month.
 
@@ -407,6 +477,8 @@ def read_months(dataset: str, months: Sequence[Version]) -> Series:
         A dataset whose series is kept by month (`monthly_series`).
     months : sequence of Version
         The current version of each month, ascending; at least one.
+    summary : callable, optional
+        Gives the summary of a version; `series_summary`, which reads it, by default.
 
     Returns
     -------
@@ -416,25 +488,22 @@ def read_months(dataset: str, months: Sequence[Version]) -> Series:
     Raises
     ------
     ObserwatorError
-        When the index of a month cannot be read (`read_series_index`).
+        When the index of a month cannot be read (`series_summary`).
     """
 
-    def summary() -> tuple[str, dict[str, Held], list[frozenset[str]]]:
+    def joined() -> tuple[str, dict[str, Held], list[frozenset[str]]]:
         year_type = "calendar"
         stations: dict[str, Held] = {}
         held: list[frozenset[str]] = []
         for version in months:
-            index = read_series_index(version.path)
-            year_type = index.year_type
-            held.append(frozenset(index.stations))
-            for code, entry in index.stations.items():
+            year_type, found = summary(version)
+            held.append(frozenset(found))
+            for code, entry in found.items():
                 known = stations.get(code)
-                stations[code] = (
-                    _held(entry) if known is None else _joined(known, _held(entry))
-                )
+                stations[code] = entry if known is None else _joined(known, entry)
         return year_type, stations, held
 
-    year_type, stations, held = compact(summary)
+    year_type, stations, held = compact(joined)
     return Series(
         dataset,
         _months_version(f"series:{dataset}", months),
@@ -505,7 +574,11 @@ class Profiles:
     stations: Mapping[str, Mapping[str, ProfileCoverage]]
 
 
-def _month_profiles(path: Path) -> dict[str, dict[str, ProfileCoverage]]:
+type ProfileStations = Mapping[str, Mapping[str, ProfileCoverage]]
+"""The variables of each station of a profiles index, by code."""
+
+
+def profiles_summary(version: Version) -> ProfileStations:
     """
     Each station's variables in a month's ``profiles.json`` (``obserwator-profiles/1``).
 
@@ -514,6 +587,7 @@ def _month_profiles(path: Path) -> dict[str, dict[str, ProfileCoverage]]:
     ObserwatorDataError
         When the file is no profiles index of that form.
     """
+    path = version.path
     try:
         document = json.loads(path.read_bytes())
         if document.get("schema") != PROFILES_SCHEMA:
@@ -539,7 +613,11 @@ def _month_profiles(path: Path) -> dict[str, dict[str, ProfileCoverage]]:
         ) from exc
 
 
-def read_profiles(dataset: str, months: Sequence[Version]) -> Profiles:
+def read_profiles(
+    dataset: str,
+    months: Sequence[Version],
+    summary: Callable[[Version], ProfileStations] = profiles_summary,
+) -> Profiles:
     """
     A dataset's profiles (ADR-047) as the GUI names them: what each station has.
 
@@ -553,6 +631,9 @@ def read_profiles(dataset: str, months: Sequence[Version]) -> Profiles:
         A dataset of the time unit ``profile`` (`builds_profiles`).
     months : sequence of Version
         The current version of each month, ascending; at least one.
+    summary : callable, optional
+        Gives the stations of a month's version; `profiles_summary`, which reads them,
+        by default.
 
     Returns
     -------
@@ -565,10 +646,10 @@ def read_profiles(dataset: str, months: Sequence[Version]) -> Profiles:
         When the index of a month cannot be read.
     """
 
-    def summary() -> dict[str, dict[str, ProfileCoverage]]:
+    def joined() -> dict[str, dict[str, ProfileCoverage]]:
         stations: dict[str, dict[str, ProfileCoverage]] = {}
         for version in months:
-            for code, variables in _month_profiles(version.path).items():
+            for code, variables in summary(version).items():
                 known = stations.setdefault(code, {})
                 for name, coverage in variables.items():
                     earlier = known.get(name)
@@ -584,7 +665,7 @@ def read_profiles(dataset: str, months: Sequence[Version]) -> Profiles:
         return stations
 
     return Profiles(
-        dataset, _months_version(f"profiles:{dataset}", months), compact(summary)
+        dataset, _months_version(f"profiles:{dataset}", months), compact(joined)
     )
 
 
@@ -686,9 +767,7 @@ class Snapshot:
         ]
 
 
-def _of_entry(
-    slot: str, entry: StoreEntry | None, label: str | None = None
-) -> Version | None:
+def _of_entry(slot: str, entry: StoreEntry | None) -> Version | None:
     """The version of a store entry, None when the entry holds no valid version."""
     if entry is None or entry.version is None or entry.meta is None:
         return None
@@ -698,14 +777,17 @@ def _of_entry(
         hydrolog = entry.meta.extra.get("hydrolog_version")
         programs = {"hydrolog": [hydrolog]} if isinstance(hydrolog, str) else {}
     release = entry.meta.extra.get("release")
+    month = slot.split(":")[2:]
+    state = path.stat()
     return Version(
         slot,
         path,
-        path.parent.name if label is None else label,
+        "/".join([*month, path.parent.name]),
         entry.meta.sha256,
         _iso(entry.meta.downloaded_at),
         programs,
         str(release["version"]) if isinstance(release, dict) else None,
+        (state.st_size, state.st_mtime_ns),
     )
 
 
@@ -713,58 +795,110 @@ def _version(slot: str, root: Path) -> Version | None:
     return _of_entry(slot, current_version(root, slot=slot))
 
 
-def _month_versions(dataset: str, root: Path) -> list[Version]:
-    """The current version of each month of an hourly series (`series_months`)."""
-    found = []
-    for entry in series_months(root, dataset=dataset):
-        path = Path(entry.version) if entry.version is not None else None
-        label = (
-            None if path is None else f"{path.parent.parent.name}/{path.parent.name}"
-        )
-        version = _of_entry(entry.slot or "", entry, label)
-        if version is not None:
-            found.append(version)
-    return found
-
-
-def _series_versions(dataset: str, root: Path) -> list[Version]:
+def _month_slots(kind: str, dataset: str, root: Path) -> list[str]:
     """
-    The current versions of a dataset's series: of an hourly one, each month's.
+    The slots of the months a root has of an hourly series or a profile dataset, ascending.
 
-    Empty when the root holds none.
+    ``kind`` is ``series`` or ``profiles``. A month of profiles that is a symbolic link
+    is left out (ADR-047); one of a series is an error once it is asked for.
     """
-    if monthly_series(get_dataset(dataset)):
-        return _month_versions(dataset, root)
-    version = _version(f"series:{dataset}", root)
-    return [] if version is None else [version]
-
-
-def _profile_versions(dataset: str, root: Path) -> list[Version]:
-    """
-    The current version of each month of a profile dataset (ADR-047), ascending.
-
-    Each month directory of ``profiles/versions/<slug>/`` (no symbolic link) by its
-    slot ``profiles:<key>:<YYYY-MM>`` (`current_version`); a month without a version
-    is left out. Empty when the root holds none.
-    """
-    base = root / PROFILES_DIR / get_dataset(dataset).slug
-    if not base.is_dir():
+    tree = PROFILES_DIR if kind == "profiles" else SERIES_DIR
+    try:
+        with os.scandir(root / tree / get_dataset(dataset).slug) as entries:
+            names = sorted(
+                entry.name
+                for entry in entries
+                if _MONTH.fullmatch(entry.name)
+                and (kind == "series" or entry.is_dir(follow_symlinks=False))
+            )
+    except (FileNotFoundError, NotADirectoryError):
         return []
-    found = []
-    for month in sorted(
-        child.name
-        for child in base.iterdir()
-        if _MONTH.fullmatch(child.name) and child.is_dir() and not child.is_symlink()
-    ):
-        slot = f"profiles:{dataset}:{month}"
-        entry = current_version(root, slot=slot)
-        path = None if entry is None or entry.version is None else Path(entry.version)
-        version = _of_entry(
-            slot, entry, None if path is None else f"{month}/{path.parent.name}"
+    return [f"{kind}:{dataset}:{name}" for name in names]
+
+
+@dataclass(frozen=True)
+class Versions:
+    """
+    The current versions of a root that a snapshot is read from (`read_versions`).
+
+    Attributes
+    ----------
+    catalogs : Mapping of str to Version
+        By provider.
+    series, profiles : Mapping of str to tuple of Version
+        By dataset: one version, of an hourly series and of profiles each month's,
+        ascending.
+    """
+
+    catalogs: Mapping[str, Version]
+    series: Mapping[str, tuple[Version, ...]]
+    profiles: Mapping[str, tuple[Version, ...]]
+
+
+def read_versions(
+    root: Path,
+    series: Iterable[str],
+    profiles: Iterable[str],
+    *,
+    wanted: Callable[[str], bool] = lambda provider: True,
+    current: Callable[[str], Version | None] | None = None,
+    months: Callable[[str, str], Iterable[str]] | None = None,
+) -> Versions:
+    """
+    The current versions of the catalogs, series and profiles of a root.
+
+    Parameters
+    ----------
+    root : Path
+        The data root.
+    series, profiles : iterable of str
+        The datasets asked for (`series_datasets`, `profile_datasets`).
+    wanted : callable, optional
+        Whether a provider's data are asked for; every one by default.
+    current : callable, optional
+        The current version of a slot, None without one; asked of the root by default.
+    months : callable, optional
+        The slots of the months of a dataset, ascending, by its kind (``series``,
+        ``profiles``) and key; those the root has by default.
+
+    Returns
+    -------
+    Versions
+
+    Raises
+    ------
+    ObserwatorError
+        When a version is broken (`current_version`).
+    """
+    ask = partial(_version, root=root) if current is None else current
+    listed = partial(_month_slots, root=root) if months is None else months
+
+    def found(slots: Iterable[str]) -> tuple[Version, ...]:
+        return tuple(v for slot in slots if (v := ask(slot)) is not None)
+
+    held = {
+        key: found(
+            listed("series", key)
+            if monthly_series(get_dataset(key))
+            else (f"series:{key}",)
         )
-        if version is not None:
-            found.append(version)
-    return found
+        for key in series
+        if wanted(get_dataset(key).provider)
+    }
+    profiled = {
+        key: found(listed("profiles", key))
+        for key in profiles
+        if wanted(get_dataset(key).provider)
+    }
+    return Versions(
+        {
+            provider: version
+            for provider, slot in CATALOG_SLOTS.items()
+            if wanted(provider) and (version := ask(slot)) is not None
+        },
+        {key: versions for key, versions in held.items() if versions},
+        {key: versions for key, versions in profiled.items() if versions},
+    )
 
 
 def record_years(held: list[dict[str, Any]]) -> dict[str, str | None]:
@@ -935,6 +1069,9 @@ def read_snapshot(
     scope: Instance | None = None,
     station: str | None = None,
     every: bool = False,
+    versions: Versions | None = None,
+    series_of: Callable[[Version], Summary] = series_summary,
+    profiles_of: Callable[[Version], ProfileStations] = profiles_summary,
 ) -> Snapshot:
     """
     Read the current catalogs, series and profiles of a data root.
@@ -952,6 +1089,12 @@ def read_snapshot(
     every : bool, optional
         Read the series set ``private`` (ADR-030 D5) and those under the E-OBS data
         policy (ADR-036) too: a command on the reader's own computer, never a server.
+    versions : Versions or None, optional
+        The versions to read; None asks the root for those ``station`` and ``every``
+        name (`read_versions`).
+    series_of, profiles_of : callable, optional
+        Give the summary of a series or profiles version; read from the version by
+        default.
 
     Returns
     -------
@@ -963,12 +1106,14 @@ def read_snapshot(
     ObserwatorError
         When a catalog or an index cannot be read.
     """
-    wanted = _wanted(station)
-    catalogs = {
-        provider: version
-        for provider, slot in CATALOG_SLOTS.items()
-        if wanted(provider) and (version := _version(slot, root)) is not None
-    }
+    if versions is None:
+        versions = read_versions(
+            root,
+            series_datasets(scope is not None and scope.e_obs, every=every),
+            profile_datasets(every=every),
+            wanted=_wanted(station),
+        )
+    catalogs = versions.catalogs
     features: dict[str, StationFeature] = {}
     joining: dict[str, list[StationFeature]] = {}
     for provider, version in catalogs.items():
@@ -986,21 +1131,16 @@ def read_snapshot(
                     provider,
                 )
             )
-    series: dict[str, Series] = {}
-    for key in series_datasets(scope is not None and scope.e_obs, every=every):
-        if not wanted(get_dataset(key).provider):
-            continue
-        versions = _series_versions(key, root)
-        if monthly_series(get_dataset(key)) and versions:
-            series[key] = read_months(key, versions)
-        elif versions:
-            series[key] = read_held(key, versions[0])
-    profiles: dict[str, Profiles] = {}
-    for key in profile_datasets(every=every):
-        if wanted(get_dataset(key).provider):
-            months = _profile_versions(key, root)
-            if months:
-                profiles[key] = read_profiles(key, months)
+    series = {
+        key: read_months(key, found, series_of)
+        if monthly_series(get_dataset(key))
+        else read_held(key, found[0], series_of)
+        for key, found in versions.series.items()
+    }
+    profiles = {
+        key: read_profiles(key, found, profiles_of)
+        for key, found in versions.profiles.items()
+    }
     if scope is not None:
         catalogs, features, kept = scope.reduce(
             catalogs, features, {**series, **profiles}
