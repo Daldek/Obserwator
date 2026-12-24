@@ -678,6 +678,531 @@
       "summary": "Compute and store the analyses of every station with Hydrolog, Statystyk and Meteorolog."
     },
     {
+      "check": null,
+      "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "source_unavailable",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "cancelled",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator analyses compute --root /data/obserwator --station 149190310 --analysis flood_frequency.Q --options 'first_year=1991;return_periods=10,100' --json",
+          "result": {
+            "analysis": "flood_frequency.Q",
+            "options": {
+              "first_year": 1991,
+              "return_periods": [
+                10,
+                100
+              ]
+            },
+            "schema": "obserwator-analysis/1",
+            "station": "149190310",
+            "status": "ok",
+            "stored": false
+          }
+        }
+      ],
+      "function": "compute_analysis",
+      "group": "analyses",
+      "i18n": {
+        "pl": {
+          "description": "Policz jedną analizę stacji ze zmienionymi opcjami. Liczy ją teraz program z jej definicji, z bieżących szeregów, do 30 s; nic nie jest zapisywane.",
+          "rules": [
+            "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
+            "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+          ],
+          "summary": "Policz jedną analizę stacji ze zmienionymi opcjami."
+        }
+      },
+      "name": "analyses compute",
+      "operation_id": "obserwator_analyses_compute",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Id of the analysis, e.g. flood_frequency.Q",
+          "enum": [
+            {
+              "meaning": "Characteristic water levels (first and second degree)",
+              "value": "characteristic.H"
+            },
+            {
+              "meaning": "Characteristic water levels from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.H.half_years"
+            },
+            {
+              "meaning": "Characteristic discharges (first and second degree)",
+              "value": "characteristic.Q"
+            },
+            {
+              "meaning": "Characteristic discharges from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.Q.half_years"
+            },
+            {
+              "meaning": "Characteristic water temperatures (first and second degree)",
+              "value": "characteristic.T"
+            },
+            {
+              "meaning": "Characteristic water temperatures from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.T.half_years"
+            },
+            {
+              "meaning": "Days and events at or above SWW",
+              "value": "threshold_events.H.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSW",
+              "value": "threshold_events.H.ssx"
+            },
+            {
+              "meaning": "Days and events below SNW",
+              "value": "threshold_events.H.snx"
+            },
+            {
+              "meaning": "Days and events at or above SWQ",
+              "value": "threshold_events.Q.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSQ",
+              "value": "threshold_events.Q.ssx"
+            },
+            {
+              "meaning": "Days and events below SNQ",
+              "value": "threshold_events.Q.snx"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.H.spa1"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.H.spa2"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.H.spa3"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's level of Q50",
+              "value": "threshold_events.H.q50"
+            },
+            {
+              "meaning": "Days and events of H below ČHMÚ's drought level",
+              "value": "threshold_events.H.drought"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.Q.spa1"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.Q.spa2"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.Q.spa3"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's Q50",
+              "value": "threshold_events.Q.q50"
+            },
+            {
+              "meaning": "Days and events of Q below ČHMÚ's drought level",
+              "value": "threshold_events.Q.drought"
+            },
+            {
+              "meaning": "Rating curve of the last ten years",
+              "value": "rating_curve"
+            },
+            {
+              "meaning": "Rating curves of ten-year periods",
+              "value": "rating_curve.periods"
+            },
+            {
+              "meaning": "Maximum discharges of a given probability",
+              "value": "flood_frequency.Q"
+            },
+            {
+              "meaning": "Minimum discharges of a given probability",
+              "value": "low_flow.Q"
+            },
+            {
+              "meaning": "Homogeneity of the annual maxima",
+              "value": "homogeneity.Q"
+            },
+            {
+              "meaning": "Homogeneity of the winter half-year maxima (XI–IV)",
+              "value": "homogeneity.Q.winter"
+            },
+            {
+              "meaning": "Homogeneity of the summer half-year maxima (V–X)",
+              "value": "homogeneity.Q.summer"
+            },
+            {
+              "meaning": "Low-flow periods below SNQ",
+              "value": "low_flow_sequences.Q"
+            },
+            {
+              "meaning": "Low-water periods below SNW",
+              "value": "low_flow_sequences.H"
+            },
+            {
+              "meaning": "Duration curve and classes of water levels",
+              "value": "duration_curve.H"
+            },
+            {
+              "meaning": "Duration curve and classes of discharges",
+              "value": "duration_curve.Q"
+            },
+            {
+              "meaning": "Water level zones after Rybczyński",
+              "value": "water_level_zones.H"
+            },
+            {
+              "meaning": "Water levels of each day of the year",
+              "value": "daily.H"
+            },
+            {
+              "meaning": "Monthly statistics of water levels",
+              "value": "monthly.H"
+            },
+            {
+              "meaning": "Discharges of each day of the year",
+              "value": "daily.Q"
+            },
+            {
+              "meaning": "Monthly statistics of discharges",
+              "value": "monthly.Q"
+            },
+            {
+              "meaning": "Water temperatures of each day of the year",
+              "value": "daily.T"
+            },
+            {
+              "meaning": "Monthly statistics of water temperature",
+              "value": "monthly.T"
+            },
+            {
+              "meaning": "River regime: Pardé coefficients and the regime type",
+              "value": "regime.Q"
+            },
+            {
+              "meaning": "Seasonality of the annual maxima",
+              "value": "seasonality.Q.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minima",
+              "value": "seasonality.Q.min"
+            },
+            {
+              "meaning": "Seasonality of the annual maximum water levels",
+              "value": "seasonality.H.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minimum water levels",
+              "value": "seasonality.H.min"
+            },
+            {
+              "meaning": "Annual cycle of water temperature (harmonics)",
+              "value": "harmonics.T"
+            },
+            {
+              "meaning": "Days with water temperature of 15 °C or more",
+              "value": "threshold_events.T.ge15"
+            },
+            {
+              "meaning": "Days with water temperature of 20 °C or more",
+              "value": "threshold_events.T.ge20"
+            },
+            {
+              "meaning": "Days with water temperature of 25 °C or more",
+              "value": "threshold_events.T.ge25"
+            },
+            {
+              "meaning": "Days with water temperature below 1 °C",
+              "value": "threshold_events.T.lt1"
+            },
+            {
+              "meaning": "Runoff volumes",
+              "value": "runoff_volume.Q"
+            },
+            {
+              "meaning": "Baseflow and the baseflow index",
+              "value": "baseflow.Q"
+            },
+            {
+              "meaning": "Trend of WQ",
+              "value": "mann_kendall.Q.max"
+            },
+            {
+              "meaning": "Trend of SQ",
+              "value": "mann_kendall.Q.mean"
+            },
+            {
+              "meaning": "Trend of NQ",
+              "value": "mann_kendall.Q.min"
+            },
+            {
+              "meaning": "Trend of WW",
+              "value": "mann_kendall.H.max"
+            },
+            {
+              "meaning": "Trend of SW",
+              "value": "mann_kendall.H.mean"
+            },
+            {
+              "meaning": "Trend of NW",
+              "value": "mann_kendall.H.min"
+            },
+            {
+              "meaning": "Trend of the annual maximum water temperature",
+              "value": "mann_kendall.T.max"
+            },
+            {
+              "meaning": "Trend of the annual mean water temperature",
+              "value": "mann_kendall.T.mean"
+            },
+            {
+              "meaning": "Trend of the annual minimum water temperature",
+              "value": "mann_kendall.T.min"
+            },
+            {
+              "meaning": "Trend of WQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.max"
+            },
+            {
+              "meaning": "Trend of SQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.min"
+            },
+            {
+              "meaning": "Trend of WQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.max"
+            },
+            {
+              "meaning": "Trend of SQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.min"
+            },
+            {
+              "meaning": "Trend of WW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.max"
+            },
+            {
+              "meaning": "Trend of SW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.mean"
+            },
+            {
+              "meaning": "Trend of NW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.min"
+            },
+            {
+              "meaning": "Trend of WW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.max"
+            },
+            {
+              "meaning": "Trend of SW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.mean"
+            },
+            {
+              "meaning": "Trend of NW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.min"
+            },
+            {
+              "meaning": "Precipitation sums, normal and anomaly",
+              "value": "precipitation.sums"
+            },
+            {
+              "meaning": "Maximum precipitation of 1 to 10 days",
+              "value": "precipitation.maxima"
+            },
+            {
+              "meaning": "Days with precipitation",
+              "value": "precipitation.days"
+            },
+            {
+              "meaning": "Mean precipitation and wet-day intensity",
+              "value": "precipitation.intensity"
+            },
+            {
+              "meaning": "Share of heavy precipitation",
+              "value": "precipitation.heavy"
+            },
+            {
+              "meaning": "Seasonality of precipitation",
+              "value": "precipitation.seasonality"
+            },
+            {
+              "meaning": "Maximum daily precipitation of a given probability",
+              "value": "precipitation_quantiles"
+            },
+            {
+              "meaning": "Maximum 2-day precipitation of a given probability",
+              "value": "precipitation_quantiles.2d"
+            },
+            {
+              "meaning": "Maximum 3-day precipitation of a given probability",
+              "value": "precipitation_quantiles.3d"
+            },
+            {
+              "meaning": "Maximum 5-day precipitation of a given probability",
+              "value": "precipitation_quantiles.5d"
+            },
+            {
+              "meaning": "Maximum 10-day precipitation of a given probability",
+              "value": "precipitation_quantiles.10d"
+            },
+            {
+              "meaning": "Dry spells",
+              "value": "spells.dry"
+            },
+            {
+              "meaning": "Wet spells",
+              "value": "spells.wet"
+            },
+            {
+              "meaning": "Standardized precipitation index (SPI) and relative precipitation",
+              "value": "spi"
+            },
+            {
+              "meaning": "Air temperature: means, extremes, normal and anomaly",
+              "value": "temperature.means"
+            },
+            {
+              "meaning": "Characteristic days of air temperature",
+              "value": "temperature.days"
+            },
+            {
+              "meaning": "Growing and heating degree days",
+              "value": "temperature.degree_days"
+            },
+            {
+              "meaning": "Daily range of air temperature",
+              "value": "temperature.range"
+            },
+            {
+              "meaning": "Annual cycle of air temperature (harmonics)",
+              "value": "harmonics.Tmean"
+            },
+            {
+              "meaning": "Sielianinov's hydrothermal coefficient",
+              "value": "hydrothermal"
+            },
+            {
+              "meaning": "Snow cover",
+              "value": "snow"
+            },
+            {
+              "meaning": "Trend of the annual precipitation sums",
+              "value": "mann_kendall.precipitation.sums"
+            },
+            {
+              "meaning": "Trend of the annual maximum daily precipitation",
+              "value": "mann_kendall.precipitation.maxima"
+            },
+            {
+              "meaning": "Trend of the days with precipitation of 10 mm or more",
+              "value": "mann_kendall.precipitation.days"
+            },
+            {
+              "meaning": "Trend of the longest dry spell",
+              "value": "mann_kendall.spells.dry"
+            },
+            {
+              "meaning": "Trend of the annual mean air temperature",
+              "value": "mann_kendall.temperature.means"
+            },
+            {
+              "meaning": "Trend of the frost days",
+              "value": "mann_kendall.temperature.frost_days"
+            },
+            {
+              "meaning": "Trend of the summer days",
+              "value": "mann_kendall.temperature.summer_days"
+            }
+          ],
+          "flags": [
+            "--analysis"
+          ],
+          "name": "analysis",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+          "flags": [
+            "--options"
+          ],
+          "name": "options",
+          "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/analyses/compute",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "AnalysisResult",
+      "rules": [
+        "the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
+        "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+      ],
+      "summary": "Compute one analysis of a station with changed options."
+    },
+    {
       "check": "analyses export",
       "description": "Export the stored analyses of a station as JSON or CSV. The file carries the attribution.",
       "effects": {
@@ -2683,6 +3208,10 @@
               "value": "stations find"
             },
             {
+              "meaning": "Read the card of one station.",
+              "value": "stations read"
+            },
+            {
               "meaning": "Export the stations of the current catalogs as GeoJSON or CSV.",
               "value": "stations export"
             },
@@ -2795,6 +3324,10 @@
               "value": "series hec"
             },
             {
+              "meaning": "Hand a station's flow or level over to Hydrolog.",
+              "value": "series handoff"
+            },
+            {
               "meaning": "Read one platform's profiles (obserwator-profile/1)",
               "value": "profiles read"
             },
@@ -2809,6 +3342,10 @@
             {
               "meaning": "Read one stored analysis of a station.",
               "value": "analyses read"
+            },
+            {
+              "meaning": "Compute one analysis of a station with changed options.",
+              "value": "analyses compute"
             },
             {
               "meaning": "Export the stored analyses of a station as JSON or CSV.",
@@ -6147,6 +6684,601 @@
       "summary": "Export one station's series as CSV, JSON or Parquet."
     },
     {
+      "check": null,
+      "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "source_unavailable",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "cancelled",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator series handoff --root /data/obserwator --station 149190310 --first-year 1991 --last-year 2020 --json",
+          "result": {
+            "payload": {
+              "schema": "hydrolog-series/1",
+              "step": "day",
+              "unit": "m3/s",
+              "variable": "Q"
+            },
+            "schema": "nogat-handoff/1"
+          }
+        },
+        {
+          "call": "obserwator series handoff --root /data/obserwator --station 149190310 --resolution annual --json",
+          "result": {
+            "payload": {
+              "statistic": "max",
+              "step": "year"
+            },
+            "result": {
+              "analysis": "flood_frequency.Q"
+            },
+            "schema": "nogat-handoff/1"
+          }
+        }
+      ],
+      "function": "make_handoff",
+      "group": "series",
+      "i18n": {
+        "pl": {
+          "description": "Przekaż przepływ albo stan stacji do Hydrologa. Dokument nogat-handoff/1 z szeregiem hydrolog-series/1: dni wybranych lat hydrologicznych albo maksima roczne użyte przez analizę, z jej wynikiem.",
+          "rules": [
+            "first_year i last_year tylko z resolution daily; analysis i options tylko z annual, bez options służy wynik zapisany",
+            "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+          ],
+          "summary": "Przekaż przepływ albo stan stacji do Hydrologa."
+        }
+      },
+      "name": "series handoff",
+      "operation_id": "obserwator_series_handoff",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "default": "Q",
+          "description": "Flow or water level",
+          "enum": [
+            {
+              "meaning": "Flow [m3/s]",
+              "value": "Q"
+            },
+            {
+              "meaning": "Water level [cm]",
+              "value": "H"
+            }
+          ],
+          "flags": [
+            "--variable"
+          ],
+          "name": "variable",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "default": "daily",
+          "description": "Daily values or annual maxima",
+          "enum": [
+            {
+              "meaning": "Daily values",
+              "value": "daily"
+            },
+            {
+              "meaning": "Annual maxima of an analysis",
+              "value": "annual"
+            }
+          ],
+          "flags": [
+            "--resolution"
+          ],
+          "name": "resolution",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "First hydrological year (daily; default: the first with a value)",
+          "flags": [
+            "--first-year"
+          ],
+          "max": 2200,
+          "min": 1700,
+          "name": "first_year",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Last hydrological year (daily; default: the last with a value)",
+          "flags": [
+            "--last-year"
+          ],
+          "max": 2200,
+          "min": 1700,
+          "name": "last_year",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Analysis whose annual maxima are handed over (annual; default: flood_frequency.Q for the flow, none for the level)",
+          "enum": [
+            {
+              "meaning": "Characteristic water levels (first and second degree)",
+              "value": "characteristic.H"
+            },
+            {
+              "meaning": "Characteristic water levels from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.H.half_years"
+            },
+            {
+              "meaning": "Characteristic discharges (first and second degree)",
+              "value": "characteristic.Q"
+            },
+            {
+              "meaning": "Characteristic discharges from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.Q.half_years"
+            },
+            {
+              "meaning": "Characteristic water temperatures (first and second degree)",
+              "value": "characteristic.T"
+            },
+            {
+              "meaning": "Characteristic water temperatures from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.T.half_years"
+            },
+            {
+              "meaning": "Days and events at or above SWW",
+              "value": "threshold_events.H.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSW",
+              "value": "threshold_events.H.ssx"
+            },
+            {
+              "meaning": "Days and events below SNW",
+              "value": "threshold_events.H.snx"
+            },
+            {
+              "meaning": "Days and events at or above SWQ",
+              "value": "threshold_events.Q.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSQ",
+              "value": "threshold_events.Q.ssx"
+            },
+            {
+              "meaning": "Days and events below SNQ",
+              "value": "threshold_events.Q.snx"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.H.spa1"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.H.spa2"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.H.spa3"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's level of Q50",
+              "value": "threshold_events.H.q50"
+            },
+            {
+              "meaning": "Days and events of H below ČHMÚ's drought level",
+              "value": "threshold_events.H.drought"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.Q.spa1"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.Q.spa2"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.Q.spa3"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's Q50",
+              "value": "threshold_events.Q.q50"
+            },
+            {
+              "meaning": "Days and events of Q below ČHMÚ's drought level",
+              "value": "threshold_events.Q.drought"
+            },
+            {
+              "meaning": "Rating curve of the last ten years",
+              "value": "rating_curve"
+            },
+            {
+              "meaning": "Rating curves of ten-year periods",
+              "value": "rating_curve.periods"
+            },
+            {
+              "meaning": "Maximum discharges of a given probability",
+              "value": "flood_frequency.Q"
+            },
+            {
+              "meaning": "Minimum discharges of a given probability",
+              "value": "low_flow.Q"
+            },
+            {
+              "meaning": "Homogeneity of the annual maxima",
+              "value": "homogeneity.Q"
+            },
+            {
+              "meaning": "Homogeneity of the winter half-year maxima (XI–IV)",
+              "value": "homogeneity.Q.winter"
+            },
+            {
+              "meaning": "Homogeneity of the summer half-year maxima (V–X)",
+              "value": "homogeneity.Q.summer"
+            },
+            {
+              "meaning": "Low-flow periods below SNQ",
+              "value": "low_flow_sequences.Q"
+            },
+            {
+              "meaning": "Low-water periods below SNW",
+              "value": "low_flow_sequences.H"
+            },
+            {
+              "meaning": "Duration curve and classes of water levels",
+              "value": "duration_curve.H"
+            },
+            {
+              "meaning": "Duration curve and classes of discharges",
+              "value": "duration_curve.Q"
+            },
+            {
+              "meaning": "Water level zones after Rybczyński",
+              "value": "water_level_zones.H"
+            },
+            {
+              "meaning": "Water levels of each day of the year",
+              "value": "daily.H"
+            },
+            {
+              "meaning": "Monthly statistics of water levels",
+              "value": "monthly.H"
+            },
+            {
+              "meaning": "Discharges of each day of the year",
+              "value": "daily.Q"
+            },
+            {
+              "meaning": "Monthly statistics of discharges",
+              "value": "monthly.Q"
+            },
+            {
+              "meaning": "Water temperatures of each day of the year",
+              "value": "daily.T"
+            },
+            {
+              "meaning": "Monthly statistics of water temperature",
+              "value": "monthly.T"
+            },
+            {
+              "meaning": "River regime: Pardé coefficients and the regime type",
+              "value": "regime.Q"
+            },
+            {
+              "meaning": "Seasonality of the annual maxima",
+              "value": "seasonality.Q.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minima",
+              "value": "seasonality.Q.min"
+            },
+            {
+              "meaning": "Seasonality of the annual maximum water levels",
+              "value": "seasonality.H.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minimum water levels",
+              "value": "seasonality.H.min"
+            },
+            {
+              "meaning": "Annual cycle of water temperature (harmonics)",
+              "value": "harmonics.T"
+            },
+            {
+              "meaning": "Days with water temperature of 15 °C or more",
+              "value": "threshold_events.T.ge15"
+            },
+            {
+              "meaning": "Days with water temperature of 20 °C or more",
+              "value": "threshold_events.T.ge20"
+            },
+            {
+              "meaning": "Days with water temperature of 25 °C or more",
+              "value": "threshold_events.T.ge25"
+            },
+            {
+              "meaning": "Days with water temperature below 1 °C",
+              "value": "threshold_events.T.lt1"
+            },
+            {
+              "meaning": "Runoff volumes",
+              "value": "runoff_volume.Q"
+            },
+            {
+              "meaning": "Baseflow and the baseflow index",
+              "value": "baseflow.Q"
+            },
+            {
+              "meaning": "Trend of WQ",
+              "value": "mann_kendall.Q.max"
+            },
+            {
+              "meaning": "Trend of SQ",
+              "value": "mann_kendall.Q.mean"
+            },
+            {
+              "meaning": "Trend of NQ",
+              "value": "mann_kendall.Q.min"
+            },
+            {
+              "meaning": "Trend of WW",
+              "value": "mann_kendall.H.max"
+            },
+            {
+              "meaning": "Trend of SW",
+              "value": "mann_kendall.H.mean"
+            },
+            {
+              "meaning": "Trend of NW",
+              "value": "mann_kendall.H.min"
+            },
+            {
+              "meaning": "Trend of the annual maximum water temperature",
+              "value": "mann_kendall.T.max"
+            },
+            {
+              "meaning": "Trend of the annual mean water temperature",
+              "value": "mann_kendall.T.mean"
+            },
+            {
+              "meaning": "Trend of the annual minimum water temperature",
+              "value": "mann_kendall.T.min"
+            },
+            {
+              "meaning": "Trend of WQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.max"
+            },
+            {
+              "meaning": "Trend of SQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.min"
+            },
+            {
+              "meaning": "Trend of WQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.max"
+            },
+            {
+              "meaning": "Trend of SQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.min"
+            },
+            {
+              "meaning": "Trend of WW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.max"
+            },
+            {
+              "meaning": "Trend of SW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.mean"
+            },
+            {
+              "meaning": "Trend of NW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.min"
+            },
+            {
+              "meaning": "Trend of WW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.max"
+            },
+            {
+              "meaning": "Trend of SW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.mean"
+            },
+            {
+              "meaning": "Trend of NW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.min"
+            },
+            {
+              "meaning": "Precipitation sums, normal and anomaly",
+              "value": "precipitation.sums"
+            },
+            {
+              "meaning": "Maximum precipitation of 1 to 10 days",
+              "value": "precipitation.maxima"
+            },
+            {
+              "meaning": "Days with precipitation",
+              "value": "precipitation.days"
+            },
+            {
+              "meaning": "Mean precipitation and wet-day intensity",
+              "value": "precipitation.intensity"
+            },
+            {
+              "meaning": "Share of heavy precipitation",
+              "value": "precipitation.heavy"
+            },
+            {
+              "meaning": "Seasonality of precipitation",
+              "value": "precipitation.seasonality"
+            },
+            {
+              "meaning": "Maximum daily precipitation of a given probability",
+              "value": "precipitation_quantiles"
+            },
+            {
+              "meaning": "Maximum 2-day precipitation of a given probability",
+              "value": "precipitation_quantiles.2d"
+            },
+            {
+              "meaning": "Maximum 3-day precipitation of a given probability",
+              "value": "precipitation_quantiles.3d"
+            },
+            {
+              "meaning": "Maximum 5-day precipitation of a given probability",
+              "value": "precipitation_quantiles.5d"
+            },
+            {
+              "meaning": "Maximum 10-day precipitation of a given probability",
+              "value": "precipitation_quantiles.10d"
+            },
+            {
+              "meaning": "Dry spells",
+              "value": "spells.dry"
+            },
+            {
+              "meaning": "Wet spells",
+              "value": "spells.wet"
+            },
+            {
+              "meaning": "Standardized precipitation index (SPI) and relative precipitation",
+              "value": "spi"
+            },
+            {
+              "meaning": "Air temperature: means, extremes, normal and anomaly",
+              "value": "temperature.means"
+            },
+            {
+              "meaning": "Characteristic days of air temperature",
+              "value": "temperature.days"
+            },
+            {
+              "meaning": "Growing and heating degree days",
+              "value": "temperature.degree_days"
+            },
+            {
+              "meaning": "Daily range of air temperature",
+              "value": "temperature.range"
+            },
+            {
+              "meaning": "Annual cycle of air temperature (harmonics)",
+              "value": "harmonics.Tmean"
+            },
+            {
+              "meaning": "Sielianinov's hydrothermal coefficient",
+              "value": "hydrothermal"
+            },
+            {
+              "meaning": "Snow cover",
+              "value": "snow"
+            },
+            {
+              "meaning": "Trend of the annual precipitation sums",
+              "value": "mann_kendall.precipitation.sums"
+            },
+            {
+              "meaning": "Trend of the annual maximum daily precipitation",
+              "value": "mann_kendall.precipitation.maxima"
+            },
+            {
+              "meaning": "Trend of the days with precipitation of 10 mm or more",
+              "value": "mann_kendall.precipitation.days"
+            },
+            {
+              "meaning": "Trend of the longest dry spell",
+              "value": "mann_kendall.spells.dry"
+            },
+            {
+              "meaning": "Trend of the annual mean air temperature",
+              "value": "mann_kendall.temperature.means"
+            },
+            {
+              "meaning": "Trend of the frost days",
+              "value": "mann_kendall.temperature.frost_days"
+            },
+            {
+              "meaning": "Trend of the summer days",
+              "value": "mann_kendall.temperature.summer_days"
+            }
+          ],
+          "flags": [
+            "--analysis"
+          ],
+          "name": "analysis",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+          "flags": [
+            "--options"
+          ],
+          "name": "options",
+          "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/series/handoff",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [
+        "first_year and last_year with resolution daily only; analysis and options with annual only, the stored result serves without options",
+        "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+      ],
+      "summary": "Hand a station's flow or level over to Hydrolog."
+    },
+    {
       "alternatives": [
         [
           "version"
@@ -7784,6 +8916,90 @@
         "bbox is west,south,east,north in WGS84 degrees, bounds included; a station without coordinates (live: an IMGW-PIB station absent from the current-data API; store: a catalog station with geometry null) is left out of an area search"
       ],
       "summary": "Find stations by name, river, code prefix or area."
+    },
+    {
+      "check": null,
+      "description": "Read the card of one station. Its catalog entry, the current series and profiles that hold it with the coverage of each variable, and the lines of each part.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator stations read --root /data/obserwator --station 149190310 --json",
+          "result": {
+            "code": "149190310",
+            "first": "1951",
+            "last": "2024",
+            "provider": "IMGW",
+            "schema": "obserwator-station-card/1",
+            "subdaily": true
+          }
+        }
+      ],
+      "function": "read_station",
+      "group": "stations",
+      "i18n": {
+        "pl": {
+          "description": "Odczytaj kartę jednej stacji. Jej wpis w katalogu, bieżące szeregi i profile, w których jest, z pokryciem każdej zmiennej, oraz linie każdej części.",
+          "rules": [],
+          "summary": "Odczytaj kartę jednej stacji."
+        }
+      },
+      "name": "stations read",
+      "operation_id": "obserwator_stations_read",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/stations/read",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [],
+      "summary": "Read the card of one station."
     },
     {
       "check": "store catalog",

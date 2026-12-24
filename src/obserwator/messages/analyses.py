@@ -83,6 +83,15 @@ MESSAGES = {
         "The options must be a mapping of option names to values",
         "Opcje muszą być słownikiem nazw opcji i wartości",
     ),
+    "option_pair_invalid": Text(
+        "An option of the analysis is written name=value, pairs separated by "
+        "semicolons: {pair}",
+        "Opcję analizy zapisuje się nazwa=wartość, pary oddziela średnik: {pair}",
+    ),
+    "option_twice": Text(
+        "The option {option} of the analysis is given twice",
+        "Opcja {option} analizy jest podana dwa razy",
+    ),
     "reason_integer": Text("an integer is expected", "oczekiwano liczby całkowitej"),
     "reason_number": Text("a number is expected", "oczekiwano liczby"),
     "reason_boolean": Text("true or false is expected", "oczekiwano true albo false"),

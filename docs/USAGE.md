@@ -94,7 +94,7 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 - Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
 - Store the analyses Hydrolog, Statystyk and Meteorolog compute for every station (101: characteristic levels and discharges, frequencies, regimes, trends of the years and half-years, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
 - Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([A provider fed by files](#a-provider-fed-by-files), [ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)).
-- Let an AI agent call the same 45 commands through MCP, the CLI or Python, and 42 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
+- Let an AI agent call the same 48 commands through MCP, the CLI or Python, and 45 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
 
 ## When not to use
 
@@ -123,11 +123,14 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | PMAXTP of a point; its cell in the raw root | `pmaxtp fetch`, `pmaxtp url`, `pmaxtp check`, `pmaxtp sync`, `pmaxtp read` | `fetch_pmaxtp`, `build_pmaxtp_url`, `check_pmaxtp`, `sync_pmaxtp`, `read_pmaxtp` | IMGW-PIB klimat.imgw.pl terms |
 | Versioned archives in the raw root | `store init`, `store info`, `store scan`, `store versions`, `store check`, `store sync`, `store export` | `init_store`, `store_info`, `iter_store`, `current_versions`, `check_store`, `sync_store`, `export_archive` | IMGW-PIB, ČHMÚ, PIG-PIB, CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, Gdańskie Wody (terms unknown) |
 | Station catalog of a provider (offline) | `store catalog` | `build_catalog` | IMGW-PIB, ČHMÚ, hydro.imgw.pl, PIG-PIB, CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, Gdańskie Wody; borders PRG (GUGiK) and RÚIAN (ČÚZK) |
+| The card of a station: its catalog entry, the series and profiles that hold it, the lines (offline) | `stations read` | `read_station` | the catalogs and series of the data root |
 | Import a provider fed by files, or PIG-PIB's interim capture (offline) | `store import` | `import_files` | the operator's files and the licence its provider file declares; PIG-PIB CC BY 4.0 (`--staging`) |
 | Station series (offline) | `series build`, `series select`, `series read`, `series summary`, `series export` | `build_series`, `select_series`, `read_series`, `summarize_series`, `export_series` | the archives of the raw root |
 | HEC-RAS and HEC-HMS forms of a station's water level and discharge (offline) | `series hec` | `export_hec` | the series of the data root ([HEC-RAS and HEC-HMS forms (ADR-045)](#hec-ras-and-hec-hms-forms-adr-045)) |
+| A station's daily Q or H, or its annual maxima, as a file for Hydrolog (offline) | `series handoff` | `make_handoff` | the series and analyses of the data root ([A station for another program](#a-station-for-another-program)) |
 | A sea platform's profiles (offline) | `profiles read` | `read_profile` | Copernicus Marine's profiles in the data root |
 | Stations' analyses computed by Hydrolog, Statystyk and Meteorolog | `analyses build`, `analyses list`, `analyses read`, `analyses export` | `build_analyses`, `list_analyses`, `read_analysis`, `export_analyses` | the series of the data root |
+| One analysis with changed options, computed now and not stored | `analyses compute` | `compute_analysis` | the series of the data root |
 | CAMELS-PL catchments of IMGW-PIB's gauges | `catchments build`, `catchments list`, `catchments export` | `build_catchments`, `list_catchments`, `export_catchments` | CAMELS-PL (CC BY 4.0) read from Kartograf's store |
 | The catalog itself | `commands list`, `commands schema`, `commands guide` | `list_commands`, `command_schema`, `agent_guide` | none |
 
@@ -775,6 +778,7 @@ subset = compute_analysis(data, station="149190310", analysis="characteristic.Q"
 - **Resume (Nogat ECO-073):** a build that ends before it publishes a provider's version (cancelled, an error, Ctrl+C, a killed process) keeps the stations it computed in its staging directory `.incoming/<host>_<pid>_<token>/` of the data root. The next `analyses build` takes from there by hard links, without a call, each result it would compute whose record is whole, whose fingerprint, series versions and station Parquet files are those of now and whose file matches its SHA-256, and computes the rest; a station whose analyses to compute were all taken is `resumed` (progress status `resumed`, `ProviderAnalyses.resumed`; `--check` counts them), and the version is the one an uninterrupted build would publish. It never changes another build's staging directory (that build may still run); the cleanup removes those older than 24 hours once their results are taken. Run a long build outside an agent's or a terminal's session, as a user systemd unit on an account with `loginctl enable-linger` (Nogat DEV-17.6), and if it stops anyway, start it again: `systemd-run --user --unit=obserwator-analyses --collect -p StandardOutput=file:"$HOME/analyses.out" -p StandardError=file:"$HOME/analyses.err" "$(command -v obserwator)" analyses build --root "$DATA" --workers 2`.
 - **Failures:** an analysis its program answers with an error is stored with `status="failed"` and the program's `<tool>-error/1` document; one whose input number (a pick from another analysis) is missing is not stored.
 - **A build that lost most results is not published:** when more than half of the results computed again that were good in the current version (20 or more of them) fail or are not called, the provider's `status` is `failed`, `problems` says how many, the exit code is 10 or 11, and the current version stays. Nothing of such a build is kept for the next one.
+- **One analysis with changed options:** `analyses compute` (`compute_analysis`, [ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)) runs the analysis's program now and stores nothing (`stored` false). `--options` is one text, `name=value` joined by `;`, the items of a list by commas; the names and their bounds are in `overridable` of `analyses list`, and `analyses compute` refuses any other (`validation_error`, `details.option`). Without `--options` it computes the analysis as `analyses build` does. A computation takes 30 s at most. A server computes two at a time, keeps the last 500 results in memory and refuses a request past its queue (`rate_limited`; `OBSERWATOR_ANALYSES_QUEUE`), as the GUI does.
 - **Withheld results:** `water_level_zones.H` (Rybczyński's zones) is not given out while its stored `formula_versions` say `rybczynski_zones` 1, because the upper limit of the medium zone was computed by a wrong rule. `analyses list` leaves it out, `analyses read` answers `not_found` with `details.reason` `withheld`, and `analyses export` leaves it out, names it in `withheld` of its JSON and gives the notice `analysis_withheld`. The stored files stay as they are; the next `analyses build` computes the zones by the corrected rule, and a choice on request (`compute_analysis`) already does.
 - **Options on the fly:** `compute_analysis` takes only the overridable options of the analysis or of an analysis it depends on (`analysis_definitions()` lists them with types and bounds), never a file or a column, minus `locked` (e.g. `durations_days` for `precipitation_quantiles.2d`, whose pick reads a position of that list); anything else is `validation_error`. `timeout` (30 s) bounds the whole computation (`source_unavailable`, `details.reason="timeout"`). It is a Python function only, not a catalog command, so REST and MCP never start a program on request.
 - **Spells:** the stored `spells.dry`/`spells.wet` list only spells of 10 days or more; their summaries count every spell.
@@ -1035,6 +1039,7 @@ obserwator analyses build --analyses flood_frequency.Q,mann_kendall.Q.max   # on
 obserwator analyses list -s 149190310
 obserwator analyses read -s 149190310 --analysis characteristic.Q --json
 obserwator analyses export -s 149190310 --format csv --output raba-analyses.csv
+obserwator analyses compute -s 149190310 --analysis flood_frequency.Q --options 'first_year=1991;return_periods=10,100' --json
 
 # CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store (extra catchments)
 obserwator catchments build --check                   # Kartograf's files against the current version
@@ -1134,12 +1139,15 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator series read` | `read_series` | — | `GET /api/v1/series/read` |
 | `obserwator series summary` | `summarize_series` | — | `GET /api/v1/series/summary` |
 | `obserwator series export` | `export_series` | `check_command` | `GET /api/v1/series/export` |
+| `obserwator series handoff` | `make_handoff` | — | `GET /api/v1/series/handoff` |
 | `obserwator series hec` | `export_hec` | `check_command` | `GET /api/v1/series/hec` |
 | `obserwator profiles read` | `read_profile` | `check_command` | `GET /api/v1/profiles/read` |
+| `obserwator stations read` | `read_station` | — | `GET /api/v1/stations/read` |
 | `obserwator stations export` | `export_stations` | `check_command` | `GET /api/v1/stations/export` |
 | `obserwator analyses build` | `build_analyses` | `check_analyses` | `POST /api/v1/analyses/build` |
 | `obserwator analyses list` | `list_analyses` | — | `GET /api/v1/analyses/list` |
 | `obserwator analyses read` | `read_analysis` | — | `GET /api/v1/analyses/read` |
+| `obserwator analyses compute` | `compute_analysis` | — | `GET /api/v1/analyses/compute` |
 | `obserwator analyses export` | `export_analyses` | `check_command` | `GET /api/v1/analyses/export` |
 | `obserwator catchments build` | `build_catchments` | `check_catchments` | `POST /api/v1/catchments/build` |
 | `obserwator catchments list` | `list_catchments` | — | `GET /api/v1/catchments/list` |
@@ -1237,6 +1245,30 @@ curl -OJ 'http://127.0.0.1:8000/api/v1/series/export?dataset=pl.imgw.hydro_daily
   `obserwator_schema`, `dataset`, `provider`, `station`, `series_version`, `year_type`,
   `time_unit`, `units`, `variable_notes`, `license`, `attribution`, `terms_notice` (JSON text).
   Without `output` (Python, CLI, MCP) it is a `validation_error` (`details.reason="output_required"`).
+
+### A station for another program
+
+`series handoff` gives one station's data as the document `nogat-handoff/1` around `hydrolog-series/1`,
+which Hydrolog reads („Kopiuj do Hydrologa” of the GUI gives the same): its daily discharge or water
+level, with the hydrological years `--first-year` to `--last-year` or the whole record, or with
+`--resolution annual` the annual maxima of a flood-frequency result with its command, options and
+numbers (`--analysis`, by default `flood_frequency.Q`; the level has none by default; `--options`
+changes the options of the analysis, which its program then computes now). The document names the
+attribution lines and terms of the data and, when `[nogat.gui]` gives the GUI's address, the station's
+page (`producer.page`). A station without hydrological data is `not_found`, a period without a value
+`no_data`.
+
+```bash
+obserwator stations read -s 149190310 --json                                     # what there is of the station
+obserwator series handoff -s 149190310 --first-year 1991 --last-year 2020 --json
+obserwator series handoff -s 149190310 --resolution annual --json
+```
+
+`stations read` answers with the station's card (`obserwator-station-card/1`): the properties of its
+catalog entry, the first and last year, `series` and `profiles`, each series and profile dataset that holds the
+station with the years, days and coverage of every variable, `subdaily` (whether its hourly record can be
+read) and the attribution lines of each part. On a computer of your own it names the series of private
+sources too; a server leaves them out.
 
 ### HEC-RAS and HEC-HMS forms (ADR-045)
 
@@ -1668,6 +1700,7 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 | `datasets list`, `datasets providers` | an `off` provider → 404; items of the served providers only (`pl.imgw.pmaxtp` only with `pmaxtp = "on"`), filtered before paging |
 | `variables list` | unchanged (no provider) |
 | `datasets files` | a dataset of an `off` provider → 404; a station not served → 404 |
+| `stations read`, `series handoff`, `analyses compute` | a station not served and one that does not exist → 404; the card names the series and profiles of served datasets only |
 | `stations find`, `stations export` | an `off` provider → 404; without `provider` the one served provider is chosen; items, the export and its lines of served stations only (`keep`) |
 | `current read` | an `off` provider (`provider`) or a station not served → 404 before any request; a source `private` in `[obserwator.capture]` → 404 (`private`); served while IMGW-PIB is `off` for the other providers |
 | `current hydro`, `meteo`, `hydro-states` | IMGW-PIB `off` → 404 before any request; a station not served → 404; with `clip` the items outside the area dropped |
@@ -1866,7 +1899,7 @@ A tool is called with the command's options as arguments and answers with the en
 {"name": "obserwator_datasets_files", "arguments": {"dataset": "pl.imgw.hydro_daily", "years": [2023], "months": [1]}}
 ```
 
-**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 42 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
+**MCP over HTTP.** `obserwator server` exposes `/mcp` (Streamable HTTP) with `OBSERWATOR_MCP_ENABLED=true`: the tools correspond to the 45 REST routes and are called as REST requests in the same process (with `Accept-Language: en`), so the server rules apply (the roots from `OBSERWATOR_ROOT` and `OBSERWATOR_RAW_ROOT`, `version` relative to the command's root, `OBSERWATOR_API_MAX_LIMIT`, hiding server directories); POST always with `?check=true` — over HTTP only reading and planning. The tools are in English, as in `obserwator mcp`; `OBSERWATOR_LANG` does not affect them. Allowed `Host` headers are listed in `OBSERWATOR_MCP_ALLOWED_HOSTS` (default `127.0.0.1,localhost`); behind `nginx` add the public host name.
 
 ```bash
 OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=/srv/obserwator-raw obserwator server  # → http://127.0.0.1:8000/mcp
@@ -1874,7 +1907,7 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 
 ### MCP clients
 
-The 45 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
+The 48 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
 
 ```bash
 claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.0" obserwator mcp

@@ -244,6 +244,109 @@
         "title": "AnalysesBuildResult",
         "type": "object"
       },
+      "AnalysesComputeResult": {
+        "description": "Envelope obserwator-result/1 of the command analyses compute",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function compute_analysis"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "AnalysesComputeResult",
+        "type": "object"
+      },
       "AnalysesListResult": {
         "description": "Envelope obserwator-result/1 of the command analyses list",
         "properties": {
@@ -784,7 +887,7 @@
         "type": "object"
       },
       "AnalysisSummary": {
-        "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.",
+        "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.\noverridable : Mapping of str to Mapping, optional\n    The options `compute_analysis` lets change, each with its ``type`` and the\n    bounds it has (`AnalysisOption.schema`).",
         "properties": {
           "analyses_version": {
             "anyOf": [
@@ -871,6 +974,14 @@
           "options": {
             "additionalProperties": true,
             "title": "Options",
+            "type": "object"
+          },
+          "overridable": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Overridable",
             "type": "object"
           },
           "own_notices": {
@@ -6605,6 +6716,111 @@
         "title": "SeriesBuildResult",
         "type": "object"
       },
+      "SeriesHandoffResult": {
+        "description": "Envelope obserwator-result/1 of the command series handoff",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function make_handoff",
+            "title": "Result"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "SeriesHandoffResult",
+        "type": "object"
+      },
       "SeriesHecResult": {
         "description": "Envelope obserwator-result/1 of the command series hec",
         "properties": {
@@ -7540,6 +7756,111 @@
           "result"
         ],
         "title": "StationsFindResult",
+        "type": "object"
+      },
+      "StationsReadResult": {
+        "description": "Envelope obserwator-result/1 of the command stations read",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function read_station",
+            "title": "Result"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "StationsReadResult",
         "type": "object"
       },
       "StoreCatalogBody": {
@@ -9499,6 +9820,378 @@
           {}
         ],
         "summary": "analyses build",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/v1/analyses/compute": {
+      "get": {
+        "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "operationId": "obserwator_analyses_compute",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "station",
+            "required": true,
+            "schema": {
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "analysis",
+            "required": true,
+            "schema": {
+              "description": "Id of the analysis, e.g. flood_frequency.Q",
+              "enum": [
+                "characteristic.H",
+                "characteristic.H.half_years",
+                "characteristic.Q",
+                "characteristic.Q.half_years",
+                "characteristic.T",
+                "characteristic.T.half_years",
+                "threshold_events.H.swx",
+                "threshold_events.H.ssx",
+                "threshold_events.H.snx",
+                "threshold_events.Q.swx",
+                "threshold_events.Q.ssx",
+                "threshold_events.Q.snx",
+                "threshold_events.H.spa1",
+                "threshold_events.H.spa2",
+                "threshold_events.H.spa3",
+                "threshold_events.H.q50",
+                "threshold_events.H.drought",
+                "threshold_events.Q.spa1",
+                "threshold_events.Q.spa2",
+                "threshold_events.Q.spa3",
+                "threshold_events.Q.q50",
+                "threshold_events.Q.drought",
+                "rating_curve",
+                "rating_curve.periods",
+                "flood_frequency.Q",
+                "low_flow.Q",
+                "homogeneity.Q",
+                "homogeneity.Q.winter",
+                "homogeneity.Q.summer",
+                "low_flow_sequences.Q",
+                "low_flow_sequences.H",
+                "duration_curve.H",
+                "duration_curve.Q",
+                "water_level_zones.H",
+                "daily.H",
+                "monthly.H",
+                "daily.Q",
+                "monthly.Q",
+                "daily.T",
+                "monthly.T",
+                "regime.Q",
+                "seasonality.Q.max",
+                "seasonality.Q.min",
+                "seasonality.H.max",
+                "seasonality.H.min",
+                "harmonics.T",
+                "threshold_events.T.ge15",
+                "threshold_events.T.ge20",
+                "threshold_events.T.ge25",
+                "threshold_events.T.lt1",
+                "runoff_volume.Q",
+                "baseflow.Q",
+                "mann_kendall.Q.max",
+                "mann_kendall.Q.mean",
+                "mann_kendall.Q.min",
+                "mann_kendall.H.max",
+                "mann_kendall.H.mean",
+                "mann_kendall.H.min",
+                "mann_kendall.T.max",
+                "mann_kendall.T.mean",
+                "mann_kendall.T.min",
+                "mann_kendall.Q.winter.max",
+                "mann_kendall.Q.winter.mean",
+                "mann_kendall.Q.winter.min",
+                "mann_kendall.Q.summer.max",
+                "mann_kendall.Q.summer.mean",
+                "mann_kendall.Q.summer.min",
+                "mann_kendall.H.winter.max",
+                "mann_kendall.H.winter.mean",
+                "mann_kendall.H.winter.min",
+                "mann_kendall.H.summer.max",
+                "mann_kendall.H.summer.mean",
+                "mann_kendall.H.summer.min",
+                "precipitation.sums",
+                "precipitation.maxima",
+                "precipitation.days",
+                "precipitation.intensity",
+                "precipitation.heavy",
+                "precipitation.seasonality",
+                "precipitation_quantiles",
+                "precipitation_quantiles.2d",
+                "precipitation_quantiles.3d",
+                "precipitation_quantiles.5d",
+                "precipitation_quantiles.10d",
+                "spells.dry",
+                "spells.wet",
+                "spi",
+                "temperature.means",
+                "temperature.days",
+                "temperature.degree_days",
+                "temperature.range",
+                "harmonics.Tmean",
+                "hydrothermal",
+                "snow",
+                "mann_kendall.precipitation.sums",
+                "mann_kendall.precipitation.maxima",
+                "mann_kendall.precipitation.days",
+                "mann_kendall.spells.dry",
+                "mann_kendall.temperature.means",
+                "mann_kendall.temperature.frost_days",
+                "mann_kendall.temperature.summer_days"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "options",
+            "required": false,
+            "schema": {
+              "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+              "minLength": 1,
+              "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysesComputeResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "unauthorized",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599,
+                          "minimum": 400,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "unauthorized",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599,
+                      "minimum": 400,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "analyses compute",
         "tags": [
           "analyses"
         ]
@@ -11933,6 +12626,7 @@
                 "datasets providers",
                 "variables list",
                 "stations find",
+                "stations read",
                 "stations export",
                 "current read",
                 "current hydro",
@@ -11961,10 +12655,12 @@
                 "series summary",
                 "series export",
                 "series hec",
+                "series handoff",
                 "profiles read",
                 "analyses build",
                 "analyses list",
                 "analyses read",
+                "analyses compute",
                 "analyses export",
                 "catchments build",
                 "catchments list",
@@ -17139,6 +17835,426 @@
         ]
       }
     },
+    "/api/v1/series/handoff": {
+      "get": {
+        "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- first_year and last_year with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "operationId": "obserwator_series_handoff",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "station",
+            "required": true,
+            "schema": {
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variable",
+            "required": false,
+            "schema": {
+              "default": "Q",
+              "description": "Flow or water level",
+              "enum": [
+                "Q",
+                "H"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "resolution",
+            "required": false,
+            "schema": {
+              "default": "daily",
+              "description": "Daily values or annual maxima",
+              "enum": [
+                "daily",
+                "annual"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "first_year",
+            "required": false,
+            "schema": {
+              "description": "First hydrological year (daily; default: the first with a value)",
+              "maximum": 2200,
+              "minimum": 1700,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "last_year",
+            "required": false,
+            "schema": {
+              "description": "Last hydrological year (daily; default: the last with a value)",
+              "maximum": 2200,
+              "minimum": 1700,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "analysis",
+            "required": false,
+            "schema": {
+              "description": "Analysis whose annual maxima are handed over (annual; default: flood_frequency.Q for the flow, none for the level)",
+              "enum": [
+                "characteristic.H",
+                "characteristic.H.half_years",
+                "characteristic.Q",
+                "characteristic.Q.half_years",
+                "characteristic.T",
+                "characteristic.T.half_years",
+                "threshold_events.H.swx",
+                "threshold_events.H.ssx",
+                "threshold_events.H.snx",
+                "threshold_events.Q.swx",
+                "threshold_events.Q.ssx",
+                "threshold_events.Q.snx",
+                "threshold_events.H.spa1",
+                "threshold_events.H.spa2",
+                "threshold_events.H.spa3",
+                "threshold_events.H.q50",
+                "threshold_events.H.drought",
+                "threshold_events.Q.spa1",
+                "threshold_events.Q.spa2",
+                "threshold_events.Q.spa3",
+                "threshold_events.Q.q50",
+                "threshold_events.Q.drought",
+                "rating_curve",
+                "rating_curve.periods",
+                "flood_frequency.Q",
+                "low_flow.Q",
+                "homogeneity.Q",
+                "homogeneity.Q.winter",
+                "homogeneity.Q.summer",
+                "low_flow_sequences.Q",
+                "low_flow_sequences.H",
+                "duration_curve.H",
+                "duration_curve.Q",
+                "water_level_zones.H",
+                "daily.H",
+                "monthly.H",
+                "daily.Q",
+                "monthly.Q",
+                "daily.T",
+                "monthly.T",
+                "regime.Q",
+                "seasonality.Q.max",
+                "seasonality.Q.min",
+                "seasonality.H.max",
+                "seasonality.H.min",
+                "harmonics.T",
+                "threshold_events.T.ge15",
+                "threshold_events.T.ge20",
+                "threshold_events.T.ge25",
+                "threshold_events.T.lt1",
+                "runoff_volume.Q",
+                "baseflow.Q",
+                "mann_kendall.Q.max",
+                "mann_kendall.Q.mean",
+                "mann_kendall.Q.min",
+                "mann_kendall.H.max",
+                "mann_kendall.H.mean",
+                "mann_kendall.H.min",
+                "mann_kendall.T.max",
+                "mann_kendall.T.mean",
+                "mann_kendall.T.min",
+                "mann_kendall.Q.winter.max",
+                "mann_kendall.Q.winter.mean",
+                "mann_kendall.Q.winter.min",
+                "mann_kendall.Q.summer.max",
+                "mann_kendall.Q.summer.mean",
+                "mann_kendall.Q.summer.min",
+                "mann_kendall.H.winter.max",
+                "mann_kendall.H.winter.mean",
+                "mann_kendall.H.winter.min",
+                "mann_kendall.H.summer.max",
+                "mann_kendall.H.summer.mean",
+                "mann_kendall.H.summer.min",
+                "precipitation.sums",
+                "precipitation.maxima",
+                "precipitation.days",
+                "precipitation.intensity",
+                "precipitation.heavy",
+                "precipitation.seasonality",
+                "precipitation_quantiles",
+                "precipitation_quantiles.2d",
+                "precipitation_quantiles.3d",
+                "precipitation_quantiles.5d",
+                "precipitation_quantiles.10d",
+                "spells.dry",
+                "spells.wet",
+                "spi",
+                "temperature.means",
+                "temperature.days",
+                "temperature.degree_days",
+                "temperature.range",
+                "harmonics.Tmean",
+                "hydrothermal",
+                "snow",
+                "mann_kendall.precipitation.sums",
+                "mann_kendall.precipitation.maxima",
+                "mann_kendall.precipitation.days",
+                "mann_kendall.spells.dry",
+                "mann_kendall.temperature.means",
+                "mann_kendall.temperature.frost_days",
+                "mann_kendall.temperature.summer_days"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "options",
+            "required": false,
+            "schema": {
+              "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+              "minLength": 1,
+              "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesHandoffResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "unauthorized",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599,
+                          "minimum": 400,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "unauthorized",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599,
+                      "minimum": 400,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "series handoff",
+        "tags": [
+          "series"
+        ]
+      }
+    },
     "/api/v1/series/hec": {
       "get": {
         "description": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
@@ -19240,6 +20356,256 @@
           }
         ],
         "summary": "stations find",
+        "tags": [
+          "stations"
+        ]
+      }
+    },
+    "/api/v1/stations/read": {
+      "get": {
+        "description": "Read the card of one station. Its catalog entry, the current series and profiles that hold it with the coverage of each variable, and the lines of each part.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "operationId": "obserwator_stations_read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "station",
+            "required": true,
+            "schema": {
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationsReadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "unauthorized",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599,
+                          "minimum": 400,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "unauthorized",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599,
+                      "minimum": 400,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "stations read",
         "tags": [
           "stations"
         ]
@@ -21829,7 +23195,7 @@
       "name": "variables"
     },
     {
-      "description": "Stations: search and export",
+      "description": "Stations: search, card and export",
       "name": "stations"
     },
     {

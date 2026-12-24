@@ -35,7 +35,17 @@ from obserwator.messages import DEFAULT_LANG, Lang, localize
 if TYPE_CHECKING:
     from obserwator.store.types import StorePlan
 
-__all__ = ["jsonable"]
+__all__ = ["iso_utc", "jsonable", "utc_now"]
+
+
+def utc_now() -> str:
+    """The current UTC time, ISO 8601 with ``Z``, to the second."""
+    return iso_utc(datetime.now(UTC))
+
+
+def iso_utc(moment: datetime) -> str:
+    """An instant in UTC, ISO 8601 with ``Z``, to the second."""
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def jsonable(

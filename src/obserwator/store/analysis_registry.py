@@ -99,6 +99,26 @@ class AnalysisOption:
     min_items: int | None = None
     max_items: int | None = None
 
+    def schema(self) -> dict[str, object]:
+        """The option as ``analyses list`` names it: its type and the bounds it has."""
+        found: dict[str, object] = {"type": self.type}
+        if self.items is not None:
+            found["items"] = self.items
+        if self.enum:
+            found["enum"] = list(self.enum)
+        for name in (
+            "minimum",
+            "maximum",
+            "exclusive_minimum",
+            "exclusive_maximum",
+            "min_items",
+            "max_items",
+        ):
+            bound = getattr(self, name)
+            if bound is not None:
+                found[name] = bound
+        return found
+
     def _refuse(self, value: object, reason: str) -> ObserwatorValidationError:
         return ObserwatorValidationError(
             message(
@@ -1461,6 +1481,26 @@ def _chain(definition: AnalysisDefinition) -> list[AnalysisDefinition]:
                 needed.add(name)
                 pending.append(get_definition(name))
     return [item for item in analysis_definitions() if item.id in needed]
+
+
+def overridable(definition: AnalysisDefinition) -> dict[str, AnalysisOption]:
+    """
+    The options a person may change for an analysis, its own before its dependencies'.
+
+    An option of an analysis it depends on is passed on to that analysis, unless the
+    definition keeps it fixed (``locked``), as `compute_analysis` does.
+    """
+    chain = [
+        definition,
+        *(item for item in _chain(definition) if item.id != definition.id),
+    ]
+    found: dict[str, AnalysisOption] = {}
+    for item in chain:
+        locked = () if item is definition else definition.locked
+        for option in item.overridable:
+            if option.name not in locked:
+                found.setdefault(option.name, option)
+    return found
 
 
 def _digest_document(

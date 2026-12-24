@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from typer.testing import CliRunner, Result
 
+from obserwator._jsonable import iso_utc
 from obserwator.api.main import app as rest_app
 from obserwator.cli.main import app as cli_app
 from obserwator.config import settings
@@ -107,6 +108,9 @@ def frozen(monkeypatch):
 
     for name in _CLOCKED:
         monkeypatch.setattr(importlib.import_module(name), "datetime", Frozen)
+    # A hand-off is stamped with the text of the time (`obserwator.store.cards`)
+    stamp = iso_utc(FROZEN_AT)
+    monkeypatch.setattr("obserwator.store.cards.utc_now", lambda: stamp)
     return FROZEN_AT
 
 

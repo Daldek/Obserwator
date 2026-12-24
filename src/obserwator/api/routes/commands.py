@@ -108,7 +108,7 @@ from obserwator._file_names import (
     stations_file_name,
 )
 from obserwator._jsonable import jsonable
-from obserwator.api import publication
+from obserwator.api import computing, publication
 from obserwator.api.caching import (
     NO_STORE,
     Caching,
@@ -852,6 +852,10 @@ def _respond(
             if route.spec.result == "list":
                 _paged(normalized)
             run: Callable[..., CommandResult[object]] = run_command
+            if route.spec.name in computing.COMMANDS:
+                # From the snapshot and within the bounds the server keeps (ADR-065).
+                kept: computing.Computing = request.app.state.computing
+                run = partial(kept.run, client=client_of(request))
             if serves_public() and LiveCache.serves(route.spec.name):
                 # From the server's own cache, never one provider request per request.
                 live: LiveCache = request.app.state.live

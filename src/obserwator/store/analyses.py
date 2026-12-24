@@ -55,6 +55,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
+from obserwator._jsonable import jsonable
 from obserwator._programs import (
     RESULTS,
     TOOLS,
@@ -103,6 +104,7 @@ from obserwator.store.analysis_registry import (
     definition_digest,
     definitions_digest,
     get_definition,
+    overridable,
 )
 from obserwator.store.catalog import RootArg, _catalog_license
 from obserwator.store.export import (
@@ -323,6 +325,9 @@ class AnalysisSummary:
         published that are wrong. None (left out) without any.
     program : AnalysisProgram or None, optional
         The program that computed it, its version and that of its command.
+    overridable : Mapping of str to Mapping, optional
+        The options `compute_analysis` lets change, each with its ``type`` and the
+        bounds it has (`AnalysisOption.schema`).
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-summary/1"
@@ -348,6 +353,7 @@ class AnalysisSummary:
         default=None, metadata={"omit_none": True}
     )
     program: AnalysisProgram | None = None
+    overridable: Mapping[str, Mapping[str, object]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -1707,6 +1713,10 @@ def _summary(
         entry.get("derived"),
         tuple(entry.get("own_notices") or ()) or None,
         program,
+        {
+            name: option.schema()
+            for name, option in overridable(get_definition(entry["analysis"])).items()
+        },
     )
 
 
@@ -3291,6 +3301,54 @@ def read_analysis(
 # --------------------------------------------------------------------------
 
 
+def stored_analysis(
+    root: RootArg, station: str, analysis: str
+) -> AnalysisResult | None:
+    """The stored result of an analysis (`read_analysis`); None when none is stored."""
+    try:
+        return read_analysis(root=root, station=station, analysis=analysis)
+    except ObserwatorStoreError as exc:
+        if nothing_stored(exc):
+            return None
+        raise
+
+
+def nothing_stored(exc: ObserwatorStoreError) -> bool:
+    """Whether a store error says that nothing is stored: no version, station or analysis."""
+    return exc.code == "not_found" and (exc.details or {}).get("reason") != WITHHELD
+
+
+def _file_names(value: object) -> object:
+    """An envelope's ``inputs`` with each absolute path written as its file name."""
+    if isinstance(value, Mapping):
+        return {key: _file_names(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_file_names(item) for item in value]
+    if isinstance(value, str) and os.path.isabs(value):
+        return Path(value).name
+    return value
+
+
+def _without_scratch(document: Mapping[str, Any]) -> Mapping[str, Any]:
+    """
+    A program's document without the directory its series files were in.
+
+    It echoes their absolute paths in ``inputs``, in a scratch directory that no longer
+    exists: only their file names say something.
+    """
+    if "inputs" not in document:
+        return document
+    return {**document, "inputs": _file_names(document["inputs"])}
+
+
+def analysis_document(result: AnalysisResult | AnalysisSummary) -> dict[str, Any]:
+    """The JSON document of an analysis, its files named without a server's directory."""
+    found = cast(dict[str, Any], jsonable(result))
+    if isinstance(found.get("envelope"), dict):
+        found["envelope"] = _without_scratch(found["envelope"])
+    return found
+
+
 def _cell(value: object) -> str:
     if value is None:
         return ""
@@ -3615,8 +3673,34 @@ def export_lines(
 # --------------------------------------------------------------------------
 
 
+def _assignments(text: str) -> dict[str, str]:
+    """
+    The options of a text ``name=value;name=value``, as a command line gives them.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        For a pair without a name or a value, or a name given twice.
+    """
+    found: dict[str, str] = {}
+    for pair in text.split(";"):
+        name, separator, value = (part.strip() for part in pair.partition("="))
+        if not name or not separator or not value:
+            raise ObserwatorValidationError(
+                message("analyses.option_pair_invalid", pair=pair),
+                details={"option": "options", "value": pair},
+            )
+        if name in found:
+            raise ObserwatorValidationError(
+                message("analyses.option_twice", option=name),
+                details={"option": "options", "value": name},
+            )
+        found[name] = value
+    return found
+
+
 def _overrides(
-    definition: AnalysisDefinition, options: Mapping[str, Any] | None
+    definition: AnalysisDefinition, options: Mapping[str, Any] | str | None
 ) -> dict[str, dict[str, Any]]:
     """
     The checked options of a person per analysis of the chain.
@@ -3626,6 +3710,8 @@ def _overrides(
     """
     if options is None:
         return {}
+    if isinstance(options, str):
+        options = _assignments(options)
     if not isinstance(options, Mapping):
         raise ObserwatorValidationError(
             message("analyses.options_not_mapping"), details={"option": "options"}
@@ -3634,14 +3720,7 @@ def _overrides(
         (item, () if item.id == definition.id else definition.locked)
         for item in _chain(definition)
     ]
-    allowed = sorted(
-        {
-            option.name
-            for item, locked in chain
-            for option in item.overridable
-            if option.name not in locked
-        }
-    )
+    allowed = sorted(overridable(definition))
     result: dict[str, dict[str, Any]] = {}
     for name, value in options.items():
         targets = [
@@ -3681,7 +3760,7 @@ def compute_analysis(
     *,
     station: str,
     analysis: str,
-    options: Mapping[str, Any] | None = None,
+    options: Mapping[str, Any] | str | None = None,
     timeout: float = _DEFAULT_TIMEOUT,
     cancel: Cancel | None = None,
 ) -> AnalysisResult:
@@ -3703,11 +3782,12 @@ def compute_analysis(
         Station code.
     analysis : str
         Id of the analysis (`analysis_definitions`).
-    options : Mapping of str to object or None, optional
+    options : Mapping of str to object, str or None, optional
         Changes of the registry's options: only the overridable options of
         the analysis or of an analysis it depends on (which gets the change
-        too), each checked against its type and bounds; never a file or a
-        column.
+        too; `AnalysisSummary.overridable`), each checked against its type and
+        bounds; never a file or a column. As text, pairs ``name=value``
+        separated by ``;``, the items of a list by commas.
     timeout : float, optional
         Seconds for the whole computation (30 by default); a process is
         killed past it.
@@ -3718,8 +3798,9 @@ def compute_analysis(
     -------
     AnalysisResult
         ``stored`` False and ``analyses_version`` None; ``inputs`` name the
-        current series versions and the files the programs read; ``derived`` is
-        ``half_years`` for computed half-year characteristics.
+        current series versions, and those of ``envelope`` the files the programs
+        read, by name alone; ``derived`` is ``half_years`` for computed half-year
+        characteristics.
 
     Raises
     ------
@@ -3825,4 +3906,4 @@ def compute_analysis(
         tuple(outcome.notices) or None,
         outcome.program,
     )
-    return _result(summary, outcome.document)
+    return _result(summary, _without_scratch(outcome.document))

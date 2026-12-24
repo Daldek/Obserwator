@@ -266,6 +266,19 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             ),
         ),
     ),
+    "stations read": (
+        Example(
+            "obserwator stations read --root /data/obserwator --station 149190310 --json",
+            {
+                "schema": "obserwator-station-card/1",
+                "code": "149190310",
+                "provider": "IMGW",
+                "first": "1951",
+                "last": "2024",
+                "subdaily": True,
+            },
+        ),
+    ),
     "stations export": (
         Example(
             "obserwator stations export --root /data/obserwator --provider CHMU --kind hydro",
@@ -779,6 +792,30 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             },
         ),
     ),
+    "series handoff": (
+        Example(
+            "obserwator series handoff --root /data/obserwator --station 149190310 "
+            "--first-year 1991 --last-year 2020 --json",
+            {
+                "schema": "nogat-handoff/1",
+                "payload": {
+                    "schema": "hydrolog-series/1",
+                    "variable": "Q",
+                    "unit": "m3/s",
+                    "step": "day",
+                },
+            },
+        ),
+        Example(
+            "obserwator series handoff --root /data/obserwator --station 149190310 "
+            "--resolution annual --json",
+            {
+                "schema": "nogat-handoff/1",
+                "payload": {"step": "year", "statistic": "max"},
+                "result": {"analysis": "flood_frequency.Q"},
+            },
+        ),
+    ),
     "analyses build": (
         Example(
             "obserwator analyses build --root /data/obserwator --json",
@@ -842,6 +879,21 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                     "schema": "statystyk-result/1",
                     "result": {"schema": "statystyk-series-frequency/1"},
                 },
+            },
+        ),
+    ),
+    "analyses compute": (
+        Example(
+            "obserwator analyses compute --root /data/obserwator --station 149190310 "
+            "--analysis flood_frequency.Q "
+            "--options 'first_year=1991;return_periods=10,100' --json",
+            {
+                "schema": "obserwator-analysis/1",
+                "station": "149190310",
+                "analysis": "flood_frequency.Q",
+                "options": {"first_year": 1991, "return_periods": [10, 100]},
+                "stored": False,
+                "status": "ok",
             },
         ),
     ),

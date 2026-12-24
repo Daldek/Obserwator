@@ -13,7 +13,7 @@ an Obserwator server serves of it counted, per UTC day and dataset, in three num
 - ``files``: every file a server writes from such data: an answer of ``series
   export``, ``series hec`` or ``store export`` of such a dataset, and the GUI's
   downloads of a station's series file and of its table (CSV);
-- ``analyses``: an answer of ``analyses read`` or ``analyses export`` of a station of
+- ``analyses``: an answer of ``analyses read|compute|export`` of a station of
   such a provider, and of the GUI's routes of one analysis or of a station's file of
   analyses, counted under ``<key_prefix>.analyses`` (the slot of its stored analyses).
 
@@ -86,7 +86,7 @@ SERIES_COMMANDS = frozenset(
 """The catalog commands whose answer is a ``series`` use of their dataset."""
 FILE_COMMANDS = frozenset({"series export", "series hec", "store export"})
 """The catalog commands whose answer is a file (``files``) of their dataset's data."""
-ANALYSES_COMMANDS = frozenset({"analyses read", "analyses export"})
+ANALYSES_COMMANDS = frozenset({"analyses read", "analyses compute", "analyses export"})
 """The catalog commands whose answer is an ``analyses`` use of their station's provider."""
 
 

@@ -6,9 +6,11 @@
 
 Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP server for public hydrological and meteorological data. Archives go into a versioned raw root (immutable SHA-256 versions) or plain files; series, catalogs and analyses built from them go into a data root, read offline.
 
-For archive and current data of the providers' stations, local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install from a release's Git tag, not PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<version>"` (the version above; `[mcp]`: MCP server, `[store]`: Parquet series).
+Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install from a release's Git tag, not PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<version>"` (the version above; `[mcp]`: MCP server, `[store]`: Parquet series).
 
 <!-- obserwator:providers -->
+
+Off: not served and not in `stations find` unless named.
 
 ## Rules: check → run → read
 
@@ -18,7 +20,7 @@ For archive and current data of the providers' stations, local copies and PMAXTP
 
 |Interface|Call|Result|Error|
 |---|---|---|---|
-|Python|`run_command("<group> <command>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = the error document|
+|Python|`run_command("<group> <command>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`)|
 |CLI|`obserwator <group> <command> --option value --json` (flag: `--` + the option name, `-` for `_`)|`--json`: one-line JSON envelope on stdout (else a summary for a person)|last stderr line: error document `obserwator-error/1`; exit code|
 |REST|`/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body)|200 + envelope, also for `partial` and `failed`|`application/problem+json` (with `hint`)|
 |MCP|tool `obserwator_<group>_<command>`|`structuredContent` = envelope|`isError: true` + error document `obserwator-error/1`|

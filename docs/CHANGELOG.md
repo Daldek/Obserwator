@@ -48,6 +48,18 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **Three commands give what until now only the GUI's page got
+  ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)),** each in Python, the
+  CLI, REST (`GET`) and MCP:
+  - `stations read` (`read_station`): a station's card, its catalog entry with the series and
+    profiles that hold it and the coverage of each variable (`obserwator-station-card/1`);
+  - `series handoff` (`make_handoff`): a station's daily discharge or water level, or the annual
+    maxima of a flood-frequency result, as the file Hydrolog reads (`nogat-handoff/1`);
+  - `analyses compute` (`compute_analysis`): one analysis with changed options, computed now
+    and not stored: `--options 'first_year=1991;return_periods=10,100'`. `compute_analysis`
+    takes the same text beside a mapping.
+- `overridable` of each analysis in `analyses list`: the options `analyses compute` takes, with
+  their types and bounds.
 - `unauthorized` (HTTP 401) is in the error registry: `ERROR_CODES`, `ErrorCode`,
   `obserwator commands schema`, `AGENTS.md` and the OpenAPI document name it. Both servers
   answered with it before.

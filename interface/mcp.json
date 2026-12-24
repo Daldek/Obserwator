@@ -159,6 +159,149 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
+        "title": "obserwator analyses compute"
+      },
+      "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "description": "Id of the analysis, e.g. flood_frequency.Q",
+            "enum": [
+              "characteristic.H",
+              "characteristic.H.half_years",
+              "characteristic.Q",
+              "characteristic.Q.half_years",
+              "characteristic.T",
+              "characteristic.T.half_years",
+              "threshold_events.H.swx",
+              "threshold_events.H.ssx",
+              "threshold_events.H.snx",
+              "threshold_events.Q.swx",
+              "threshold_events.Q.ssx",
+              "threshold_events.Q.snx",
+              "threshold_events.H.spa1",
+              "threshold_events.H.spa2",
+              "threshold_events.H.spa3",
+              "threshold_events.H.q50",
+              "threshold_events.H.drought",
+              "threshold_events.Q.spa1",
+              "threshold_events.Q.spa2",
+              "threshold_events.Q.spa3",
+              "threshold_events.Q.q50",
+              "threshold_events.Q.drought",
+              "rating_curve",
+              "rating_curve.periods",
+              "flood_frequency.Q",
+              "low_flow.Q",
+              "homogeneity.Q",
+              "homogeneity.Q.winter",
+              "homogeneity.Q.summer",
+              "low_flow_sequences.Q",
+              "low_flow_sequences.H",
+              "duration_curve.H",
+              "duration_curve.Q",
+              "water_level_zones.H",
+              "daily.H",
+              "monthly.H",
+              "daily.Q",
+              "monthly.Q",
+              "daily.T",
+              "monthly.T",
+              "regime.Q",
+              "seasonality.Q.max",
+              "seasonality.Q.min",
+              "seasonality.H.max",
+              "seasonality.H.min",
+              "harmonics.T",
+              "threshold_events.T.ge15",
+              "threshold_events.T.ge20",
+              "threshold_events.T.ge25",
+              "threshold_events.T.lt1",
+              "runoff_volume.Q",
+              "baseflow.Q",
+              "mann_kendall.Q.max",
+              "mann_kendall.Q.mean",
+              "mann_kendall.Q.min",
+              "mann_kendall.H.max",
+              "mann_kendall.H.mean",
+              "mann_kendall.H.min",
+              "mann_kendall.T.max",
+              "mann_kendall.T.mean",
+              "mann_kendall.T.min",
+              "mann_kendall.Q.winter.max",
+              "mann_kendall.Q.winter.mean",
+              "mann_kendall.Q.winter.min",
+              "mann_kendall.Q.summer.max",
+              "mann_kendall.Q.summer.mean",
+              "mann_kendall.Q.summer.min",
+              "mann_kendall.H.winter.max",
+              "mann_kendall.H.winter.mean",
+              "mann_kendall.H.winter.min",
+              "mann_kendall.H.summer.max",
+              "mann_kendall.H.summer.mean",
+              "mann_kendall.H.summer.min",
+              "precipitation.sums",
+              "precipitation.maxima",
+              "precipitation.days",
+              "precipitation.intensity",
+              "precipitation.heavy",
+              "precipitation.seasonality",
+              "precipitation_quantiles",
+              "precipitation_quantiles.2d",
+              "precipitation_quantiles.3d",
+              "precipitation_quantiles.5d",
+              "precipitation_quantiles.10d",
+              "spells.dry",
+              "spells.wet",
+              "spi",
+              "temperature.means",
+              "temperature.days",
+              "temperature.degree_days",
+              "temperature.range",
+              "harmonics.Tmean",
+              "hydrothermal",
+              "snow",
+              "mann_kendall.precipitation.sums",
+              "mann_kendall.precipitation.maxima",
+              "mann_kendall.precipitation.days",
+              "mann_kendall.spells.dry",
+              "mann_kendall.temperature.means",
+              "mann_kendall.temperature.frost_days",
+              "mann_kendall.temperature.summer_days"
+            ]
+          },
+          "options": {
+            "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+            "minLength": 1,
+            "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+            "type": "string"
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station",
+          "analysis"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_analyses_compute"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
         "title": "obserwator analyses export"
       },
       "description": "Export the stored analyses of a station as JSON or CSV. The file carries the attribution.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- output is one file: an existing file needs force and a file in a store is a conflict",
@@ -702,6 +845,7 @@
               "datasets providers",
               "variables list",
               "stations find",
+              "stations read",
               "stations export",
               "current read",
               "current hydro",
@@ -730,10 +874,12 @@
               "series summary",
               "series export",
               "series hec",
+              "series handoff",
               "profiles read",
               "analyses build",
               "analyses list",
               "analyses read",
+              "analyses compute",
               "analyses export",
               "catchments build",
               "catchments list",
@@ -1943,6 +2089,176 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
+        "title": "obserwator series handoff"
+      },
+      "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- first_year and last_year with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "description": "Analysis whose annual maxima are handed over (annual; default: flood_frequency.Q for the flow, none for the level)",
+            "enum": [
+              "characteristic.H",
+              "characteristic.H.half_years",
+              "characteristic.Q",
+              "characteristic.Q.half_years",
+              "characteristic.T",
+              "characteristic.T.half_years",
+              "threshold_events.H.swx",
+              "threshold_events.H.ssx",
+              "threshold_events.H.snx",
+              "threshold_events.Q.swx",
+              "threshold_events.Q.ssx",
+              "threshold_events.Q.snx",
+              "threshold_events.H.spa1",
+              "threshold_events.H.spa2",
+              "threshold_events.H.spa3",
+              "threshold_events.H.q50",
+              "threshold_events.H.drought",
+              "threshold_events.Q.spa1",
+              "threshold_events.Q.spa2",
+              "threshold_events.Q.spa3",
+              "threshold_events.Q.q50",
+              "threshold_events.Q.drought",
+              "rating_curve",
+              "rating_curve.periods",
+              "flood_frequency.Q",
+              "low_flow.Q",
+              "homogeneity.Q",
+              "homogeneity.Q.winter",
+              "homogeneity.Q.summer",
+              "low_flow_sequences.Q",
+              "low_flow_sequences.H",
+              "duration_curve.H",
+              "duration_curve.Q",
+              "water_level_zones.H",
+              "daily.H",
+              "monthly.H",
+              "daily.Q",
+              "monthly.Q",
+              "daily.T",
+              "monthly.T",
+              "regime.Q",
+              "seasonality.Q.max",
+              "seasonality.Q.min",
+              "seasonality.H.max",
+              "seasonality.H.min",
+              "harmonics.T",
+              "threshold_events.T.ge15",
+              "threshold_events.T.ge20",
+              "threshold_events.T.ge25",
+              "threshold_events.T.lt1",
+              "runoff_volume.Q",
+              "baseflow.Q",
+              "mann_kendall.Q.max",
+              "mann_kendall.Q.mean",
+              "mann_kendall.Q.min",
+              "mann_kendall.H.max",
+              "mann_kendall.H.mean",
+              "mann_kendall.H.min",
+              "mann_kendall.T.max",
+              "mann_kendall.T.mean",
+              "mann_kendall.T.min",
+              "mann_kendall.Q.winter.max",
+              "mann_kendall.Q.winter.mean",
+              "mann_kendall.Q.winter.min",
+              "mann_kendall.Q.summer.max",
+              "mann_kendall.Q.summer.mean",
+              "mann_kendall.Q.summer.min",
+              "mann_kendall.H.winter.max",
+              "mann_kendall.H.winter.mean",
+              "mann_kendall.H.winter.min",
+              "mann_kendall.H.summer.max",
+              "mann_kendall.H.summer.mean",
+              "mann_kendall.H.summer.min",
+              "precipitation.sums",
+              "precipitation.maxima",
+              "precipitation.days",
+              "precipitation.intensity",
+              "precipitation.heavy",
+              "precipitation.seasonality",
+              "precipitation_quantiles",
+              "precipitation_quantiles.2d",
+              "precipitation_quantiles.3d",
+              "precipitation_quantiles.5d",
+              "precipitation_quantiles.10d",
+              "spells.dry",
+              "spells.wet",
+              "spi",
+              "temperature.means",
+              "temperature.days",
+              "temperature.degree_days",
+              "temperature.range",
+              "harmonics.Tmean",
+              "hydrothermal",
+              "snow",
+              "mann_kendall.precipitation.sums",
+              "mann_kendall.precipitation.maxima",
+              "mann_kendall.precipitation.days",
+              "mann_kendall.spells.dry",
+              "mann_kendall.temperature.means",
+              "mann_kendall.temperature.frost_days",
+              "mann_kendall.temperature.summer_days"
+            ]
+          },
+          "first_year": {
+            "description": "First hydrological year (daily; default: the first with a value)",
+            "maximum": 2200,
+            "minimum": 1700,
+            "type": "integer"
+          },
+          "last_year": {
+            "description": "Last hydrological year (daily; default: the last with a value)",
+            "maximum": 2200,
+            "minimum": 1700,
+            "type": "integer"
+          },
+          "options": {
+            "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+            "minLength": 1,
+            "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "daily",
+            "description": "Daily values or annual maxima",
+            "enum": [
+              "daily",
+              "annual"
+            ]
+          },
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          },
+          "variable": {
+            "default": "Q",
+            "description": "Flow or water level",
+            "enum": [
+              "Q",
+              "H"
+            ]
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_series_handoff"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
         "title": "obserwator series hec"
       },
       "description": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict",
@@ -2508,6 +2824,36 @@
         "type": "object"
       },
       "name": "obserwator_stations_find"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator stations read"
+      },
+      "description": "Read the card of one station. Its catalog entry, the current series and profiles that hold it with the coverage of each variable, and the lines of each part.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "root": {
+            "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
+            "type": "string"
+          },
+          "station": {
+            "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+            "minLength": 1,
+            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station"
+        ],
+        "type": "object"
+      },
+      "name": "obserwator_stations_read"
     },
     {
       "annotations": {

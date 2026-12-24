@@ -60,6 +60,7 @@ from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
 from obserwator.api import api_docs, discovery, ogcapi
 from obserwator.api.caching import Caching, DistinctVary, EncodedTag, cached
+from obserwator.api.computing import Computing
 from obserwator.api.errors import (
     EXCEPTION_HANDLERS,
     NO_CLIENT_KEY,
@@ -407,6 +408,9 @@ app.state.live = LiveCache(
         settings.request_window,
     ),
 )
+
+# The snapshot of the data root and the computations on request (ADR-065).
+app.state.computing = Computing()
 
 # Catalog routes /api/v1/<group>/<command>
 app.include_router(commands.router)

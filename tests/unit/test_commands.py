@@ -66,6 +66,7 @@ SPEC_COMMANDS = [
     "datasets providers",
     "variables list",
     "stations find",
+    "stations read",
     "stations export",
     "current read",
     "current hydro",
@@ -94,10 +95,12 @@ SPEC_COMMANDS = [
     "series summary",
     "series export",
     "series hec",
+    "series handoff",
     "profiles read",
     "analyses build",
     "analyses list",
     "analyses read",
+    "analyses compute",
     "analyses export",
     "catchments build",
     "catchments list",
@@ -138,6 +141,7 @@ VALID: dict[str, list[dict[str, object]]] = {
         {"kind": "hydro", "query": "raba", "limit": 20},
         {"source": "store", "root": ROOT},
     ],
+    "stations read": [{"root": ROOT, "station": RABA}],
     "stations export": [
         {"root": ROOT},
         {
@@ -299,6 +303,22 @@ VALID: dict[str, list[dict[str, object]]] = {
             "force": True,
         },
     ],
+    "series handoff": [
+        {
+            "root": ROOT,
+            "station": RABA,
+            "variable": "H",
+            "first_year": 1991,
+            "last_year": 2020,
+        },
+        {
+            "root": ROOT,
+            "station": RABA,
+            "resolution": "annual",
+            "analysis": "flood_frequency.Q",
+            "options": "first_year=1991;return_periods=10,100",
+        },
+    ],
     "analyses build": [
         {"root": ROOT, "stations": [RABA], "workers": 2},
         {"root": ROOT, "analyses": ["characteristic.Q", "mann_kendall.Q.max"]},
@@ -309,6 +329,15 @@ VALID: dict[str, list[dict[str, object]]] = {
     ],
     "analyses read": [
         {"root": ROOT, "station": "0-203-1-001000", "analysis": "characteristic.Q"}
+    ],
+    "analyses compute": [
+        {"root": ROOT, "station": RABA, "analysis": "characteristic.Q"},
+        {
+            "root": ROOT,
+            "station": RABA,
+            "analysis": "flood_frequency.Q",
+            "options": "first_year=1991;return_periods=10,100",
+        },
     ],
     "analyses export": [
         {
@@ -356,6 +385,10 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     "stations find": [
         ({"query": "raba", "cursor": 3}, "cursor"),
         ({"source": "archive"}, "source"),
+    ],
+    "stations read": [
+        ({"root": ROOT}, "station"),
+        ({"root": ROOT, "station": "15 301"}, "station"),
     ],
     "stations export": [
         ({"root": ROOT, "format": "shapefile"}, "format"),
@@ -465,6 +498,11 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
             "program",
         ),
     ],
+    "series handoff": [
+        ({"root": ROOT, "station": RABA, "variable": "T"}, "variable"),
+        ({"root": ROOT, "station": RABA, "first_year": 1500}, "first_year"),
+        ({"root": ROOT, "station": RABA, "options": "x"}, "options"),
+    ],
     "analyses build": [
         ({"root": ROOT, "workers": 0}, "workers"),
         ({"root": ROOT, "analyses": ["characteristic.X"]}, "analyses"),
@@ -472,6 +510,18 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     "analyses read": [
         ({"root": ROOT, "station": RABA, "analysis": "median.Q"}, "analysis"),
         ({"root": ROOT, "analysis": "characteristic.Q"}, "station"),
+    ],
+    "analyses compute": [
+        ({"root": ROOT, "station": RABA, "analysis": "median.Q"}, "analysis"),
+        (
+            {
+                "root": ROOT,
+                "station": RABA,
+                "analysis": "characteristic.Q",
+                "options": "$(id)",
+            },
+            "options",
+        ),
     ],
     "analyses export": [
         ({"root": ROOT, "station": RABA, "format": "xlsx"}, "format"),
@@ -1149,6 +1199,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "datasets providers": {},
         "variables list": {},
         "stations find": {"source": "store", "root": root},
+        "stations read": {"root": root, "station": RABA},
         "stations export": {"root": root, "output": tmp_path / "stations.geojson"},
         "current read": {"provider": "PIG", "kind": "groundwater"},
         "current hydro": {},
@@ -1199,6 +1250,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "form": "dss",
             "output": tmp_path / "hec.zip",
         },
+        "series handoff": {"root": root, "station": RABA},
         "profiles read": {
             "root": root,
             "dataset": "xx.cmems.mooring_profiles",
@@ -1214,6 +1266,12 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "root": root,
             "station": RABA,
             "analysis": "characteristic.Q",
+        },
+        "analyses compute": {
+            "root": root,
+            "station": RABA,
+            "analysis": "characteristic.Q",
+            "options": "first_year=2024",
         },
         "analyses export": {
             "root": root,

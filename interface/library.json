@@ -34,7 +34,7 @@
     },
     {
       "name": "AnalysisSummary",
-      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None, program: obserwator.store.analyses.AnalysisProgram | None = None)"
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None, program: obserwator.store.analyses.AnalysisProgram | None = None, overridable: collections.abc.Mapping[str, collections.abc.Mapping[str, object]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "AnalysisVariant",
@@ -510,7 +510,7 @@
     },
     {
       "name": "compute_analysis",
-      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, station: str, analysis: str, options: collections.abc.Mapping[str, Any] | None = None, timeout: float = 30.0, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.analyses.AnalysisResult"
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, station: str, analysis: str, options: collections.abc.Mapping[str, Any] | str | None = None, timeout: float = 30.0, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.analyses.AnalysisResult"
     },
     {
       "name": "current_version",
@@ -681,6 +681,10 @@
       "signature": "() -> obserwator.variables.VariablesDocument"
     },
     {
+      "name": "make_handoff",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, station: str, variable: Literal['Q', 'H'] = 'Q', resolution: Literal['daily', 'annual'] = 'daily', first_year: int | None = None, last_year: int | None = None, analysis: str | None = None, options: collections.abc.Mapping[str, Any] | str | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> dict[str, Any]"
+    },
+    {
       "name": "normalize_archive",
       "signature": "(archive: obserwator.datasets.ArchiveFile, /, *, data: bytes) -> collections.abc.Iterator[obserwator.models.NormalizedRecord]"
     },
@@ -799,6 +803,10 @@
     {
       "name": "read_series_index",
       "signature": "(version: str | os.PathLike[str], /) -> obserwator.store.types.SeriesIndex"
+    },
+    {
+      "name": "read_station",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, station: str) -> dict[str, Any]"
     },
     {
       "name": "read_station_list",

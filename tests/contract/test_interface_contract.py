@@ -302,6 +302,16 @@ CASES: dict[str, list[Case]] = {
             serves=("CMEMS",),
         ),
     ],
+    "stations read": [
+        # IMGW-PIB's hourly sources are private by default: a server gives no chart of
+        # them, a command on the reader's own computer does.
+        Case({"station": "0-203-1-900001"}, "served"),
+        Case({"station": "123750000"}, "served"),
+    ],
+    "series handoff": [
+        Case({"station": RABA, "variable": "H"}, "served"),
+        Case({"station": "0-203-1-900001", "first_year": 2023}, "served"),
+    ],
     "stations export": [
         Case({"format": "csv", "kind": "hydro"}, "served"),
         Case({"series": False}, "served"),
@@ -327,6 +337,16 @@ CASES: dict[str, list[Case]] = {
         # Hydrolog's error document of a failed analysis (calculation_error).
         Case(
             {"version": ANALYSES, "station": RABA, "analysis": "homogeneity.Q"},
+            "served",
+        ),
+    ],
+    "analyses compute": [
+        Case(
+            {
+                "station": RABA,
+                "analysis": "characteristic.Q",
+                "options": "first_year=2024;last_year=2024",
+            },
             "served",
         ),
     ],

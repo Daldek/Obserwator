@@ -499,6 +499,13 @@ MESSAGES = {
         "Znajdź stacje po nazwie, rzece, prefiksie kodu albo obszarze. Przeszukuje "
         "stacje IMGW-PIB, ČHMÚ i dostawców zasilanych plikami.",
     ),
+    "stations_read_description": Text(
+        "Read the card of one station. Its catalog entry, the current series and "
+        "profiles that hold it with the coverage of each variable, and the lines of "
+        "each part.",
+        "Odczytaj kartę jednej stacji. Jej wpis w katalogu, bieżące szeregi i profile, "
+        "w których jest, z pokryciem każdej zmiennej, oraz linie każdej części.",
+    ),
     "stations_export_description": Text(
         "Export the stations of the current catalogs as GeoJSON or CSV. Each "
         "station names the current series that hold it.",
@@ -955,6 +962,46 @@ MESSAGES = {
         "format=parquet needs output; REST answers every format as an attachment",
         "format=parquet wymaga output; REST zwraca każdy format jako załącznik",
     ),
+    "series_handoff_description": Text(
+        "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document "
+        "around hydrolog-series/1: the days of the hydrological years chosen, or the "
+        "annual maxima an analysis used, with its result.",
+        "Przekaż przepływ albo stan stacji do Hydrologa. Dokument nogat-handoff/1 z "
+        "szeregiem hydrolog-series/1: dni wybranych lat hydrologicznych albo maksima "
+        "roczne użyte przez analizę, z jej wynikiem.",
+    ),
+    "handoff_variable_help": Text("Flow or water level", "Przepływ albo stan wody"),
+    "handoff_resolution_help": Text(
+        "Daily values or annual maxima", "Wartości dobowe albo maksima roczne"
+    ),
+    "handoff_first_year_help": Text(
+        "First hydrological year (daily; default: the first with a value)",
+        "Pierwszy rok hydrologiczny (daily; domyślnie pierwszy z wartością)",
+    ),
+    "handoff_last_year_help": Text(
+        "Last hydrological year (daily; default: the last with a value)",
+        "Ostatni rok hydrologiczny (daily; domyślnie ostatni z wartością)",
+    ),
+    "handoff_analysis_help": Text(
+        "Analysis whose annual maxima are handed over (annual; default: "
+        "flood_frequency.Q for the flow, none for the level)",
+        "Analiza, której maksima roczne są przekazywane (annual; domyślnie "
+        "flood_frequency.Q dla przepływu, dla stanu żadna)",
+    ),
+    "handoff_rule_resolution": Text(
+        "first_year and last_year with resolution daily only; analysis and options "
+        "with annual only, the stored result serves without options",
+        "first_year i last_year tylko z resolution daily; analysis i options tylko z "
+        "annual, bez options służy wynik zapisany",
+    ),
+    "handoff_option_resolution": Text(
+        "The option {option} needs resolution {resolution}",
+        "Opcja {option} wymaga resolution {resolution}",
+    ),
+    "handoff_years": Text(
+        "The first year {first} is later than the last {last}",
+        "Pierwszy rok {first} jest późniejszy niż ostatni {last}",
+    ),
     "series_hec_description": Text(
         "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. "
         "A tab-separated table to paste, with its start, interval and units, or a "
@@ -1009,6 +1056,35 @@ MESSAGES = {
         "the program that computed it, its versions and the series it read.",
         "Odczytaj jedną zapisaną analizę stacji. Wynik ma swoje pochodzenie: program, "
         "który go policzył, jego wersje i przeczytane szeregi.",
+    ),
+    "analyses_compute_description": Text(
+        "Compute one analysis of a station with changed options. The program of its "
+        "definition computes it now from the current series, within 30 s; nothing is "
+        "stored.",
+        "Policz jedną analizę stacji ze zmienionymi opcjami. Liczy ją teraz program z "
+        "jej definicji, z bieżących szeregów, do 30 s; nic nie jest zapisywane.",
+    ),
+    "changed_options_help": Text(
+        "Changed options of the analysis: name=value, pairs separated by semicolons, "
+        "the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+        "Zmienione opcje analizy: nazwa=wartość, pary oddziela średnik, liczby listy "
+        "przecinek, np. first_year=1991;return_periods=10,100",
+    ),
+    "compute_rule_options": Text(
+        "options takes the names, types and bounds that overridable of analyses list "
+        "gives for the analysis; any other name or value is refused",
+        "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable "
+        "w analyses list; inna nazwa albo wartość jest odrzucana",
+    ),
+    "compute_rule_program": Text(
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no "
+        "option chooses it",
+        "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); "
+        "żadna opcja go nie wybiera",
+    ),
+    "read_station": Text(
+        "Reads the current versions of the station {station}; nothing is written",
+        "Odczyt bieżących wersji stacji {station}; nic nie jest zapisywane",
     ),
     "analyses_export_description": Text(
         "Export the stored analyses of a station as JSON or CSV. The file carries "
@@ -1414,6 +1490,10 @@ MESSAGES = {
         "synoptic station code of 5 digits",
         "kod stacji synoptycznej z 5 cyfr",
     ),
+    "pattern_assignments": Text(
+        "name=value pairs separated by semicolons, e.g. first_year=1991;alpha=0.05",
+        "pary nazwa=wartość oddzielone średnikami, np. first_year=1991;alpha=0.05",
+    ),
     "pattern_pace_until": Text(
         "local time HH:MM (24 h), e.g. 06:30",
         "czas lokalny GG:MM (24 h), np. 06:30",
@@ -1427,8 +1507,8 @@ MESSAGES = {
         "Rejestr zmiennych: jednostki, definicje i kody dostawców",
     ),
     "group_stations": Text(
-        "Stations: search and export",
-        "Stacje: wyszukiwanie i eksport",
+        "Stations: search, card and export",
+        "Stacje: wyszukiwanie, karta i eksport",
     ),
     "group_current": Text(
         "Current data: the current values of every provider and IMGW-PIB's own views",
@@ -1858,6 +1938,10 @@ MESSAGES = {
     "meaning_stage_gauge": Text(
         "Metres above the gauge zero, no elevation",
         "Metry nad zerem wodowskazu, nie rzędna",
+    ),
+    "meaning_resolution_daily": Text("Daily values", "Wartości dobowe"),
+    "meaning_resolution_annual": Text(
+        "Annual maxima of an analysis", "Maksima roczne analizy"
     ),
     "meaning_tz_utc": Text(
         "UTC, as every time of Obserwator", "UTC, jak każdy czas Obserwatora"
