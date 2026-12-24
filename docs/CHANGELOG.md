@@ -135,14 +135,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   another name `403` `forbidden` (`invalid_host`), but for `health`. **Before the upgrade:**
   a GUI reached under a name that `[nogat.gui]` does not give needs that name in
   `OBSERWATOR_ALLOWED_HOSTS`.
-- **Every PMAXTP product names its atlas and the time of the answer**, in optional fields:
-  `edition` (`1996-2025`) and `fetched_at` (UTC) of `PMaXTPResult`
-  (`obserwator-pmaxtp-result/1`), so also of the results of `pmaxtp fetch|sync|read`;
-  `edition` of a stored `cell.json` (`obserwator-pmaxtp/1`) and `extra.edition` of its
-  sidecar, whose `downloaded_at` is the time; both in a plain `cell.json`, in the GUI's
-  JSON file and in the columns `edition` and `fetched_at` of its CSV, before `attribution`;
-  the row „Atlas” of the GUI's results. A reader that takes the CSV's columns by number
-  finds the lines two columns further.
 - **PMAXTP answers are kept by grid cell and serve when IMGW-PIB does not
   ([ADR-058](DECISIONS.md#adr-058-pmaxtp-answers-kept-by-grid-cell)).** `pmaxtp fetch`,
   `fetch_pmaxtp`, REST, MCP and the GUI read a point from the cell stored in the raw root,
@@ -153,11 +145,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   New optional field `source` (`live`, `kept`, `store`) of `PMaXTPResult`
   (`obserwator-pmaxtp-result/1`), of the GUI's document (with `stale`) and of its JSON
   file; new parameter `on_notice` of `fetch_pmaxtp` and `fetch_pmaxtp_async`.
-- `IMGW_PMAXTP_EDITION` and `IMGW_PMAXTP_FIRST_EDITION` in `obserwator.urls`.
-- A live test compares the address Obserwator asks with the one IMGW-PIB's page asks
-  (`tests/live/test_pmaxtp_live.py`), so the next change of the atlas is noticed.
-- The GUI and the documentation say that IMGW-PIB's page shows the probabilities from
-  0.1 % up, and that the four rarer ones its service still gives may be out of order.
 
 - **How exactly IMGW-PIB dates a half-year extremum.** `<V>_start_precision` and
   `<V>_end_precision` (`year`, `month`, `day`, `hour`, `minute`) in the Parquet and the
@@ -188,7 +175,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
   ground temperature and of fields of 0 or 1. The list with the evidence is
   `_data/provider_errors.json`, described in [providers/imgw.md](providers/imgw.md); the
   raw files stay as published. **After the upgrade** `series build` writes the daily and
-  half-year series of IMGW-PIB again once. A series built so is read by 3.12.0 and older,
+  half-year series of IMGW-PIB again once. A series built so is read by 3.12.1 and older,
   as `missing`. A consumer that checks `<V>_flag` of an export against a closed list needs
   the new word.
 - **Impossible values of every provider are no values of a series
@@ -209,43 +196,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   program points `OBSERWATOR_CACHE_DIR` at a directory of its own.
 - `pmaxtp_limit` and `pmaxtp_total_limit` count only the points IMGW-PIB is really asked
   for: a stored or kept one is free.
-- **PMAXTP gives the present atlas, and design depths change
-  ([ADR-057](DECISIONS.md#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)).** In
-  November 2026 IMGW-PIB replaced the atlas on its page: the values now come from the
-  precipitation series of 1996–2025, before from those of 1986–2015, and they have an
-  address of their own (`tpmax-api-2026`). The former address goes on answering with the
-  former values, so Obserwator up to 3.12.0 gave a depth that IMGW-PIB's page no longer
-  shows, without saying so. `pmaxtp fetch|url|sync`, `fetch_pmaxtp`, the REST and MCP
-  commands and the GUI („PMAXTP”, the PMAXTP beside the quantiles of „Opady”) now ask the
-  present one.
-
-  The difference depends on the duration, the probability and the place, and goes both
-  ways. Method POT [mm]:
-
-  | Point | Duration, p | 1986–2015 | 1996–2025 | Change |
-  |---|---|---|---|---|
-  | 51.0154° N, 15.8898° E | 5 min, 1 % | 21.02 | 20.69 | −1.6 % |
-  | | 30 min, 1 % | 37.13 | 35.36 | −4.8 % |
-  | | 1 h, 1 % | 46.28 | 45.46 | −1.8 % |
-  | | 12 h, 1 % | 101.82 | 111.41 | +9.4 % |
-  | | 24 h, 1 % | 128.58 | 145.00 | +12.8 % |
-  | | 24 h, 50 % | 49.53 | 58.65 | +18.4 % |
-  | 52.23° N, 21.01° E | 1 h, 1 % | 39.16 | 46.52 | +18.8 % |
-  | | 24 h, 1 % | 87.75 | 103.96 | +18.5 % |
-
-  These are two points, not a rule for the country.
-
-  **Results computed earlier** stay correct for the atlas they were made from, and are not
-  the present design rainfall. Fetch the point again, compute again, and say in the report
-  which atlas the depth is of. Never set a depth from one atlas beside one from the other:
-  a difference between them is the atlas's, not the place's.
-- A PMAXTP cell stored by 3.12.0 or earlier is of the atlas of 1986–2015 and is no longer
-  taken for the current one: `pmaxtp read` without `--version`, `pmaxtp check`, its plan and
-  `current_version` pass it over (`not_found` with `details.reason` `other_edition`,
-  `details.edition` and `details.version`). Nothing is removed: `pmaxtp read --version`
-  reads it with `edition` `1986-2015`, and `pmaxtp sync` writes the present atlas's version
-  beside it. `command_for_version` refuses it (`unsupported`, `command_not_rebuildable`),
-  since the former atlas can no longer be fetched by a command.
 - Nogat's copies for standard 1.12, in preparation (`uv run scripts/ecosystem.py sync
   Obserwator --no-computes` of Nogat): `error_registry.json`, `handoff-1`, `record-1`
   (`site`, written by a front only), `server-1`, `nogat_interface.py`, `nogat_logging.py`
@@ -259,7 +209,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0`, instead of the range
   `kartograf>=0.14.0,<0.15` with the address in `[tool.uv.sources]`: pip installs the right
   package too, and no `--with` is needed.
-- The README, USAGE and the GUI's guide install the release 3.12.0, no longer 3.10.0.
 - The illustrated Polish GUI guide now starts with the station code, distinguishes stored
   hourly series from live readings, and explains how to open and read the PMAXTP results
   on a phone. It describes the handoff file picker. The README and USAGE point readers to
@@ -300,7 +249,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
     with short or broken years changes most.
   - *Rybczyński's zones* (`water_level_zones.H`) are back by the rule of their source: the
     upper limit of the medium zone is where a parallel to the chord touches the duration
-    curve (Kłodzko: 160 cm, until now 105 cm). Do not use zones read or exported from an
+    curve (Kłodzko: 160 cm, up to 3.12.0 105 cm; 3.12.1 withheld them). Do not use zones read or exported from an
     earlier version. A stored result of the former rule is withheld until the build
     (`details.reason` `withheld`, `withheld` of `analyses export`).
   - *Minimum flows.* A river that runs dry in several years gets a refusal that says so
@@ -341,16 +290,115 @@ Everything below works in 3.x as before and goes in 4.0.0.
   within 60 s is given up.
 - An answer of a provider is read up to 64 MB (an archive up to 512 MB), unpacked, and at
   most 300 s; past it the request is `source_unavailable` (`details.reason` `too_large`).
+- `obserwator --help` says that a catalog command prints the JSON envelope with `--json` and
+  a summary for a person without it; it named the envelope only. USAGE says that uv brings
+  Kartograf from its tag with the extras `catchments` and `full` of release 3.12.1, and that
+  `pip` does not.
+
+## [3.12.1] - 2026-12-24
+
+A patch for everyone who takes design rainfall (PMAXTP) or the water level zones from
+Obserwator, and for operators who build the analyses. Three things were wrong up to 3.12.0:
+
+- PMAXTP depths came from the former atlas (1986–2015), which IMGW-PIB's page no longer
+  shows. They now come from the atlas of 1996–2025 and **differ from those given earlier**.
+  Every answer names its atlas (`edition`), and a cell stored from the former one is no longer
+  taken for the current one.
+- The water level zones by Rybczyński were computed by a wrong rule. They are withheld until
+  they are corrected.
+- With Hydrolog 0.15.0 a build of the analyses failed in most results and still replaced the
+  good ones. An unsupported Hydrolog is now refused before it computes, and the message says
+  how to install a supported one.
+
+**After the upgrade:**
+
+1. Fetch the PMAXTP points you use again (`obserwator pmaxtp fetch`; `obserwator pmaxtp sync`
+   for the cells kept in the raw root), compute again what was designed with them, and name
+   the atlas in the report.
+2. Do not use zones read or exported from an earlier version.
+3. If you build the analyses, check that `hydrolog --version` says 0.12, 0.13 or 0.14
+   ([USAGE](USAGE.md), „Installation”). If you built with Hydrolog 0.15.0, run
+   `obserwator analyses build` again with a supported one; otherwise no build is needed.
+4. Restart the GUI and the REST server. The stores keep their format and lose nothing.
+
+### Changed
+
+- **PMAXTP gives the present atlas, and design depths change
+  ([ADR-057](DECISIONS.md#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)).** In
+  November 2026 IMGW-PIB replaced the atlas on its page: the values now come from the
+  precipitation series of 1996–2025, before from those of 1986–2015, and they have an
+  address of their own (`tpmax-api-2026`). The former address goes on answering with the
+  former values, so Obserwator up to 3.12.0 gave a depth that IMGW-PIB's page no longer
+  shows, without saying so. `pmaxtp fetch|url|sync`, `fetch_pmaxtp`, the REST and MCP
+  commands and the GUI („PMAXTP”, the PMAXTP beside the quantiles of „Opady”) now ask the
+  present one.
+
+  The difference depends on the duration, the probability and the place, and goes both
+  ways. Method POT [mm]:
+
+  | Point | Duration, p | 1986–2015 | 1996–2025 | Change |
+  |---|---|---|---|---|
+  | 51.0154° N, 15.8898° E | 5 min, 1 % | 21.02 | 20.69 | −1.6 % |
+  | | 30 min, 1 % | 37.13 | 35.36 | −4.8 % |
+  | | 1 h, 1 % | 46.28 | 45.46 | −1.8 % |
+  | | 12 h, 1 % | 101.82 | 111.41 | +9.4 % |
+  | | 24 h, 1 % | 128.58 | 145.00 | +12.8 % |
+  | | 24 h, 50 % | 49.53 | 58.65 | +18.4 % |
+  | 52.23° N, 21.01° E | 1 h, 1 % | 39.16 | 46.52 | +18.8 % |
+  | | 24 h, 1 % | 87.75 | 103.96 | +18.5 % |
+
+  These are two points, not a rule for the country.
+
+  **Results computed earlier** stay correct for the atlas they were made from, and are not
+  the present design rainfall. Fetch the point again, compute again, and say in the report
+  which atlas the depth is of. Do not compare a depth from one atlas with one from the
+  other: the difference between them is the atlas's, not the place's.
+- A PMAXTP cell stored by 3.12.0 or earlier is of the atlas of 1986–2015 and is no longer
+  taken for the current one: `pmaxtp read` without `--version`, `pmaxtp check`, its plan and
+  `current_version` pass it over (`not_found` with `details.reason` `other_edition`,
+  `details.edition` and `details.version`). Nothing is removed: `pmaxtp read --version`
+  reads it with `edition` `1986-2015`, and `pmaxtp sync` writes the present atlas's version
+  beside it. `command_for_version` refuses it (`unsupported`, `command_not_rebuildable`),
+  since the former atlas can no longer be fetched by a command.
+- **Rybczyński's zones are withheld** (`water_level_zones.H`; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog),
+  erratum of 2026-12-24): the upper limit of the medium zone was computed by a wrong rule,
+  too low at every gauge compared (Kłodzko: 105 cm, by the right rule 160 cm). The GUI shows
+  „Czas trwania i strefy” without them and says why; `analyses list` leaves them out,
+  `analyses read` answers `not_found` with `details.reason` `withheld`, and `analyses export`
+  leaves them out and names them in `withheld`. Do not use zones read or exported from an
+  earlier version. No stored file changes and nothing is computed again; the zones come back
+  corrected.
+- **`analyses build` and the computations on request refuse a Hydrolog other than 0.12, 0.13
+  or 0.14** before they compute (`missing_dependency`, `details.reason`
+  `hydrolog_unsupported`), with the way out in the hint; „Stan” says the same. Hydrolog
+  0.15.0 removed 15 of the commands the analyses call. **If you built with Hydrolog 0.15.0**,
+  most of your results are failed ones: name a Hydrolog 0.12.0
+  (`OBSERWATOR_HYDROLOG_COMMAND`, [USAGE](USAGE.md)) and run `analyses build` again.
+
+### Added
+
+- **Every PMAXTP product names its atlas and the time of the answer**, in optional fields:
+  `edition` (`1996-2025`) and `fetched_at` (UTC) of `PMaXTPResult`
+  (`obserwator-pmaxtp-result/1`), so also of the results of `pmaxtp fetch|sync|read`;
+  `edition` of a stored `cell.json` (`obserwator-pmaxtp/1`) and `extra.edition` of its
+  sidecar, whose `downloaded_at` is the time; both in a plain `cell.json`, in the GUI's
+  JSON file and in the columns `edition` and `fetched_at` of its CSV, before `attribution`;
+  the row „Atlas” of the GUI's results. A reader that takes the CSV's columns by number
+  finds the lines two columns further.
+- `IMGW_PMAXTP_EDITION` and `IMGW_PMAXTP_FIRST_EDITION` in `obserwator.urls`.
+- A live test compares the address Obserwator asks with the one IMGW-PIB's page asks
+  (`tests/live/test_pmaxtp_live.py`), so the next change of the atlas is noticed.
+- The GUI and the documentation say that IMGW-PIB's page shows the probabilities from
+  0.1 % up, and that the four rarer ones its service still gives may be out of order.
+
+### Fixed
+
 - A build of the analyses that lost most of its results no longer replaces a good version:
   when more than half of the results computed again that were good in the current version (20
   or more) fail, the provider is `failed`, `problems` says how many, and the current version
   stays. It was published with the status `ok`.
 - A point outside the grid is again `validation_error` and not `data_error`: the present
   service names it in other words („Brak danych dla wskazanego punktu”).
-- `obserwator --help` says that a catalog command prints the JSON envelope with `--json` and
-  a summary for a person without it; it named the envelope only. USAGE says that uv brings
-  Kartograf from its tag with the extras `catchments` and `full` of release 3.12.0, and that
-  `pip` does not.
 
 ## [3.12.0] - 2026-12-23
 
