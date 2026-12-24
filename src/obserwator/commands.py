@@ -85,10 +85,12 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
     io_error,
 )
+from obserwator.instance import provider_of_code
 from obserwator.messages import LANGS, Lang, localize, message, reason
 from obserwator.models import StationListEntry
 from obserwator.output import ATTRIBUTION_FILE, DATA_MARKER, STORE_MARKER
 from obserwator.store import analyses as _analyses
+from obserwator.store import cards as _cards
 from obserwator.store import catchments as _catchments
 from obserwator.store import export as _export
 from obserwator.store import hec as _hec
@@ -168,11 +170,14 @@ _IMGW_STATION = "^[0-9]{9}$"
 _SYNOP_STATION = "^[0-9]{5}$"
 # The end of a harvest's window, local time (ADR-030 D9).
 _PACE_UNTIL = "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+# The options of an analysis a person changes: name=value, pairs separated by ";".
+_ASSIGNMENTS = "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$"
 _PATTERN_TEXT = {
     _STATION: message("commands.pattern_station"),
     _IMGW_STATION: message("commands.pattern_imgw_station"),
     _SYNOP_STATION: message("commands.pattern_synop_station"),
     _PACE_UNTIL: message("commands.pattern_pace_until"),
+    _ASSIGNMENTS: message("commands.pattern_assignments"),
 }
 _INTEGER = re.compile(r"-?[0-9]+")
 _ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -261,11 +266,14 @@ _STORE_FUNCTIONS = (
     "summarize_series",
     "export_series",
     "export_hec",
+    "make_handoff",
+    "read_station",
     "export_stations",
     "build_analyses",
     "check_analyses",
     "list_analyses",
     "read_analysis",
+    "compute_analysis",
     "export_analyses",
     "build_catchments",
     "check_catchments",
@@ -703,6 +711,16 @@ _ANALYSES_VERSION = _option(
 _ANALYSES_ROOT = replace(_ROOT, help=message("commands.analyses_root_help"))
 _ANALYSES_STATION = replace(_STATION_OPTION, required=True)
 _ANALYSES_RULES = (message("commands.analyses_rule_station"),)
+_CHANGED_OPTIONS = _option(
+    "options",
+    "str",
+    message("commands.changed_options_help"),
+    pattern=_ASSIGNMENTS,
+)
+_COMPUTE_RULES = (
+    message("commands.compute_rule_options"),
+    message("commands.compute_rule_program"),
+)
 # CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037), read from Kartograf's store.
 _CATCHMENTS_VERSION = _option(
     "version",
@@ -843,6 +861,16 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         network=True,
         # A live search rejects root.
         env_root_when={"source": "store"},
+    ),
+    # What a page shows of a station (ADR-065): the GUI's private route gives the same.
+    _command(
+        "stations read",
+        message("commands.stations_read_description"),
+        (_ROOT, replace(_STATION_OPTION, required=True)),
+        function="read_station",
+        result_type="dict",
+        root="data",
+        method="GET",
     ),
     _command(
         "stations export",
@@ -1572,6 +1600,55 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _OUTPUT_RULE,
         ),
     ),
+    # The series a station's page hands over to Hydrolog (ADR-013 D12, ADR-065).
+    _command(
+        "series handoff",
+        message("commands.series_handoff_description"),
+        (
+            _ROOT,
+            replace(_STATION_OPTION, required=True),
+            _option(
+                "variable",
+                "choice",
+                message("commands.handoff_variable_help"),
+                choices=_cards.HANDOFF_VARIABLES,
+                default="Q",
+            ),
+            _option(
+                "resolution",
+                "choice",
+                message("commands.handoff_resolution_help"),
+                choices=_cards.RESOLUTIONS,
+                default="daily",
+            ),
+            _option(
+                "first_year",
+                "int",
+                message("commands.handoff_first_year_help"),
+                minimum=1700,
+                maximum=2200,
+            ),
+            _option(
+                "last_year",
+                "int",
+                message("commands.handoff_last_year_help"),
+                minimum=1700,
+                maximum=2200,
+            ),
+            _option(
+                "analysis",
+                "choice",
+                message("commands.handoff_analysis_help"),
+                choices=_ANALYSIS_IDS,
+            ),
+            _CHANGED_OPTIONS,
+        ),
+        function="make_handoff",
+        result_type="dict",
+        root="data",
+        method="GET",
+        rules=(message("commands.handoff_rule_resolution"), *_COMPUTE_RULES),
+    ),
     # The profiles of a platform (ADR-047): its hourly values at two or more depths.
     _command(
         "profiles read",
@@ -1663,6 +1740,28 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         root="data",
         method="GET",
         rules=_ANALYSES_RULES,
+    ),
+    # An analysis with a person's options (ADR-016 D10, ADR-065): nothing is stored.
+    _command(
+        "analyses compute",
+        message("commands.analyses_compute_description"),
+        (
+            _ROOT,
+            _ANALYSES_STATION,
+            _option(
+                "analysis",
+                "choice",
+                message("commands.analysis_help"),
+                required=True,
+                choices=_ANALYSIS_IDS,
+            ),
+            _CHANGED_OPTIONS,
+        ),
+        function="compute_analysis",
+        result_type="AnalysisResult",
+        root="data",
+        method="GET",
+        rules=(*_ANALYSES_RULES, *_COMPUTE_RULES),
     ),
     _command(
         "analyses export",
@@ -2470,6 +2569,27 @@ def _rules_catchments_export(options: Options) -> None:
     _export._needs_output(options.get("format"), options.get("output"))
 
 
+def _rules_analysis_options(options: Options) -> None:
+    """The changed options against the analysis' own, before any program runs."""
+    _analyses._overrides(get_definition(options["analysis"]), options.get("options"))
+
+
+def _rules_handoff(options: Options) -> None:
+    _cards.check_handoff(
+        options.get("resolution", "daily"),
+        first_year=options.get("first_year"),
+        last_year=options.get("last_year"),
+        analysis=options.get("analysis"),
+        options=options.get("options"),
+    )
+    if options.get("resolution") == "annual":
+        name = options.get("analysis") or _cards.handoff_analysis(
+            options.get("variable", "Q")
+        )
+        # The levels have no analysis by default: get_definition says so
+        _rules_analysis_options({**options, "analysis": name})
+
+
 def _rules_series_hec(options: Options) -> None:
     # The options no series decides and the dataset's HEC type, refused before any
     # read as `export_hec` refuses them (ADR-045); a HEC-DSS file needs output.
@@ -2506,6 +2626,8 @@ _RULES: dict[str, Rule] = {
     "series summary": _rules_series,
     "series export": _rules_series,
     "series hec": _rules_series_hec,
+    "series handoff": _rules_handoff,
+    "analyses compute": _rules_analysis_options,
     "analyses export": _rules_result_file,
     "catchments export": _rules_catchments_export,
     "commands guide": _rules_result_file,
@@ -4069,11 +4191,20 @@ def _catchments_lines(options: Options, result: object) -> Attribution:
     return _catchments.read_catchments_index(version).lines
 
 
+def _document_lines(options: Options, result: object) -> Attribution:
+    """The lines a document of `obserwator.store.cards` carries."""
+    document = cast("Mapping[str, Iterable[str]]", result)
+    return Attribution(
+        tuple(document.get("attribution", ())), tuple(document.get("terms_notice", ()))
+    )
+
+
 # The lines of the data a command returns, reads or writes (ADR-012); commands
 # without provider data (the registry, URLs, plans, the store state) have none.
 _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "datasets download": _download_lines,
     "stations find": _stations_lines,
+    "stations read": _document_lines,
     "stations export": _stations_export_lines,
     "current read": _current_lines,
     "current hydro": _origin_lines("imgw"),
@@ -4096,9 +4227,11 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "series summary": _series_lines,
     "series export": _series_lines,
     "series hec": _series_lines,
+    "series handoff": _document_lines,
     "analyses build": _analyses_build_lines,
     "analyses list": _analyses_lines,
     "analyses read": _analyses_lines,
+    "analyses compute": _analyses_lines,
     "analyses export": _analyses_lines,
     "catchments build": _catchments_lines,
     "catchments list": _catchments_lines,
@@ -4855,6 +4988,33 @@ def _check_analyses(command: str) -> Checker:
     return check
 
 
+def _check_station(command: str) -> Checker:
+    """Plan of a command of one station, which its provider's catalog must hold."""
+
+    def check(options: Options, hooks: Hooks) -> StorePlan:
+        root, station = cast(Path, options["root"]), str(options["station"])
+        provider = provider_of_code(station)
+        try:
+            found = provider is not None and any(
+                feature.station_code == station
+                for feature in _store.read_catalog(root=root, provider=provider)
+            )
+        except ObserwatorError as exc:
+            status: Literal["current", "missing", "check_failed"] = (
+                "missing" if exc.code == "not_found" else "check_failed"
+            )
+            detail = reason(exc)
+        else:
+            status = "current" if found else "missing"
+            detail = message(
+                "commands.read_station" if found else "gui.errors.no_station",
+                station=station,
+            )
+        return _plan(root, [PlanAction(command, status, detail)])
+
+    return check
+
+
 def _check_catchments(command: str) -> Checker:
     """Plan of listing or exporting catchments: the version's index is read."""
 
@@ -4934,6 +5094,7 @@ _CHECKS: dict[str, Checker] = {
     "datasets providers": _check_datasets_providers,
     "variables list": _check_variables_list,
     "stations find": _check_stations,
+    "stations read": _check_station("stations read"),
     "stations export": _check_stations_export,
     "current read": _check_current_read,
     "current hydro": _check_current("hydro"),
@@ -4963,9 +5124,11 @@ _CHECKS: dict[str, Checker] = {
     "series summary": _check_series("series summary"),
     "series export": _check_series("series export"),
     "series hec": _check_series("series hec"),
+    "series handoff": _check_station("series handoff"),
     "analyses build": _twin("check_analyses"),
     "analyses list": _check_analyses("analyses list"),
     "analyses read": _check_analyses("analyses read"),
+    "analyses compute": _check_station("analyses compute"),
     "analyses export": _check_analyses("analyses export"),
     "catchments build": _twin("check_catchments"),
     "catchments list": _check_catchments("catchments list"),
@@ -5234,6 +5397,10 @@ _MEANINGS = {
     ("stage", "gauge"): message("commands.meaning_stage_gauge"),
     ("tz", "UTC"): message("commands.meaning_tz_utc"),
     ("tz", "UTC+01:00"): message("commands.meaning_tz_utc_plus_one"),
+    ("variable", "Q"): message("commands.meaning_params_q"),
+    ("variable", "H"): message("commands.meaning_params_h"),
+    ("resolution", "daily"): message("commands.meaning_resolution_daily"),
+    ("resolution", "annual"): message("commands.meaning_resolution_annual"),
 }
 
 
@@ -5309,8 +5476,9 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
     the ``store`` extra or lack a version, and a run writing it can find it
     locked by another writer; a write can fail in the file system; a server
     refuses a write it does not allow and a path outside its allowed
-    directories. A build of the analyses runs programs, which can fail or be
-    stopped. A HEC form finds no value in a range or a gap that
+    directories. A build of the analyses, one computed on request and the annual
+    maxima of a hand-off run programs, which can fail or be stopped. A HEC form finds
+    no value in a range or a gap that
     HEC-RAS's table cannot hold (ADR-045).
     """
     codes: set[str] = {"validation_error", "internal_error"}
@@ -5324,8 +5492,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
             codes.add("conflict")
     if writes != "none":
         codes |= {"io_error", "forbidden", "cancelled"}
-    if spec.function == "build_analyses":
-        codes.add("source_unavailable")
+    if spec.function in ("build_analyses", "compute_analysis", "make_handoff"):
+        codes |= {"source_unavailable", "cancelled"}
     if spec.function == "export_hec":
         codes |= {"no_data", "unsupported"}
     if any(option.type == "path" for option in spec.options):

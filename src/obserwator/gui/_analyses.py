@@ -20,26 +20,21 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import os
 import threading
 from collections import Counter, OrderedDict
 from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from anyio import to_thread
 
 from obserwator import (
     AnalysisDefinition,
-    AnalysisOption,
     AnalysisResult,
-    AnalysisSummary,
     analysis_definitions,
     compute_analysis,
     list_analyses,
-    read_analysis,
 )
-from obserwator._jsonable import jsonable
 from obserwator._programs import TOOLS, open_program, program_words
 from obserwator.exceptions import (
     ObserwatorError,
@@ -47,10 +42,14 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
 )
 from obserwator.gui._http import GuiError, etag_of
-from obserwator.gui._root import Snapshot
 from obserwator.messages import message
-from obserwator.store.analyses import WITHHELD
-from obserwator.store.analysis_registry import _chain
+from obserwator.store.analyses import (
+    analysis_document,
+    nothing_stored,
+    stored_analysis,
+)
+from obserwator.store.analysis_registry import _chain, overridable
+from obserwator.store.snapshot import Snapshot
 
 PROCESSES = 2
 """Computations on request running at a time."""
@@ -86,77 +85,6 @@ def definition_of(analysis: str) -> AnalysisDefinition:
     return found
 
 
-def overridable(definition: AnalysisDefinition) -> dict[str, AnalysisOption]:
-    """
-    The options a person may change for an id, its own before its dependencies'.
-
-    An option of an analysis it depends on is passed on to that analysis, unless the
-    id keeps it fixed (``locked``), as `compute_analysis` does.
-    """
-    chain = [
-        definition,
-        *(item for item in _chain(definition) if item.id != definition.id),
-    ]
-    found: dict[str, AnalysisOption] = {}
-    for item in chain:
-        locked = () if item is definition else definition.locked
-        for option in item.overridable:
-            if option.name not in locked:
-                found.setdefault(option.name, option)
-    return found
-
-
-def option_schema(option: AnalysisOption) -> dict[str, object]:
-    """An option as ``api/analyses`` shows it: its type and the bounds it has."""
-    found: dict[str, object] = {"type": option.type}
-    if option.items is not None:
-        found["items"] = option.items
-    if option.enum:
-        found["enum"] = list(option.enum)
-    for name in (
-        "minimum",
-        "maximum",
-        "exclusive_minimum",
-        "exclusive_maximum",
-        "min_items",
-        "max_items",
-    ):
-        bound = getattr(option, name)
-        if bound is not None:
-            found[name] = bound
-    return found
-
-
-def _names(value: object) -> object:
-    """An envelope's ``inputs`` with each absolute path written as its file name (ADR-013 D4)."""
-    if isinstance(value, Mapping):
-        return {key: _names(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_names(item) for item in value]
-    if isinstance(value, str) and os.path.isabs(value):
-        return Path(value).name
-    return value
-
-
-def document(result: AnalysisResult | AnalysisSummary) -> dict[str, Any]:
-    """
-    The JSON document of a stored or computed analysis (``obserwator-analysis/1``).
-
-    A program's envelope echoes the absolute paths of the series files it read, in a
-    scratch directory of the server: only their file names are shown (ADR-013 D4).
-    """
-    found = cast(dict[str, Any], jsonable(result))
-    envelope = found.get("envelope")
-    if isinstance(envelope, dict) and "inputs" in envelope:
-        found["envelope"] = {**envelope, "inputs": _names(envelope["inputs"])}
-    return found
-
-
-def _absent(exc: ObserwatorStoreError) -> bool:
-    """Whether a store error says that nothing is stored (no version, no station, no id)."""
-    return exc.code == "not_found" and (exc.details or {}).get("reason") != WITHHELD
-
-
 class Analyses:
     """
     The analyses of the stations of one data root.
@@ -186,9 +114,9 @@ class Analyses:
                 self._missing[tool.id] = exc
         self._versions: Mapping[str, str | None] | None = None
         self._asking = threading.Lock()
-        self._results: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self._results: OrderedDict[str, AnalysisResult] = OrderedDict()
         self._lock = threading.Lock()
-        self._running: dict[str, asyncio.Future[dict[str, Any]]] = {}
+        self._running: dict[str, asyncio.Future[AnalysisResult]] = {}
         self._slots: asyncio.Semaphore | None = None
 
     def found(self, tool: str) -> bool:
@@ -227,21 +155,10 @@ class Analyses:
         try:
             summaries = list_analyses(root=self.root, station=station)
         except ObserwatorStoreError as exc:
-            if _absent(exc):
+            if nothing_stored(exc):
                 return ()
             raise
-        return tuple(
-            {
-                **document(summary),
-                "overridable": {
-                    name: option_schema(option)
-                    for name, option in overridable(
-                        definition_of(summary.analysis)
-                    ).items()
-                },
-            }
-            for summary in summaries
-        )
+        return tuple(analysis_document(summary) for summary in summaries)
 
     def overrides(self, analysis: str, query: Mapping[str, str]) -> dict[str, Any]:
         """
@@ -276,14 +193,8 @@ class Analyses:
 
     def stored(self, station: str, analysis: str) -> dict[str, Any] | None:
         """The stored result of an id, or None when the data root has none."""
-        try:
-            return document(
-                read_analysis(root=self.root, station=station, analysis=analysis)
-            )
-        except ObserwatorStoreError as exc:
-            if _absent(exc):
-                return None
-            raise
+        found = stored_analysis(self.root, station, analysis)
+        return None if found is None else analysis_document(found)
 
     async def get(
         self,
@@ -319,20 +230,61 @@ class Analyses:
         Raises
         ------
         ObserwatorError
-            ``not_found`` for an id that does not apply, ``missing_dependency``
-            without a program the id needs when the app started, ``source_unavailable``
-            when it fails or exceeds `TIMEOUT_S`, ``data_error`` when an analysis
-            the id takes a number from gave none, ``rate_limited``
-            (``details.retry_after``) when too many computations wait.
+            As `compute`.
         """
-        definition = definition_of(analysis)
+        definition_of(analysis)
         if not overrides:
             stored = await to_thread.run_sync(self.stored, station, analysis)
             if stored is not None:
                 return {**stored, "source": "stored"}, etag_of(
                     "stored", stored.get("analyses_version"), station, analysis
                 )
-        needed = sorted({item.program for item in _chain(definition)})
+        result, etag = await self.compute(
+            snapshot.key, station, analysis, overrides, client=client
+        )
+        return {**analysis_document(result), "source": "computed"}, etag
+
+    async def compute(
+        self,
+        versions: object,
+        station: str,
+        analysis: str,
+        overrides: Mapping[str, Any],
+        *,
+        client: str = "",
+    ) -> tuple[AnalysisResult, str]:
+        """
+        One id of a station computed now, or the result kept of the same computation.
+
+        ``obserwator server`` gives ``analyses compute`` from it too, within the same
+        bounds (`obserwator.api.computing`).
+
+        Parameters
+        ----------
+        versions : object
+            What the computation reads (JSON-ready): a result is kept for them.
+        station, analysis : str
+            The station and the id.
+        overrides : Mapping
+            Checked overrides (`overrides`).
+        client : str, optional
+            Who asks: the client's address, whose waiting computations are counted.
+
+        Returns
+        -------
+        tuple of (AnalysisResult, str)
+            The result and its ETag.
+
+        Raises
+        ------
+        ObserwatorError
+            ``not_found`` for an id that does not apply, ``missing_dependency``
+            without a program the id needs when the app started, ``source_unavailable``
+            when it fails or exceeds `TIMEOUT_S`, ``data_error`` when an analysis
+            the id takes a number from gave none, ``rate_limited``
+            (``details.retry_after``) when too many computations wait.
+        """
+        needed = sorted({item.program for item in _chain(definition_of(analysis))})
         for tool in needed:
             missing = self._missing.get(tool)
             if missing is not None:
@@ -342,14 +294,14 @@ class Analyses:
                     details=missing.details,
                     hint=missing.hint,
                 )
-        versions = await to_thread.run_sync(self.versions)
+        programs = await to_thread.run_sync(self.versions)
         key = etag_of(
             "computed",
-            snapshot.key,
+            versions,
             station,
             analysis,
             dict(overrides),
-            [versions[tool] for tool in needed],
+            [programs[tool] for tool in needed],
         )
         with self._lock:
             hit = self._results.get(key)
@@ -403,9 +355,9 @@ class Analyses:
 
     async def _compute(
         self, station: str, analysis: str, overrides: Mapping[str, Any], client: str
-    ) -> dict[str, Any]:
+    ) -> AnalysisResult:
         async with self._slot(client):
-            result = await to_thread.run_sync(
+            return await to_thread.run_sync(
                 lambda: compute_analysis(
                     self.root,
                     station=station,
@@ -414,4 +366,3 @@ class Analyses:
                     timeout=TIMEOUT_S,
                 )
             )
-        return {**document(result), "source": "computed"}

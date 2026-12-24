@@ -407,13 +407,13 @@ def test_the_station_layer_is_built_once_and_a_304_builds_nothing(client, monkey
     from obserwator.gui import _app
 
     built = []
-    origins = _app._station_origins
+    origins = _app.station_origins
 
     def counted(*args, **kwargs):
         built.append(args[0])
         return origins(*args, **kwargs)
 
-    monkeypatch.setattr(_app, "_station_origins", counted)
+    monkeypatch.setattr(_app, "station_origins", counted)
     packed = client.get("/api/stations", headers={"Accept-Encoding": "gzip"})
     after_first = len(built)
     plain = client.get("/api/stations", headers={"Accept-Encoding": "identity"})

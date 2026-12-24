@@ -50,11 +50,11 @@ from obserwator.exceptions import ObserwatorError
 from obserwator.gui import _params as params
 from obserwator.gui._feedback import read_body
 from obserwator.gui._http import GuiError, error_response, json_response, page_lang
-from obserwator.gui._root import Snapshot, Version
 from obserwator.gui._state import GuiState
 from obserwator.gui._traffic import COUNTERS
 from obserwator.messages import Lang, message
 from obserwator.output import DATA_MARKER
+from obserwator.store.snapshot import Snapshot, Version
 
 _LOG = logging.getLogger(__name__)
 

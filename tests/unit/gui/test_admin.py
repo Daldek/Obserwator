@@ -21,8 +21,8 @@ import obserwator
 from obserwator.gui._admin import CHECKS, _analyses_check
 from obserwator.gui._basemaps import Basemaps, catalogue
 from obserwator.gui._feedback import Feedback
-from obserwator.gui._root import Snapshot, Version
 from obserwator.messages import message
+from obserwator.store.snapshot import Snapshot, Version
 from tests.unit.gui.conftest import HYDRO, VERSION, gui_config
 
 KEY = "klucz-0123456789"

@@ -59,6 +59,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import obserwator
 from obserwator import _pmaxtp_kept
+from obserwator._jsonable import iso_utc, utc_now
 from obserwator.datasets import get_provider, providers
 from obserwator.exceptions import ObserwatorError
 from obserwator.fetch import DEFAULT_TIMEOUT
@@ -109,16 +110,6 @@ _HOUR = timedelta(hours=1)
 
 _SERIALS = itertools.count(1)
 """The serial numbers of the snapshots of the process, each new one the next."""
-
-
-def utc_now() -> str:
-    """The current UTC time, ISO 8601 with ``Z``, to the second."""
-    return iso_utc(datetime.now(UTC))
-
-
-def iso_utc(moment: datetime) -> str:
-    """An instant in UTC, ISO 8601 with ``Z``, to the second."""
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def log_fetch(

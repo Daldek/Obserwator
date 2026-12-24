@@ -121,6 +121,53 @@
           ]
         },
         {
+          "name": "analyses compute",
+          "options": [
+            {
+              "default": null,
+              "name": "--analysis",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--options",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "analyses export",
           "options": [
             {
@@ -1714,6 +1761,77 @@
           ]
         },
         {
+          "name": "series handoff",
+          "options": [
+            {
+              "default": null,
+              "name": "--analysis",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--first-year",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--last-year",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--options",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variable",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "series hec",
           "options": [
             {
@@ -2191,6 +2309,41 @@
             {
               "default": null,
               "name": "--source",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stations read",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
               "required": false,
               "type": "string"
             }

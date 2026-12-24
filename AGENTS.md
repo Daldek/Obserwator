@@ -6,19 +6,21 @@
 
 Obserwator is a Python library, the `obserwator` CLI, a REST API and an MCP server for public hydrological and meteorological data. Archives go into a versioned raw root (immutable SHA-256 versions) or plain files; series, catalogs and analyses built from them go into a data root, read offline.
 
-For archive and current data of the providers' stations, local copies and PMAXTP maximum precipitation. Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install from a release's Git tag, not PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<version>"` (the version above; `[mcp]`: MCP server, `[store]`: Parquet series).
+Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install from a release's Git tag, not PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<version>"` (the version above; `[mcp]`: MCP server, `[store]`: Parquet series).
 
 |Provider|Keys|Station code|License|
 |---|---|---|---|
 |`IMGW` (IMGW-PIB), Poland|`pl.imgw.*`|`^[0-9]{9}$`|[IMGW-PIB](https://danepubliczne.imgw.pl/regulations)|
 |`CHMU` (ČHMÚ), Czechia|`cz.chmu.*`|`^0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}$`|[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)|
-|`GDANSKIEWODY` (Gdańskie Wody), Poland|`pl.gdanskiewody.*`|`^GDANSKIEWODY-[1-9][0-9]{0,2}$`|[gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup); API key from `keys/obserwator-gdanskie-wody-api.key`, off by default (servers, `stations find`), draft attribution lines|
+|`GDANSKIEWODY` (Gdańskie Wody), Poland|`pl.gdanskiewody.*`|`^GDANSKIEWODY-[1-9][0-9]{0,2}$`|[gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup); API key from `keys/obserwator-gdanskie-wody-api.key`, off by default, draft attribution lines|
 |`PIG` (PIG-PIB), Poland|`pl.pig.*`|`^[1-9][0-9]{0,5}$`|CC-BY-4.0|
 |`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
-|`CMEMS` (Copernicus Marine), no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default (servers, `stations find`)|
-|`SMHI`, Sweden|`se.smhi.*`|`^SMHI-[MH][1-9][0-9]{0,7}$`|CC-BY-4.0; off by default (servers, `stations find`)|
-|`SYKE` (Syke), Finland|`fi.syke.*`|`^SYKE-[0-9A-Z]{1,10}$`|CC-BY-4.0; off by default (servers, `stations find`)|
-|`FMI`, Finland|`fi.fmi.*`|`^FMI-[1-9][0-9]{0,6}$`|CC-BY-4.0; off by default (servers, `stations find`)|
+|`CMEMS` (Copernicus Marine), no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default|
+|`SMHI`, Sweden|`se.smhi.*`|`^SMHI-[MH][1-9][0-9]{0,7}$`|CC-BY-4.0; off by default|
+|`SYKE` (Syke), Finland|`fi.syke.*`|`^SYKE-[0-9A-Z]{1,10}$`|CC-BY-4.0; off by default|
+|`FMI`, Finland|`fi.fmi.*`|`^FMI-[1-9][0-9]{0,6}$`|CC-BY-4.0; off by default|
+
+Off: not served and not in `stations find` unless named.
 
 ## Rules: check → run → read
 
@@ -32,7 +34,7 @@ For archive and current data of the providers' stations, local copies and PMAXTP
 
 |Interface|Call|Result|Error|
 |---|---|---|---|
-|Python|`run_command("<group> <command>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = the error document|
+|Python|`run_command("<group> <command>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`)|
 |CLI|`obserwator <group> <command> --option value --json` (flag: `--` + the option name, `-` for `_`)|`--json`: one-line JSON envelope on stdout (else a summary for a person)|last stderr line: error document `obserwator-error/1`; exit code|
 |REST|`/api/v1/<group>/<command>` (GET: query parameters, POST: JSON body)|200 + envelope, also for `partial` and `failed`|`application/problem+json` (with `hint`)|
 |MCP|tool `obserwator_<group>_<command>`|`structuredContent` = envelope|`isError: true` + error document `obserwator-error/1`|
@@ -88,6 +90,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `datasets files` — List the source files of a dataset for given years or stations.
 - `datasets providers` — List the data providers.
 - `variables list` — List the registry of variables (obserwator-variables/1).
+- `stations read` — Read the card of one station.
 - `stations export` — Export the stations of the current catalogs as GeoJSON or CSV. [output, force]
 - `pmaxtp url` — Build the PMAXTP API URL of a point.
 - `pmaxtp check` — Check the PMAXTP cell in the raw root without downloading data. [is a check]
@@ -101,9 +104,11 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `series summary` — Show the coverage of stations and variables of a series.
 - `series export` — Export one station's series as CSV, JSON or Parquet. [output, force]
 - `series hec` — Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. [output, force]
+- `series handoff` — Hand a station's flow or level over to Hydrolog.
 - `profiles read` — Read one platform's profiles (obserwator-profile/1)
 - `analyses list` — List the stored analyses of a station.
 - `analyses read` — Read one stored analysis of a station.
+- `analyses compute` — Compute one analysis of a station with changed options.
 - `analyses export` — Export the stored analyses of a station as JSON or CSV. [output, force]
 - `catchments list` — List the catchments.
 - `catchments export` — Export catchments as GeoJSON or GeoPackage. [output, force]

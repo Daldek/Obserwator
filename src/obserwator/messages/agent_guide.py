@@ -228,8 +228,8 @@ MESSAGES = {
         "klucz API z {key_file}",
     ),
     "provider_off": Text(
-        "off by default (servers, `stations find`)",
-        "domyślnie wyłączony (serwery, `stations find`)",
+        "off by default",
+        "domyślnie wyłączony",
     ),
     "provider_drafts": Text(
         "draft attribution lines",

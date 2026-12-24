@@ -32,6 +32,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_analyses_compute",
+          "path": "/api/v1/analyses/compute"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "obserwator_analyses_export",
           "path": "/api/v1/analyses/export"
         },
@@ -284,6 +292,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_series_handoff",
+          "path": "/api/v1/series/handoff"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "obserwator_series_hec",
           "path": "/api/v1/series/hec"
         },
@@ -334,6 +350,14 @@
           ],
           "name": "obserwator_stations_find",
           "path": "/api/v1/stations/find"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_stations_read",
+          "path": "/api/v1/stations/read"
         },
         {
           "kind": "http",

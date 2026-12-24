@@ -26,7 +26,7 @@ simulations and its release, ADR-036) is served only with ``e_obs = "on"``
 `Instance` is the one filter of both servers (ADR-025 D2). `Instance.keeps` says whether a
 station of a catalog is served: its provider is not ``off`` and, with ``area_mode =
 "clip"``, its location lies inside the area (a station without one does not). The GUI
-reduces each read of the data root with `Instance.reduce` (``obserwator.gui._root``), so
+reduces each read of the data root with `Instance.reduce` (`obserwator.store.snapshot.read_snapshot`), so
 its station layer, the layer's ETag and every station route agree; the REST server
 (``obserwator.api``) applies the same predicate to its routes. The CLI and the MCP
 server, local tools, never apply it. The table holds paths and words only, never a

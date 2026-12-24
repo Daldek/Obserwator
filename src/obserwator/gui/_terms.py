@@ -25,9 +25,9 @@ from pathlib import Path
 from obserwator.datasets import providers
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.gui._config import GuiConfig
-from obserwator.gui._root import served_providers
 from obserwator.instance import SECTION
 from obserwator.messages import message
+from obserwator.store.snapshot import served_providers
 
 _LOG = logging.getLogger(__name__)
 

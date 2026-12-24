@@ -63,6 +63,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-062](#adr-062-the-rest-server-behind-a-front) | The REST server behind a front: the clients' keys, public caching, the port | 2026-12-24 | Accepted |
 | [ADR-063](#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root) | Current versions as a list, and the read-only replica of a root | 2026-12-24 | Accepted |
 | [ADR-064](#adr-064-three-programs-compute-the-analyses) | Three programs compute the analyses | 2026-12-24 | Accepted |
+| [ADR-065](#adr-065-the-pages-computations-as-commands) | The page's computations as commands | 2026-12-24 | Accepted |
 
 ---
 
@@ -773,6 +774,8 @@ For the library additive: `obserwator.gui` lies outside `obserwator.__all__`, an
 
 **2026-12-17 — D18: the REST server's API page (Nogat AGI-6.12).** `/docs`, `/redoc` and `GET /` redirect to `/api/v1/docs/`, the packaged API page. Its CSS and JavaScript are served beside it; the OpenAPI document is available at `/api/v1/openapi.json` and `/openapi.json`. The separate GUI is still `obserwator gui serve`.
 
+**2026-12-24 — D4, D7, D12 ([ADR-065](#adr-065-the-pages-computations-as-commands)).** The answers of `api/stations/{code}` and `api/handoff/{code}` and a person's choice of `api/analysis/{code}/{id}` are commands of the catalog too: `stations read`, `series handoff` and `analyses compute`. The routes stay, and each gives its answer through the function the command calls.
+
 ## ADR-014: Harmonized exports
 
 **Date:** 2026-11-13  
@@ -882,6 +885,8 @@ Additive: the directory `analyses/` of the root, the documents `obserwator-analy
 **2026-12-24 — D3, D7, D8, D9 (a Hydrolog that lacks the commands, a build that lost its results, a wrong rule).** Hydrolog 0.15.0 removed 15 commands that 86 of the 101 definitions call, and nothing checked the version: a build ended with `ok`, its results failed with `not_found`, and D7 made that version current over a good one. **The program:** Hydrolog 0.12, 0.13 and 0.14 are accepted; `open_hydrolog` refuses another version before anything runs (`missing_dependency`, `details.reason` `hydrolog_unsupported`), `compute_analysis` asks once per process, and every batch checks the version it reports. **The build:** a provider's version is not published when more than half of the results computed again that were good in the current version, at least 20 of them, fail or are not called: `status` `failed`, the staging directory removed. Below 20 a loss may be the station's own (a corrected record). **The zones:** `rybczynski_zones` version 1 ended the medium zone at a duration of 50 %, which is not Rybczyński's rule. The stored `water_level_zones.H` of that version are withheld by the readers (`analyses list|read|export`, the GUI), with a sentence that says why; no file changes and nothing is computed again. A result of version 2 is given out as any other. Rejected: a Hydrolog 0.12.x with the corrected rule (its new version string computes every result again, D7); the definition removed from the registry (the next build would drop the results); refusing by the command list of the program (0.14 leaves the commands out of its list and still runs them).
 
 **2026-12-24 — D1 to D3 ([ADR-064](#adr-064-three-programs-compute-the-analyses)).** Statistics of series are Statystyk's and climate indices Meteorolog's, so each definition names its program, and a program is accepted by the `computation_version` of its commands, no longer by the version range of the erratum above. `obserwator._hydrolog` is `obserwator._programs`; the version is asked with `commands list`, not `config show`. `compute_analysis` no longer refuses the zones: a program that passes computes them by the corrected rule. The guard against a build that lost its results and the withholding of the stored zones of version 1 stay.
+
+**2026-12-24 — D10 ([ADR-065](#adr-065-the-pages-computations-as-commands)).** `compute_analysis` is the catalog command `analyses compute` too. The reason against it, that any REST or MCP client could start programs on the server, is met by the bounds the GUI's server already had: two computations at a time, 30 s each, a queue half of which one client may hold, 500 results in memory.
 
 ## ADR-017: The data root
 
@@ -2381,3 +2386,24 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** An operator installs three programs and runs one full build. Documents gain `program`, `programs` and three CSV columns; `api/session` of the GUI gives the versions of the three programs and which of them can compute. A command that one of the tools removes or renames is refused before a build, not found in its results.
 
 **Tests.** `tests/unit/test_programs.py` (every call against the recorded catalogs of the three programs, and against the real ones with the marker `programs`), `tests/unit/test_analyses.py`.
+
+## ADR-065: The page's computations as commands
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat AGI-4.1, AGI-6.1, AGI-6.9, ECO-085, ECO-116; changes [ADR-013](#adr-013-web-gui-obserwator-gui-serve) D4, D7 and D12 and [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) D10 (errata there)
+
+**Context.** The GUI's page talks to a private API without a promise of stability. Three of its answers existed nowhere else: a station's card, the hand-off to Hydrolog, and an analysis with a person's options. A script, an agent or another page had to put the first together from several commands, and could not get the other two.
+
+**Decisions.**
+
+- **D1 Three commands.** `stations read` (`read_station`, `obserwator-station-card/1`), `series handoff` (`make_handoff`, `nogat-handoff/1`) and `analyses compute` (`compute_analysis`, `obserwator-analysis/1`), read only, with a `GET` route and an MCP tool each.
+- **D2 One function per answer.** The command and the private route call the same code (`obserwator.store.cards`, `obserwator.store.snapshot`, `compute_analysis`), so their answers are equal; `tests/unit/test_cli_gui_commands.py` compares them. The private routes stay as they are.
+- **D3 A server answers from what it keeps.** A card needs the current version of every dataset; reading them for each request takes seconds on a large root. `obserwator.api.computing` keeps one snapshot of the root, asked again once a minute, and runs computations within the GUI's bounds (two at a time, 30 s each, a queue half of which one client may hold, 500 results in memory). The CLI and the library read only what the station's provider has, and name the series of private sources too: they are on the reader's own computer.
+- **D4 Options as one text.** `--options 'first_year=1991;return_periods=10,100'`: names and bounds are those of `overridable`, which `analyses list` now gives with each analysis. A value is a number, a truth value or a word the registry lists; nothing given reaches a shell or a path.
+
+**Alternatives rejected.** The private API made public: 30 routes, texts and layout of one page included, would be promised. An option per changeable name: the names differ from analysis to analysis, and the schema of the command would hold them all. A card put together by the caller: the rule of what a station has would be written again in every client. JSON as the value of `--options`: quoting it differs between shells.
+
+**Consequences.** The catalog has 48 commands, 45 of them with a REST route. The schema of the envelope `obserwator-result/1` names `nogat-handoff/1` beside the documents of Obserwator. A `nogat-handoff/1` with the maxima of the level needs `--analysis`, as in the GUI.
+
+**Tests.** `tests/unit/test_cli_gui_commands.py`, and the contract tests of every catalog command.

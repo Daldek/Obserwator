@@ -127,9 +127,7 @@ def chmu():
 # --------------------------------------------------------------------------
 
 
-def test_catalog_has_45_commands_and_datasets_providers_lists_every_provider():
-    assert len(data_commands()) == 45
-
+def test_datasets_providers_lists_every_provider():
     listed = run_command("datasets providers", options={})
     planned = check_command("datasets providers", options={})
 
@@ -245,9 +243,9 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     assert not groups & {"pmaxtp", "catchments"}
     # Of the group `current` only the neutral `current read` (ADR-043) is ČHMÚ's.
     assert [c.name for c in view if c.name.startswith("current ")] == ["current read"]
-    # 44 without IMGW-PIB's six current, five pmaxtp and three catchments commands
-    # and store import (fed by files)
-    assert len(view) == 29
+    # Without IMGW-PIB's six current, five pmaxtp and three catchments commands,
+    # current poll's and store import (fed by files)
+    assert len(view) == 32
     for command in view:
         for option in command.options:
             if option.name in ("dataset", "datasets"):

@@ -17,6 +17,7 @@ from obserwator.store import (
     StationCoverage,
     StationSeriesIndex,
     read_series_index,
+    snapshot,
 )
 from obserwator.testing import build_fixture_store
 from tests.contract.support import build_served_analyses
@@ -170,7 +171,7 @@ def test_a_re_read_that_fails_is_tried_again_a_minute_later(
     clock.now += RELOAD_AFTER_S + 1
     data.snapshot()
     monkeypatch.setattr(
-        _root, "current_version", lambda *a, **k: (_ for _ in ()).throw(OSError("x"))
+        snapshot, "current_version", lambda *a, **k: (_ for _ in ()).throw(OSError("x"))
     )
 
     with pytest.raises(OSError):
@@ -277,7 +278,7 @@ def test_series_documents_in_memory_hold_at_most_the_cells_allowed(
         reads.append(kwargs["station"])
         return obserwator.read_series(*args, **kwargs)
 
-    monkeypatch.setattr(_root, "read_series", read)
+    monkeypatch.setattr(snapshot, "read_series", read)
     # Room for either document, not for both: the older goes when the newer comes.
     allowed = series_cells(chmu) + series_cells(imgw) - 1
     monkeypatch.setattr(_root, "SERIES_CELLS", allowed)
@@ -301,7 +302,7 @@ def test_a_series_document_larger_than_the_cells_allowed_stays_until_the_next(
         reads.append(kwargs["station"])
         return obserwator.read_series(*args, **kwargs)
 
-    monkeypatch.setattr(_root, "read_series", read)
+    monkeypatch.setattr(snapshot, "read_series", read)
     monkeypatch.setattr(_root, "SERIES_CELLS", 1)
     data = DataRoot(fixture_root)
 
