@@ -179,6 +179,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- The extra `catchments` pins Kartograf `v0.14.1` (it was `v0.14.0`); its library is as in 0.14.0.
 - **A server for the public serves current data for at most an hour after it asked for them.**
   The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
   ask a provider again after 10 minutes, as before; while it does not answer, they serve
