@@ -218,6 +218,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   stays. It was published with the status `ok`.
 - A point outside the grid is again `validation_error` and not `data_error`: the present
   service names it in other words („Brak danych dla wskazanego punktu”).
+- `obserwator --help` says that a catalog command prints the JSON envelope with `--json` and
+  a summary for a person without it; it named the envelope only. USAGE says that uv brings
+  Kartograf from its tag with the extras `catchments` and `full` of release 3.12.0, and that
+  `pip` does not.
 
 ## [3.12.0] - 2026-12-23
 
