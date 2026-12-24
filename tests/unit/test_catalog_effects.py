@@ -112,7 +112,11 @@ EFFECTS = {
     "instance area": ("none", False, {}),
     "commands list": ("none", False, {}),
     "commands schema": ("none", False, {}),
-    "commands guide": ("none", False, {"output": "add", "force": "replace"}),
+    "commands guide": (
+        "none",
+        False,
+        {"output": "add", "inject": "replace", "force": "replace"},
+    ),
 }
 # Writing options of local commands (without a contract case); the plain ones are
 # held by tests/unit/test_plain_output.py.
@@ -130,6 +134,7 @@ LOCAL_WRITES = {
     ("analyses export", "force"),
     ("catchments export", "force"),
     ("commands guide", "force"),
+    ("commands guide", "inject"),
 }
 # Options a writing case adds to its contract case: only the HEC-DSS form of series hec
 # writes output, its table is the result (ADR-045).
@@ -257,6 +262,7 @@ def writing_cases() -> list[tuple[str, Case, str]]:
         if option.writes != "none"
         and option.type == "path"
         and option.name != "output_dir"
+        and (command, option.name) not in LOCAL_WRITES
     ]
 
 

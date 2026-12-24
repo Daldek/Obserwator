@@ -65,6 +65,35 @@ MESSAGES = {
         "obserwator commands list names every command",
         "obserwator commands list wypisuje wszystkie komendy",
     ),
+    "hint_missing_option": Text(
+        "Give {flag}; obserwator commands schema --command NAME describes it",
+        "Podaj {flag}; opis daje obserwator commands schema --command NAZWA",
+    ),
+    "hint_wrong_type": Text(
+        "Correct the value of {flag}; obserwator commands schema --command NAME gives "
+        "its form",
+        "Popraw wartość {flag}; jej postać podaje obserwator commands schema --command "
+        "NAZWA",
+    ),
+    "hint_range": Text(
+        "Give {flag} a value from {low} to {high}",
+        "Podaj {flag} o wartości od {low} do {high}",
+    ),
+    "hint_minimum": Text(
+        "Give {flag} a value of at least {low}",
+        "Podaj {flag} o wartości co najmniej {low}",
+    ),
+    "hint_maximum": Text(
+        "Give {flag} a value of at most {high}",
+        "Podaj {flag} o wartości co najwyżej {high}",
+    ),
+    "hint_path_missing": Text(
+        "Check the path given with {flag}", "Sprawdź ścieżkę podaną w {flag}"
+    ),
+    "hint_invalid_config": Text(
+        "Correct the file; obserwator config show names it and its error",
+        "Popraw plik; wskazuje go i jego błąd obserwator config show",
+    ),
     "hint_exclusive_options": Text(
         "Give only one of {flags}",
         "Podaj tylko jedną z opcji {flags}",

@@ -86,7 +86,7 @@ from obserwator.exceptions import (
     io_error,
 )
 from obserwator.instance import provider_of_code
-from obserwator.messages import LANGS, Lang, localize, message, reason
+from obserwator.messages import LANGS, Lang, Message, localize, message, reason
 from obserwator.models import StationListEntry
 from obserwator.output import ATTRIBUTION_FILE, DATA_MARKER, STORE_MARKER
 from obserwator.store import analyses as _analyses
@@ -1895,15 +1895,24 @@ _GUIDE = _command(
             "format",
             "choice",
             message("commands.commands_guide_format_help"),
-            choices=("agents", "llms"),
+            choices=("agents", "llms", "agents-md-block"),
             default="agents",
             old_flags=("-f",),
         ),
         _LANGUAGE,
         _OUTPUT,
+        _option(
+            "inject",
+            "path",
+            message("commands.commands_guide_inject_help"),
+            rest="local",
+            writes="replace",
+            path_role="output",
+        ),
         _EXPORT_FORCE,
     ),
     function="agent_guide",
+    exclusive=(("output", "inject"),),
     check="check_command",
     result="stream",
     method="GET",
@@ -2189,6 +2198,7 @@ def _spec(command: object) -> DataCommand:
             value=command,
             allowed=list(_BY_NAME),
             hint=message("errors.hint_unknown_command"),
+            reason="unknown_command",
         )
     return spec
 
@@ -2231,25 +2241,34 @@ def _current_call(
         told.append(
             _deprecated("command", str(command), _OLD_COMMANDS[str(command)][1])
         )
+    if not isinstance(options, Mapping):
+        return spec, options, tuple(told)
+    described = options.get("command")
+    if (
+        spec.name == "commands schema"
+        and isinstance(described, str)
+        and described in _OLD_COMMANDS
+    ):
+        current_name = _OLD_COMMANDS[described][1]
+        told.append(_deprecated("command", described, current_name))
+        options = {**options, "command": current_name.partition(" --")[0]}
     old_names = {name: option for option in spec.options for name in option.old_names}
-    if not isinstance(options, Mapping) or old_names.keys().isdisjoint(options):
+    if old_names.keys().isdisjoint(options):
         return spec, options, tuple(told)
     current: Options = {}
     for name, value in options.items():
         option = old_names.get(name)
         if option is None:
-            current[name] = value
+            # A new name without a value must not hide the old one that has it
+            if value is not None or name not in current:
+                current[name] = value
             continue
         if value is None:
             continue
         told.append(_renamed_option(option, name))
         if options.get(option.name) is not None:
             _fail(
-                message(
-                    "commands.options_exclude_each_other",
-                    first=option.name,
-                    second=name,
-                ),
+                message("commands.old_beside_new", old=name, new=option.name),
                 option=name,
                 reason="exclusive_options",
                 options=[option.name, name],
@@ -2286,10 +2305,22 @@ def _named_options(spec: DataCommand) -> Iterator[None]:
     try:
         yield
     except ObserwatorError as exc:
+        names = {
+            _PARAMETERS[option.name]: option.name
+            for option in spec.options
+            if option.name in _PARAMETERS
+        }
         parameter = exc.details.get("option")
-        for option in spec.options:
-            if _PARAMETERS.get(option.name) == parameter is not None:
-                exc.details = {**exc.details, "option": option.name}
+        if parameter in names:
+            exc.details = {**exc.details, "option": names[parameter]}
+        if isinstance(exc.detail, Message):
+            text = exc.detail
+            given = {
+                key: names.get(value, value) if isinstance(value, str) else value
+                for key, value in text.params.items()
+            }
+            if given != text.params:
+                exc.detail = message(text.key, text.lang, **given)
         raise
 
 
@@ -2303,6 +2334,7 @@ def _boolean(option: CommandOption, value: object) -> bool | None:
             ),
             option=option.name,
             value=value,
+            reason="wrong_type",
         )
     # Wartość domyślna nie jest podawana jawnie: CLI wyraża ją brakiem flagi.
     return None if value == option.default else value
@@ -2320,6 +2352,7 @@ def _bounds(option: CommandOption, number: int) -> int:
             option=option.name,
             value=number,
             minimum=option.minimum,
+            reason="out_of_range",
         )
     if option.maximum is not None and number > option.maximum:
         _fail(
@@ -2332,6 +2365,7 @@ def _bounds(option: CommandOption, number: int) -> int:
             option=option.name,
             value=number,
             maximum=option.maximum,
+            reason="out_of_range",
         )
     return number
 
@@ -2345,6 +2379,7 @@ def _integer(option: CommandOption, value: object) -> int:
         message("commands.option_must_integer", name=option.name, value=value),
         option=option.name,
         value=value,
+        reason="wrong_type",
     )
 
 
@@ -2361,6 +2396,7 @@ def _number(option: CommandOption, value: object) -> float:
             ),
             option=option.name,
             value=value,
+            reason="wrong_type",
         )
     return number
 
@@ -2374,6 +2410,7 @@ def _text(option: CommandOption, value: object) -> str:
             ),
             option=option.name,
             value=value,
+            reason="wrong_type",
         )
     if option.pattern is not None and not re.search(option.pattern, text):
         expected = _PATTERN_TEXT.get(option.pattern) or message(
@@ -2389,6 +2426,7 @@ def _text(option: CommandOption, value: object) -> str:
             option=option.name,
             value=text,
             pattern=option.pattern,
+            reason="wrong_type",
         )
     return text
 
@@ -2403,6 +2441,7 @@ def _date(option: CommandOption, value: object) -> date:
         message("commands.option_needs_iso_date_yyyy", name=option.name, value=value),
         option=option.name,
         value=value,
+        reason="wrong_type",
     )
 
 
@@ -2413,6 +2452,7 @@ def _path(option: CommandOption, value: object) -> Path:
             message("commands.option_needs_path", name=option.name, value=value),
             option=option.name,
             value=value,
+            reason="wrong_type",
         )
     return Path(text).expanduser()
 
@@ -2441,6 +2481,7 @@ def _choice_text(option: CommandOption, text: str) -> str:
             option=option.name,
             value=text,
             allowed=list(option.choices),
+            reason="not_allowed",
         )
     return text
 
@@ -2457,6 +2498,7 @@ def _choice(option: CommandOption, value: object) -> str:
             option=option.name,
             value=value,
             allowed=list(option.choices),
+            reason="wrong_type",
         )
     return _choice_text(option, value.strip())
 
@@ -2472,6 +2514,7 @@ def _texts(option: CommandOption, value: object) -> list[str]:
             message("commands.option_must_list_values", name=option.name, value=value),
             option=option.name,
             value=value,
+            reason="wrong_type",
         )
     texts: list[str] = []
     for item in raw:
@@ -2482,6 +2525,7 @@ def _texts(option: CommandOption, value: object) -> list[str]:
                 ),
                 option=option.name,
                 value=item,
+                reason="wrong_type",
             )
         texts.extend(part.strip() for part in item.split(","))
     if not texts or "" in texts:
@@ -2489,6 +2533,7 @@ def _texts(option: CommandOption, value: object) -> list[str]:
             message("commands.option_needs_non_empty_list", name=option.name),
             option=option.name,
             value=value,
+            reason="wrong_type",
         )
     return texts
 
@@ -2514,6 +2559,7 @@ def _numbers(option: CommandOption, value: object) -> tuple[float, ...]:
             message("commands.option_needs_non_empty_list", name=option.name),
             option=option.name,
             value=value,
+            reason="wrong_type",
         )
     return tuple(numbers)
 
@@ -2762,6 +2808,20 @@ def _rules_result_file(options: Options) -> None:
         _export._file(output)
 
 
+def _rules_guide(options: Options) -> None:
+    _rules_result_file(options)
+    inject = options.get("inject")
+    if isinstance(inject, Path):
+        if options.get("format") != "agents-md-block":
+            _fail(
+                message("commands.inject_needs_block"),
+                option="inject",
+                value=inject,
+                reason="not_allowed",
+            )
+        _export._file(inject, option="inject")
+
+
 def _rules_catchments_export(options: Options) -> None:
     _rules_result_file(options)
     # A GeoPackage is one binary file: there are no lines to stream without output.
@@ -2844,7 +2904,7 @@ _RULES: dict[str, Rule] = {
     "analyses compute": _rules_analysis_options,
     "analyses export": _rules_result_file,
     "catchments export": _rules_catchments_export,
-    "commands guide": _rules_result_file,
+    "commands guide": _rules_guide,
 }
 
 
@@ -2879,6 +2939,7 @@ def _validate(spec: DataCommand, options: object) -> Options:
                     known=", ".join(known),
                 ),
                 option=str(key),
+                reason="unknown_option",
                 allowed=list(known),
                 hint=message("errors.hint_unknown_option", command=spec.name),
             )
@@ -2946,6 +3007,7 @@ def _validate(spec: DataCommand, options: object) -> Options:
                     name_2=spec.name,
                 ),
                 option=option.name,
+                reason="missing_option",
             )
     for key, needed in spec.requires.items():
         missing = [name for name in needed if name not in present]
@@ -2958,6 +3020,7 @@ def _validate(spec: DataCommand, options: object) -> Options:
                     missing=", ".join(missing),
                 ),
                 option=missing[0],
+                reason="missing_option",
             )
     if spec.one_of:
         matched = [group for group in spec.one_of if present.issuperset(group)]
@@ -2971,6 +3034,8 @@ def _validate(spec: DataCommand, options: object) -> Options:
                     second=second,
                 ),
                 option=(matched[1] if matched else spec.one_of[0])[0],
+                reason="exclusive_options" if matched else "missing_option",
+                options=[name for group in matched or spec.one_of for name in group],
             )
     _absolutize(result)
     rule = _RULES.get(spec.name)
@@ -3052,8 +3117,33 @@ _PROGRAM = "obserwator"
 _CHECK_FLAG = "--check"
 _JSON_FLAG = "--json"
 _LANG_FLAG = "--lang"
-# Flags that print a description of a command instead of calling it.
-_DESCRIBING_FLAGS = ("--help", "--schema")
+# The log level of the run (AGI-3.18), not both.
+_LEVEL_FLAGS = {"--verbose": "verbose", "-v": "verbose", "--quiet": "quiet"}
+# Flags that print a description of a command, or the version, instead of calling it.
+_DESCRIBING_FLAGS = ("--help", "-h", "--schema", "--version", "-V")
+
+
+def _general_after(words: Sequence[str]) -> list[str]:
+    """
+    ``words`` with the flags of every command behind its name (AGI-3.10).
+
+    ``--json``, ``--lang``, ``--verbose`` and ``--quiet`` may come before the group and
+    between it and the command. A line that names no command loses them.
+    """
+    named: list[str] = []
+    moved: list[str] = []
+    rest = list(words)
+    while rest:
+        word = rest[0]
+        if word in (_JSON_FLAG, *_LEVEL_FLAGS) or word.startswith(f"{_LANG_FLAG}="):
+            moved.append(rest.pop(0))
+        elif word == _LANG_FLAG and len(rest) > 1:
+            moved += [rest.pop(0), rest.pop(0)]
+        elif word.startswith("-"):
+            break
+        else:
+            named.append(rest.pop(0))
+    return [*named, *moved, *rest] if named else rest
 
 
 def _has_lang_option(spec: DataCommand) -> bool:
@@ -3077,9 +3167,9 @@ def _run_switch(given: Mapping[str, object], name: str) -> bool:
 
 def _run_flags(
     spec: DataCommand, run: Mapping[str, object] | None
-) -> tuple[bool, bool, Lang | None]:
+) -> tuple[bool, bool, Lang | None, str | None]:
     """
-    The ``check``, ``json`` and ``lang`` flags of ``run``; any other is refused.
+    The flags of ``run`` and its log level (``verbose`` or ``quiet``); others are refused.
 
     ``check`` needs a command with a check twin; ``lang`` is a flag of a run
     only of a command without the option ``lang``.
@@ -3089,6 +3179,7 @@ def _run_flags(
     allowed.append("json")
     if not _has_lang_option(spec):
         allowed.append("lang")
+    allowed += ["verbose", "quiet"]
     for name in given:
         if name not in allowed and name != "check":
             _fail(
@@ -3121,7 +3212,17 @@ def _run_flags(
             value=lang,
             allowed=list(LANGS),
         )
-    return check, _run_switch(given, "json"), lang
+    levels = [name for name in ("verbose", "quiet") if _run_switch(given, name)]
+    if len(levels) > 1:
+        _fail(
+            message(
+                "commands.options_exclude_each_other", first=levels[0], second=levels[1]
+            ),
+            option=levels[1],
+            reason="exclusive_options",
+            options=levels,
+        )
+    return check, _run_switch(given, "json"), lang, levels[0] if levels else None
 
 
 def format_command(
@@ -3138,8 +3239,8 @@ def format_command(
     keys, sorted years, absolute paths, the default root of a store command
     that names none, ADR-007 D2), each with its canonical ``--kebab-case`` flag
     in catalog order; a ``bool`` option is ``--x`` or ``--no-x`` and is left
-    out at its default. ``run`` adds ``--check``, ``--json`` and ``--lang``
-    last. Every word is ``shlex``-quoted, so equal calls give equal text:
+    out at its default. ``run`` adds ``--check``, ``--json``, ``--lang`` and
+    ``--verbose`` or ``--quiet`` last. Every word is ``shlex``-quoted, so equal calls give equal text:
     `parse_command` reads the line back into the same command and run and
     into options that validate to the same call, whose line is this one again.
 
@@ -3155,7 +3256,8 @@ def format_command(
         (``DataCommand.check``), ``{"json": True}`` writes ``--json`` (the CLI
         prints the envelope) and ``{"lang": "pl"}`` writes ``--lang pl`` (the
         language of the human rendering of the CLI) for a command without the
-        option ``lang``; ``False`` or ``None`` leaves a flag out.
+        option ``lang``; ``verbose`` or ``quiet`` write the flag of the log level;
+        ``False`` or ``None`` leaves a flag out.
 
     Returns
     -------
@@ -3174,7 +3276,7 @@ def format_command(
     """
     spec, given, _ = _current_call(command, options)
     normalized = _validate(spec, given)
-    check, as_json, lang = _run_flags(spec, run)
+    check, as_json, lang, level = _run_flags(spec, run)
     words = [_PROGRAM, *spec.name.split()]
     for option in spec.options:
         if option.name not in normalized:
@@ -3190,6 +3292,8 @@ def format_command(
         words.append(_JSON_FLAG)
     if lang is not None:
         words += [_LANG_FLAG, lang]
+    if level is not None:
+        words.append(f"--{level}")
     return " ".join(shlex.quote(word) for word in words)
 
 
@@ -3267,8 +3371,9 @@ def parse_command(line: str | Sequence[str], /) -> CommandCall:
     are the flags ``obserwator`` has for it (ADR-002 D2 and D11): the
     flag of each option and its short alias (``--root``, ``-r``), ``--no-x``
     of a ``bool`` option whose default is true, ``--check`` of a command
-    with a check twin, ``--json`` and ``--lang`` (of a command without the
-    option ``lang``). A flag takes its value from the next word or after
+    with a check twin, ``--json``, ``--lang`` (of a command without the
+    option ``lang``), ``--verbose`` or ``-v`` and ``--quiet``; these last may come
+    before the group too. A flag takes its value from the next word or after
     ``=`` (``--root=/data``; a short alias also joined, ``-r/data``), a list
     option takes one value per occurrence of its flag, a later value of
     another option wins and ``--`` ends the flags. Like the CLI, which
@@ -3288,7 +3393,8 @@ def parse_command(line: str | Sequence[str], /) -> CommandCall:
     CommandCall
         The command, its options (the texts as given, ``True`` or ``False``
         of a switch) and ``run`` (``{"check": True}`` for ``--check``,
-        ``{"json": True}`` for ``--json``, the text of ``--lang`` as ``lang``).
+        ``{"json": True}`` for ``--json``, the text of ``--lang`` as ``lang``,
+        ``verbose`` and ``quiet`` for the flags of the log level).
 
     Raises
     ------
@@ -3307,9 +3413,10 @@ def parse_command(line: str | Sequence[str], /) -> CommandCall:
         _usage(message("commands.line_unreadable", error=reason(exc)))
     if words[:1] == [_PROGRAM]:
         del words[0]
+    words = _general_after(words) or words
     spec = _line_command(words)
     flags = _line_flags(spec)
-    switches = {_JSON_FLAG: "json"}
+    switches = {_JSON_FLAG: "json", **_LEVEL_FLAGS}
     if spec.check is not None:
         switches[_CHECK_FLAG] = "check"
     lang_flag = None if _has_lang_option(spec) else _LANG_FLAG
@@ -3335,7 +3442,7 @@ def parse_command(line: str | Sequence[str], /) -> CommandCall:
             )
         if flag in _DESCRIBING_FLAGS:
             _usage(message("commands.line_describes", flag=flag), command=name)
-        if flag in switches:
+        if flag in switches and flag not in flags:
             if joined is not None:
                 _usage(
                     message("commands.line_switch_value", flag=flag, command=name),
@@ -4533,6 +4640,7 @@ def run_command(
     for notice in told:
         notices(notice)
     normalized = _validate(spec, given)
+    _present(spec, normalized)
     called = dict(normalized)
     _page(called)  # the function takes no paging: the envelope pages its items
     hooks = {
@@ -4551,6 +4659,32 @@ def run_command(
     except ObserwatorCancelledError:
         return CommandResult(spec.name, False, "cancelled", None, notices.collected())
     return _envelope(spec.name, normalized, result, notices.collected())
+
+
+def _present(spec: DataCommand, options: Options) -> None:
+    """
+    Refuse a missing input file of a call: ``not_found``, ``path_missing`` (AGI-3.3).
+
+    A version and ``kartograf_root`` have errors of their own; a provider file is one of
+    those ``nogat.toml`` lists.
+    """
+    for option in spec.options:
+        path = options.get(option.name)
+        if (
+            option.path_role == "input"
+            and option.name in ("plan", "user_locations_file", "staging_dir")
+            and isinstance(path, Path)
+            and not path.exists()
+        ):
+            raise ObserwatorError(
+                message("commands.path_missing", name=option.name, path=path),
+                code="not_found",
+                details={
+                    "option": option.name,
+                    "path": str(path),
+                    "reason": "path_missing",
+                },
+            )
 
 
 def _envelope(
@@ -5294,14 +5428,15 @@ def _check_catchments(command: str) -> Checker:
 def _check_commands_guide(options: Options, hooks: Hooks) -> StorePlan:
     # The guide is rendered offline from the package; the plan names its target.
     format_, language = options.get("format", "agents"), options.get("lang", "en")
-    output = options.get("output")
+    inject = options.get("inject")
+    output = options.get("output", inject)
     if isinstance(output, Path):
         what = message("commands.guide_what", format=format_, language=language)
         actions = plain_actions(
             "commands guide",
             output.parent,
             [(output.name, what)],
-            force=bool(options.get("force")),
+            force=bool(options.get("force")) or inject is not None,
             single=True,
         )
         return _plan(Path.cwd(), actions)
@@ -5431,6 +5566,7 @@ def check_command(
     for notice in told:
         notices(notice)
     normalized = _validate(spec, given)
+    _present(spec, normalized)
     _page(normalized)
     hooks = {"on_progress": on_progress, "on_notice": notices, "cancel": cancel}
     try:
@@ -5632,6 +5768,7 @@ _MEANINGS = {
     ("format", "gpkg"): message("commands.meaning_format_gpkg"),
     ("format", "geojson"): message("commands.meaning_format_geojson"),
     ("format", "agents"): message("commands.meaning_format_agents"),
+    ("format", "agents-md-block"): message("commands.meaning_format_block"),
     ("format", "llms"): message("commands.meaning_format_llms"),
     ("year_type", "hydrological"): message("commands.meaning_year_type_hydrological"),
     ("year_type", "calendar"): message("commands.meaning_year_type_calendar"),

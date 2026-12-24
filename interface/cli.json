@@ -23,6 +23,7 @@
             {
               "deprecated": true,
               "name": "-l",
+              "removed_in": "4.0.0",
               "replaced_by": "--limit",
               "required": false,
               "type": "integer"
@@ -30,6 +31,7 @@
             {
               "deprecated": true,
               "name": "-n",
+              "removed_in": "4.0.0",
               "replaced_by": "--name",
               "required": false,
               "type": "string"
@@ -40,9 +42,10 @@
           "name": "admin delete",
           "options": [
             {
-              "default": false,
+              "deprecated": true,
               "name": "--force",
-              "negative": null,
+              "removed_in": "4.0.0",
+              "replaced_by": "--yes",
               "required": false,
               "type": "boolean"
             },
@@ -53,15 +56,24 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--yes",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "deprecated": true,
               "name": "-f",
-              "replaced_by": "--force",
+              "removed_in": "4.0.0",
+              "replaced_by": "--yes",
               "required": false,
               "type": "boolean"
             },
             {
               "deprecated": true,
               "name": "key-id",
+              "removed_in": "4.0.0",
               "replaced_by": "--key-id",
               "required": false,
               "type": "string"
@@ -84,6 +96,7 @@
             {
               "deprecated": true,
               "name": "key-id",
+              "removed_in": "4.0.0",
               "replaced_by": "--key-id",
               "required": false,
               "type": "string"
@@ -102,6 +115,7 @@
             {
               "deprecated": true,
               "name": "key-id",
+              "removed_in": "4.0.0",
               "replaced_by": "--key-id",
               "required": false,
               "type": "string"
@@ -169,6 +183,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -176,6 +191,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -232,6 +248,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -239,6 +256,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -315,6 +333,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -328,6 +347,7 @@
             {
               "deprecated": true,
               "name": "-f",
+              "removed_in": "4.0.0",
               "replaced_by": "--format",
               "required": false,
               "type": "string"
@@ -335,6 +355,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -342,6 +363,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -398,6 +420,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -411,6 +434,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -418,6 +442,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -468,6 +493,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -481,6 +507,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -488,6 +515,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -543,6 +571,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -613,6 +642,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -626,6 +656,7 @@
             {
               "deprecated": true,
               "name": "-f",
+              "removed_in": "4.0.0",
               "replaced_by": "--format",
               "required": false,
               "type": "string"
@@ -633,6 +664,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -640,6 +672,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -696,6 +729,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -709,6 +743,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -716,6 +751,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -760,6 +796,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -767,6 +804,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -801,6 +839,12 @@
               "type": "string"
             },
             {
+              "default": null,
+              "name": "--inject",
+              "required": false,
+              "type": "string"
+            },
+            {
               "default": false,
               "name": "--json",
               "negative": null,
@@ -829,6 +873,7 @@
             {
               "deprecated": true,
               "name": "-f",
+              "removed_in": "4.0.0",
               "replaced_by": "--format",
               "required": false,
               "type": "string"
@@ -962,6 +1007,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -1070,6 +1116,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -1165,6 +1212,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -1172,6 +1220,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -1235,6 +1284,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -1292,6 +1342,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -1391,6 +1442,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -1398,6 +1450,7 @@
             {
               "deprecated": true,
               "name": "-m",
+              "removed_in": "4.0.0",
               "replaced_by": "--months",
               "required": false,
               "type": "array"
@@ -1405,6 +1458,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -1412,6 +1466,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -1419,6 +1474,7 @@
             {
               "deprecated": true,
               "name": "-y",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "array"
@@ -1499,6 +1555,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -1506,6 +1563,7 @@
             {
               "deprecated": true,
               "name": "-m",
+              "removed_in": "4.0.0",
               "replaced_by": "--months",
               "required": false,
               "type": "array"
@@ -1513,6 +1571,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -1520,6 +1579,7 @@
             {
               "deprecated": true,
               "name": "-y",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "array"
@@ -1576,6 +1636,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -1740,6 +1801,7 @@
             {
               "deprecated": true,
               "name": "--lat",
+              "removed_in": "4.0.0",
               "replaced_by": "--latitude",
               "required": false,
               "type": "string"
@@ -1748,11 +1810,13 @@
               "default": null,
               "name": "--latitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "deprecated": true,
               "name": "--lon",
+              "removed_in": "4.0.0",
               "replaced_by": "--longitude",
               "required": false,
               "type": "string"
@@ -1761,7 +1825,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -1785,11 +1850,13 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
           ],
+          "removed_in": "4.0.0",
           "replaced_by": "pmaxtp sync --check"
         },
         {
@@ -1818,6 +1885,7 @@
             {
               "deprecated": true,
               "name": "--lat",
+              "removed_in": "4.0.0",
               "replaced_by": "--latitude",
               "required": false,
               "type": "string"
@@ -1826,11 +1894,13 @@
               "default": null,
               "name": "--latitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "deprecated": true,
               "name": "--lon",
+              "removed_in": "4.0.0",
               "replaced_by": "--longitude",
               "required": false,
               "type": "string"
@@ -1839,7 +1909,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -1906,6 +1977,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -1919,6 +1991,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -1970,6 +2043,7 @@
             {
               "deprecated": true,
               "name": "--lat",
+              "removed_in": "4.0.0",
               "replaced_by": "--latitude",
               "required": false,
               "type": "string"
@@ -1978,11 +2052,13 @@
               "default": null,
               "name": "--latitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "deprecated": true,
               "name": "--lon",
+              "removed_in": "4.0.0",
               "replaced_by": "--longitude",
               "required": false,
               "type": "string"
@@ -1991,7 +2067,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -2022,6 +2099,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2047,6 +2125,7 @@
             {
               "deprecated": true,
               "name": "--lat",
+              "removed_in": "4.0.0",
               "replaced_by": "--latitude",
               "required": false,
               "type": "string"
@@ -2055,11 +2134,13 @@
               "default": null,
               "name": "--latitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "deprecated": true,
               "name": "--lon",
+              "removed_in": "4.0.0",
               "replaced_by": "--longitude",
               "required": false,
               "type": "string"
@@ -2068,7 +2149,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -2158,6 +2240,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -2165,6 +2248,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2172,6 +2256,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -2257,6 +2342,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -2264,6 +2350,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2271,6 +2358,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -2278,6 +2366,7 @@
             {
               "deprecated": true,
               "name": "-y",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "array"
@@ -2372,6 +2461,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -2391,6 +2481,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -2398,6 +2489,7 @@
             {
               "deprecated": true,
               "name": "-f",
+              "removed_in": "4.0.0",
               "replaced_by": "--format",
               "required": false,
               "type": "string"
@@ -2405,6 +2497,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2412,6 +2505,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -2430,6 +2524,7 @@
             {
               "deprecated": true,
               "name": "--first-year",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "string"
@@ -2450,6 +2545,7 @@
             {
               "deprecated": true,
               "name": "--last-year",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "string"
@@ -2500,6 +2596,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2507,6 +2604,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -2619,6 +2717,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -2632,6 +2731,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -2639,6 +2739,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2646,6 +2747,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -2726,6 +2828,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -2739,6 +2842,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -2746,6 +2850,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2753,6 +2858,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -2821,6 +2927,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -2828,6 +2935,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2835,6 +2943,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -2842,6 +2951,7 @@
             {
               "deprecated": true,
               "name": "-y",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "array"
@@ -2892,6 +3002,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2899,6 +3010,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -2967,6 +3079,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -2980,6 +3093,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--dataset",
               "required": false,
               "type": "string"
@@ -2987,6 +3101,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -2994,6 +3109,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -3079,6 +3195,7 @@
             {
               "deprecated": true,
               "name": "--user-locations",
+              "removed_in": "4.0.0",
               "replaced_by": "--user-locations-file",
               "required": false,
               "type": "string"
@@ -3092,6 +3209,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3175,6 +3293,7 @@
             {
               "deprecated": true,
               "name": "-f",
+              "removed_in": "4.0.0",
               "replaced_by": "--format",
               "required": false,
               "type": "string"
@@ -3182,6 +3301,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -3189,6 +3309,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3202,7 +3323,8 @@
               "default": null,
               "name": "--bbox",
               "required": false,
-              "type": "array"
+              "type": "array",
+              "unit": "deg"
             },
             {
               "default": false,
@@ -3276,6 +3398,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -3283,6 +3406,7 @@
             {
               "deprecated": true,
               "name": "-q",
+              "removed_in": "4.0.0",
               "replaced_by": "--query",
               "required": false,
               "type": "string"
@@ -3290,6 +3414,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3334,6 +3459,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3341,6 +3467,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--station",
               "required": false,
               "type": "string"
@@ -3403,6 +3530,7 @@
             {
               "deprecated": true,
               "name": "--user-locations",
+              "removed_in": "4.0.0",
               "replaced_by": "--user-locations-file",
               "required": false,
               "type": "string"
@@ -3416,11 +3544,13 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
           ],
+          "removed_in": "4.0.0",
           "replaced_by": "stations build"
         },
         {
@@ -3437,11 +3567,13 @@
               "default": null,
               "name": "--dns-wait-min",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "min"
             },
             {
               "deprecated": true,
               "name": "--dns-wait-minutes",
+              "removed_in": "4.0.0",
               "replaced_by": "--dns-wait-min",
               "required": false,
               "type": "string"
@@ -3523,6 +3655,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--datasets",
               "required": false,
               "type": "array"
@@ -3530,6 +3663,7 @@
             {
               "deprecated": true,
               "name": "-m",
+              "removed_in": "4.0.0",
               "replaced_by": "--months",
               "required": false,
               "type": "array"
@@ -3537,6 +3671,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3544,6 +3679,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -3551,11 +3687,13 @@
             {
               "deprecated": true,
               "name": "-y",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "array"
             }
           ],
+          "removed_in": "4.0.0",
           "replaced_by": "store sync --check"
         },
         {
@@ -3616,6 +3754,7 @@
             {
               "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
               "replaced_by": "--version-path",
               "required": false,
               "type": "string"
@@ -3629,6 +3768,7 @@
             {
               "deprecated": true,
               "name": "-f",
+              "removed_in": "4.0.0",
               "replaced_by": "--format",
               "required": false,
               "type": "string"
@@ -3636,6 +3776,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3693,6 +3834,7 @@
             {
               "deprecated": true,
               "name": "--staging",
+              "removed_in": "4.0.0",
               "replaced_by": "--staging-dir",
               "required": false,
               "type": "string"
@@ -3706,6 +3848,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3751,6 +3894,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3802,6 +3946,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -3809,6 +3954,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3871,6 +4017,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -3878,6 +4025,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -3941,6 +4089,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -3948,11 +4097,13 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
           ],
+          "removed_in": "4.0.0",
           "replaced_by": "store list"
         },
         {
@@ -3975,11 +4126,13 @@
               "default": null,
               "name": "--dns-wait-min",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "min"
             },
             {
               "deprecated": true,
               "name": "--dns-wait-minutes",
+              "removed_in": "4.0.0",
               "replaced_by": "--dns-wait-min",
               "required": false,
               "type": "string"
@@ -4033,11 +4186,13 @@
               "default": null,
               "name": "--pace-min",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "min"
             },
             {
               "deprecated": true,
               "name": "--pace-minutes",
+              "removed_in": "4.0.0",
               "replaced_by": "--pace-min",
               "required": false,
               "type": "string"
@@ -4094,6 +4249,7 @@
             {
               "deprecated": true,
               "name": "-d",
+              "removed_in": "4.0.0",
               "replaced_by": "--datasets",
               "required": false,
               "type": "array"
@@ -4101,6 +4257,7 @@
             {
               "deprecated": true,
               "name": "-m",
+              "removed_in": "4.0.0",
               "replaced_by": "--months",
               "required": false,
               "type": "array"
@@ -4108,6 +4265,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -4115,6 +4273,7 @@
             {
               "deprecated": true,
               "name": "-s",
+              "removed_in": "4.0.0",
               "replaced_by": "--stations",
               "required": false,
               "type": "array"
@@ -4122,6 +4281,7 @@
             {
               "deprecated": true,
               "name": "-y",
+              "removed_in": "4.0.0",
               "replaced_by": "--years",
               "required": false,
               "type": "array"
@@ -4184,6 +4344,7 @@
             {
               "deprecated": true,
               "name": "-k",
+              "removed_in": "4.0.0",
               "replaced_by": "--kind",
               "required": false,
               "type": "string"
@@ -4191,6 +4352,7 @@
             {
               "deprecated": true,
               "name": "-r",
+              "removed_in": "4.0.0",
               "replaced_by": "--root",
               "required": false,
               "type": "string"
@@ -4230,6 +4392,7 @@
           "deprecated": true,
           "name": "version",
           "options": [],
+          "removed_in": "4.0.0",
           "replaced_by": "--version"
         }
       ],

@@ -26,22 +26,14 @@ PROGRAM = Program(
         OldName(("pmaxtp", "url", "--lat", "52.23", *POINT[2:]), "--lat", "--latitude"),
         OldName(("store", "scan", "--root", "."), "store scan", "store list"),
     ),
-    waits=dict.fromkeys(
-        (
-            "unknown_command",
-            "unknown_option",
-            "short_flag",
-            "repeated_option",
-            "missing_file",
-            "general_flags",
-            "help",
-            "language",
-            "colour",
-            "log_level",
-            "settings",
+    waits={
+        **dict.fromkeys(
+            ("repeated_option", "settings"),
+            "What a call that works today gives changes in 4.0.0 (AGI-3.20)",
         ),
-        "What the program does at this point changes in 4.0.0 (AGI-3.20)",
-    ),
+        "log_flags": "-q is the old flag of --query until 4.0.0; -v works",
+        "box": "every box is in EPSG:4326 (AGI-3.14)",
+    },
 )
 
 
