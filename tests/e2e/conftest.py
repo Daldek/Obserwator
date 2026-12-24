@@ -351,6 +351,8 @@ def _start(
     )
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("NOGAT_CONFIG", str(toml))
+        # tests/conftest.py names another directory, which goes before the file's
+        patch.setenv("OBSERWATOR_DATA_DIR", str(work / "data"))
         patch.setenv("OBSERWATOR_BASEMAPS", basemaps)
         for name in (
             "NOGAT_BASEMAPS",
@@ -654,7 +656,8 @@ def admin_site(gui_root, tmp_path, monkeypatch) -> Iterator[tuple[str, Path]]:
 @pytest.fixture(scope="package")
 def browser() -> Iterator[Any]:
     """
-    Chromium of Playwright, headless; the tests are skipped without it.
+    Chromium of Playwright, headless; the tests are skipped without it, or fail where
+    ``OBSERWATOR_E2E_BROWSER`` is ``required``.
 
     Package-scoped: Playwright's sync API keeps an event loop running in the main thread,
     so it stops after this directory's tests, before tests that call ``asyncio.run``.
@@ -668,6 +671,8 @@ def browser() -> Iterator[Any]:
         chromium = manager.chromium.launch()
     except Exception as exc:  # noqa: BLE001 - any launch failure means no browser
         manager.stop()
+        if os.environ.get("OBSERWATOR_E2E_BROWSER") == "required":  # CI's job e2e
+            raise
         pytest.skip(f"Chromium does not start: {exc}")
     yield chromium
     chromium.close()

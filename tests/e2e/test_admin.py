@@ -92,7 +92,7 @@ def test_the_operator_signs_in_handles_reports_and_reads_stats_and_status(
     # „Stan”: the app, its directory and its checks in words
     sections.get_by_role("link", name="Stan").click()
     checks = page.locator(".nogat-admin-check")
-    expect(checks).to_have_count(3)
+    expect(checks).to_have_count(5)
     assert checks.locator(".nogat-admin-check-name").all_inner_texts() == [
         "data_root_marker",
         "stored_analyses",
@@ -102,6 +102,8 @@ def test_the_operator_signs_in_handles_reports_and_reads_stats_and_status(
     ]
     assert checks.locator(".nogat-admin-badge").all_inner_texts() == [
         "OK",
+        "Ostrzeżenie",
+        "Ostrzeżenie",
         "Ostrzeżenie",
         "Ostrzeżenie",
     ]
