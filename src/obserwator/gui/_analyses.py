@@ -344,7 +344,9 @@ class Analyses:
                     details=missing.details,
                     hint=missing.hint,
                 )
-        programs = self.known_versions() or await self._thread(self.versions)
+        programs = self.known_versions()
+        if not programs:
+            programs = await self._thread(self.versions)
         key = etag_of(
             "computed",
             versions,

@@ -41,7 +41,7 @@ class Gate:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.open = threading.Event()
         self.reads = 0
-        read = _root.read_snapshot
+        read = snapshot.read_snapshot
 
         def slow(*args: Any, **kwargs: Any) -> Any:
             self.reads += 1
