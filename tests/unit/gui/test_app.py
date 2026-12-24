@@ -746,7 +746,7 @@ def test_an_analysis_is_computed_once_and_served_again(make_client, program):
     assert document["program"] == {
         "name": "statystyk",
         "version": VERSION,
-        "computation_version": 3,
+        "computation_version": 4,
     }
     assert document["hydrolog"] == {}
     assert document["envelope"]["result"]["annual_maxima"] == ANNUAL_MAXIMA[1]

@@ -85,7 +85,10 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `hydrolog_command`; the GUI's „Stan” checks the three programs.
 - Polish and English texts for the notices the three tools give with their results: years cut
   by the ends of a record, years with missing days, codes of gaps, critical values of
-  Anderson and Darling outside their simulated range, and others.
+  Anderson and Darling outside their simulated range, years left out for a missing
+  half-year with an extreme one of them may hold, and others. The builds need `series
+  frequency` 4, `series homogeneity` 5 and `series seasonality` 4 of Statystyk and `stats
+  low-flow` 5 of Hydrolog (`computation_version`), which report these years.
 - **The REST server's run key in a file, as in every tool of the ecosystem (Nogat AGI-6.8,
   DEV-13.1):** `keys/obserwator-api.key` of the user configuration directory, else the file
   `OBSERWATOR_API_KEY_FILE` names, read on every write. The key in a variable
@@ -287,6 +290,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- A key systemd gives a service as a credential (`LoadCredential=`, a file below
+  `$CREDENTIALS_DIRECTORY`) is read with its mode `0440`: no warning, and an operator's
+  instance starts with it. Any other key file still needs mode `0600`.
 - A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
   raw or data root, like one in a store of Kartograf (Nogat DEV-19.12).
 - **The first hour of a month of Copernicus Marine's series and profiles.** A buoy that

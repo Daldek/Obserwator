@@ -1,5 +1,5 @@
 {
- "_comment": "The commands of the three programs with their computation_version and options, from interface/catalog.json of each tool (Hydrolog 8eca461, Statystyk db73597, Meteorolog 61da878).",
+ "_comment": "The commands of the three programs with their computation_version and options, from interface/catalog.json of each tool (Hydrolog fc66513, Statystyk 7f7469a, Meteorolog f0860c0).",
  "hydrolog": {
   "version": "0.16.0",
   "commands": {
@@ -378,7 +378,7 @@
     ]
    },
    "soil hsg": {
-    "computation_version": 1,
+    "computation_version": 2,
     "options": [
      "check",
      "clay_path",
@@ -397,7 +397,7 @@
     ]
    },
    "soil texture": {
-    "computation_version": 2,
+    "computation_version": 3,
     "options": [
      "clay",
      "sand",
@@ -438,7 +438,7 @@
     ]
    },
    "stats low-flow": {
-    "computation_version": 4,
+    "computation_version": 5,
     "options": [
      "attribution",
      "confidence_level",
@@ -705,7 +705,7 @@
     ]
    },
    "series frequency": {
-    "computation_version": 3,
+    "computation_version": 4,
     "options": [
      "attribution",
      "confidence_level",
@@ -740,7 +740,7 @@
     ]
    },
    "series homogeneity": {
-    "computation_version": 4,
+    "computation_version": 5,
     "options": [
      "alpha",
      "attribution",
@@ -802,7 +802,7 @@
     ]
    },
    "series seasonality": {
-    "computation_version": 3,
+    "computation_version": 4,
     "options": [
      "attribution",
      "date_column",
@@ -1012,7 +1012,7 @@
     "options": []
    },
    "wind direction": {
-    "computation_version": 2,
+    "computation_version": 3,
     "options": [
      "attribution",
      "by",
@@ -1030,7 +1030,7 @@
     ]
    },
    "wind rose": {
-    "computation_version": 2,
+    "computation_version": 3,
     "options": [
      "attribution",
      "by",
@@ -1052,7 +1052,7 @@
     ]
    },
    "wind speed": {
-    "computation_version": 2,
+    "computation_version": 3,
     "options": [
      "air_density_kgm3",
      "attribution",
