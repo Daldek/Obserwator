@@ -1540,6 +1540,111 @@
         "title": "CatchmentsListResult",
         "type": "object"
       },
+      "CatchmentsReadResult": {
+        "description": "Envelope obserwator-result/1 of the command catchments read",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function read_catchment",
+            "title": "Result"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "CatchmentsReadResult",
+        "type": "object"
+      },
       "CatchmentsReport": {
         "description": "Result of `build_catchments`: the version built or kept.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new``: a version was published; ``unchanged``: the current version was\n    built from the same Kartograf files by the same method.\nversion : Path or None\n    The version's ``catchments.json``; None when cancelled.\nrelease : str or None\n    The CAMELS-PL release the catchments were read from (``2.1.0``).\ncatchments : int\n    The catchments of the version, one per gauge.\ngauges : int\n    The gauges of the gauging stations file.\nrepaired : tuple of str\n    The codes of the gauges whose published geometry was invalid and repaired.\nupstream_pairs : int\n    Pairs of a gauge and a gauge upstream of it.\nfiles : tuple of FileResult, optional\n    The version's index as ``files[]`` (DEV-19.19); empty when cancelled.",
         "properties": {
@@ -12304,6 +12409,256 @@
         ]
       }
     },
+    "/api/v1/catchments/read": {
+      "get": {
+        "description": "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all of them simplified for a map; catchments export gives the full ones.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "operationId": "obserwator_catchments_read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "station",
+            "required": true,
+            "schema": {
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "minLength": 1,
+              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatchmentsReadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "unauthorized",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599,
+                          "minimum": 400,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "unauthorized",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599,
+                      "minimum": 400,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "catchments read",
+        "tags": [
+          "catchments"
+        ]
+      }
+    },
     "/api/v1/commands/guide": {
       "get": {
         "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
@@ -12832,7 +13187,7 @@
     },
     "/api/v1/commands/schema": {
       "get": {
-        "description": "Describe a command or the whole catalog as obserwator-commands/1. Each command has its options, effects, rules, examples and errors.",
+        "description": "Describe a command or the whole catalog. In the document obserwator-commands/1 each command has its options, effects, rules, examples and errors.",
         "operationId": "obserwator_commands_schema",
         "parameters": [
           {
@@ -12887,6 +13242,7 @@
                 "analyses export",
                 "catchments build",
                 "catchments list",
+                "catchments read",
                 "catchments export",
                 "instance area",
                 "commands list",
@@ -13959,7 +14315,7 @@
     },
     "/api/v1/current/read": {
       "get": {
-        "description": "Read the current values of a provider's stations (obserwator-current/1). One row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).\n\nRules:\n- kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind\n- station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Read the current values of a provider's stations. A document obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).\n\nRules:\n- kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind\n- station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
         "operationId": "obserwator_current_read",
         "parameters": [
           {
@@ -16001,7 +16357,7 @@
     },
     "/api/v1/pmaxtp/check": {
       "get": {
-        "description": "Check the PMAXTP cell in the raw root without downloading data.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).",
+        "description": "Check the PMAXTP cell in the raw root. Nothing is downloaded.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).",
         "operationId": "obserwator_pmaxtp_check",
         "parameters": [
           {
@@ -16853,7 +17209,7 @@
     "/api/v1/pmaxtp/sync": {
       "post": {
         "deprecated": true,
-        "description": "Download the PMAXTP cell of a point into the raw root or as plain files. The plain files (--output-dir) are cell.json and response.json.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator pmaxtp sync` or the Python function `sync_pmaxtp` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Download the PMAXTP cell of a point. Into the raw root, or as plain files (--output-dir): cell.json and response.json.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator pmaxtp sync` or the Python function `sync_pmaxtp` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_pmaxtp_sync",
         "requestBody": {
           "content": {
@@ -18719,7 +19075,7 @@
     },
     "/api/v1/series/hec": {
       "get": {
-        "description": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Give one station's water level and flow for HEC-RAS or HEC-HMS. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_hec",
         "parameters": [
           {
@@ -19097,7 +19453,7 @@
     },
     "/api/v1/series/read": {
       "get": {
-        "description": "Read the values and flags of one station's series from the data root.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Read the values and flags of one station's series.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_read",
         "parameters": [
           {
@@ -21582,7 +21938,7 @@
     },
     "/api/v1/store/check": {
       "get": {
-        "description": "Check the freshness of the dataset archives without downloading data. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden).",
+        "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden).",
         "operationId": "obserwator_store_check",
         "parameters": [
           {
@@ -22525,7 +22881,7 @@
     },
     "/api/v1/store/info": {
       "get": {
-        "description": "Show the state of a raw or data root and the supported contracts. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Show the state of a raw or data root. Also the supported contracts. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_store_info",
         "parameters": [
           {
@@ -23616,7 +23972,7 @@
     },
     "/api/v1/variables/list": {
       "get": {
-        "description": "List the registry of variables (obserwator-variables/1). Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+        "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
         "operationId": "obserwator_variables_list",
         "parameters": [],
         "responses": {

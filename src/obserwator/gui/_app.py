@@ -89,9 +89,8 @@ from obserwator.gui._admin import (
 from obserwator.gui._analyses import PROCESSES, TIMEOUT_S, Analyses, definition_of
 from obserwator.gui._catchments import (
     CatchmentFormat,
-    ServedCatchments,
-    catchment_document,
     catchment_file,
+    file_links,
     screen_lines,
 )
 from obserwator.gui._config import GuiConfig
@@ -141,6 +140,11 @@ from obserwator.store.cards import (
     station_origins,
     subdaily_document,
     subdaily_stored,
+)
+from obserwator.store.catchment_map import (
+    ServedCatchments,
+    catchment_document,
+    no_catchments,
 )
 from obserwator.store.catchments import FORMATS as CATCHMENT_FORMATS
 from obserwator.store.live_tail import LiveTail
@@ -862,11 +866,7 @@ async def _served_catchments(request: Request, snapshot: Snapshot) -> ServedCatc
     """The current catchments as the deployment serves them; else ``not_found``."""
     served = await _thread(lambda: _gui(request).root.catchments(snapshot))
     if served is None:
-        raise GuiError(
-            "not_found",
-            message("gui.errors.no_catchments"),
-            details={"option": "root", "reason": "no_catchments"},
-        )
+        raise no_catchments()
     return served
 
 
@@ -875,7 +875,8 @@ async def catchment(request: Request) -> Response:
     """
     A gauge's CAMELS-PL catchment: area, the gauges upstream, the map's outlines, files.
 
-    The document of `catchment_document`: only the gauges upstream that the deployment
+    The document of `catchment_document`, as ``catchments read`` gives it, with the
+    page's files (`file_links`): only the gauges upstream that the deployment
     serves (its instance's ``keep``), the outlines at the stored levels within
     `MAP_VERTICES`, the release and the catchments' lines (S, P, L and LP with RD).
     """
@@ -892,6 +893,8 @@ async def catchment(request: Request) -> Response:
     document = await _thread(
         lambda: catchment_document(served, code, snapshot.features, version.to_dict())
     )
+    if document["held"]:
+        document["files"] = file_links(code)
     return json_response(request, document, etag=etag)
 
 

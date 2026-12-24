@@ -109,6 +109,7 @@ EFFECTS = {
     "analyses export": ("none", False, {"output": "add", "force": "replace"}),
     "catchments build": ("add", False, {}),
     "catchments list": ("none", False, {}),
+    "catchments read": ("none", False, {}),
     "catchments export": ("none", False, {"output": "add", "force": "replace"}),
     "instance area": ("none", False, {}),
     "commands list": ("none", False, {}),

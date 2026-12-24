@@ -89,21 +89,21 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `datasets list` — List the datasets of the registry.
 - `datasets files` — List the source files of a dataset for given years or stations.
 - `datasets providers` — List the data providers.
-- `variables list` — List the registry of variables (obserwator-variables/1).
+- `variables list` — List the registry of variables.
 - `stations read` — Read the card of one station.
 - `stations export` — Export the stations of the current catalogs as GeoJSON or CSV. [output, force]
 - `pmaxtp url` — Build the PMAXTP API URL of a point.
-- `pmaxtp check` — Check the PMAXTP cell in the raw root without downloading data. [is a check]
+- `pmaxtp check` — Check the PMAXTP cell in the raw root. [is a check]
 - `pmaxtp read` — Read a saved PMAXTP cell from the raw root.
-- `store info` — Show the state of a raw or data root and the supported contracts.
+- `store info` — Show the state of a raw or data root.
 - `store scan` — List the versions and problems of a raw or data root.
 - `store versions` — List the current versions of a raw or data root.
 - `store export` — Export the records of one archive version as CSV or JSONL. [output, force]
 - `series select` — Select stations, variables and years of the current series.
-- `series read` — Read the values and flags of one station's series from the data root.
+- `series read` — Read the values and flags of one station's series.
 - `series summary` — Show the coverage of stations and variables of a series.
 - `series export` — Export one station's series as CSV, JSON or Parquet. [output, force]
-- `series hec` — Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. [output, force]
+- `series hec` — Give one station's water level and flow for HEC-RAS or HEC-HMS. [output, force]
 - `series handoff` — Hand a station's flow or level over to Hydrolog.
 - `profiles read` — Read one platform's profiles (obserwator-profile/1)
 - `analyses list` — List the stored analyses of a station.
@@ -111,30 +111,31 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `analyses compute` — Compute one analysis of a station with changed options.
 - `analyses export` — Export the stored analyses of a station as JSON or CSV. [output, force]
 - `catchments list` — List the catchments.
+- `catchments read` — Read a gauge's catchment.
 - `catchments export` — Export catchments as GeoJSON or GeoPackage. [output, force]
 - `instance area` — Read the area of the operator's instance.
 - `commands list` — List the catalog commands.
-- `commands schema` — Describe a command or the whole catalog as obserwator-commands/1.
+- `commands schema` — Describe a command or the whole catalog.
 - `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output, force]
 
 **Network — connects to a source, writes nothing**
 
 - `stations find` — Find stations by name, river, code prefix or area.
-- `current read` — Read the current values of a provider's stations (obserwator-current/1).
+- `current read` — Read the current values of a provider's stations.
 - `current hydro` — Fetch current hydrological data from the IMGW API.
 - `current meteo` — Fetch current meteorological data from the IMGW API.
 - `current synop` — Fetch current synoptic data from the IMGW API.
 - `current warnings` — Fetch the current IMGW hydrological and meteorological warnings.
 - `current hydro-states` — Fetch the water states of the stations of hydro.imgw.pl's map.
 - `pmaxtp fetch` — Fetch the PMAXTP maximum precipitation of a point.
-- `store check` — Check the freshness of the dataset archives without downloading data. [plan; is a check]
+- `store check` — Check the freshness of the dataset archives. [plan; is a check]
 - `series subdaily` — Read the hours of one hydrological station up to now.
 
 **Write — new files, versions or tasks; `--check` first**
 
-- `datasets download` — Download the source files of a dataset as plain files or into the raw root. [output_dir, force; local]
+- `datasets download` — Download the source files of a dataset. [output_dir, force; local]
 - `current poll` — Poll the sources of current data into the capture spool. [local]
-- `pmaxtp sync` — Download the PMAXTP cell of a point into the raw root or as plain files. [output_dir, force]
+- `pmaxtp sync` — Download the PMAXTP cell of a point. [output_dir, force]
 - `store init` — Create a raw root or, with --kind data, a data root. [local]
 - `store sync` — Download new or missing archives into the raw root. [output_dir, force]
 - `store catalog` — Build the station catalog stations.geojson of one provider.

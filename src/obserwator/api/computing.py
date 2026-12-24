@@ -43,9 +43,15 @@ from obserwator.store.analysis_registry import _chain, get_definition
 from obserwator.store.cards import (
     StoredHours,
     handoff_document,
+    known_station,
     station_card,
     subdaily_document,
     subdaily_stored,
+)
+from obserwator.store.catchment_map import (
+    ServedCatchments,
+    catchment_document,
+    no_catchments,
 )
 from obserwator.store.live_tail import LiveTail, Tail
 from obserwator.store.reader import DATA_SCHEMA, store_info
@@ -54,7 +60,6 @@ from obserwator.store.snapshot import CATALOG_SLOTS, Snapshot
 from obserwator.store.types import CommandResult, StoreInfo
 
 if TYPE_CHECKING:
-    from obserwator.gui._catchments import ServedCatchments
     from obserwator.nogat_logging import ServerLog
 
 __all__ = ["COMMANDS", "Computing", "Kept"]
@@ -67,6 +72,7 @@ COMMANDS = frozenset(
         "series subdaily",
         "series handoff",
         "analyses compute",
+        "catchments read",
         "instance area",
     }
 )
@@ -310,6 +316,18 @@ class Computing:
         snapshot = _readable(data.snapshot())
         if command == "stations read":
             return _envelope(command, options, station_card(snapshot, station))
+        if command == "catchments read":
+            known_station(snapshot, station)
+            served = None
+            if served_catchments(snapshot, served_instance()) is not None:
+                served = data.catchments(snapshot)
+            version = snapshot.catchments
+            if served is None or version is None:
+                raise no_catchments()
+            document = catchment_document(
+                served, station, snapshot.features, version.to_dict()
+            )
+            return _envelope(command, options, document)
         if command == "series subdaily":
             chart = subdaily_stored(
                 snapshot,

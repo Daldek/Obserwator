@@ -277,6 +277,7 @@ from obserwator.store import (
     read_analysis,
     read_archive,
     read_catalog,
+    read_catchment,
     read_meta,
     read_pmaxtp,
     read_profile,
@@ -507,6 +508,7 @@ __all__ = [
     "check_catchments",
     "build_catchments",
     "list_catchments",
+    "read_catchment",
     "export_catchments",
     # Store functions
     "init_store",

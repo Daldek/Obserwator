@@ -2921,6 +2921,88 @@
       "summary": "List the catchments."
     },
     {
+      "check": null,
+      "description": "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all of them simplified for a map; catchments export gives the full ones.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator catchments read --root /data/obserwator --station 149180100 --json",
+          "result": {
+            "area_km2": 498.847,
+            "held": true,
+            "schema": "obserwator-catchment/1",
+            "station": "149180100"
+          }
+        }
+      ],
+      "function": "read_catchment",
+      "group": "catchments",
+      "i18n": {
+        "pl": {
+          "description": "Odczytaj zlewnię wodowskazu. Jej powierzchnia, wodowskazy powyżej i granice ich zlewni uproszczone dla mapy; pełne daje catchments export.",
+          "rules": [],
+          "summary": "Odczytaj zlewnię wodowskazu."
+        }
+      },
+      "name": "catchments read",
+      "operation_id": "obserwator_catchments_read",
+      "options": [
+        {
+          "description": "Data root: base of a relative version or the root whose current catchments are read",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/catchments/read",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [],
+      "summary": "Read a gauge's catchment."
+    },
+    {
       "check": "commands guide",
       "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.",
       "effects": {
@@ -3140,7 +3222,7 @@
     },
     {
       "check": null,
-      "description": "Describe a command or the whole catalog as obserwator-commands/1. Each command has its options, effects, rules, examples and errors.",
+      "description": "Describe a command or the whole catalog. In the document obserwator-commands/1 each command has its options, effects, rules, examples and errors.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -3172,9 +3254,9 @@
       "group": "commands",
       "i18n": {
         "pl": {
-          "description": "Opisz komendę albo cały katalog jako obserwator-commands/1. Każda komenda ma opcje, skutki, reguły, przykłady i błędy.",
+          "description": "Opisz komendę albo cały katalog. W dokumencie obserwator-commands/1 każda komenda ma opcje, skutki, reguły, przykłady i błędy.",
           "rules": [],
-          "summary": "Opisz komendę albo cały katalog jako obserwator-commands/1."
+          "summary": "Opisz komendę albo cały katalog."
         }
       },
       "name": "commands schema",
@@ -3192,7 +3274,7 @@
               "value": "datasets files"
             },
             {
-              "meaning": "Download the source files of a dataset as plain files or into the raw root.",
+              "meaning": "Download the source files of a dataset.",
               "value": "datasets download"
             },
             {
@@ -3200,7 +3282,7 @@
               "value": "datasets providers"
             },
             {
-              "meaning": "List the registry of variables (obserwator-variables/1).",
+              "meaning": "List the registry of variables.",
               "value": "variables list"
             },
             {
@@ -3216,7 +3298,7 @@
               "value": "stations export"
             },
             {
-              "meaning": "Read the current values of a provider's stations (obserwator-current/1).",
+              "meaning": "Read the current values of a provider's stations.",
               "value": "current read"
             },
             {
@@ -3252,11 +3334,11 @@
               "value": "pmaxtp url"
             },
             {
-              "meaning": "Check the PMAXTP cell in the raw root without downloading data.",
+              "meaning": "Check the PMAXTP cell in the raw root.",
               "value": "pmaxtp check"
             },
             {
-              "meaning": "Download the PMAXTP cell of a point into the raw root or as plain files.",
+              "meaning": "Download the PMAXTP cell of a point.",
               "value": "pmaxtp sync"
             },
             {
@@ -3268,7 +3350,7 @@
               "value": "store init"
             },
             {
-              "meaning": "Show the state of a raw or data root and the supported contracts.",
+              "meaning": "Show the state of a raw or data root.",
               "value": "store info"
             },
             {
@@ -3280,7 +3362,7 @@
               "value": "store versions"
             },
             {
-              "meaning": "Check the freshness of the dataset archives without downloading data.",
+              "meaning": "Check the freshness of the dataset archives.",
               "value": "store check"
             },
             {
@@ -3308,7 +3390,7 @@
               "value": "series select"
             },
             {
-              "meaning": "Read the values and flags of one station's series from the data root.",
+              "meaning": "Read the values and flags of one station's series.",
               "value": "series read"
             },
             {
@@ -3320,7 +3402,7 @@
               "value": "series export"
             },
             {
-              "meaning": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes.",
+              "meaning": "Give one station's water level and flow for HEC-RAS or HEC-HMS.",
               "value": "series hec"
             },
             {
@@ -3364,6 +3446,10 @@
               "value": "catchments list"
             },
             {
+              "meaning": "Read a gauge's catchment.",
+              "value": "catchments read"
+            },
+            {
               "meaning": "Export catchments as GeoJSON or GeoPackage.",
               "value": "catchments export"
             },
@@ -3376,7 +3462,7 @@
               "value": "commands list"
             },
             {
-              "meaning": "Describe a command or the whole catalog as obserwator-commands/1.",
+              "meaning": "Describe a command or the whole catalog.",
               "value": "commands schema"
             },
             {
@@ -3425,7 +3511,7 @@
       },
       "result_type": "dict",
       "rules": [],
-      "summary": "Describe a command or the whole catalog as obserwator-commands/1."
+      "summary": "Describe a command or the whole catalog."
     },
     {
       "check": "current hydro",
@@ -3769,7 +3855,7 @@
     },
     {
       "check": "current read",
-      "description": "Read the current values of a provider's stations (obserwator-current/1). One row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
+      "description": "Read the current values of a provider's stations. A document obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -3853,12 +3939,12 @@
       "group": "current",
       "i18n": {
         "pl": {
-          "description": "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1). Jeden wiersz na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego kluczem).",
+          "description": "Odczytaj bieżące wartości stacji dostawcy. Dokument obserwator-current/1, jeden wiersz na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego kluczem).",
           "rules": [
             "kind jeden z rodzajów dostawcy: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables wyłącznie tego dostawcy i rodzaju",
             "station według gramatyki dostawcy; CHMU meteo wymaga jednej stacji (jego pliki now czyta się stacja po stacji)"
           ],
-          "summary": "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1)."
+          "summary": "Odczytaj bieżące wartości stacji dostawcy."
         }
       },
       "name": "current read",
@@ -3964,7 +4050,7 @@
         "kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind",
         "station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)"
       ],
-      "summary": "Read the current values of a provider's stations (obserwator-current/1)."
+      "summary": "Read the current values of a provider's stations."
     },
     {
       "check": "current synop",
@@ -4167,7 +4253,7 @@
     },
     {
       "check": "datasets download",
-      "description": "Download the source files of a dataset as plain files or into the raw root. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.",
+      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -4243,7 +4329,7 @@
       "group": "datasets",
       "i18n": {
         "pl": {
-          "description": "Pobierz pliki źródłowe zbioru: zwykłe albo do katalogu surowego. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje.",
+          "description": "Pobierz pliki źródłowe zbioru. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje.",
           "rules": [
             "roczniki nie wcześniejsze niż pierwszy rocznik zbioru (first_year)",
             "years wymagane poza cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic, których pliki obejmują całą historię stacji (tam years niedozwolone)",
@@ -4252,7 +4338,7 @@
             "params wyłącznie dla pl.imgw.hydro_semiannual",
             "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
           ],
-          "summary": "Pobierz pliki źródłowe zbioru: zwykłe albo do katalogu surowego."
+          "summary": "Pobierz pliki źródłowe zbioru."
         }
       },
       "name": "datasets download",
@@ -4578,7 +4664,7 @@
         "params only for pl.imgw.hydro_semiannual",
         "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
       ],
-      "summary": "Download the source files of a dataset as plain files or into the raw root."
+      "summary": "Download the source files of a dataset."
     },
     {
       "check": null,
@@ -5253,7 +5339,7 @@
     },
     {
       "check": null,
-      "description": "Check the PMAXTP cell in the raw root without downloading data.",
+      "description": "Check the PMAXTP cell in the raw root. Nothing is downloaded.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -5289,9 +5375,9 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Sprawdź komórkę PMAXTP w katalogu surowym bez pobierania.",
+          "description": "Sprawdź komórkę PMAXTP w katalogu surowym. Bez pobierania.",
           "rules": [],
-          "summary": "Sprawdź komórkę PMAXTP w katalogu surowym bez pobierania."
+          "summary": "Sprawdź komórkę PMAXTP w katalogu surowym."
         }
       },
       "name": "pmaxtp check",
@@ -5396,7 +5482,7 @@
       },
       "result_type": "StorePlan",
       "rules": [],
-      "summary": "Check the PMAXTP cell in the raw root without downloading data."
+      "summary": "Check the PMAXTP cell in the raw root."
     },
     {
       "check": "pmaxtp fetch",
@@ -5627,7 +5713,7 @@
     },
     {
       "check": "pmaxtp sync",
-      "description": "Download the PMAXTP cell of a point into the raw root or as plain files. The plain files (--output-dir) are cell.json and response.json.",
+      "description": "Download the PMAXTP cell of a point. Into the raw root, or as plain files (--output-dir): cell.json and response.json.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -5682,9 +5768,9 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Pobierz komórkę PMAXTP punktu do katalogu surowego albo jako zwykłe pliki. Zwykłe pliki (--output-dir) to cell.json i response.json.",
+          "description": "Pobierz komórkę PMAXTP punktu. Do katalogu surowego albo jako zwykłe pliki (--output-dir): cell.json i response.json.",
           "rules": [],
-          "summary": "Pobierz komórkę PMAXTP punktu do katalogu surowego albo jako zwykłe pliki."
+          "summary": "Pobierz komórkę PMAXTP punktu."
         }
       },
       "name": "pmaxtp sync",
@@ -5817,7 +5903,7 @@
       },
       "result_type": "PMaXTPStoreResult",
       "rules": [],
-      "summary": "Download the PMAXTP cell of a point into the raw root or as plain files."
+      "summary": "Download the PMAXTP cell of a point."
     },
     {
       "check": null,
@@ -7350,7 +7436,7 @@
         ]
       ],
       "check": "series hec",
-      "description": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.",
+      "description": "Give one station's water level and flow for HEC-RAS or HEC-HMS. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -7405,7 +7491,7 @@
       "group": "series",
       "i18n": {
         "pl": {
-          "description": "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog stacji ma zero wodowskazu.",
+          "description": "Podaj stan wody i przepływ stacji dla HEC-RAS albo HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog stacji ma zero wodowskazu.",
           "rules": [
             "dokładnie jedno z: version albo root+dataset (bieżąca wersja szeregu zbioru)",
             "variables wyłącznie ze zmiennych zbioru",
@@ -7416,7 +7502,7 @@
             "form=dss wymaga output i dodatku hec (x86-64 Linux i Windows); REST zwraca go jako załącznik",
             "output to jeden plik: istniejący plik wymaga force, a plik w magazynie to konflikt"
           ],
-          "summary": "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo HEC-HMS."
+          "summary": "Podaj stan wody i przepływ stacji dla HEC-RAS albo HEC-HMS."
         }
       },
       "name": "series hec",
@@ -7656,7 +7742,7 @@
         "form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment",
         "output is one file: an existing file needs force and a file in a store is a conflict"
       ],
-      "summary": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes."
+      "summary": "Give one station's water level and flow for HEC-RAS or HEC-HMS."
     },
     {
       "alternatives": [
@@ -7669,7 +7755,7 @@
         ]
       ],
       "check": null,
-      "description": "Read the values and flags of one station's series from the data root.",
+      "description": "Read the values and flags of one station's series.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -7709,13 +7795,13 @@
       "group": "series",
       "i18n": {
         "pl": {
-          "description": "Odczytaj wartości i flagi szeregu stacji z katalogu danych.",
+          "description": "Odczytaj wartości i flagi szeregu stacji.",
           "rules": [
             "dokładnie jedno z: version albo root+dataset (bieżąca wersja szeregu zbioru)",
             "variables wyłącznie ze zmiennych zbioru",
             "start nie później niż end"
           ],
-          "summary": "Odczytaj wartości i flagi szeregu stacji z katalogu danych."
+          "summary": "Odczytaj wartości i flagi szeregu stacji."
         }
       },
       "name": "series read",
@@ -7949,7 +8035,7 @@
         "variables only from the variables of the dataset",
         "start not later than end"
       ],
-      "summary": "Read the values and flags of one station's series from the data root."
+      "summary": "Read the values and flags of one station's series."
     },
     {
       "check": null,
@@ -9318,7 +9404,7 @@
     },
     {
       "check": null,
-      "description": "Check the freshness of the dataset archives without downloading data. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.",
+      "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -9380,7 +9466,7 @@
       "group": "store",
       "i18n": {
         "pl": {
-          "description": "Sprawdź aktualność archiwów zbiorów bez pobierania danych. Źródła: listing i HEAD (IMGW-PIB), listing magazynu danych (telemetria IMGW-PIB), sam listing serwera (ČHMÚ); listy stacji przez HEAD, metadane stacji bez sygnału store sync pobiera zawsze; zapisy (*_current, *_operational, cz.chmu.hydro_recent) sprawdza offline względem bufora zapisów, a podane --start i --end wybierają zakończone doby UTC.",
+          "description": "Sprawdź aktualność archiwów zbiorów. Bez pobierania danych. Źródła: listing i HEAD (IMGW-PIB), listing magazynu danych (telemetria IMGW-PIB), sam listing serwera (ČHMÚ); listy stacji przez HEAD, metadane stacji bez sygnału store sync pobiera zawsze; zapisy (*_current, *_operational, cz.chmu.hydro_recent) sprawdza offline względem bufora zapisów, a podane --start i --end wybierają zakończone doby UTC.",
           "rules": [
             "zbiory jednego rodzaju: archiwa krajowe pl.imgw.*, telemetria pl.imgw.hydro_telemetry, archiwa stacji synoptycznych pl.imgw.meteo_synop_daily albo pliki stacji cz.chmu.*",
             "roczniki nie wcześniejsze niż pierwszy rocznik każdego zbioru",
@@ -9392,7 +9478,7 @@
             "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie później niż end",
             "listy i metadane stacji osobno albo ze zbiorami jednego rodzaju, nigdy z zapisami ani ze zbiorami innego dostawcy; years, last_years, months i stations wybierają zbiory"
           ],
-          "summary": "Sprawdź aktualność archiwów zbiorów bez pobierania danych."
+          "summary": "Sprawdź aktualność archiwów zbiorów."
         }
       },
       "name": "store check",
@@ -9638,7 +9724,7 @@
         "start and end only with capture datasets: closed UTC days, start not later than end",
         "station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets"
       ],
-      "summary": "Check the freshness of the dataset archives without downloading data."
+      "summary": "Check the freshness of the dataset archives."
     },
     {
       "check": "store export",
@@ -9936,7 +10022,7 @@
     },
     {
       "check": null,
-      "description": "Show the state of a raw or data root and the supported contracts. Offline, without writing.",
+      "description": "Show the state of a raw or data root. Also the supported contracts. Offline, without writing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -9970,9 +10056,9 @@
       "group": "store",
       "i18n": {
         "pl": {
-          "description": "Pokaż stan katalogu surowego lub danych i obsługiwane kontrakty. Offline, bez zapisu.",
+          "description": "Pokaż stan katalogu surowego lub danych. Także obsługiwane kontrakty. Offline, bez zapisu.",
           "rules": [],
-          "summary": "Pokaż stan katalogu surowego lub danych i obsługiwane kontrakty."
+          "summary": "Pokaż stan katalogu surowego lub danych."
         }
       },
       "name": "store info",
@@ -10015,7 +10101,7 @@
       },
       "result_type": "StoreInfo",
       "rules": [],
-      "summary": "Show the state of a raw or data root and the supported contracts."
+      "summary": "Show the state of a raw or data root."
     },
     {
       "check": "store init",
@@ -10889,7 +10975,7 @@
     },
     {
       "check": null,
-      "description": "List the registry of variables (obserwator-variables/1). Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+      "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -10943,9 +11029,9 @@
       "group": "variables",
       "i18n": {
         "pl": {
-          "description": "Wypisz rejestr zmiennych (obserwator-variables/1). Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, definicję i własne kody każdego dostawcy.",
+          "description": "Wypisz rejestr zmiennych. Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, definicję i własne kody każdego dostawcy.",
           "rules": [],
-          "summary": "Wypisz rejestr zmiennych (obserwator-variables/1)."
+          "summary": "Wypisz rejestr zmiennych."
         }
       },
       "name": "variables list",
@@ -10964,7 +11050,7 @@
       },
       "result_type": "VariablesDocument",
       "rules": [],
-      "summary": "List the registry of variables (obserwator-variables/1)."
+      "summary": "List the registry of variables."
     }
   ],
   "lang": "en",

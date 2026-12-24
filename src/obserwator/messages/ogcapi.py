@@ -14,11 +14,13 @@ MESSAGES = {
         "The stations of the current {provider} station catalog of the server's data "
         "root: a point per station (none without a location), the station's code as "
         "the feature's id, the catalog's properties (an object or a list as JSON "
-        "text) and datasets, the series that hold the station, joined with ;.",
+        "text), datasets and profiles, the series and the profiles that hold the "
+        "station, joined with ;, and first_year and last_year of its record.",
         "Stacje z bieżącego katalogu stacji {provider} w magazynie serwera: punkt "
         "każdej stacji (bez punktu, gdy nie ma położenia), kod stacji jako "
         "identyfikator obiektu, właściwości z katalogu (obiekt lub lista jako tekst "
-        "JSON) i datasets, serie zawierające stację, rozdzielone znakiem ;.",
+        "JSON), datasets i profiles, szeregi i profile zawierające stację, "
+        "rozdzielone znakiem ;, oraz first_year i last_year jej zapisu.",
     ),
     "latest_title": Text(
         "Latest readings: {provider}, {kind}", "Ostatnie odczyty: {provider}, {kind}"

@@ -378,6 +378,8 @@ CASES: dict[str, list[Case]] = {
         Case({"stations": [WISLA, SKOCZOW]}, "served"),
         Case({"version": CATCHMENTS, "limit": 2, "cursor": page_cursor(1)}, "served"),
     ],
+    # The fixture's catalog holds no gauge with a catchment: held is false.
+    "catchments read": [Case({"station": RABA}, "served")],
     "catchments export": [Case({"station": SKOCZOW}, "served"), Case({}, "served")],
     "instance area": [Case({}, area=True)],
     "commands list": [Case({}), Case({"lang": "en"})],
