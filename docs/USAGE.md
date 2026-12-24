@@ -53,7 +53,7 @@ obserwator version
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 
-Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Release 3.12.0 does not bring it yet: add `--with "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"` to `uv tool install`, or install that requirement first with `pip`. Listing and exporting built catchments need no extra.
+Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Install release 3.12.0 with these extras by uv, as above: `pip` would take the project from PyPI. Listing and exporting built catchments need no extra.
 
 For `analyses build` and recalculation in the GUI, use Hydrolog 0.12.0 through 0.14.x. Any other version is refused before it computes (`missing_dependency`, `details.reason` `hydrolog_unsupported`): 0.15.0 removed 15 of the commands Obserwator calls. Reading the stored analyses needs no Hydrolog.
 
