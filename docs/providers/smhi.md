@@ -59,6 +59,35 @@ From `https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning` (fetched 20
 > SMHI förbehåller sig rätten att ha servicefönster för underhåll av våra tjänster.
 > SMHI förbehåller sig rätten att blockera enskilda IP-adresser alternativt helt stänga av tjänster vid uppenbart missbruk.
 
+## Values known to be wrong
+
+Read on 2026-12-24 in the series of 2026-12-19 (878 hydrological and 2,252 meteorological stations), each value as in SMHI's file. A series gives these as no value with the flag `provider_error`; the raw files keep them ([ADR-059](../DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong), [ADR-060](../DECISIONS.md#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour)). The evidence of each is in `src/obserwator/_data/provider_errors.json`; `tests/unit/test_provider_errors.py` compares this table with it.
+
+| Dataset | Variable | Station | Days (value published) | Why |
+|---|---|---|---|---|
+| `se.smhi.meteo_daily` | `P` | SMHI-M22228110 | 2022-10-16 on, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2222811 | 2022-11-20 to 2024-06-19, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2222812 | 2022-11-20 to 2024-06-18, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2222813 | 2022-11-20 to 2023-02-08, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2222815 | 2022-10-16 to 2024-06-17, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2222816 | 2022-11-20 to 2024-05-02, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2222819 | 2022-10-16 to 2023-02-08, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2208802 | 2022-05-16 to 2024-01-22, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2214801 | 2021-07-30 to 2022-11-11, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2214804 | 2024-04-03 to 2024-04-04, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.meteo_daily` | `P` | SMHI-M2214806 | 2021-08-16 to 2024-04-22, outside 0–276 | more precipitation than ever fell in 24 hours in Sweden (276 mm, Fulufjället 1997), from a gauge that gives such sums again and again |
+| `se.smhi.hydro_daily` | `T` | SMHI-H80289 | 1990-05-09 to 1995-07-14, outside -1–45 | hundredths of a kelvin, not degrees Celsius |
+| `se.smhi.hydro_daily` | `H` | SMHI-H2176 | 2024-09-29 (0), 2024-09-30 (0), 2024-10-01 (0), 2024-10-02 (0), 2024-10-03 (0) | a code of no value written as a water level |
+| `se.smhi.hydro_daily` | `Q` | SMHI-H2422 | 1998-12-08 (12.3), 1998-12-09 (46), 1998-12-10 (33.5), 1998-12-11 (32), 1998-12-12 (34.6) | more water than had fallen on the catchment, in days without precipitation |
+
+Beyond the bounds of the variable, so without an entry: a snow depth of −1 or −2 cm on 584 days of 2013–2021 at `SMHI-M188820`, `M82260`, `M85240`, `M160970`, `M162860`, `M97370`, `M65160`, `M99270`, `M52230`, `M98210` and `M86340`, most of them with the code `G`.
+
+**Doubtful, and left as values:**
+
+- The precipitation of the eleven gauges above on the days within 276 mm. They belong to municipalities, not to SMHI's network, and Söråker (`SMHI-M22228110`) gives such a sum on 904 of its 1,103 days.
+- Negative discharge: `SMHI-H20040` Mälaren (1,456 days, to −260 m³/s in 1912) and `SMHI-H20047` Storjuktan (670 days, to −116 m³/s), both with the code `G`, are a lake's exchange and may be true; `H2370`, `H2411` and `H2482` are below 1 m³/s.
+- Levels are in each gauge's own height system, so no bound can be given for them. None of the 10 records steps.
+
 ## Open questions
 
 1. The label of SMHI's hourly sums (precipitation 7, sunshine 10): the start or the end of the hour; to verify on a wet hour (parameters 7 against 14) before the parser.

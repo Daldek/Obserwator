@@ -41,6 +41,46 @@ From `https://www.syke.fi/en/environmental-data/use-license-and-responsibilities
 
 > Liability terms: The Finnish Environment Institute (Syke) strives for providing error-free information continuously in the service. The user uses the service and the information contained therein at their own risk, and Syke is not responsible for any direct or indirect damages caused, for example, by errors or omissions in the service or its content, the use of the material, third-party claims, interruptions in operation, changes in the content of the material, the termination of system maintenance, or the fact that the service does not work or is not suitable for a particular purpose.
 
+## Values known to be wrong
+
+Read on 2026-12-24 in the series of 2026-12-19 (1,935 sites), each value as in Syke's answer. A series gives these as no value with the flag `provider_error`; the raw files keep them ([ADR-059](../DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong), [ADR-060](../DECISIONS.md#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour)). The evidence of each is in `src/obserwator/_data/provider_errors.json`; `tests/unit/test_provider_errors.py` compares this table with it.
+
+| Dataset | Variable | Station | Days (value published) | Why |
+|---|---|---|---|---|
+| `fi.syke.hydro_daily` | `H` | SYKE-6504233 | 2012-02-01 to 2012-12-10, outside 0–10000 | a code of no value written as a water level |
+| `fi.syke.hydro_daily` | `H` | SYKE-6500600 | 2017-02-21 to 2017-06-18, outside 0–32000 | a code of no value written as a water level |
+| `fi.syke.hydro_daily` | `H` | SYKE-2300210 | 2026-02-05 (2.0832e+06), 2026-02-18 (1.42855e+07), 2026-02-21 (866474), 2026-02-26 (1.33422e+06), 2026-02-27 (538805) | a number that cannot be a water level of the gauge |
+| `fi.syke.hydro_daily` | `H` | SYKE-3505700 | 2001-03-27 (98767), 2001-03-28 (98767) | a number that cannot be a water level of the gauge |
+| `fi.syke.hydro_daily` | `H` | SYKE-1900500 | 2023-01-15 (68600) | a number that cannot be a water level of the gauge |
+| `fi.syke.hydro_daily` | `H` | SYKE-3509000 | 2007-11-01 (0), 2007-11-02 (0), 2007-12-03 (0), 2007-12-23 (0), 2020-06-10 (-12288) | a number that cannot be a water level of the gauge |
+| `fi.syke.hydro_daily` | `H` | SYKE-3900501 | 2014-07-21 (-1498), 2014-07-22 (-3373), 2014-07-23 (-5233), 2014-07-24 (-7065), 2014-07-25 (-8832), 2014-07-26 (-9898), 2014-07-27 (-9938), 2014-07-28 (-9938), 2014-07-29 (-9938), 2014-07-30 (-9956), 2014-07-31 (-9978), 2014-08-01 (-9978), 2014-08-02 (-9978), 2014-08-03 (-9978), 2014-08-04 (-9978), 2014-08-05 (-9978), 2014-08-06 (-9978) | a number that cannot be a water level of the gauge |
+| `fi.syke.hydro_daily` | `H` | SYKE-4200411 | 1974-04-23 to 1977-01-17, outside 10100–10600 | no measurement: the provider interpolated between levels of two height systems |
+| `fi.syke.hydro_daily` | `H` | SYKE-4400140 | 1963-11-28 to 1969-12-18, outside 14700–15000 | no measurement: the provider interpolated between levels of two height systems |
+| `fi.syke.hydro_daily` | `H` | SYKE-4400111 | 1963-11-23 to 1980-11-07, outside 10600–10800 | no measurement: the provider interpolated between levels of two height systems |
+
+Beyond the bounds of the variable, so without an entry: a water temperature of −8.0 °C at `SYKE-6503000` and of −3.5 °C at `SYKE-7101610`, both on 2026-11-10.
+
+**Doubtful, and left as values:** 32 levels of 7,601 to 7,647 cm at `SYKE-6504233` in 2009–2012 (the others about 2,690); 9 days at `SYKE-6500600` between its two height systems, e.g. 19,290, 1,482 and 3,911 cm; −356 and −397 cm at `SYKE-3900501` on 2014-08-12 and 13; levels of 300 to 1,000 and of −154 to −199 cm at `SYKE-2300210` in 2024–2026 (median 67); −1,052 cm at `SYKE-4200435`, which has 29 values.
+
+## Levels whose height system changes
+
+Syke publishes older levels of some sites in another height system than the later ones, without a flag; `VedenkTasoTieto` names the systems of a site but not their days. Nothing is left out of the series; the analyses of `H` carry the notice `level_datum_step`. In the series of 2026-12-19 the rule finds 42 sites (not `SYKE-4400111`, whose levels change system three times within 230 days of 1963, closer together than the rule sees):
+
+| Site | First day after the step (change) |
+|---|---|
+| `SYKE-6500600` | 2017-02-20 (−120 m), 2025-11-02 (+119 m) |
+| `SYKE-6501600`, `SYKE-6501400` | 1960-01-01 (+238 m, +222 m) |
+| `SYKE-1400840`, `SYKE-1404750` | 2001-10-01 (+128 m), 2021-10-01 (+110 m) |
+| `SYKE-3502200`, `SYKE-4900110`, `SYKE-1407611` | 1992-01-01 (+105 m), 2000-01-01 (+104 m), 2022-01-01 (−103 m) |
+| `SYKE-4700325`, `SYKE-6502520` | 2015-01-10 (+100 m), 2025-05-01 (−97 m) and 2026-05-29 (+99 m) |
+| `SYKE-3501320`, `SYKE-3502311`, `SYKE-3509220` | 2000-01-02 (+94 m), 2002-01-30 (+92 m), 1971-01-01 (+91 m) |
+| `SYKE-4209030`, `SYKE-3509710`, `SYKE-3507300`, `SYKE-4200412` | 2016-10-13 (+84 m), 2005-07-01 (−78 m), 2010-09-16 (+71 m), 2015-05-26 (+68 m) |
+| `SYKE-1409200`, `SYKE-1409210`, `SYKE-3508800`, `SYKE-4900345` | 1937-01-01 (+54 m), 1918-01-01 (+53 m), 2008-09-25 (+47 m), 2026-11-19 (−44 m) |
+| `SYKE-3600930`, `SYKE-3514200`, `SYKE-4700350`, `SYKE-4700355` | 2000-01-01 (−40 m), 2023-01-27 (−35 m), 2025-09-11 (−29 m, −23 m) |
+| `SYKE-4400320`, `SYKE-3509300`, `SYKE-4900410` | 1993-01-09 (−3.6 m) and 2011-10-14 (+24 m), 1958-01-01 (+13 m), 2002-09-05 (+12 m) |
+| below 10 m | `SYKE-0101250`, `0403200`, `1402210`, `1407820`, `1409800`, `1900120`, `4400117`, `4400800`, `5902700`, `6100230`, `6502500`, `7101610` |
+| `SYKE-4400140`, `SYKE-4200411` | 1969-12-19 (+145 m), 1977-01-18 (+100 m): the ends of Syke's interpolations of the table above |
+
 ## Open questions
 
 1. The day of `Aika` (Finnish local or UTC) and the hour SYKE loads the previous day: to ask Syke or infer from vesi.fi before the parser.

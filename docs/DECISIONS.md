@@ -58,6 +58,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named) | PMAXTP: the atlas IMGW-PIB shows, its edition named | 2026-12-23 | Accepted |
 | [ADR-058](#adr-058-pmaxtp-answers-kept-by-grid-cell) | PMAXTP: answers kept by grid cell | 2026-12-24 | Accepted |
 | [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) | Values a provider published that are known to be wrong | 2026-12-24 | Accepted |
+| [ADR-060](#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour) | Bounds of a variable, steps of a level, and a month's first hour | 2026-12-24 | Accepted |
 
 ---
 
@@ -2243,3 +2244,25 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** `series build` of the five daily and half-year datasets writes new versions once, and the analyses reading them are computed again. The stations 151239994, 149220090 and 154170050 no longer have a discharge, nor its analyses. The months with a 999 at a full hour are built again; the others are `unchanged`.
 
 **Tests.** `tests/unit/test_provider_errors.py`, `tests/unit/test_series_subdaily.py`.
+
+## ADR-060: Bounds of a variable, steps of a level, and a month's first hour
+
+**Date:** 2026-12-24  
+**Status:** Accepted
+
+**Context.** The series of SMHI, Syke, FMI, ČHMÚ, PIG-PIB and Copernicus Marine were compared with an independent reading of the raw files: they hold what the files hold. Some of that cannot be true, and it reached the stored analyses: daily sums of 17,280 mm at a municipal gauge in Sweden, still going on; a water temperature in hundredths of a kelvin; codes of no value as water levels (−99,900, 32,767); years of levels interpolated between two height systems. Records of levels change their height system without a word. And of a buoy that reports at :55 every month lost its first hour, whose record lies in the file of the month before.
+
+**Decisions.**
+
+- **D1 The list of [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) takes the certain values of SMHI and Syke.** 24 entries, tables in [providers/smhi.md](providers/smhi.md) and [providers/syke.md](providers/syke.md). `last` null is a fault that goes on, so tomorrow's 17,280 mm needs no change here.
+- **D2 Bounds beside the list.** `_provider_errors.bounds(dataset)` gives the limits no true value of a variable passes, for every provider: `P` 0 to 1825 mm (the greatest 24-hour rainfall, WMO: Foc-Foc, La Réunion, 1966), `snow_cover` and `fresh_snow` 0 to 1182 cm (Mount Ibuki, 1927), air temperatures −89.2 to 56.7 °C (WMO: Vostok 1983, Furnace Creek 1913), water temperature −1 to 45 °C in rivers and lakes (their water is supercooled by 0.2 °C at most; the rest is the sensor's error), −2.5 to 45 °C in the sea (35 PSU freezes at −1.9 °C), −1 to 100 °C in groundwater. A value beyond them has the flag `provider_error` and a reason of its own. An `accumulated` sum of several days has no bound of a day.
+- **D3 No bound for a level or a discharge, and none for a jump.** A level is counted from a zero of its own (Syke's run from −508 to 24,548 cm), a discharge may be negative (Mälaren, −260 m³/s), and rivers, gates and tides change either by metres within a day. A statistical limit would reject floods; what is wrong there goes to the list with its evidence.
+- **D4 The digest holds the bounds too.** A daily series built with other bounds is built again once (`extra.provider_errors`). A month of an hourly series, whose inputs a build reads anyway, records the digest only when it leaves a value out, so every other month stays `unchanged`. Its Parquet has `<V>_provider_error` as a daily one.
+- **D5 `level_datum_step`, a notice of Obserwator on the analyses of a daily level.** Two neighbouring values more than 1 m apart are a step when the 365 values before and the 365 after, each without its lowest and highest twentieth, lie apart by more than the range of either (`store/level_steps.py`). Of 3,800 gauges with levels it finds 42 of Syke, 7 of IMGW-PIB, 1 of ČHMÚ and none of SMHI. No value is left out: each part is true in its own system. The notice stands on every analysis of `H` whose years hold a step.
+- **D6 A month's first hour from the file before.** Copernicus Marine's file of the month before (`history/` before January 2020) is read after the month's own (`ProviderAdapter.before_month`) and gives 00:00 of the first day where its record is as near or nearer, for a parameter the month's own file gives at the same depth; the profiles alike. A platform without a file of the month gets no hour, so no month begins to exist by its predecessor's last minutes. The file is an input of the version only when its record is used.
+
+**Alternatives rejected.** Bounds of a country or a climate (no 24-hour sum above 276 mm in Sweden) as a rule: a record is there to be broken, and 345.1 mm at Nová Louka (ČHMÚ `0-203-0-11602`, 1897) is true; as an entry of a gauge that is proved faulty the same limit serves. Negative snow as entries: eleven stations today, the bound holds for all. Splitting a record at its step: which part a person wants is not Obserwator's to say. A missing hour filled by the month's own next record: it is further away than half an hour.
+
+**Consequences.** `series build` writes the daily series of SMHI and Syke, ČHMÚ's hydrological one and every other daily series with a bounded variable again once; only stations with a value left out change their bytes, so only their analyses are computed again. The months of Copernicus Marine whose first hour comes from the file before are written again. The notices reach an analysis when it is computed again.
+
+**Tests.** `tests/unit/test_impossible_values.py`, `tests/unit/test_provider_errors.py`, `tests/unit/test_provider_cmems.py`.

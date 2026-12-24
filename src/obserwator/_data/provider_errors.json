@@ -947,6 +947,378 @@
       },
       "evidence": "Air temperature, minimum and maximum: -11.8 and -2.5 °C on 2005-12-19 (at the ground 12.2).",
       "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m22228110",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M22228110",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-10-16",
+      "last": null,
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Söråker: 904 of 1103 daily sums, up to 17280 mm, each with SMHI's code Y; 701 of them are 17280 mm, twelve millimetres for each minute of the day. SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997). The fault goes on (series to 2026-12-19).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2222811",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2222811",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-11-20",
+      "last": "2024-06-19",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Essvik: 68 of 995 daily sums, up to 17280 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2222812",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2222812",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-11-20",
+      "last": "2024-06-18",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Bällsta: 6 of 1033 daily sums, up to 13680 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2222813",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2222813",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-11-20",
+      "last": "2023-02-08",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Fillan: 4 of 967 daily sums, up to 13680 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2222815",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2222815",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-10-16",
+      "last": "2024-06-17",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Stöde: 5 of 671 daily sums, up to 13680 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2222816",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2222816",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-11-20",
+      "last": "2024-05-02",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Indal: 4 of 615 daily sums, up to 13680 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2222819",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2222819",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-10-16",
+      "last": "2023-02-08",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Stångom: 4 of 677 daily sums, up to 12960 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2208802",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2208802",
+      "reason": "precipitation_above_country_record",
+      "first": "2022-05-16",
+      "last": "2024-01-22",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Kalmar: 8 of 391 daily sums, up to 1.07478e+06 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2214801",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2214801",
+      "reason": "precipitation_above_country_record",
+      "first": "2021-07-30",
+      "last": "2022-11-11",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Järnbrottsmotet: 14 of 1012 daily sums, up to 5812.6 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2214804",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2214804",
+      "reason": "precipitation_above_country_record",
+      "first": "2024-04-03",
+      "last": "2024-04-04",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Torslanda: 2 of 752 daily sums, up to 275933 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "precipitation-smhi-m2214806",
+      "dataset": "se.smhi.meteo_daily",
+      "variable": "P",
+      "station": "SMHI-M2214806",
+      "reason": "precipitation_above_country_record",
+      "first": "2021-08-16",
+      "last": "2024-04-22",
+      "valid": [
+        0.0,
+        276.0
+      ],
+      "evidence": "Tolered: 5 of 1049 daily sums, up to 2206.9 mm, each with SMHI's code Y; SMHI: the greatest 24-hour precipitation known in Sweden is 276 mm (Fulufjället, 30-31 August 1997), 198 mm at an official station (Fagerheden, 28 July 1997).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "centikelvin-smhi-h80289",
+      "dataset": "se.smhi.hydro_daily",
+      "variable": "T",
+      "station": "SMHI-H80289",
+      "reason": "temperature_in_centikelvin",
+      "first": "1990-05-09",
+      "last": "1995-07-14",
+      "valid": [
+        -1.0,
+        45.0
+      ],
+      "evidence": "The whole record (Lissbro). Divided by 100 and less 273.15 it runs from 0.1 °C in winter to 23.9 °C on 1991-07-08.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "missing-code-smhi-h2176",
+      "dataset": "se.smhi.hydro_daily",
+      "variable": "H",
+      "station": "SMHI-H2176",
+      "reason": "missing_code_as_value",
+      "days": {
+        "2024-09-29": 0.0,
+        "2024-09-30": 0.0,
+        "2024-10-01": 0.0,
+        "2024-10-02": 0.0,
+        "2024-10-03": 0.0
+      },
+      "evidence": "Five days of 0 cm at Ringsjödammen, whose other 19158 levels have a median of 5392 cm; the days before and after are at that height.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "discharge-smhi-h2422",
+      "dataset": "se.smhi.hydro_daily",
+      "variable": "Q",
+      "station": "SMHI-H2422",
+      "reason": "more_water_than_fell",
+      "days": {
+        "1998-12-08": 12.3,
+        "1998-12-09": 46.0,
+        "1998-12-10": 33.5,
+        "1998-12-11": 32.0,
+        "1998-12-12": 34.6
+      },
+      "evidence": "158 m3/s days from the 42.2 km2 of Hällered are 324 mm of runoff in five days. No precipitation fell on 7-11 December 1998 at the five nearest gauges (13-25 km: SMHI-M72450, M72560, M72400, M72370, M73480), the snow cover stayed, and Bosgården (SMHI-H2211, 355 km2, 11 km away) fell from 5.4 to 4.4 m3/s. The highest other day of the record is 9.6 m3/s.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "missing-code-syke-6504233",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-6504233",
+      "reason": "missing_code_as_value",
+      "first": "2012-02-01",
+      "last": "2012-12-10",
+      "valid": [
+        0.0,
+        10000.0
+      ],
+      "evidence": "-99900 on 231 days and -999 on 12; the median of the other levels is 2685 cm.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "missing-code-syke-6500600",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-6500600",
+      "reason": "missing_code_as_value",
+      "first": "2017-02-21",
+      "last": "2017-06-18",
+      "valid": [
+        0.0,
+        32000.0
+      ],
+      "evidence": "32767, the largest number of 16 bits, from 2017-02-22 to 2017-06-18, and 32105 on the day it began; the levels before are about 24360 cm, after about 12250.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "level-syke-2300210",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-2300210",
+      "reason": "not_a_level_of_the_gauge",
+      "days": {
+        "2026-02-05": 2083204.0,
+        "2026-02-18": 14285473.0,
+        "2026-02-21": 866474.0,
+        "2026-02-26": 1334216.0,
+        "2026-02-27": 538805.0
+      },
+      "evidence": "5 to 143 km above a median of 67 cm, all with Syke's flag ? (instantaneous values missing).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "level-syke-3505700",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-3505700",
+      "reason": "not_a_level_of_the_gauge",
+      "days": {
+        "2001-03-27": 98767.0,
+        "2001-03-28": 98767.0
+      },
+      "evidence": "98767 cm between 9870 and 9868 on the days beside: a digit too many.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "level-syke-1900500",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-1900500",
+      "reason": "not_a_level_of_the_gauge",
+      "days": {
+        "2023-01-15": 68600.0
+      },
+      "evidence": "68600 cm between 675 and 678: a hundred times the level.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "level-syke-3509000",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-3509000",
+      "reason": "not_a_level_of_the_gauge",
+      "days": {
+        "2007-11-01": 0.0,
+        "2007-11-02": 0.0,
+        "2007-12-03": 0.0,
+        "2007-12-23": 0.0,
+        "2020-06-10": -12288.0
+      },
+      "evidence": "0 or -12288 cm on single days between 4869 and 4869.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "level-syke-3900501",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-3900501",
+      "reason": "not_a_level_of_the_gauge",
+      "days": {
+        "2014-07-21": -1498.0,
+        "2014-07-22": -3373.0,
+        "2014-07-23": -5233.0,
+        "2014-07-24": -7065.0,
+        "2014-07-25": -8832.0,
+        "2014-07-26": -9898.0,
+        "2014-07-27": -9938.0,
+        "2014-07-28": -9938.0,
+        "2014-07-29": -9938.0,
+        "2014-07-30": -9956.0,
+        "2014-07-31": -9978.0,
+        "2014-08-01": -9978.0,
+        "2014-08-02": -9978.0,
+        "2014-08-03": -9978.0,
+        "2014-08-04": -9978.0,
+        "2014-08-05": -9978.0,
+        "2014-08-06": -9978.0
+      },
+      "evidence": "15 to 100 m below the 7 to 20 cm of the days before and after (a sensor failing by about 18 m a day).",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "interpolated-syke-4200411",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-4200411",
+      "reason": "interpolated_between_height_systems",
+      "first": "1974-04-23",
+      "last": "1977-01-17",
+      "valid": [
+        10100.0,
+        10600.0
+      ],
+      "evidence": "Syke's own interpolation (flag *): the straight line from 58 cm on 1957-06-30 to 10149 cm on 1977-02-21, 1.406 cm a day, between two height systems; its days before 1974-04-23 are not published.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "interpolated-syke-4400140",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-4400140",
+      "reason": "interpolated_between_height_systems",
+      "first": "1963-11-28",
+      "last": "1969-12-18",
+      "valid": [
+        14700.0,
+        15000.0
+      ],
+      "evidence": "Syke's own interpolation (flag *) in a straight line from 156 cm on 1963-11-27 to 14869 cm on 1970-01-05, between two height systems: 6 to 20 cm a day for 2231 days.",
+      "found": "2026-12-24"
+    },
+    {
+      "id": "interpolated-syke-4400111",
+      "dataset": "fi.syke.hydro_daily",
+      "variable": "H",
+      "station": "SYKE-4400111",
+      "reason": "interpolated_between_height_systems",
+      "first": "1963-11-23",
+      "last": "1980-11-07",
+      "valid": [
+        10600.0,
+        10800.0
+      ],
+      "evidence": "Syke's own interpolation (flag *) in a straight line from 144 cm on 1963-11-22 to 10693 cm on 1981-01-02, between two height systems: 1 to 2 cm a day for 6251 days.",
+      "found": "2026-12-24"
     }
   ]
 }

@@ -2,6 +2,7 @@
 
 import json
 import shutil
+from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -88,24 +89,31 @@ def test_every_entry_names_a_variable_of_its_dataset_a_reason_and_the_evidence()
         assert bool(entry.days) != (entry.valid is not None)
 
 
-def test_the_provider_note_lists_every_entry():
-    note = Path(__file__).parents[2] / "docs" / "providers" / "imgw.md"
+@pytest.mark.parametrize("note", ["imgw", "smhi", "syke"])
+def test_the_provider_note_lists_every_entry(note):
+    providers = {"imgw": "pl.imgw.", "smhi": "se.smhi.", "syke": "fi.syke."}
+    entries = _provider_errors._all()
+    assert all(entry.dataset.startswith(tuple(providers.values())) for entry in entries)
+    prefix = providers[note]
+    note = Path(__file__).parents[2] / "docs" / "providers" / f"{note}.md"
     rows = {
         tuple(cell.strip().strip("`") for cell in line.split("|")[1:5])
         for line in note.read_text(encoding="utf-8").splitlines()
-        if line.startswith("| `pl.imgw.")
+        if line.startswith(f"| `{prefix}")
     }
     named = {
         (
             entry.dataset,
             entry.variable,
             entry.station,
-            f"{entry.first} to {entry.last}, outside "
-            f"{entry.valid[0]:g}–{entry.valid[1]:g}"
+            f"{entry.first} "
+            + ("on" if entry.last == date.max else f"to {entry.last}")
+            + f", outside {entry.valid[0]:g}–{entry.valid[1]:g}"
             if entry.valid
             else ", ".join(f"{day} ({value:g})" for day, value in entry.days.items()),
         )
-        for entry in _provider_errors._all()
+        for entry in entries
+        if entry.dataset.startswith(prefix)
     }
     assert rows == named
 
@@ -270,7 +278,7 @@ def planned_station(variable, dataset, code=OKUNINKA):
     )
     first = _Planned(source, variant, (("input_file", (dataset,), None),))
     second = _Planned(trend, trend.variants[0], ())
-    series = _Series(dataset, Path("series.json"), "v", "0" * 64, None, True)
+    series = _Series(dataset, Path("series.json"), "v", "0" * 64, None)
     provider = analyses_module._provider_of(code)
     station = _Station(code, provider, "hydro", {dataset: series}, {}, (first, second))
     return station, first, second
@@ -285,18 +293,24 @@ def planned_station(variable, dataset, code=OKUNINKA):
         ("Q", [2005, 2015], False),
     ],
 )
-def test_a_trend_of_the_level_across_november_2009_is_told(variable, years, told):
+def test_a_trend_of_the_level_across_november_2009_is_told(
+    monkeypatch, variable, years, told
+):
+    monkeypatch.setattr(analyses_module, "_wrong_variables", lambda *_: frozenset())
+    monkeypatch.setattr(analyses_module, "_steps", lambda *_: ())
     station, _, trend = planned_station(variable, DAILY)
     codes = [item["code"] for item in _own_notices(station, trend, {"years": years})]
     assert codes == (["level_definition_changed"] if told else [])
 
 
-def test_an_analysis_of_a_series_without_known_errors_says_so():
-    station, source, _ = planned_station("Q", DAILY)
-    (told,) = _own_notices(station, source, {})
-    assert (told["code"], told["details"]["variables"]) == ("provider_errors", "Q")
-    other, source, _ = planned_station("Q", DAILY, code="149180020")
-    assert _own_notices(other, source, {}) == []
+def test_an_analysis_of_a_series_with_wrong_values_says_so(august):
+    _, _, report = august
+    for code, codes in ((OKUNINKA, ["provider_errors"]), ("149180020", [])):
+        station, source, _ = planned_station("Q", DAILY, code)
+        station.series[DAILY] = replace(station.series[DAILY], path=report.version)
+        found = _own_notices(station, source, {})
+        assert [item["code"] for item in found] == codes
+        assert all(item["details"]["variables"] == "Q" for item in found)
 
 
 def test_the_notices_are_stored_read_and_exported(fixture_roots, tmp_path, monkeypatch):

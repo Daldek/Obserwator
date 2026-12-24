@@ -270,9 +270,15 @@ def _read_month(
                     continue
                 kept = [row for row in rows if month.hour(row[0]) is not None]
                 taken = result.rows.setdefault(station, {})
-                # The first input with the station's variable gives it (``inputs``).
-                if not kept or variable in taken:
+                if not kept:
                     continue
+                if variable in taken:
+                    # The first input with the station's variable gives it (``inputs``);
+                    # the file before the month only its first hour (ADR-060).
+                    if not adapter.before_month(item.archive, month.first):
+                        continue
+                    hour = kept[0][0]
+                    kept += [row for row in taken[variable] if row[0] != hour]
                 taken[variable] = kept
                 held = True
         except (ObserwatorError, OSError) as exc:

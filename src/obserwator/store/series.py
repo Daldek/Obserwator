@@ -749,6 +749,7 @@ def _reusable(
     subset: SeriesSubset | None,
     *,
     method: int | None = None,
+    refused: bool = True,
 ) -> bool:
     """
     Whether a series version stays current: the same inputs, lines, subset and method.
@@ -759,8 +760,9 @@ def _reusable(
     (before ECO-071) stays current, as it holds CP. A subset is never the full
     series, nor another subset (ADR-026). A version of another method than its
     dataset's (`_METHODS`; ``method`` of a month of an hourly series) is rebuilt
-    once, and so is one built with another list of the provider's known errors
-    (`errors_digest`, ADR-059).
+    once, and so is one built with another list of the provider's known errors or other
+    bounds (`errors_digest`, ADR-059); a month of an hourly series, whose inputs are
+    read anyway, records them only when it leaves a value out (``refused``, ADR-060).
     """
     dataset = str(version.meta.get("dataset"))
     return (
@@ -768,7 +770,7 @@ def _reusable(
         and version.lines == lines
         and version.subset == subset
         and version.method == (method or _METHODS.get(dataset, 1))
-        and version.errors == errors_digest(dataset)
+        and version.errors == (errors_digest(dataset) if refused else None)
     )
 
 
