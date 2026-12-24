@@ -62,17 +62,18 @@ an instance for an operator”). This section says what is protected, from whom,
 does what.
 
 **Assets.** The data root and the raw root (the published series, catalogs, analyses and
-archives: integrity and availability, not secrecy; ADR-017); the two secrets, the REST
-write token and the GUI's admin key; the reports of „Zgłoś uwagę” (`feedback.jsonl`) and
-the daily totals (`stats.jsonl`); the servers' logs (`<state_dir>/obserwator/logs`, no
-client address, 14 days); the operator's files under its configuration directory
-(`nogat.toml`, the area, the logo, the regulamin, the secret files).
+archives: integrity and availability, not secrecy; ADR-017); the secrets: the REST
+server's run key and its clients' keys (ADR-062), and the GUI's admin key; the reports of
+„Zgłoś uwagę” (`feedback.jsonl`) and the daily totals (`stats.jsonl`); the servers' logs
+(`<state_dir>/obserwator/logs`, no client address, 14 days); the operator's files under
+its configuration directory (`nogat.toml`, the area, the logo, the regulamin, the secret files).
 
 **Entry points.** The GUI's private API (`api/…`, GET and HEAD, `POST api/feedback`,
 `POST api/files/table/{code}`, which writes nothing and answers a CSV of the cells sent),
 rate-limited per client address; the REST API `/api/v1` (reads; writes only with
-`OBSERWATOR_STORE_WRITES_ENABLED` and the token); the admin panel (`/admin`, `/admin/*`,
-`/api/admin/*`, header `X-Admin-Key`); `/mcp` when enabled (reads and plans only); the
+`OBSERWATOR_STORE_WRITES_ENABLED` and the run key; with a file of its clients' keys no
+request but `/health` without one of them, and no write); the admin panel (`/admin`,
+`/admin/*`, `/api/admin/*`, header `X-Admin-Key`); `/mcp` when enabled (reads and plans only); the
 outbound fetches: IMGW-PIB's current data, PMAXTP and the live hours of „Wykres
 godzinowy” by the servers, the hourly poll and the night's harvests by the timers, the
 chosen base map by the browser (the provider of an entry `basemaps` allows, or its copy

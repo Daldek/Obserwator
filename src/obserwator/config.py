@@ -59,6 +59,8 @@ if TYPE_CHECKING:
     from obserwator.store.types import RootKind
 
 __all__ = [
+    "FRONT_KEY",
+    "REGISTERED_PORT",
     "SECRET_MIN_BYTES",
     "Settings",
     "StoreRoot",
@@ -72,6 +74,7 @@ __all__ = [
     "credential_problems",
     "credential_providers",
     "deprecated_credentials",
+    "deprecated_settings",
     "environment_report",
     "human_language",
     "provider_key",
@@ -196,6 +199,7 @@ class Settings(BaseSettings):
     # API Server: this computer only (Nogat AGI-6.9); another address by --host,
     # OBSERWATOR_HOST or [obserwator] host.
     host: str = "127.0.0.1"
+    # The default of 3.x; 4.0.0 has the registered one (`REGISTERED_PORT`).
     port: int = 8000
 
     # Directories (DEV-18.2): stores live in <data_dir>/obserwator (the data root) and
@@ -239,6 +243,10 @@ class Settings(BaseSettings):
     raw_root: Path | None = None
     store_writes_enabled: bool = False
     api_key_file: Path | None = None
+    # The keys of the server's clients, a front's or a calling tool's (Nogat AGI-6.13,
+    # ADR-062): the file keys/obserwator-front.key, else the one this variable names,
+    # read by obserwator.api.front. With it every request needs a client's key.
+    front_key_file: Path | None = None
     store_write_token: SecretStr | None = None
     store_write_token_file: Path | None = None
     # Server directory with user station-location CSVs offered to the catalog
@@ -253,7 +261,8 @@ class Settings(BaseSettings):
     # for every origin. Empty (the default): no cross-origin access. Never with
     # credentials: the API authenticates with the X-API-Key header, not cookies.
     cors_origins: Annotated[list[str], NoDecode] = []
-    # The public read-only mode of the REST server for clients outside the machine
+    # Deprecated, removed in 4.0.0: a server for clients outside the machine serves a
+    # front with a key (front_key_file). The public read-only mode of the REST server
     # (OBSERWATOR_API_PUBLIC, [obserwator] api_public; ADR-044 D1): every POST is
     # refused (403 forbidden, ?check=true and
     # /mcp included), a command that asks a provider answers only from the server's own
@@ -527,6 +536,10 @@ SECRET_MIN_BYTES = 32
 """The shortest key or token in bytes (ADR-025 D10): ``openssl rand -hex 32`` gives 64."""
 RUN_KEY = "api"
 """The name of the REST server's run key: ``keys/obserwator-api.key`` (Nogat AGI-6.8)."""
+FRONT_KEY = "front"
+"""The name of its clients' keys: ``keys/obserwator-front.key`` (Nogat AGI-6.13)."""
+REGISTERED_PORT = 8001
+"""The port of ``obserwator server`` in Nogat's registry, its default from 4.0.0."""
 
 
 def _variable(key: str) -> str:
@@ -807,9 +820,9 @@ def _deprecated(places: list[_Place], files: tuple[str, str]) -> list[dict[str, 
     ]
 
 
-def _run_key_files() -> tuple[str, str]:
-    """The two places of the run key (Nogat DEV-13.1): its fixed file, the variable."""
-    return environment.key_file(RUN_KEY)[0], _variable("api_key_file")
+def _key_files(name: str) -> tuple[str, str]:
+    """The two places of a server's key (Nogat DEV-13.1): its fixed file, the variable."""
+    return environment.key_file(name)[0], _variable(f"{name}_key_file")
 
 
 def deprecated_credentials() -> list[dict[str, str]]:
@@ -826,10 +839,41 @@ def deprecated_credentials() -> list[dict[str, str]]:
         ``code`` ``deprecated_credential``, ``option`` (the variable) and ``message``,
         which names the two places to move the key to.
     """
-    problems = _deprecated(_places("token", Settings()), _run_key_files())
+    problems = _deprecated(_places("token", Settings()), _key_files(RUN_KEY))
     for provider in credential_providers():
         problems += _deprecated(_provider_places(provider), _provider_files(provider))
     return problems
+
+
+def deprecated_settings(current: "Settings") -> list[dict[str, str]]:
+    """
+    The settings in use that 4.0.0 removes, for the REST server's start and ``config show``.
+
+    Parameters
+    ----------
+    current : Settings
+        The settings in force.
+
+    Returns
+    -------
+    list of dict
+        ``code``, ``option`` and ``message``: ``deprecated_api_public`` while
+        ``api_public`` is on (ADR-062).
+    """
+    if not current.api_public:
+        return []
+    key_file, file_variable = _key_files(FRONT_KEY)
+    return [
+        {
+            "code": "deprecated_api_public",
+            "option": "api_public",
+            "message": message(
+                "config.deprecated_api_public",
+                key_file=key_file,
+                file_variable=file_variable,
+            ),
+        }
+    ]
 
 
 def _run_key_in_environment() -> dict[str, str] | None:
@@ -837,7 +881,7 @@ def _run_key_in_environment() -> dict[str, str] | None:
     variable = _variable("api_key")
     if not (_environment_value(variable) or "").strip():
         return None
-    key_file, file_variable = _run_key_files()
+    key_file, file_variable = _key_files(RUN_KEY)
     return {
         "code": "credential_in_environment",
         "option": variable,
@@ -1168,6 +1212,23 @@ def _origin(
     return {"source": "default", "name": None}
 
 
+def _front_key_problem() -> dict[str, str] | None:
+    """What keeps the REST server from starting with its clients' keys, None if nothing."""
+    try:
+        from obserwator.api.front import read_front_keys
+    except ImportError:
+        return None  # without the extra api there is no server
+    try:
+        read_front_keys()
+    except ObserwatorError as error:
+        return {
+            "code": str(error.details["reason"]),
+            "option": str(error.details["option"]),
+            "message": error.detail,
+        }
+    return None
+
+
 def _source(files: tuple[str, str], places: list[_Place]) -> dict[str, object]:
     """A credential's entry of ``credential_sources``, never its value (DEV-18.6)."""
     return {
@@ -1252,7 +1313,8 @@ def environment_report() -> dict[str, object]:
         (each credential variable ``present`` or ``missing``, those of every
         provider key after the servers'; the value is never given),
         ``credential_sources`` (by the credential's name, ``OBSERWATOR_API_KEY`` the
-        run key's: its ``state``, ``present`` or ``missing``, its two ``files``, the
+        run key's, ``OBSERWATOR_FRONT_KEY`` those of the server's clients: its
+        ``state``, ``present`` or ``missing``, its two ``files``, the
         fixed key file and the variable naming another one, its ``source``, the place
         it comes from or null, and ``hidden``, whether the fixed file takes the place
         of another; Nogat DEV-18.6), ``store``
@@ -1274,9 +1336,11 @@ def environment_report() -> dict[str, object]:
         (``deprecated_basemap_setting``, ADR-040), a capture spool that cannot be
         written or whose last write failed, a weak key or token, a run key held by
         ``OBSERWATOR_API_KEY`` itself (``credential_in_environment``), which keeps the
-        REST server from starting, a variable that no longer gives a key from 4.0.0
-        (``deprecated_credential``), a leftover ``api_keys.json`` of the deprecated
-        ``obserwator admin``).
+        REST server from starting, as a file of its clients' keys does that it cannot
+        use (the ``details.reason`` of its error, ``key_file_open`` say), a variable
+        that no longer gives a key from 4.0.0 (``deprecated_credential``), the
+        deprecated public mode (``deprecated_api_public``), a leftover
+        ``api_keys.json`` of the deprecated ``obserwator admin``).
     """
     from obserwator.captures import SECTION as CAPTURE_SECTION
     from obserwator.captures import capture_report, spool_problem
@@ -1295,8 +1359,12 @@ def environment_report() -> dict[str, object]:
             credentials[variable] = "present" if value is not None else "missing"
             continue
         keys[name] = {"value": _plain(value), **_origin(name, layers)}
+    clients = _fixed_place(FRONT_KEY)
+    if current.front_key_file is not None:
+        clients.append(_Place(_variable("front_key_file"), current.front_key_file))
     sources = {
-        _variable("api_key"): _source(_run_key_files(), _places("token", current))
+        _variable("api_key"): _source(_key_files(RUN_KEY), _places("token", current)),
+        _variable("front_key"): _source(_key_files(FRONT_KEY), clients),
     }
     for provider in credential_providers():
         for variable in _provider_variables(provider):
@@ -1324,13 +1392,17 @@ def environment_report() -> dict[str, object]:
     files, invalid_files = _provider_files_report()
     problems.extend(invalid_files)
     problems.extend(basemap_problems(current))
-    held = _run_key_in_environment()
     problems.extend(
         dict(problem)
         for problem in (
-            *([] if held is None else [held]),
+            *(
+                held
+                for held in (_run_key_in_environment(), _front_key_problem())
+                if held
+            ),
             *credential_problems(),
             *deprecated_credentials(),
+            *deprecated_settings(current),
         )
     )
     if current.api_keys_file.expanduser().is_file():

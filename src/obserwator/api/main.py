@@ -19,12 +19,13 @@ only from an origin of ``OBSERWATOR_CORS_ORIGINS`` (`cors_options`; none by defa
 never with credentials.
 
 The answers under ``/api/v1`` and ``/ogcapi`` carry an ETag and the
-``Cache-Control`` of their class (`obserwator.api.caching`, ADR-044). With
-``OBSERWATOR_API_PUBLIC=true`` the server is public and read-only (`PublicMode`,
-`obserwator.api.public`): each client address is limited, every POST and ``/mcp`` are
-refused, and the commands that ask a provider answer from the server's own cache
-(``app.state.live``, a `LiveCache`, which the ``latest-*`` collections read in either
-mode).
+``Cache-Control`` of their class (`obserwator.api.caching`, ADR-044). With a file of its
+clients' keys the server serves a front (`Front`, `obserwator.api.front`, ADR-062): every
+request but ``/health`` needs a client's key, each key has its limit, the writing routes
+and ``/mcp`` are refused, and the commands that ask a provider answer from the server's
+own cache (``app.state.live``, a `LiveCache`, which the ``latest-*`` collections read in
+any mode). The deprecated ``OBSERWATOR_API_PUBLIC=true`` (`PublicMode`,
+`obserwator.api.public`) does the same for each client address, without a key.
 
 The server keeps Nogat's logs (DEV-12.4 to DEV-12.9) with `SERVER_LOG`: the access log
 of the outermost middleware `obserwator.nogat_logging.AccessLog` (no client address,
@@ -59,7 +60,13 @@ from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
 from obserwator.api import api_docs, discovery, ogcapi
 from obserwator.api.caching import Caching, DistinctVary, EncodedTag, cached
-from obserwator.api.errors import EXCEPTION_HANDLERS, accept_language
+from obserwator.api.errors import (
+    EXCEPTION_HANDLERS,
+    NO_CLIENT_KEY,
+    REFUSAL_SCHEMA,
+    accept_language,
+)
+from obserwator.api.front import Front, front_keys
 from obserwator.api.instance import check_start, served_instance
 from obserwator.api.public import LiveCache, PublicMode
 from obserwator.api.routes import commands
@@ -123,15 +130,21 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
   an hour for the current series, the remaining life of the server's cache for current
   data; `Vary: Accept-Encoding, Accept-Language`.
 
-## Public mode
+## A server for a front
 
-With `OBSERWATOR_API_PUBLIC=true` the server is for clients outside the machine: every
-POST (`?check=true` included) and `/mcp` answer 403 `forbidden`, `stations find`
-without `source=store` and `store check` too; `current *`, `current read` and `pmaxtp
-fetch` answer from the server's own cache (current data at most 600 s old, PMAXTP of a
-point a day, then from its store and the answers it keeps by grid cell); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in
-`OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`); answers are
-`Cache-Control: public`.
+With a file of its clients' keys (`keys/obserwator-front.key` of the server's
+configuration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and
+for the tools that call it: every request but `/health` carries `Authorization: Bearer
+<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`
+included) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and
+`store check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's
+own cache (current data at most 600 s old, PMAXTP of a point a day, then from its store
+and the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`
+requests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);
+answers are `Cache-Control: public`. Without that file no key is asked for.
+
+`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a
+key, for each client address.
 
 ## Store
 
@@ -324,9 +337,32 @@ _OPENAPI = app.openapi
 
 
 def _openapi_here() -> dict[str, Any]:
-    """The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2)."""
+    """
+    The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2).
+
+    A client's key opens every operation that reads (Nogat AGI-6.13); a server without
+    clients' keys asks for none. A writing route needs the run key but for its plan.
+    """
     if app.openapi_schema is None:
-        app.openapi_schema = {**_OPENAPI(), "servers": [{"url": "."}]}
+        document = _OPENAPI()
+        parts = document["components"]
+        parts["schemas"]["ClientRefusal"] = REFUSAL_SCHEMA
+        parts["securitySchemes"]["ClientKey"] = {
+            "type": "http",
+            "scheme": "bearer",
+            "description": "The key of a front or a calling tool; every operation but "
+            "/health needs one on a server with a file of its clients' keys",
+        }
+        for path, item in document["paths"].items():
+            for method, operation in item.items():
+                if path == "/health":
+                    continue
+                if method == "post":
+                    operation["security"].append({})
+                else:
+                    operation["security"] = [{}, {"ClientKey": []}]
+                operation["responses"]["401"] = NO_CLIENT_KEY
+        app.openapi_schema = {**document, "servers": [{"url": "."}]}
     return app.openapi_schema
 
 
@@ -352,6 +388,11 @@ app.add_middleware(CORSMiddleware, **cors_options(settings.cors_origins))
 app.add_middleware(DistinctVary)
 # The public mode's limit and refusals, inside the security headers (ADR-044).
 app.add_middleware(PublicMode)
+# The clients' keys, their limit and refusals: around everything that answers (ADR-062).
+app.add_middleware(
+    Front,
+    writes=[r["path"] for r in commands.catalog_routes() if r["method"] == "POST"],
+)
 app.add_middleware(SecurityHeaders)
 # Outermost: the access log records every answer, the middleware's own too (DEV-12.8).
 app.add_middleware(AccessLog, log=SERVER_LOG, quiet=QUIET)
@@ -391,7 +432,7 @@ async def health_check(request: Request) -> Response:
     """The uptime path of monitors (Nogat AGI-6.11): the state, the tool and its version.
 
     It reads no data and asks no provider; never kept by a cache (``no-store``), outside
-    the limit of the public mode. ``HEAD`` gets the same headers without the body.
+    every limit and without a client's key. ``HEAD`` gets the same headers without the body.
     """
     response = JSONResponse(HealthCheck(version=API_VERSION).model_dump(mode="json"))
     response.headers["Cache-Control"] = "no-store"
@@ -484,7 +525,9 @@ def run_server(
     Run the API server with uvicorn until it is stopped.
 
     uvicorn keeps no log of its own (``access_log=False``, ``log_config=None``): the
-    app's `SERVER_LOG` writes every record (Nogat DEV-12.8). A given ``host`` or
+    app's `SERVER_LOG` writes every record (Nogat DEV-12.8). A server with clients' keys
+    leaves the ``X-Forwarded-*`` headers to its layer, which knows whom to believe
+    (``proxy_headers=False``; ADR-062). A given ``host`` or
     ``port`` goes before the settings (DEV-18.1) and into them, so the lifecycle record
     ``start`` names the address served; with ``reload`` the server runs in a process
     of its own, which reads the settings again (``OBSERWATOR_HOST``,
@@ -494,7 +537,8 @@ def run_server(
     ----------
     host, port : str and int, optional
         The address to listen on; ``OBSERWATOR_HOST`` (``127.0.0.1``, this computer
-        only) and ``OBSERWATOR_PORT`` when omitted.
+        only) and ``OBSERWATOR_PORT`` when omitted. The start warns when nothing sets
+        the port, since its default changes in 4.0.0.
     reload : bool, optional
         Restart when the code changes; by default unless ``OBSERWATOR_ENV=production``.
     """
@@ -511,6 +555,7 @@ def run_server(
         reload=not settings.is_production if reload is None else reload,
         access_log=False,
         log_config=None,
+        proxy_headers=front_keys() is None,
     )
 
 

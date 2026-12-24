@@ -35,6 +35,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
   4.0.0 does not come before 2027-11-01. Run the same command (`obserwator store sync`)
   or Python function (`sync_store`) on the computer that keeps the store; the commands,
   the library and `obserwator mcp` keep them.
+- **`api_public` (`OBSERWATOR_API_PUBLIC`):** a server for clients outside the machine
+  stands behind a front and gets a file of its clients' keys (below); the server warns at
+  the start, `config show` lists the problem `deprecated_api_public`.
+- **The default port 8000 of `obserwator server`:** 8001 from 4.0.0. A start with no port
+  set warns; give `--port` or `OBSERWATOR_PORT`.
 - **The URN `type` of a problem document** (`urn:obserwator:error:<code>`): from 4.0.0 the
   address of the code in Nogat's error registry. Read `code`.
 
@@ -45,6 +50,16 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `OBSERWATOR_API_KEY_FILE` names, read on every write. The key in a variable
   `OBSERWATOR_API_KEY` stops the start and is never read. A provider's key has its fixed
   file too, `keys/obserwator-gdanskie-wody-api.key`, read before its variables.
+- **The REST server behind a front, its clients known by their keys (Nogat AGI-6.13,
+  [ADR-062](DECISIONS.md#adr-062-the-rest-server-behind-a-front)).** With the file
+  `keys/obserwator-front.key` of the user configuration directory, else the one
+  `OBSERWATOR_FRONT_KEY_FILE` names, every request but `/health` needs
+  `Authorization: Bearer <key>` (`401` `unauthorized` without a known one); the request
+  limit and that of PMAXTP count each key; the writing routes and `/mcp` answer `403`;
+  commands that ask a provider answer from the server's own cache; answers are
+  `Cache-Control: public`. The OpenAPI document names the key (`ClientKey`) and the `401`.
+  Without such a file nothing changes. The extra `api` now installs
+  [Tuga](https://github.com/Daldek/Tuga), the ecosystem's library of these rules.
 - `credential_sources` of `obserwator config show --json`: the two places of each of these
   keys and the one it comes from.
 - `errors` of a validation answer: `{pointer, type, message}` for each option at fault, the

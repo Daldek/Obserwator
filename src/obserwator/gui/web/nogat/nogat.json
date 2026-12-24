@@ -5,9 +5,9 @@
   "files": {
     "tokens.css": {
       "from": "design/tokens.css",
-      "commit": "0d1305e2bdc6c7493034a2367abadef1b60345c4",
-      "from_sha256": "5dc0a5861f5be8c70fe472fb4217f8901ed5cdb9a0c4b43b86c8d16192a46b4c",
-      "sha256": "556d1c8ca96250a5bb50a67d47db2640fd5b20284be68306d03d02742101e77b",
+      "commit": "4b96261eb6cf2b0295990bdf387543e3826f1a65",
+      "from_sha256": "a96e277c8b0e492b671231c4369c45ee0adb75447d671610d2ad16dce4d84787",
+      "sha256": "49447c994e6b65f5b78d98fba993ea0a3c485ee4e02c8174c6ffb143e8b5e517",
       "modified": "two comment lines at the top name the commit (DEV-15.3); the rest is the source unchanged"
     },
     "marks/archiwista.svg": {

@@ -59,14 +59,17 @@ that ``nogat.toml`` alone gives."""
 CREDENTIAL_KEYS: tuple[str, ...] = (
     "api_key",
     "api_key_file",
+    "front_key",
+    "front_key_file",
     "store_write_token",
     "store_write_token_file",
     "admin_api_key",
     "admin_api_key_file",
 )
-"""Keys that ``nogat.toml`` never gives (DEV-18.4): the REST server's run key (``api_key``,
-which no variable may hold either, DEV-13.1) and its deprecated name the store write token,
-the GUI's admin key, and the file holding each (Nogat DEV-15.13, ADR-025);
+"""Keys that ``nogat.toml`` never gives (DEV-18.4): the REST server's run key (``api_key``)
+and the keys of its clients (``front_key``, ADR-062), which no variable may hold either
+(DEV-13.1), the run key's deprecated name the store write token, the GUI's admin key, and
+the file holding each (Nogat DEV-15.13, ADR-025);
 `obserwator.config.credential_keys` adds the API key of every provider that needs one."""
 
 
@@ -124,7 +127,8 @@ def key_file(name: str) -> tuple[str, Path]:
     Parameters
     ----------
     name : str
-        The credential's name: ``api``, the REST server's run key.
+        The credential's name: ``api``, the REST server's run key, ``front``, the keys
+        of its clients.
 
     Returns
     -------

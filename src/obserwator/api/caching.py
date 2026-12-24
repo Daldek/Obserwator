@@ -3,9 +3,11 @@ HTTP caching of ``obserwator server`` by resource class (ADR-044).
 
 Every ``200`` answer of ``/api/v1`` and ``/ogcapi`` carries a strong, quoted
 ``ETag`` of what it was made from and a ``Cache-Control`` of its class, ``Vary:
-Accept-Encoding, Accept-Language`` and its ``Content-Language``; ``public`` only with
-``api_public``, ``private`` otherwise; no class is ``immutable``, since the bytes of a
-stored version carry lines and a format that a release can change:
+Accept-Encoding, Accept-Language`` and its ``Content-Language``; ``public`` only on a
+server whose answers go out to anybody (`obserwator.api.front.serves_public`: it serves a
+front, or has the deprecated ``api_public``), ``private`` otherwise; no class is
+``immutable``, since the bytes of a stored version carry lines and a format that a
+release can change:
 
 ==============  ====================================================  ===================
 Class           Answers                                               Cache-Control
@@ -58,7 +60,7 @@ from starlette.responses import Response, StreamingResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from obserwator import _version
-from obserwator.config import settings
+from obserwator.api.front import serves_public
 from obserwator.datasets import (
     _CATALOG_DATASETS,
     get_dataset,
@@ -126,8 +128,8 @@ class Caching:
     max_age: int | None = None
 
     def cache_control(self) -> str:
-        """``Cache-Control`` of the class: ``public`` only with ``api_public``."""
-        visibility = "public" if settings.api_public else "private"
+        """``Cache-Control`` of the class: ``public`` for a front's answers."""
+        visibility = "public" if serves_public() else "private"
         if self.kind == "server":
             return f"{visibility}, no-cache"
         age = MAX_AGE.get(self.kind, self.max_age or 0)

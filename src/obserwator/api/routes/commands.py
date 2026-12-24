@@ -58,8 +58,8 @@ catalog.
 Every GET answer carries a strong ETag and the ``Cache-Control`` of its resource class
 (`obserwator.api.caching`, ADR-044): ``catalog`` and ``versioned`` a day,
 ``current_series`` an hour, ``current_data`` the remaining life of the server's cache
-(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. With
-``OBSERWATOR_API_PUBLIC`` (`obserwator.api.public`) ``stations find`` without
+(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. On a
+server for the public (`obserwator.api.front.serves_public`) ``stations find`` without
 ``source=store`` and ``store check`` are ``forbidden`` before the root is looked up, and
 ``current *``, ``current read`` and ``pmaxtp fetch`` answer from the server's own cache
 (`LiveCache`), narrowed to the request's options and paged as `run_command` pages.
@@ -119,6 +119,7 @@ from obserwator.api.caching import (
 )
 from obserwator.api.deprecation import SUNSET, DeprecatedRoute
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
+from obserwator.api.front import client_of, serves_public
 from obserwator.api.instance import Scope, scope_of, served_instance
 from obserwator.api.public import Fresh, LiveCache, refuse
 from obserwator.commands import (
@@ -813,7 +814,7 @@ def _respond(
 ) -> Response:
     # An instance refuses a route it does not serve before anything else (ADR-025).
     scope = scope_of(route.spec)
-    # The public mode asks no provider on a request (ADR-044).
+    # A server for the public asks no provider on a request (ADR-044, ADR-062).
     refuse(route.spec.name, options)
     root = _server_root(route, options)
     if root is not None:
@@ -851,13 +852,13 @@ def _respond(
             if route.spec.result == "list":
                 _paged(normalized)
             run: Callable[..., CommandResult[object]] = run_command
-            if settings.api_public and LiveCache.serves(route.spec.name):
+            if serves_public() and LiveCache.serves(route.spec.name):
                 # From the server's own cache, never one provider request per request.
                 live: LiveCache = request.app.state.live
                 whole, fresh = live.answer(
                     route.spec.name,
                     normalized,
-                    client=request.client.host if request.client else "",
+                    client=client_of(request),
                 )
                 run = partial(LiveCache.narrowed, whole)
             envelope = (
@@ -1125,21 +1126,22 @@ def _description(route: _Route) -> str:
             "Writing needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in "
             "the header X-API-Key; ?check=true returns the obserwator-plan/1 plan "
             "without writing and without a key. A missing or wrong key is 403 "
-            "forbidden, from 4.0.0 401 unauthorized. A public server "
-            "(OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 "
-            "forbidden).",
+            "forbidden, from 4.0.0 401 unauthorized. A server for the public (one with "
+            "clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true "
+            "included (403 forbidden).",
         ]
     elif route.spec.name in ("stations find", "store check"):
         lines += [
             "",
-            "A public server (OBSERWATOR_API_PUBLIC) asks no provider for a request: it "
-            "refuses this command (403 forbidden)"
+            "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
+            "asks no provider for a request: it refuses this command (403 forbidden)"
             + (" unless source=store." if route.spec.name == "stations find" else "."),
         ]
     elif route.spec.network:
         lines += [
             "",
-            "A public server (OBSERWATOR_API_PUBLIC) answers it from its own cache: "
+            "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
+            "answers it from its own cache: "
             "current data from a snapshot of the whole answer at most 600 s old, "
             "PMAXTP from a day's cache of the point at four decimals, the raw root or "
             "the answers kept by grid cell "

@@ -60,6 +60,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) | Values a provider published that are known to be wrong | 2026-12-24 | Accepted |
 | [ADR-060](#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour) | Bounds of a variable, steps of a level, and a month's first hour | 2026-12-24 | Accepted |
 | [ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) | The writing routes leave the REST server | 2026-12-24 | Accepted (deprecated in 3.x, removed in 4.0.0) |
+| [ADR-062](#adr-062-the-rest-server-behind-a-front) | The REST server behind a front: the clients' keys, public caching, the port | 2026-12-24 | Accepted |
 
 ---
 
@@ -1961,6 +1962,8 @@ Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outs
 
 **2026-12-17 — D1: public routes under a mount (Nogat AGI-6.11 and AGI-6.12).** The `api_public` request limit does not count or limit `/health` or the three packaged API-page files (`/api/v1/docs/`, its CSS and JavaScript), at the server root or beneath a mount prefix/`--root-path`. The middleware compares these routes relative to `root_path`; other requests continue to spend the same per-address limit.
 
+**2026-12-24 — D1 and D3: a front's key instead of `api_public` ([ADR-062](#adr-062-the-rest-server-behind-a-front)).** A server with a file of its clients' keys keeps D1's refusals and its cache, counts each key instead of each address, and answers `Cache-Control: public`. `api_public` is deprecated: it works in 3.x, only on a server without that file, and goes in 4.0.0. The server document of a front's server names no `gui` and no `terms`.
+
 ---
 
 ## ADR-045: A station's H and Q in the forms of HEC-RAS and HEC-HMS
@@ -2294,3 +2297,30 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** `/mcp` offers the commands that have a route, so in 4.0.0 the seven plans leave it too; `obserwator mcp` on stdio keeps them. With them goes the last use of `OBSERWATOR_STORE_WRITES_ENABLED` and of the run key ([ADR-025](#adr-025-an-operators-instance-obserwatorinstance) erratum of the same day): 4.0.0 settles whether both go or wait for another keyed command.
 
 **Tests.** `tests/unit/test_api_commands.py`.
+
+---
+
+## ADR-062: The REST server behind a front
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat AGI-6.9, AGI-6.13, AGI-6.14, ECO-125, REL-1.1; amends [ADR-044](#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document) D1 and D3
+
+**Context.** The clients of the ecosystem reach every tool through one front, which passes their requests to the tool's server on an address nobody else reaches. The front proves itself with a key (AGI-6.13), so whoever finds the server's address alone gets nothing. `api_public` was made for clients that come directly: it knows them by their address, and behind a front every request comes from one.
+
+**Decisions.**
+
+- **D1 The layer is Tuga's.** `api/front.py` puts `tuga.Layer` around the app: the clients' keys, the limit of each key, the refusals (`401 front_key_missing`, `front_key_invalid`, `403 public_read_only`, `429 request_limit`) and the access log's `client`. The rules are the ecosystem's, so they are written once, there.
+- **D2 Two places of the keys**: `keys/obserwator-front.key` of the user configuration directory, else the file `OBSERWATOR_FRONT_KEY_FILE` names. A line is `<client> <key>`, 64 lower-case hexadecimal digits; two lines of one client while it changes its key. Read once at the start: a changed file needs a restart. A key in a variable `OBSERWATOR_FRONT_KEY`, or a file that cannot be used, stops the start.
+- **D3 In 3.x the layer stands only where there is a key file.** Without one the server answers as before, `api_public` included. Of a server without a front the layer asks more (`403` for a `Host` it does not know and for a write from another site's page), and 3.x adds, it does not take away (REL-1.1). 4.0.0 puts the layer around every server.
+- **D4 A client's key reads.** `POST` of the seven writing routes, their plans and `/mcp` are refused, the run key beside it or not, as `api_public` refuses them: a front has no use for them, and a plan lists what the raw root holds and asks providers.
+- **D5 The providers are asked by the server's cache alone**, as with `api_public`: `current *` and `current read` from the snapshot, `pmaxtp fetch` from a day's cache per point, `stations find` live and `store check` refused. New points of PMAXTP are counted per key.
+- **D6 `Cache-Control: public` for a front's answers.** The front is a shared cache; the data are the same for everybody and the key opens no one's own. A shared cache may keep an answer to a request with `Authorization` only when the answer says so (RFC 9111, 3.5).
+- **D7 `api_public` is deprecated**, announced at the start and in `config show` (`deprecated_api_public`), not by a header: the headers speak of a route ([ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) D4). With a key file it changes nothing.
+- **D8 The port 8001 in 4.0.0.** The ecosystem's register gives the server 8001; 8000 is the usual port of development servers. 3.x keeps the default and warns at the start of a server whose port nothing sets.
+
+**Alternatives rejected.** The layer around every 3.x server with the checks of D3 switched off one by one: settings that live for one major version. A key and `api_public` counted together: one front would pass the limit of one address at once. The key in `nogat.toml`: a credential never lies there (DEV-13.1).
+
+**Consequences.** A front's server needs a `request_limit` and `pmaxtp_limit` for all its traffic, since the front counts its own clients. A key file makes the whole server private, so a server that also answers clients without a key is another process with another configuration directory. The extra `api` depends on Tuga, which imports the standard library only.
+
+**Tests.** `tests/unit/test_front_key_cache.py`, with the ecosystem's own suite (`tuga.testing`).

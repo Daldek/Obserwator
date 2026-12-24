@@ -349,8 +349,12 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
                     "properties"
                 ]
             )
-            assert operation["security"] == [{"StoreWriteToken": []}]
+            # The write needs the run key, its plan nothing; a client's key opens neither.
+            assert operation["security"] == [{"StoreWriteToken": []}, {}]
         assert names == set(schema["properties"]) - hidden
+        if key[0] == "GET":
+            assert operation["security"] == [{}, {"ClientKey": []}]
+        assert "401" in operation["responses"]
     [limit] = [
         parameter
         for parameter in served[("GET", "/api/v1/stations/find")]["parameters"]

@@ -78,7 +78,7 @@ def _isolated() -> Iterator[None]:
         path = Path(empty) / "nogat.toml"
         path.write_text("", encoding="utf-8")
         os.environ["NOGAT_CONFIG"] = str(path)
-        os.environ["XDG_CONFIG_HOME"] = empty
+        os.environ["XDG_CONFIG_HOME"] = empty  # and no key file of the machine
         try:
             yield
         finally:
