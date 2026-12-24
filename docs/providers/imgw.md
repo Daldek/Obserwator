@@ -91,7 +91,7 @@ They stay values: nothing proves which number is wrong.
 - **Mean air temperature outside the day's minimum and maximum:** 17 days of climate stations, 35 of synoptic ones. One of the three is wrong, not known which.
 - **Mean relative humidity above 100 %:** 13 days from 2020-11 to 2024-03 at 350190550, 351190469, 351220495 and 352140310, at most 101.9 %.
 - **Fresh snow deeper than the snow cover** on further days, where the cover does not show a value in millimetres (e.g. 250160190 on 2012-02-17: 87 cm with 57 cm of cover).
-- **Sunshine up to half an hour longer than the day,** 27 days: within the error of the instrument and of the horizon.
+- **Sunshine up to half an hour longer than the day,** 25 days: within the error of the computed day and of the horizon.
 - **A ground minimum near 0 °C in hard frost** (e.g. 349220690 in December 1961): possible under snow.
 - **Levels of the telemetry from −1240 to 2232 cm** in 2008-01 at eight stations (e.g. 150170050, 149190350, 149190020, 151190030). The telemetry is not verified, and its tier says so.
 - **The station 123456789,** „ABBA” on the river Kuroch: a placeholder with a full hydrological year 1997. It is kept as published.
@@ -113,4 +113,4 @@ No file description of the telemetry was found that names a code of no value. Al
 
 ## Times of half-year extremes
 
-31,344 of the 495,788 rows of minima and maxima give the month alone (`1951,09,,`), most between 1971 and 2020; `<V>_start_precision` and `<V>_end_precision` say so.
+31,344 of the 495,788 rows of minima and maxima give the month alone (`1951,09,,`), most of them after 1970; 14 give the year alone in the merged series; `<V>_start_precision` and `<V>_end_precision` say so.

@@ -75,7 +75,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - **Values IMGW-PIB published that are known to be wrong are no values of a series
   ([ADR-059](DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong)).**
   They get the flag `provider_error`: the „sea-level pressure” of Śnieżka, Kasprowy Wierch
-  and Zakopane, which is the height of a pressure surface (22,053 days), three discharges
+  and Zakopane, which is the height of a pressure surface (22,060 days), three discharges
   that are damaged missing codes (69999.999, 90999.999 and 19999.999 m³/s, until now the
   characteristic discharges of their stations), and single days of sunshine, fresh snow,
   ground temperature and of fields of 0 or 1. The list with the evidence is
