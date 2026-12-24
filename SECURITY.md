@@ -26,7 +26,8 @@ versioned store. Reports about the following are in scope:
   cross-origin rule (`OBSERWATOR_CORS_ORIGINS`) and the file of the REST API keys of
   `obserwator admin` (`api_keys.json`; deprecated, removed in v4.0.0);
 - the web GUI, its own server (`obserwator gui serve`): its private API under `api/`,
-  including the computations on request that run Hydrolog's program; its rate limit per
+  including the computations on request that run the programs of Hydrolog, Statystyk and
+  Meteorolog; its rate limit per
   client address (`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`, `429` with
   `Retry-After`); the „Zgłoś uwagę” form (`POST api/feedback`) and its file
   `<data_dir>/obserwator/feedback.jsonl`, which keeps no client address; the daily totals
