@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, cast
 from anyio import from_thread
 
 from obserwator.api.caching import pointers, series_pointers
+from obserwator.api.front import serves_public
 from obserwator.api.instance import served_instance
 from obserwator.commands import _envelope
 from obserwator.config import settings
@@ -76,7 +77,7 @@ class Computing:
 
     def __init__(self, log: ServerLog | None = None) -> None:
         self._lock = threading.Lock()
-        self._tail = LiveTail(log=log)
+        self._tail = LiveTail(log=log, public=serves_public)
         self._asking = threading.BoundedSemaphore(TAILS_WAITING)
         self._made: tuple[tuple[object, ...], DataRoot, Analyses] | None = None
 

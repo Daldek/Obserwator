@@ -10,6 +10,7 @@ import pytest
 
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
+    CURRENT_KEPT_S,
     CURRENT_RETRY_S,
     CURRENT_TTL_S,
     PMAXTP_RETRY_S,
@@ -104,6 +105,66 @@ def test_a_failed_refresh_keeps_the_last_snapshot_and_waits_a_minute(live):
     assert calls_while_waiting == 2
     assert source.calls == 3
     assert recovered.error is None
+
+
+def test_a_public_server_bridges_an_outage_for_an_hour(live):
+    clock = Clock()
+    source = Source(live.records["states"])
+    public = CurrentData(
+        {"states": source}, clock=clock, start=inline, public=lambda: True
+    )
+    good = public.get("states")
+
+    source.error = live.outage
+    clock.now += CURRENT_KEPT_S - 1
+    bridged = public.get("states")
+    clock.now += 1
+    # Within the minute after a failure: no new request, and no data either.
+    dropped = public.get("states")
+    calls = source.calls
+    clock.now += CURRENT_RETRY_S
+    still = public.get("states")
+    source.error = None
+    clock.now += CURRENT_RETRY_S
+    recovered = public.get("states")
+
+    assert bridged.items == good.items
+    assert (bridged.fetched_at, bridged.error) == (good.fetched_at, live.outage)
+    assert (dropped.items, dropped.fetched_at) == (None, None)
+    assert dropped.error is live.outage
+    assert dropped.serial != bridged.serial
+    assert (calls, source.calls) == (2, 4)
+    assert still.items is None
+    assert recovered.items == good.items
+
+
+def test_a_public_server_waits_for_a_new_answer_after_an_hour_without_requests(live):
+    clock = Clock()
+    asked = []
+
+    def fetch():
+        asked.append(clock.now)
+        return live.records["states"]
+
+    public = CurrentData({"states": fetch}, clock=clock, public=lambda: True)
+    first = public.get("states")
+    clock.now += CURRENT_KEPT_S
+    second = public.get("states")
+
+    assert len(asked) == 2
+    assert second.items == first.items
+    assert second.serial != first.serial
+
+
+def test_a_private_server_keeps_the_last_snapshot_past_an_hour(live):
+    clock = Clock()
+    source = Source(live.records["states"])
+    current = CurrentData({"states": source}, clock=clock, start=inline)
+    good = current.get("states")
+    source.error = live.outage
+    clock.now += 48 * CURRENT_KEPT_S
+
+    assert current.get("states").items == good.items
 
 
 def test_a_source_that_never_answered_has_no_items_and_its_error(live):

@@ -33,6 +33,7 @@ from obserwator.attribution import Attribution
 from obserwator.commands import _envelope
 from obserwator.config import settings
 from obserwator.datasets import archive_files
+from obserwator.exceptions import ObserwatorConnectionError
 from obserwator.fetch import DownloadResult
 from obserwator.store import current_version, export, write_archive
 from obserwator.store.series import build_series
@@ -286,6 +287,47 @@ def test_public_current_data_come_from_one_snapshot(public):
     assert late.headers["cache-control"] == "public, max-age=0"
     assert late.json()["page"]["truncated"] is True
     assert first.json()["attribution"]
+
+
+def test_public_current_data_bridge_an_outage_for_an_hour_and_say_so(public):
+    down = [False]
+
+    def run(command, *, options, keep=None):
+        if down[0]:
+            raise ObserwatorConnectionError("no answer")
+        return _envelope(command, options, (Reading(HYDRO, 250),))
+
+    clock = [0.0]
+    app.state.live = LiveCache(clock=lambda: clock[0], start=lambda job: job(), run=run)
+    try:
+        good = public.get("/api/v1/current/hydro")
+        down[0] = True
+        clock[0] = 3599.0
+        bridged = public.get("/api/v1/current/hydro", headers={"Accept-Language": "pl"})
+        clock[0] = 3600.0
+        gone = public.get("/api/v1/current/hydro")
+    finally:
+        app.state.live = LiveCache()
+
+    assert "current_data_kept" not in good.text
+    assert bridged.json()["result"] == good.json()["result"]
+    assert "current_data_kept" in bridged.text
+    assert "Dostawca danych teraz nie odpowiada; te dane pobrano 2" in bridged.text
+    assert bridged.headers["cache-control"] == "public, max-age=0"
+    problem(gone, 502, "source_unavailable")
+    assert gone.headers["cache-control"] == "no-store"
+
+
+def test_public_serves_nothing_of_gdanskie_wody_and_asks_it_nothing(public, upstream):
+    answers = [
+        public.get("/api/v1/current/read?provider=GDANSKIEWODY&kind=hydro"),
+        public.get("/api/v1/stations/find?source=store&provider=GDANSKIEWODY"),
+        public.get("/ogcapi/collections/latest-gdanskiewody-hydro/items"),
+        public.get("/ogcapi/collections/stations-gdanskiewody/items"),
+    ]
+
+    assert [answer.status_code for answer in answers] == [404] * 4
+    assert asked(upstream) == []
 
 
 def rows(response):

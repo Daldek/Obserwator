@@ -14,7 +14,9 @@ is served all the same.
   flight), with the library's timeout, the sources of one request at the same time.
   An expired snapshot is served while its refresh runs in the background; only a
   source that never answered makes a request wait. A failed refresh keeps the last
-  snapshot, shown with its time, and the next try waits a minute.
+  snapshot, shown with its time, and the next try waits a minute. On a server for the
+  public it is kept for an hour after the source was asked (`CURRENT_KEPT_S`): then it
+  is dropped and a request waits, or gets the error.
 - PMAXTP of a point (`fetch_pmaxtp`; `Pmaxtp` over `PointCache`): per method and point
   at the four decimals of IMGW-PIB's address, 24 hours, at most 1,000 points, one live
   request at a time. A point not in memory is read from the raw root or the answers kept
@@ -69,6 +71,8 @@ _LOG = logging.getLogger(__name__)
 
 CURRENT_TTL_S = 600.0
 """How long a snapshot of IMGW-PIB's current data is served before it is fetched again."""
+CURRENT_KEPT_S = 3600.0
+"""The longest a server for the public serves a snapshot after it asked for it."""
 CURRENT_RETRY_S = 60.0
 """How long a failed fetch keeps further requests from asking IMGW-PIB again."""
 PMAXTP_TTL_S = 86400.0
@@ -165,7 +169,8 @@ class Snapshot[T]:
     ----------
     items : T or None
         What the source answered (`CurrentData`: the records by station code; a public
-        REST server: the envelope of a command); None before the first answer.
+        REST server: the envelope of a command); None before the first answer and,
+        on a server for the public, after `CURRENT_KEPT_S` without a new one.
     fetched_at : str or None
         When they were fetched (UTC, ISO 8601 with ``Z``).
     error : ObserwatorError or None
@@ -195,6 +200,11 @@ class _Source[T]:
     tried_at: float = -1e18
     running: threading.Event | None = None
     """Set when the refresh that runs ends; None while none runs."""
+
+
+def _never() -> bool:
+    """A server that is not for the public."""
+    return False
 
 
 def _in_thread(run: Callable[[], None]) -> None:
@@ -238,6 +248,10 @@ class Snapshots[T]:
         Logs one request (`FetchRecord`): `log_fetch` by default, IMGW-PIB's words.
     count : callable, optional
         The records of an answer for its log record: its length by default.
+    public : callable, optional
+        Whether the answers go out to anybody, asked per request: then no snapshot is
+        served longer than `CURRENT_KEPT_S` after its source was asked. False by
+        default: the last snapshot stays until a newer one.
     """
 
     def __init__(
@@ -249,6 +263,7 @@ class Snapshots[T]:
         start: Callable[[Callable[[], None]], None] = _in_thread,
         record: FetchRecord = log_fetch,
         count: Callable[[T], int | None] = _size,
+        public: Callable[[], bool] = _never,
     ) -> None:
         self._sources = {
             name: _Source(fetch) for name, fetch in (sources or {}).items()
@@ -258,6 +273,7 @@ class Snapshots[T]:
         self._start = start
         self._record = record
         self._count = count
+        self._public = public
         self._lock = threading.Lock()
 
     def add(self, name: str, fetch: Callable[[], T]) -> None:
@@ -296,7 +312,8 @@ class Snapshots[T]:
 
         A source whose snapshot expired starts its refresh in the background (one at a
         time, the next try a `CURRENT_RETRY_S` after a failure) and gives its last
-        snapshot at once; only a source without any answer yet is waited for.
+        snapshot at once; only a source without an answer to serve is waited for: one
+        that never answered or, on a server for the public, not for `CURRENT_KEPT_S`.
 
         Parameters
         ----------
@@ -306,16 +323,26 @@ class Snapshots[T]:
         Returns
         -------
         dict of str to Snapshot
-            Per name the last successful answer (``items`` None before the first one)
+            Per name the last successful answer (``items`` None without one to serve)
             and the error of the last attempt.
         """
         names = tuple(names)
+        public = self._public()
         started: list[Callable[[], None]] = []
         waits: list[threading.Event] = []
         with self._lock:
             now = self._clock()
             for name in names:
                 source = self._sources[name]
+                if (
+                    public
+                    and source.snapshot.items is not None
+                    and now - source.ok_at >= CURRENT_KEPT_S
+                ):
+                    # Another answer than before: a serial of its own (its ETag).
+                    source.snapshot = Snapshot(
+                        error=source.snapshot.error, serial=next(_SERIALS)
+                    )
                 if source.running is None and self._due(source, now):
                     source.tried_at = now
                     source.running = threading.Event()
@@ -417,6 +444,8 @@ class CurrentData(Snapshots[Records]):
         Where each request to IMGW-PIB is logged (`log_fetch`).
     start : callable, optional
         Runs a refresh in the background: a daemon thread by default.
+    public : callable, optional
+        Whether the GUI is public (`Snapshots`).
     """
 
     def __init__(
@@ -426,6 +455,7 @@ class CurrentData(Snapshots[Records]):
         clock: Callable[[], float] = time.monotonic,
         log: ServerLog | None = None,
         start: Callable[[Callable[[], None]], None] = _in_thread,
+        public: Callable[[], bool] = _never,
     ) -> None:
         super().__init__(
             {
@@ -435,6 +465,7 @@ class CurrentData(Snapshots[Records]):
             clock=clock,
             log=log,
             start=start,
+            public=public,
         )
 
 

@@ -214,6 +214,28 @@ def test_a_failed_live_tail_serves_the_stored_hours_with_its_error(chart, clock)
     assert len(fetch.asked) == 1  # a failure waits a minute before the next request
 
 
+@pytest.mark.parametrize(("public", "kept"), [(False, True), (True, False)])
+def test_the_hours_of_an_answer_before_a_failure_stay_only_on_a_private_server(
+    clock, public, kept
+):
+    fetch = FakeTail(lambda: clock.now, value)
+    tail = LiveTail(
+        fetch,
+        clock=lambda: clock.seconds,
+        now=lambda: clock.now,
+        public=lambda: public,
+    )
+    good = tail.get("CHMU", HYDRO_CHMU, None)
+    fetch.failure = ObserwatorConnectionError("no answer")
+    clock.advance(10)
+
+    failed = tail.get("CHMU", HYDRO_CHMU, None)
+
+    assert good.start is not None
+    assert failed.error is fetch.failure
+    assert (failed.start == good.start) is kept
+
+
 def test_only_a_hydrological_station_has_the_chart(chart):
     client, _ = chart()
 

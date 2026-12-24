@@ -59,6 +59,8 @@ The answers of 2026-11-25, verbatim, and what Obserwator makes of them ([ADR-034
 
 Pending: the regulamin of pomiary.gdanskiewody.pl as accepted at signup, to be pasted here ([ADR-034](../DECISIONS.md#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) D9). It decides whether the data may be stored and served, the wording of the attribution line (Nogat DEV §20), the publication default of `pl.gdanskiewody.measurements` and whether the provider can be served at all.
 
+Terms nobody has read allow nothing: no server serves the provider, with a front, in the public mode or as an operator's instance (`terms_unknown`), and no server's cache keeps an answer of it.
+
 ## Open questions
 
 - For the provider (`pomiary@gdanskiewody.pl`): the regulamin's terms and the wording of the line; the vertical datum of the levels and the unit of conductivity; how each quantity is aggregated to the hour; whether a backfill of about 0.7 million requests is acceptable, at what rate, or a bulk export instead; whether closed hours are ever revised.
