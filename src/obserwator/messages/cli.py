@@ -16,6 +16,9 @@ MESSAGES = {
     "help_commands_panel": Text("Commands", "Komendy"),
     "help_arguments_panel": Text("Arguments", "Argumenty"),
     "help_help_option": Text("Show this message and exit.", "Pokaż pomoc i zakończ."),
+    "help_old_names": Text(
+        "Deprecated until {release}: {names}", "Dawne nazwy, do {release}: {names}"
+    ),
     "help_usage": Text("Usage: ", "Użycie: "),
     "help_envvar": Text("[env var: {{}}]", "[zmienna środowiskowa: {{}}]"),
     "help_default": Text("[default: {{}}]", "[domyślnie: {{}}]"),
@@ -247,8 +250,8 @@ MESSAGES = {
         "Zapisz ten klucz – nie będzie można go odczytać ponownie!",
     ),
     "admin_revoke_help": Text(
-        "Revoke an API key.\n\nExample:\n    obserwator admin revoke abc123",
-        "Unieważnij klucz API.\n\nPrzykład:\n    obserwator admin revoke abc123",
+        "Revoke an API key.\n\nExample:\n    obserwator admin revoke --key-id abc123",
+        "Unieważnij klucz API.\n\nPrzykład:\n    obserwator admin revoke --key-id abc123",
     ),
     "admin_metavar_id": Text("ID", "IDENTYFIKATOR"),
     "admin_revoke_id_help": Text(
@@ -262,8 +265,8 @@ MESSAGES = {
         "Key not found: {key_id}", "Nie znaleziono klucza: {key_id}"
     ),
     "admin_delete_help": Text(
-        "Delete an API key.\n\nExample:\n    obserwator admin delete abc123 --force",
-        "Usuń klucz API.\n\nPrzykład:\n    obserwator admin delete abc123 --force",
+        "Delete an API key.\n\nExample:\n    obserwator admin delete --key-id abc123 --force",
+        "Usuń klucz API.\n\nPrzykład:\n    obserwator admin delete --key-id abc123 --force",
     ),
     "admin_delete_id_help": Text(
         "ID of the key to delete (the beginning is enough)",
@@ -276,9 +279,9 @@ MESSAGES = {
     ),
     "admin_stats_help": Text(
         "Usage statistics of the API keys.\n\nExample:\n    obserwator admin stats\n"
-        "    obserwator admin stats abc123",
+        "    obserwator admin stats --key-id abc123",
         "Statystyki użycia kluczy API.\n\nPrzykład:\n    obserwator admin stats\n"
-        "    obserwator admin stats abc123",
+        "    obserwator admin stats --key-id abc123",
     ),
     "admin_stats_id_help": Text(
         "ID of the key (optional)", "Identyfikator klucza (opcjonalnie)"
@@ -385,8 +388,8 @@ MESSAGES = {
         "Katalog danych Obserwatora, tylko do odczytu (domyślnie: OBSERWATOR_ROOT, "
         "[obserwator] root z nogat.toml, inaczej <data_dir>/obserwator)",
     ),
-    "gui_no_browser_help": Text(
-        "Do not open the page in the browser",
-        "Nie otwieraj strony w przeglądarce",
+    "gui_browser_help": Text(
+        "Open the page in the browser, or do not",
+        "Otwórz stronę w przeglądarce albo nie",
     ),
 }

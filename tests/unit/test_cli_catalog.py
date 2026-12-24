@@ -197,7 +197,7 @@ def argv(command, options, *, aliases=False):
         if not aliases:
             args += [flag, value]
             continue
-        name = option.aliases[0] if option.aliases else flag
+        name = [*option.aliases, *option.old_flags, flag][0]
         for item in value.split(",") if option.type == "list" else [value]:
             args += [name, item]
     return args
@@ -256,7 +256,8 @@ def test_cli_catalog_registers_every_group_and_command_of_the_catalog():
     root = typer.main.get_command(app)
     for group, description in CATALOG["groups"].items():
         assert root.commands[group].help == description
-        assert list(click_command(group).commands) == [
+        commands = click_command(group).commands
+        assert [name for name, found in commands.items() if not found.hidden] == [
             spec.name.split(" ", 1)[1]
             for spec in data_commands()
             if spec.name.split()[0] == group
@@ -272,13 +273,16 @@ def test_cli_catalog_command_help_and_flags_are_the_catalog(spec):
     assert command.help == localize(spec.description, "pl")
     params = {param.name: param for param in command.params}
     reserved = {"schema", "json", "lang"} | ({"check"} if spec.check else set())
-    assert set(params) == {option.name for option in spec.options} | reserved
+    old = {name for option in spec.options for name in option.old_names}
+    assert set(params) == {option.name for option in spec.options} | reserved | old
+    assert all(params[name].hidden for name in old)
     for option in spec.options:
         param = params[option.name]
-        assert param.opts == [option.flag, *option.aliases]
+        assert param.opts == [option.flag, *option.aliases, *option.old_flags]
         assert param.help == localize(option.help, "pl")
         if option.type == "bool":
-            negative = [f"--no-{option.flag[2:]}"] if option.default is True else []
+            pair = option.name != "force"  # AGI-3.11
+            negative = [f"--no-{option.flag[2:]}"] if pair else []
             assert param.secondary_opts == negative
         assert param.envvar is None
     shown = " ".join(invoke(*spec.name.split(), "--help").output.split())
@@ -386,7 +390,6 @@ def test_cli_help_of_every_command_is_polish_by_default():
     listed = shown(invoke("--help").output)
     assert "─ Komendy ─" in listed
     assert "Użycie: obserwator [OPCJE] KOMENDA [ARGUMENTY]..." in listed
-    assert "─ Argumenty ─" in shown(invoke("admin", "delete", "--help").output)
 
 
 def test_cli_help_follows_obserwator_lang_en():
@@ -473,21 +476,21 @@ def test_cli_catalog_object_and_list_commands_print_the_run_command_envelope(
         (("store", "info", "--root", root), "store info", {"root": root}),
         (
             (
-                *("store", "scan", "-r", raw, "-k", "archive"),
+                *("store", "list", "--root", raw, "--kind", "archive"),
                 *("--limit", 2, "--cursor", page_cursor(1)),
             ),
-            "store scan",
+            "store list",
             {"root": raw, "kind": "archive", "limit": 2, "cursor": page_cursor(1)},
         ),
         (
             (
                 "series",
                 "read",
-                "-r",
+                "--root",
                 root,
-                "-d",
+                "--dataset",
                 "hydro/dobowe",
-                "-s",
+                "--station",
                 RABA,
                 "--variables",
                 "H",
@@ -506,7 +509,7 @@ def test_cli_catalog_object_and_list_commands_print_the_run_command_envelope(
                 "end": "2024-01-03",
             },
         ),  # fmt: skip
-        (("datasets", "list", "-k", "meteo"), "datasets list", {"kind": "meteo"}),
+        (("datasets", "list", "--kind", "meteo"), "datasets list", {"kind": "meteo"}),
     ]
     for args, command, options in cases:
         expected = run_command(command, options=options).to_json(
@@ -524,7 +527,16 @@ def test_cli_catalog_series_build_prints_the_envelope_of_the_same_run(
     raw = fixture_raw_root
     printed = envelope(
         invoke(
-            *("series", "build", "-r", cli_root, "--raw-root", raw, "-d", PRECIP),
+            *(
+                "series",
+                "build",
+                "--root",
+                cli_root,
+                "--raw-root",
+                raw,
+                "--dataset",
+                PRECIP,
+            ),
             "--json",
         )
     )
@@ -545,7 +557,16 @@ def test_cli_catalog_check_flag_prints_the_plan_without_writing(
     before = stamps(tmp_path)
     printed = envelope(
         invoke(
-            *("series", "build", "-r", root, "--raw-root", raw, "-d", PRECIP),
+            *(
+                "series",
+                "build",
+                "--root",
+                root,
+                "--raw-root",
+                raw,
+                "--dataset",
+                PRECIP,
+            ),
             *("--check", "--json"),
         )
     )
@@ -565,13 +586,22 @@ def test_cli_catalog_streams_print_only_the_data_lines(
 ):
     version = store.current_version(fixture_raw_root, slot=O2001).version
     cases = [
-        (("store", "export", "--version", version), store.export_archive(version)),
+        (("store", "export", "--version-path", version), store.export_archive(version)),
         (
-            ("store", "export", "--version", version, "-f", "jsonl"),
+            ("store", "export", "--version-path", version, "--format", "jsonl"),
             store.export_archive(version, format="jsonl"),
         ),
         (
-            ("series", "export", "-r", fixture_root, "-d", DAILY, "-s", RABA),
+            (
+                "series",
+                "export",
+                "--root",
+                fixture_root,
+                "--dataset",
+                DAILY,
+                "--station",
+                RABA,
+            ),
             store.export_series(root=fixture_root, dataset=DAILY, station=RABA),
         ),
     ]
@@ -586,7 +616,9 @@ def test_cli_catalog_streams_print_only_the_data_lines(
             assert "Informacja: Źródłem pochodzenia danych jest" in result.stderr
     target = tmp_path / "opad.csv"
     printed = envelope(
-        invoke("store", "export", "--version", version, "--output", target, "--json")
+        invoke(
+            "store", "export", "--version-path", version, "--output", target, "--json"
+        )
     )
     wanted = "".join(store.export_archive(version)).encode()
     assert printed["result"] == {
@@ -621,7 +653,17 @@ def test_cli_catalog_prints_each_distinct_notice_once(monkeypatch, tmp_path):
         return SyncReport((), cancelled=False)
 
     monkeypatch.setattr(store, "sync_store", sync_store)
-    result = invoke("store", "sync", "-r", tmp_path, "-d", DAILY, "-y", 2024, "--json")
+    result = invoke(
+        "store",
+        "sync",
+        "--root",
+        tmp_path,
+        "--datasets",
+        DAILY,
+        "--years",
+        2024,
+        "--json",
+    )
     assert len(received) == 4
     assert len(envelope(result)["notices"]) == 3
     assert result.stderr.count("Informacja: Licencja IMGW-PIB") == 1
@@ -646,7 +688,17 @@ def test_cli_catalog_stderr_lines_follow_obserwator_lang_while_the_envelope_is_e
 
     monkeypatch.setattr(store, "sync_store", sync_store)
 
-    result = invoke("store", "sync", "-r", tmp_path, "-d", DAILY, "-y", 2024, "--json")
+    result = invoke(
+        "store",
+        "sync",
+        "--root",
+        tmp_path,
+        "--datasets",
+        DAILY,
+        "--years",
+        2024,
+        "--json",
+    )
 
     assert f"[1/1] {text}" in result.stderr
     assert f"{label}: {text}" in result.stderr
@@ -674,7 +726,7 @@ def test_cli_without_json_prints_a_list_as_a_table_of_key_fields_and_the_page(
     expected = run_command("datasets list", options={"kind": "meteo", "limit": 2})
     paged = expected.to_json()["page"]
 
-    result = invoke("datasets", "list", "-k", "meteo", "--limit", 2, *lang)
+    result = invoke("datasets", "list", "--kind", "meteo", "--limit", 2, *lang)
 
     assert (result.exit_code, result.stderr) == (0, "")
     lines = result.stdout.splitlines()
@@ -693,7 +745,7 @@ def test_cli_without_json_prints_a_list_as_a_table_of_key_fields_and_the_page(
 def test_cli_without_json_prints_the_main_fields_of_a_document(
     fixture_root, offline, lang, status, yes
 ):
-    result = invoke("store", "info", "-r", fixture_root, *lang)
+    result = invoke("store", "info", "--root", fixture_root, *lang)
 
     assert (result.exit_code, result.stderr) == (0, "")
     lines = result.stdout.splitlines()
@@ -751,7 +803,7 @@ def test_cli_without_json_prints_a_partial_outcome_failed_items_first_and_exits_
     imgw.router.get(H2024.url).mock(return_value=httpx.Response(500))
 
     result = invoke(
-        *("store", "sync", "-r", root, "-d", DAILY, "-y", "2023-2024"),
+        *("store", "sync", "--root", root, "--datasets", DAILY, "--years", "2023-2024"),
         *lang,
     )
 
@@ -811,14 +863,14 @@ def test_cli_catalog_root_falls_back_to_obserwator_root(
         root=fixture_root
     )
     other = tmp_path / "inny"
-    flagged = envelope(invoke("store", "info", "-r", other, "--json", env=env))
+    flagged = envelope(invoke("store", "info", "--root", other, "--json", env=env))
     assert flagged["result"]["root"] == str(other)
     found = run_command(
         "stations find",
         options={"source": "store", "root": fixture_root, "query": "raba"},
     )
     printed = invoke(
-        "stations", "find", "--source", "store", "-q", "raba", "--json", env=env
+        "stations", "find", "--source", "store", "--query", "raba", "--json", env=env
     )
     assert envelope(printed) == found.to_json(root=fixture_root)
     calls = []
@@ -829,7 +881,7 @@ def test_cli_catalog_root_falls_back_to_obserwator_root(
 
     monkeypatch.setattr(_dispatch, "run_command", dispatch)
     # A live search rejects root, so the environment default does not apply to it.
-    assert invoke("stations", "find", "-q", "raba", env=env).exit_code == 0
+    assert invoke("stations", "find", "--query", "raba", env=env).exit_code == 0
     assert calls == [{"query": "raba"}]
 
 
@@ -850,15 +902,15 @@ def filled(monkeypatch):
     ("args", "expected"),
     [
         (("store", "info"), {"root": "data"}),
-        (("store", "scan", "-k", "analyses"), {"root": "data"}),
+        (("store", "list", "--kind", "analyses"), {"root": "data"}),
         (("store", "init"), {"root": "raw"}),
         (("store", "init", "--kind", "data"), {"root": "data"}),
-        (("store", "check", "-d", DAILY, "-y", 2024), {"root": "raw"}),
-        (("pmaxtp", "check", "--latitude", 52.2, "--longitude", 21.0), {"root": "raw"}),
-        (("series", "summary", "-d", DAILY), {"root": "data"}),
+        (("store", "sync", "--datasets", DAILY, "--years", 2024), {"root": "raw"}),
+        (("pmaxtp", "sync", "--latitude", 52.2, "--longitude", 21.0), {"root": "raw"}),
+        (("series", "summary", "--dataset", DAILY), {"root": "data"}),
         (("analyses", "build"), {"root": "data"}),
-        (("series", "build", "-d", DAILY), {"root": "data", "raw_root": "raw"}),
-        (("store", "catalog"), {"root": "data", "raw_root": "raw"}),
+        (("series", "build", "--dataset", DAILY), {"root": "data", "raw_root": "raw"}),
+        (("stations", "build"), {"root": "data", "raw_root": "raw"}),
     ],
     ids=lambda value: " ".join(map(str, value)) if isinstance(value, tuple) else None,
 )
@@ -884,8 +936,8 @@ def test_cli_catalog_roots_default_to_the_data_directory_by_kind(tmp_path, fille
 
     for args in (
         ("store", "init"),
-        ("store", "init", "-k", "data"),
-        ("store", "catalog"),
+        ("store", "init", "--kind", "data"),
+        ("stations", "build"),
     ):
         assert invoke(*args, env=env).exit_code == 0
 
@@ -901,14 +953,16 @@ def test_cli_catalog_roots_default_to_the_data_directory_by_kind(tmp_path, fille
 def test_cli_store_init_of_kind_data_writes_the_data_marker(tmp_path):
     root = tmp_path / "data"
 
-    printed = envelope(invoke("store", "init", "--kind", "data", "-r", root, "--json"))
+    printed = envelope(
+        invoke("store", "init", "--kind", "data", "--root", root, "--json")
+    )
 
     assert printed["result"]["schema"] == "obserwator-data/1"
     assert [path.name for path in root.iterdir()] == ["obserwator-data.json"]
     marker = json.loads((root / "obserwator-data.json").read_text(encoding="utf-8"))
     assert (marker["schema"], marker["tool"]) == ("obserwator-data/1", "obserwator")
     # The same directory is no raw root.
-    refused = invoke("store", "init", "-r", root, "--json")
+    refused = invoke("store", "init", "--root", root, "--json")
     assert error_line(refused, "store_unavailable")["details"]["reason"] == (
         "wrong_root"
     )
@@ -922,14 +976,14 @@ def _validation(tmp_path, roots, router, monkeypatch):
 
 
 def _not_found(tmp_path, roots, router, monkeypatch):
-    return ["pmaxtp", "read", "-r", roots.raw.root, "--ind-x", "1", "--ind-y", "1"]
+    return ["pmaxtp", "read", "--root", roots.raw.root, "--ind-x", "1", "--ind-y", "1"]
 
 
 def _conflict(tmp_path, roots, router, monkeypatch):
     busy = tmp_path / "zajety"
     busy.mkdir()
     (busy / "notatki.txt").write_text("nie magazyn", encoding="utf-8")
-    return ["store", "init", "-r", busy]
+    return ["store", "init", "--root", busy]
 
 
 def _source_unavailable(tmp_path, roots, router, monkeypatch):
@@ -942,7 +996,16 @@ def _missing_dependency(tmp_path, roots, router, monkeypatch):
     shutil.copytree(roots.data.root, copy)
     monkeypatch.setitem(sys.modules, "pyarrow", None)
     monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
-    return ["series", "build", "-r", copy, "--raw-root", roots.raw.root, "-d", PRECIP]
+    return [
+        "series",
+        "build",
+        "--root",
+        copy,
+        "--raw-root",
+        roots.raw.root,
+        "--dataset",
+        PRECIP,
+    ]
 
 
 def _data_error(tmp_path, roots, router, monkeypatch):
@@ -950,12 +1013,12 @@ def _data_error(tmp_path, roots, router, monkeypatch):
     shutil.copytree(roots.raw.root, copy)
     version = store.current_version(copy, slot=O2001).version
     version.write_bytes(b"uszkodzone archiwum")
-    return ["store", "export", "--version", version]
+    return ["store", "export", "--version-path", version]
 
 
 def _store_unavailable(tmp_path, roots, router, monkeypatch):
     # A raw root given as the data root of a build.
-    return ["series", "build", "-r", roots.raw.root, "-d", DAILY]
+    return ["series", "build", "--root", roots.raw.root, "--dataset", DAILY]
 
 
 def _io_error(tmp_path, roots, router, monkeypatch):
@@ -969,9 +1032,9 @@ def _io_error(tmp_path, roots, router, monkeypatch):
     return [
         "datasets",
         "download",
-        "-d",
+        "--dataset",
         "hydro/dobowe",
-        "-y",
+        "--years",
         2024,
         "-o",
         locked / "x",
@@ -984,7 +1047,7 @@ def _forbidden(tmp_path, roots, router, monkeypatch):
         "Write refused", code="forbidden", details={"reason": "writes_disabled"}
     )
     raising(monkeypatch, store, "store_info", refusal)
-    return ["store", "info", "-r", roots.data.root]
+    return ["store", "info", "--root", roots.data.root]
 
 
 def _no_data(tmp_path, roots, router, monkeypatch):
@@ -994,7 +1057,7 @@ def _no_data(tmp_path, roots, router, monkeypatch):
         "Not measured", code="no_data", details={"reason": "not_measured"}
     )
     raising(monkeypatch, store, "store_info", refusal)
-    return ["store", "info", "-r", roots.data.root]
+    return ["store", "info", "--root", roots.data.root]
 
 
 def _unsupported(tmp_path, roots, router, monkeypatch):
@@ -1003,12 +1066,12 @@ def _unsupported(tmp_path, roots, router, monkeypatch):
         "Not rebuildable", code="unsupported", details={"reason": "test"}
     )
     raising(monkeypatch, store, "store_info", refusal)
-    return ["store", "info", "-r", roots.data.root]
+    return ["store", "info", "--root", roots.data.root]
 
 
 def _internal_error(tmp_path, roots, router, monkeypatch):
     raising(monkeypatch, store, "store_info", RuntimeError("awaria testowa"))
-    return ["store", "info", "-r", roots.data.root]
+    return ["store", "info", "--root", roots.data.root]
 
 
 ERRORS = {
@@ -1041,8 +1104,8 @@ def test_cli_catalog_error_leaves_stdout_empty_and_ends_stderr_with_json(
     ("args", "option"),
     [
         (("datasets", "list", "--colour", "red"), "colour"),
-        (("store", "check", "-r", "/r", "-d", DAILY, "-y", 2024, "--check"), "check"),
-        (("datasets", "files", "-d", DAILY, "--years"), "years"),
+        (("store", "info", "--root", "/r", "--check"), "check"),
+        (("datasets", "files", "--dataset", DAILY, "--years"), "years"),
         (("store", "sync", "--force=tak"), "force"),
         (("stor",), None),
         (("store",), None),
@@ -1103,7 +1166,7 @@ def test_cli_catalog_sync_with_failed_items_prints_the_envelope_and_exits_10_or_
     for archive in failing:
         imgw.router.get(archive.url).mock(return_value=httpx.Response(500))
     result = invoke(
-        *("store", "sync", "-r", root, "-d", DAILY, "-y", "2023-2024"),
+        *("store", "sync", "--root", root, "--datasets", DAILY, "--years", "2023-2024"),
         "--json",
     )
     assert (
@@ -1132,7 +1195,7 @@ def test_cli_catalog_first_ctrl_c_prints_the_partial_report_and_exits_130(
 
     monkeypatch.setattr(store, "build_series", build_series)
     handler = signal.getsignal(signal.SIGINT)
-    result = invoke("series", "build", "-r", tmp_path, "-d", DAILY, "--json")
+    result = invoke("series", "build", "--root", tmp_path, "--dataset", DAILY, "--json")
     assert seen == [(False, True)]
     assert result.exit_code == EXIT_CODES["cancelled"] == 130
     printed = json.loads(result.stdout)
@@ -1156,7 +1219,7 @@ def test_cli_catalog_second_ctrl_c_aborts_with_the_cancelled_error_line(
         raise AssertionError("drugie Ctrl+C musi przerwać operację")
 
     monkeypatch.setattr(store, "build_series", build_series)
-    result = invoke("series", "build", "-r", tmp_path, "-d", DAILY)
+    result = invoke("series", "build", "--root", tmp_path, "--dataset", DAILY)
     error_line(result, "cancelled")
 
 
@@ -1181,7 +1244,14 @@ def test_cli_catalog_installed_obserwator_reports_the_error_line_of_the_spec():
 
 def test_cli_catalog_installed_obserwator_prints_the_envelope_of_run_command():
     result = run_installed(
-        "datasets", "list", "-k", "meteo", "--limit", 2, "--json", capture_output=True
+        "datasets",
+        "list",
+        "--kind",
+        "meteo",
+        "--limit",
+        2,
+        "--json",
+        capture_output=True,
     )
     assert result.returncode == 0, result.stderr
     expected = run_command("datasets list", options={"kind": "meteo", "limit": 2})
@@ -1230,7 +1300,7 @@ def test_cli_catalog_installed_obserwator_stream_ends_quietly_when_the_reader_le
     os.close(reader)  # like ``| head`` that already exited: every write gets EPIPE
     try:
         result = run_installed(
-            "store", "export", "--version", version, stdout=writer,
+            "store", "export", "--version-path", version, stdout=writer,
             stderr=subprocess.PIPE, encoding="utf-8",
         )  # fmt: skip
     finally:

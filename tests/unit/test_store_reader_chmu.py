@@ -356,7 +356,7 @@ def test_read_archive_normalizes_chmu_versions(tmp_path):
         read_archive(sidecar)
 
 
-def test_complete_fixture_store_scans_without_problems_as_imgw(tmp_path):
+def test_complete_fixture_store_lists_without_problems_as_imgw(tmp_path):
     roots = build_fixture_store(tmp_path / "complete", data_root=tmp_path / "data")
     for root in (roots.raw.root, roots.data.root):
         entries = list(iter_store(root))

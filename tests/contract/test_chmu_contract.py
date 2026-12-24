@@ -70,7 +70,6 @@ from tests.contract.support import (
     unversioned,
 )
 from tests.contract.test_interface_contract import (
-    ROUTES,
     Roots,
     answer,
     assert_alike,
@@ -78,6 +77,7 @@ from tests.contract.test_interface_contract import (
     relative_reference_dir,  # noqa: F401 (fixture)
     rooted,
     stamps_of,
+    streams,
 )
 from tests.contract.test_interface_contract import serve as serve_roots
 
@@ -1106,9 +1106,9 @@ RUNS = [
     # Both providers of the store: IMGW-PIB first, by family, name and code.
     Run("stations find", {"source": "store", "query": "a", "limit": 8}, "served"),
     Run("store info", {}, "served"),
-    Run("store scan", {"provider": "CHMU", "limit": 25}, "served"),
+    Run("store list", {"provider": "CHMU", "limit": 25}, "served"),
     # The data root holds no observations: a scan of its ČHMÚ series.
-    Run("store scan", {"provider": "CHMU", "kind": "series", "limit": 5}, "served"),
+    Run("store list", {"provider": "CHMU", "kind": "series", "limit": 5}, "served"),
     Run(
         "store check",
         {"datasets": [HYDRO], "stations": [S1, S2], "years": "2023-2024"},
@@ -1177,10 +1177,10 @@ RUNS = [
         statuses=("new",) * 5,
     ),
     # The catalog is offline: it reads the stored station sources only.
-    Run("store catalog", {"provider": "CHMU"}, "pl_cz", status="unchanged"),
-    Run("store catalog", {"provider": "CHMU"}, "sources", CATALOG_GETS, status="new"),
-    Run("store export", {"version": "<archive>"}, "served"),
-    Run("store export", {"version": "<meteo>", "format": "jsonl"}, "served"),
+    Run("stations build", {"provider": "CHMU"}, "pl_cz", status="unchanged"),
+    Run("stations build", {"provider": "CHMU"}, "sources", CATALOG_GETS, status="new"),
+    Run("store export", {"version_path": "<archive>"}, "served"),
+    Run("store export", {"version_path": "<meteo>", "format": "jsonl"}, "served"),
     Run("series build", {"dataset": HYDRO}, "pl_cz", status="unchanged"),
     Run("series build", {"dataset": METEO}, "unbuilt", status="new"),
     Run(
@@ -1215,7 +1215,7 @@ RUNS = [
         },
         "served",
     ),
-    Run("series summary", {"version": "<series>", "limit": 10}, "served"),
+    Run("series summary", {"version_path": "<series>", "limit": 10}, "served"),
     Run(
         "series summary", {"dataset": METEO, "stations": [FULL], "limit": 10}, "served"
     ),
@@ -1316,7 +1316,7 @@ def assert_mcp_alike(
 ) -> None:
     """MCP structured content = the Python envelope, text = the CLI line."""
     assert answered.is_error is False, answered.content[0].text
-    if ROUTES[command]["result"] == "stream" and not python.check:
+    if streams(command) and not python.check:
         # The raw bytes: Click's ``stdout`` turns CRLF into LF.
         data = printed.stdout_bytes.decode("utf-8")
         default = input_schema(command)["properties"]["format"]["default"]
@@ -1417,7 +1417,7 @@ def test_imgw_19_k1_chmu_commands_answer_alike_in_python_cli_rest_and_mcp(
             trees[interface] = written(roots)
 
     python, printed = answers["python"], answers["cli"]
-    stream = ROUTES[run.command]["result"] == "stream"
+    stream = streams(run.command)
     if MCP:
         assert_mcp_alike(answers["mcp"], run.command, options, python, printed, root)
     assert_alike(
@@ -1430,7 +1430,7 @@ def test_imgw_19_k1_chmu_commands_answer_alike_in_python_cli_rest_and_mcp(
         requested=options,
     )
     assert len({canonical(traffic) for traffic in requests.values()}) == 1
-    if run.command == "store catalog":
+    if run.command == "stations build":
         assert requests["python"] == []  # offline: the stored sources only
     elif run.cases and not stream:
         assert requests["python"], "żadne nagranie nie zostało użyte"

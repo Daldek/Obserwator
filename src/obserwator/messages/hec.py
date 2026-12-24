@@ -90,9 +90,9 @@ MESSAGES = {
     ),
     "hint_no_gauge_zero": Text(
         "Use stage=gauge (metres above the gauge zero), or build the station catalog "
-        "with the station details of hydro.imgw.pl (obserwator store catalog)",
+        "with the station details of hydro.imgw.pl (obserwator stations build)",
         "Użyj stage=gauge (metry nad zerem wodowskazu) albo zbuduj katalog stacji ze "
-        "szczegółami stacji z hydro.imgw.pl (obserwator store catalog)",
+        "szczegółami stacji z hydro.imgw.pl (obserwator stations build)",
     ),
     "stage_gauge": Text(
         "The stage is in metres above the gauge zero, not an elevation, which HEC's "

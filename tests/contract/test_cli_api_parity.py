@@ -73,13 +73,13 @@ def scenario(work: Path, imgw, run) -> list[dict[str, Any]]:
     steps.append(run("store sync", {"root": raw, "datasets": IMGW_SOURCES}))
     built = {"root": data, "raw_root": raw}
     steps.append(run("series build", {**built, "dataset": DAILY}))
-    steps.append(run("store catalog", built))
+    steps.append(run("stations build", built))
     steps.append(
         run(
             "series export",
             {
                 "root": data,
-                "version": steps[-2]["result"]["version"],  # relative to the root
+                "version_path": steps[-2]["result"]["version"],  # relative to the root
                 "station": RABA,
                 "output": work / "raba.csv",
                 "variables": ["H", "Q"],
@@ -208,8 +208,8 @@ def test_installed_obserwator_prints_the_envelopes_of_run_command_offline(
         ("store info", {"root": root}),
         ("store info", {"root": raw}),
         ("store info", {"root": tmp_path / "brak"}),
-        ("store scan", {"root": corrupt.raw.root, "kind": "problem"}),
-        ("store scan", {"root": corrupt.data.root, "kind": "problem"}),
+        ("store list", {"root": corrupt.raw.root, "kind": "problem"}),
+        ("store list", {"root": corrupt.data.root, "kind": "problem"}),
         (
             "series export",
             {"root": root, "dataset": DAILY, "station": RABA, "output": target},

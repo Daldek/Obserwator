@@ -40,10 +40,10 @@ import signal
 import sys
 import threading
 import traceback
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import FrameType
 from typing import Any, cast
@@ -55,7 +55,15 @@ from typer.core import TyperCommand, TyperGroup
 
 from obserwator.cli._render import render
 from obserwator.commands import (
+    _NEXT_MAJOR,
+    _OLD_COMMANDS,
+    _current_call,
+    _deprecated,
+    _flag_of,
     _has_lang_option,
+    _is_pair,
+    _renamed_option,
+    _split_word,
     check_command,
     command_schema,
     data_commands,
@@ -77,7 +85,10 @@ __all__ = [
     "ObserwatorCommand",
     "ObserwatorGroup",
     "ObserwatorSubgroup",
+    "old_flags_help",
+    "print_old_names",
     "register_catalog",
+    "with_old_names",
 ]
 
 _LANG_ENV = "OBSERWATOR_LANG"
@@ -177,6 +188,8 @@ def _catalog_tables() -> tuple[dict[str, str], dict[str, int]]:
 
 _GROUPS, _EXIT_CODES = _catalog_tables()
 _JSON_FLAG = "--json"
+# Where a call's context keeps the notices of the old names its line used.
+_OLD_NAMES = "obserwator.old_names"
 _LANG_FLAG = "--lang"
 
 
@@ -507,8 +520,59 @@ class ObserwatorCommand(TyperCommand):
     Command of the ``obserwator`` tree (``@app.command(cls=ObserwatorCommand)``).
 
     Its ``--help`` option and usage line are in the CLI language, also for
-    the commands outside the catalog (``obserwator version``, ``obserwator admin …``).
+    the commands outside the catalog (``obserwator server``, ``obserwator admin …``).
+
+    ``old_flags`` holds the flags it had, each with its notice ``deprecated``, and
+    ``renamed`` that of a command under an old name (AGI-3.20). They are accepted; the
+    notices of a line are in ``ctx.meta``, or on stderr when it cannot be read.
     """
+
+    old_flags: Mapping[str, Notice] = {}
+    renamed: Notice | None = None
+
+    def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
+        """Parse the options; ``ctx.meta`` keeps the notices of the old names used."""
+        told = ctx.meta[_OLD_NAMES] = self._used(args)
+        try:
+            return super().parse_args(ctx, args)
+        except _click_errors.UsageError:
+            for notice in told:
+                _print_notice(notice.level, notice.message)
+            raise
+
+    def _used(self, args: Sequence[str]) -> tuple[Notice, ...]:
+        """The notices of the command's name and of each old flag of a line."""
+        renamed = () if self.renamed is None else (self.renamed,)
+        if not self.old_flags:
+            return renamed
+        flags = {
+            flag: param
+            for param in self.params
+            for flag in (*param.opts, *param.secondary_opts)
+        }
+        used: dict[Notice, None] = {}
+        words = iter(args)
+        for word in words:
+            if word == "--":
+                break
+            flag, joined = _split_word(word)
+            if flag in self.old_flags:
+                used[self.old_flags[flag]] = None
+            param = flags.get(flag)
+            if param is not None and joined is None and not _is_switch(param):
+                next(words, None)
+        return (*renamed, *used)
+
+    def format_help(self, ctx: Any, formatter: Any) -> None:
+        """Write the help with the flags of today; its last lines name the old ones."""
+        kept = [(param, param.opts) for param in self.params]
+        try:
+            for param, opts in kept:
+                param.opts = [o for o in opts if o not in self.old_flags] or opts
+            super().format_help(ctx, formatter)
+        finally:
+            for param, opts in kept:
+                param.opts = opts
 
     def get_help_option(self, ctx: Any) -> Any:
         """Return the ``--help`` option described in the CLI language."""
@@ -517,6 +581,35 @@ class ObserwatorCommand(TyperCommand):
     def format_usage(self, ctx: Any, formatter: Any) -> None:
         """Write the usage line with the prefix of the CLI language."""
         _write_usage(self, ctx, formatter)
+
+
+def print_old_names(ctx: typer.Context) -> None:
+    """Say on stderr which old names the line of a command outside the catalog used."""
+    for notice in ctx.meta[_OLD_NAMES]:
+        _print_notice(notice.level, notice.message)
+
+
+def _is_switch(param: Any) -> bool:
+    """Whether a Click parameter takes no value."""
+    return bool(getattr(param, "is_flag", False))
+
+
+def old_flags_help(old_flags: Mapping[str, str]) -> str | None:
+    """The help's last line: the old flags with those to use instead; None without any."""
+    if not old_flags:
+        return None
+    names = ", ".join(f"{old} ({new})" for old, new in old_flags.items())
+    return message("cli.help_old_names", lang=_LANG, names=names, release=_NEXT_MAJOR)
+
+
+def with_old_names(
+    base: type[ObserwatorCommand],
+    old_flags: Mapping[str, str],
+    renamed: Notice | None = None,
+) -> type[ObserwatorCommand]:
+    """``base`` for a command that had ``old_flags`` (old: new), or another name."""
+    notices = {old: _deprecated("flag", old, new) for old, new in old_flags.items()}
+    return type(base.__name__, (base,), {"old_flags": notices, "renamed": renamed})
 
 
 class _CatalogCommand(ObserwatorCommand):
@@ -556,9 +649,17 @@ def _interrupt() -> Iterator[threading.Event]:
         signal.signal(signal.SIGINT, previous)
 
 
-def _run(command: str, options: dict[str, object], *, check: bool) -> int:
+def _run(
+    command: str,
+    options: dict[str, object],
+    *,
+    check: bool,
+    told: Iterable[Notice] = (),
+) -> int:
     """
     Run (``check``: plan) one catalog command and print it; return the exit code.
+
+    ``told`` are the notices of the line itself: of the old names it used.
 
     With ``--json`` the envelope goes to stdout and every distinct notice to
     stderr at once; without it the rendering for a person ends with the
@@ -583,6 +684,10 @@ def _run(command: str, options: dict[str, object], *, check: bool) -> int:
 
     with _interrupt() as requested:
         try:
+            # Before the validation, so that a refused call has them too
+            first = dict.fromkeys((*told, *_current_call(command, options)[2]))
+            for notice in first:
+                on_notice(notice)
             # The root of the result is the validated one, the default root included.
             root = validate_command(command, options=options).get("root")
             dispatch = check_command if check else run_command
@@ -593,6 +698,8 @@ def _run(command: str, options: dict[str, object], *, check: bool) -> int:
                 on_notice=on_notice,
                 cancel=requested.is_set,
             )
+            notices = tuple(dict.fromkeys((*first, *outcome.notices)))
+            outcome = replace(outcome, notices=notices)
             if isinstance(outcome.result, Iterator):
                 flush_notices()
                 _write_lines(outcome.result)
@@ -627,7 +734,7 @@ def _option(option: CommandOption) -> inspect.Parameter:
     panel = _HELP.required_panel if option.required else _HELP.optional_panel
     help_ = localize(option.help, _LANG)
     annotation: object
-    if option.type == "bool" and option.default is True:
+    if _is_pair(option):
         default = typer.Option(
             None,
             f"{option.flag}/--no-{option.flag[2:]}",
@@ -645,10 +752,12 @@ def _option(option: CommandOption) -> inspect.Parameter:
             None,
             option.flag,
             *option.aliases,
+            *option.old_flags,
             help=help_,
             metavar=_metavar(option),
             rich_help_panel=panel,
         )
+        default.old_names = dict.fromkeys(option.old_flags, option.flag)
         annotation = list[str] | None if option.type == "list" else str | None
     return inspect.Parameter(
         option.name,
@@ -656,6 +765,47 @@ def _option(option: CommandOption) -> inspect.Parameter:
         default=default,
         annotation=annotation,
     )
+
+
+def _old_options(option: CommandOption) -> list[inspect.Parameter]:
+    """The options that ``option`` replaced: accepted, not in the list of the help."""
+    parameters = []
+    for name in option.old_names:
+        flag = _flag_of(name)
+        default = typer.Option(None, flag, hidden=True, metavar=_metavar(option))
+        default.old_names = {flag: option.flag}
+        parameters.append(
+            inspect.Parameter(
+                name,
+                inspect.Parameter.KEYWORD_ONLY,
+                default=default,
+                annotation=str | None,
+            )
+        )
+    return parameters
+
+
+def _command_class(
+    spec: DataCommand, old_name: str
+) -> tuple[type[ObserwatorCommand], str | None]:
+    """The class of a catalog command with its old names, and the line of its help."""
+    flags = {old: option.flag for option in spec.options for old in option.old_flags}
+    renamed = (
+        _deprecated("command", old_name, _OLD_COMMANDS[old_name][1])
+        if old_name
+        else None
+    )
+    cls = with_old_names(_CatalogCommand, flags, renamed)
+    cls.old_flags = {
+        **cls.old_flags,
+        **{
+            _flag_of(name): _renamed_option(option, name)
+            for option in spec.options
+            for name in option.old_names
+        },
+    }
+    flags |= {_flag_of(n): o.flag for o in spec.options for n in o.old_names}
+    return cls, old_flags_help(flags)
 
 
 def _flag(name: str, help_: str) -> inspect.Parameter:
@@ -691,6 +841,7 @@ def _parameters(spec: DataCommand) -> list[inspect.Parameter]:
             "ctx", inspect.Parameter.KEYWORD_ONLY, annotation=typer.Context
         ),
         *(_option(option) for option in spec.options),
+        *(old for option in spec.options for old in _old_options(option)),
     ]
     if spec.check is not None:
         parameters.append(_flag("check", _HELP.check))
@@ -713,6 +864,10 @@ def _given(spec: DataCommand, values: Mapping[str, Any]) -> dict[str, object]:
         ):
             continue
         options[option.name] = value
+    for option in spec.options:
+        for name in option.old_names:
+            if values[name] is not None:
+                options[name] = values[name]
     return options
 
 
@@ -745,8 +900,14 @@ def _set_output(spec: DataCommand, values: dict[str, Any]) -> int:
     )
 
 
-def _call(spec: DataCommand, values: dict[str, Any]) -> int:
-    """Run the parsed call (``--schema``: describe the command); return the exit code."""
+def _call(
+    spec: DataCommand, values: dict[str, Any], name: str, told: Iterable[Notice]
+) -> int:
+    """
+    Run the parsed call (``--schema``: describe the command); return the exit code.
+
+    ``name`` is the command's as the line has it, an old one of ``spec`` or its own.
+    """
     output = _output()
     check = bool(values.pop("check", False))
     # For a person the description commands describe in the language of the call.
@@ -758,21 +919,32 @@ def _call(spec: DataCommand, values: dict[str, Any]) -> int:
     options = _given(spec, values)
     if not output.json and _has_lang_option(spec) and spec.result != "stream":
         options.setdefault("lang", output.lang)
-    return _run(spec.name, options, check=check)
+    return _run(name, options, check=check, told=told)
 
 
-def _register(group: typer.Typer, spec: DataCommand) -> None:
+def _register(group: typer.Typer, spec: DataCommand, old_name: str = "") -> None:
+    """Add the command of ``spec`` to its group, under ``old_name`` hidden."""
+    called = old_name or spec.name
+    cls, epilog = _command_class(spec, old_name)
+
     def callback(ctx: typer.Context, **values: Any) -> None:
-        code = _set_output(spec, values) or _call(spec, values)
+        told = ctx.meta[_OLD_NAMES]
+        code = _set_output(spec, values) or _call(spec, values, called, told)
         if code:
             raise typer.Exit(code)
 
     cast(Any, callback).__signature__ = inspect.Signature(_parameters(spec))
-    name = spec.name.split(" ", 1)[1]
     description = localize(spec.description, _LANG)
-    group.command(name, cls=_CatalogCommand, help=description, short_help=description)(
-        callback
-    )
+    if cls.renamed is not None:
+        description = f"{localize(cls.renamed.message, _LANG)}. {description}"
+    group.command(
+        called.split(" ", 1)[1],
+        cls=cls,
+        help=description,
+        short_help=description,
+        epilog=epilog,
+        hidden=bool(old_name),
+    )(callback)
 
 
 def register_catalog(app: typer.Typer, /) -> None:
@@ -809,5 +981,7 @@ def register_catalog(app: typer.Typer, /) -> None:
     }
     for spec in data_commands():
         _register(groups[spec.name.split(" ", 1)[0]], spec)
+    for old_name, (spec, _) in _OLD_COMMANDS.items():
+        _register(groups[old_name.split(" ", 1)[0]], spec, old_name)
     for name, group in groups.items():
         app.add_typer(group, name=name, help=_GROUPS[name])

@@ -180,8 +180,8 @@ WRITES = {
         "root": "raw",
         "options": {"datasets": ["pl.imgw.hydro_daily"], "years": [2024]},
     },
-    "store import": {"root": "raw", "options": {"staging": STAGING}},
-    "store catalog": {"root": "data", "options": {}},
+    "store import": {"root": "raw", "options": {"staging_dir": STAGING}},
+    "stations build": {"root": "data", "options": {}},
     "series build": {"root": "data", "options": {"dataset": "pl.imgw.hydro_daily"}},
     "analyses build": {"root": "data", "options": {"stations": [RABA]}},
     "catchments build": {"root": "data", "options": {}},
@@ -272,7 +272,7 @@ def test_a_rest_write_into_a_replica_is_a_conflict(roots, monkeypatch, tmp_path)
     client = TestClient(rest_app)
 
     write = client.post(
-        "/api/v1/store/catalog", json={}, headers={"X-API-Key": "d4" * 32}
+        "/api/v1/stations/build", json={}, headers={"X-API-Key": "d4" * 32}
     )
     read = client.get("/api/v1/store/versions", params={"kind": "catalog"})
 
@@ -286,7 +286,7 @@ def test_a_raw_replica_feeds_a_data_root(roots):
     (roots["raw"] / REPLICA_MARKER).touch()
 
     result = run_command(
-        "store catalog", options={"root": roots["data"], "raw_root": roots["raw"]}
+        "stations build", options={"root": roots["data"], "raw_root": roots["raw"]}
     )
 
     assert result.status == "ok"
@@ -295,7 +295,7 @@ def test_a_raw_replica_feeds_a_data_root(roots):
 def test_reads_are_the_same_and_write_nothing(roots):
     root = roots["data"]
     reads = {
-        "store scan": {"root": root},
+        "store list": {"root": root},
         "store versions": {"root": root},
         "series summary": {"root": root, "dataset": "pl.imgw.hydro_daily"},
         "stations find": {"root": root, "source": "store", "query": "Raba"},

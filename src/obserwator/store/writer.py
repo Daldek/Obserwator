@@ -1808,7 +1808,7 @@ def write_archive(
     the version is written (D6); a verified dataset's sidecar has neither.
 
     A version of answers kept elsewhere before (the interim capture of PIG-PIB,
-    ``store import --staging``, ADR-035) is written as its run would have written it
+    ``store import --staging-dir``, ADR-035) is written as its run would have written it
     then: ``downloaded_at`` dates the sidecar, the label and the observation, the
     canonical content is compared with the version current at that time, and
     ``provenance`` names the run in ``extra``.

@@ -177,7 +177,12 @@ _FLOWS: tuple[_Flow, ...] = (
                 "agent_guide.flow_precipitation_find_station",
             ),
             _Step(None, {}, "agent_guide.flow_precipitation_choose_dataset"),
-            _Step("store check", _PRECIP_STORE, "agent_guide.flow_precipitation_plan"),
+            _Step(
+                "store sync",
+                _PRECIP_STORE,
+                "agent_guide.flow_precipitation_plan",
+                check=True,
+            ),
             _Step("store sync", _PRECIP_STORE, "agent_guide.flow_after_consent"),
             _Step(
                 "series build", {"dataset": _PRECIP}, "agent_guide.flow_series_build"
@@ -202,7 +207,12 @@ _FLOWS: tuple[_Flow, ...] = (
                 {"provider": "CHMU", "kind": "hydro", "query": "spindleruv"},
                 "agent_guide.flow_czech_discharge_find_station",
             ),
-            _Step("store check", _CHMU_STORE, "agent_guide.flow_czech_discharge_plan"),
+            _Step(
+                "store sync",
+                _CHMU_STORE,
+                "agent_guide.flow_czech_discharge_plan",
+                check=True,
+            ),
             _Step(None, {}, "agent_guide.flow_czech_discharge_continue"),
         ),
     ),
@@ -433,7 +443,7 @@ def _listed(flags: Iterable[str]) -> str:
 
 
 def _raw_commands() -> str:
-    """The commands whose root is the raw root, by group: ``store check|sync``."""
+    """The commands whose root is the raw root, by group: ``store sync``."""
     groups: dict[str, list[str]] = {}
     for spec in data_commands():
         if any(option.name == "root" for option in spec.options) and (

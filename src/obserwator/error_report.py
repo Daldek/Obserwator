@@ -12,7 +12,7 @@ none), the ``details``, the ``exit_code`` of the registry and the catalog
 The hint is the one given by the raise site (``ObserwatorError(hint=...)``),
 else the catalog text of ``details.reason``, else that of the code: an invalid
 value with ``details.allowed`` names the option and its values, ``not_found``
-names ``store scan``, ``source_unavailable`` says to retry.
+names ``store list``, ``source_unavailable`` says to retry.
 """
 
 from __future__ import annotations

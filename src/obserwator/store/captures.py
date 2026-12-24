@@ -258,7 +258,7 @@ def closed_days(
         Also today's day (a harvest run seals its own answers), whatever
         ``start`` and ``end``.
     start, end : datetime.date or None, optional
-        The first and last closed day to give (``store check|sync --start/--end``);
+        The first and last closed day to give (``store sync --start/--end``);
         None for no bound.
 
     Returns
@@ -359,7 +359,7 @@ def check_captures(
     cancel: Cancel | None = None,
 ) -> tuple[list[PlanItem], bool]:
     """
-    The plan items of ``store check`` of capture datasets: one per spool day to seal.
+    The plan items of ``store sync --check`` of capture datasets: one per spool day to seal.
 
     Nothing is written and no request is made: the spool and the raw root are read.
 

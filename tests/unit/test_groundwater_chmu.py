@@ -4,7 +4,7 @@ The bore ``0-203-1-VP0624`` „Rakousy” and the spring ``0-203-1-PP0744`` „�
 recorded from opendata.chmi.cz on 2026-11-23 (``chmu_groundwater_recordings.json``,
 the object list and ``now`` metadata also in ``chmu_catalog_recordings.json``):
 the parser, weekly coverage, ``store sync`` of each archive scope, ``series build``
-and ``store catalog --provider CHMU`` through the commands, and the exports of the
+and ``stations build --provider CHMU`` through the commands, and the exports of the
 fixture variant ``groundwater`` (`groundwater_roots`).
 """
 
@@ -326,7 +326,7 @@ def test_characteristics_are_one_file_per_object_and_take_no_years(tmp_path, ser
 
 
 # --------------------------------------------------------------------------
-# series build and store catalog --provider CHMU through the commands
+# series build and stations build --provider CHMU through the commands
 # --------------------------------------------------------------------------
 
 
@@ -349,7 +349,7 @@ def test_series_build_and_catalog_of_a_bore_and_a_spring(tmp_path):
 
     with respx.mock(assert_all_mocked=True) as offline:
         built = run_command("series build", options={**roots, "dataset": DAILY})
-        catalog = run_command("store catalog", options={**roots, "provider": "CHMU"})
+        catalog = run_command("stations build", options={**roots, "provider": "CHMU"})
         planned = check_catalog(data, raw_root=raw, provider="CHMU")
     assert not offline.calls
 
@@ -397,7 +397,7 @@ def test_a_catalog_without_the_object_lists_keeps_the_series_and_says_so(tmp_pat
 
     with respx.mock(assert_all_mocked=True):
         first = run_command(
-            "store catalog",
+            "stations build",
             options={"root": data, "raw_root": raw, "provider": "CHMU"},
             on_notice=notices.append,
         )
@@ -429,7 +429,8 @@ def test_a_catalog_without_the_object_lists_keeps_the_series_and_says_so(tmp_pat
     planned = check_catalog(data, raw_root=raw, provider="CHMU")
     with respx.mock(assert_all_mocked=True):
         second = run_command(
-            "store catalog", options={"root": data, "raw_root": raw, "provider": "CHMU"}
+            "stations build",
+            options={"root": data, "raw_root": raw, "provider": "CHMU"},
         )
     assert [action.status for action in planned.actions[5:7]] == ["newer", "newer"]
     assert second.result.status == "new"

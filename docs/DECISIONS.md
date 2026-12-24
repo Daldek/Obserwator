@@ -65,6 +65,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-064](#adr-064-three-programs-compute-the-analyses) | Three programs compute the analyses | 2026-12-24 | Accepted |
 | [ADR-065](#adr-065-the-pages-computations-as-commands) | The page's computations as commands | 2026-12-24 | Accepted; D7 extended by [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) |
 | [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) | What a server read of its root, kept for the next start | 2026-12-24 | Accepted |
+| [ADR-067](#adr-067-one-convention-of-names-old-ones-until-400) | One convention of names, old ones until 4.0.0 | 2026-12-24 | Accepted |
 
 ---
 
@@ -2449,3 +2450,25 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Measured on a root of 3,700 monthly versions, the files' pages dropped from memory (`posix_fadvise`): before, the document was complete 230 s after a start, and not within 36 minutes while other programs kept the disk busy; now 18 to 90 s with the disk as busy, of which up to 37 s were the program's own start. The snapshot and the document take 7 s of it with a warm disk. The first start, without the file, reads as many files as before and stays as slow on a busy disk (45 minutes). The server holds 360 MB, at most 364, after a start from the file (before 498, at most 663). Until the look behind the start ends the answers can be those of the versions current when the server last looked: half a second with the directories in memory, minutes on a cold and busy disk. A server without a writable `cache_dir` logs one warning (`root_not_kept`) and reads the root at each start, faster than before by D1. A change of what a summary holds raises the number of the file's form.
 
 **Tests.** `tests/unit/gui/test_kept_root.py`, `tests/unit/test_api_server_at_once.py`.
+
+## ADR-067: One convention of names, old ones until 4.0.0
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat AGI §3, AGI-3.10, AGI-3.11, AGI-3.20, AGI-3.21; changes [ADR-002](#adr-002-one-command-catalog-and-consistent-interfaces) (names and short flags)
+
+**Context.** Nogat gives the command lines of its tools one convention: the same verb, option name, unit and flag form in each. Obserwator's catalog differed in four commands, seven options and ten short flags. 3.x may not break a script, a scheduled job or an agent that uses the old names.
+
+**Decisions.**
+
+- **D1 The catalog holds the names of today only.** `store list`, `stations build`, `version_path`, `pace_min`, `dns_wait_min`, `user_locations_file`, `staging_dir`, and `years` of `series handoff` as one period. Lists, help, MCP's tools and the schemas show no old name but in `deprecated_names` and at the end of a command's help.
+- **D2 Each old name works everywhere until 4.0.0 and says so.** It is translated in one place, `commands._current_call`, before validation, so Python, the CLI, REST and MCP agree. The answer carries the notice `deprecated` with both names; the CLI writes it on stderr too, also for a call it then refuses. An old and a new name of one option exclude each other.
+- **D3 `store check` and `pmaxtp check` leave the catalog; `store sync --check` and `pmaxtp sync --check` give the same plan.** The old commands keep everything they did, their `--plan` file included. So that nothing is lost, `store sync --plan` reads the envelope which `--check --json` prints, not only the bare plan.
+- **D4 The Python functions keep their parameters.** `sync_store(pace_minutes=…)` is the library's own contract; the catalog maps an option to its parameter (`commands._PARAMETERS`). An error names the option as the catalog does.
+- **D5 The registry of analyses keeps the old option names of the programs.** The key of every stored result holds them, so a new name would compute all of them again. `Program.batch` sends the names that the installed program knows, asked once with its `commands schema`.
+
+**Alternatives rejected.** Both names in the catalog: 53 commands, and an agent would have to choose. Names changed at once in 4.0.0: every script would break on one day without a warning before it. The check commands kept as aliases of `sync --check`: their `--plan` writes a file, where that of `sync` reads one.
+
+**Consequences.** The catalog has 49 commands, 46 of them with a REST route; four routes of old names answer with `Deprecation` and `Sunset`. `config show` and `gui serve` stay outside the catalog: the output of the first may not change in 3.x, and the second leaves with the page.
+
+**Tests.** `tests/unit/test_old_names.py` (every old name in Python, the CLI, REST and MCP), `tests/contract/test_cli_convention.py` (Nogat's checks run against the program), `tests/unit/test_programs.py`.

@@ -282,7 +282,7 @@ def test_find_stations_store_skips_a_provider_without_a_catalog_unless_named(
     with pytest.raises(ObserwatorStoreError) as error:
         find_stations(source="store", root=fixture_store, provider="CHMU")
     assert error.value.code == "not_found"
-    assert "store catalog --provider CHMU" in error.value.hint
+    assert "stations build --provider CHMU" in error.value.hint
 
 
 def test_find_stations_store_reads_the_catalog_of_every_provider(fixture_root):
@@ -298,7 +298,7 @@ def test_find_stations_store_without_catalogs_is_not_found(tmp_path):
     with pytest.raises(ObserwatorStoreError) as error:
         find_stations(source="store", root=root)
     assert error.value.code == "not_found"
-    assert "store catalog" in error.value.hint
+    assert "stations build" in error.value.hint
 
 
 def test_find_stations_store_refuses_a_raw_root(tmp_path):

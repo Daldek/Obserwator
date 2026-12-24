@@ -20,7 +20,7 @@ from starlette.types import Message, Receive, Scope, Send
 __all__ = ["DEPRECATED", "SUNSET", "DeprecatedRoute"]
 
 DEPRECATED: Final = datetime(2026, 12, 24, tzinfo=UTC)
-"""The day the writing routes were deprecated."""
+"""The day the writing routes and the routes of old names were deprecated."""
 SUNSET: Final = datetime(2027, 10, 31, 23, 59, 59, tzinfo=UTC)
 """The one end date of what 3.x deprecates: 4.0.0 does not come before the next day. A
 release may move it later, never earlier, since a client may have planned by it."""

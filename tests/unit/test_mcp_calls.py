@@ -163,7 +163,7 @@ async def test_a_writing_command_returns_its_plan_and_leaves_the_store(
         ),
         (
             "obserwator_store_export",
-            {"version": "archives/versions/x", "force": True},
+            {"version_path": "archives/versions/x", "force": True},
             "force",
         ),
     ],
@@ -376,7 +376,7 @@ async def test_a_stream_over_256_kib_is_refused_and_no_longer_read(root, monkeyp
 
     monkeypatch.setattr(store, "export_archive", endless)
 
-    result = await call("obserwator_store_export", {"version": str(archive)})
+    result = await call("obserwator_store_export", {"version_path": str(archive)})
 
     document = error_of(result)
     assert document["code"] == "validation_error"

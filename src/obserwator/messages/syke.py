@@ -48,9 +48,9 @@ MESSAGES = {
     ),
     "files_from_sites": Text(
         "The files of {key} are named by the tables of the sites a raw root holds: "
-        "store check and store sync of a raw root give them",
+        "store sync of a raw root give them",
         "Pliki zbioru {key} wskazują tabele stanowisk zapisane w surowym magazynie: "
-        "podają je store check i store sync surowego magazynu",
+        "podają je store sync surowego magazynu",
     ),
     "station_not_listed": Text(
         "{code}: no site of the stored table Paikka of {key}'s quantity has the number",

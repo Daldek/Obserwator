@@ -173,7 +173,7 @@ def refuse_version(parts: Sequence[str]) -> None:
         slug = parts[2] if len(parts) > 2 else None
         for descriptor in _private():
             if descriptor.slug == slug:
-                raise _not_found(descriptor, "version", "/".join(parts))
+                raise _not_found(descriptor, "version_path", "/".join(parts))
         return
     if list(parts[:2]) != ["archives", "versions"]:
         return
@@ -192,7 +192,7 @@ def refuse_version(parts: Sequence[str]) -> None:
             )
             is not None
         ):
-            raise _not_found(descriptor, "version", "/".join(parts))
+            raise _not_found(descriptor, "version_path", "/".join(parts))
     owner = _owner(rest)
     if owner is not None and owner in private:
-        raise _not_found(owner, "version", "/".join(parts))
+        raise _not_found(owner, "version_path", "/".join(parts))

@@ -159,7 +159,7 @@ def profile_roots(tmp_path_factory):
     Read-only roots of ``profiles read`` (ADR-047): a mooring's month and its profiles.
 
     Apart from the served roots: the servers leave Copernicus Marine, off by default,
-    out of the lists of those roots (``store scan``) that the contract compares with
+    out of the lists of those roots (``store list``) that the contract compares with
     Python's.
     """
     base = tmp_path_factory.mktemp("profiles")

@@ -71,6 +71,9 @@ _PROGRAM = textwrap.dedent(
         ]
         print(json.dumps(envelope("commands list", {"commands": found})))
         sys.exit(0)
+    if args[:2] == ["commands", "schema"]:
+        print(json.dumps(envelope("commands schema", {"commands": [{"options": []}]})))
+        sys.exit(0)
     if args[:2] == ["commands", "batch"]:
         source = args[args.index("--input-file") + 1]
         target = args[args.index("--output") + 1]

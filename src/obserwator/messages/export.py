@@ -27,9 +27,9 @@ MESSAGES = {
     ),
     "store_has_no_station_catalog": Text(
         "The store has no station catalog of any provider; build one with "
-        "obserwator store catalog",
+        "obserwator stations build",
         "Magazyn nie zawiera katalogu stacji żadnego dostawcy; buduje go obserwator "
-        "store catalog",
+        "stations build",
     ),
     "no_station_of_kind": Text(
         "The catalogs of {providers} have no station of the kind {kind}; the export "

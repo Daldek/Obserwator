@@ -71,9 +71,9 @@ MESSAGES = {
     ),
     "files_from_list": Text(
         "The files of {key} are named by the station list a raw root holds: store "
-        "check and store sync of a raw root give them",
+        "sync of a raw root gives them",
         "Pliki zbioru {key} wskazuje lista stacji zapisana w surowym magazynie: podają "
-        "je store check i store sync surowego magazynu",
+        "je store sync surowego magazynu",
     ),
     "station_not_listed": Text(
         "{code}: the stored station list names no meteorological station of this "

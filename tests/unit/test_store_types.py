@@ -352,7 +352,7 @@ def test_to_json_converts_dates_tuples_dataclasses_and_models(tmp_path):
 def test_envelope_names_the_tool_and_version_and_pages_only_a_list(tmp_path):
     single = CommandResult("store info", False, "ok", None, ()).to_json()
     listed = CommandResult(
-        "store scan", False, "ok", (), (), Page(0, None, False)
+        "store list", False, "ok", (), (), Page(0, None, False)
     ).to_json(root=tmp_path)
 
     for document in (single, listed):

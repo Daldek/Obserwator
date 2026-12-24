@@ -801,7 +801,7 @@ def _tell_errors(
 
 
 def _series_version(series: Path, descriptor: DatasetDescriptor) -> str:
-    """A series version as ``--version`` names it: its directory relative to the root."""
+    """A series version as ``--version-path`` names it: its directory relative to the root."""
     if monthly_series(descriptor):
         month = series.parent.parent.name
         return f"series/versions/{descriptor.slug}/{month}/{series.parent.name}"

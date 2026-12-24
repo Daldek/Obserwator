@@ -3,7 +3,7 @@
 The release, the E-OBS forcing and the simulations (`ProviderAdapter.restricted`) are
 ``not_found`` (``details.reason`` ``restricted``) by an option or a version while
 ``[obserwator.instance]`` has ``e_obs`` off, its default also without the section;
-``datasets list`` and ``store scan`` leave them out. The G2DC-PL+ forcing is served.
+``datasets list`` and ``store list`` leave them out. The G2DC-PL+ forcing is served.
 The library reads every dataset. Offline, on the synthetic ZIP of
 `obserwator.testing.build_camels_archive`.
 """
@@ -127,16 +127,17 @@ def test_versions_of_restricted_datasets_are_not_found_whether_they_exist_or_not
         (server.series[SIMULATIONS], SIMULATIONS),
     ):
         answer = client.get(
-            "/api/v1/series/summary", params={"version": version, "stations": GAUGE}
+            "/api/v1/series/summary",
+            params={"version_path": version, "stations": GAUGE},
         )
-        assert_restricted(answer, key, "version")
+        assert_restricted(answer, key, "version_path")
     exported = client.get(
-        "/api/v1/store/export", params={"version": archive, "format": "jsonl"}
+        "/api/v1/store/export", params={"version_path": archive, "format": "jsonl"}
     )
-    assert_restricted(exported, RELEASE, "version")
+    assert_restricted(exported, RELEASE, "version_path")
     served = client.get(
         "/api/v1/series/summary",
-        params={"version": server.series[G2DC], "stations": GAUGE},
+        params={"version_path": server.series[G2DC], "stations": GAUGE},
     )
     assert served.status_code == 200
 
@@ -145,7 +146,7 @@ def test_lists_leave_out_the_restricted_datasets(server):
     client = server.client
 
     listed = client.get("/api/v1/datasets/list", params={"provider": "CAMELS"})
-    scanned = client.get("/api/v1/store/scan", params={"kind": "series"})
+    scanned = client.get("/api/v1/store/list", params={"kind": "series"})
 
     assert [item["key"] for item in listed.json()["result"]] == [G2DC]
     camels = [
@@ -167,7 +168,7 @@ def test_e_obs_on_serves_the_restricted_datasets(server):
     summary = client.get("/api/v1/series/summary", params={"dataset": EOBS})
     version = client.get(
         "/api/v1/series/summary",
-        params={"version": server.series[SIMULATIONS], "stations": GAUGE},
+        params={"version_path": server.series[SIMULATIONS], "stations": GAUGE},
     )
     files = client.get(
         "/api/v1/datasets/files", params={"dataset": RELEASE, "release": "2.1.0"}

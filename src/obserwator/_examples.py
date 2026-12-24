@@ -473,16 +473,6 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             },
         ),
     ),
-    "pmaxtp check": (
-        Example(
-            "obserwator pmaxtp check --root /data/obserwator-raw --latitude 52.23 --longitude 21.01 --json",
-            {
-                "schema": "obserwator-plan/1",
-                "root": _RAW_ROOT,
-                "actions": [{"command": "pmaxtp sync", "status": "unverifiable"}],
-            },
-        ),
-    ),
     "pmaxtp sync": (
         Example(
             "obserwator pmaxtp sync --root /data/obserwator-raw --latitude 52.23 --longitude 21.01 --json",
@@ -532,9 +522,9 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             },
         ),
     ),
-    "store scan": (
+    "store list": (
         Example(
-            "obserwator store scan --root /data/obserwator --kind problem --json",
+            "obserwator store list --root /data/obserwator --kind problem --json",
             _page(
                 {
                     "kind": "problem",
@@ -560,18 +550,6 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             ),
         ),
     ),
-    "store check": (
-        Example(
-            "obserwator store check --root /data/obserwator-raw --datasets pl.imgw.hydro_daily "
-            "--years 2023,2024 --json",
-            _DAILY_PLAN,
-        ),
-        Example(
-            "obserwator store check --root /data/obserwator-raw --datasets pl.imgw.hydro_daily "
-            "--years 2023,2024 --plan /data/plan.json --json",
-            _DAILY_PLAN,
-        ),
-    ),
     "store sync": (
         Example(
             "obserwator store sync --root /data/obserwator-raw --datasets pl.imgw.hydro_daily "
@@ -588,9 +566,9 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             _DAILY_SYNC,
         ),
     ),
-    "store catalog": (
+    "stations build": (
         Example(
-            "obserwator store catalog --root /data/obserwator --raw-root /data/obserwator-raw --json",
+            "obserwator stations build --root /data/obserwator --raw-root /data/obserwator-raw --json",
             {
                 "status": "new",
                 "version": "stations/versions/imgw_stations/2026-10-25_da58e6b7/stations.geojson",
@@ -636,7 +614,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
     ),
     "store export": (
         Example(
-            f"obserwator store export --version /data/obserwator-raw/{_DAILY_VERSION} --root /data/obserwator-raw "
+            f"obserwator store export --version-path /data/obserwator-raw/{_DAILY_VERSION} --root /data/obserwator-raw "
             "--format jsonl --output /data/codz_2024.jsonl --json",
             {
                 "output": "/data/codz_2024.jsonl",
@@ -808,7 +786,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
     "series handoff": (
         Example(
             "obserwator series handoff --root /data/obserwator --station 149190310 "
-            "--first-year 1991 --last-year 2020 --json",
+            "--years 1991-2020 --json",
             {
                 "schema": "nogat-handoff/1",
                 "payload": {

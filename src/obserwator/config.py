@@ -268,7 +268,7 @@ class Settings(BaseSettings):
     # refused (403 forbidden, ?check=true and
     # /mcp included), a command that asks a provider answers only from the server's own
     # cache (current data from a snapshot of at most 600 s, PMAXTP from a day's cache per
-    # point, the raw root or the answers kept by grid cell), stations find with source=live and store check are refused, every client
+    # point, the raw root or the answers kept by grid cell), stations find with source=live and store sync --check are refused, every client
     # address is limited to request_limit requests in request_window seconds (429
     # rate_limited, Nogat DEV-15.9) and the answers are Cache-Control: public.
     api_public: bool = False

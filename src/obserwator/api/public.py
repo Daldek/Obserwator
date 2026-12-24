@@ -14,7 +14,7 @@ request; ADR-044), which 4.0.0 removes:
   ``/health`` and the three static files of the API page (`obserwator.api.api_docs`)
   are not counted. Every ``POST``, ``?check=true`` included, and ``/mcp`` are ``403``
   ``forbidden`` (``details.reason`` ``public_read_only``) before their body is read.
-- `refuse`: ``stations find`` with ``source=live`` (its default) and ``store check``,
+- `refuse`: ``stations find`` with ``source=live`` (its default) and ``store sync --check``,
   which ask a provider on every request, are ``403`` ``forbidden`` (``public_live``);
   so is ``current read`` of a pair read per station only (`LiveCache.answer`).
 - `LiveCache`: every other command that asks a provider (``network``) answers only from
@@ -161,7 +161,7 @@ def refuse(command: str, options: Mapping[str, object]) -> None:
     """
     On a server for the public, refuse a command that asks a provider on every request.
 
-    ``stations find`` without ``source=store`` and ``store check`` are ``forbidden``
+    ``stations find`` without ``source=store`` and ``store sync --check`` are ``forbidden``
     (``details.reason`` ``public_live``) before the server's root is looked up.
 
     Parameters

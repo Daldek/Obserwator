@@ -1,11 +1,12 @@
 """
 A recorded program of Hydrolog, Statystyk or Meteorolog for the offline tests (ADR-016, ADR-064).
 
-``fake_program.py <tool> …`` answers the two calls Obserwator makes of a tool's program:
+``fake_program.py <tool> …`` answers the three calls Obserwator makes of a tool's program:
 
 - ``commands list --json``: the envelope with ``version`` and the commands of the tool
   with their ``computation_version`` (``catalogs.json``, from the real tools), in pages
   of `PAGE` commands (``--cursor``);
+- ``commands schema --command COMMAND --json``: the command with the names of its options;
 - ``commands batch --input-file CALLS --output RESULTS --json``: one line per call
   in RESULTS, the recorded answer of the call's command (``answers.json``, real
   answers on the fixture store, of Hydrolog 0.9.0.dev4 but for ``series
@@ -22,6 +23,7 @@ The environment steers all three alike: ``FAKE_PROGRAM_VERSION`` (the version, e
 ``computation_version`` is one higher; named twice, two higher),
 ``FAKE_PROGRAM_EARLIER`` (commands whose version is one lower), ``FAKE_PROGRAM_LACKS``
 (commands left out),
+``FAKE_PROGRAM_RENAMED`` (the options have their names of Nogat AGI-3.20),
 ``FAKE_PROGRAM_SLEEP`` (seconds before a batch answers), ``FAKE_PROGRAM_FAIL`` (a
 batch ends with exit code 1 and an error document), ``FAKE_PROGRAM_LOG`` (a file that
 gets one line per batch: its tool, arguments and calls), ``FAKE_PROGRAM_ANSWERS`` (a
@@ -202,9 +204,22 @@ def listing(tool, arguments):
     return 0
 
 
+def schema(tool, arguments):
+    """One command with its options' names: of today with ``FAKE_PROGRAM_RENAMED``."""
+    command = arguments[arguments.index("--command") + 1]
+    renamed = os.environ.get("FAKE_PROGRAM_RENAMED")
+    names = ("years",) if renamed else ("first_year", "last_year")
+    entry = {"name": command, "options": [{"name": name} for name in names]}
+    result = {"schema": f"{tool}-commands/1", "commands": [entry]}
+    print(json.dumps(envelope(tool, "commands schema", result, {})))
+    return 0
+
+
 def main(tool, arguments):
     if arguments[:2] == ["commands", "list"]:
         return listing(tool, arguments)
+    if arguments[:2] == ["commands", "schema"]:
+        return schema(tool, arguments)
     if arguments[:2] == ["commands", "batch"]:
         return batch(tool, arguments)
     text = f"Unknown call {arguments}"

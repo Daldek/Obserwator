@@ -158,18 +158,18 @@ MESSAGES = {
     ),
     "hint_missing_data_root": Text(
         "Create the data root with obserwator store init --kind data --root {path} "
-        "(series build and store catalog create it too), or give --root of an "
+        "(series build and stations build create it too), or give --root of an "
         "existing data root",
         "Utwórz katalog danych: obserwator store init --kind data --root {path} "
-        "(tworzą go też series build i store catalog) albo podaj --root istniejącego "
+        "(tworzą go też series build i stations build) albo podaj --root istniejącego "
         "katalogu danych",
     ),
     "hint_wrong_root": Text(
         "Give a root of the right kind: --root, and --raw-root for the raw root that "
-        "series build and store catalog read; a store holding both kinds is split once "
+        "series build and stations build read; a store holding both kinds is split once "
         '(USAGE, "Splitting a store")',
         "Podaj katalog właściwego rodzaju: --root oraz --raw-root dla katalogu surowego, "
-        "który czytają series build i store catalog; magazyn z obydwoma rodzajami "
+        "który czytają series build i stations build; magazyn z obydwoma rodzajami "
         'rozdziela się raz (USAGE, "Splitting a store")',
     ),
     "hint_writes_disabled": Text(
@@ -189,16 +189,16 @@ MESSAGES = {
         "Ponów tę samą komendę później; details.url to żądany adres",
     ),
     "hint_not_found": Text(
-        "obserwator store scan lists the versions the store holds",
-        "obserwator store scan wypisuje wersje zapisane w magazynie",
+        "obserwator store list lists the versions the store holds",
+        "obserwator store list wypisuje wersje zapisane w magazynie",
     ),
     "hint_series_build": Text(
         "Build it with obserwator series build --dataset {dataset}",
         "Zbuduj go: obserwator series build --dataset {dataset}",
     ),
     "hint_store_catalog": Text(
-        "Build it with obserwator store catalog --provider {provider}",
-        "Zbuduj go: obserwator store catalog --provider {provider}",
+        "Build it with obserwator stations build --provider {provider}",
+        "Zbuduj go: obserwator stations build --provider {provider}",
     ),
     "hint_pmaxtp_sync": Text(
         "Store the cell with obserwator pmaxtp sync --method {method} --ind-x {cell_x} "

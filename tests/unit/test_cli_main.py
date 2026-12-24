@@ -30,11 +30,12 @@ def address_of(calls):
     return [(app, kw["host"], kw["port"], kw["reload"]) for app, kw in calls]
 
 
-def test_cli_main_version_prints_package_version():
-    result = RUNNER.invoke(cli_main.app, ["version"])
+@pytest.mark.parametrize("flag", ["--version", "-V"])
+def test_cli_main_version_prints_the_program_and_its_version(flag):
+    result = RUNNER.invoke(cli_main.app, [flag])
 
     assert result.exit_code == 0, result.output
-    assert f"Obserwator v{obserwator.__version__}" in result.output
+    assert result.output == f"obserwator {obserwator.__version__}\n"
 
 
 def test_cli_main_server_defaults_start_api_on_this_computer(uvicorn_calls):
@@ -108,7 +109,7 @@ def test_cli_main_server_without_the_extra_ends_with_missing_dependency(
 
 
 def test_cli_main_entry_point_runs_command_from_argv(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["obserwator", "version"])
+    monkeypatch.setattr(sys, "argv", ["obserwator", "--version"])
 
     with pytest.raises(SystemExit) as exc_info:
         cli_main.main()

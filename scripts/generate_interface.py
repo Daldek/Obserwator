@@ -146,6 +146,14 @@ def _config(reference: ModuleType) -> dict[str, Any]:
     return snapshot
 
 
+def _old_commands() -> dict[str, str]:
+    """Return each old command name with the one to use instead (AGI-3.20)."""
+    from obserwator.commands import _OLD_COMMANDS
+
+    renamed = {old: new for old, (_, new) in _OLD_COMMANDS.items()}
+    return {**renamed, "version": "--version"}
+
+
 def _errors() -> dict[str, Any]:
     """Return the codes Obserwator reports, with their exit and HTTP codes."""
     from obserwator.exceptions import ERROR_CODES
@@ -203,6 +211,7 @@ def snapshot() -> tuple[dict[str, Any], dict[str, str]]:
             __import__("obserwator.cli.main", fromlist=["app"]).app,
             "obserwator",
             program="obserwator",
+            old_commands=_old_commands(),
         ),
         "mcp.json": lambda: _mcp(reference),
         "openapi.json": lambda: reference.read_openapi(

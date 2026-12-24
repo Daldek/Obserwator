@@ -40,7 +40,7 @@ ARCHIVE_SLOT = "archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
 
 @pytest.fixture(autouse=True)
 def default_raw_root(tmp_path, monkeypatch):
-    """Keep the default raw root of ``series build`` and ``store catalog`` in the test."""
+    """Keep the default raw root of ``series build`` and ``stations build`` in the test."""
     monkeypatch.setattr(settings, "raw_root", tmp_path / "default-raw")
 
 
@@ -497,10 +497,10 @@ STORE_WRITES = {
     "store sync": {"datasets": [DAILY], "years": [2024]},
     "pmaxtp sync": {"latitude": 52.0, "longitude": 20.0},
     "series build": {"dataset": DAILY},
-    "store catalog": {},
+    "stations build": {},
 }
 # The commands whose root is a data root (ADR-017); the others write a raw root.
-DATA_WRITES = {"series build", "store catalog"}
+DATA_WRITES = {"series build", "stations build"}
 
 
 def nested_root(tmp_path, where):
@@ -544,7 +544,7 @@ def test_the_plan_of_a_store_write_lists_the_nested_store_as_a_conflict(
 
 
 @pytest.mark.parametrize(
-    "command", ["datasets download", "store init", "series build", "store catalog"]
+    "command", ["datasets download", "store init", "series build", "stations build"]
 )
 def test_the_run_refuses_the_root_that_its_plan_lists_as_a_conflict(tmp_path, command):
     root = nested_root(tmp_path, "inside")
@@ -615,7 +615,7 @@ def test_the_plan_of_a_store_write_lists_a_root_with_other_files_as_a_conflict(
 
 @pytest.mark.parametrize(
     "command",
-    ["datasets download", "store init", "store sync", "series build", "store catalog"],
+    ["datasets download", "store init", "store sync", "series build", "stations build"],
 )
 def test_the_run_refuses_the_busy_root_that_its_plan_lists_as_a_conflict(
     respx_mock, tmp_path, command

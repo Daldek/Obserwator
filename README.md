@@ -14,15 +14,15 @@ Prerequisites: Git and [uv](https://docs.astral.sh/uv/getting-started/installati
 uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"
 ```
 
-Check: `obserwator version`. Start the GUI: `obserwator gui serve` (http://127.0.0.1:8060/); an uptime monitor asks its `/health`, which its daily statistics never count.
+Check: `obserwator --version`. Start the GUI: `obserwator gui serve` (http://127.0.0.1:8060/); an uptime monitor asks its `/health`, which its daily statistics never count.
 
 ## First use
 
-1. Find a gauge: `obserwator stations find -k hydro -q warszawa`.
-2. Download IMGW-PIB's daily data of the hydrological year 2024: `obserwator store sync -d pl.imgw.hydro_daily -y 2024`.
-3. Build the daily series: `obserwator series build -d pl.imgw.hydro_daily`.
-4. Export one gauge to CSV: `obserwator series export -d pl.imgw.hydro_daily -s 152210170 --output warszawa.csv`.
-5. Put the stations on the map: `obserwator store sync -d pl.imgw.hydro_stations,pl.imgw.meteo_stations,pl.imgw.hydro_now,pl.imgw.meteo_now`, `obserwator store catalog`, then `obserwator gui serve`.
+1. Find a gauge: `obserwator stations find --kind hydro --query warszawa`.
+2. Download IMGW-PIB's daily data of the hydrological year 2024: `obserwator store sync --datasets pl.imgw.hydro_daily --years 2024`.
+3. Build the daily series: `obserwator series build --dataset pl.imgw.hydro_daily`.
+4. Export one gauge to CSV: `obserwator series export --dataset pl.imgw.hydro_daily --station 152210170 --output warszawa.csv`.
+5. Put the stations on the map: `obserwator store sync --datasets pl.imgw.hydro_stations,pl.imgw.meteo_stations,pl.imgw.hydro_now,pl.imgw.meteo_now`, `obserwator stations build`, then `obserwator gui serve`.
 
 ## More
 

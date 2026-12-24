@@ -83,7 +83,7 @@ CheckScope = Literal[
     "periods",
 ]
 """
-How ``store check`` finds and checks the files of a measurement dataset.
+How ``store sync --check`` finds and checks the files of a measurement dataset.
 
 ``country``: files enumerated offline (`ProviderAdapter.archive_files`), checked by
 HEAD; ``folders``: files named in the index of each folder of the selected years
@@ -113,7 +113,7 @@ version recorded; a file without a stored version is ``missing`` without a reque
 """
 
 SourceAction = tuple[Literal["current", "newer", "missing", "unverifiable"], "Message"]
-"""Status and detail of an optional catalog source in a ``store catalog`` plan."""
+"""Status and detail of an optional catalog source in a ``stations build`` plan."""
 
 
 @dataclass(frozen=True)
@@ -377,7 +377,7 @@ class ProviderAdapter(Protocol):
         files it names, imported by ``store import``, never from a server; None for a
         provider with a server (the default).
     staged : bool
-        Whether ``store import --staging`` takes in the provider's interim capture:
+        Whether ``store import --staging-dir`` takes in the provider's interim capture:
         the answers of its services kept outside any store, run by run, before the
         release that captures them (PIG-PIB's, ADR-035 W15; `run_file`,
         `harvest_answer`); False by default.
@@ -824,7 +824,7 @@ class ProviderAdapter(Protocol):
 
     def check_scope(self, descriptor: DatasetDescriptor, /) -> CheckScope:
         """
-        How ``store check`` finds and checks the files of a measurement dataset.
+        How ``store sync --check`` finds and checks the files of a measurement dataset.
 
         Parameters
         ----------
@@ -1176,7 +1176,7 @@ class ProviderAdapter(Protocol):
             station of the stored lists.
         years : frozenset of int or None, optional
             Of a dataset of a station's calendar years (``station_year``: Syke's,
-            FMI's), the selected years; None for every year. ``store check|sync``
+            FMI's), the selected years; None for every year. ``store sync``
             refuse years for any other dataset checked by ``periods``.
 
         Returns
@@ -1419,7 +1419,7 @@ class ProviderAdapter(Protocol):
         cancelled: bool,
     ) -> SourceAction:
         """
-        Status and detail of an optional source in a ``store catalog`` plan.
+        Status and detail of an optional source in a ``stations build`` plan.
 
         Parameters
         ----------
@@ -1781,7 +1781,7 @@ class ProviderAdapter(Protocol):
 
         A provider whose datasets are kept as runs of answers (Obserwator's container
         of answers, `obserwator.store.captures.encode`) names the file of one run
-        here: what its download names and what ``store import --staging`` writes a
+        here: what its download names and what ``store import --staging-dir`` writes a
         run of its interim capture as (`staged`).
 
         Parameters
@@ -1811,7 +1811,7 @@ class ProviderAdapter(Protocol):
         """
         Whether an answer of a capture dataset is one its harvest asks for.
 
-        ``store import --staging`` keeps only those of a run of the interim capture
+        ``store import --staging-dir`` keeps only those of a run of the interim capture
         (`staged`) in the run day's capture (ADR-035 W15).
 
         Parameters

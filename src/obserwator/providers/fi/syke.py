@@ -16,7 +16,7 @@ name. Obserwator keeps, one file per request or table (ADR-048 D3):
   surface water temperature, one answer of at most 366 rows kept gzip-compressed,
   ``<table>/<Nro>/<Paikka_Id>/<YYYY>.json.gz`` below the API's path on its host.
 
-``store check|sync`` name the year files by the tables the raw root holds (check scope
+``store sync`` name the year files by the tables the raw root holds (check scope
 ``periods``, `period_files`): every year from the first to the last day
 ``Havainnointi`` gives each site of the dataset's quantity, closed sites too. A file
 without a stored version is ``missing`` without a request; a closed site's file and an
@@ -384,7 +384,7 @@ class SykeAdapter(ProviderAdapter):
         ------
         ObserwatorValidationError
             Always (``details.reason`` ``stored_list``): a station's sites and years
-            come from ``Paikka`` and ``Havainnointi``, which ``store check|sync`` read
+            come from ``Paikka`` and ``Havainnointi``, which ``store sync`` read
             in the raw root.
         """
         raise ObserwatorValidationError(
