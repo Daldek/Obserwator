@@ -74,7 +74,7 @@ def client(
     monkeypatch.setenv("NOGAT_CONFIG", str(config))
     monkeypatch.setenv("OBSERWATOR_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(settings, "root", root)
-    monkeypatch.setattr(app.state, "computing", Computing())
+    monkeypatch.setitem(app.state._state, "computing", Computing())
     served_instance.cache_clear()
     yield TestClient(app)
     served_instance.cache_clear()
@@ -151,7 +151,7 @@ def test_a_restarted_server_describes_the_root_without_reading_an_index(
     first = complete_server(client)
     path = "/ogcapi/collections/stations-imgw/items"
     stations = client.get(path).json()["features"]
-    monkeypatch.setattr(app.state, "computing", Computing())
+    monkeypatch.setitem(app.state._state, "computing", Computing())
     ogcapi._layers.clear()
 
     def no_index(path: Path) -> Any:
@@ -278,7 +278,7 @@ def test_the_document_names_a_program_that_answers_later(client, monkeypatch):
 def test_few_requests_wait_for_the_first_reading(client, gate, monkeypatch):
     """Past the bound a request is told at once, so the other routes keep their threads."""
     monkeypatch.setattr(computing, "READING_WAITING", 0, raising=False)
-    monkeypatch.setattr(app.state, "computing", Computing())
+    monkeypatch.setitem(app.state._state, "computing", Computing())
     client.get("/health")
 
     answer, seconds = timed(client, "/ogcapi/collections")

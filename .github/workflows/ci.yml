@@ -73,6 +73,26 @@ jobs:
                  && github.event.pull_request.user.login != 'dependabot[bot]') && '1' || '0' }}
         run: bash scripts/gate.sh
 
+  # The gate has no browser and skips tests/e2e; here a missing one is a failure.
+  e2e:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Chromium
+        run: |
+          uv sync --locked --all-extras
+          uv run --no-sync playwright install --with-deps chromium
+      - name: Browser tests
+        env:
+          OBSERWATOR_E2E_BROWSER: required
+        run: uv run --no-sync pytest tests/e2e -q
+
   audit:
     name: dependency audit
     runs-on: ubuntu-latest
