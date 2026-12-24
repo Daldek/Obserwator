@@ -70,8 +70,8 @@ Without a setting Obserwator looks for `hydrolog`, `statystyk` and `meteorolog` 
 
 | Program | Commands (lowest `computation_version`) |
 |---|---|
-| Hydrolog | `stats characteristic`, `low-flow`, `low-flow-sequences`, `regime` (4), `runoff-volume`, `baseflow` (3); `hydrometrics rating-curve`, `water-level-zones` (3) |
-| Statystyk | `series homogeneity` (4), `frequency`, `trend`, `seasonality` (3), `harmonics`, `threshold-events`, `duration-curve` (2); `aggregate daily`, `monthly` (2) |
+| Hydrolog | `stats low-flow` (5), `characteristic`, `low-flow-sequences`, `regime` (4), `runoff-volume`, `baseflow` (3); `hydrometrics rating-curve`, `water-level-zones` (3) |
+| Statystyk | `series homogeneity` (5), `frequency`, `seasonality` (4), `trend` (3), `harmonics`, `threshold-events`, `duration-curve` (2); `aggregate daily`, `monthly` (2) |
 | Meteorolog | `climate precipitation` (3), `spells`, `spi`, `temperature`, `snow`, `hydrothermal` (2) |
 
 A new release of a program computes again only the analyses whose command changed its `computation_version`. When one program is missing or lacks a command, its analyses stay as they are stored, those of the others are computed, and the build ends `partial` with the reason ([ADR-064](DECISIONS.md#adr-064-three-programs-compute-the-analyses)).
@@ -1736,7 +1736,7 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 | `current hydro`, `meteo`, `hydro-states` | IMGW-PIB `off` → 404 before any request; a station not served → 404; with `clip` the items outside the area dropped |
 | `current synop`, `current warnings` | IMGW-PIB `off` → 404; synop with `clip` → 403 (no locations); warnings are regional, served unfiltered |
 | `pmaxtp fetch`, `url`, `check`, `sync`, `read` | `pmaxtp = "off"` → 404 before any request; with `clip` a point (or a read cell) outside the area → 404 |
-| `store info`, `store scan`, `store versions` | providers and entries of the served providers only |
+| `store info`, `store scan`, `store versions` | providers and entries of the served providers only, none of a private source; take the list for a copy of the root from the command line, which leaves nothing out |
 | `store check`, `store sync`, `store catalog` | a dataset, provider or station not served → 404 before any request; with `clip` a per-station dataset without stations → 403 |
 | `store import` | the provider file of a provider `off` → 404 (`not_served`) before anything is read |
 | `store export` | a version of an `off` provider → 404; with `clip` → 403 for every archive |

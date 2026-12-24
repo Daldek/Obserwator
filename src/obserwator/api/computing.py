@@ -16,8 +16,11 @@ truth values and words the registry lists, and the programs are those of the set
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
+import time
+import weakref
 from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
@@ -25,7 +28,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from anyio import from_thread
+from anyio import CapacityLimiter, from_thread
 
 from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.front import serves_public
@@ -34,7 +37,7 @@ from obserwator.commands import _envelope
 from obserwator.config import settings
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import ObserwatorError
-from obserwator.gui._analyses import Analyses
+from obserwator.gui._analyses import PROCESSES, Analyses
 from obserwator.gui._root import DataRoot, in_thread
 from obserwator.instance import Instance, area_document, provider_of_code
 from obserwator.messages import message
@@ -62,7 +65,7 @@ from obserwator.store.types import CommandResult, StoreInfo
 if TYPE_CHECKING:
     from obserwator.nogat_logging import ServerLog
 
-__all__ = ["COMMANDS", "Computing", "Kept"]
+__all__ = ["COMMANDS", "Computing", "Kept", "waiting_threads"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -81,10 +84,37 @@ READING_WAIT_S = 20.0
 """How long a request that needs the snapshot waits for the first reading of the root."""
 READING_RETRY_S = 30
 """The ``Retry-After`` of a request that the first reading outlasts."""
+READING_WAITING = 8
+"""How many requests may wait for the first reading; the others are told at once, so that
+a reading of minutes never holds the threads of the routes that need no root."""
+DESCRIBE_AGAIN_S = 60.0
+"""How long the error a description ended with is told before it is made again."""
 TAILS_WAITING = 16
 """How many requests may wait for the one live request of the server at a time."""
 TAIL_BUSY_S = 5
 """The ``Retry-After`` of a request that finds `TAILS_WAITING` waiting."""
+AT_ONCE = 16
+"""The threads of the routes of `COMMANDS` beside those that may wait."""
+
+_THREADS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, CapacityLimiter] = (
+    weakref.WeakKeyDictionary()
+)
+"""The threads of the routes of `COMMANDS` of each event loop (each server)."""
+
+
+def waiting_threads() -> CapacityLimiter:
+    """
+    The threads the routes of `COMMANDS` run in, apart from those of the other routes.
+
+    As many as may wait for a computation, a provider or the first reading of the root,
+    and `AT_ONCE` more: a request that the bounds refuse gets its answer at once.
+    """
+    loop = asyncio.get_running_loop()
+    found = _THREADS.get(loop)
+    if found is None:
+        waiting = settings.analyses_queue + PROCESSES + TAILS_WAITING + READING_WAITING
+        found = _THREADS[loop] = CapacityLimiter(waiting + AT_ONCE)
+    return found
 
 
 @dataclass(frozen=True)
@@ -125,7 +155,9 @@ class _Reading:
         self._read = threading.Event()
         self._failed: BaseException | None = None
         self._working = False
-        self._described: tuple[Snapshot, object] | None = None
+        self._waiting = threading.BoundedSemaphore(READING_WAITING)
+        self._described: tuple[Snapshot, object, object] | None = None
+        self._described_at = 0.0
 
     def begin(self, describe: Callable[[Kept], object] | None = None) -> None:
         """Read the root and describe it in the background, unless that is being done."""
@@ -143,8 +175,10 @@ class _Reading:
                 self._data = data
                 self._read.set()
             if describe is not None:
-                snapshot = self._data.snapshot()
-                self._described = (snapshot, self._describe(describe, snapshot))
+                snapshot, programs = self._data.snapshot(), self.analyses.versions()
+                made = self._describe(describe, snapshot, programs)
+                self._described_at = time.monotonic()
+                self._described = (snapshot, programs, made)
         except Exception as exc:
             _LOG.exception("%s", message("api.reading_failed"))
             self._failed = exc
@@ -154,7 +188,10 @@ class _Reading:
                 self._working = False
 
     def _describe(
-        self, describe: Callable[[Kept], object], snapshot: Snapshot
+        self,
+        describe: Callable[[Kept], object],
+        snapshot: Snapshot,
+        programs: Mapping[str, str | None],
     ) -> object:
         """What ``describe`` makes of a snapshot; an error of the root in its place."""
         assert self._data is not None
@@ -163,7 +200,7 @@ class _Reading:
             if served_catchments(snapshot, self._instance) is not None:
                 held = self._data.catchments(snapshot)
         try:
-            return describe(Kept(snapshot, held, self.analyses.versions()))
+            return describe(Kept(snapshot, held, programs))
         except ObserwatorError as exc:
             return exc
 
@@ -171,7 +208,11 @@ class _Reading:
         """The data root once read; ``store_unavailable`` while its first reading lasts."""
         if self._data is None:
             self.begin()
-            self._read.wait(READING_WAIT_S)
+            if self._waiting.acquire(blocking=False):
+                try:
+                    self._read.wait(READING_WAIT_S)
+                finally:
+                    self._waiting.release()
         if self._data is None:
             if self._failed is not None:
                 failed, self._failed = self._failed, None
@@ -185,16 +226,27 @@ class _Reading:
         return self._data
 
     def described[T](self, describe: Callable[[Kept], T]) -> T | None:
-        """The last description, without waiting; a newer snapshot is described behind it."""
+        """
+        The last description, without waiting.
+
+        It is made again behind the requests for a newer snapshot, for other versions of
+        the programs and, when it ended with an error, after `DESCRIBE_AGAIN_S`.
+        """
         snapshot = None if self._data is None else self._data.kept()
         last = self._described
-        if last is None or last[0] is not snapshot:
+        failed = last is not None and isinstance(last[2], ObserwatorError)
+        if (
+            last is None
+            or last[0] is not snapshot
+            or last[1] is not self.analyses.known_versions()
+            or (failed and time.monotonic() - self._described_at >= DESCRIBE_AGAIN_S)
+        ):
             self.begin(describe)
         if last is None:
             return None
-        if isinstance(last[1], ObserwatorError):
-            raise last[1]
-        return cast("T", last[1])
+        if isinstance(last[2], ObserwatorError):
+            raise last[2]
+        return cast("T", last[2])
 
 
 class Computing:
@@ -380,7 +432,7 @@ class Computing:
         info = store_info(root)
         if not info.supported or info.store_schema != DATA_SCHEMA:
             return info
-        contents = root_contents(_readable(self.snapshot(root)), served_instance())
+        contents = root_contents(self.snapshot(root), served_instance())
         return replace(info, contents=contents)
 
     def _later(self, chart: StoredHours) -> Tail | None:
@@ -410,9 +462,10 @@ class Computing:
         ------
         ObserwatorError
             ``store_unavailable`` (``details.reason`` ``reading``,
-            ``details.retry_after``) while the first reading lasts.
+            ``details.retry_after``) while the first reading lasts; the root's own
+            error when a version of it cannot be read.
         """
-        return self._reading(root).data().snapshot()
+        return _readable(self._reading(root).data().snapshot())
 
 
 def _readable(snapshot: Snapshot) -> Snapshot:

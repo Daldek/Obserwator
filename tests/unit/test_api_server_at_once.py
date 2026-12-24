@@ -24,7 +24,8 @@ from obserwator.api.discovery import PENDING
 from obserwator.api.instance import served_instance
 from obserwator.api.main import app
 from obserwator.config import settings
-from obserwator.gui import _root
+from obserwator.exceptions import ObserwatorError
+from obserwator.gui import _analyses, _root
 from tests.contract.nogat import validate
 from tests.contract.support import complete_server
 
@@ -192,3 +193,74 @@ def test_a_root_that_cannot_be_read_is_told_as_such(client, root):
         time.sleep(0.05)
 
     assert answer.json()["code"] == "data_error"
+
+
+def test_the_station_layers_show_no_empty_years_of_a_broken_series(client, root):
+    broken = next((root / "series" / "versions").glob("chmu_hydro*/*/*.meta.json"))
+    broken.write_text("{", encoding="utf-8")
+
+    for path in ("", "/stations-imgw", "/stations-imgw/items"):
+        shown = client.get(f"/ogcapi/collections{path}")
+        assert shown.status_code == 500, path
+        assert shown.json()["code"] == "data_error"
+
+
+def test_a_description_that_failed_is_made_again(client, monkeypatch):
+    monkeypatch.setattr(computing, "DESCRIBE_AGAIN_S", 0.0, raising=False)
+    describe = Computing.described
+
+    def failing(self: Computing, root: Any, make: Any) -> Any:
+        def once(kept: Any) -> Any:
+            if not failed:
+                failed.append(True)
+                raise ObserwatorError("a read that failed once", code="io_error")
+            return make(kept)
+
+        return describe(self, root, once)
+
+    failed: list[bool] = []
+    monkeypatch.setattr(Computing, "described", failing)
+
+    seen = []
+    for _ in range(200):
+        seen.append(client.get("/api/v1/server"))
+        if failed and seen[-1].status_code == 200 and "pending" not in seen[-1].text:
+            break
+        time.sleep(0.05)
+
+    assert any(answer.status_code != 200 for answer in seen)
+    assert seen[-1].status_code == 200
+
+
+def test_the_document_names_a_program_that_answers_later(client, monkeypatch):
+    versions = {"hydrolog": None, "statystyk": "1.2.3", "meteorolog": "1.2.3"}
+    known = [versions]
+    monkeypatch.setattr(_analyses.Analyses, "versions", lambda self: known[0])
+    monkeypatch.setattr(
+        _analyses.Analyses, "known_versions", lambda self: known[0], raising=False
+    )
+
+    def programs() -> Any:
+        return complete_server(client)["compute"]["programs"]
+
+    before = programs()
+    known[0] = {**versions, "hydrolog": "1.2.3"}
+    for _ in range(200):
+        if programs()["hydrolog"] is not None:
+            break
+        time.sleep(0.05)
+
+    assert before["hydrolog"] is None
+    assert programs()["hydrolog"] == "1.2.3"
+
+
+def test_few_requests_wait_for_the_first_reading(client, gate, monkeypatch):
+    """Past the bound a request is told at once, so the other routes keep their threads."""
+    monkeypatch.setattr(computing, "READING_WAITING", 0, raising=False)
+    monkeypatch.setattr(app.state, "computing", Computing())
+    client.get("/health")
+
+    answer, seconds = timed(client, "/ogcapi/collections")
+
+    assert answer.json()["details"]["reason"] == "reading"
+    assert seconds < AT_ONCE_S

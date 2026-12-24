@@ -184,7 +184,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
-- The extra `catchments` pins Kartograf `v0.14.1` (it was `v0.14.0`); its library is as in 0.14.0.
 - **A server for the public serves current data for at most an hour after it asked for them.**
   The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
   ask a provider again after 10 minutes, as before; while it does not answer, they serve
@@ -238,7 +237,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   address with the release tag of the running version, `pip install "obserwator[store] @
   git+https://github.com/Daldek/Obserwator.git@v<version>"`, instead of the bare name.
 - The extra `catchments` (and `full`) requires Kartograf by address,
-  `kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0`, instead of the range
+  `kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1` (its library is as in
+  0.14.0), instead of the range
   `kartograf>=0.14.0,<0.15` with the address in `[tool.uv.sources]`: pip installs the right
   package too, and no `--with` is needed.
 - The illustrated Polish GUI guide now starts with the station code, distinguishes stored
@@ -317,6 +317,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `overgrowth_date`, as IMGW-PIB writes them. It goes on publishing the last value of a sensor
   that stopped, so rain of years ago looked like that of the last 10 minutes. The GUI shows
   the times, with the year when it is not this one.
+- `GET /api/v1/store/scan` lists no version of a private source (`[obserwator.capture]`), as
+  every other route of the server; the command line lists them all.
 - **No answer names a directory of the computer that built the analyses.** `analyses read`
   and the errors in `analyses export` gave the path of the series file a program had read
   (`envelope.inputs.input_file`, `half_year_file`); now they give its name. A new build

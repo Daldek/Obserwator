@@ -114,6 +114,15 @@ def test_a_public_capture_dataset_is_served(server):
     assert [item["status"] for item in sealed.json()["result"]["items"]] == ["new"]
 
 
+def test_store_scan_lists_no_version_of_a_private_capture(server, monkeypatch):
+    monkeypatch.setattr(settings, "root", server.raw)
+    listed = server.client.get("/api/v1/store/scan", params={"limit": 1000}).json()
+
+    slots = [item["slot"] for item in listed["result"]]
+    assert any(slot.startswith(f"archive:{PUBLIC}:") for slot in slots)
+    assert not any(PRIVATE in slot for slot in slots)
+
+
 def test_a_store_sync_plan_holding_a_private_capture_is_not_found(server, tmp_path):
     spool(datetime(2026, 11, 21, 9, 0, tzinfo=UTC))
     path = tmp_path / "plan.json"

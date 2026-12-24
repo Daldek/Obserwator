@@ -8,6 +8,7 @@ recorded ones of ``tests/fixtures/programs``, which log every batch they run.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import threading
@@ -16,7 +17,9 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
+from anyio import to_thread
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
@@ -331,6 +334,42 @@ def test_the_servers_queue_is_the_guis(configure, monkeypatch):
     refused = next(answer for answer in answers if answer.status_code == 429)
     assert refused.json()["details"]["reason"] == "analyses_busy"
     assert int(refused.json()["details"]["retry_after"]) > 0
+
+
+def test_more_requests_than_threads_do_not_stop_the_server(configure, monkeypatch):
+    """A route waits in a thread of its own; the computation it waits for needs another."""
+    monkeypatch.setenv("FAKE_PROGRAM_SLEEP", "0.5")
+    others: list[Any] = []
+
+    async def burst() -> list[Any]:
+        threads = to_thread.current_default_thread_limiter()
+        monkeypatch.setattr(threads, "total_tokens", 4)
+        transport = httpx.ASGITransport(app=rest_app)
+        async with (
+            httpx.AsyncClient(transport=transport, base_url="http://localhost") as c,
+            asyncio.timeout(30),
+        ):
+            asked = {"station": HYDRO, "analysis": "characteristic.Q"}
+            tasks = [
+                asyncio.create_task(
+                    c.get(
+                        "/api/v1/analyses/compute",
+                        params={**asked, "options": f"first_year={1900 + i}"},
+                    )
+                )
+                for i in range(6)
+            ]
+            await asyncio.sleep(0.2)
+            others.append(await c.get("/api/v1/datasets/list"))
+            others.append(any(not task.done() for task in tasks))
+            return await asyncio.gather(*tasks)
+
+    answers = asyncio.run(burst())
+
+    assert [answer.status_code for answer in answers] == [200] * 6
+    # Another route answered while they waited
+    assert others[0].status_code == 200
+    assert others[1]
 
 
 @pytest.mark.parametrize(

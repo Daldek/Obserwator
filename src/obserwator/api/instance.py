@@ -51,6 +51,7 @@ from pathlib import Path
 from typing import Any, NoReturn, cast
 
 from obserwator.api.front import front_keys
+from obserwator.api.publication import private_keys
 from obserwator.attribution import Attribution
 from obserwator.commands import _ATTRIBUTIONS, _GROUP_PROVIDERS, run_command
 from obserwator.config import (
@@ -227,6 +228,11 @@ class Scope:
         self.instance = instance
         self.spec = spec
         self._codes: frozenset[str] | None = None
+
+    @functools.cached_property
+    def private(self) -> frozenset[str]:
+        """The datasets of private sources (ADR-030 D5), read once per request."""
+        return private_keys()
 
     def version(self, parts: Sequence[str]) -> None:
         """
@@ -580,9 +586,9 @@ def _version_restricted(instance: Instance, parts: Sequence[str]) -> str | None:
 
 
 def _slot_dataset(slot: str | None) -> str | None:
-    """The dataset key of an archive or series slot (`StoreEntry.slot`); None else."""
+    """The dataset key of an archive, series or profiles slot (`StoreEntry.slot`); None else."""
     kind, _, rest = (slot or "").partition(":")
-    return rest.split(":", 1)[0] if kind in ("archive", "series") else None
+    return rest.split(":", 1)[0] if kind in ("archive", "series", "profiles") else None
 
 
 # --------------------------------------------------------------------------
@@ -739,12 +745,15 @@ def _scanned(scope: Scope, item: Any) -> bool:
     A problem that names no slot (an unknown directory, a stale staging directory)
     names no provider either: kept only while every provider served by default is
     served (`Instance.complete`). One of a dataset under the E-OBS data policy is
-    kept only with ``e_obs`` (`Instance.serves_dataset`, ADR-036).
+    kept only with ``e_obs`` (`Instance.serves_dataset`, ADR-036), and one of a private
+    source never, as every other route leaves it out (`obserwator.api.publication`).
     """
     instance = scope.instance
     if item.provider is None:
         return instance.complete
     key = _slot_dataset(item.slot)
+    if key in scope.private:
+        return False
     restricted = {k for owner in providers() for k in owner.adapter.restricted}
     if key is not None and key in restricted and not instance.serves_dataset(key):
         return False

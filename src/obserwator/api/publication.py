@@ -36,7 +36,7 @@ from obserwator.exceptions import ObserwatorError
 from obserwator.messages import message
 from obserwator.store.types import StorePlan
 
-__all__ = ["guard", "refuse_version"]
+__all__ = ["guard", "private_keys", "refuse_version"]
 
 
 def _private() -> tuple[DatasetDescriptor, ...]:
@@ -48,6 +48,11 @@ def _private() -> tuple[DatasetDescriptor, ...]:
     """
     candidates = (*publication_sources(), *(d for d in datasets() if d.inputs))
     return tuple(d for d in candidates if publication(d.key) == "private")
+
+
+def private_keys() -> frozenset[str]:
+    """The keys of the datasets left out of the REST API now (`_private`)."""
+    return frozenset(descriptor.key for descriptor in _private())
 
 
 def _not_found(
