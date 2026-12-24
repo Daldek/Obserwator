@@ -318,10 +318,10 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
 
     document = client.get("/openapi.json").json()
     served = {
-        (method.upper(), path): operation
+        (method.upper(), f"/api/v1{path}"): operation
         for path, operations in document["paths"].items()
-        # /api/v1/server is the server's own document (nogat-server/1), no command.
-        if path.startswith("/api/v1/") and path != "/api/v1/server"
+        # /server is the server's own document (nogat-server/1), no command.
+        if path != "/server"
         for method, operation in operations.items()
     }
 

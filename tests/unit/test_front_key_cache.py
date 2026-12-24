@@ -393,7 +393,6 @@ def test_the_server_keeps_agi_6(tmp_path, monkeypatch):
             ogcapi="/ogcapi/collections",
             logs=settings.log_dir,
             skip={
-                "openapi": "the document's paths keep /api/v1 for now",
                 "foreign_host": without_keys,
                 "cross_site_write": without_keys,
                 "keyed_run_local": without_keys,
@@ -404,7 +403,6 @@ def test_the_server_keeps_agi_6(tmp_path, monkeypatch):
 
     # Beside those named above only what the server does not have.
     assert set(report.skipped) == {
-        "openapi",
         "foreign_host",
         "cross_site_write",
         "keyed_run_local",

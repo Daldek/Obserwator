@@ -183,6 +183,14 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **The paths of the OpenAPI document are those below the API's base (Nogat AGI-6.2):**
+  `/stations/find`, no longer `/api/v1/stations/find`, and `servers` is that base,
+  `../v1` at `/api/v1/openapi.json` and `api/v1` at `/openapi.json`. No address of the
+  server changes, nor an `operationId`, a parameter, an answer or the `rest.path` of the
+  catalog. A client generated from the document is to be generated again; a program that
+  reads its `paths` as they are written puts the base before them. `GET /api/v1`,
+  `/health` and `/llms.txt`, which lie outside the base, answer as before and are named
+  in the description, no longer among the operations.
 - **A server for the public serves current data for at most an hour after it asked for them.**
   The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
   ask a provider again after 10 minutes, as before; while it does not answer, they serve

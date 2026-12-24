@@ -105,6 +105,7 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
 * `GET|POST /api/v1/<group>/<command>` — one route per catalog command
   (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the
   description of the options: `GET /api/v1/commands/schema`.
+* `GET /health` — the uptime path: `status`, `app` and `version`, without a key.
 * `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API
   base, capabilities, OGC API, GUI, regulamin and lines.
 * `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of
@@ -170,6 +171,8 @@ before 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is writ
 it is kept, by the command line or the Python library.
 """
 API_VERSION = __version__
+API_BASE = "/api/v1"
+"""The base of the API, which the OpenAPI document's ``servers`` names."""
 
 
 def _mcp_app() -> Starlette | None:
@@ -319,7 +322,7 @@ app = FastAPI(
     # AGI-6.12, obserwator.api.api_docs): no Swagger UI, no ReDoc
     docs_url=None,
     redoc_url=None,
-    openapi_url="/openapi.json",
+    openapi_url="/api/v1/openapi.json",
     root_path_in_servers=False,
     openapi_tags=[
         *(
@@ -330,7 +333,7 @@ app = FastAPI(
         ),
         {
             "name": "System",
-            "description": "Server state, the list of routes and the guide",
+            "description": "What the server serves",
         },
     ],
     exception_handlers=EXCEPTION_HANDLERS,
@@ -343,7 +346,11 @@ _OPENAPI = app.openapi
 
 def _openapi_here() -> dict[str, Any]:
     """
-    The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2).
+    The OpenAPI document of ``/api/v1/openapi.json`` (Nogat AGI-6.2).
+
+    Its paths are those below the API's base, and ``servers`` is that base, relative to
+    the document, so it reads right behind any prefix. ``/api/v1``, ``/health`` and
+    ``/llms.txt`` lie outside the base: the description names them.
 
     A client's key opens every operation that reads (Nogat AGI-6.13); a server without
     clients' keys asks for none. A writing route needs the run key but for its plan.
@@ -358,30 +365,32 @@ def _openapi_here() -> dict[str, Any]:
             "description": "The key of a front or a calling tool; every operation but "
             "/health needs one on a server with a file of its clients' keys",
         }
-        for path, item in document["paths"].items():
+        for item in document["paths"].values():
             for method, operation in item.items():
-                if path == "/health":
-                    continue
                 if method == "post":
                     operation["security"].append({})
                 else:
                     operation["security"] = [{}, {"ClientKey": []}]
                 operation["responses"]["401"] = NO_CLIENT_KEY
-        app.openapi_schema = {**document, "servers": [{"url": "."}]}
+        paths = {
+            path.removeprefix(API_BASE): item
+            for path, item in document["paths"].items()
+        }
+        app.openapi_schema = {
+            **document,
+            "servers": [{"url": "../v1"}],
+            "paths": paths,
+        }
     return app.openapi_schema
 
 
 app.openapi = _openapi_here  # type: ignore[method-assign]
 
 
-@app.get("/api/v1/openapi.json", include_in_schema=False)
-async def versioned_openapi() -> JSONResponse:
-    """The OpenAPI document at its versioned path (Nogat AGI-6.2).
-
-    The same document as ``/openapi.json``; its relative ``servers`` URL names the
-    server's root from this path too, so it reads right behind a prefix.
-    """
-    return JSONResponse({**app.openapi(), "servers": [{"url": "../.."}]})
+@app.api_route("/openapi.json", methods=["GET", "HEAD"], include_in_schema=False)
+async def root_openapi() -> JSONResponse:
+    """The same document at its former path, ``servers`` relative to that path."""
+    return JSONResponse({**app.openapi(), "servers": [{"url": "api/v1"}]})
 
 
 # Middleware
@@ -435,7 +444,7 @@ async def root() -> RedirectResponse:
     return RedirectResponse(api_docs.PAGE.removeprefix("/"))
 
 
-@app.get("/health", response_model=HealthCheck, tags=["System"], summary="Uptime path")
+@app.get("/health", include_in_schema=False)
 async def health_check(request: Request) -> Response:
     """The uptime path of monitors (Nogat AGI-6.11): the state, the tool and its version.
 
@@ -453,7 +462,7 @@ async def health_check(request: Request) -> Response:
 app.add_api_route("/health", health_check, methods=["HEAD"], include_in_schema=False)
 
 
-@app.get("/api/v1", tags=["System"], summary="API routes")
+@app.get(API_BASE, include_in_schema=False)
 async def api_info(request: Request) -> Response:
     """List the routes of the command catalog."""
     response = JSONResponse(
@@ -524,18 +533,7 @@ def _server(request: Request) -> Response:
     )
 
 
-@app.get(
-    "/llms.txt",
-    tags=["System"],
-    summary="The llms.txt guide",
-    response_class=Response,
-    responses={
-        200: {
-            "description": "The guide in the llms.txt format (markdown)",
-            "content": {"text/markdown": {"schema": {"type": "string"}}},
-        }
-    },
-)
+@app.get("/llms.txt", include_in_schema=False)
 async def llms_txt(request: Request) -> Response:
     """
     Guide for AI agents in the llms.txt format.
