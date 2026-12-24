@@ -3,7 +3,7 @@
   "function": "obserwator._parsing.smhi.daily_records",
   "source": {
     "url": "https://opendata-download-hydroobs.smhi.se/api/version/1.0/parameter/1/station/2357/period/corrected-archive/data.csv",
-    "retrieved": "2026-12-07",
+    "retrieved": "2026-12-08",
     "piece": "the reader's fixture: the head and the first days of Abisko's daily discharge",
     "attribution": [
       "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI), https://opendata.smhi.se, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",

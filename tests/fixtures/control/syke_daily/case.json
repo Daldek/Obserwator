@@ -2,7 +2,7 @@
   "spec": "syke_daily",
   "function": "obserwator._parsing.syke.daily_records",
   "source": {
-    "url": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.1/odata/Virtaama",
+    "url": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/Virtaama",
     "retrieved": "2026-12-08",
     "piece": "the reader's fixtures: the discharge of site 1426 in 2026 and the table of flags",
     "attribution": [

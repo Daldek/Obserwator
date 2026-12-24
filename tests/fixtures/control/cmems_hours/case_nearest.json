@@ -3,7 +3,7 @@
   "function": "obserwator._parsing.cmems.read_month",
   "source": {
     "url": "https://marine.copernicus.eu/",
-    "retrieved": "2026-12-08",
+    "retrieved": "2026-12-06",
     "piece": "the reader's fixture: the station Heiligenhafen, November 2026, records five minutes before the hour",
     "attribution": [
       "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032"
