@@ -41,6 +41,7 @@ from obserwator.store.pmaxtp import check_pmaxtp, read_pmaxtp, sync_pmaxtp
 from obserwator.store.profiles import ProfileReading, ProfileRow, read_profile
 from obserwator.store.reader import (
     current_version,
+    current_versions,
     iter_store,
     read_archive,
     read_catalog,
@@ -58,6 +59,7 @@ from obserwator.store.sync import check_store, sync_store
 from obserwator.store.types import (
     Cancel,
     CatalogReport,
+    CurrentVersion,
     HarvestReport,
     ImportReport,
     Meta,
@@ -123,6 +125,7 @@ __all__ = [
     "StationCoverage",
     "StationFeature",
     "StationSeriesIndex",
+    "CurrentVersion",
     "StoreEntry",
     "StoreHandle",
     "StoreInfo",
@@ -153,6 +156,7 @@ __all__ = [
     "export_stations",
     "import_files",
     "init_store",
+    "current_versions",
     "iter_store",
     "list_analyses",
     "list_catchments",

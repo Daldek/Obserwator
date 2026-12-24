@@ -66,7 +66,8 @@ archives: integrity and availability, not secrecy; ADR-017); the secrets: the RE
 server's run key and its clients' keys (ADR-062), and the GUI's admin key; the reports of
 „Zgłoś uwagę” (`feedback.jsonl`) and the daily totals (`stats.jsonl`); the servers' logs
 (`<state_dir>/obserwator/logs`, no client address, 14 days); the operator's files under
-its configuration directory (`nogat.toml`, the area, the logo, the regulamin, the secret files).
+its configuration directory (`nogat.toml`, the area, the logo, the regulamin, the secret
+files).
 
 **Entry points.** The GUI's private API (`api/…`, GET and HEAD, `POST api/feedback`,
 `POST api/files/table/{code}`, which writes nothing and answers a CSV of the cells sent),

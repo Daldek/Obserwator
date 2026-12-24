@@ -60,7 +60,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-2.1 | CLI | Implemented | `obserwator` command: catalog groups `datasets`, `variables`, `stations`, `current`, `pmaxtp`, `store`, `series`, `profiles`, `analyses`, `catchments`, `commands` plus `version`, `server`, `mcp`, `gui serve`, `admin`, `config show`; help in Polish or English (`OBSERWATOR_LANG`) |
 | FR-2.2 | GUI | Implemented ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)) | `obserwator gui serve` (extra `gui`, with `cli` for the command): a Starlette app of its own on the data root, reading data only through public functions; every station of both providers on a map, the station panel with series, Hydrolog's stored analyses and downloads, PMAXTP of a point |
 | FR-2.3 | REST API | Implemented | FastAPI with OpenAPI documentation; routes generated from the same command catalog; `Accept-Language`; `GET /llms.txt` |
-| FR-2.4 | Python command catalog | Implemented (3.0.0) | 44 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
+| FR-2.4 | Python command catalog | Implemented (3.0.0) | 45 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
 | FR-2.5 | MCP server | Implemented (3.0.0) | `obserwator[mcp]`: `obserwator mcp` (stdio, read and plan by default, writes with `--allow-writes`) and `/mcp` in the REST server (read and plan only); tools = catalog commands |
 
 ### 3.3. Visualization
@@ -111,7 +111,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | ID | Requirement | Status | Notes |
 |---|-------------|--------|-------|
 | FR-6.12 | API key validation | Not planned | The REST API keys of `obserwator admin` are checked by nothing, deprecated and removed in v4.0.0 ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance) D10); store writes use the one write token |
-| FR-6.13 | Per-key rate limiting | Not Implemented | Only Nginx-level limiting |
+| FR-6.13 | Per-key rate limiting | Implemented | For the keys of the server's clients ([ADR-062](DECISIONS.md#adr-062-the-rest-server-behind-a-front)); no other key is limited |
 
 ---
 

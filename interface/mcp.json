@@ -718,6 +718,7 @@
               "store init",
               "store info",
               "store scan",
+              "store versions",
               "store check",
               "store sync",
               "store catalog",
@@ -3116,6 +3117,65 @@
         "type": "object"
       },
       "name": "obserwator_store_sync"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "obserwator store versions"
+      },
+      "description": "List the version each dataset of a raw or data root serves now. Older versions are left out; a sub-daily dataset has one version per month, an archive dataset one per file. Offline, without writing.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "Page to read: page.next_cursor of the previous page (opaque)",
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Kind of version: archive, pmaxtp (raw root), series, catalog, analyses, catchments or profiles (data root); none = all",
+            "enum": [
+              "archive",
+              "series",
+              "catalog",
+              "pmaxtp",
+              "analyses",
+              "catchments",
+              "profiles"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Page size",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "provider": {
+            "description": "Provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+            "enum": [
+              "IMGW",
+              "CHMU",
+              "GDANSKIEWODY",
+              "PIG",
+              "CAMELS",
+              "CMEMS",
+              "SMHI",
+              "SYKE",
+              "FMI"
+            ]
+          },
+          "root": {
+            "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator); default: the MCP server's data root",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "obserwator_store_versions"
     },
     {
       "annotations": {

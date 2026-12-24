@@ -112,7 +112,7 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | Current measurements and warnings of IMGW-PIB | `current hydro`, `current meteo`, `current synop`, `current warnings`, `current hydro-states` | `fetch_hydro_current`, `fetch_meteo_current`, `fetch_synop`, `fetch_warnings`, `fetch_hydro_states` | IMGW-PIB public data terms; hydro.imgw.pl terms for `hydro-states` |
 | Each source of current data asked once, into the capture spool | `current poll` | `poll_current` | the sources of [Captures of current data](#captures-of-current-data) and their terms |
 | PMAXTP of a point; its cell in the raw root | `pmaxtp fetch`, `pmaxtp url`, `pmaxtp check`, `pmaxtp sync`, `pmaxtp read` | `fetch_pmaxtp`, `build_pmaxtp_url`, `check_pmaxtp`, `sync_pmaxtp`, `read_pmaxtp` | IMGW-PIB klimat.imgw.pl terms |
-| Versioned archives in the raw root | `store init`, `store info`, `store scan`, `store check`, `store sync`, `store export` | `init_store`, `store_info`, `iter_store`, `check_store`, `sync_store`, `export_archive` | IMGW-PIB, ČHMÚ, PIG-PIB, CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, Gdańskie Wody (terms unknown) |
+| Versioned archives in the raw root | `store init`, `store info`, `store scan`, `store versions`, `store check`, `store sync`, `store export` | `init_store`, `store_info`, `iter_store`, `current_versions`, `check_store`, `sync_store`, `export_archive` | IMGW-PIB, ČHMÚ, PIG-PIB, CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, Gdańskie Wody (terms unknown) |
 | Station catalog of a provider (offline) | `store catalog` | `build_catalog` | IMGW-PIB, ČHMÚ, hydro.imgw.pl, PIG-PIB, CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, Gdańskie Wody; borders PRG (GUGiK) and RÚIAN (ČÚZK) |
 | Import a provider fed by files, or PIG-PIB's interim capture (offline) | `store import` | `import_files` | the operator's files and the licence its provider file declares; PIG-PIB CC BY 4.0 (`--staging`) |
 | Station series (offline) | `series build`, `series select`, `series read`, `series summary`, `series export` | `build_series`, `select_series`, `read_series`, `summarize_series`, `export_series` | the archives of the raw root |
@@ -1009,7 +1009,8 @@ obserwator store sync -d pl.imgw.hydro_telemetry --last-years 2        # this UT
 obserwator store sync -d cz.chmu.hydro_hourly --last-years 2           # all stations in the hourly listing, checked monthly (section "Timers")
 python -m obserwator.reference_data                   # optional: hydro.imgw.pl's coordinates of the gauges the API does not locate (reference directory)
 obserwator store catalog                              # stations.geojson in the data root, offline; meteo_kind from the meteo series built before it
-obserwator store scan -k series                       # store info|scan: the data root unless --root names another
+obserwator store scan -k series                       # store info|scan|versions: the data root unless --root names another
+obserwator store versions --json                      # the version each dataset serves now
 obserwator store export --version archives/versions/<path>/<version> --format jsonl | head   # relative to the raw root
 obserwator series summary -d hydro/miesieczne -s 152210170
 obserwator series export -d hydro/miesieczne -s 152210170 --variables Q_mean --output q.csv
@@ -1111,6 +1112,7 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator store init` | `init_store` | `check_command` | — (local) |
 | `obserwator store info` | `store_info` | — | `GET /api/v1/store/info` |
 | `obserwator store scan` | `iter_store` | — | `GET /api/v1/store/scan` |
+| `obserwator store versions` | `current_versions` | — | `GET /api/v1/store/versions` |
 | `obserwator store check` | `check_store` | self | `GET /api/v1/store/check` |
 | `obserwator store sync` | `sync_store` | `check_store` | `POST /api/v1/store/sync` |
 | `obserwator store catalog` | `build_catalog` | `check_catalog` | `POST /api/v1/store/catalog` |
@@ -1659,7 +1661,7 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 | `current hydro`, `meteo`, `hydro-states` | IMGW-PIB `off` → 404 before any request; a station not served → 404; with `clip` the items outside the area dropped |
 | `current synop`, `current warnings` | IMGW-PIB `off` → 404; synop with `clip` → 403 (no locations); warnings are regional, served unfiltered |
 | `pmaxtp fetch`, `url`, `check`, `sync`, `read` | `pmaxtp = "off"` → 404 before any request; with `clip` a point (or a read cell) outside the area → 404 |
-| `store info`, `store scan` | providers and entries of the served providers only |
+| `store info`, `store scan`, `store versions` | providers and entries of the served providers only |
 | `store check`, `store sync`, `store catalog` | a dataset, provider or station not served → 404 before any request; with `clip` a per-station dataset without stations → 403 |
 | `store import` | the provider file of a provider `off` → 404 (`not_served`) before anything is read |
 | `store export` | a version of an `off` provider → 404; with `clip` → 403 for every archive |
@@ -1802,6 +1804,13 @@ How:
 - A copy on the same disk or share protects against deletion and software errors, not against the loss of the disk. A full disk stops Obserwator's writer, so leave room before a full copy.
 
 To restore, copy the trees back with hard links kept.
+
+**A read-only replica** serves the data of a root on another host ([ADR-063](DECISIONS.md#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root)). It needs the root's marker and the versions somebody reads, not every one the root has kept:
+
+- `obserwator store versions --root <root> --json` lists the version each dataset serves now, `version` its directory relative to the root. Add the versions somebody has pinned (Archiwista's projects). The command fails when a version is broken, so a shorter list never deletes a dataset from the copy.
+- Put a file `obserwator-replica.json` into the copy's directory before the first transfer, and exclude it from a transfer that deletes. Its content does not matter. The root itself never has it.
+- Every command that writes a root then refuses the copy: `conflict`, `details.reason` `replica`, one `conflict` action in a plan. Reads are as in any root, and no command writes or removes the file. `store info` names it in `replica`. A raw replica serves builds into a data root of its host, since only the root written to counts.
+- A copy that is to become a root of its own: delete the file.
 
 ## AI agents: language, command effects and the MCP server
 

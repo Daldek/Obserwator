@@ -47,7 +47,7 @@ Extras: `obserwator[cli|api|store|mcp|gui|catchments|hec|cmems|pandas|full]` (th
 ```
 src/obserwator/
 ├── __init__.py, fetch.py, models.py, stations.py, datasets.py, urls.py, parsers.py   # PUBLIC API (obserwator.__all__)
-├── commands.py           # command catalog (44 commands), run_command, command_schema
+├── commands.py           # command catalog (45 commands), run_command, command_schema
 ├── variables.py          # the registry of variables (ADR-043): units, UCUM, definitions, providers' codes
 ├── current.py            # current read: the current values of any provider (ADR-043)
 ├── agent_guide.py        # AGENTS.md / llms.txt generator, MCP instructions

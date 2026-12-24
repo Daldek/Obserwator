@@ -56,6 +56,7 @@ SPEC_FUNCTIONS = (
     "store_info",
     "store_root",
     "iter_store",
+    "current_versions",
     "read_meta",
     "current_version",
     "read_catalog",
@@ -167,6 +168,7 @@ SPEC_TYPES = (
     "SeriesReport",
     "CatalogReport",
     "StoreEntry",
+    "CurrentVersion",
     "Meta",
     "StationFeature",
     "StationSeriesIndex",
@@ -214,6 +216,7 @@ SPEC_VALUES = (
     "IMGW_API_URL",
     "IMGW_PMAXTP_URL",
     "STORE_MARKER",
+    "REPLICA_MARKER",
     "DATA_MARKER",
     "UNPUBLISHED",
 )

@@ -81,6 +81,10 @@
       "signature": "class (*, provider: str, station: str, variable: str, value: float, unit: str, time: datetime.datetime, flag: Literal['value', 'missing', 'no_phenomenon', 'accumulated'], tier: Literal['verified', 'telemetry', 'operational'], period: str | None = None)"
     },
     {
+      "name": "CurrentVersion",
+      "signature": "class (slot: str, kind: Literal['archive', 'series', 'catalog', 'pmaxtp', 'analyses', 'catchments', 'profiles'], dataset: str, provider: str, version: str, file: str, label: str, sha256: str, size_bytes: int, downloaded_at: datetime.datetime)"
+    },
+    {
       "name": "DATA_MARKER",
       "signature": "constant: builtins.str"
     },
@@ -262,7 +266,7 @@
     },
     {
       "name": "PlanAction",
-      "signature": "class (command: str, status: Literal['current', 'newer', 'missing', 'unverifiable', 'check_failed'], detail: str, action: Literal['write', 'replace', 'conflict'] | None = None, path: pathlib.Path | None = None, reason: Literal['duplicate_output_name', 'output_exists', 'output_in_store', 'nested_store', 'not_empty', 'full_series'] | None = None, counts: collections.abc.Mapping[str, int] | None = None)"
+      "signature": "class (command: str, status: Literal['current', 'newer', 'missing', 'unverifiable', 'check_failed'], detail: str, action: Literal['write', 'replace', 'conflict'] | None = None, path: pathlib.Path | None = None, reason: Literal['duplicate_output_name', 'output_exists', 'output_in_store', 'nested_store', 'not_empty', 'replica', 'full_series'] | None = None, counts: collections.abc.Mapping[str, int] | None = None)"
     },
     {
       "name": "PlanItem",
@@ -303,6 +307,10 @@
     {
       "name": "ProviderDescriptor",
       "signature": "class (id: str, short_name: str, name: str, country: str, key_prefix: str, base_url: str, license: obserwator.datasets.License, processed_attribution: str, notice: str, station_code_pattern: str, datasets: tuple[str, ...], credential: obserwator.datasets.ProviderCredential | None = None)"
+    },
+    {
+      "name": "REPLICA_MARKER",
+      "signature": "constant: builtins.str"
     },
     {
       "name": "RootArg",
@@ -366,7 +374,7 @@
     },
     {
       "name": "StoreInfo",
-      "signature": "class (root: 'Path', exists: 'bool', store_schema: 'str | None', supported: 'bool', contracts: 'Mapping[str, str]', problems: 'tuple[str, ...]', providers: 'tuple[ProviderDescriptor, ...]' = (), problem_codes: 'tuple[str, ...]' = ())"
+      "signature": "class (root: 'Path', exists: 'bool', store_schema: 'str | None', supported: 'bool', contracts: 'Mapping[str, str]', problems: 'tuple[str, ...]', providers: 'tuple[ProviderDescriptor, ...]' = (), problem_codes: 'tuple[str, ...]' = (), replica: 'str | None' = None)"
     },
     {
       "name": "StorePlan",
@@ -499,6 +507,10 @@
     {
       "name": "current_version",
       "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, slot: str) -> obserwator.store.types.StoreEntry | None"
+    },
+    {
+      "name": "current_versions",
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle, /, *, kind: str | None = None, provider: str | None = None) -> tuple[obserwator.store.types.CurrentVersion, ...]"
     },
     {
       "name": "data_commands",

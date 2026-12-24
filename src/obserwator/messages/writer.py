@@ -121,6 +121,10 @@ MESSAGES = {
         "Wrote the archive {filename}",
         "Zapisano archiwum {filename}",
     ),
+    "root_is_replica": Text(
+        "The root {path} is a read-only replica: it holds {marker}",
+        "Katalog {path} jest kopią tylko do odczytu: zawiera {marker}",
+    ),
     "store_inside_another_store": Text(
         "The store would lie inside another store: {ancestor} holds {marker}",
         "Magazyn leżałby w innym magazynie: {ancestor} zawiera {marker}",

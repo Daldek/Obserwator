@@ -97,6 +97,13 @@ MESSAGES = {
         "Wybierz jako --root nowy albo pusty katalog lub korzeń istniejącego "
         "magazynu Obserwatora",
     ),
+    "hint_replica": Text(
+        "Write to the root this copy was made from, then copy it again; delete "
+        "obserwator-replica.json only where the copy is to become a root of its own",
+        "Zapisuj w katalogu, z którego powstała ta kopia, i skopiuj go ponownie; "
+        "obserwator-replica.json usuń tylko tam, gdzie kopia ma się stać osobnym "
+        "katalogiem głównym",
+    ),
     "hint_full_series": Text(
         "Build the chosen stations or years into another data root (--root), or the "
         "whole dataset here without --stations and --years",

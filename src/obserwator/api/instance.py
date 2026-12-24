@@ -734,7 +734,7 @@ def _found(scope: Scope, item: Any) -> bool:
 
 def _scanned(scope: Scope, item: Any) -> bool:
     """
-    A version or problem of ``store scan``: by its provider and its dataset.
+    A version or problem of ``store scan`` or ``store versions``: by provider and dataset.
 
     A problem that names no slot (an unknown directory, a stale staging directory)
     names no provider either: kept only while every provider served by default is
@@ -759,6 +759,7 @@ _ITEMS: dict[str, Callable[[Scope, Any], bool]] = {
     "current meteo": _located,
     "current hydro-states": _located,
     "store scan": _scanned,
+    "store versions": _scanned,
     "series summary": lambda scope, item: scope.keeps_station(item.station_code),
 }
 """The items a list keeps; the other lists are already narrowed by their options."""

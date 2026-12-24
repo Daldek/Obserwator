@@ -7,7 +7,7 @@ import json
 import re
 import time
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from itertools import chain
 from pathlib import Path, PurePosixPath
@@ -45,7 +45,7 @@ from obserwator.exceptions import (
 )
 from obserwator.messages import message, reason
 from obserwator.models import Measurement, NormalizedRecord, StationListEntry, Tier
-from obserwator.output import DATA_MARKER, STORE_MARKER
+from obserwator.output import DATA_MARKER, REPLICA_MARKER, STORE_MARKER
 from obserwator.store.catalog import (
     _CATALOG_DIRS,
     _NESTED_CATALOGS,
@@ -70,6 +70,7 @@ from obserwator.store.series import (
     _series_descriptor,
 )
 from obserwator.store.types import (
+    CurrentVersion,
     Meta,
     Observation,
     PathArg,
@@ -99,6 +100,7 @@ from obserwator.store.writer import (
     _unmarked_message,
     _validate_slot,
     _wrong_root,
+    replica_marker,
 )
 from obserwator.urls import IMGW_PMAXTP_EDITION
 
@@ -322,7 +324,8 @@ def store_info(root: PathArg, /) -> StoreInfo:
     read, exactly as `open_store` reads it: DEV-19.12 requires ``tool``,
     ``created_at`` and ``producer_version`` of what a writer writes, and
     ``created_by`` is optional, so a marker lacking any of them is a
-    supported root (the next write completes the three fields).
+    supported root (the next write completes the three fields). ``replica``
+    names the file that makes the root a read-only copy (ADR-063).
 
     Parameters
     ----------
@@ -344,7 +347,8 @@ def store_info(root: PathArg, /) -> StoreInfo:
     ObserwatorStoreError
         If a component of the root path is a symbolic link.
     """
-    return _inspect(_safe_root(root))
+    path = _safe_root(root)
+    return replace(_inspect(path), replica=replica_marker(path))
 
 
 def _open(root: RootArg, *, kind: RootKind | None = None) -> Path:
@@ -1605,7 +1609,7 @@ def _scan(root: Path, known: _Known) -> Iterator[StoreEntry]:
     kind: RootKind = "raw" if info.store_schema == STORE_SCHEMA else "data"
     cutoff = time.time() - _STALE_SECONDS
     for child in sorted(root.iterdir()):
-        if child.name == _MARKERS[kind]:
+        if child.name in (_MARKERS[kind], REPLICA_MARKER):
             continue
         if child.is_symlink():
             yield _problem(
@@ -1955,8 +1959,7 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
     kind, directory, name, options = _slot_location(path, slot)
     if not directory.is_dir():
         return None
-    versions: list[tuple[Path, dict[str, Any]]] = []
-    entries: dict[Path, StoreEntry] = {}
+    entries: list[StoreEntry] = []
     for version in sorted(directory.iterdir()):
         if kind == "archive" and (_is_register(version) or _nested_slot(version)):
             continue
@@ -1967,12 +1970,27 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
         )
         if entry.kind == "problem" and entry.problem_code == "missing_sidecar":
             continue
-        if entry.kind == "problem" or entry.meta is None or entry.version is None:
-            raise ObserwatorDataError(
-                message("reader.corrupt_version_slot", slot=slot, problem=entry.problem)
-            )
+        if entry.kind == "problem" or entry.meta is None:
+            raise _corrupt_version(slot, entry)
+        if as_of is None or entry.meta.downloaded_at <= as_of:
+            entries.append(entry)
+    return _newest(kind, entries)
+
+
+def _corrupt_version(slot: str, entry: StoreEntry) -> ObserwatorDataError:
+    """A slot whose current version nobody can tell, since one of its versions is broken."""
+    return ObserwatorDataError(
+        message("reader.corrupt_version_slot", slot=slot, problem=entry.problem)
+    )
+
+
+def _newest(kind: EntryKind, entries: Iterable[StoreEntry]) -> StoreEntry | None:
+    """The current one of a slot's valid versions (`current_version`), None without one."""
+    versions: list[tuple[Path, dict[str, Any]]] = []
+    found: dict[Path, StoreEntry] = {}
+    for entry in entries:
         meta = entry.meta
-        if as_of is not None and meta.downloaded_at > as_of:
+        if meta is None or entry.version is None:
             continue
         if kind == "pmaxtp" and cell_edition(meta.extra) != IMGW_PMAXTP_EDITION:
             continue
@@ -1982,7 +2000,7 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
                 {"downloaded_at": meta.downloaded_at.isoformat(), "extra": meta.extra},
             )
         )
-        entries[entry.version] = entry
+        found[entry.version] = entry
     if kind == "archive":
         current = max(
             versions,
@@ -1995,7 +2013,114 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
         )
     else:
         current = _newest_downloaded(versions)
-    return entries[current[0]] if current is not None else None
+    return found[current[0]] if current is not None else None
+
+
+def current_versions(
+    root: RootArg,
+    /,
+    *,
+    kind: str | None = None,
+    provider: str | None = None,
+) -> tuple[CurrentVersion, ...]:
+    """
+    The version every slot of a root serves now: `current_version` of each, in one scan.
+
+    A dataset has one slot, a sub-daily series and a profile dataset one for each
+    calendar month, an archive dataset one for each file. Offline, without writing;
+    the files are not hashed. A copy that takes these versions and those somebody has
+    pinned serves what the root serves (ADR-063).
+
+    Parameters
+    ----------
+    root : str, os.PathLike or StoreHandle
+        Root directory of either kind or an open handle.
+    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "profiles"} or None, optional
+        Return only the versions of this kind; ``None`` returns all.
+    provider : str or None, optional
+        Return only the versions of this provider (``ProviderDescriptor.id`` or key
+        prefix); ``None`` returns those of all providers.
+
+    Returns
+    -------
+    tuple of CurrentVersion
+        One version of each slot that has one, by its path; a slot whose only
+        versions are interrupted publications is left out.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If ``kind`` is not a known kind, ``provider`` names no provider or the root
+        path contains ``..``.
+    ObserwatorStoreError
+        Code ``store_unavailable`` if the root is not a supported root.
+    ObserwatorDataError
+        If a version of a listed slot is broken, as `current_version` raises it: a
+        list without the slot would read as a dataset that is gone.
+    """
+    if kind is not None and kind not in _SLOT_ROOTS:
+        raise ObserwatorValidationError(
+            message(
+                "reader.unknown_kind_store_item_allowed",
+                kind=kind,
+                kinds=", ".join(_SLOT_ROOTS),
+            )
+        )
+    owner = None if provider is None else get_provider(provider).id
+    path = _open(root)
+
+    def listed(slot: str) -> bool:
+        word = slot.partition(":")[0]
+        return (
+            word in _SLOT_ROOTS
+            and kind in (None, word)
+            and owner in (None, _slot_provider(slot))
+        )
+
+    current: dict[str, StoreEntry | None] = {}
+    places: dict[Path, str] = {}
+    broken: list[tuple[Path, StoreEntry]] = []
+    for entry in _scan(path, {}):
+        if entry.version is None:
+            continue
+        if entry.meta is not None and entry.slot is not None:
+            places[entry.version.parents[1]] = entry.slot
+            if listed(entry.slot):
+                best = current.get(entry.slot)
+                current[entry.slot] = _newest(
+                    entry.kind, (entry,) if best is None else (best, entry)
+                )
+        elif entry.kind == "problem" and entry.problem_code != "missing_sidecar":
+            broken.append((entry.version, entry))
+    for where, entry in broken:
+        # A problem elsewhere (a register, a foreign directory) hides no version.
+        slot = places.get(where.parent, entry.slot)
+        register = _OBSERVATIONS in (where.name, where.parent.name)
+        if slot is not None and not register and listed(slot):
+            raise _corrupt_version(slot, entry)
+    found = (
+        _served(path, slot, entry)
+        for slot, entry in current.items()
+        if entry is not None
+    )
+    return tuple(sorted(found, key=lambda item: item.version))
+
+
+def _served(root: Path, slot: str, entry: StoreEntry) -> CurrentVersion:
+    """The description of a slot's current version (a valid entry of a scan)."""
+    main, meta = cast(Path, entry.version), cast(Meta, entry.meta)
+    return CurrentVersion(
+        slot=slot,
+        kind=cast(Any, entry.kind),
+        dataset=meta.dataset_key or meta.dataset,
+        provider=entry.provider or meta.provider,
+        version=_relative(root, main.parent),
+        file=main.name,
+        label=str(cast("Mapping[str, Any]", meta.extra["version"])["label"]),
+        sha256=meta.sha256,
+        size_bytes=meta.size_bytes,
+        downloaded_at=meta.downloaded_at,
+    )
 
 
 def _month_span(month: str) -> tuple[date, date]:

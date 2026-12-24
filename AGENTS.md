@@ -94,6 +94,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `pmaxtp read` — Read a saved PMAXTP cell from the raw root.
 - `store info` — Show the state of a raw or data root and the supported contracts.
 - `store scan` — List the versions and problems of a raw or data root.
+- `store versions` — List the version each dataset of a raw or data root serves now.
 - `store export` — Export the records of one archive version as CSV or JSONL. [output, force]
 - `series select` — Select stations, variables and years of the current series.
 - `series read` — Read the values and flags of one station's series from the data root.

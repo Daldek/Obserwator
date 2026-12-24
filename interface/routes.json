@@ -396,6 +396,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_store_versions",
+          "path": "/api/v1/store/versions"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "obserwator_variables_list",
           "path": "/api/v1/variables/list"
         },

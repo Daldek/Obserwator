@@ -127,8 +127,8 @@ def chmu():
 # --------------------------------------------------------------------------
 
 
-def test_catalog_has_44_commands_and_datasets_providers_lists_every_provider():
-    assert len(data_commands()) == 44
+def test_catalog_has_45_commands_and_datasets_providers_lists_every_provider():
+    assert len(data_commands()) == 45
 
     listed = run_command("datasets providers", options={})
     planned = check_command("datasets providers", options={})
@@ -245,9 +245,9 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     assert not groups & {"pmaxtp", "catchments"}
     # Of the group `current` only the neutral `current read` (ADR-043) is ČHMÚ's.
     assert [c.name for c in view if c.name.startswith("current ")] == ["current read"]
-    # 43 without IMGW-PIB's six current, five pmaxtp and three catchments commands
+    # 44 without IMGW-PIB's six current, five pmaxtp and three catchments commands
     # and store import (fed by files)
-    assert len(view) == 28
+    assert len(view) == 29
     for command in view:
         for option in command.options:
             if option.name in ("dataset", "datasets"):
@@ -388,6 +388,7 @@ VALID = [
     ("stations find", {"provider": "cz.chmu", "kind": "hydro", "query": "spindleruv"}),
     ("stations find", {"provider": "CHMU", "source": "store", "root": ROOT}),
     ("store scan", {"root": ROOT, "provider": "CHMU", "kind": "archive"}),
+    ("store versions", {"root": ROOT, "provider": "CHMU", "kind": "series"}),
     ("store check", {"root": ROOT, "datasets": HYDRO, "stations": [S1, S2]}),
     (
         "store check",

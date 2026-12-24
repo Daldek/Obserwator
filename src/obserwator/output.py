@@ -61,6 +61,7 @@ from obserwator.messages import message
 __all__ = [
     "ATTRIBUTION_FILE",
     "DATA_MARKER",
+    "REPLICA_MARKER",
     "STAGING",
     "STORE_MARKER",
     "STORE_MARKERS",
@@ -84,6 +85,10 @@ STORE_MARKER = "obserwator-store.json"
 """File name of the marker of an Obserwator raw root (DEV-19.12, ADR-017)."""
 DATA_MARKER = "obserwator-data.json"
 """File name of the marker of an Obserwator data root (ADR-017)."""
+REPLICA_MARKER = "obserwator-replica.json"
+"""File that makes a copied raw or data root a read-only replica (ADR-063).
+
+Whoever makes the copy puts it there; Obserwator only looks whether it is there."""
 STORE_MARKERS = ("kartograf-store.json", STORE_MARKER, DATA_MARKER)
 """File names that mark the root of a store of any Nogat tool (DEV-19.12)."""
 STAGING = ".obserwator-incoming"

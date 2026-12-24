@@ -17,7 +17,7 @@ src/obserwator/
 ├── current.py            # PUBLIC: read_current → CurrentReading, CurrentRow (obserwator-current/1, ADR-043); check_request, current_urls; CURRENT_SOURCES, CURRENT_KINDS, CURRENT_VARIABLES, CURRENT_BY_STATION
 ├── _pmaxtp_kept.py       # PMAXTP of a point without a request (ADR-058): near (the raw root's cell, else the answer kept in <cache_dir>/obserwator/pmaxtp for 30 days), instead (an older one when IMGW-PIB fails), keep, cell_of (the grid)
 ├── _provider_files.py    # Provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, read_provider_file, ProviderFile (screen_line, dataset_title), LoadedFiles (resolve, find)
-├── commands.py           # PUBLIC: Command catalog (44 commands, PL + EN texts, effects), run_command, command_schema, list_commands
+├── commands.py           # PUBLIC: Command catalog (45 commands, PL + EN texts, effects), run_command, command_schema, list_commands
 ├── agent_guide.py        # PUBLIC: agent_guide (AGENTS.md / llms.txt), MCP server instructions
 ├── coverage.py           # PUBLIC: summarize_coverage (per-station periods for ČHMÚ)
 ├── exceptions.py         # PUBLIC: ObserwatorError hierarchy + ERROR_CODES registry (title as a catalog message)
@@ -420,6 +420,7 @@ CLI command = `obserwator <group> <name>`; REST route = `/api/v1/<group>/<name>`
 |`store init`|`init_store`|`check_command`|local|
 |`store info`|`store_info`|—|`GET /api/v1/store/info`|
 |`store scan`|`iter_store`|—|`GET /api/v1/store/scan`|
+|`store versions`|`current_versions`|—|`GET /api/v1/store/versions`|
 |`store check`|`check_store`|self|`GET /api/v1/store/check`|
 |`store sync`|`sync_store`|`check_store`|`POST /api/v1/store/sync`|
 |`store catalog`|`build_catalog`|`check_catalog`|`POST /api/v1/store/catalog`|
@@ -458,7 +459,7 @@ Effects (`effects.writes`/`effects.network` of `command_schema`, [ADR-004](DECIS
 
 ### Options
 
-Option name = function parameter = JSON field; CLI flag = `--` + name with `_` → `-`. Short aliases: `-d` dataset(s), `-y` years, `-m` months, `-s` station(s), `-k` kind, `-q` query, `-o` output-dir, `-r` root, `-f` format; `--lat`/`--lon` alias `--latitude`/`--longitude`. Write targets: see "Data output" below. Lists: comma-separated or repeated flag/parameter. `--root` defaults to the root of the command's kind ([ADR-017](DECISIONS.md#adr-017-the-data-root)): `OBSERWATOR_RAW_ROOT` for `datasets download`, `store init|check|sync|export` and `pmaxtp check|sync|read`, `OBSERWATOR_ROOT` for the others and `store info|scan` (for `stations find` only with `--source store`; rule `DataCommand.env_root_when`, shared with MCP stdio); `store init --kind data` (`-k`) takes the data root; `--raw-root` of `series build` and `store catalog` defaults to `OBSERWATOR_RAW_ROOT`. List commands accept `--limit`/`--cursor` (`page.next_cursor`; a malformed cursor → `validation_error`, `details.option="cursor"`). `--check` exists only on commands with a check twin; `--schema` prints the command's schema without running it. `--provider` (`IMGW`|`CHMU`) in `datasets list`, `stations find`, `stations export`, `store scan` (absent = all) and `store catalog` (default `IMGW`); `--stations`/`-s` in `datasets files|download`, `store check|sync` (required for `cz.chmu.*`, forbidden for `pl.imgw.*`; `years` dataset-dependent — see `x-obserwator.rules`; the capture datasets take neither, nor `months`: `details.reason="captures"`); `--stations`/`-s` (codes of the dataset's provider) and `--years`/`-y` (in the dataset's year numbering) of `series build` build a subset ([ADR-026](DECISIONS.md#adr-026-series-of-chosen-stations-and-years)). `--lang pl|en` in `commands list`/`commands schema`/`commands guide` (default `en`); `OBSERWATOR_LANG=pl|en` sets only the CLI help language (incl. Typer/Click elements; invalid value → `validation_error`, exit 2).
+Option name = function parameter = JSON field; CLI flag = `--` + name with `_` → `-`. Short aliases: `-d` dataset(s), `-y` years, `-m` months, `-s` station(s), `-k` kind, `-q` query, `-o` output-dir, `-r` root, `-f` format; `--lat`/`--lon` alias `--latitude`/`--longitude`. Write targets: see "Data output" below. Lists: comma-separated or repeated flag/parameter. `--root` defaults to the root of the command's kind ([ADR-017](DECISIONS.md#adr-017-the-data-root)): `OBSERWATOR_RAW_ROOT` for `datasets download`, `store init|check|sync|export` and `pmaxtp check|sync|read`, `OBSERWATOR_ROOT` for the others and `store info|scan|versions` (for `stations find` only with `--source store`; rule `DataCommand.env_root_when`, shared with MCP stdio); `store init --kind data` (`-k`) takes the data root; `--raw-root` of `series build` and `store catalog` defaults to `OBSERWATOR_RAW_ROOT`. List commands accept `--limit`/`--cursor` (`page.next_cursor`; a malformed cursor → `validation_error`, `details.option="cursor"`). `--check` exists only on commands with a check twin; `--schema` prints the command's schema without running it. `--provider` (`IMGW`|`CHMU`) in `datasets list`, `stations find`, `stations export`, `store scan` (absent = all) and `store catalog` (default `IMGW`); `--stations`/`-s` in `datasets files|download`, `store check|sync` (required for `cz.chmu.*`, forbidden for `pl.imgw.*`; `years` dataset-dependent — see `x-obserwator.rules`; the capture datasets take neither, nor `months`: `details.reason="captures"`); `--stations`/`-s` (codes of the dataset's provider) and `--years`/`-y` (in the dataset's year numbering) of `series build` build a subset ([ADR-026](DECISIONS.md#adr-026-series-of-chosen-stations-and-years)). `--lang pl|en` in `commands list`/`commands schema`/`commands guide` (default `en`); `OBSERWATOR_LANG=pl|en` sets only the CLI help language (incl. Typer/Click elements; invalid value → `validation_error`, exit 2).
 
 ### Data output
 
@@ -780,7 +781,7 @@ src/obserwator/
 ├── datasets.py   # Registry of providers and 85 datasets (pl.imgw.*, cz.chmu.*, pl.gdanskiewody.*, pl.pig.*, pl.camels.*, xx.cmems.*, se.smhi.*; seventeen series and profiles built from their inputs, ADR-031, ADR-034, ADR-035, ADR-036, ADR-041, ADR-047, ADR-048), archive file generator
 ├── variables.py  # Registry of variables: units, UCUM codes, CF names, definitions, the providers' codes (variables list; ADR-043)
 ├── current.py    # current read: the current values of any provider's stations (ADR-043)
-├── commands.py   # Catalog of 44 commands shared by Python, CLI, REST, MCP and integrations
+├── commands.py   # Catalog of 45 commands shared by Python, CLI, REST, MCP and integrations
 ├── agent_guide.py # Guide for agents (AGENTS.md, llms.txt): agent_guide, commands guide
 ├── fetch.py      # Current data, PMAXTP, archive downloads
 ├── captures.py   # Captures of current data: the spool in state_dir, [obserwator.capture], current poll, the harvests (ADR-030)

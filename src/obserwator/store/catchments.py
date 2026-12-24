@@ -133,6 +133,8 @@ from obserwator.store.writer import (
     _write_new,
     lenient_store,
     prepare_store,
+    refuse_root,
+    root_conflict_plan,
     version_file,
 )
 
@@ -1573,6 +1575,7 @@ def build_catchments(
     """
     lib = _libraries()
     target = root if root is not None else store_root(kind="data").root
+    refuse_root(target, kind="data")
     opened = lenient_store(target, kind="data")
     source = _source(lib, kartograf_root)
     current = _current(opened.root) if (opened.root / CATCHMENTS_DIR).is_dir() else None
@@ -1637,9 +1640,13 @@ def check_catchments(
         One action ``catchments build``: ``current`` (the current version was built
         from these files by this method), ``newer`` (they differ: a build writes a new
         version) or ``missing`` (no version yet); ``check_failed`` with the reason
-        when the Kartograf store or the extra is missing.
+        when the Kartograf store or the extra is missing, or ``conflict`` for a root a
+        write turns away.
     """
     target = root if root is not None else store_root(kind="data").root
+    refused = root_conflict_plan("catchments build", target, kind="data")
+    if refused is not None:
+        return refused
     opened = lenient_store(target, kind="data")
     try:
         lib = _libraries()

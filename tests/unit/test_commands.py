@@ -82,6 +82,7 @@ SPEC_COMMANDS = [
     "store init",
     "store info",
     "store scan",
+    "store versions",
     "store check",
     "store sync",
     "store catalog",
@@ -189,6 +190,7 @@ VALID: dict[str, list[dict[str, object]]] = {
     "store init": [{"root": "/data/obserwator store"}],
     "store info": [{"root": ROOT}],
     "store scan": [{"root": ROOT, "kind": "problem", "cursor": "MA"}],
+    "store versions": [{"root": ROOT, "kind": "profiles", "cursor": "MA"}],
     "store check": [
         {
             "root": ROOT,
@@ -392,6 +394,7 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     ],
     "store info": [({"root": ROOT, "dataset": DAILY}, "dataset")],
     "store scan": [({"root": ROOT, "kind": "everything"}, "kind")],
+    "store versions": [({"root": ROOT, "kind": "problem"}, "kind")],
     "store check": [
         (
             {"root": ROOT, "datasets": ["pl.imgw.hydro_phenomena"], "years": [2024]},
@@ -1162,6 +1165,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "store init": {"root": tmp_path / "new", "kind": "data"},
         "store info": {"root": root},
         "store scan": {"root": root, "limit": 1},
+        "store versions": {"root": root, "limit": 1},
         "store check": {
             "root": raw,
             "datasets": DAILY,

@@ -53,6 +53,7 @@ from obserwator.fetch import DownloadResult, _archive_years
 from obserwator.messages import message, reason
 from obserwator.output import (
     DATA_MARKER,
+    REPLICA_MARKER,
     STORE_MARKER,
     STORE_MARKERS,
     FileResult,
@@ -86,6 +87,7 @@ _ATTRIBUTION_CODE = "license_terms"
 _CONTENT_CODE = "content_unchanged"
 _NESTED = {"reason": "nested_store"}
 _NOT_EMPTY = {"reason": "not_empty"}
+_REPLICA = {"reason": "replica"}
 # Server state kept in the default root: not store content (DEV-19.13).
 _STATE_FILES = frozenset({"api_keys.json"})
 # Trees of each kind of root, written only by Obserwator: their presence is the layout
@@ -511,6 +513,25 @@ def _check_kind(path: Path, kind: RootKind) -> None:
         raise _wrong_root(path, kind)
 
 
+def replica_marker(path: Path) -> str | None:
+    """
+    Name of the file that makes a root a read-only replica (ADR-063), or None.
+
+    Its presence alone counts, whatever it holds and even as a broken link, so that a
+    damaged marker never opens a copy to a write.
+    """
+    return REPLICA_MARKER if os.path.lexists(path / REPLICA_MARKER) else None
+
+
+def _check_replica(path: Path) -> None:
+    """Refuse a write into a replica (``conflict``, ``replica``; ADR-063)."""
+    if replica_marker(path) is not None:
+        raise ObserwatorStoreConflictError(
+            message("writer.root_is_replica", path=path, marker=REPLICA_MARKER),
+            details=_REPLICA,
+        )
+
+
 def _missing_hint(path: Path, kind: RootKind | None) -> str:
     """Hint for a root that does not exist: how to create one of the kind needed."""
     if kind is None:
@@ -573,15 +594,15 @@ def _check_nested(path: Path) -> None:
 
 def _refusal(
     path: Path, kind: RootKind
-) -> tuple[Literal["nested_store", "not_empty"], str] | None:
+) -> tuple[Literal["nested_store", "not_empty", "replica"], str] | None:
     """
     Say why a write turns a root of ``kind`` away with ``conflict``, or None (DEV-19.10).
 
-    Two roots are refused: one that would nest a store in another store
-    (``nested_store``, also a directory with the markers of both kinds) and
-    one that holds other files and is no root (``not_empty``: no marker, no
-    layout of a root of ``kind``, something else inside, or no directory at
-    all). The layout of a root without its marker is no ``conflict``
+    Three roots are refused: a read-only replica (``replica``, ADR-063), one that
+    would nest a store in another store (``nested_store``, also a directory with
+    the markers of both kinds) and one that holds other files and is no root
+    (``not_empty``: no marker, no layout of a root of ``kind``, something else
+    inside, or no directory at all). The layout of a root without its marker is no ``conflict``
     (``store_unavailable``, ``no_marker``), and neither is a root of the
     other kind (``store_unavailable``, ``wrong_root``).
 
@@ -592,6 +613,10 @@ def _refusal(
     """
     if _holds_other(path, kind):
         return None
+    if replica_marker(path) is not None:
+        return "replica", message(
+            "writer.root_is_replica", path=path, marker=REPLICA_MARKER
+        )
     problem = _nested_problem(path)
     if problem is not None:
         return "nested_store", problem
@@ -636,8 +661,8 @@ def refuse_root(root: PathArg | StoreHandle, *, kind: RootKind = "raw") -> Path:
         ``invalid_marker``).
     ObserwatorStoreConflictError
         If the root nests a store or holds the markers of both kinds
-        (``details.reason`` ``nested_store``) or holds other files and is no
-        root (``not_empty``).
+        (``details.reason`` ``nested_store``), holds other files and is no
+        root (``not_empty``) or is a read-only replica (``replica``).
     """
     path = _safe_root(root.root if isinstance(root, StoreHandle) else root)
     _check_kind(path, kind)
@@ -676,7 +701,8 @@ def root_conflict_plan(
     -------
     StorePlan or None
         Plan with the one ``conflict`` action (``path`` the root, ``reason``
-        ``nested_store`` or ``not_empty``), or None when the root is neither.
+        ``replica``, ``nested_store`` or ``not_empty``), or None when the root is
+        none of them.
 
     Raises
     ------
@@ -864,10 +890,12 @@ def init_store(
         (``details.reason`` ``nested_store``) or the file system cannot create
         the hard link used to publish the marker (e.g. FAT, exFAT, some NAS or
         FUSE file systems, the macOS SMB client; ``details.reason``
-        ``not_atomic``); code ``conflict``.
+        ``not_atomic``), or the root is a read-only replica (``replica``,
+        ADR-063); code ``conflict``.
     """
     path = _safe_root(root)
     _check_kind(path, kind)
+    _check_replica(path)
     _check_nested(path)
     marker = path / _MARKERS[kind]
     if marker.exists():
@@ -1038,11 +1066,13 @@ def prepare_store(
         marker is not a supported one or the root is one of the other kind
         (``details.reason`` ``wrong_root``).
     ObserwatorStoreConflictError
-        If the root nests a store, holds the markers of both kinds or holds
-        foreign files and no layout.
+        If the root nests a store, holds the markers of both kinds, holds
+        foreign files and no layout or is a read-only replica
+        (``details.reason`` ``replica``, ADR-063).
     """
     path = _safe_root(root.root if isinstance(root, StoreHandle) else root)
     _check_kind(path, kind)
+    _check_replica(path)
     _check_nested(path)
     if (path / _MARKERS[kind]).exists():
         handle = open_store(path, kind=kind)

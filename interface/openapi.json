@@ -2406,6 +2406,75 @@
         "title": "CurrentSynopResult",
         "type": "object"
       },
+      "CurrentVersion": {
+        "description": "The version a slot of a root serves now (`current_versions`).\n\nAttributes\n----------\nslot : str\n    Slot, as in `StoreEntry`: a dataset's one slot, one of its calendar months\n    (``series:pl.imgw.hydro_subdaily:2026-10``) or, in a raw root, one file.\nkind : {\"archive\", \"series\", \"catalog\", \"pmaxtp\", \"analyses\", \"catchments\", \"profiles\"}\n    Kind of the version.\ndataset : str\n    Key of the dataset.\nprovider : str\n    ``ProviderDescriptor.id`` of the dataset.\nversion : str\n    Version directory relative to the root, with ``/``: what a copy of the root\n    takes, and the form of ``iter_store(skip_versions=...)``.\nfile : str\n    Name of the version's main file in that directory.\nlabel : str\n    Version label.\nsha256 : str\n    SHA-256 of the main file.\nsize_bytes : int\n    Size of the main file.\ndownloaded_at : datetime\n    When the version was downloaded or built (UTC).",
+        "properties": {
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "downloaded_at": {
+            "format": "date-time",
+            "title": "Downloaded At",
+            "type": "string"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "archive",
+              "series",
+              "catalog",
+              "pmaxtp",
+              "analyses",
+              "catchments",
+              "profiles"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "kind",
+          "dataset",
+          "provider",
+          "version",
+          "file",
+          "label",
+          "sha256",
+          "size_bytes",
+          "downloaded_at"
+        ],
+        "title": "CurrentVersion",
+        "type": "object"
+      },
       "CurrentWarningsResult": {
         "description": "Envelope obserwator-result/1 of the command current warnings",
         "properties": {
@@ -4899,7 +4968,7 @@
         "type": "object"
       },
       "PlanAction": {
-        "description": "Planned non-archive action, e.g. building a series or a catalog.\n\nA plain write (``output_dir``, DEV-19.10) lists each target as one action\nwith ``action``, ``path`` and, for a conflict, ``reason``; a store write\nwhose root would nest a store lists one ``conflict`` action (DEV-19.14).\n\nAttributes\n----------\ncommand : str\n    Name of the data command the action refers to, e.g.\n    ``\"series build\"``.\nstatus : {\"current\", \"newer\", \"missing\", \"unverifiable\", \"check_failed\"}\n    Freshness state of the action's result; a plain target is\n    ``\"missing\"`` when it would be written and ``\"unverifiable\"`` when it\n    exists (replaced or in conflict): a plan that lists conflicts is a\n    successful result.\ndetail : str\n    Human-readable explanation: a catalog `Message` (English).\naction : {\"write\", \"replace\", \"conflict\"} or None, optional\n    What a plain write does to the target: ``\"write\"`` a new file,\n    ``\"replace\"`` an existing file (only with ``force``), ``\"conflict\"``\n    a target that cannot be written; None outside plain writes.\npath : Path or None, optional\n    Absolute path of the plain target, or None.\nreason : {\"duplicate_output_name\", \"output_exists\", \"output_in_store\", \"nested_store\", \"not_empty\", \"full_series\"} or None, optional\n    Why the target is a ``\"conflict\"``, or None. ``\"nested_store\"`` is the\n    root of a store write that would nest a store in another store,\n    ``\"not_empty\"`` a root that holds other files and is no store\n    (``path`` is that root) and ``\"full_series\"`` a subset of a series\n    (``series build`` with ``stations`` or ``years``) refused beside the\n    full series of its dataset (``path`` is that version, ADR-026).\ncounts : Mapping of str to int or None, optional\n    What the action does, counted by name: ``analyses build`` gives the\n    stations to compute, to carry forward and to resume (``computed``,\n    ``carried``, ``resumed``) and the analyses to compute and to carry\n    forward (``results_computed``, ``results_carried``), as\n    `ProviderAnalyses` counts them (ADR-046); None for other actions.",
+        "description": "Planned non-archive action, e.g. building a series or a catalog.\n\nA plain write (``output_dir``, DEV-19.10) lists each target as one action\nwith ``action``, ``path`` and, for a conflict, ``reason``; a store write\nwhose root would nest a store lists one ``conflict`` action (DEV-19.14).\n\nAttributes\n----------\ncommand : str\n    Name of the data command the action refers to, e.g.\n    ``\"series build\"``.\nstatus : {\"current\", \"newer\", \"missing\", \"unverifiable\", \"check_failed\"}\n    Freshness state of the action's result; a plain target is\n    ``\"missing\"`` when it would be written and ``\"unverifiable\"`` when it\n    exists (replaced or in conflict): a plan that lists conflicts is a\n    successful result.\ndetail : str\n    Human-readable explanation: a catalog `Message` (English).\naction : {\"write\", \"replace\", \"conflict\"} or None, optional\n    What a plain write does to the target: ``\"write\"`` a new file,\n    ``\"replace\"`` an existing file (only with ``force``), ``\"conflict\"``\n    a target that cannot be written; None outside plain writes.\npath : Path or None, optional\n    Absolute path of the plain target, or None.\nreason : {\"duplicate_output_name\", \"output_exists\", \"output_in_store\", \"nested_store\", \"not_empty\", \"replica\", \"full_series\"} or None, optional\n    Why the target is a ``\"conflict\"``, or None. ``\"nested_store\"`` is the\n    root of a store write that would nest a store in another store,\n    ``\"not_empty\"`` a root that holds other files and is no store,\n    ``\"replica\"`` a read-only copy of a root (ADR-063; ``path`` is that\n    root) and ``\"full_series\"`` a subset of a series\n    (``series build`` with ``stations`` or ``years``) refused beside the\n    full series of its dataset (``path`` is that version, ADR-026).\ncounts : Mapping of str to int or None, optional\n    What the action does, counted by name: ``analyses build`` gives the\n    stations to compute, to carry forward and to resume (``computed``,\n    ``carried``, ``resumed``) and the analyses to compute and to carry\n    forward (``results_computed``, ``results_carried``), as\n    `ProviderAnalyses` counts them (ADR-046); None for other actions.",
         "properties": {
           "action": {
             "anyOf": [
@@ -4960,6 +5029,7 @@
                   "output_in_store",
                   "nested_store",
                   "not_empty",
+                  "replica",
                   "full_series"
                 ],
                 "type": "string"
@@ -7849,7 +7919,7 @@
         "type": "object"
       },
       "StoreInfo": {
-        "description": "Offline description of a store root, returned even for unsupported roots.\n\nAttributes\n----------\nroot : Path\n    Absolute path of the inspected root directory.\nexists : bool\n    Whether the root directory exists.\nstore_schema : str or None\n    Schema read from the marker: ``obserwator-store/1`` of a raw root\n    (``obserwator-store.json``) or ``obserwator-data/1`` of a data root\n    (``obserwator-data.json``); None when the root has neither marker, or\n    both, or the marker is unreadable.\nsupported : bool\n    Whether this library can open the root (either kind); False also for\n    a missing or unreadable marker.\ncontracts : Mapping of str to str\n    Contract versions supported by the library, keyed by ``store``,\n    ``data``, ``meta``, ``series``, ``plan``, ``pmaxtp``, ``observation``\n    and ``analyses``.\nproblems : tuple of str\n    Human-readable descriptions of detected problems.\nproviders : tuple of ProviderDescriptor, optional\n    Data providers the library knows (identifier, display name,\n    datasets, license and attribution).\nproblem_codes : tuple of str, optional\n    Machine-readable code of each problem: one per entry of ``problems``,\n    in the same order, and empty for a supported root. ``\"missing_store\"``\n    (the root does not exist), ``\"missing_marker\"`` (no marker file: the\n    root is no store, or holds the layout of one and ``obserwator store init``\n    writes the marker), ``\"invalid_marker\"`` (the marker is not JSON or has\n    no ``schema`` text), ``\"unsupported_store\"`` (the marker names\n    another schema: see ``store_schema``) and ``\"conflicting_markers\"``\n    (the directory holds the markers of both kinds). A consumer decides by\n    the code and shows the text; `iter_store` gives the entry of the same\n    problem the same code in ``StoreEntry.problem_code``.",
+        "description": "Offline description of a store root, returned even for unsupported roots.\n\nAttributes\n----------\nroot : Path\n    Absolute path of the inspected root directory.\nexists : bool\n    Whether the root directory exists.\nstore_schema : str or None\n    Schema read from the marker: ``obserwator-store/1`` of a raw root\n    (``obserwator-store.json``) or ``obserwator-data/1`` of a data root\n    (``obserwator-data.json``); None when the root has neither marker, or\n    both, or the marker is unreadable.\nsupported : bool\n    Whether this library can open the root (either kind); False also for\n    a missing or unreadable marker.\ncontracts : Mapping of str to str\n    Contract versions supported by the library, keyed by ``store``,\n    ``data``, ``meta``, ``series``, ``plan``, ``pmaxtp``, ``observation``\n    and ``analyses``.\nproblems : tuple of str\n    Human-readable descriptions of detected problems.\nproviders : tuple of ProviderDescriptor, optional\n    Data providers the library knows (identifier, display name,\n    datasets, license and attribution).\nproblem_codes : tuple of str, optional\n    Machine-readable code of each problem: one per entry of ``problems``,\n    in the same order, and empty for a supported root. ``\"missing_store\"``\n    (the root does not exist), ``\"missing_marker\"`` (no marker file: the\n    root is no store, or holds the layout of one and ``obserwator store init``\n    writes the marker), ``\"invalid_marker\"`` (the marker is not JSON or has\n    no ``schema`` text), ``\"unsupported_store\"`` (the marker names\n    another schema: see ``store_schema``) and ``\"conflicting_markers\"``\n    (the directory holds the markers of both kinds). A consumer decides by\n    the code and shows the text; `iter_store` gives the entry of the same\n    problem the same code in ``StoreEntry.problem_code``.\nreplica : str or None, optional\n    Name of the file that makes the root a read-only replica\n    (``obserwator-replica.json``, ADR-063), which every write refuses; None\n    for a root without it.",
         "properties": {
           "contracts": {
             "additionalProperties": {
@@ -7884,6 +7954,17 @@
             },
             "title": "Providers",
             "type": "array"
+          },
+          "replica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replica"
           },
           "root": {
             "format": "path",
@@ -8410,6 +8491,124 @@
           "result"
         ],
         "title": "StoreSyncResult",
+        "type": "object"
+      },
+      "StoreVersionsResult": {
+        "description": "Envelope obserwator-result/1 of the command store versions",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Page"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Paging: total, next_cursor, truncated"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CurrentVersion"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function current_versions",
+            "title": "Result"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "StoreVersionsResult",
         "type": "object"
       },
       "SyncReport": {
@@ -11626,6 +11825,7 @@
                 "store init",
                 "store info",
                 "store scan",
+                "store versions",
                 "store check",
                 "store sync",
                 "store catalog",
@@ -20827,6 +21027,301 @@
           {}
         ],
         "summary": "store sync",
+        "tags": [
+          "store"
+        ]
+      }
+    },
+    "/api/v1/store/versions": {
+      "get": {
+        "description": "List the version each dataset of a raw or data root serves now. Older versions are left out; a sub-daily dataset has one version per month, an archive dataset one per file. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "operationId": "obserwator_store_versions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "description": "Kind of version: archive, pmaxtp (raw root), series, catalog, analyses, catchments or profiles (data root); none = all",
+              "enum": [
+                "archive",
+                "series",
+                "catalog",
+                "pmaxtp",
+                "analyses",
+                "catchments",
+                "profiles"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "description": "Provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+              "enum": [
+                "IMGW",
+                "CHMU",
+                "GDANSKIEWODY",
+                "PIG",
+                "CAMELS",
+                "CMEMS",
+                "SMHI",
+                "SYKE",
+                "FMI"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "description": "Page size (default and at most OBSERWATOR_API_MAX_LIMIT)",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "description": "Page to read: page.next_cursor of the previous page (opaque)",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreVersionsResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599,
+                          "minimum": 400,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599,
+                      "minimum": 400,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "store versions",
         "tags": [
           "store"
         ]

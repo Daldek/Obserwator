@@ -2726,6 +2726,10 @@
               "value": "store scan"
             },
             {
+              "meaning": "List the version each dataset of a raw or data root serves now.",
+              "value": "store versions"
+            },
+            {
               "meaning": "Check the freshness of the dataset archives without downloading data.",
               "value": "store check"
             },
@@ -9287,6 +9291,187 @@
         "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
       ],
       "summary": "Download new or missing archives into the raw root."
+    },
+    {
+      "check": null,
+      "description": "List the version each dataset of a raw or data root serves now. Older versions are left out; a sub-daily dataset has one version per month, an archive dataset one per file. Offline, without writing.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator store versions --root /data/obserwator --kind series --json",
+          "result": [
+            {
+              "dataset": "pl.imgw.hydro_daily",
+              "file": "series.json",
+              "kind": "series",
+              "provider": "IMGW",
+              "schema": "obserwator-current-version/1",
+              "slot": "series:pl.imgw.hydro_daily"
+            }
+          ]
+        }
+      ],
+      "function": "current_versions",
+      "group": "store",
+      "i18n": {
+        "pl": {
+          "description": "Wypisz wersję, którą każdy zbiór katalogu surowego lub danych podaje teraz. Starsze wersje są pominięte; zbiór o kroku krótszym niż doba ma jedną wersję na miesiąc, zbiór archiwów jedną na plik. Offline, bez zapisu.",
+          "rules": [],
+          "summary": "Wypisz wersję, którą każdy zbiór katalogu surowego lub danych podaje teraz."
+        }
+      },
+      "name": "store versions",
+      "operation_id": "obserwator_store_versions",
+      "options": [
+        {
+          "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator)",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Kind of version: archive, pmaxtp (raw root), series, catalog, analyses, catchments or profiles (data root); none = all",
+          "enum": [
+            {
+              "meaning": "Stored version of a source archive",
+              "value": "archive"
+            },
+            {
+              "meaning": "Stored version of a normalized series",
+              "value": "series"
+            },
+            {
+              "meaning": "Stored version of a station catalog",
+              "value": "catalog"
+            },
+            {
+              "meaning": "Stored version of a PMAXTP grid cell",
+              "value": "pmaxtp"
+            },
+            {
+              "meaning": "Stored version of the analyses of a provider's stations",
+              "value": "analyses"
+            },
+            {
+              "meaning": "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
+              "value": "catchments"
+            },
+            {
+              "meaning": "Stored version of a month of a platform's profiles",
+              "value": "profiles"
+            }
+          ],
+          "flags": [
+            "--kind",
+            "-k"
+          ],
+          "name": "kind",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            },
+            {
+              "meaning": "Gdańskie Wody Sp. z o.o.",
+              "value": "GDANSKIEWODY"
+            },
+            {
+              "meaning": "Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy",
+              "value": "PIG"
+            },
+            {
+              "meaning": "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland",
+              "value": "CAMELS"
+            },
+            {
+              "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
+              "value": "CMEMS"
+            },
+            {
+              "meaning": "Sveriges meteorologiska och hydrologiska institut",
+              "value": "SMHI"
+            },
+            {
+              "meaning": "Suomen ympäristökeskus",
+              "value": "SYKE"
+            },
+            {
+              "meaning": "Ilmatieteen laitos",
+              "value": "FMI"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Page size",
+          "flags": [
+            "--limit"
+          ],
+          "min": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Page to read: page.next_cursor of the previous page (opaque)",
+          "flags": [
+            "--cursor"
+          ],
+          "name": "cursor",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/store/versions",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "bounded",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "CurrentVersion",
+      "rules": [],
+      "summary": "List the version each dataset of a raw or data root serves now."
     },
     {
       "check": null,
