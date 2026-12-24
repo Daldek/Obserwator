@@ -3,7 +3,8 @@ Data fetching functions for IMGW public data.
 
 Provides both synchronous and asynchronous versions of all fetch functions.
 Data is fetched directly from IMGW servers and returned; nothing is stored in a
-root. Every answer of a source of current data is kept as it came in the capture
+root. PMAXTP is read from the raw root or from the answers kept in ``cache_dir`` before
+IMGW-PIB is asked (``obserwator._pmaxtp_kept``, ADR-058). Every answer of a source of current data is kept as it came in the capture
 spool of ``state_dir`` (`_keep`, ``obserwator.captures``, ADR-030 D7). The paced
 requests of a harvest (`PacedSession`: the spacing to a deadline, the backoff and
 gzip, ADR-030 D9) are here too.
@@ -433,6 +434,7 @@ def _pmaxtp_result(
             data=PMaXTPData.from_api_response(cast(dict[str, Any], raw_data)),
             edition=IMGW_PMAXTP_EDITION,
             fetched_at=f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
+            source="live",
         )
     except (ValidationError, AttributeError, TypeError, ValueError) as exc:
         raise ObserwatorDataError(
@@ -450,9 +452,10 @@ def fetch_pmaxtp(
     method: Literal["POT", "AMP"] = "POT",
     timeout: float = DEFAULT_TIMEOUT,
     validate_coords: bool = True,
+    on_notice: NoticeHook | None = None,
 ) -> PMaXTPResult:
     """
-    Fetch PMAXTP data of a point: IMGW-PIB's maximum precipitation.
+    PMAXTP data of a point: IMGW-PIB's maximum precipitation.
 
     PMAXTP („maksymalne opady o określonym czasie trwania i prawdopodobieństwie
     przewyższenia”, the PMAXTP project of IMGW-PIB, ed. B. Ozga-Zieliński, 2022)
@@ -464,6 +467,13 @@ def fetch_pmaxtp(
     100 stations; IMGW-PIB's own answer for one of those stations may differ at
     the same place. The values are of the atlas IMGW-PIB's page shows, made from
     the series of 1996-2025 (``edition``); the atlas of 1986-2015 is not asked.
+
+    The values come from the first of (``source``): the cell in the default raw root,
+    stored by `sync_pmaxtp` (``store``); an answer of the same cell kept in
+    ``cache_dir`` for less than 30 days (``kept``); IMGW-PIB (``live``), whose answer is
+    then kept. When IMGW-PIB does not answer, an older kept one is given with a
+    ``kept_answer`` notice. ``fetched_at`` is always the time IMGW-PIB gave the values;
+    `sync_pmaxtp` asks IMGW-PIB every time.
 
     Parameters
     ----------
@@ -481,13 +491,17 @@ def fetch_pmaxtp(
         Request timeout in seconds.
     validate_coords : bool, optional
         Whether to validate coordinates are within Poland.
+    on_notice : NoticeHook or None, optional
+        Called with a warning: ``kept_answer`` (IMGW-PIB did not answer; the date of
+        the answer given in its place) or ``store_unreadable`` (the raw root could not
+        be read and was passed over).
 
     Returns
     -------
     PMaXTPResult
         Precipitation data including ks (quantiles [mm]), sg (upper
         confidence bounds [mm]) and rb (estimation errors [mm]), with the
-        ``edition`` of the atlas and ``fetched_at``.
+        ``edition`` of the atlas, ``fetched_at`` and ``source``.
 
     Raises
     ------
@@ -496,11 +510,12 @@ def fetch_pmaxtp(
         or the API reports the point outside its grid (e.g. Kaliningrad,
         Lviv, the Baltic Sea).
     ObserwatorConnectionError
-        If the IMGW server cannot be reached or answers with an HTTP error
-        (``details`` ``url``, ``reason`` and, for HTTP errors, ``status``).
+        If the IMGW server cannot be reached or answers with an HTTP error and no
+        answer of the cell is kept (``details`` ``url``, ``reason`` and, for HTTP
+        errors, ``status``).
     ObserwatorDataError
         If response parsing fails, the API reports another error or the
-        response has no quantile table.
+        response has no quantile table, and no answer of the cell is kept.
 
     Examples
     --------
@@ -521,8 +536,18 @@ def fetch_pmaxtp(
     if validate_coords:
         _validate_poland_coords(latitude, longitude)
     url = build_pmaxtp_url(latitude, longitude, method=method)
-    payload = _json_payload(_get(url, timeout=timeout))
-    return _pmaxtp_result(payload, method, latitude, longitude)
+    from obserwator import _pmaxtp_kept as answers
+
+    found = answers.near(latitude, longitude, method, on_notice=on_notice)
+    if found is not None:
+        return found
+    try:
+        payload = _json_payload(_get(url, timeout=timeout))
+        result = _pmaxtp_result(payload, method, latitude, longitude)
+    except (ObserwatorConnectionError, ObserwatorDataError) as exc:
+        return answers.instead(exc, latitude, longitude, method, on_notice=on_notice)
+    answers.keep(payload, result, method)
+    return result
 
 
 async def fetch_pmaxtp_async(
@@ -532,6 +557,7 @@ async def fetch_pmaxtp_async(
     method: Literal["POT", "AMP"] = "POT",
     timeout: float = DEFAULT_TIMEOUT,
     validate_coords: bool = True,
+    on_notice: NoticeHook | None = None,
 ) -> PMaXTPResult:
     """
     Async version of `fetch_pmaxtp`, with identical arguments and result.
@@ -541,8 +567,22 @@ async def fetch_pmaxtp_async(
     if validate_coords:
         _validate_poland_coords(latitude, longitude)
     url = build_pmaxtp_url(latitude, longitude, method=method)
-    payload = _json_payload(await _get_async(url, timeout=timeout))
-    return _pmaxtp_result(payload, method, latitude, longitude)
+    from obserwator import _pmaxtp_kept as answers
+
+    found = await asyncio.to_thread(
+        answers.near, latitude, longitude, method, on_notice=on_notice
+    )
+    if found is not None:
+        return found
+    try:
+        payload = _json_payload(await _get_async(url, timeout=timeout))
+        result = _pmaxtp_result(payload, method, latitude, longitude)
+    except (ObserwatorConnectionError, ObserwatorDataError) as exc:
+        return await asyncio.to_thread(
+            answers.instead, exc, latitude, longitude, method, on_notice=on_notice
+        )
+    await asyncio.to_thread(answers.keep, payload, result, method)
+    return result
 
 
 # ============================================================================

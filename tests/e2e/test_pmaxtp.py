@@ -307,3 +307,27 @@ def test_a_full_answer_draws_a_curve_per_probability_over_every_duration(open_pa
     text = _readout(page, chart, "End")
     assert "t = 4,320 min" in text
     assert f"p = 0.01 %: {q:.1f}\u00a0dm³/(s·ha)" in text, text
+
+
+def test_an_old_answer_is_shown_with_a_note_of_its_date(open_page):
+    page = open_page(VIEW, lang="en")
+    old = {
+        **_answer(page),
+        "source": "kept",
+        "stale": True,
+        "fetched_at": "2026-10-01T08:00:00Z",
+    }
+    page.route(
+        "**/api/pmaxtp?*",
+        lambda route: route.fulfill(
+            status=200, content_type="application/json", body=json.dumps(old)
+        ),
+    )
+
+    page.goto(f"{page.url.split('?')[0]}{VIEW}&lat={LAT:.4f}&lon={LON:.4f}")
+
+    note = page.locator(".pmaxtp-result .note-box")
+    note.wait_for()
+    assert "does not answer" in note.inner_text()
+    assert "2026" in note.inner_text()
+    assert page.locator(".pmaxtp-result .pm-table").is_visible()

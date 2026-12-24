@@ -17,10 +17,13 @@ is served all the same.
   snapshot, shown with its time, and the next try waits a minute.
 - PMAXTP of a point (`fetch_pmaxtp`; `Pmaxtp` over `PointCache`): per method and point
   at the four decimals of IMGW-PIB's address, 24 hours, at most 1,000 points, one live
-  request at a time. A point not kept is a new one: at most ``pmaxtp_limit`` of one
+  request at a time. A point not in memory is read from the raw root or the answers kept
+  on disk (`obserwator._pmaxtp_kept`, ADR-058); one that is in neither is a new one, asked
+  of IMGW-PIB: at most ``pmaxtp_limit`` of one
   client and ``pmaxtp_total_limit`` of all in ``request_window`` seconds, at most
   `PMAXTP_WAITING` waiting for the live request, and a point that failed is not asked
-  again for a minute; past a bound the answer is ``rate_limited``.
+  again for a minute (an old kept answer served in its place included); past a bound the
+  answer is ``rate_limited``.
 - The live tail of a station's chart in „teraz” (ADR-030's step O6, `LiveTail`): the hours after its
   newest stored hour, asked of its provider's adapter (`ProviderAdapter.live_tail`:
   hydro-back with the smallest ``hoursInterval`` it takes that reaches the hours since
@@ -55,6 +58,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import obserwator
+from obserwator import _pmaxtp_kept
 from obserwator.datasets import get_provider, providers
 from obserwator.exceptions import ObserwatorError
 from obserwator.fetch import DEFAULT_TIMEOUT
@@ -64,6 +68,7 @@ from obserwator.store.subdaily import tail_hours
 from obserwator.store.types import StationFeature
 
 if TYPE_CHECKING:
+    from obserwator.models import PMaXTPResult
     from obserwator.nogat_logging import ServerLog
     from obserwator.providers.base import Answer
 
@@ -631,7 +636,8 @@ class PointCache[T]:
     one live request runs at a time for the whole cache. The GUI keeps its documents of
     PMAXTP here (`Pmaxtp`), a public REST server the envelopes of ``pmaxtp fetch``
     (`obserwator.api.public`). An error of the source is kept for `PMAXTP_RETRY_S`, and
-    the keys with no answer kept, the new ones, are bounded.
+    so is an old answer given in its place (``stands_in``). The keys whose answer is
+    neither here nor near (``near`` of `get`), the new ones, are bounded.
 
     Parameters
     ----------
@@ -646,6 +652,9 @@ class PointCache[T]:
         Logs one request (`FetchRecord`): `log_fetch` by default, IMGW-PIB's words.
     source : str, optional
         The source's name in the log records.
+    stands_in : callable, optional
+        Whether an answer of ``fetch`` is an old one given because the source did not
+        answer: logged as a failed request. None is, by default.
     """
 
     def __init__(
@@ -658,7 +667,9 @@ class PointCache[T]:
         log: ServerLog | None = None,
         record: FetchRecord = log_fetch,
         source: str = "pmaxtp",
+        stands_in: Callable[[T], bool] = lambda value: False,
     ) -> None:
+        self._stands_in = stands_in
         self._clock = clock
         self._log = log
         self._record = record
@@ -707,10 +718,15 @@ class PointCache[T]:
         )
 
     def get(
-        self, key: Hashable, fetch: Callable[[], T], *, client: str = ""
+        self,
+        key: Hashable,
+        fetch: Callable[[], T],
+        *,
+        client: str = "",
+        near: Callable[[], T | None] = lambda: None,
     ) -> Kept[T]:
         """
-        The answer of a key: from memory, else asked by ``fetch`` and kept.
+        The answer of a key: from memory, else ``near``, else asked by ``fetch``.
 
         Parameters
         ----------
@@ -720,6 +736,9 @@ class PointCache[T]:
             Asks the source; called only when the key has no answer served.
         client : str, optional
             Who asks: the client's address, whose new keys are counted.
+        near : callable, optional
+            The answer of a key that needs no request to the source (PMAXTP's store and
+            kept answers), or None; it is not counted.
 
         Returns
         -------
@@ -736,16 +755,37 @@ class PointCache[T]:
         found = self._hit(key)
         if found is not None:
             return found
+        found = self._near(key, near)
+        if found is not None:
+            return found
         self._admit(client)
+        asked = False
         try:
             with self._live:
-                found = self._hit(key)
+                # The request waited for may have brought this answer.
+                found = self._hit(key) or self._near(key, near)
                 if found is not None:
                     return found
+                asked = True
                 kept = self._ask(key, fetch)
         finally:
             with self._cache:
                 self._waiting -= 1
+            if not asked:
+                self._clients.give_back(client)
+                self._total.give_back("")
+        return self._remember(key, kept)
+
+    def _near(self, key: Hashable, near: Callable[[], T | None]) -> Kept[T] | None:
+        value = near()
+        if value is None:
+            return None
+        return self._remember(key, self._made(value, PMAXTP_TTL_S))
+
+    def _made(self, value: T, life: float) -> Kept[T]:
+        return Kept(value, utc_now(), next(_SERIALS), self._clock() + life)
+
+    def _remember(self, key: Hashable, kept: Kept[T]) -> Kept[T]:
         with self._cache:
             self._failed.pop(key, None)
             self._points[key] = kept
@@ -768,8 +808,15 @@ class PointCache[T]:
                 while len(self._failed) > PMAXTP_ENTRIES:
                     self._failed.popitem(last=False)
             raise
-        self._record(self._log, self._source, time.perf_counter() - began)
-        return Kept(value, utc_now(), next(_SERIALS), self._clock() + PMAXTP_TTL_S)
+        seconds = time.perf_counter() - began
+        if self._stands_in(value):
+            failure = ObserwatorError(
+                message("gui.errors.pmaxtp_stood_in"), code="source_unavailable"
+            )
+            self._record(self._log, self._source, seconds, error=failure)
+            return self._made(value, PMAXTP_RETRY_S)
+        self._record(self._log, self._source, seconds)
+        return self._made(value, PMAXTP_TTL_S)
 
     def remaining(self, kept: Kept[T]) -> float:
         """How long an answer is still served [s]: from 0 to `PMAXTP_TTL_S`."""
@@ -779,6 +826,9 @@ class PointCache[T]:
 class Pmaxtp:
     """
     PMAXTP of points, kept in memory for a day (`PointCache`).
+
+    A point not in memory comes from the raw root or the answers kept on disk
+    (`obserwator._pmaxtp_kept.near`) before IMGW-PIB is asked.
 
     Parameters
     ----------
@@ -805,7 +855,12 @@ class Pmaxtp:
     ) -> None:
         self._fetch = fetch or obserwator.fetch_pmaxtp
         self._points: PointCache[dict[str, Any]] = PointCache(
-            limit=limit, total=total, window=window, clock=clock, log=log
+            limit=limit,
+            total=total,
+            window=window,
+            clock=clock,
+            log=log,
+            stands_in=lambda document: bool(document["stale"]),
         )
 
     def get(
@@ -833,8 +888,10 @@ class Pmaxtp:
         dict
             ``method``, ``latitude``, ``longitude``, ``durations`` [min],
             ``probabilities`` [%], ``data`` (the tables of the answer),
-            ``edition`` (of the atlas), ``fetched_at``, ``source_url`` (IMGW-PIB's
-            own answer) and the equivalent ``command`` line.
+            ``edition`` (of the atlas), ``fetched_at``, ``source`` (``live``, ``kept``
+            or ``store``), ``stale`` (an old kept answer, since IMGW-PIB did not
+            answer), ``source_url`` (IMGW-PIB's own answer) and the equivalent
+            ``command`` line.
 
         Raises
         ------
@@ -843,15 +900,24 @@ class Pmaxtp:
             new point past the bounds (`PointCache`).
         """
         key = (method, f"{latitude:.4f}", f"{longitude:.4f}")
-        return self._points.get(
-            key, partial(self._document, method, latitude, longitude), client=client
-        ).value
 
+        def near() -> dict[str, Any] | None:
+            found = _pmaxtp_kept.near(latitude, longitude, method)
+            if found is None:
+                return None
+            return self._document(found, method, latitude, longitude)
+
+        def fetch() -> dict[str, Any]:
+            result = self._fetch(latitude, longitude, method=method)
+            return self._document(result, method, latitude, longitude)
+
+        return self._points.get(key, fetch, client=client, near=near).value
+
+    @staticmethod
     def _document(
-        self, method: PmaxtpMethod, latitude: float, longitude: float
+        result: PMaXTPResult, method: PmaxtpMethod, latitude: float, longitude: float
     ) -> dict[str, Any]:
-        """Ask IMGW-PIB for PMAXTP of a point and make the GUI's document of it."""
-        result = self._fetch(latitude, longitude, method=method)
+        """The GUI's document of PMAXTP of a point."""
         data = result.data.model_dump(mode="json")
         first: dict[str, Any] = next(iter(data["ks"].values()), {})
         return {
@@ -864,6 +930,8 @@ class Pmaxtp:
             "unit": "mm",
             "edition": result.edition,
             "fetched_at": result.fetched_at,
+            "source": result.source,
+            "stale": _pmaxtp_kept.stands_in(result),
             "source_url": obserwator.build_pmaxtp_url(
                 latitude, longitude, method=method
             ),

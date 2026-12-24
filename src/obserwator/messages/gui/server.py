@@ -175,6 +175,10 @@ MESSAGES: dict[str, Text] = {
         "Too many new points of PMAXTP. Try again in {seconds} s.",
         "Zbyt wiele nowych punktów PMAXTP. Spróbuj ponownie za {seconds} s.",
     ),
+    "errors.pmaxtp_stood_in": Text(
+        "PMAXTP did not answer; an older kept answer was served",
+        "PMAXTP nie odpowiedziało; podano starszą, zachowaną odpowiedź",
+    ),
     "errors.analyses_busy": Text(
         "Too many analyses wait to be computed. Try again in {seconds} s.",
         "Zbyt wiele analiz czeka na obliczenie. Spróbuj ponownie za {seconds} s.",

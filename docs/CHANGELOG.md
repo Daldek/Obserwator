@@ -43,6 +43,16 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   JSON file and in the columns `edition` and `fetched_at` of its CSV, before `attribution`;
   the row „Atlas” of the GUI's results. A reader that takes the CSV's columns by number
   finds the lines two columns further.
+- **PMAXTP answers are kept by grid cell and serve when IMGW-PIB does not
+  ([ADR-058](DECISIONS.md#adr-058-pmaxtp-answers-kept-by-grid-cell)).** `pmaxtp fetch`,
+  `fetch_pmaxtp`, REST, MCP and the GUI read a point from the cell stored in the raw root,
+  else from an answer of the same cell kept for less than 30 days, else ask IMGW-PIB and
+  keep its answer in `<cache_dir>/obserwator/pmaxtp/` (at most 10,000 files and 50 MB).
+  When IMGW-PIB does not answer, an older kept answer is given with the warning
+  `kept_answer` and its date; without one the error `source_unavailable` names the atlas.
+  New optional field `source` (`live`, `kept`, `store`) of `PMaXTPResult`
+  (`obserwator-pmaxtp-result/1`), of the GUI's document (with `stale`) and of its JSON
+  file; new parameter `on_notice` of `fetch_pmaxtp` and `fetch_pmaxtp_async`.
 - `IMGW_PMAXTP_EDITION` and `IMGW_PMAXTP_FIRST_EDITION` in `obserwator.urls`.
 - A live test compares the address Obserwator asks with the one IMGW-PIB's page asks
   (`tests/live/test_pmaxtp_live.py`), so the next change of the atlas is noticed.
@@ -51,6 +61,12 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Changed
 
+- `pmaxtp fetch` may answer without a request, so its `--check` says so when the point is
+  stored or kept. To have IMGW-PIB asked whatever is kept, use `pmaxtp sync`. A program
+  that calls `fetch_pmaxtp` as a library now writes to `cache_dir`; a test of such a
+  program points `OBSERWATOR_CACHE_DIR` at a directory of its own.
+- `pmaxtp_limit` and `pmaxtp_total_limit` count only the points IMGW-PIB is really asked
+  for: a stored or kept one is free.
 - **PMAXTP gives the present atlas, and design depths change
   ([ADR-057](DECISIONS.md#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)).** In
   November 2026 IMGW-PIB replaced the atlas on its page: the values now come from the

@@ -251,7 +251,7 @@ class Settings(BaseSettings):
     # refused (403 forbidden, ?check=true and
     # /mcp included), a command that asks a provider answers only from the server's own
     # cache (current data from a snapshot of at most 600 s, PMAXTP from a day's cache per
-    # point), stations find with source=live and store check are refused, every client
+    # point, the raw root or the answers kept by grid cell), stations find with source=live and store check are refused, every client
     # address is limited to request_limit requests in request_window seconds (429
     # rate_limited, Nogat DEV-15.9) and the answers are Cache-Control: public.
     api_public: bool = False
@@ -293,7 +293,7 @@ class Settings(BaseSettings):
     request_window: int = Field(default=60, ge=1)
     # The bounds of what one request may start: new points of PMAXTP of one client and of
     # all in request_window seconds (the GUI, and obserwator server with api_public; a
-    # point kept in memory is free), the computations of a person's choices waiting for
+    # point in memory, stored or kept on disk is free), the computations of a person's choices waiting for
     # Hydrolog (half of them of one client), the reports of all clients in a UTC day and
     # the size of feedback.jsonl.
     pmaxtp_limit: int = Field(default=30, ge=1)

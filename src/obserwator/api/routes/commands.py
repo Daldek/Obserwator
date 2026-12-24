@@ -1130,7 +1130,8 @@ def _description(route: _Route) -> str:
             "",
             "A public server (OBSERWATOR_API_PUBLIC) answers it from its own cache: "
             "current data from a snapshot of the whole answer at most 600 s old, "
-            "PMAXTP from a day's cache of the point at four decimals "
+            "PMAXTP from a day's cache of the point at four decimals, the raw root or "
+            "the answers kept by grid cell "
             "(Cache-Control max-age: the cache's remaining life).",
         ]
     return "\n".join(lines)

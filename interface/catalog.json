@@ -4757,7 +4757,7 @@
     },
     {
       "check": "pmaxtp fetch",
-      "description": "Fetch the PMAXTP maximum precipitation of a point. Live, without saving.",
+      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -4793,7 +4793,7 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Na żywo, bez zapisu.",
+          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
           "rules": [],
           "summary": "Pobierz opady maksymalne PMAXTP dla punktu."
         }

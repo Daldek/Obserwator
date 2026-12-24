@@ -44,6 +44,7 @@ from obserwator.api.errors import hide_server_paths
 from obserwator.api.instance import served_instance
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import describe_os_error
+from obserwator.fetch import fetch_pmaxtp
 from obserwator.messages import localize
 from obserwator.store.types import page_cursor
 from obserwator.testing import FixtureRoots
@@ -367,6 +368,8 @@ def recorded(imgw):
     imgw.publish_catalog_sources()
     imgw.publish_live()
     imgw.publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
+    # Kept (ADR-058), so every interface answers the same values of the same time.
+    fetch_pmaxtp(52.23, 21.01)
     return imgw
 
 
