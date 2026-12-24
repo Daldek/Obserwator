@@ -20,8 +20,8 @@ they hold behind a prefix (Nogat AGI-6.7), and ``capabilities``, each only when 
 
 ``gui`` is ``[nogat.gui] obserwator`` of ``nogat.toml`` (DEV-15.4); ``instance`` the
 title and featured provider of a declared ``[obserwator.instance]``; ``terms`` the
-regulamin the deployment's GUI serves at ``terms.html`` (DEV-15.7, ADR-042: the kit's
-with a usable ``[nogat.operator]``, else the instance's own) with its version from its
+operator's own regulamin, which the deployment's GUI serves at ``terms.html`` (ADR-042,
+``[obserwator.instance] terms``), with its version from its
 first lines (``Wersja X.Y``), absent where there is none; ``attribution`` and
 ``terms_notice`` the lines of the served providers: those of their current station
 catalogs, IMGW-PIB's current data and PMAXTP where served. A server that serves a front
@@ -195,24 +195,14 @@ def terms(instance: Instance | None) -> dict[str, str] | None:
     """
     The regulamin the deployment's GUI serves and its version; None without one.
 
-    The GUI at ``[nogat.gui] obserwator`` serves ``terms.html``: the instance's own
-    regulamin (``[obserwator.instance] terms``), else the kit's while
-    ``[nogat.operator]`` is usable (ADR-025 D9, DEV-15.7). Its version is the first
-    ``Wersja X.Y`` of its text.
+    The instance's own (``[obserwator.instance] terms``, ADR-025 D9) at ``terms.html`` of
+    the GUI at ``[nogat.gui] obserwator``. Its version is the first ``Wersja X.Y`` of its
+    text.
     """
     address = environment.gui_addresses().get(TOOL)
-    if not address:
+    if not address or instance is None or instance.terms is None:
         return None
-    if instance is not None and instance.terms is not None:
-        text = instance.terms.text
-    elif environment.operator().usable:
-        from obserwator.gui import WEB_DIR
-        from obserwator.gui._terms import TEMPLATE
-
-        text = (WEB_DIR / TEMPLATE).read_text(encoding="utf-8")
-    else:
-        return None
-    found = _VERSION_LINE.search(text)
+    found = _VERSION_LINE.search(instance.terms.text)
     if found is None:
         return None
     return {"url": urljoin(address, TERMS_PAGE), "version": found["version"]}

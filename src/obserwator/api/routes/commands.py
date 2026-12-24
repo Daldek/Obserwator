@@ -79,7 +79,7 @@ import tempfile
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal, NoReturn, TypedDict, cast
@@ -102,6 +102,7 @@ from pydantic import (
 from tuga import Provided
 
 import obserwator
+from obserwator._deprecation import FIRST_DAY
 from obserwator._file_names import (
     analyses_file_name,
     catchment_file_name,
@@ -120,7 +121,7 @@ from obserwator.api.caching import (
     series_pointers,
 )
 from obserwator.api.computing import COMMANDS, Computing, waiting_threads
-from obserwator.api.deprecation import SUNSET, DeprecatedRoute
+from obserwator.api.deprecation import DeprecatedRoute
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
 from obserwator.api.front import client_of
 from obserwator.api.instance import Scope, scope_of, served_instance
@@ -1157,7 +1158,7 @@ def _description(route: _Route) -> str:
     if route.method == "POST":
         lines += [
             "",
-            f"Deprecated: 4.0.0, not before {SUNSET + timedelta(days=1):%Y-%m-%d}, "
+            f"Deprecated: 4.0.0, not before {FIRST_DAY}, "
             f"removes this route. Run `obserwator {route.spec.name}` or the Python "
             f"function `{route.spec.function}` on the computer that keeps the store.",
             "",

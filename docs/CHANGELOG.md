@@ -35,6 +35,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
   4.0.0 does not come before 2027-11-01. Run the same command (`obserwator store sync`)
   or Python function (`sync_store`) on the computer that keeps the store; the commands,
   the library and `obserwator mcp` keep them.
+- **The web GUI: `obserwator gui serve`, `obserwator.gui` with its private API and the extra
+  `gui`** ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)). Latarnik, the
+  front of the ecosystem, serves the site from `obserwator server`; 4.0.0, not before
+  2027-11-01, removes the GUI. `gui serve` works as before and says so on standard error and
+  in its help; every answer of the GUI carries `Deprecation` and `Sunset`.
 - **`api_public` (`OBSERWATOR_API_PUBLIC`):** a server for clients outside the machine
   stands behind a front and gets a file of its clients' keys (below); the server warns at
   the start, `config show` lists the problem `deprecated_api_public`.
@@ -314,6 +319,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Removed
 
+- **The regulamin of a public GUI and the draft for other operators:** `terms.html` of a GUI
+  with `[nogat.operator]` links to the regulamin on the service's site, `terms.html` of the
+  `obserwator` address of `[nogat.gui]`, and the start warns that it only links. An operator
+  who serves this GUI at that very address names a regulamin of his own in
+  `[obserwator.instance] terms`, which is shown as before. `GET /api/v1/server` names
+  `terms` only with such a file.
 - **`deploy/`**: `obserwator-jobs.sh`, `obserwator-backup.sh` and their systemd units, with
   their tests, and the ready-made unit of the GUI in USAGE. The repository holds no script
   or unit of a host any more; installed copies go on working, since they call only the

@@ -52,6 +52,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 import obserwator
 from obserwator import _environment as environment
 from obserwator._borders import CZECHIA, POLAND
+from obserwator._deprecation import Deprecated
 from obserwator._file_names import (
     analyses_file_name,
     catchment_file_name,
@@ -123,7 +124,7 @@ from obserwator.gui._page import Site, WebFiles
 from obserwator.gui._root import DataRoot, StationsFormat
 from obserwator.gui._state import GuiState
 from obserwator.gui._stripes import stripes as stripes_prototype
-from obserwator.gui._terms import terms_page
+from obserwator.gui._terms import regulamin_address, terms_page
 from obserwator.gui._traffic import HEALTH, Traffic, TrafficState, client_of, is_admin
 from obserwator.instance import Instance
 from obserwator.messages import LANGS, Lang, localize, message
@@ -1603,7 +1604,7 @@ def _page_address(request: Request, code: str) -> str:
 
 @_route
 async def terms_html(request: Request) -> Response:
-    """``terms.html`` (DEV-15.7): the kit's terms, or the operator's, filled."""
+    """``terms.html``: a link to the regulamin on the site, or the operator's own."""
     terms = _gui(request).terms
     if terms is None:
         raise GuiError("not_found", message("gui.errors.not_found", path="terms.html"))
@@ -1998,6 +1999,9 @@ def build_app(
             LOG.warning("%s", notice)
         if config.operator is not None and served_hosts(config) == {"localhost"}:
             LOG.warning("%s", message("gui.server.no_name"))
+        address = regulamin_address(config)
+        if address is not None:
+            LOG.warning("%s", message("gui.public.terms_only_linked", url=address))
         writes = config.writes_own_files
         if not writes:
             LOG.warning(
@@ -2037,7 +2041,7 @@ def build_app(
                 daily=config.feedback_daily_limit,
                 max_bytes=config.feedback_max_mb * 1024 * 1024,
             ),
-            terms=terms_page(config, WEB),
+            terms=terms_page(config),
             use_records=UseRecords(
                 config.gui_dir / USE_RECORDS_FILE if writes else None
             ),
@@ -2107,6 +2111,8 @@ def build_app(
         Mount("/", WebFiles(site=site, directory=WEB, html=True)),
     ]
     middleware = [
+        # The GUI goes in 4.0.0, its pages and private API with it
+        Middleware(Deprecated),
         Middleware(Traffic, state=state.traffic),
         Middleware(SecurityHeaders, policy=csp(config), hosts=served_hosts(config)),
         Middleware(GZipMiddleware, minimum_size=1024),

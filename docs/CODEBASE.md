@@ -29,6 +29,7 @@ src/obserwator/
 ├── parsers.py            # PUBLIC: Parser re-exports (IMGW-PIB hydro/meteo, ČHMÚ, Gdańskie Wody, Copernicus Marine's platform list, station lists)
 ├── testing.py            # PUBLIC module of its own (Nogat AGI-7.1): build_fixture_store (complete, complete_pl_cz, ..., groundwater_pl with PIG-PIB) → FixtureRoots(raw, data), fixture_files; build_camels_archive (a small synthetic CAMELS-PL ZIP of the real layout, the same bytes on every call, its re-pinned Release) and camels_releases (the supported releases pinned for a block, ADR-036); recorded answers never reach the capture spool
 ├── _jsonable.py          # Single JSON converter (envelope, relative store paths)
+├── _deprecation.py       # What 4.0.0 removes: DEPRECATED, SUNSET (the one end date), Deprecated (ASGI: the two headers on every answer, the GUI's)
 ├── _environment.py       # nogat.toml, NOGAT_* variables, user directories (DEV-18.1); [nogat.gui] (gui_addresses), [nogat.operator] (operator); credential keys
 ├── _borders.py           # The packaged state borders (border, PROVIDERS): PRG (GUGiK) and RÚIAN (ČÚZK), written only by scripts/build_borders.py (ADR-018); standard library only
 ├── _http_headers.py      # Security headers of both servers (nosniff, Referrer-Policy, Permissions-Policy): security_headers; standard library only
@@ -74,7 +75,7 @@ src/obserwator/
 │   └── plain.py          # plain_actions: the obserwator-plan/1 actions of a plain write
 ├── api/                  # FastAPI REST API [optional: obserwator[api]]
 │   ├── main.py           # App entry point (/health, /api/v1, /api/v1/server, /llms.txt, /ogcapi/, /mcp; GET / redirects to /api/v1/docs/); middleware: GZip, EncodedTag, CORS, DistinctVary, PublicMode, Front, security headers, access log; the lifespan keeps the server's records of use (UseRecords.for_server, ADR-047)
-│   ├── deprecation.py    # Routes that 4.0.0 removes (ADR-061): DeprecatedRoute (Deprecation and Sunset on every answer), DEPRECATED, SUNSET, the one end date
+│   ├── deprecation.py    # Routes that 4.0.0 removes (ADR-061): DeprecatedRoute (Deprecation and Sunset on every answer)
 │   ├── api_docs.py       # The API page at /api/v1/docs/ (Nogat AGI-6.12): Nogat's kit 1.6.0 nogat-api-docs.html, .js, .css, byte copies in nogat/, no-cache, ETag, CSP 'self'; /api/v1/docs, /docs and /redoc 308 to it
 │   ├── routes/commands.py# Routes generated from the catalog (commands._input_schemas, x-obserwator.rest), Accept-Language (English by default), the resource class of each GET answer (_caching); a successful answer serving a CMEMS dataset counted in the records of use (ADR-047)
 │   ├── computing.py      # Computing: the data root read in a thread of its own (no request waits for it but for 20 s), stations read, series subdaily, series handoff, analyses compute, catchments read, store info --contents and instance area on the server: one snapshot of the data root (DataRoot) and the GUI's bounds (Analyses); ADR-065
@@ -119,7 +120,7 @@ src/obserwator/
     ├── _feedback.py      # POST api/feedback: „Zgłoś uwagę” reports in feedback.jsonl, next id in feedback.next_id (DEV-15.12), rewritten atomically under flock
     ├── _tables.py        # POST api/files/table/{code}: a table of the station panel as CSV: the page's cells checked (parse_table), written with the attribution and terms_notice columns of the stored analyses or datasets they come from (table_csv), named by table_file_name
     ├── _admin.py         # The admin panel's API (DEV-15.13): X-Admin-Key, api/admin/feedback|stats|status
-    ├── _terms.py         # terms.html: the terms of Nogat's kit (web/nogat/nogat-terms.html, kit 1.5.0, regulamin 1.2) filled for the deployment (DEV-15.7) with the blocks of its sources and of its allowed base maps, or the operator's of [obserwator.instance] (terms, from nogat-terms-operator.md); the former path regulamin.html answers 308 (ADR-042)
+    ├── _terms.py         # terms.html: a link to the regulamin on the service's site, or the operator's own of [obserwator.instance] (terms), filled with the deployment's fields and the blocks of its sources; the former path regulamin.html answers 308 (ADR-042)
     └── web/              # The page (package data): index.html, theme-init.js, favicon.ico and apple-touch-icon.png (rendered from nogat/marks/obserwator.svg), src/ (Preact + htm modules: map, list, panel, state.js (the address, with the cards' former ids as aliases, ADR-042), sections/, charts/chart.js (`Chart`, the kit's charts in the page's words and language, ADR-039), pmaxtp/, ui/), css/, vendor/ (Preact, htm, MapLibre GL JS, glyphs), nogat/ (tokens, marks, kit 1.5.0 of Nogat f4f7657: the lines W, WP and WK of PIG-PIB, the regulamin 1.2 with the block cmems of line CM, the charts nogat-chart.js and .css, the base maps and their map control nogat-basemaps.*, the map legend nogat-map-legend.*), admin/ (the admin panel, <nogat-admin>), guide/ (the guide in Polish; guide.js maps its former anchors, ADR-042; the former path instrukcja/ answers 308)
 
 AGENTS.md, llms.txt       # Agent guide — DERIVED files: regenerate with `obserwator commands guide` (drift test)

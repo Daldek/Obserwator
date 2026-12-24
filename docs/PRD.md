@@ -5,7 +5,7 @@
 Obserwator is a tool for downloading, exposing, versioning and basic visualization of hydrological and meteorological data published by IMGW-PIB and, since 3.0.0, by ČHMÚ (Czech Hydrometeorological Institute, opendata.chmi.cz). The product provides:
 - Python library (public API)
 - CLI application
-- Web GUI (`obserwator gui serve`): the stations of both providers on a map, their series, analyses and downloads, PMAXTP of a point
+- Web GUI (`obserwator gui serve`; deprecated, removed in 4.0.0: the site is Latarnik's): the stations of both providers on a map, their series, analyses and downloads, PMAXTP of a point
 - Public REST API
 - MCP server for AI agents (`obserwator mcp`, `/mcp`) and a generated agent guide (`AGENTS.md`, `llms.txt`)
 - Optional versioned data store in a raw and a data root ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), [ADR-017](DECISIONS.md#adr-017-the-data-root), [`docs/DECISIONS.md`](DECISIONS.md)) for consumers such as Archiwista and Retman

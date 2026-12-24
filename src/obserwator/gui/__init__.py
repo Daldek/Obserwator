@@ -1,6 +1,10 @@
 """
 Obserwator's web GUI (ADR-013): stations on a map, their data and analyses, PMAXTP.
 
+Deprecated: 4.0.0 removes it, not before `obserwator._deprecation.SUNSET`. Each of its
+answers carries ``Deprecation`` and ``Sunset``; Latarnik, the front of the ecosystem,
+serves the site from ``obserwator server``.
+
 Every station of the current catalogs is a point on one map; a click opens the station
 in the right panel, with a view for a hydrological and another for a meteorological
 station: its description, current IMGW-PIB measurements, its series as a chart and a

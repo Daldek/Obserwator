@@ -16,7 +16,7 @@ import respx
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
-from obserwator.api import deprecation
+from obserwator import _deprecation as deprecation
 from obserwator.api.errors import hide_server_paths
 from obserwator.api.main import app
 from obserwator.commands import (

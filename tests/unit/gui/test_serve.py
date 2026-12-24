@@ -72,6 +72,7 @@ def test_gui_serve_answers_until_sigterm_logs_and_ends_with_exit_code_0(
     fixture_root, settings, tmp_path, monkeypatch
 ):
     monkeypatch.setenv("OBSERWATOR_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("OBSERWATOR_LANG", "en")
     program = Path(sys.executable).with_name("obserwator")
     port = free_port()
     url = f"http://127.0.0.1:{port}/"
@@ -89,6 +90,7 @@ def test_gui_serve_answers_until_sigterm_logs_and_ends_with_exit_code_0(
     )
     reader.start()
     try:
+        notice = lines.get(timeout=DEADLINE_S)
         start = json.loads(lines.get(timeout=DEADLINE_S))
         with urllib.request.urlopen(url, timeout=10) as page:
             headers = dict(page.headers)
@@ -108,7 +110,9 @@ def test_gui_serve_answers_until_sigterm_logs_and_ends_with_exit_code_0(
     assert status == 200
     assert set(session["root"]["catalogs"]) == {"IMGW", "CHMU"}
     assert code == 0
-    # Standard output and error: the lifecycle records only (Nogat DEV-12.7).
+    # Standard output and error: that the GUI goes, then the lifecycle records only
+    # (Nogat DEV-12.7).
+    assert notice.startswith("Deprecated: the web GUI is removed in v4.0.0")
     assert stdout == ""
     assert [(r["kind"], r["event"]) for r in printed] == [
         ("lifecycle", "start"),
@@ -117,6 +121,7 @@ def test_gui_serve_answers_until_sigterm_logs_and_ends_with_exit_code_0(
     assert start["settings"]["url"] == url
     assert start["settings"]["root"] == str(fixture_root)
     assert "x-request-id" not in {name.lower() for name in headers}
+    assert headers["sunset"] == "Sun, 31 Oct 2027 23:59:59 GMT"
     # The files: <state_dir>/obserwator/logs/<kind>-YYYY-MM-DD.jsonl (DEV-12.6).
     logs = tmp_path / "state" / "obserwator" / "logs"
     written = {
@@ -156,6 +161,42 @@ def test_a_port_in_use_is_a_conflict(fixture_root, settings):
         "port": port,
     }
     assert result.exit_code == ERROR_CODES["conflict"].exit_code
+    # The notice of the removal goes before the error, whose line is the last one.
+    said = result.stderr.splitlines()
+    assert "2027-11-01" in said[0] and "Latarnik" in said[0]
+    assert json.loads(said[-1])["code"] == "conflict"
+
+
+def test_the_help_says_that_the_gui_goes():
+    from obserwator.cli.main import app
+
+    for words in (["gui", "--help"], ["gui", "serve", "--help"]):
+        result = CliRunner().invoke(app, words, env={"COLUMNS": "200"})
+        assert result.exit_code == 0
+        assert "v4.0.0" in result.output
+
+
+def test_every_answer_says_that_the_gui_goes(make_client):
+    client = make_client(request_limit=2)
+
+    answers = [
+        client.get(path, follow_redirects=False)
+        for path in (
+            "/",
+            "/api/session",
+            "/health",
+            "/css/app.css",
+            "/regulamin.html",
+            "/api/nothing",
+            "/",  # past the limit
+        )
+    ]
+
+    assert [answer.status_code for answer in answers][:5] == [200, 200, 200, 200, 308]
+    assert answers[-1].status_code == 429
+    for answer in answers:
+        assert answer.headers["deprecation"] == "@1798070400"
+        assert answer.headers["sunset"] == "Sun, 31 Oct 2027 23:59:59 GMT"
 
 
 def test_an_address_that_cannot_be_resolved_is_refused(fixture_root, settings):

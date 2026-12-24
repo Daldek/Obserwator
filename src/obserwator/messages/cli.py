@@ -360,13 +360,25 @@ MESSAGES = {
         "niego narzędzie zapisujące tylko planuje",
     ),
     "gui_help": Text(
-        "Obserwator's web GUI: stations on a map, their data and analyses, PMAXTP.",
-        "Web GUI Obserwatora: stacje na mapie, ich dane i analizy, PMAXTP.",
+        "Obserwator's web GUI: stations on a map, their data and analyses, PMAXTP "
+        "(deprecated: removed in v4.0.0).",
+        "Web GUI Obserwatora: stacje na mapie, ich dane i analizy, PMAXTP "
+        "(wycofywane: znika w v4.0.0).",
+    ),
+    "gui_deprecated": Text(
+        "Deprecated: the web GUI is removed in v4.0.0, not before {first_day}. The site "
+        "is served by Latarnik, the front of the ecosystem, from obserwator server; the "
+        "commands, the library, the REST API and the MCP server stay.",
+        "Wycofywane: web GUI znika w v4.0.0, nie wcześniej niż {first_day}. Stronę "
+        "udostępnia Latarnik, front ekosystemu, z obserwator server; komendy, "
+        "biblioteka, REST API i serwer MCP zostają.",
     ),
     "gui_serve_help": Text(
+        "Deprecated, removed in v4.0.0: Latarnik serves the site. "
         "Serve the web GUI until Ctrl+C or SIGTERM; it reads the data root and never "
         "writes it. Without sign-in: beyond this computer only as a public GUI "
         "([nogat.operator]) or behind an authenticating proxy.",
+        "Wycofywane, znika w v4.0.0: stronę udostępnia Latarnik. "
         "Udostępnij web GUI do Ctrl+C albo SIGTERM; czyta katalog danych i nigdy go "
         "nie zapisuje. Bez logowania: poza tym komputerem tylko jako publiczne GUI "
         "([nogat.operator]) albo za uwierzytelniającym serwerem pośredniczącym.",

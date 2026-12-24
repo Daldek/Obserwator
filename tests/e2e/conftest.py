@@ -297,19 +297,12 @@ def _nogat_toml(
 
 def _instance_files() -> dict[str, str]:
     """The files an instance names beside its ``nogat.toml``: area, logo and regulamin."""
-    from obserwator.gui import WEB_DIR
-
-    draft = (WEB_DIR / "nogat" / "nogat-terms-operator.md").read_text(encoding="utf-8")
-    regulamin = (
-        draft[draft.index("# Regulamin") :]
-        .replace("{{operator_address}}", OPERATOR_ADDRESS)
-        .replace("{{operator_register}}", "KRS 0000000000")
-    )
+    own = Path(__file__).parents[1] / "fixtures" / "instance" / "regulamin.md"
     return {
         "area.geojson": json.dumps({"type": "Polygon", "coordinates": [INSTANCE_AREA]}),
         "logo.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"'
         ' viewBox="0 0 48 24"><rect width="48" height="24" rx="4" fill="#1f7a5c"/></svg>',
-        "regulamin.md": regulamin,
+        "regulamin.md": own.read_text(encoding="utf-8"),
     }
 
 
