@@ -176,10 +176,11 @@ class ProviderCredential:
     """
     The API key a provider's requests need (ADR-034 D2).
 
-    The key comes from ``OBSERWATOR_<STEM>_API_KEY`` or the file named by
+    The key comes from its file ``keys/obserwator-<stem>-api.key`` in the configuration
+    directory (`key_name`), else from the variable ``OBSERWATOR_<STEM>_API_KEY``
+    (deprecated, removed in 4.0.0) or the file named by
     ``OBSERWATOR_<STEM>_API_KEY_FILE``, from the environment or ``.env`` only, never
-    from ``nogat.toml``, as the GUI's admin key (ADR-020); `obserwator.config.provider_key`
-    reads it. No provider of 3.2.0 needs one.
+    from ``nogat.toml`` (Nogat DEV-13.1); `obserwator.config.provider_key` reads it.
 
     Attributes
     ----------
@@ -208,6 +209,11 @@ class ProviderCredential:
             raise ValueError(f"Invalid credential stem {self.stem!r}")
         object.__setattr__(self, "variable", f"{PREFIX}{self.stem}_API_KEY")
         object.__setattr__(self, "file_variable", f"{self.variable}_FILE")
+
+    @property
+    def key_name(self) -> str:
+        """The key's name in its fixed file: ``gdanskie-wody-api`` (Nogat DEV-13.1)."""
+        return f"{self.stem.lower().replace('_', '-')}-api"
 
 
 @dataclass(frozen=True)

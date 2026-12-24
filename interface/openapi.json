@@ -6091,7 +6091,7 @@
         "type": "object"
       },
       "ProviderCredential": {
-        "description": "The API key a provider's requests need (ADR-034 D2).\n\nThe key comes from ``OBSERWATOR_<STEM>_API_KEY`` or the file named by\n``OBSERWATOR_<STEM>_API_KEY_FILE``, from the environment or ``.env`` only, never\nfrom ``nogat.toml``, as the GUI's admin key (ADR-020); `obserwator.config.provider_key`\nreads it. No provider of 3.2.0 needs one.\n\nAttributes\n----------\nstem : str\n    Upper-case name between ``OBSERWATOR_`` and ``_API_KEY``, e.g.\n    ``\"GDANSKIE_WODY\"``.\nvariable : str\n    The variable of the key, ``OBSERWATOR_<STEM>_API_KEY`` (derived).\nfile_variable : str\n    The variable naming the key's file, ``OBSERWATOR_<STEM>_API_KEY_FILE``\n    (derived).\n\nRaises\n------\nValueError\n    If ``stem`` is not upper-case letters, digits and single underscores.",
+        "description": "The API key a provider's requests need (ADR-034 D2).\n\nThe key comes from its file ``keys/obserwator-<stem>-api.key`` in the configuration\ndirectory (`key_name`), else from the variable ``OBSERWATOR_<STEM>_API_KEY``\n(deprecated, removed in 4.0.0) or the file named by\n``OBSERWATOR_<STEM>_API_KEY_FILE``, from the environment or ``.env`` only, never\nfrom ``nogat.toml`` (Nogat DEV-13.1); `obserwator.config.provider_key` reads it.\n\nAttributes\n----------\nstem : str\n    Upper-case name between ``OBSERWATOR_`` and ``_API_KEY``, e.g.\n    ``\"GDANSKIE_WODY\"``.\nvariable : str\n    The variable of the key, ``OBSERWATOR_<STEM>_API_KEY`` (derived).\nfile_variable : str\n    The variable naming the key's file, ``OBSERWATOR_<STEM>_API_KEY_FILE``\n    (derived).\n\nRaises\n------\nValueError\n    If ``stem`` is not upper-case letters, digits and single underscores.",
         "properties": {
           "stem": {
             "title": "Stem",
@@ -8844,7 +8844,7 @@
     },
     "securitySchemes": {
       "StoreWriteToken": {
-        "description": "Store write token (OBSERWATOR_STORE_WRITE_TOKEN of the server)",
+        "description": "The server's run key (keys/obserwator-api.key of its configuration, else the file of OBSERWATOR_API_KEY_FILE)",
         "in": "header",
         "name": "X-API-Key",
         "type": "apiKey"
@@ -8852,7 +8852,7 @@
     }
   },
   "info": {
-    "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`).\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n\n## Public mode\n\nWith `OBSERWATOR_API_PUBLIC=true` the server is for clients outside the machine: every\nPOST (`?check=true` included) and `/mcp` answer 403 `forbidden`, `stations find`\nwithout `source=store` and `store check` too; `current *`, `current read` and `pmaxtp\nfetch` answer from the server's own cache (current data at most 600 s old, PMAXTP of a\npoint a day, then from its store and the answers it keeps by grid cell); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in\n`OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`); answers are\n`Cache-Control: public`.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store check|sync|export`, `pmaxtp check|sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|scan`); `series build` and `store catalog` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true`, `OBSERWATOR_STORE_WRITE_TOKEN`\nand the header `X-API-Key`; `?check=true` returns the plan `obserwator-plan/1` without\nwriting and without a token.\n",
+    "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n\n## Public mode\n\nWith `OBSERWATOR_API_PUBLIC=true` the server is for clients outside the machine: every\nPOST (`?check=true` included) and `/mcp` answer 403 `forbidden`, `stations find`\nwithout `source=store` and `store check` too; `current *`, `current read` and `pmaxtp\nfetch` answer from the server's own cache (current data at most 600 s old, PMAXTP of a\npoint a day, then from its store and the answers it keeps by grid cell); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in\n`OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`); answers are\n`Cache-Control: public`.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store check|sync|export`, `pmaxtp check|sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|scan`); `series build` and `store catalog` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n",
     "title": "Obserwator API",
     "version": "3.12.0"
   },
@@ -8880,7 +8880,7 @@
     },
     "/api/v1/analyses/build": {
       "post": {
-        "description": "Compute and store the analyses of every station with Hydrolog. An analysis whose series, thresholds, Hydrolog version, definition and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH; no option chooses it\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a token. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
+        "description": "Compute and store the analyses of every station with Hydrolog. An analysis whose series, thresholds, Hydrolog version, definition and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH; no option chooses it\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
         "operationId": "obserwator_analyses_build",
         "requestBody": {
           "content": {
@@ -8932,6 +8932,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -8999,6 +9027,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -9262,6 +9318,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -9328,6 +9412,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -9464,6 +9576,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -9530,6 +9670,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -9755,6 +9923,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -9822,6 +10018,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -9867,7 +10091,7 @@
     },
     "/api/v1/catchments/build": {
       "post": {
-        "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a token. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
+        "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
         "operationId": "obserwator_catchments_build",
         "requestBody": {
           "content": {
@@ -9919,6 +10143,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -9986,6 +10238,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -10133,6 +10413,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -10199,6 +10507,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -10341,6 +10677,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -10407,6 +10771,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -10534,6 +10926,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -10600,6 +11020,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -10705,6 +11153,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -10771,6 +11247,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -10930,6 +11434,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -10996,6 +11528,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -11121,6 +11681,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -11187,6 +11775,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -11311,6 +11927,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -11377,6 +12021,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -11502,6 +12174,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -11568,6 +12268,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -11716,6 +12444,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -11782,6 +12538,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -11917,6 +12701,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -11983,6 +12795,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -12109,6 +12949,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -12175,6 +13043,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -12427,6 +13323,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -12493,6 +13417,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -12640,6 +13592,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -12706,6 +13686,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -12820,6 +13828,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -12886,6 +13922,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -13033,6 +14097,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -13099,6 +14191,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -13226,6 +14346,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -13292,6 +14440,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -13428,6 +14604,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -13495,6 +14699,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -13540,7 +14772,7 @@
     },
     "/api/v1/pmaxtp/sync": {
       "post": {
-        "description": "Download the PMAXTP cell of a point into the raw root or as plain files. The plain files (--output-dir) are cell.json and response.json.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a token. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
+        "description": "Download the PMAXTP cell of a point into the raw root or as plain files. The plain files (--output-dir) are cell.json and response.json.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
         "operationId": "obserwator_pmaxtp_sync",
         "requestBody": {
           "content": {
@@ -13592,6 +14824,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -13659,6 +14919,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -13791,6 +15079,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -13857,6 +15173,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -14008,6 +15352,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -14075,6 +15447,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -14120,7 +15520,7 @@
     },
     "/api/v1/series/build": {
       "post": {
-        "description": "Build the Parquet series of a dataset from the raw root. It reads the current archives, the series go into the data root; stations or years build a subset, start and end the months of an hourly series.\n\nRules:\n- stations or years build a subset, recorded as subset in series.json and as the request of its sidecar; a data root holding the full series of the dataset refuses a subset (conflict, full_series): build it into another root\n- an hourly series (pl.imgw.hydro_subdaily, cz.chmu.hydro_subdaily) is built per calendar month, one version each: start and end choose the months they touch, each reported (a month whose inputs hold no value fails); without both, every month an input holds; stations and years are refused for it (monthly), start and end for any other dataset (not_monthly)\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a token. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
+        "description": "Build the Parquet series of a dataset from the raw root. It reads the current archives, the series go into the data root; stations or years build a subset, start and end the months of an hourly series.\n\nRules:\n- stations or years build a subset, recorded as subset in series.json and as the request of its sidecar; a data root holding the full series of the dataset refuses a subset (conflict, full_series): build it into another root\n- an hourly series (pl.imgw.hydro_subdaily, cz.chmu.hydro_subdaily) is built per calendar month, one version each: start and end choose the months they touch, each reported (a month whose inputs hold no value fails); without both, every month an input holds; stations and years are refused for it (monthly), start and end for any other dataset (not_monthly)\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
         "operationId": "obserwator_series_build",
         "requestBody": {
           "content": {
@@ -14172,6 +15572,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -14239,6 +15667,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -14478,6 +15934,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -14544,6 +16028,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -14775,6 +16287,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -14841,6 +16381,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -15051,6 +16619,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -15117,6 +16713,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -15317,6 +16941,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -15383,6 +17035,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -15579,6 +17259,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -15645,6 +17353,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -15829,6 +17565,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -15895,6 +17659,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -16082,6 +17874,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -16149,6 +17969,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -16194,7 +18042,7 @@
     },
     "/api/v1/store/catalog": {
       "post": {
-        "description": "Build the station catalog stations.geojson of one provider. Offline: from the station lists and metadata that store sync stored in the raw root; the catalog goes into the data root.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a token. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
+        "description": "Build the station catalog stations.geojson of one provider. Offline: from the station lists and metadata that store sync stored in the raw root; the catalog goes into the data root.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
         "operationId": "obserwator_store_catalog",
         "requestBody": {
           "content": {
@@ -16246,6 +18094,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -16313,6 +18189,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -16590,6 +18494,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -16656,6 +18588,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -16786,6 +18746,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -16853,6 +18841,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -16898,7 +18914,7 @@
     },
     "/api/v1/store/import": {
       "post": {
-        "description": "Import the files of a provider fed by files. Offline: each file its provider file names goes into the raw root as it came, then its series and its catalog are built into the data root. With staging instead, a provider's interim capture (PIG-PIB) goes into the raw root, each run as the store would have kept it that day.\n\nRules:\n- every file is read and checked before anything is written; a provider file that nogat.toml does not list or that has a problem, a missing file or a file not of the documented form is refused (validation_error)\n- with staging, a file that does not match its manifest's size and SHA-256 is refused before anything is written; a table's run is kept only when complete, an answer that is not 200 is left out, and a second import of the same runs is unchanged\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a token. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
+        "description": "Import the files of a provider fed by files. Offline: each file its provider file names goes into the raw root as it came, then its series and its catalog are built into the data root. With staging instead, a provider's interim capture (PIG-PIB) goes into the raw root, each run as the store would have kept it that day.\n\nRules:\n- every file is read and checked before anything is written; a provider file that nogat.toml does not list or that has a problem, a missing file or a file not of the documented form is refused (validation_error)\n- with staging, a file that does not match its manifest's size and SHA-256 is refused before anything is written; a table's run is kept only when complete, an answer that is not 200 is left out, and a second import of the same runs is unchanged\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
         "operationId": "obserwator_store_import",
         "requestBody": {
           "content": {
@@ -16950,6 +18966,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -17017,6 +19061,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -17113,6 +19185,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -17179,6 +19279,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -17330,6 +19458,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -17397,6 +19553,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -17442,7 +19626,7 @@
     },
     "/api/v1/store/sync": {
       "post": {
-        "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and store catalog build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-minutes or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_minutes and release\n- pace_minutes or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_minutes or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a token. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
+        "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and store catalog build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-minutes or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_minutes and release\n- pace_minutes or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_minutes or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A public server (OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 forbidden).",
         "operationId": "obserwator_store_sync",
         "requestBody": {
           "content": {
@@ -17494,6 +19678,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -17561,6 +19773,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,
@@ -17657,6 +19897,34 @@
                     "details": {
                       "type": "object"
                     },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "hint": {
                       "minLength": 1,
                       "type": "string"
@@ -17723,6 +19991,34 @@
                     },
                     "details": {
                       "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
                     },
                     "hint": {
                       "minLength": 1,

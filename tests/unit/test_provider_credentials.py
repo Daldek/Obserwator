@@ -77,11 +77,10 @@ def test_only_gdanskie_wody_needs_a_key_and_the_registry_names_its_variables():
         "FMI": None,
     }
     report = environment_report()
-    assert [
-        name
-        for name in report["credentials"]
-        if "_API_KEY" in name and "ADMIN" not in name
-    ] == [VARIABLE, FILE_VARIABLE]
+    assert [name for name in report["credentials"] if "GDANSKIE" in name] == [
+        VARIABLE,
+        FILE_VARIABLE,
+    ]
 
     result = RUNNER.invoke(cli_main.app, ["datasets", "providers", "--json"])
 

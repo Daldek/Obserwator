@@ -33,12 +33,13 @@ for an unsupported root); ``version`` is a path relative to the root under the
 server's Kartograf store (``KARTOGRAF_ROOT``, ADR-037); the ``store sync`` plan is an
 ``obserwator-plan/1``
 object. Server and local options in a request are refused. Writes (POST
-without ``?check=true``) need ``OBSERWATOR_STORE_WRITES_ENABLED``, a configured
-``OBSERWATOR_STORE_WRITE_TOKEN`` (or ``OBSERWATOR_STORE_WRITE_TOKEN_FILE``, read on
-each write) and a matching ``X-API-Key`` (constant-time comparison) and are checked
-before the root; list commands page by ``limit`` (default and maximum
-``OBSERWATOR_API_MAX_LIMIT``) and ``cursor`` (``page.next_cursor`` of the previous
-answer). With ``[obserwator.instance]`` every route serves only what the instance
+without ``?check=true``) need ``OBSERWATOR_STORE_WRITES_ENABLED``, the server's run key
+(`obserwator.config.configured_token`: ``keys/obserwator-api.key``, else the file of
+``OBSERWATOR_API_KEY_FILE``, read on each write) and a matching ``X-API-Key``
+(constant-time comparison) and are checked before the root; without the key the answer
+is ``403``, in 4.0.0 ``401`` (Nogat AGI-6.8). List commands page by ``limit`` (default
+and maximum ``OBSERWATOR_API_MAX_LIMIT``) and ``cursor`` (``page.next_cursor`` of the
+previous answer). With ``[obserwator.instance]`` every route serves only what the instance
 serves (ADR-025, `obserwator.api.instance`): a provider, dataset, version or station
 not served is ``not_found`` before any request, a list keeps only the items served
 before it is paged. A capture dataset whose publication state is ``private``
@@ -159,7 +160,8 @@ router = APIRouter()
 _API_KEY = APIKeyHeader(
     name="X-API-Key",
     scheme_name="StoreWriteToken",
-    description="Store write token (OBSERWATOR_STORE_WRITE_TOKEN of the server)",
+    description="The server's run key (keys/obserwator-api.key of its configuration, "
+    "else the file of OBSERWATOR_API_KEY_FILE)",
     auto_error=False,
 )
 # Store directory of the versions accepted by the version option of each group.
@@ -438,7 +440,7 @@ def _write_access(request: Request, api_key: str | None = Security(_API_KEY)) ->
             message("api.writing_store_over_rest_disabled"),
             "writes_disabled",
         )
-    # The variable, else the file it names, read now: a rotated file needs no restart.
+    # Its file is read now: a rotated one needs no restart.
     secret = configured_token() or ""
     if not secret:
         raise _forbidden(
@@ -1113,10 +1115,12 @@ def _description(route: _Route) -> str:
     if route.method == "POST":
         lines += [
             "",
-            "Writing needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the "
-            "header X-API-Key; ?check=true returns the obserwator-plan/1 plan without "
-            "writing and without a token. A public server (OBSERWATOR_API_PUBLIC) "
-            "refuses every POST, ?check=true included (403 forbidden).",
+            "Writing needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in "
+            "the header X-API-Key; ?check=true returns the obserwator-plan/1 plan "
+            "without writing and without a key. A missing or wrong key is 403 "
+            "forbidden, from 4.0.0 401 unauthorized. A public server "
+            "(OBSERWATOR_API_PUBLIC) refuses every POST, ?check=true included (403 "
+            "forbidden).",
         ]
     elif route.spec.name in ("stations find", "store check"):
         lines += [

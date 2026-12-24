@@ -175,7 +175,9 @@ MESSAGES = {
         "Uruchom serwer API: REST i /mcp (przy OBSERWATOR_MCP_ENABLED=true).",
     ),
     "server_host_help": Text(
-        "Listening address (OBSERWATOR_HOST)", "Adres nasłuchu (OBSERWATOR_HOST)"
+        "Listening address (OBSERWATOR_HOST); 0.0.0.0 answers on every network of the "
+        "computer",
+        "Adres nasłuchu (OBSERWATOR_HOST); 0.0.0.0 odpowiada w każdej sieci komputera",
     ),
     "server_port_help": Text(
         "Listening port (OBSERWATOR_PORT)", "Port nasłuchu (OBSERWATOR_PORT)"
@@ -212,11 +214,11 @@ MESSAGES = {
     "admin_deprecated": Text(
         "Deprecated: the API keys of obserwator admin (api_keys.json) are checked by "
         "nothing, and the command and the file are removed in v4.0.0. REST writes use "
-        "OBSERWATOR_STORE_WRITE_TOKEN or OBSERWATOR_STORE_WRITE_TOKEN_FILE; the GUI's "
+        "keys/obserwator-api.key or OBSERWATOR_API_KEY_FILE; the GUI's "
         "admin panel OBSERWATOR_ADMIN_API_KEY or OBSERWATOR_ADMIN_API_KEY_FILE.",
         "Wycofywane: kluczy API polecenia obserwator admin (api_keys.json) nic nie "
         "sprawdza, a polecenie i plik znikają w v4.0.0. Zapisy przez REST używają "
-        "OBSERWATOR_STORE_WRITE_TOKEN albo OBSERWATOR_STORE_WRITE_TOKEN_FILE; panel "
+        "keys/obserwator-api.key albo OBSERWATOR_API_KEY_FILE; panel "
         "administracyjny GUI OBSERWATOR_ADMIN_API_KEY albo "
         "OBSERWATOR_ADMIN_API_KEY_FILE.",
     ),
@@ -309,9 +311,10 @@ MESSAGES = {
     ),
     "config_settings_title": Text("Settings:", "Ustawienia:"),
     "config_credentials_title": Text(
-        "Credentials (environment only):",
-        "Dane uwierzytelniające (tylko środowisko):",
+        "Credentials (key files and the environment only):",
+        "Dane uwierzytelniające (tylko pliki kluczy i środowisko):",
     ),
+    "config_credential_from": Text("present, from {source}", "ustawiony, z {source}"),
     "config_credential_present": Text("present", "ustawiony"),
     "config_credential_missing": Text("missing", "brak"),
     "config_store_unset": Text("Data root: not set", "Katalog danych: nie ustawiono"),

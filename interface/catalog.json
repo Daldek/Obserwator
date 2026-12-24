@@ -646,6 +646,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/analyses/build",
@@ -1317,6 +1318,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -1439,6 +1441,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/analyses/list",
@@ -1956,6 +1959,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/analyses/read",
@@ -2064,6 +2068,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/catchments/build",
@@ -2220,6 +2225,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -2352,6 +2358,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/catchments/list",
@@ -2486,6 +2493,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -2570,6 +2578,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/commands/list",
@@ -2834,6 +2843,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/commands/schema",
@@ -2923,6 +2933,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/hydro",
@@ -3010,6 +3021,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/hydro-states",
@@ -3098,6 +3110,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/meteo",
@@ -3366,6 +3379,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/read",
@@ -3468,6 +3482,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/synop",
@@ -3566,6 +3581,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/warnings",
@@ -4345,6 +4361,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/datasets/files",
@@ -4520,6 +4537,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/datasets/list",
@@ -4596,6 +4614,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/datasets/providers",
@@ -4740,6 +4759,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/check",
@@ -4847,6 +4867,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/fetch",
@@ -4965,6 +4986,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/read",
@@ -5155,6 +5177,7 @@
         ]
       },
       "rest": {
+        "key": true,
         "local_options": [
           "output_dir",
           "force"
@@ -5254,6 +5277,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/url",
@@ -5407,6 +5431,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/profiles/read",
@@ -5707,6 +5732,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/series/build",
@@ -6069,6 +6095,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -6385,6 +6412,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -6685,6 +6713,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/series/read",
@@ -6973,6 +7002,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/series/select",
@@ -7252,6 +7282,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/series/summary",
@@ -7470,6 +7501,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -7708,6 +7740,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/stations/find",
@@ -7855,6 +7888,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/store/catalog",
@@ -8169,6 +8203,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [
           "plan",
           "dns_wait_minutes"
@@ -8317,6 +8352,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -8466,6 +8502,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [
           "staging"
         ],
@@ -8546,6 +8583,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/store/info",
@@ -8825,6 +8863,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/store/scan",
@@ -9216,6 +9255,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [
           "output_dir",
           "force",
@@ -9313,6 +9353,7 @@
       "operation_id": "obserwator_variables_list",
       "options": [],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/variables/list",

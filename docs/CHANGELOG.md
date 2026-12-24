@@ -6,8 +6,42 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Security
+
+- **`obserwator server` listens on this computer only: `--host` is `127.0.0.1` by default,
+  no longer `0.0.0.0` (Nogat AGI-6.9).** A server started without an address answered on
+  every network of its computer.
+
+### Deprecated
+
+Everything below works in 3.x as before and goes in 4.0.0.
+
+- **`OBSERWATOR_STORE_WRITE_TOKEN` and `OBSERWATOR_STORE_WRITE_TOKEN_FILE`**, the former
+  names of the REST server's run key: put the key in
+  `~/.config/nogat/keys/obserwator-api.key`, mode `0600`, or in the file
+  `OBSERWATOR_API_KEY_FILE` names. The server warns at the start, `config show` lists the
+  problem `deprecated_credential`.
+- **`OBSERWATOR_GDANSKIE_WODY_API_KEY`**, the variable that holds a provider's key itself:
+  put the key in `keys/obserwator-gdanskie-wody-api.key` or in the file
+  `OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE` names.
+- **`403 forbidden` for a write with a missing or wrong key** (`details.reason`
+  `invalid_api_key`, `write_token_missing`): from 4.0.0 `401 unauthorized`.
+- **The URN `type` of a problem document** (`urn:obserwator:error:<code>`): from 4.0.0 the
+  address of the code in Nogat's error registry. Read `code`.
+
 ### Added
 
+- **The REST server's run key in a file, as in every tool of the ecosystem (Nogat AGI-6.8,
+  DEV-13.1):** `keys/obserwator-api.key` of the user configuration directory, else the file
+  `OBSERWATOR_API_KEY_FILE` names, read on every write. The key in a variable
+  `OBSERWATOR_API_KEY` stops the start and is never read. A provider's key has its fixed
+  file too, `keys/obserwator-gdanskie-wody-api.key`, read before its variables.
+- `credential_sources` of `obserwator config show --json`: the two places of each of these
+  keys and the one it comes from.
+- `errors` of a validation answer: `{pointer, type, message}` for each option at fault, the
+  `pointer` `/query/<option>` or `/body/<option>` (Nogat AGI-6.3); `details` is as it was.
+- `rest.key` of every catalog entry with a route: whether a run needs the run key
+  (`obserwator-commands/1`, `obserwator-command-list/1`).
 - **`obserwator.testing` is a public module (Nogat AGI-7.1, ECO-126).** Its `__all__`
   is a promise like `obserwator.__all__`, and `interface/library.json` lists it under
   `modules`. New in it: `Answer` and `write_spool`, which keep a provider's answer in the
@@ -75,6 +109,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Changed
 
+- **`obserwator server` without `--host` answers on `127.0.0.1` only. Before the upgrade:**
+  a server that another computer or a container's network calls needs `--host 0.0.0.0` (or
+  `OBSERWATOR_HOST=0.0.0.0`) in its unit or command; the image and the compose file of this
+  repository give it already.
 - **Values IMGW-PIB published that are known to be wrong are no values of a series
   ([ADR-059](DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong)).**
   They get the flag `provider_error`: the „sea-level pressure” of Śnieżka, Kasprowy Wierch

@@ -132,7 +132,8 @@ def problem(response, status, code):
     assert response.status_code == status, response.text
     assert response.headers["content-type"] == "application/problem+json"
     body = response.json()
-    assert set(body) - {"hint"} == {
+    assert "errors" not in body or code == "validation_error"
+    assert set(body) - {"hint", "errors"} == {
         "type",
         "title",
         "status",

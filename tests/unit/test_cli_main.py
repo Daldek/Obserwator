@@ -37,13 +37,13 @@ def test_cli_main_version_prints_package_version():
     assert f"Obserwator v{obserwator.__version__}" in result.output
 
 
-def test_cli_main_server_defaults_start_api_on_all_interfaces(uvicorn_calls):
+def test_cli_main_server_defaults_start_api_on_this_computer(uvicorn_calls):
     result = RUNNER.invoke(cli_main.app, ["server"])
 
     assert result.exit_code == 0, result.output
     assert result.output == ""  # the lifecycle record names the address (DEV-12.7)
     assert address_of(uvicorn_calls) == [
-        ("obserwator.api.main:app", "0.0.0.0", 8000, False)
+        ("obserwator.api.main:app", "127.0.0.1", 8000, False)
     ]
 
 

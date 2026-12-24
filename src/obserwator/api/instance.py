@@ -5,10 +5,10 @@ With ``[obserwator.instance]`` in ``nogat.toml`` the REST server serves only wha
 instance serves; without the section nothing changes. `check_start` refuses the start
 on a provider file of ``nogat.toml`` that cannot be used (ADR-033), reads the section as
 the server starts (`served_instance` keeps it for the process) and stops the start on a
-problem of it, on a root of a layout this version does not read (`check_root_layout`)
-and, with the section, on a weak write token (`check_credentials`; only a warning
-without it). `scope_of` gives each request of a catalog command its `Scope`, or None
-without an instance:
+problem of it, on a run key held by a variable (`check_run_key`), on a root of a layout
+this version does not read (`check_root_layout`) and, with the section, on a weak run key
+(`check_credentials`; only a warning without it). `scope_of` gives each request of a
+catalog command its `Scope`, or None without an instance:
 
 - before the root: a route of IMGW-PIB's current data while IMGW-PIB is ``off`` and a
   route of PMAXTP with ``pmaxtp = "off"`` are ``not_found`` before any request;
@@ -44,6 +44,7 @@ The CLI and the MCP server never apply an instance.
 from __future__ import annotations
 
 import functools
+import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -51,7 +52,13 @@ from typing import Any, NoReturn, cast
 
 from obserwator.attribution import Attribution
 from obserwator.commands import _ATTRIBUTIONS, _GROUP_PROVIDERS, run_command
-from obserwator.config import check_credentials, check_root_layout, settings
+from obserwator.config import (
+    check_credentials,
+    check_root_layout,
+    check_run_key,
+    deprecated_credentials,
+    settings,
+)
 from obserwator.current import CurrentReading
 from obserwator.datasets import (
     DatasetDescriptor,
@@ -82,6 +89,8 @@ from obserwator.store.types import (
 
 __all__ = ["Scope", "check_start", "scope_of", "served_instance"]
 
+_LOG = logging.getLogger(__name__)
+
 
 @functools.cache
 def served_instance() -> Instance | None:
@@ -109,8 +118,9 @@ def check_start(*, warn: bool = True) -> Instance | None:
     Parameters
     ----------
     warn : bool, optional
-        Log a weak write token of a server without an instance; ``obserwator server``
-        checks before it starts the server, whose start logs it.
+        Log a weak run key of a server without an instance and a deprecated variable
+        that gives a key; ``obserwator server`` checks before it starts the server,
+        whose start logs them.
 
     Returns
     -------
@@ -120,15 +130,18 @@ def check_start(*, warn: bool = True) -> Instance | None:
     Raises
     ------
     ObserwatorValidationError
-        A provider file of ``nogat.toml`` that cannot be used (its ``details.option``
+        A run key held by ``OBSERWATOR_API_KEY`` itself (``details.reason``
+        ``credential_in_environment``, `check_run_key`), a provider file of
+        ``nogat.toml`` that cannot be used (its ``details.option``
         ``provider_file.<field>`` and ``details.path``; `check_provider_files`), a
         problem of ``[obserwator.instance]`` (``details.option``
-        ``instance.<field>``) or, with the section, a weak write token
+        ``instance.<field>``) or, with the section, a weak run key
         (``details.option`` the variable, ``details.reason`` the problem).
     ObserwatorStoreError
         ``store_unavailable``: ``OBSERWATOR_ROOT`` or ``OBSERWATOR_RAW_ROOT`` holds
         a root of a layout this version does not read.
     """
+    check_run_key()
     check_provider_files()
     instance = served_instance()
     roots: tuple[tuple[RootKind, Path | None], ...] = (
@@ -141,6 +154,9 @@ def check_start(*, warn: bool = True) -> Instance | None:
             check_root_layout(root, kind)
     if instance is not None or warn:
         check_credentials("token", strict=instance is not None and instance.declared)
+    if warn:
+        for problem in deprecated_credentials():
+            _LOG.warning("%s", problem["message"])
     return instance
 
 

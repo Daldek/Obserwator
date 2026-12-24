@@ -16,14 +16,15 @@ DEV-15.6):
   each module named public (``PUBLIC_MODULES``, AGI-7.1);
 * ``config.json``: ``obserwator config show --json`` at its defaults, the default
   directories written ``<data_dir>``, ``<cache_dir>``, ``<state_dir>``, credentials
-  without values;
+  without values, those of ``credential_sources`` with their ``files``;
 * ``errors.json``: the codes Obserwator reports, with their exit and HTTP codes;
 * ``calls.json``: the Hydrolog command line of each analysis definition and each of
   its variants (``obserwator.store.analysis_registry``), the files and the values
   taken from other results written ``<file>`` and ``<picked>``.
 
-While the members are read no ``OBSERWATOR_*`` or ``NOGAT_*`` variable is set and
-``NOGAT_CONFIG`` names an empty file, so the snapshot is the same on every machine;
+While the members are read no ``OBSERWATOR_*`` or ``NOGAT_*`` variable is set,
+``NOGAT_CONFIG`` names an empty file and ``XDG_CONFIG_HOME`` its directory, without key
+files, so the snapshot is the same on every machine;
 the environment is restored afterwards.
 
 Usage::
@@ -77,6 +78,7 @@ def _isolated() -> Iterator[None]:
         path = Path(empty) / "nogat.toml"
         path.write_text("", encoding="utf-8")
         os.environ["NOGAT_CONFIG"] = str(path)
+        os.environ["XDG_CONFIG_HOME"] = empty
         try:
             yield
         finally:
@@ -130,6 +132,9 @@ def _config(reference: ModuleType) -> dict[str, Any]:
     """Read ``config show --json`` at its defaults, the directories as placeholders."""
     shown = json.loads(_run(["obserwator", "config", "show", "--json"]))
     keys = (shown.get("result") or shown)["keys"]
+    # obserwator-config/1 released `credentials` as texts; the entries with their
+    # `files` (DEV-18.6) stand beside them until its next number.
+    shown["credentials"] |= shown["credential_sources"]
     snapshot: dict[str, Any] = reference.read_config(
         shown,
         "obserwator",

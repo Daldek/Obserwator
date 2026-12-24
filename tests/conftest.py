@@ -39,6 +39,9 @@ _SESSION_CONFIG = tempfile.mkdtemp(prefix="obserwator-tests-config-")
 os.environ[_CONFIG_ENV] = os.path.join(_SESSION_CONFIG, "nogat.toml")
 with open(os.environ[_CONFIG_ENV], "w", encoding="utf-8"):
     pass
+# The key files stand in the user configuration directory wherever NOGAT_CONFIG points
+# (Nogat DEV-13.1): the machine's own must not reach the tests either.
+os.environ["XDG_CONFIG_HOME"] = _SESSION_CONFIG
 atexit.register(shutil.rmtree, _SESSION_CONFIG, ignore_errors=True)
 
 # The builds keep their scratch in the session's temporary directory: where nothing

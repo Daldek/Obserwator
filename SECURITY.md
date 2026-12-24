@@ -21,8 +21,8 @@ Obserwator downloads public data from IMGW-PIB and ČHMÚ and writes it to local
 versioned store. Reports about the following are in scope:
 
 - the REST server (`obserwator server`, `/api/v1`), including the store write routes and
-  their token (`OBSERWATOR_STORE_WRITES_ENABLED`, `OBSERWATOR_STORE_WRITE_TOKEN` or the
-  file named by `OBSERWATOR_STORE_WRITE_TOKEN_FILE`, header `X-API-Key`), its
+  their key (`OBSERWATOR_STORE_WRITES_ENABLED`, `keys/obserwator-api.key` or the file named
+  by `OBSERWATOR_API_KEY_FILE`, header `X-API-Key`), its
   cross-origin rule (`OBSERWATOR_CORS_ORIGINS`) and the file of the REST API keys of
   `obserwator admin` (`api_keys.json`; deprecated, removed in v4.0.0);
 - the web GUI, its own server (`obserwator gui serve`): its private API under `api/`,
@@ -40,8 +40,9 @@ versioned store. Reports about the following are in scope:
   the publication of each source (`[obserwator.capture]`): a `private` source's captures,
   hourly series or chart served by REST, MCP over HTTP or the GUI, or a credential kept in a
   captured answer;
-- a data provider's API key (`OBSERWATOR_<PROVIDER>_API_KEY` or the file of
-  `…_API_KEY_FILE`): one logged or written to a URL, an envelope or a sidecar;
+- a data provider's API key (`keys/obserwator-<provider>-api.key` or the file of
+  `OBSERWATOR_<PROVIDER>_API_KEY_FILE`): one logged or written to a URL, an envelope or a
+  sidecar;
 - the MCP server (`obserwator mcp` over stdio and `/mcp` of the REST server), including
   the sandbox of writes (`--allow-writes`, `--allow-dir`): any write or path outside the
   allowed directories;
