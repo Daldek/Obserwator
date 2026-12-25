@@ -3660,28 +3660,6 @@
         "title": "HarvestReport",
         "type": "object"
       },
-      "HealthCheck": {
-        "description": "Answer of GET /health (Nogat AGI-6.11): the state, the tool and its version.",
-        "properties": {
-          "app": {
-            "default": "obserwator",
-            "title": "App",
-            "type": "string"
-          },
-          "status": {
-            "default": "ok",
-            "title": "Status",
-            "type": "string"
-          },
-          "version": {
-            "default": "1.0.0",
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "title": "HealthCheck",
-        "type": "object"
-      },
       "HecColumn": {
         "description": "One variable of a HEC form: a column of the table, a record of the DSS file.\n\nAttributes\n----------\nvariable : {\"H\", \"Q\"}\n    The variable of the series.\nparameter : {\"STAGE\", \"FLOW\"}\n    HEC's name of it, the C part of its DSS pathname.\nunit : {\"m\", \"m3/s\"}\n    The unit of its values (SI).\nfirst, last : str\n    The stamps of its first and last value, ISO 8601 in the zone of the export.\ncount : int\n    The number of its values (a missing one not counted).\ntiers : tuple of {\"verified\", \"telemetry\", \"operational\"}\n    The tiers of its values, highest first.\npathname : str or None\n    Form ``dss``: its record's pathname as the DSS file holds it, without the\n    block date (D part), which HEC's library sets per block; None for a table.",
         "properties": {
@@ -10191,49 +10169,13 @@
     }
   },
   "info": {
-    "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store sync --check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's\nown cache (current data at most 600 s old, PMAXTP of a point a day, then from its store\nand the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store sync|export`, `pmaxtp sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|list`); `series build` and `stations build` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
+    "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /health` — the uptime path: `status`, `app` and `version`, without a key.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n* Current data, PMAXTP and `stations find` with `source=live` come from the server's own\n  cache, which asks a provider once for all clients: current data again after 600 s and,\n  while the provider fails, the last ones for an hour at most, with the notice\n  `current_data_kept`; a point of PMAXTP and a list of stations after a day.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store sync --check` too; each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data from them. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store sync|export`, `pmaxtp sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|list`); `series build` and `stations build` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
     "title": "Obserwator API",
     "version": "3.14.0.dev0"
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/v1": {
-      "get": {
-        "description": "List the routes of the command catalog.",
-        "operationId": "obserwator_system_api_info",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClientRefusal"
-                }
-              }
-            },
-            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "API routes",
-        "tags": [
-          "System"
-        ]
-      }
-    },
-    "/api/v1/analyses/build": {
+    "/analyses/build": {
       "post": {
         "deprecated": true,
         "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator analyses build` or the Python function `build_analyses` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -10480,7 +10422,7 @@
         ]
       }
     },
-    "/api/v1/analyses/compute": {
+    "/analyses/compute": {
       "get": {
         "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_analyses_compute",
@@ -10852,7 +10794,7 @@
         ]
       }
     },
-    "/api/v1/analyses/export": {
+    "/analyses/export": {
       "get": {
         "description": "Export the stored analyses of a station as JSON or CSV. The file carries the attribution.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_analyses_export",
@@ -11270,7 +11212,7 @@
         ]
       }
     },
-    "/api/v1/analyses/list": {
+    "/analyses/list": {
       "get": {
         "description": "List the stored analyses of a station. Each names its command, options, status and versions.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_analyses_list",
@@ -11566,7 +11508,7 @@
         ]
       }
     },
-    "/api/v1/analyses/read": {
+    "/analyses/read": {
       "get": {
         "description": "Read one stored analysis of a station. The result comes with its provenance: the program that computed it, its versions and the series it read.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_analyses_read",
@@ -11951,7 +11893,7 @@
         ]
       }
     },
-    "/api/v1/catchments/build": {
+    "/catchments/build": {
       "post": {
         "deprecated": true,
         "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator catchments build` or the Python function `build_catchments` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -12198,7 +12140,7 @@
         ]
       }
     },
-    "/api/v1/catchments/export": {
+    "/catchments/export": {
       "get": {
         "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_catchments_export",
@@ -12500,7 +12442,7 @@
         ]
       }
     },
-    "/api/v1/catchments/list": {
+    "/catchments/list": {
       "get": {
         "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the CAMELS-PL release.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_catchments_list",
@@ -12802,7 +12744,7 @@
         ]
       }
     },
-    "/api/v1/catchments/read": {
+    "/catchments/read": {
       "get": {
         "description": "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all of them simplified for a map; catchments export gives the full ones.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_catchments_read",
@@ -13052,7 +12994,7 @@
         ]
       }
     },
-    "/api/v1/commands/guide": {
+    "/commands/guide": {
       "get": {
         "description": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
         "operationId": "obserwator_commands_guide",
@@ -13327,7 +13269,7 @@
         ]
       }
     },
-    "/api/v1/commands/list": {
+    "/commands/list": {
       "get": {
         "description": "List the catalog commands. Each gives its tool name, effects and routes; start here, then get the options of one command with commands schema.",
         "operationId": "obserwator_commands_list",
@@ -13579,7 +13521,7 @@
         ]
       }
     },
-    "/api/v1/commands/schema": {
+    "/commands/schema": {
       "get": {
         "description": "Describe a command or the whole catalog. In the document obserwator-commands/1 each command has its options, effects, rules, examples and errors.",
         "operationId": "obserwator_commands_schema",
@@ -13890,9 +13832,9 @@
         ]
       }
     },
-    "/api/v1/current/hydro": {
+    "/current/hydro": {
       "get": {
-        "description": "Fetch current hydrological data from the IMGW API.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Fetch current hydrological data from the IMGW API.\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): again after 600 s; while it does not answer, the last answer is served for an hour at most, with the notice current_data_kept.",
         "operationId": "obserwator_current_hydro",
         "parameters": [
           {
@@ -14162,9 +14104,9 @@
         ]
       }
     },
-    "/api/v1/current/hydro-states": {
+    "/current/hydro-states": {
       "get": {
-        "description": "Fetch the water states of the stations of hydro.imgw.pl's map.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Fetch the water states of the stations of hydro.imgw.pl's map.\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): again after 600 s; while it does not answer, the last answer is served for an hour at most, with the notice current_data_kept.",
         "operationId": "obserwator_current_hydro_states",
         "parameters": [
           {
@@ -14433,9 +14375,9 @@
         ]
       }
     },
-    "/api/v1/current/meteo": {
+    "/current/meteo": {
       "get": {
-        "description": "Fetch current meteorological data from the IMGW API.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Fetch current meteorological data from the IMGW API.\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): again after 600 s; while it does not answer, the last answer is served for an hour at most, with the notice current_data_kept.",
         "operationId": "obserwator_current_meteo",
         "parameters": [
           {
@@ -14705,9 +14647,9 @@
         ]
       }
     },
-    "/api/v1/current/read": {
+    "/current/read": {
       "get": {
-        "description": "Read the current values of a provider's stations. A document obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).\n\nRules:\n- kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind\n- station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Read the current values of a provider's stations. A document obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).\n\nRules:\n- kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind\n- station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): again after 600 s; while it does not answer, the last answer is served for an hour at most, with the notice current_data_kept.",
         "operationId": "obserwator_current_read",
         "parameters": [
           {
@@ -15000,9 +14942,9 @@
         ]
       }
     },
-    "/api/v1/current/synop": {
+    "/current/synop": {
       "get": {
-        "description": "Fetch current synoptic data from the IMGW API.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Fetch current synoptic data from the IMGW API.\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): again after 600 s; while it does not answer, the last answer is served for an hour at most, with the notice current_data_kept.",
         "operationId": "obserwator_current_synop",
         "parameters": [
           {
@@ -15282,9 +15224,9 @@
         ]
       }
     },
-    "/api/v1/current/warnings": {
+    "/current/warnings": {
       "get": {
-        "description": "Fetch the current IMGW hydrological and meteorological warnings.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Fetch the current IMGW hydrological and meteorological warnings.\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): again after 600 s; while it does not answer, the last answer is served for an hour at most, with the notice current_data_kept.",
         "operationId": "obserwator_current_warnings",
         "parameters": [
           {
@@ -15555,7 +15497,7 @@
         ]
       }
     },
-    "/api/v1/datasets/files": {
+    "/datasets/files": {
       "get": {
         "description": "List the source files of a dataset for given years or stations. Offline, no download.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused",
         "operationId": "obserwator_datasets_files",
@@ -15954,7 +15896,7 @@
         ]
       }
     },
-    "/api/v1/datasets/list": {
+    "/datasets/list": {
       "get": {
         "description": "List the datasets of the registry. Each gives its key, provider, variables and first year.",
         "operationId": "obserwator_datasets_list",
@@ -16248,7 +16190,7 @@
         ]
       }
     },
-    "/api/v1/datasets/providers": {
+    "/datasets/providers": {
       "get": {
         "description": "List the data providers. Each gives its country, license, station code pattern and datasets.",
         "operationId": "obserwator_datasets_providers",
@@ -16509,7 +16451,7 @@
         ]
       }
     },
-    "/api/v1/instance/area": {
+    "/instance/area": {
       "get": {
         "description": "Read the area of the operator's instance. A GeoJSON Feature of the polygon that nogat.toml names; not_found without one.",
         "operationId": "obserwator_instance_area",
@@ -16747,7 +16689,7 @@
         ]
       }
     },
-    "/api/v1/pmaxtp/check": {
+    "/pmaxtp/check": {
       "get": {
         "deprecated": true,
         "description": "Check the PMAXTP cell in the raw root. Nothing is downloaded.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).",
@@ -17042,9 +16984,9 @@
         ]
       }
     },
-    "/api/v1/pmaxtp/fetch": {
+    "/pmaxtp/fetch": {
       "get": {
-        "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] by duration [min] and probability of exceedance [%], data.sg their upper confidence bounds and data.rb their estimation errors.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] by duration [min] and probability of exceedance [%], data.sg their upper confidence bounds and data.rb their estimation errors.\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): a point's answer is kept for a day, then read from the raw root or the answers kept by grid cell. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) rounds the point to four decimals.",
         "operationId": "obserwator_pmaxtp_fetch",
         "parameters": [
           {
@@ -17316,7 +17258,7 @@
         ]
       }
     },
-    "/api/v1/pmaxtp/read": {
+    "/pmaxtp/read": {
       "get": {
         "description": "Read a saved PMAXTP cell from the raw root. It works offline.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).",
         "operationId": "obserwator_pmaxtp_read",
@@ -17612,7 +17554,7 @@
         ]
       }
     },
-    "/api/v1/pmaxtp/sync": {
+    "/pmaxtp/sync": {
       "post": {
         "deprecated": true,
         "description": "Download the PMAXTP cell of a point. Into the raw root, or as plain files (--output-dir): cell.json and response.json.\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator pmaxtp sync` or the Python function `sync_pmaxtp` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -17859,7 +17801,7 @@
         ]
       }
     },
-    "/api/v1/pmaxtp/url": {
+    "/pmaxtp/url": {
       "get": {
         "description": "Build the PMAXTP API URL of a point. Offline, without downloading.",
         "operationId": "obserwator_pmaxtp_url",
@@ -18133,7 +18075,7 @@
         ]
       }
     },
-    "/api/v1/profiles/read": {
+    "/profiles/read": {
       "get": {
         "description": "Read one platform's profiles (obserwator-profile/1)\n\nRules:\n- The profiles are built by series build of the profile dataset, one version per month; only QC flags 1 and 2 give a value, every flag stays beside it\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_profiles_read",
@@ -18431,7 +18373,7 @@
         ]
       }
     },
-    "/api/v1/series/build": {
+    "/series/build": {
       "post": {
         "deprecated": true,
         "description": "Build the Parquet series of a dataset from the raw root. It reads the current archives, the series go into the data root; stations or years build a subset, start and end the months of an hourly series.\n\nRules:\n- stations or years build a subset, recorded as subset in series.json and as the request of its sidecar; a data root holding the full series of the dataset refuses a subset (conflict, full_series): build it into another root\n- an hourly series (pl.imgw.hydro_subdaily, cz.chmu.hydro_subdaily) is built per calendar month, one version each: start and end choose the months they touch, each reported (a month whose inputs hold no value fails); without both, every month an input holds; stations and years are refused for it (monthly), start and end for any other dataset (not_monthly)\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator series build` or the Python function `build_series` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -18678,7 +18620,7 @@
         ]
       }
     },
-    "/api/v1/series/export": {
+    "/series/export": {
       "get": {
         "description": "Export one station's series as CSV, JSON or Parquet. The provider's attribution goes with it.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- a semi-annual series only with year_type=hydrological\n- output is one file: an existing file needs force and a file in a store is a conflict\n- format=parquet needs output; REST answers every format as an attachment\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_export",
@@ -19072,7 +19014,7 @@
         ]
       }
     },
-    "/api/v1/series/handoff": {
+    "/series/handoff": {
       "get": {
         "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_handoff",
@@ -19501,7 +19443,7 @@
         ]
       }
     },
-    "/api/v1/series/hec": {
+    "/series/hec": {
       "get": {
         "description": "Give one station's water level and flow for HEC-RAS or HEC-HMS. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n- program=ras refuses a gap inside a column, naming its first missing time; only the stage of H,Q may end before the flow\n- program=hms with form=table takes one variable, a missing value an empty line\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day\n- form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_hec",
@@ -19892,7 +19834,7 @@
         ]
       }
     },
-    "/api/v1/series/read": {
+    "/series/read": {
       "get": {
         "description": "Read the values and flags of one station's series.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n- start not later than end\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_read",
@@ -20262,7 +20204,7 @@
         ]
       }
     },
-    "/api/v1/series/select": {
+    "/series/select": {
       "get": {
         "description": "Select stations, variables and years of the current series. Nothing is written.\n\nRules:\n- variables only from the variables of the dataset\n- a semi-annual series only with year_type=hydrological\n- stations and years only of the current series\n- stations codes in the grammar of the dataset's provider (IMGW-PIB: 9 digits, ČHMÚ: a WIGOS identifier)\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_select",
@@ -20609,9 +20551,9 @@
         ]
       }
     },
-    "/api/v1/series/subdaily": {
+    "/series/subdaily": {
       "get": {
-        "description": "Read the hours of one hydrological station up to now. The stored hourly series with the tier of each hour, then the hours after it, asked of the provider now (series read gives the stored ones only).\n\nRules:\n- a provider that does not answer leaves the stored hours and its error in live\n\nThe server sets root (OBSERWATOR_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Read the hours of one hydrological station up to now. The stored hourly series with the tier of each hour, then the hours after it, asked of the provider now (series read gives the stored ones only).\n\nRules:\n- a provider that does not answer leaves the stored hours and its error in live\n\nThe server sets root (OBSERWATOR_ROOT).\n\nThe server asks the provider once for all its clients (Cache-Control max-age: how long the answer still holds): for the hours after the stored ones at most once in 600 s for a station.",
         "operationId": "obserwator_series_subdaily",
         "parameters": [
           {
@@ -20869,7 +20811,7 @@
         ]
       }
     },
-    "/api/v1/series/summary": {
+    "/series/summary": {
       "get": {
         "description": "Show the coverage of stations and variables of a series. It reads series.json and needs no pyarrow.\n\nRules:\n- exactly one of: version or root+dataset (the current series version of the dataset)\n- variables only from the variables of the dataset\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_summary",
@@ -21225,7 +21167,7 @@
         ]
       }
     },
-    "/api/v1/server": {
+    "/server": {
       "get": {
         "description": "What the server serves: nogat-server/1, one GET for a client such as Goniec.",
         "operationId": "obserwator_system_server",
@@ -21263,7 +21205,7 @@
         ]
       }
     },
-    "/api/v1/stations/build": {
+    "/stations/build": {
       "post": {
         "deprecated": true,
         "description": "Build and store the station catalog of one provider. Offline: it reads the station lists and metadata that store sync stored in the raw root and writes stations.geojson into the data root. What a root holds is listed by store list.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator stations build` or the Python function `build_catalog` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -21510,7 +21452,7 @@
         ]
       }
     },
-    "/api/v1/stations/export": {
+    "/stations/export": {
       "get": {
         "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_stations_export",
@@ -21819,9 +21761,9 @@
         ]
       }
     },
-    "/api/v1/stations/find": {
+    "/stations/find": {
       "get": {
-        "description": "Find stations by name, river, code prefix or area. It searches the stations of IMGW-PIB, of ČHMÚ and of the providers fed by files.\n\nRules:\n- root is required with source=store and not allowed with source=live\n- source=store without provider skips the providers without a station catalog; with an explicit provider a missing catalog is a not_found error\n- bbox is west,south,east,north in WGS84 degrees, bounds included; a station without coordinates (live: an IMGW-PIB station absent from the current-data API; store: a catalog station with geometry null) is left out of an area search\n\nThe server sets root (OBSERWATOR_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden) unless source=store.",
+        "description": "Find stations by name, river, code prefix or area. It searches the stations of IMGW-PIB, of ČHMÚ and of the providers fed by files.\n\nRules:\n- root is required with source=store and not allowed with source=live\n- source=store without provider skips the providers without a station catalog; with an explicit provider a missing catalog is a not_found error\n- bbox is west,south,east,north in WGS84 degrees, bounds included; a station without coordinates (live: an IMGW-PIB station absent from the current-data API; store: a catalog station with geometry null) is left out of an area search\n\nThe server sets root (OBSERWATOR_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden) unless source=store. Any other keeps the answer of source=live a day.",
         "operationId": "obserwator_stations_find",
         "parameters": [
           {
@@ -22153,7 +22095,7 @@
         ]
       }
     },
-    "/api/v1/stations/read": {
+    "/stations/read": {
       "get": {
         "description": "Read the card of one station. Its catalog entry, the current series and profiles that hold it with the coverage of each variable, and the lines of each part.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_stations_read",
@@ -22403,7 +22345,7 @@
         ]
       }
     },
-    "/api/v1/store/catalog": {
+    "/store/catalog": {
       "post": {
         "deprecated": true,
         "description": "Build and store the station catalog of one provider. Offline: it reads the station lists and metadata that store sync stored in the raw root and writes stations.geojson into the data root. What a root holds is listed by store list.\n\nRules:\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator stations build` or the Python function `build_catalog` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -22650,7 +22592,7 @@
         ]
       }
     },
-    "/api/v1/store/check": {
+    "/store/check": {
       "get": {
         "deprecated": true,
         "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden).",
@@ -23070,7 +23012,7 @@
         ]
       }
     },
-    "/api/v1/store/export": {
+    "/store/export": {
       "get": {
         "description": "Export the records of one archive version as CSV or JSONL. Offline, SHA-256 verified.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_RAW_ROOT).",
         "operationId": "obserwator_store_export",
@@ -23360,7 +23302,7 @@
         ]
       }
     },
-    "/api/v1/store/import": {
+    "/store/import": {
       "post": {
         "deprecated": true,
         "description": "Import the files of a provider fed by files. Offline: each file its provider file names goes into the raw root as it came, then its series and its catalog are built into the data root. With staging instead, a provider's interim capture (PIG-PIB) goes into the raw root, each run as the store would have kept it that day.\n\nRules:\n- every file is read and checked before anything is written; a provider file that nogat.toml does not list or that has a problem, a missing file or a file not of the documented form is refused (validation_error)\n- with staging, a file that does not match its manifest's size and SHA-256 is refused before anything is written; a table's run is kept only when complete, an answer that is not 200 is left out, and a second import of the same runs is unchanged\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and raw_root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator store import` or the Python function `import_files` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -23607,7 +23549,7 @@
         ]
       }
     },
-    "/api/v1/store/info": {
+    "/store/info": {
       "get": {
         "description": "Show the state of a raw or data root. Also the supported contracts. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_store_info",
@@ -23856,7 +23798,7 @@
         ]
       }
     },
-    "/api/v1/store/list": {
+    "/store/list": {
       "get": {
         "description": "List what a raw or data root holds. Every stored version, with its problems. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_store_list",
@@ -24154,7 +24096,7 @@
         ]
       }
     },
-    "/api/v1/store/scan": {
+    "/store/scan": {
       "get": {
         "deprecated": true,
         "description": "List what a raw or data root holds. Every stored version, with its problems. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
@@ -24453,7 +24395,7 @@
         ]
       }
     },
-    "/api/v1/store/sync": {
+    "/store/sync": {
       "post": {
         "deprecated": true,
         "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and stations build build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-min or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_min and release\n- pace_min or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_min or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator store sync` or the Python function `sync_store` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
@@ -24700,7 +24642,7 @@
         ]
       }
     },
-    "/api/v1/store/versions": {
+    "/store/versions": {
       "get": {
         "description": "List the current versions of a raw or data root. The one each dataset serves now; a sub-daily dataset has one version per month, an archive dataset one per file. Offline, without writing.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_store_versions",
@@ -24997,7 +24939,7 @@
         ]
       }
     },
-    "/api/v1/variables/list": {
+    "/variables/list": {
       "get": {
         "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
         "operationId": "obserwator_variables_list",
@@ -25234,71 +25176,11 @@
           "variables"
         ]
       }
-    },
-    "/health": {
-      "get": {
-        "description": "The uptime path of monitors (Nogat AGI-6.11): the state, the tool and its version.\n\nIt reads no data and asks no provider; never kept by a cache (``no-store``), outside\nevery limit and without a client's key. ``HEAD`` gets the same headers without the body.",
-        "operationId": "obserwator_system_health_check",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthCheck"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Uptime path",
-        "tags": [
-          "System"
-        ]
-      }
-    },
-    "/llms.txt": {
-      "get": {
-        "description": "Guide for AI agents in the llms.txt format.\n\nThe header Accept-Language chooses the language: en or pl, en by default.",
-        "operationId": "obserwator_system_llms_txt",
-        "responses": {
-          "200": {
-            "content": {
-              "text/markdown": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "The guide in the llms.txt format (markdown)"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClientRefusal"
-                }
-              }
-            },
-            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "The llms.txt guide",
-        "tags": [
-          "System"
-        ]
-      }
     }
   },
   "servers": [
     {
-      "url": "."
+      "url": "../v1"
     }
   ],
   "tags": [
@@ -25351,7 +25233,7 @@
       "name": "commands"
     },
     {
-      "description": "Server state, the list of routes and the guide",
+      "description": "What the server serves",
       "name": "System"
     }
   ]
