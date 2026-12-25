@@ -77,6 +77,8 @@ class Reading:
 class WholeReading:
     """What ``current read`` gives, as far as the server's cache looks at it."""
 
+    provider = "CHMU"
+
     rows: tuple[object, ...] = ()
     attribution: tuple[str, ...] = ("A line",)
     terms_notice: tuple[str, ...] = ()
@@ -451,6 +453,9 @@ def test_public_current_read_is_narrowed_from_one_whole_reading(
     # Narrowed as ČHMÚ's file of the one station gives it, asked live when not public.
     assert rows(one) == rows(whole)[2:] == rows(asked_live)
     assert asked(upstream)[len(whole_read) :] == [f"{CHMU_NOW}/data/{ZAPADLA}.json"]
+    # Asked of the provider by its code, an empty answer has the warning once too.
+    empty = public.get(f"{path}&station={ZAPADLA}&variables=Q").json()
+    assert [n["code"] for n in empty["notices"]] == ["no_current_values"]
     assert rows(temperature) == rows(whole)[3:]
     # The variables asked, in the registry's order whatever the order asked.
     assert rows(flows) == rows(whole)[:3]
