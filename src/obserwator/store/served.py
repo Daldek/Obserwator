@@ -15,6 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from obserwator._camels import RELEASES
 from obserwator.attribution import (
     Attribution,
     Origin,
@@ -24,6 +25,7 @@ from obserwator.attribution import (
     fills,
     origins,
     provider_origin,
+    release_line,
 )
 from obserwator.captures import private_datasets
 from obserwator.datasets import (
@@ -131,6 +133,66 @@ def refuse_private(
             code="not_found",
             details={"option": "analysis", "value": analysis, "reason": "private"},
         )
+
+
+def camels_screen_line(line: str, version: str, doi: str) -> dict[str, object]:
+    """
+    CAMELS-PL's L of a release as the strip declares it (Nogat DEV-20.5, ECO-100).
+
+    Parameters
+    ----------
+    line : str
+        L in full, byte for byte as the products carry it.
+    version, doi : str
+        The release's version and DOI.
+
+    Returns
+    -------
+    dict
+        ``text`` (L), ``short`` (LK „Źródło: CAMELS-PL <version>, CC BY 4.0”) and
+        ``links``: the release's DOI and the licence.
+    """
+    return {
+        "text": line,
+        "short": str(message("legal.camels_screen_attribution", version=version)),
+        "links": [
+            [
+                f"{message('legal.camels_short_name')} {version}",
+                f"https://doi.org/{doi}",
+            ],
+            ["CC BY 4.0", get_provider("CAMELS").license.url],
+        ],
+    }
+
+
+def _camels_lines(
+    shown: Sequence[ProviderDescriptor], strip: Sequence[Mapping[str, object]]
+) -> list[dict[str, object]]:
+    """
+    CAMELS-PL's lines for the strip: L of the catchments, of every other release, and LP.
+
+    While its data are not served, those of the catchments alone.
+
+    The catalog, the series and the catchments of a data root are built each on its own,
+    so they may come from different releases; the strip shows only the lines the data in
+    view carry (DEV-20.12).
+    """
+    declared = [dict(line) for line in strip]
+    if not any(provider.id == "CAMELS" for provider in shown):
+        return declared
+    processed: dict[str, object] = {
+        "text": str(message("legal.camels_processed_attribution"))
+    }
+    texts = {line["text"] for line in declared}
+    return [
+        *(line for line in declared if line != processed),
+        *(
+            camels_screen_line(text, item.version, item.doi)
+            for item in reversed(RELEASES)
+            if (text := release_line(item.version)) not in texts
+        ),
+        processed,
+    ]
 
 
 def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
@@ -312,8 +374,9 @@ def shown_lines(
     the order of the standard, the featured provider's first; ``fillable``: the
     formulas among them whose filled lines take their place (ADR-035, ADR-036);
     ``screen_lines``: those the kit's strip shows beside its own (each provider fed by
-    files: its line, Nogat kit 1.2.0, ADR-033; ``strip``; CM while Copernicus Marine is
-    served, `STRIP_ORIGINS`). No line or formula with the table's placeholders of a
+    files: its line, Nogat kit 1.2.0, ADR-033; ``strip``; CAMELS-PL's L of every release
+    and LP while its data are served; CM while Copernicus Marine is served,
+    `STRIP_ORIGINS`). No line or formula with the table's placeholders of a
     release (``<version>``, ``<year>``, ``<doi>``) is among them: where no catalog or
     series fills CAMELS-PL's L, the filled one of the catchments stands for it, else
     its origins are left out (#8).
@@ -382,7 +445,7 @@ def shown_lines(
                 for provider in shown
                 if (file := provider.adapter.provider_file) is not None
             ),
-            *(dict(line) for line in strip),
+            *_camels_lines(shown, strip),
             *(
                 {"text": line, **_SHORT.get(line, {})}
                 for origin in STRIP_ORIGINS

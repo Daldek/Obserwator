@@ -230,6 +230,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   series out of REST and the GUI, but not their analyses: `analyses list`, `read`, `export` and
   `compute`, the page and its files. They are `not_found`, `details.reason` `private`, as the
   series; the command line, Python and MCP on stdio give them.
+- **A page shows CAMELS-PL's citation („Źródło: CAMELS-PL …”) for the release its data come from.** `screen_lines` of the GUI's
+  session and of `GET /api/v1/server` named only the release of the catchments, so attributes or series of another release, or of a data
+  root without catchments, had the citation in the dialog „Źródła i warunki” alone.
 - **An hourly record of sixty years is read in a fraction of the memory.** `series export`
   held every hour as an object: 1.4 GB for one synoptic station, and `series read` as much for
   a page of ten rows, more than a small server has. Now 0.3 GB for CSV and for a page, 0.6 GB
