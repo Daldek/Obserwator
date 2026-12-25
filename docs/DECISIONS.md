@@ -2488,7 +2488,7 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 
 **Decisions.**
 
-- **D1 A field is read by its presence, the new name where both stand, and goes on under the old one** (`obserwator._field_names`). So everything past the readers, and every document Obserwator writes or answers with, is as before. This holds for the answers of the three programs, the stored analyses, the station catalogs and the station file of a provider fed by files. A key of a height system (`EPSG:9651`) becomes the name the catalogs hold (`PL-EVRF2007-NH`).
+- **D1 A field is read by its presence, the new name where both stand, and goes on under the old one** (`obserwator._field_names`). So everything past the readers, and every document Obserwator writes or answers with, is as before. This holds for the answers of the three programs, the stored analyses, the station catalogs and the station file of a provider fed by files. A key of a height system (`EPSG:9651`) becomes the name the catalogs hold (`EVRF2007`).
 - **D2 A `computation_version` that only renamed fields counts as the one before it in the fingerprint of a result.** `hydrometrics rating-curve` 4, `hydrometrics water-level-zones` 4, `series duration-curve` 3 and `climate temperature` 3 are such; a stored result is taken over, and none is computed again. A later version is a change of numbers again.
 - **D3 The file of a result stays as its program wrote it**, with the names of that program.
 - **D4 `eu.cmems.*` is taken wherever `xx.cmems.*` is**: as an option, in a slot, in a stored sidecar, whose country may be `EU`. Obserwator still writes `xx.cmems.*`, and no stored version is touched. `DATASET_KEY_PATTERN` admits `eu` and `global`.

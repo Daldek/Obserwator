@@ -31,10 +31,11 @@ _NEW_NAMES: Mapping[str, str] = {
     "temperature_c": "temperature_degc",
 }
 _GAUGE_ZERO = _NEW_NAMES["gauge_zero_datum"]
-# The keys of the height systems (DAT-5.2) by the names the catalogs hold for them.
+# The keys of the height systems (DAT-5.2) and the names the catalogs hold for them:
+# those of IMGW-PIB's station pages and of Syke's tables, as published.
 _HEIGHT_SYSTEMS: Mapping[str, str] = {
-    "EPSG:9651": "PL-EVRF2007-NH",
-    "EPSG:9650": "PL-KRON86-NH",
+    "EPSG:9651": "EVRF2007",
+    "EPSG:9650": "Kronsztad86",
     "EPSG:8357": "Bpv",
     "EPSG:7837": "DHHN2016",
     "EPSG:5613": "RH2000",
