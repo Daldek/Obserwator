@@ -1776,6 +1776,15 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 
 **Backup and move.** Copy the two roots (`rsync -aH`, hard links kept), `state_dir` (logs) and the configuration directory; on the new host install the same tag and point `NOGAT_CONFIG` at the copy. A server refuses a data root of a layout its version does not read, with a hint, so an older release never serves a newer root.
 
+**An update.** A server starts from what an earlier one read of the data root and kept in `<cache_dir>/obserwator/roots/` ([ADR-066](DECISIONS.md#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)). Without that file (the first start on a host, an update from before 3.13.0, a release that keeps it in another form) it reads the whole root first: minutes, on a large root and a busy disk up to an hour, while a page has no stations. So make the file before the switch, with the new version and the service's own user, `cache_dir` and settings; the old server runs on:
+
+```bash
+obserwator server --prepare --check   # what would be read; reads no data file, writes nothing
+obserwator server --prepare           # reads it and keeps it; exit code 0 = the next start answers in seconds
+```
+
+`--json` prints the envelope with `obserwator-prepared/1`: `ready` (the file is there), `versions` and `to_read`. A call that was stopped (Ctrl+C, a reboot) goes on where it was, at most a minute back. A `cache_dir` that cannot be written is refused before anything is read (`io_error`, `details.reason` `root_not_kept`). The file serves `obserwator gui serve` with the same data root and settings too.
+
 ### A provider fed by files
 
 An operator's own measurement network (a catchment authority's gauges, a municipal company's rain gauges) joins an instance as data, not as code ([ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)): a provider file beside `nogat.toml` declares the provider, `store import` keeps its files in the raw root and builds its series and catalog in the data root, and from then on it is a provider like IMGW-PIB and ČHMÚ in `datasets list|providers`, `stations find|export`, `series *`, `store list`, the REST API, MCP and the GUI.

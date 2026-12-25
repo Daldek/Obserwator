@@ -23,6 +23,9 @@ command, which writes nothing to stdout, the channel of the protocol.
 """
 
 import importlib
+import threading
+import time
+from contextvars import copy_context
 from pathlib import Path
 
 import typer
@@ -35,6 +38,11 @@ from obserwator.cli._dispatch import (
     ObserwatorCommand,
     ObserwatorGroup,
     _error_line,
+    _failure,
+    _json,
+    _output,
+    _print_progress,
+    human,
     print_old_names,
     register_catalog,
     with_old_names,
@@ -43,6 +51,10 @@ from obserwator.commands import _deprecated
 from obserwator.config import settings
 from obserwator.exceptions import ObserwatorError
 from obserwator.messages import message
+from obserwator.store.types import CommandResult, Progress
+
+_PROGRESS_S = 10.0
+"""How often ``obserwator server --prepare`` says how far it is [s]."""
 
 app = typer.Typer(
     name="obserwator",
@@ -90,10 +102,46 @@ def version(ctx: typer.Context) -> None:
     console.print(f"[bold]Obserwator[/bold] v{__version__}")
 
 
+def _prepare_root(*, check: bool) -> int:
+    """Read and keep the data root for the server's next start, or say what is missing."""
+    from obserwator.api.discovery import root_to_prepare
+
+    lock, told, read = threading.Lock(), time.monotonic(), 0
+    context = copy_context()  # the flags of the line, for the threads that read
+
+    def progress() -> None:
+        nonlocal told, read
+        with lock:
+            read += 1
+            if time.monotonic() - told < _PROGRESS_S:
+                return
+            told = time.monotonic()
+            text = message("cli.server_preparing", files=read)
+            context.run(_print_progress, Progress(read, files, "file", "read", text))
+
+    try:
+        data = root_to_prepare()
+        found = data.prepared()
+        files = 2 * found.to_read  # its sidecar and its index
+        if not check:
+            found = data.prepare(progress)
+    except (KeyboardInterrupt, Exception) as exc:
+        return _failure(exc, "server")
+    result = CommandResult("server", check, "ok", found.to_dict(), ())
+    if _output().json:
+        typer.echo(_json(result.to_json()))
+        return 0
+    state = "cli.server_ready" if found.ready else "cli.server_not_ready"
+    typer.echo(human(state, file=found.file))
+    typer.echo(human("cli.server_to_read", versions=found.versions, read=found.to_read))
+    return 0
+
+
 @app.command(
     cls=ObserwatorCommand,
     help="cli.server_help",
-    epilog="obserwator server --port 8001",
+    epilog="obserwator server --port 8001\n"
+    "obserwator server --prepare --check\nobserwator server --prepare",
 )
 def server(
     ctx: typer.Context,
@@ -108,6 +156,8 @@ def server(
         help="cli.server_port_help",
     ),
     reload: bool = typer.Option(False, help="cli.server_reload_help"),
+    prepare: bool = typer.Option(False, "--prepare", help="cli.server_prepare_help"),
+    check: bool = typer.Option(False, "--check", help="cli.server_check_help"),
 ) -> None:
     """
     Start the API server: REST and /mcp (with OBSERWATOR_MCP_ENABLED=true).
@@ -118,7 +168,19 @@ def server(
     a problem of ``[obserwator.instance]``, a root of an unknown layout or, with that
     section, a weak write token ends it with the error line before the server starts
     (ADR-025).
+
+    With --prepare it starts no server: it reads the data root as the first start of
+    this version would and keeps that reading for it (ADR-066); --check says what would
+    be read.
     """
+    if check and not prepare:
+        raise typer.Exit(
+            _error_line(
+                "validation_error",
+                message("cli.server_check_alone"),
+                {"option": "prepare", "reason": "missing_option"},
+            )
+        )
     for module in ("fastapi", "uvicorn"):
         try:
             importlib.import_module(module)
@@ -131,6 +193,8 @@ def server(
                     hint=install_command("api"),
                 )
             ) from None
+    if prepare:
+        raise typer.Exit(_prepare_root(check=check))
     from obserwator.api.instance import check_start
     from obserwator.api.main import run_server
 

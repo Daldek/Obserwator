@@ -72,6 +72,13 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **`obserwator server --prepare` makes a new version ready before the switch
+  ([ADR-066](DECISIONS.md#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)).**
+  The first start of a server without its kept reading of the data root reads the whole root:
+  up to 45 minutes on a large root and a busy disk, and a page has no stations until then. The
+  command reads it beside the running server, with the same settings, starts no server and
+  ends when the next start answers in seconds; `--prepare --check` says what is still to be
+  read, without reading a data file. A call that was stopped goes on where it was.
 - **Every command takes `-h`, `-V`, `--json`, `--lang`, `-v`/`--verbose` and `--quiet`,**
   before the group and after its name. `--verbose` writes the library's log to stderr,
   `--quiet` leaves the progress out; `OBSERWATOR_LOG_LEVEL` (`NOGAT_LOG_LEVEL`,
@@ -398,6 +405,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `obserwator server` holds 360 MB after such a start instead of 498.
   A service needs a writable `cache_dir` (`OBSERWATOR_CACHE_DIR`), else it logs
   `root_not_kept` and reads the root each time. Nothing is written to the data root.
+- **The first reading of a data root is several times faster on a busy disk, and is not lost
+  when it is stopped.** A server read one file at a time; now eight, and once a minute it keeps
+  what it has, so a start that was interrupted goes on where it was. A release that serves
+  one dataset more, or names one otherwise, reads only that one: before, it read the whole
+  root again (3.13.0 too).
 - A key systemd gives a service as a credential (`LoadCredential=`, a file below
   `$CREDENTIALS_DIRECTORY`) is read with its mode `0440`: no warning, and an operator's
   instance starts with it. Any other key file still needs mode `0600`.
