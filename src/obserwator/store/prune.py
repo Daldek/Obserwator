@@ -61,6 +61,7 @@ from obserwator.store.writer import (
     _cleanup,
     _fsync_dir,
     _in_use,
+    _is_seen_at,
     _remove_stale,
     open_store,
 )
@@ -115,7 +116,8 @@ class PinList:
     projects : int
         The number of projects the list was made of, at least one.
     listed_at : datetime
-        The time of its file (UTC).
+        When it was made (UTC): what it says itself, else the time of its file (a list of
+        Archiwista 0.13 or earlier).
     pins : tuple of Pin
         The versions; none when no project pins any.
     """
@@ -171,7 +173,7 @@ class PruneReport:
     projects : int or None
         The number of projects the list of pinned versions was made of; None without one.
     listed_at : datetime or None
-        The time of that list's file (UTC).
+        When that list was made (UTC), as `PinList.listed_at`.
     pinned : int or None
         The number of versions in it.
     to_delete, deleted, kept : int
@@ -210,8 +212,11 @@ def read_pins(path: PathArg, /) -> PinList:
     source = Path(path)
     try:
         with source.open(encoding="utf-8") as stream:
-            listed_at = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, UTC)
+            written = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, UTC)
             document = json.load(stream)
+        listed_at = (
+            _listed_at(document["listed_at"]) if "listed_at" in document else written
+        )
         projects = document["projects"]
         if type(projects) is not int or projects < 0:
             raise ValueError("projects")
@@ -231,6 +236,13 @@ def read_pins(path: PathArg, /) -> PinList:
             hint=message("prune.hint_no_project"),
         )
     return PinList(projects, listed_at, pins)
+
+
+def _listed_at(value: object) -> datetime:
+    """The time a list gives of itself: UTC, to the second, with ``Z``."""
+    if not _is_seen_at(value):
+        raise ValueError("listed_at")
+    return datetime.fromisoformat(str(value))
 
 
 def _pin(item: Mapping[str, Any]) -> Pin:
