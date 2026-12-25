@@ -13,8 +13,16 @@ import pytest
 
 from obserwator.attribution import attribution
 from obserwator.instance import default_instance
-from obserwator.store import init_store
-from tests.unit.camels_cz import CHMU, ERA5_LAND, SPINDLER, add_camels_cz, chmu_catalog
+from obserwator.store import build_catchments, init_store
+from tests.unit.camels_cz import (
+    CHMU,
+    ERA5_LAND,
+    LABSKA,
+    SPINDLER,
+    add_camels_cz,
+    chmu_catalog,
+    kartograf_store,
+)
 
 
 @pytest.fixture(scope="module")
@@ -30,6 +38,62 @@ def root(tmp_path_factory):
         chmu_catalog(data, {SPINDLER: (15.598237, 50.723228)})
         add_camels_cz(base, data)
     return data
+
+
+@pytest.fixture(scope="module")
+def catchments_root(tmp_path_factory):
+    """A data root with two of ČHMÚ's gauges, one upstream of the other. Never written."""
+    base = tmp_path_factory.mktemp("catchments-cz")
+    store = kartograf_store(base)
+    data = init_store(base / "data", kind="data").root
+    chmu_catalog(data, {SPINDLER: (15.6, 50.7), LABSKA: (15.6, 50.6)})
+    build_catchments(data, provider="CHMU", kartograf_root=store)
+    return data
+
+
+def turned_on():
+    """The default instance with CAMELS-CZ served."""
+    default = default_instance()
+    assert default is not None
+    return replace(default, providers={**default.providers, "CAMELSCHMU": "visible"})
+
+
+def test_a_deployment_serves_no_catchment_of_it_unless_it_turns_it_on(
+    make_client, catchments_root
+):
+    client = make_client(catchments_root)
+
+    session = client.get("/api/session").json()
+
+    assert session["root"]["catchments_by_provider"] == {}
+    for path in ("api/catchments", "api/files/catchment"):
+        answer = client.get(f"/{path}/{SPINDLER}")
+        assert answer.status_code == 404
+        assert answer.json()["details"]["reason"] == "no_catchments"
+
+
+def test_turned_on_a_chmu_gauge_has_its_catchment_with_the_lines(
+    make_client, catchments_root
+):
+    client = make_client(catchments_root, instance=turned_on())
+
+    root = client.get("/api/session").json()["root"]
+    document = client.get(f"/api/catchments/{LABSKA}").json()
+    file = client.get(document["files"]["geojson"]["url"])
+
+    assert root["catchments"] is None  # IMGW-PIB's
+    held = root["catchments_by_provider"]["CHMU"]
+    assert (held["source_name"], held["release"]) == ("CAMELS-CZ", "17769325")
+    assert document["held"] and document["source_name"] == "CAMELS-CZ"
+    # The shapefile names no gauge: ČHMÚ's catalog does
+    assert [(item["code"], item["name"]) for item in document["upstream"]] == [
+        (SPINDLER, "Stanice 001000")
+    ]
+    assert document["license"]["id"] == "CC-BY-NC-4.0"
+    lines = attribution("camels_cz_chmu", "camels_cz").attribution
+    assert document["attribution"] == list(lines)
+    assert file.status_code == 200
+    assert file.json()["features"][0]["id"] == LABSKA
 
 
 def test_a_deployment_serves_nothing_of_it_unless_it_turns_it_on(make_client, root):
@@ -49,10 +113,7 @@ def test_a_deployment_serves_nothing_of_it_unless_it_turns_it_on(make_client, ro
 
 
 def test_turned_on_it_joins_chmu_s_station_with_its_lines(make_client, root):
-    default = default_instance()
-    assert default is not None
-    states = {**default.providers, "CAMELSCHMU": "visible"}
-    client = make_client(root, instance=replace(default, providers=states))
+    client = make_client(root, instance=turned_on())
 
     session = client.get("/api/session").json()
     station = client.get(f"/api/stations/{SPINDLER}").json()

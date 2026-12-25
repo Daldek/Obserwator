@@ -286,7 +286,7 @@ Results: `structuredContent` = envelope `obserwator-result/1` (the CLI `--json` 
   stations/versions/chmu_stations/<label>_<sha8>/stations.geojson + .meta.json   # ČHMÚ catalog
   stations/versions/<acronym>_stations/<label>_<sha8>/stations.geojson + .meta.json   # another provider's catalog (gdanskiewody, ADR-034; pig, ADR-035; cmems, ADR-047; a provider file's acronym, ADR-033)
   analyses/versions/<pl.imgw|cz.chmu>/<label>_<sha8>/analyses.json + .meta.json + stations/<code>.json + stations/<code>/<id>.json  # the programs' answers (ADR-016)
-  catchments/versions/imgw_catchments/<label>_<sha8>/catchments.json + .meta.json + stations/<code>.geojson + map/<20|200>/<code>.geojson  # CAMELS-PL's catchments read from Kartograf's store (ADR-037)
+  catchments/versions/<imgw|chmu>_catchments/<label>_<sha8>/catchments.json + .meta.json + stations/<code>.geojson + map/<20|200>/<code>.geojson  # CAMELS-PL's and CAMELS-CZ's catchments read from Kartograf's store (ADR-037, ADR-076)
   profiles/versions/<slug>/<YYYY-MM>/<label>_<sha8>/profiles.json + .meta.json + stations/<code>.parquet   # a month of a profile dataset, obserwator-profiles/1: slot profiles:<key>:<YYYY-MM> (ADR-047)
   .incoming/<host>_<pid>_<token>/                       # staging; leftovers >24 h cleaned (an interrupted analyses build's stations resumed first)
 ```

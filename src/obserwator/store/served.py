@@ -35,7 +35,7 @@ from obserwator.instance import Instance
 from obserwator.messages import message
 from obserwator.store.analysis_registry import analysis_definitions
 from obserwator.store.cards import catalog_lines
-from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT
+from obserwator.store.reader import CATCHMENTS
 from obserwator.store.snapshot import (
     Snapshot,
     Version,
@@ -177,7 +177,11 @@ def read_contents(root: Path) -> dict[str, Any]:
     snapshot = replace(
         read_snapshot(root, every=True),
         analyses=current_analyses(root),
-        catchments=_version(CATCHMENTS_SLOT, root),
+        catchments={
+            provider: version
+            for provider, item in CATCHMENTS.items()
+            if (version := _version(item.slot, root)) is not None
+        },
     )
     return root_contents(snapshot, None)
 
@@ -190,11 +194,21 @@ def root_contents(snapshot: Snapshot, instance: Instance | None) -> dict[str, An
     dataset's version with its ``year_type`` and how many ``stations`` it holds;
     ``analyses``: each provider whose stations an analysis applies to
     (`ANALYSES_SLOTS`), null without any stored, with the versions of the programs
-    that computed them; ``catchments``: CAMELS-PL's (ADR-037), with their ``release``
-    and the ``provider`` whose hydrological stations have them, null without any or on
-    an instance that does not serve that provider.
+    that computed them; ``catchments_by_provider``: the catchments of the hydrological
+    stations of each provider that has them (ADR-037, ADR-076), with the ``source_name``
+    and the ``release`` of the collection they come from; ``catchments``: IMGW-PIB's
+    among them, null without any.
     """
-    catchments = served_catchments(snapshot, instance)
+    catchments = {
+        provider: {
+            **version.to_dict(),
+            "release": version.release,
+            "provider": provider,
+            "source_name": item.collection,
+        }
+        for provider, item in CATCHMENTS.items()
+        if (version := served_catchments(snapshot, instance, provider)) is not None
+    }
     return {
         "catalogs": {p: v.to_dict() for p, v in snapshot.catalogs.items()},
         "series": {
@@ -216,21 +230,30 @@ def root_contents(snapshot: Snapshot, instance: Instance | None) -> dict[str, An
             for provider in ANALYSES_SLOTS
             if instance is None or instance.serves(provider)
         },
-        "catchments": None
-        if catchments is None
-        else {
-            **catchments.to_dict(),
-            "release": catchments.release,
-            "provider": CATCHMENTS_PROVIDER,
-        },
+        "catchments": catchments.get("IMGW"),
+        "catchments_by_provider": catchments,
     }
 
 
-def served_catchments(snapshot: Snapshot, instance: Instance | None) -> Version | None:
-    """The current catchments, which follow their provider (ADR-037): none without it."""
-    if instance is not None and not instance.serves(CATCHMENTS_PROVIDER):
+def served_catchments(
+    snapshot: Snapshot, instance: Instance | None, provider: str | None
+) -> Version | None:
+    """
+    The current catchments of a provider's gauges, as the deployment serves them.
+
+    They follow that provider (ADR-037) and, where the collection they come from is a
+    provider under a stricter licence, that one too (`CatchmentsSlot.follows`,
+    ADR-076): none while either is not served. A reader on the root's own computer
+    (`read_contents`) has every one.
+    """
+    item = CATCHMENTS.get(provider or "")
+    if item is None:
         return None
-    return snapshot.catchments
+    if not snapshot.every and not {item.provider, item.follows} <= set(
+        served_providers(instance)
+    ):
+        return None
+    return snapshot.catchments.get(item.provider)
 
 
 def shown_lines(

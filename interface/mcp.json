@@ -680,7 +680,7 @@
         "readOnlyHint": true,
         "title": "obserwator catchments build"
       },
-      "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "description": "Build the catchments of a provider's gauges. They are read from Kartograf's store, CAMELS-PL's for IMGW-PIB or CAMELS-CZ's for ČHMÚ: each gauge gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL or CAMELS-CZ (kartograf hydro download --product camels --country pl|cz --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -690,8 +690,16 @@
             "description": "Only the obserwator-plan/1 plan, without writing or downloading (server without writes)"
           },
           "kartograf_root": {
-            "description": "Kartograf's store to read CAMELS-PL's catchments and gauges from; default: Kartograf's default store (KARTOGRAF_ROOT)",
+            "description": "Kartograf's store to read the catchments from; default: Kartograf's default store (KARTOGRAF_ROOT)",
             "type": "string"
+          },
+          "provider": {
+            "default": "IMGW",
+            "description": "Whose gauges: IMGW (IMGW-PIB, from CAMELS-PL) or CHMU (ČHMÚ, from CAMELS-CZ)",
+            "enum": [
+              "IMGW",
+              "CHMU"
+            ]
           },
           "root": {
             "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator; default: the MCP server's data root",
@@ -710,7 +718,7 @@
         "readOnlyHint": true,
         "title": "obserwator catchments export"
       },
-      "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one of a provider; the file carries the attribution: the citation of CAMELS-PL or CAMELS-CZ with the provider's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -727,14 +735,21 @@
               "gpkg"
             ]
           },
+          "provider": {
+            "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+            "enum": [
+              "IMGW",
+              "CHMU"
+            ]
+          },
           "root": {
             "description": "Data root: base of a relative version or the root whose current catchments are read; default: the MCP server's data root",
             "type": "string"
           },
           "station": {
-            "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
+            "description": "One gauge's catchment (its code; default: every catchment of the provider)",
             "minLength": 1,
-            "pattern": "^(IMGW:)?[0-9]{9}$",
+            "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
             "type": "string"
           },
           "version_path": {
@@ -754,7 +769,7 @@
         "readOnlyHint": true,
         "title": "obserwator catchments list"
       },
-      "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the CAMELS-PL release.",
+      "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the release of CAMELS-PL or CAMELS-CZ.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -770,15 +785,22 @@
             "minimum": 1,
             "type": "integer"
           },
+          "provider": {
+            "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+            "enum": [
+              "IMGW",
+              "CHMU"
+            ]
+          },
           "root": {
             "description": "Data root: base of a relative version or the root whose current catchments are read; default: the MCP server's data root",
             "type": "string"
           },
           "stations": {
-            "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
+            "description": "Only these gauges (comma-separated codes of one provider), in this order (default: every gauge by code)",
             "items": {
               "minLength": 1,
-              "pattern": "^(IMGW:)?[0-9]{9}$",
+              "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
               "type": "string"
             },
             "minItems": 1,

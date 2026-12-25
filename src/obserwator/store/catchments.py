@@ -1,5 +1,7 @@
 """
-The CAMELS-PL catchments of IMGW-PIB's gauges in the data root (ADR-037).
+The catchments of IMGW-PIB's and ČHMÚ's gauges in the data root (ADR-037, ADR-076).
+
+What follows is CAMELS-PL's; the last paragraph says where CAMELS-CZ differs.
 
 CAMELS-PL's catchment boundaries were made to IMGW-PIB's order: they are the boundaries
 of its gauges.
@@ -53,6 +55,16 @@ the summary of each gauge without its geometry, and the GeoJSON or GeoPackage of
 gauge's catchment or of every catchment, with the release and the lines. A server's
 instance (ADR-025) keeps the gauges it serves (``keep``): the catchments follow
 IMGW-PIB's filter and the area clip.
+
+CAMELS-CZ's catchments of ČHMÚ's gauges (`_COLLECTIONS`) are built by the same code into
+the slot ``catchments:cz.chmu.catchments`` (``catchments/versions/chmu_catchments``) from
+Kartograf's ``hydro/cz_camels_chmu``: one shapefile in WGS 84, whose five files are one
+version (its ADR-076). A gauge's ČHMÚ code comes from the attribute table
+(`station_codes`); of two gauges of one station the one with its number is kept, the other
+named (``gauge_left_out``). The full outline keeps the published coordinates; overlaps and
+the map's outlines are computed in UTM zone 33N. The shapefile names no gauge and gives no
+point: ``name``, ``water_body`` and ``point`` are null, and the gauge is located by ČHMÚ's
+catalog. The lines are Kartograf's (C, CP and LC) with LCP, the licence CC BY-NC 4.0.
 """
 
 from __future__ import annotations
@@ -61,7 +73,6 @@ import hashlib
 import json
 import math
 import os
-import re
 import shutil
 import socket
 import sqlite3
@@ -76,7 +87,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
+from obserwator._camels_cz import CAMELS_CZ
 from obserwator._install import install_command
+from obserwator._parsing.camels_cz import station_codes
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.config import store_root
@@ -89,6 +102,7 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
     io_error,
 )
+from obserwator.instance import provider_of_code
 from obserwator.messages import message, reason
 from obserwator.output import FileResult, OutputReport
 from obserwator.store.export import (
@@ -99,12 +113,10 @@ from obserwator.store.export import (
     _write,
 )
 from obserwator.store.reader import (
-    CATCHMENTS_DIR,
+    CATCHMENTS,
     CATCHMENTS_FILE,
-    CATCHMENTS_KEY,
-    CATCHMENTS_PROVIDER,
     CATCHMENTS_SCHEMA,
-    CATCHMENTS_SLOT,
+    CatchmentsSlot,
     _open,
     current_version,
     read_catalog,
@@ -165,10 +177,6 @@ DECIMALS: Final = 6
 """Decimals of a full catchment's degrees: about 0.1 m."""
 MAP_DECIMALS: Final = 5
 """Decimals of a simplified catchment's degrees: about 1 m."""
-KARTOGRAF_DATASET: Final = "pl.camels.camels"
-"""Kartograf's key of CAMELS-PL's catchments and gauges (its ADR-062)."""
-KARTOGRAF_SEGMENT: Final = "hydro/pl_camels"
-"""The segment of Kartograf's store holding the files of the CAMELS-PL releases."""
 KARTOGRAF_MARKER: Final = "kartograf-store.json"
 """The marker of a Kartograf store (``kartograf-store/1``)."""
 FORMATS: Final = ("geojson", "gpkg")
@@ -178,15 +186,7 @@ LICENSE_URL: Final = "https://creativecommons.org/licenses/by/4.0/"
 _METHOD: Final = 2
 """The version of the build's method: a change of what it computes raises it (2: the map
 outlines of nested catchments share their boundaries, Obserwator #7)."""
-_UNITS: Final = {
-    "catchments": "country/pl_catchments",
-    "gauging_stations": "country/pl_gauging-stations",
-}
-_SOURCE_CRS: Final = "EPSG:2180"
 _SIDECAR: Final = f"{CATCHMENTS_FILE}.meta.json"
-_PROCESSED: Final = Attribution((str(message("legal.camels_processed_attribution")),))
-"""LP: a build reprojects, repairs and simplifies CAMELS-PL's boundaries (DEV-20.12)."""
-_CODE: Final = re.compile(r"^[0-9]{9}$")
 _GEOJSON: Final = ".geojson"
 _STEPS: Final = 5
 _CANCEL_EVERY: Final = 256
@@ -203,6 +203,105 @@ _WGS84_WKT: Final = (
     'AUTHORITY["EPSG","9122"]],AXIS["Latitude",NORTH],AXIS["Longitude",EAST],'
     'AUTHORITY["EPSG","4326"]]'
 )
+
+
+# --------------------------------------------------------------------------
+# The collections
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Collection:
+    """
+    Where the catchments of one provider's gauges come from and how they are read.
+
+    ``dataset`` and ``segment`` are Kartograf's, ``units`` its units by theme (a
+    collection without a file of gauges has ``catchments`` alone), ``fields`` the
+    attributes read of each, the gauge's name in the collection first. ``source_crs`` is
+    that of the files, ``metric_crs`` the one in metres that overlaps and the map's
+    outlines are computed in. ``processed`` is the line of the processing, which every
+    build adds (DEV-20.12): it repairs and simplifies the boundaries.
+    """
+
+    slot: CatchmentsSlot
+    dataset: str
+    segment: str
+    units: Mapping[str, str]
+    fields: tuple[str, ...]
+    source_crs: str
+    metric_crs: str
+    license_id: str
+    license_url: str
+    processed: Attribution
+
+    @property
+    def country(self) -> str:
+        """The country of the collection, as Kartograf's command names it."""
+        return self.dataset.partition(".")[0]
+
+    def license(self) -> dict[str, str]:
+        """The licence as the index and the sidecar name it."""
+        terms = get_provider(self.slot.follows).license.terms_url
+        found = {"id": self.license_id, "url": self.license_url}
+        return found if terms is None else {**found, "terms_url": terms}
+
+
+_COLLECTIONS: Final[Mapping[str, _Collection]] = {
+    item.slot.provider: item
+    for item in (
+        _Collection(
+            slot=CATCHMENTS["IMGW"],
+            dataset="pl.camels.camels",
+            segment="hydro/pl_camels",
+            units={
+                "catchments": "country/pl_catchments",
+                "gauging_stations": "country/pl_gauging-stations",
+            },
+            fields=("gauge_id", "gauge_name", "water_body_name"),
+            source_crs="EPSG:2180",
+            metric_crs="EPSG:2180",
+            license_id="CC-BY-4.0",
+            license_url=LICENSE_URL,
+            processed=Attribution(
+                (str(message("legal.camels_processed_attribution")),)
+            ),
+        ),
+        _Collection(
+            slot=CATCHMENTS["CHMU"],
+            dataset="cz.camelschmu.camels",
+            segment="hydro/cz_camels_chmu",
+            units={"catchments": "country/cz_catchments"},
+            fields=("gauge_id",),
+            source_crs="EPSG:4326",
+            metric_crs="EPSG:32633",
+            license_id="CC-BY-NC-4.0",
+            license_url="https://creativecommons.org/licenses/by-nc/4.0/",
+            processed=Attribution(
+                (str(message("legal.camels_cz_processed_attribution")),)
+            ),
+        ),
+    )
+}
+"""The collections of the CAMELS family (Nogat ECO-136) by the provider of their gauges."""
+
+
+def _collection(provider: str) -> _Collection:
+    """The collection of a provider's gauges; one without any is refused."""
+    found = _COLLECTIONS.get(provider)
+    if found is None:
+        raise ObserwatorValidationError(
+            message(
+                "catchments.no_collection",
+                provider=provider,
+                allowed=", ".join(_COLLECTIONS),
+            ),
+            details={
+                "option": "provider",
+                "value": provider,
+                "allowed": list(_COLLECTIONS),
+            },
+        )
+    return found
 
 
 # --------------------------------------------------------------------------
@@ -223,17 +322,21 @@ class CatchmentsReport:
     version : Path or None
         The version's ``catchments.json``; None when cancelled.
     release : str or None
-        The CAMELS-PL release the catchments were read from (``2.1.0``).
+        The release the catchments were read from (CAMELS-PL ``2.1.0``; CAMELS-CZ's is
+        the number of its record, ``17769325``).
     catchments : int
         The catchments of the version, one per gauge.
     gauges : int
-        The gauges of the gauging stations file.
+        The gauges of the gauging stations file; of CAMELS-CZ, which has none, those of
+        the shapefile.
     repaired : tuple of str
         The codes of the gauges whose published geometry was invalid and repaired.
     upstream_pairs : int
         Pairs of a gauge and a gauge upstream of it.
     files : tuple of FileResult, optional
         The version's index as ``files[]`` (DEV-19.19); empty when cancelled.
+    provider : str, optional
+        The provider of the gauges: ``IMGW`` or ``CHMU``.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-catchments-report/1"
@@ -246,6 +349,7 @@ class CatchmentsReport:
     repaired: tuple[str, ...]
     upstream_pairs: int
     files: tuple[FileResult, ...] = ()
+    provider: str = "IMGW"
 
 
 @dataclass(frozen=True)
@@ -256,9 +360,10 @@ class CatchmentSummary:
     Attributes
     ----------
     station_code : str
-        The gauge's IMGW-PIB code.
+        The gauge's code: IMGW-PIB's, or the WIGOS identifier of a ČHMÚ gauge.
     name, water_body : str or None
-        The gauge's name and its water body, as CAMELS-PL publishes them.
+        The gauge's name and its water body, as CAMELS-PL publishes them; None for a
+        gauge of CAMELS-CZ, whose shapefile gives neither.
     area_km2 : float
         The catchment's area on the GRS 1980 ellipsoid [km²].
     upstream : tuple of str
@@ -267,7 +372,7 @@ class CatchmentSummary:
         Why the published geometry was invalid (GEOS's reason) and was repaired; None
         for a valid one.
     release : str
-        The CAMELS-PL release.
+        The release of the collection.
     catchments_version : Path
         The ``catchments.json`` of the version read.
     """
@@ -309,6 +414,11 @@ class CatchmentsIndex:
         return self.directory / CATCHMENTS_FILE
 
     @property
+    def slot(self) -> CatchmentsSlot:
+        """The slot the version is of: its gauges' provider and its collection."""
+        return CATCHMENTS[self.document["provider"]]
+
+    @property
     def entries(self) -> Mapping[str, Mapping[str, Any]]:
         """Each gauge's entry, by its code."""
         return cast("Mapping[str, Mapping[str, Any]]", self.document["catchments"])
@@ -321,7 +431,9 @@ class CatchmentsIndex:
     @property
     def lines(self) -> Attribution:
         """
-        The lines of the catchments: S, P, L and LP with RD, in the order of DEV-20.4.
+        The lines of the catchments, in the order of DEV-20.4.
+
+        CAMELS-PL's S, P, L and LP with RD; CAMELS-CZ's C, CP, LC and LCP.
 
         Kartograf's sidecar lines and LP as the version holds them; a version built
         before LP was added (Obserwator 3.4.0) gains it here, and the L of standards
@@ -334,7 +446,7 @@ class CatchmentsIndex:
                 tuple(self.document.get("attribution", ())),
                 tuple(self.document.get("terms_notice", ())),
             )
-            | _PROCESSED
+            | _COLLECTIONS[self.slot.provider].processed
         )
 
     def entry(self, code: str) -> Mapping[str, Any]:
@@ -357,6 +469,7 @@ class CatchmentsIndex:
                 message(
                     "catchments.no_catchment",
                     station=code,
+                    source=self.slot.collection,
                     release=self.release["version"],
                 ),
                 code="not_found",
@@ -451,7 +564,12 @@ def _libraries() -> SimpleNamespace:
 
 @dataclass(frozen=True)
 class _File:
-    """One file of the CAMELS-PL segment of a Kartograf store, with its sidecar."""
+    """
+    One file of a collection's segment of a Kartograf store, with its sidecar.
+
+    ``companions`` are the SHA-256 of the files beside it that belong to it, by name (a
+    shapefile's; Kartograf ADR-076).
+    """
 
     theme: str
     path: Path
@@ -460,25 +578,30 @@ class _File:
     sha256: str
     member: str | None
     raw: Mapping[str, Any]
+    companions: Mapping[str, str]
 
     def document(self, layer: str) -> dict[str, Any]:
         """The file as the index names it (no path: a store may move)."""
-        return {
+        named = {
             "unit": self.unit,
             "label": self.label,
             "sha256": self.sha256,
             "member": self.member,
             "layer": layer,
         }
+        return (
+            {**named, "companions": dict(self.companions)} if self.companions else named
+        )
 
 
 @dataclass(frozen=True)
 class _Source:
-    """What a build reads: both files, the release, the lines and the producer."""
+    """What a build reads: the files, the release, the lines and the producer."""
 
+    collection: _Collection
     root: Path
     catchments: _File
-    gauges: _File
+    gauges: _File | None
     release: Mapping[str, Any]
     releases: tuple[Mapping[str, Any], ...]
     lines: Attribution
@@ -486,11 +609,12 @@ class _Source:
 
     def inputs(self) -> dict[str, Any]:
         """The inputs a version is built from: equal inputs give an equal version."""
-        return {
-            "method": _METHOD,
-            "catchments": self.catchments.sha256,
-            "gauging_stations": self.gauges.sha256,
-        }
+        found = {"method": _METHOD, "catchments": self.catchments.sha256}
+        if self.catchments.companions:
+            found["companions"] = dict(self.catchments.companions)
+        if self.gauges is not None:
+            found["gauging_stations"] = self.gauges.sha256
+        return found
 
 
 def _kartograf_root(lib: SimpleNamespace, kartograf_root: PathArg | None) -> Path:
@@ -500,33 +624,52 @@ def _kartograf_root(lib: SimpleNamespace, kartograf_root: PathArg | None) -> Pat
     return Path(lib.kartograf.store_root().root).expanduser().absolute()
 
 
-def _no_store(root: Path, detail: str) -> ObserwatorStoreError:
+def _no_store(collection: _Collection, detail: str) -> ObserwatorStoreError:
     return ObserwatorStoreError(
         detail,
         code="not_found",
         details={"option": "kartograf_root", "reason": "no_camels_files"},
-        hint=message("catchments.hint_download"),
+        hint=message(
+            "catchments.hint_download",
+            source=collection.slot.collection,
+            country=collection.country,
+        ),
     )
 
 
-def _kartograf_file(lib: SimpleNamespace, root: Path, theme: str) -> _File:
-    """The current file of ``theme`` in the CAMELS-PL segment, checked by its sidecar."""
-    unit = _UNITS[theme]
+def _companions(path: Path, extra: Mapping[str, Any]) -> dict[str, str]:
+    """The SHA-256 of the files that belong to a Kartograf file, by their name."""
+    found = extra.get("companions") or []
+    try:
+        return {str(item["name"]): str(item["sha256"]) for item in found}
+    except (KeyError, TypeError) as exc:
+        raise ObserwatorDataError(
+            message("catchments.kartograf_sidecar_unreadable", path=path),
+            details={"path": str(path)},
+        ) from exc
+
+
+def _kartograf_file(
+    lib: SimpleNamespace, root: Path, collection: _Collection, theme: str
+) -> _File:
+    """The current file of ``theme`` in the collection's segment, checked by its sidecar."""
+    unit = collection.units[theme]
     try:
         entries = list(
-            lib.kartograf.iter_store(root, segment=KARTOGRAF_SEGMENT, units=[unit])
+            lib.kartograf.iter_store(root, segment=collection.segment, units=[unit])
         )
     except OSError as exc:
         raise io_error(exc) from exc
     links = [entry for entry in entries if entry.kind == "link"]
     if not links:
         raise _no_store(
-            root,
+            collection,
             message(
                 "catchments.no_kartograf_file",
                 root=root,
-                segment=KARTOGRAF_SEGMENT,
+                segment=collection.segment,
                 unit=unit,
+                source=collection.slot.collection,
             ),
         )
     (link,) = links[:1]
@@ -539,8 +682,8 @@ def _kartograf_file(lib: SimpleNamespace, root: Path, theme: str) -> _File:
     extra = sidecar.extra or {}
     raw = sidecar.raw
     if (
-        sidecar.dataset_key != KARTOGRAF_DATASET
-        or sidecar.horizontal_crs != _SOURCE_CRS
+        sidecar.dataset_key != collection.dataset
+        or sidecar.horizontal_crs != collection.source_crs
         or not isinstance(extra.get("release"), dict)
         or not isinstance(sidecar.sha256, str)
     ):
@@ -548,7 +691,8 @@ def _kartograf_file(lib: SimpleNamespace, root: Path, theme: str) -> _File:
             message(
                 "catchments.kartograf_file_unexpected",
                 path=link.path,
-                dataset=KARTOGRAF_DATASET,
+                dataset=collection.dataset,
+                crs=collection.source_crs,
             ),
             details={"path": str(link.path)},
         )
@@ -562,6 +706,7 @@ def _kartograf_file(lib: SimpleNamespace, root: Path, theme: str) -> _File:
         sidecar.sha256,
         source.get("member") if isinstance(source.get("member"), str) else None,
         raw,
+        _companions(Path(link.path), extra),
     )
 
 
@@ -582,11 +727,13 @@ def _file_lines(file: _File) -> Attribution:
     return Attribution.from_lines(text.splitlines() if isinstance(text, str) else ())
 
 
-def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
-    """Both CAMELS-PL files of a Kartograf store, their release, their lines and LP."""
+def _source(
+    lib: SimpleNamespace, collection: _Collection, kartograf_root: PathArg | None
+) -> _Source:
+    """The files of a collection in a Kartograf store, their release and their lines."""
     root = _kartograf_root(lib, kartograf_root)
     if not root.is_dir():
-        raise _no_store(root, message("catchments.no_kartograf_store", root=root))
+        raise _no_store(collection, message("catchments.no_kartograf_store", root=root))
     if not (root / KARTOGRAF_MARKER).is_file():
         raise ObserwatorStoreError(
             message(
@@ -594,12 +741,18 @@ def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
             ),
             details={"option": "kartograf_root", "reason": "no_marker"},
         )
-    catchments = _kartograf_file(lib, root, "catchments")
-    gauges = _kartograf_file(lib, root, "gauging_stations")
+    catchments = _kartograf_file(lib, root, collection, "catchments")
+    gauges = (
+        _kartograf_file(lib, root, collection, "gauging_stations")
+        if "gauging_stations" in collection.units
+        else None
+    )
     extra = catchments.raw.get("extra") or {}
     release = cast("Mapping[str, Any]", extra["release"])
     releases = extra.get("releases")
-    lines = _file_lines(catchments) | _file_lines(gauges)
+    lines = _file_lines(catchments)
+    if gauges is not None:
+        lines |= _file_lines(gauges)
     if not lines.attribution:
         raise ObserwatorDataError(
             message("catchments.kartograf_without_lines", path=catchments.path),
@@ -609,6 +762,7 @@ def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
         "kartograf_version"
     )
     return _Source(
+        collection,
         root,
         catchments,
         gauges,
@@ -616,25 +770,30 @@ def _source(lib: SimpleNamespace, kartograf_root: PathArg | None) -> _Source:
         tuple(item for item in releases if isinstance(item, dict))
         if isinstance(releases, list)
         else (release,),
-        lines | _PROCESSED,
+        lines | collection.processed,
         producer if isinstance(producer, str) else None,
     )
 
 
 # --------------------------------------------------------------------------
-# Reading the GeoPackages
+# Reading the files
 # --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class _Layer:
-    """The features of one GeoPackage: codes, names, water bodies, geometries."""
+    """
+    The features of one file: codes, names, water bodies, geometries.
+
+    ``left_out`` names the gauges of the file that have no code of their own.
+    """
 
     name: str
     codes: tuple[str, ...]
     names: tuple[str | None, ...]
     waters: tuple[str | None, ...]
     geometries: Any
+    left_out: tuple[str, ...] = ()
 
 
 def _sha256_of(path: Path) -> str:
@@ -652,18 +811,50 @@ def _text(value: object) -> str | None:
     return value.strip() or None if isinstance(value, str) else None
 
 
-def _layer(lib: SimpleNamespace, file: _File, kinds: tuple[str, ...]) -> _Layer:
-    """
-    The one layer of a CAMELS-PL GeoPackage, its bytes checked against the sidecar.
+def _own_code(value: Any, integer: Any) -> str:
+    """The IMGW-PIB code of a CAMELS-PL gauge: its number, a short one with its zeros."""
+    return (
+        f"{int(value):09d}"
+        if isinstance(value, int | integer) and value >= 0
+        else str(value)
+    )
 
-    The fields ``gauge_id`` (the code), ``gauge_name`` and ``water_body_name`` and the
-    geometries of ``kinds`` in EPSG:2180; anything else is ``data_error``.
+
+def _table_codes(file: _File, values: Iterable[Any]) -> tuple[list[str], list[str]]:
     """
-    if _sha256_of(file.path) != file.sha256:
-        raise ObserwatorDataError(
-            message("catchments.kartograf_file_changed", path=file.path),
-            details={"path": str(file.path)},
-        )
+    The ČHMÚ code of each gauge of CAMELS-CZ, in the order of the shapefile.
+
+    From the attribute table beside it (`station_codes`). A gauge whose station is
+    another gauge's has the code ``""``; the second list names those.
+    """
+    table = file.path.with_suffix(".dbf")
+    codes, others = station_codes(_read_bytes(table), filename=table.name)
+    names = [CAMELS_CZ.gauge.fullmatch(str(value)) for value in values]
+    return [codes.get(found[1], "") if found else "" for found in names], others
+
+
+def _layer(
+    lib: SimpleNamespace,
+    collection: _Collection,
+    file: _File,
+    kinds: tuple[str, ...],
+) -> _Layer:
+    """
+    The one layer of a collection's file, its bytes checked against the sidecar.
+
+    The collection's ``fields`` (the gauge first, then its name and its water body where
+    the collection gives them) and the geometries of ``kinds`` in its ``source_crs``;
+    anything else is ``data_error``.
+    """
+    files = {file.path: file.sha256} | {
+        file.path.with_name(name): sha256 for name, sha256 in file.companions.items()
+    }
+    for path, sha256 in files.items():
+        if _sha256_of(path) != sha256:
+            raise ObserwatorDataError(
+                message("catchments.kartograf_file_changed", path=path),
+                details={"path": str(path)},
+            )
     try:
         layers = [str(row[0]) for row in lib.pyogrio.list_layers(file.path)]
         if len(layers) != 1:
@@ -674,7 +865,7 @@ def _layer(lib: SimpleNamespace, file: _File, kinds: tuple[str, ...]) -> _Layer:
         meta, _, geometries, fields = lib.pyogrio.raw.read(
             file.path,
             layer=layers[0],
-            columns=["gauge_id", "gauge_name", "water_body_name"],
+            columns=list(collection.fields),
         )
     except ObserwatorError:
         raise
@@ -684,30 +875,52 @@ def _layer(lib: SimpleNamespace, file: _File, kinds: tuple[str, ...]) -> _Layer:
             details={"path": str(file.path)},
         ) from exc
     columns = [str(name) for name in meta["fields"]]
-    if columns != ["gauge_id", "gauge_name", "water_body_name"]:
+    if columns != list(collection.fields):
         raise ObserwatorDataError(
             message(
-                "catchments.fields", path=file.path, fields=", ".join(columns) or "-"
+                "catchments.fields",
+                path=file.path,
+                needed=", ".join(collection.fields),
+                fields=", ".join(columns) or "-",
             ),
             details={"path": str(file.path)},
         )
-    if meta.get("crs") != _SOURCE_CRS:
+    if meta.get("crs") != collection.source_crs:
         raise ObserwatorDataError(
-            message("catchments.crs", path=file.path, crs=meta.get("crs")),
+            message(
+                "catchments.crs",
+                path=file.path,
+                crs=meta.get("crs"),
+                needed=collection.source_crs,
+            ),
             details={"path": str(file.path)},
         )
-    shapely = lib.shapely
+    shapely, np = lib.shapely, lib.numpy
     parsed = shapely.from_wkb(geometries)
-    codes: list[str] = []
-    for number, (value, geometry) in enumerate(zip(fields[0], parsed, strict=True)):
-        code = (
-            f"{int(value):09d}"
-            if isinstance(value, int | lib.numpy.integer) and value >= 0
-            else str(value)
-        )
-        if not _CODE.fullmatch(code):
+    left_out: list[str] = []
+    if collection.slot.provider == "CHMU":
+        given, left_out = _table_codes(file, fields[0])
+        held = np.array([bool(code) for code in given], dtype=bool)
+        if np.count_nonzero(~held) != len(left_out):
             raise ObserwatorDataError(
-                message("catchments.bad_code", path=file.path, row=number, code=code),
+                message("camels.bad_code_table", member=file.path.name),
+                details={"path": str(file.path)},
+            )
+        parsed, fields = parsed[held], [column[held] for column in fields]
+        given = [code for code in given if code]
+    else:
+        given = [_own_code(value, np.integer) for value in fields[0]]
+    codes: list[str] = []
+    for number, (code, geometry) in enumerate(zip(given, parsed, strict=True)):
+        if provider_of_code(code) != collection.slot.provider:
+            raise ObserwatorDataError(
+                message(
+                    "catchments.bad_code",
+                    path=file.path,
+                    row=number,
+                    code=code,
+                    provider=get_provider(collection.slot.provider).short_name,
+                ),
                 details={"path": str(file.path)},
             )
         if geometry is None or shapely.is_empty(geometry):
@@ -736,12 +949,14 @@ def _layer(lib: SimpleNamespace, file: _File, kinds: tuple[str, ...]) -> _Layer:
             ),
             details={"path": str(file.path)},
         )
+    names, waters = (
+        tuple(_text(value) for value in fields[at])
+        if at < len(fields)
+        else (None,) * len(codes)
+        for at in (1, 2)
+    )
     return _Layer(
-        layers[0],
-        tuple(codes),
-        tuple(_text(value) for value in fields[1]),
-        tuple(_text(value) for value in fields[2]),
-        parsed,
+        layers[0], tuple(codes), names, waters, parsed, tuple(sorted(left_out))
     )
 
 
@@ -786,6 +1001,18 @@ def _repair(
     return geometries, repaired
 
 
+def _valid(lib: SimpleNamespace, geometries: Any) -> Any:
+    """The geometries after a projection, which may cross edges that only touched."""
+    shapely = lib.shapely
+    broken = lib.numpy.flatnonzero(~shapely.is_valid(geometries))
+    if len(broken):
+        geometries = geometries.copy()
+        geometries[broken] = shapely.make_valid(
+            geometries[broken], method="structure", keep_collapsed=False
+        )
+    return geometries
+
+
 def _clipped(lib: SimpleNamespace, geometry: Any, box: Sequence[float]) -> Any:
     """The part of ``geometry`` within a box, valid (``clip_by_rect`` may give none)."""
     shapely = lib.shapely
@@ -810,10 +1037,10 @@ def _upstream(
     """
     The gauges upstream of each gauge: smaller catchments within it by `UPSTREAM_OVERLAP`.
 
-    Measured in EPSG:2180 (a ratio of areas, so planar areas do). Each candidate pair
-    passes three exact filters before its overlap is computed: the boxes, the part
-    of the smaller catchment within the larger one's box (an upper bound of the
-    overlap) and then the overlap itself, of the larger catchment clipped to the
+    Measured in the collection's ``metric_crs`` (a ratio of areas, so planar areas do).
+    Each candidate pair passes three exact filters before its overlap is computed: the
+    boxes, the part of the smaller catchment within the larger one's box (an upper bound
+    of the overlap) and then the overlap itself, of the larger catchment clipped to the
     smaller one's box. None when cancelled.
     """
     np, shapely = lib.numpy, lib.shapely
@@ -1050,7 +1277,7 @@ def _map_outlines(
 
     Nested catchments share their boundaries at every level (Obserwator #7). The
     catchments the upstream relation joins, a group, are cut into pieces, each gauge's
-    catchment less those of the gauges directly upstream of it (EPSG:2180). GEOS cleans
+    catchment less those of the gauges directly upstream of it (in metres). GEOS cleans
     the pieces into a coverage (``coverage_clean``, snapping within `_SNAP`): where two
     pieces overlap, a sliver of boundaries published apart, the overlap goes to the
     piece with the longer common border; a gap stays a gap. Each level simplifies the
@@ -1158,55 +1385,74 @@ def _compute(
     def stopped() -> bool:
         return cancel is not None and cancel()
 
-    catchments = _layer(lib, source.catchments, ("Polygon", "MultiPolygon"))
-    gauges = _layer(lib, source.gauges, ("Point",))
+    def warn(code: str, text: str) -> None:
+        if on_notice is not None:
+            on_notice(Notice("warning", code, text))
+
+    collection = source.collection
+    catchments = _layer(lib, collection, source.catchments, ("Polygon", "MultiPolygon"))
+    gauges = (
+        None
+        if source.gauges is None
+        else _layer(lib, collection, source.gauges, ("Point",))
+    )
     progress(1, message("catchments.read", count=len(catchments.codes)))
     if stopped():
         return None
-    for code in sorted(set(gauges.codes) - set(catchments.codes)):
-        if on_notice is not None:
-            on_notice(
-                Notice(
-                    "warning",
-                    "gauge_without_catchment",
-                    message("catchments.gauge_without_catchment", station=code),
-                )
+    for name in catchments.left_out:
+        warn("gauge_left_out", message("camels.gauge_of_other_station", gauge=name))
+    if gauges is not None:
+        for code in sorted(set(gauges.codes) - set(catchments.codes)):
+            warn(
+                "gauge_without_catchment",
+                message(
+                    "catchments.gauge_without_catchment",
+                    station=code,
+                    source=collection.slot.collection,
+                ),
             )
     geometries, repaired = _repair(lib, catchments, on_notice)
     progress(2, message("catchments.repaired_count", count=len(repaired)))
     if stopped():
         return None
-    nested = _upstream(lib, geometries, cancel)
-    if nested is None:
-        return None
-    pairs = sum(len(found) for found in nested)
-    progress(3, message("catchments.nested", pairs=pairs))
-    levels = _map_outlines(lib, geometries, nested, cancel)
-    if levels is None:
-        return None
-    transformer = lib.pyproj.Transformer.from_crs(
-        _SOURCE_CRS, "EPSG:4326", always_xy=True
-    )
 
-    def to_wgs84(items: Any) -> Any:
+    def project(items: Any, source_crs: str, target_crs: str) -> Any:
+        if source_crs == target_crs:
+            return items
+        transformer = lib.pyproj.Transformer.from_crs(
+            source_crs, target_crs, always_xy=True
+        )
         return shapely.transform(
             items,
             lambda xy: np.column_stack(transformer.transform(xy[:, 0], xy[:, 1])),
         )
 
-    wgs84 = to_wgs84(geometries)
-    points = dict(
-        zip(
-            gauges.codes,
-            (
-                [round(float(p.x), DECIMALS), round(float(p.y), DECIMALS)]
-                for p in to_wgs84(gauges.geometries)
-            ),
-            strict=True,
-        )
+    metric = _valid(
+        lib, project(geometries, collection.source_crs, collection.metric_crs)
+    )
+    nested = _upstream(lib, metric, cancel)
+    if nested is None:
+        return None
+    pairs = sum(len(found) for found in nested)
+    progress(3, message("catchments.nested", pairs=pairs))
+    levels = _map_outlines(lib, metric, nested, cancel)
+    if levels is None:
+        return None
+    wgs84 = project(geometries, collection.source_crs, "EPSG:4326")
+    points = (
+        {}
+        if gauges is None
+        else {
+            code: [round(float(p.x), DECIMALS), round(float(p.y), DECIMALS)]
+            for code, p in zip(
+                gauges.codes,
+                project(gauges.geometries, collection.source_crs, "EPSG:4326"),
+                strict=True,
+            )
+        }
     )
     geod = lib.pyproj.Geod(ellps="GRS80")
-    levels = [to_wgs84(level) for level in levels]
+    levels = [project(level, collection.metric_crs, "EPSG:4326") for level in levels]
     files: dict[str, bytes] = {}
     entries: dict[str, dict[str, Any]] = {}
     for number, code in enumerate(catchments.codes):
@@ -1242,32 +1488,30 @@ def _compute(
             "map": drawn,
         }
     progress(4, message("catchments.projected", count=len(entries)))
-    document = {
+    files_read = {"catchments": source.catchments.document(catchments.name)}
+    if source.gauges is not None and gauges is not None:
+        files_read["gauging_stations"] = source.gauges.document(gauges.name)
+    crs: dict[str, Any] = {"source_crs": collection.source_crs, "crs": "EPSG:4326"}
+    if collection.metric_crs != collection.source_crs:
+        crs["metric_crs"] = collection.metric_crs
+    document: dict[str, Any] = {
         "schema": CATCHMENTS_SCHEMA,
-        "provider": CATCHMENTS_PROVIDER,
+        "provider": collection.slot.provider,
         "source": {
             "producer": "kartograf",
             "producer_version": source.producer_version,
-            "dataset": KARTOGRAF_DATASET,
-            "segment": KARTOGRAF_SEGMENT,
-            "files": {
-                "catchments": source.catchments.document(catchments.name),
-                "gauging_stations": source.gauges.document(gauges.name),
-            },
+            "dataset": collection.dataset,
+            "segment": collection.segment,
+            "files": files_read,
         },
         "release": dict(source.release),
         "releases": [dict(item) for item in source.releases],
-        "license": {
-            "id": "CC-BY-4.0",
-            "url": LICENSE_URL,
-            "terms_url": get_provider(CATCHMENTS_PROVIDER).license.terms_url,
-        },
+        "license": collection.license(),
         **source.lines.fields(),
         "method": {
             "version": _METHOD,
             "inputs": source.inputs(),
-            "source_crs": _SOURCE_CRS,
-            "crs": "EPSG:4326",
+            **crs,
             "decimals": DECIMALS,
             "map_decimals": MAP_DECIMALS,
             "map_tolerances_m": list(MAP_TOLERANCES),
@@ -1283,7 +1527,9 @@ def _compute(
         },
         "counts": {
             "catchments": len(entries),
-            "gauges": len(gauges.codes),
+            "gauges": len(entries) + len(catchments.left_out)
+            if gauges is None
+            else len(gauges.codes),
             "repaired": len(repaired),
             "upstream_pairs": pairs,
         },
@@ -1329,6 +1575,7 @@ def _load(directory: Path, meta: Meta) -> CatchmentsIndex:
         or document.get("schema") != CATCHMENTS_SCHEMA
         or not isinstance(document.get("catchments"), dict)
         or not isinstance(document.get("release"), dict)
+        or document.get("provider") not in _COLLECTIONS
     ):
         raise _broken(directory, message("catchments.unknown_schema"))
     return CatchmentsIndex(directory, meta, document)
@@ -1341,9 +1588,11 @@ def _data_root(root: RootArg | None) -> Path:
     )
 
 
-def _current(root: Path) -> CatchmentsIndex | None:
+def _current(root: Path, slot: CatchmentsSlot) -> CatchmentsIndex | None:
     """The current version of the slot (`current_version`), checked."""
-    entry = current_version(root, slot=CATCHMENTS_SLOT)
+    if not (root / slot.directory).is_dir():
+        return None
+    entry = current_version(root, slot=slot.slot)
     if entry is None or entry.version is None or entry.meta is None:
         return None
     return _load(entry.version.parent, entry.meta)
@@ -1366,7 +1615,11 @@ def _version_at(root: RootArg | None, version: PathArg) -> Path:
 
 
 def read_catchments_index(
-    version: PathArg | None = None, /, *, root: RootArg | None = None
+    version: PathArg | None = None,
+    /,
+    *,
+    root: RootArg | None = None,
+    provider: str = "IMGW",
 ) -> CatchmentsIndex:
     """
     Read a catchments version: the given one, else the current one of ``root``.
@@ -1378,6 +1631,9 @@ def read_catchments_index(
         absolute or relative to ``root``. None reads the current version.
     root : str, os.PathLike, StoreHandle or None, optional
         The data root; None is the default data root.
+    provider : str, optional
+        The provider of the gauges whose current version is read; without effect with
+        ``version``.
 
     Returns
     -------
@@ -1396,16 +1652,22 @@ def read_catchments_index(
     if version is not None:
         directory = _version_at(root, version)
         meta = read_meta(directory / _SIDECAR)
-        if meta.extra.get("derived") != "catchments" or meta.dataset != CATCHMENTS_KEY:
+        if meta.extra.get("derived") != "catchments" or meta.dataset not in {
+            item.key for item in CATCHMENTS.values()
+        }:
             raise _broken(directory, message("catchments.not_catchments_version"))
         return _load(directory, meta)
-    found = _current(_data_root(root))
+    slot = _collection(provider).slot
+    found = _current(_data_root(root), slot)
     if found is None:
         raise ObserwatorStoreError(
-            message("catchments.no_version"),
+            message(
+                "catchments.no_version",
+                provider=get_provider(slot.provider).short_name,
+            ),
             code="not_found",
             details={"option": "root", "reason": "no_catchments"},
-            hint=message("catchments.hint_build"),
+            hint=message("catchments.hint_build", provider=slot.provider),
         )
     return found
 
@@ -1426,6 +1688,7 @@ def _report(
         repaired,
         sum(len(entry.get("upstream", ())) for entry in index.entries.values()),
         (version_file(index.path, status),),
+        index.slot.provider,
     )
 
 
@@ -1437,10 +1700,10 @@ def _unchanged(current: CatchmentsIndex | None, source: _Source) -> bool:
     return bool(method.get("inputs") == source.inputs())
 
 
-def _license_notice(lines: Attribution) -> Notice:
-    """The ``license_terms`` notice of the catchments: their lines and RD."""
+def _license_notice(slot: CatchmentsSlot, lines: Attribution) -> Notice:
+    """The ``license_terms`` notice of the catchments: their lines and terms."""
     return Notice(
-        "info", "license_terms", get_provider(CATCHMENTS_PROVIDER).license_notice(lines)
+        "info", "license_terms", get_provider(slot.follows).license_notice(lines)
     )
 
 
@@ -1453,19 +1716,18 @@ def _publish(
     label = source.catchments.label or "camels"
     now = datetime.now(UTC)
     lines = source.lines
+    collection = source.collection
     meta = {
         "schema": "obserwator-meta/1",
         "producer": "obserwator",
         "producer_version": __version__,
-        "dataset": CATCHMENTS_KEY,
-        "country": "PL",
-        "provider": CATCHMENTS_PROVIDER,
+        "dataset": collection.slot.key,
+        "country": collection.country.upper(),
+        "provider": collection.slot.provider,
         "request": {},
         "license": {
-            "id": "CC-BY-4.0",
+            **collection.license(),
             "attribution": ". ".join(lines.attribution),
-            "url": LICENSE_URL,
-            "terms_url": get_provider(CATCHMENTS_PROVIDER).license.terms_url,
         },
         "downloaded_at": _utc(now),
         "sha256": sha,
@@ -1495,7 +1757,7 @@ def _publish(
         _write_new(staging / CATCHMENTS_FILE, content)
         _write_new(staging / _SIDECAR, _canonical(meta))
         _fsync_dir(staging)
-        target = _validate_slot(root, f"{CATCHMENTS_DIR}/{label}_{sha[:8]}")
+        target = _validate_slot(root, f"{collection.slot.directory}/{label}_{sha[:8]}")
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             _publish_dir(staging, target, _SIDECAR)
@@ -1511,27 +1773,30 @@ def _publish(
             shutil.rmtree(staging)
 
 
-def _cancelled_report() -> CatchmentsReport:
-    return CatchmentsReport("cancelled", None, None, 0, 0, (), 0)
+def _cancelled_report(provider: str) -> CatchmentsReport:
+    return CatchmentsReport("cancelled", None, None, 0, 0, (), 0, provider=provider)
 
 
 def build_catchments(
     root: RootArg | None = None,
     /,
     *,
+    provider: str = "IMGW",
     kartograf_root: PathArg | None = None,
     on_progress: ProgressHook | None = None,
     on_notice: NoticeHook | None = None,
     cancel: Cancel | None = None,
 ) -> CatchmentsReport:
     """
-    Build the CAMELS-PL catchments of IMGW-PIB's gauges from a Kartograf store.
+    Build the catchments of a provider's gauges from a Kartograf store.
 
-    Reads the current catchments and gauging stations of a CAMELS-PL release in the
-    Kartograf store (``kartograf hydro download --product camels --country pl
-    --whole-country``; Kartograf ADR-062), checked against their sidecars, and
-    publishes one version of ``catchments:pl.imgw.catchments`` in the data root (see
-    the module): per gauge the catchment at full resolution in WGS 84, simplified
+    Reads the current catchments of a CAMELS release in the Kartograf store: CAMELS-PL's
+    with its gauging stations for IMGW-PIB (``kartograf hydro download --product camels
+    --country pl --whole-country``; Kartograf ADR-062), CAMELS-CZ's for ČHMÚ
+    (``--country cz``; Kartograf ADR-076). They are checked against their sidecars and
+    published as one version of ``catchments:pl.imgw.catchments`` or
+    ``catchments:cz.chmu.catchments`` in the data root (see the module): per gauge the
+    catchment at full resolution in WGS 84, simplified
     for the map, its area, the gauges upstream and the release; the invalid
     geometries repaired, each with the warning ``catchment_repaired``. A build whose
     Kartograf files and method equal those of the current version computes nothing
@@ -1542,14 +1807,17 @@ def build_catchments(
     root : str, os.PathLike, StoreHandle or None, optional
         The data root to write; None is the default data root (DEV-19.2). Its first
         write creates its marker (DEV-19.13).
+    provider : {"IMGW", "CHMU"}, optional
+        The provider whose gauges the catchments are of.
     kartograf_root : str, os.PathLike or None, optional
         The Kartograf store; None is Kartograf's default store (``KARTOGRAF_ROOT``,
         ``[kartograf] root`` of ``nogat.toml``, else ``<data_dir>/kartograf``).
     on_progress : ProgressHook or None, optional
         Called after each of the five steps (``unit="step"``).
     on_notice : NoticeHook or None, optional
-        Gets ``catchment_repaired`` and ``gauge_without_catchment`` warnings and the
-        ``license_terms`` notice of a new version.
+        Gets the warnings ``catchment_repaired``, ``gauge_without_catchment`` and
+        ``gauge_left_out`` (a gauge of CAMELS-CZ whose station is another gauge's) and
+        the ``license_terms`` notice of a new version.
     cancel : Cancel or None, optional
         Polled between the steps and every 256 gauges; True ends the build with the
         ``cancelled`` report and nothing published.
@@ -1564,21 +1832,24 @@ def build_catchments(
     ObserwatorError
         Code ``missing_dependency`` (``details.reason`` ``catchments_extra``) without
         the extra ``catchments``.
+    ObserwatorValidationError
+        If ``provider`` has no collection.
     ObserwatorStoreError
         Code ``not_found`` (``details.reason`` ``no_camels_files``) when the Kartograf
-        store or its CAMELS-PL files are missing; ``store_unavailable`` for a
+        store or the files of the collection are missing; ``store_unavailable`` for a
         directory without Kartograf's marker or a data root that is none
         (``wrong_root`` for a raw root).
     ObserwatorDataError
-        If a Kartograf file differs from its sidecar or from CAMELS-PL's layout
+        If a Kartograf file differs from its sidecar or from the collection's layout
         (fields, CRS, codes, geometry types), or a geometry cannot be repaired.
     """
+    collection = _collection(provider)
     lib = _libraries()
     target = root if root is not None else store_root(kind="data").root
     refuse_root(target, kind="data")
     opened = lenient_store(target, kind="data")
-    source = _source(lib, kartograf_root)
-    current = _current(opened.root) if (opened.root / CATCHMENTS_DIR).is_dir() else None
+    source = _source(lib, collection, kartograf_root)
+    current = _current(opened.root, collection.slot)
     if current is not None and _unchanged(current, source):
         if on_progress is not None:
             on_progress(
@@ -1593,7 +1864,7 @@ def build_catchments(
         return _report("unchanged", current)
     built = _compute(lib, source, on_progress, on_notice, cancel)
     if built is None or (cancel is not None and cancel()):
-        return _cancelled_report()
+        return _cancelled_report(provider)
     handle = prepare_store(target, kind="data")
     path, created = _publish(handle.root, built, source, on_notice)
     status: Literal["new", "unchanged"] = "new" if created else "unchanged"
@@ -1608,7 +1879,7 @@ def build_catchments(
             )
         )
     if created and on_notice is not None:
-        on_notice(_license_notice(source.lines))
+        on_notice(_license_notice(collection.slot, source.lines))
     return _report(status, _load(path.parent, read_meta(path)))
 
 
@@ -1616,6 +1887,7 @@ def check_catchments(
     root: RootArg | None = None,
     /,
     *,
+    provider: str = "IMGW",
     kartograf_root: PathArg | None = None,
     on_notice: NoticeHook | None = None,
 ) -> StorePlan:
@@ -1629,6 +1901,8 @@ def check_catchments(
     ----------
     root : str, os.PathLike, StoreHandle or None, optional
         The data root; None is the default data root.
+    provider : {"IMGW", "CHMU"}, optional
+        The provider whose gauges the catchments are of.
     kartograf_root : str, os.PathLike or None, optional
         The Kartograf store; None is Kartograf's default store.
     on_notice : NoticeHook or None, optional
@@ -1643,6 +1917,8 @@ def check_catchments(
         when the Kartograf store or the extra is missing, or ``conflict`` for a root a
         write turns away.
     """
+    collection = _collection(provider)
+    source_name = collection.slot.collection
     target = root if root is not None else store_root(kind="data").root
     refused = root_conflict_plan("catchments build", target, kind="data")
     if refused is not None:
@@ -1650,10 +1926,8 @@ def check_catchments(
     opened = lenient_store(target, kind="data")
     try:
         lib = _libraries()
-        source = _source(lib, kartograf_root)
-        current = (
-            _current(opened.root) if (opened.root / CATCHMENTS_DIR).is_dir() else None
-        )
+        source = _source(lib, collection, kartograf_root)
+        current = _current(opened.root, collection.slot)
     except ObserwatorError as exc:
         action = PlanAction("catchments build", "check_failed", reason(exc))
     else:
@@ -1662,7 +1936,7 @@ def check_catchments(
             action = PlanAction(
                 "catchments build",
                 "missing",
-                message("catchments.plan_missing", release=release),
+                message("catchments.plan_missing", source=source_name, release=release),
             )
         elif _unchanged(current, source):
             action = PlanAction(
@@ -1670,6 +1944,7 @@ def check_catchments(
                 "current",
                 message(
                     "catchments.plan_current",
+                    source=source_name,
                     release=release,
                     version=current.directory.name,
                 ),
@@ -1680,6 +1955,7 @@ def check_catchments(
                 "newer",
                 message(
                     "catchments.plan_newer",
+                    source=source_name,
                     release=release,
                     version=current.directory.name,
                 ),
@@ -1694,31 +1970,90 @@ def check_catchments(
 # --------------------------------------------------------------------------
 
 
-def _codes(stations: Iterable[str] | None) -> tuple[str, ...] | None:
-    if stations is None:
-        return None
-    found = tuple(dict.fromkeys(str(code) for code in stations))
-    for code in found:
-        if not _CODE.fullmatch(code):
+def _check_codes(codes: Sequence[str], provider: str, option: str) -> None:
+    """Refuse a code that is none of the provider's gauges."""
+    for code in codes:
+        if provider_of_code(code) != provider:
             raise ObserwatorValidationError(
-                message("catchments.station_code", station=code),
-                details={"option": "stations", "value": code},
+                message(
+                    "catchments.station_code",
+                    station=code,
+                    provider=get_provider(provider).short_name,
+                ),
+                details={"option": option, "value": code},
             )
-    return found
+
+
+def choose_index(
+    version: PathArg | None,
+    /,
+    *,
+    root: RootArg | None,
+    provider: str | None = None,
+    codes: Sequence[str] = (),
+    option: str = "stations",
+) -> CatchmentsIndex:
+    """
+    The version a reader asks for: the one given, else a provider's current one.
+
+    Parameters
+    ----------
+    version : str, os.PathLike or None
+        A catchments version, or None.
+    root : str, os.PathLike, StoreHandle or None
+        The data root.
+    provider : str or None, optional
+        The provider of the gauges; None is that of the first of ``codes``, else IMGW-PIB.
+    codes : sequence of str, optional
+        The gauges asked for: each must be of the version's provider.
+    option : str, optional
+        The option that named them, for an error.
+
+    Returns
+    -------
+    CatchmentsIndex
+
+    Raises
+    ------
+    ObserwatorValidationError
+        For a provider without catchments, or a code of another one.
+    ObserwatorStoreError, ObserwatorDataError
+        As `read_catchments_index`.
+    """
+    if provider is not None:
+        _collection(provider)
+    if version is None:
+        named = provider or (provider_of_code(codes[0]) if codes else None) or "IMGW"
+        owner = named if named in _COLLECTIONS else "IMGW"
+        _check_codes(codes, owner, option)
+        return read_catchments_index(root=root, provider=owner)
+    index = read_catchments_index(version, root=root)
+    if provider is not None and index.slot.provider != provider:
+        raise ObserwatorValidationError(
+            message(
+                "catchments.other_provider",
+                version=index.directory.name,
+                provider=get_provider(index.slot.provider).short_name,
+            ),
+            details={"option": "provider", "value": provider},
+        )
+    _check_codes(codes, index.slot.provider, option)
+    return index
 
 
 def _features(index: CatchmentsIndex, root: Path) -> dict[str, StationFeature]:
     """
-    Each gauge as a station the instance filter judges: its IMGW-PIB catalog entry.
+    Each gauge as a station the instance filter judges: its provider's catalog entry.
 
-    A gauge missing from the current IMGW-PIB catalog (or without a catalog) is
-    located by its CAMELS-PL point.
+    A gauge missing from the current catalog (or without a catalog) is located by the
+    collection's point, which CAMELS-CZ does not give.
     """
+    provider = index.slot.provider
     catalog: dict[str, StationFeature] = {}
     try:
         catalog = {
             feature.station_code: feature
-            for feature in read_catalog(root=root, provider=CATCHMENTS_PROVIDER)
+            for feature in read_catalog(root=root, provider=provider)
         }
     except ObserwatorStoreError:
         catalog = {}
@@ -1731,11 +2066,11 @@ def _features(index: CatchmentsIndex, root: Path) -> dict[str, StationFeature]:
                 code,
                 (float(point[0]), float(point[1])) if point else None,
                 {},
-                CATCHMENTS_PROVIDER,
+                provider,
             )
-        elif feature.provider != CATCHMENTS_PROVIDER:
+        elif feature.provider != provider:
             feature = StationFeature(
-                code, feature.geometry, feature.properties, CATCHMENTS_PROVIDER
+                code, feature.geometry, feature.properties, provider
             )
         found[code] = feature
     return found
@@ -1779,6 +2114,7 @@ def list_catchments(
     /,
     *,
     root: RootArg | None = None,
+    provider: str | None = None,
     stations: Iterable[str] | None = None,
     keep: Callable[[StationFeature], bool] | None = None,
 ) -> tuple[CatchmentSummary, ...]:
@@ -1792,13 +2128,16 @@ def list_catchments(
         absolute or relative to ``root``. None reads the current version of ``root``.
     root : str, os.PathLike, StoreHandle or None, optional
         The data root; None is the default data root.
+    provider : {"IMGW", "CHMU"} or None, optional
+        The provider of the gauges; None is that of ``stations``, else IMGW-PIB.
     stations : iterable of str or None, optional
-        Only these gauges (IMGW-PIB codes), in this order; a gauge without a
+        Only these gauges (codes of one provider), in this order; a gauge without a
         catchment is ``not_found``. None lists every gauge by its code.
     keep : callable or None, optional
         Lists only the gauges for which it returns True (a server's instance,
         ADR-025), and names only those among the upstream gauges; given each gauge
-        as its station of the current IMGW-PIB catalog (else at its CAMELS-PL point).
+        as its station of its provider's current catalog (else at the collection's
+        point).
         No option of the command catalog: the CLI and MCP list every gauge.
 
     Returns
@@ -1809,15 +2148,19 @@ def list_catchments(
     Raises
     ------
     ObserwatorValidationError
-        If a code of ``stations`` is no IMGW-PIB code.
+        If a code of ``stations`` is none of the provider's.
     ObserwatorStoreError
         Code ``not_found``: no catchments version, or a gauge of ``stations`` without
         a catchment (``details.reason`` ``no_catchment``).
     ObserwatorDataError
         If the version differs from its sidecar.
     """
-    chosen = _codes(stations)
-    index = read_catchments_index(version, root=root)
+    chosen = (
+        None
+        if stations is None
+        else tuple(dict.fromkeys(str(code) for code in stations))
+    )
+    index = choose_index(version, root=root, provider=provider, codes=chosen or ())
     served = _kept(index, keep)
     codes = sorted(index.entries) if chosen is None else chosen
     return tuple(
@@ -2027,6 +2370,7 @@ def export_catchments(
     /,
     *,
     root: RootArg | None = None,
+    provider: str | None = None,
     station: str | None = None,
     format: Literal["geojson", "gpkg"] = "geojson",
     output: None = None,
@@ -2044,6 +2388,7 @@ def export_catchments(
     /,
     *,
     root: RootArg | None = None,
+    provider: str | None = None,
     station: str | None = None,
     format: Literal["geojson", "gpkg"] = "geojson",
     output: PathArg,
@@ -2060,6 +2405,7 @@ def export_catchments(
     /,
     *,
     root: RootArg | None = None,
+    provider: str | None = None,
     station: str | None = None,
     format: Literal["geojson", "gpkg"] = "geojson",
     output: PathArg | None = None,
@@ -2074,10 +2420,10 @@ def export_catchments(
 
     GeoJSON (UTF-8, LF lines) is one ``obserwator-catchments-export/1`` document: an
     RFC 7946 FeatureCollection in WGS 84 whose foreign members name the version
-    (``catchments_version``, relative to the root), the CAMELS-PL ``release`` read
-    and every release with its bytes (``releases``), Kartograf's files (``source``),
-    the ``license`` and the lines ``attribution`` and ``terms_notice`` (S, P, L and
-    LP with RD; ADR-012, ECO-088, DEV-20.12). Each feature, one line, has the gauge's
+    (``catchments_version``, relative to the root), the ``release`` read and every
+    release with its bytes (``releases``), Kartograf's files (``source``), the
+    ``license`` and the lines ``attribution`` and ``terms_notice``
+    (`CatchmentsIndex.lines`; ADR-012, DEV-20.12). Each feature, one line, has the gauge's
     code as ``id``, the catchment at full resolution and the properties
     ``station_code``, ``name``, ``water_body``, ``area_km2``, ``upstream``,
     ``repaired`` and
@@ -2093,6 +2439,8 @@ def export_catchments(
         exports the current version of ``root``.
     root : str, os.PathLike, StoreHandle or None, optional
         The data root; None is the default data root.
+    provider : {"IMGW", "CHMU"} or None, optional
+        The provider of the gauges; None is that of ``station``, else IMGW-PIB.
     station : str or None, optional
         One gauge's catchment; None exports every catchment by code.
     format : {"geojson", "gpkg"}, optional
@@ -2121,7 +2469,7 @@ def export_catchments(
     Raises
     ------
     ObserwatorValidationError
-        If ``format`` is unknown, ``station`` is no IMGW-PIB code, a GeoPackage has
+        If ``format`` is unknown, ``station`` is none of the provider's, a GeoPackage has
         no ``output``, ``output`` is a directory or ``force`` comes without it.
     ObserwatorError
         Code ``conflict``: ``output`` exists without ``force`` or lies in a store.
@@ -2135,13 +2483,14 @@ def export_catchments(
     """
     _format(format, FORMATS)
     _needs_output(format, output)
-    if station is not None and not _CODE.fullmatch(str(station)):
-        raise ObserwatorValidationError(
-            message("catchments.station_code", station=station),
-            details={"option": "station", "value": str(station)},
-        )
     target = _target(output, force=force)
-    index = read_catchments_index(version, root=root)
+    index = choose_index(
+        version,
+        root=root,
+        provider=provider,
+        codes=() if station is None else (str(station),),
+        option="station",
+    )
     served = _kept(index, keep)
     if station is not None:
         index.entry(str(station))
@@ -2156,7 +2505,7 @@ def export_catchments(
         codes = [code for code in sorted(index.entries) if code in served]
     _check_cancel(cancel)
     if on_notice is not None:
-        on_notice(_license_notice(index.lines))
+        on_notice(_license_notice(index.slot, index.lines))
     done = message("catchments.exported", count=len(codes))
 
     def finish(text: str) -> None:

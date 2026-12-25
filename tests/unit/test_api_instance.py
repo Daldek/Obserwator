@@ -25,10 +25,16 @@ from obserwator.exceptions import (
 )
 from obserwator.instance import load_instance
 from obserwator.output import DATA_MARKER
-from obserwator.store import analysis_definitions, current_version, init_store
+from obserwator.store import (
+    analysis_definitions,
+    build_catchments,
+    current_version,
+    init_store,
+)
 from obserwator.store.types import PlanItem, StorePlan, page_cursor
 from obserwator.testing import build_fixture_store
 from tests.contract.support import DAILY, RABA, FakeImgw, use_fake_programs
+from tests.unit.camels_cz import chmu_catalog, kartograf_store
 
 RUNNER = CliRunner()
 TOKEN = "s3cret-token"
@@ -570,6 +576,49 @@ def test_series_of_an_off_provider_are_404_by_dataset_and_by_version(
         "reason": "not_served",
     }
     alike(by_version, by_missing, version, missing)
+
+
+# --------------------------------------------------------------------------
+# catchments
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("state", ["off", "visible"])
+def test_catchments_of_chmu_s_gauges_are_served_only_with_camels_cz(
+    client, tmp_path, monkeypatch, state
+):
+    # ČHMÚ is served; its gauges' catchments are CAMELS-CZ's, CC BY-NC 4.0 (ADR-076)
+    gauge = "0-203-1-001000"
+    root = init_store(tmp_path / "data", kind="data").root
+    chmu_catalog(root, {gauge: (15.6, 50.7)})
+    build_catchments(root, provider="CHMU", kartograf_root=kartograf_store(tmp_path))
+    monkeypatch.setattr(settings, "root", root)
+    deploy(
+        tmp_path,
+        monkeypatch,
+        f'[obserwator.instance.providers]\nCAMELSCHMU = "{state}"\n',
+    )
+    version = relative(
+        current_version(root, slot="catchments:cz.chmu.catchments"), root
+    )
+    asked = [
+        ("catchments list", {"provider": "CHMU"}),
+        ("catchments list", {"stations": gauge}),
+        ("catchments list", {"version_path": version}),
+        ("catchments export", {"station": gauge}),
+        ("catchments read", {"station": gauge}),
+    ]
+
+    answers = [client.get(path_of(name), params=given) for name, given in asked]
+    stored = client.get(path_of("store list"), params={"kind": "catchments"}).json()
+
+    if state == "visible":
+        assert [answer.status_code for answer in answers] == [200] * len(asked)
+        assert [item["provider"] for item in stored["result"]] == ["CHMU"]
+    else:
+        reasons = [problem(a, 404, "not_found")["details"]["reason"] for a in answers]
+        assert set(reasons) == {"not_served"}
+        assert stored["result"] == []
 
 
 # --------------------------------------------------------------------------

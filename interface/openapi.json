@@ -983,7 +983,7 @@
         "type": "object"
       },
       "AnalysisSource": {
-        "description": "A series an analysis read and the file its program got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series the program read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.\nfirst_month, last_month : str or None, optional\n    Of an hourly series or of a platform's profiles, which have a version per\n    month (ADR-076): the first and the last month read (``YYYY-MM``). The version\n    above is then that of the last month, and ``station_sha256`` the SHA-256 of\n    the station's file in every month read. None for any other series.\nmonths : int or None, optional\n    How many months were read.",
+        "description": "A series an analysis read and the file its program got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series the program read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.\nfirst_month, last_month : str or None, optional\n    Of an hourly series or of a platform's profiles, which have a version per\n    month (ADR-077): the first and the last month read (``YYYY-MM``). The version\n    above is then that of the last month, and ``station_sha256`` the SHA-256 of\n    the station's file in every month read. None for any other series.\nmonths : int or None, optional\n    How many months were read.",
         "properties": {
           "dataset": {
             "title": "Dataset",
@@ -1469,7 +1469,7 @@
         "type": "object"
       },
       "CatchmentSummary": {
-        "description": "One gauge's catchment without its geometry (`list_catchments`).\n\nAttributes\n----------\nstation_code : str\n    The gauge's IMGW-PIB code.\nname, water_body : str or None\n    The gauge's name and its water body, as CAMELS-PL publishes them.\narea_km2 : float\n    The catchment's area on the GRS 1980 ellipsoid [km²].\nupstream : tuple of str\n    The gauges upstream: their catchments lie within this one (`UPSTREAM_OVERLAP`).\nrepaired : str or None\n    Why the published geometry was invalid (GEOS's reason) and was repaired; None\n    for a valid one.\nrelease : str\n    The CAMELS-PL release.\ncatchments_version : Path\n    The ``catchments.json`` of the version read.",
+        "description": "One gauge's catchment without its geometry (`list_catchments`).\n\nAttributes\n----------\nstation_code : str\n    The gauge's code: IMGW-PIB's, or the WIGOS identifier of a ČHMÚ gauge.\nname, water_body : str or None\n    The gauge's name and its water body, as CAMELS-PL publishes them; None for a\n    gauge of CAMELS-CZ, whose shapefile gives neither.\narea_km2 : float\n    The catchment's area on the GRS 1980 ellipsoid [km²].\nupstream : tuple of str\n    The gauges upstream: their catchments lie within this one (`UPSTREAM_OVERLAP`).\nrepaired : str or None\n    Why the published geometry was invalid (GEOS's reason) and was repaired; None\n    for a valid one.\nrelease : str\n    The release of the collection.\ncatchments_version : Path\n    The ``catchments.json`` of the version read.",
         "properties": {
           "area_km2": {
             "title": "Area Km2",
@@ -1545,7 +1545,16 @@
       "CatchmentsBuildBody": {
         "additionalProperties": false,
         "description": "JSON body of the command catchments build; the server inserts root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).",
-        "properties": {},
+        "properties": {
+          "provider": {
+            "description": "Whose gauges: IMGW (IMGW-PIB, from CAMELS-PL) or CHMU (ČHMÚ, from CAMELS-CZ)",
+            "enum": [
+              "IMGW",
+              "CHMU"
+            ],
+            "title": "Provider"
+          }
+        },
         "title": "CatchmentsBuildBody",
         "type": "object"
       },
@@ -1880,7 +1889,7 @@
         "type": "object"
       },
       "CatchmentsReport": {
-        "description": "Result of `build_catchments`: the version built or kept.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new``: a version was published; ``unchanged``: the current version was\n    built from the same Kartograf files by the same method.\nversion : Path or None\n    The version's ``catchments.json``; None when cancelled.\nrelease : str or None\n    The CAMELS-PL release the catchments were read from (``2.1.0``).\ncatchments : int\n    The catchments of the version, one per gauge.\ngauges : int\n    The gauges of the gauging stations file.\nrepaired : tuple of str\n    The codes of the gauges whose published geometry was invalid and repaired.\nupstream_pairs : int\n    Pairs of a gauge and a gauge upstream of it.\nfiles : tuple of FileResult, optional\n    The version's index as ``files[]`` (DEV-19.19); empty when cancelled.",
+        "description": "Result of `build_catchments`: the version built or kept.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new``: a version was published; ``unchanged``: the current version was\n    built from the same Kartograf files by the same method.\nversion : Path or None\n    The version's ``catchments.json``; None when cancelled.\nrelease : str or None\n    The release the catchments were read from (CAMELS-PL ``2.1.0``; CAMELS-CZ's is\n    the number of its record, ``17769325``).\ncatchments : int\n    The catchments of the version, one per gauge.\ngauges : int\n    The gauges of the gauging stations file; of CAMELS-CZ, which has none, those of\n    the shapefile.\nrepaired : tuple of str\n    The codes of the gauges whose published geometry was invalid and repaired.\nupstream_pairs : int\n    Pairs of a gauge and a gauge upstream of it.\nfiles : tuple of FileResult, optional\n    The version's index as ``files[]`` (DEV-19.19); empty when cancelled.\nprovider : str, optional\n    The provider of the gauges: ``IMGW`` or ``CHMU``.",
         "properties": {
           "catchments": {
             "title": "Catchments",
@@ -1897,6 +1906,11 @@
           "gauges": {
             "title": "Gauges",
             "type": "integer"
+          },
+          "provider": {
+            "default": "IMGW",
+            "title": "Provider",
+            "type": "string"
           },
           "release": {
             "anyOf": [
@@ -9017,7 +9031,7 @@
         "type": "object"
       },
       "StoreEntry": {
-        "description": "Entry of an offline store scan: a version or a detected problem.\n\nAttributes\n----------\nkind : {\"archive\", \"series\", \"catalog\", \"pmaxtp\", \"analyses\", \"catchments\", \"profiles\", \"observation\", \"problem\"}\n    Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and\n    ``observation`` entries, a data root ``series``, ``catalog``,\n    ``analyses``, ``catchments`` and ``profiles`` entries; both have\n    ``problem`` entries.\nslot : str or None\n    Slot, e.g.\n    ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,\n    ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,\n    ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,\n    ``analyses:pl.imgw.analyses``, ``catchments:pl.imgw.catchments``\n    (ADR-037) or ``profiles:eu.cmems.mooring_profiles:2026-11`` (ADR-047); for an\n    observation, the\n    archive slot it belongs to; for a problem, the slot of the version\n    or observation it concerns, or None when it concerns neither (e.g.\n    an unknown directory, a symbolic link or a stale staging directory).\nversion : Path or None\n    Path of the version's main file or of the observation file; for a\n    problem, the path of the faulty element.\nmeta : Meta or None\n    Parsed sidecar of a valid version, None for observations, problems\n    and skipped versions.\nproblem_code : str or None\n    Machine-readable problem code, e.g. ``\"missing_sidecar\"``, or None.\nproblem : str or None\n    Human-readable problem description, or None.\nobservation : Observation or None, optional\n    Parsed observation of an ``\"observation\"`` entry, None otherwise.\nprovider : str or None, optional\n    ``ProviderDescriptor.id`` of the slot's dataset; None for a problem\n    without a slot.\nskipped : bool, optional\n    True for a version the caller named in ``iter_store(skip_versions=...)``:\n    ``kind``, ``slot``, ``version`` and ``provider`` come from its place\n    in the store, ``meta`` is None because its sidecar was not read, and\n    nothing was checked about it. False for every other entry.",
+        "description": "Entry of an offline store scan: a version or a detected problem.\n\nAttributes\n----------\nkind : {\"archive\", \"series\", \"catalog\", \"pmaxtp\", \"analyses\", \"catchments\", \"profiles\", \"observation\", \"problem\"}\n    Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and\n    ``observation`` entries, a data root ``series``, ``catalog``,\n    ``analyses``, ``catchments`` and ``profiles`` entries; both have\n    ``problem`` entries.\nslot : str or None\n    Slot, e.g.\n    ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,\n    ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,\n    ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,\n    ``analyses:pl.imgw.analyses``, ``catchments:cz.chmu.catchments``\n    (ADR-037) or ``profiles:eu.cmems.mooring_profiles:2026-11`` (ADR-047); for an\n    observation, the\n    archive slot it belongs to; for a problem, the slot of the version\n    or observation it concerns, or None when it concerns neither (e.g.\n    an unknown directory, a symbolic link or a stale staging directory).\nversion : Path or None\n    Path of the version's main file or of the observation file; for a\n    problem, the path of the faulty element.\nmeta : Meta or None\n    Parsed sidecar of a valid version, None for observations, problems\n    and skipped versions.\nproblem_code : str or None\n    Machine-readable problem code, e.g. ``\"missing_sidecar\"``, or None.\nproblem : str or None\n    Human-readable problem description, or None.\nobservation : Observation or None, optional\n    Parsed observation of an ``\"observation\"`` entry, None otherwise.\nprovider : str or None, optional\n    ``ProviderDescriptor.id`` of the slot's dataset; None for a problem\n    without a slot.\nskipped : bool, optional\n    True for a version the caller named in ``iter_store(skip_versions=...)``:\n    ``kind``, ``slot``, ``version`` and ``provider`` come from its place\n    in the store, ``meta`` is None because its sidecar was not read, and\n    nothing was checked about it. False for every other entry.",
         "properties": {
           "kind": {
             "enum": [
@@ -12399,7 +12413,7 @@
     "/api/v1/catchments/build": {
       "post": {
         "deprecated": true,
-        "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator catchments build` or the Python function `build_catchments` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Build the catchments of a provider's gauges. They are read from Kartograf's store, CAMELS-PL's for IMGW-PIB or CAMELS-CZ's for ČHMÚ: each gauge gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL or CAMELS-CZ (kartograf hydro download --product camels --country pl|cz --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator catchments build` or the Python function `build_catchments` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_catchments_build",
         "requestBody": {
           "content": {
@@ -12645,7 +12659,7 @@
     },
     "/api/v1/catchments/export": {
       "get": {
-        "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one of a provider; the file carries the attribution: the citation of CAMELS-PL or CAMELS-CZ with the provider's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_catchments_export",
         "parameters": [
           {
@@ -12674,12 +12688,24 @@
           },
           {
             "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+              "enum": [
+                "IMGW",
+                "CHMU"
+              ]
+            }
+          },
+          {
+            "in": "query",
             "name": "station",
             "required": false,
             "schema": {
-              "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
+              "description": "One gauge's catchment (its code; default: every catchment of the provider)",
               "minLength": 1,
-              "pattern": "^(IMGW:)?[0-9]{9}$",
+              "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
               "type": "string"
             }
           },
@@ -12947,7 +12973,7 @@
     },
     "/api/v1/catchments/list": {
       "get": {
-        "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the CAMELS-PL release.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the release of CAMELS-PL or CAMELS-CZ.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_catchments_list",
         "parameters": [
           {
@@ -12975,15 +13001,27 @@
             }
           },
           {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+              "enum": [
+                "IMGW",
+                "CHMU"
+              ]
+            }
+          },
+          {
             "explode": true,
             "in": "query",
             "name": "stations",
             "required": false,
             "schema": {
-              "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
+              "description": "Only these gauges (comma-separated codes of one provider), in this order (default: every gauge by code)",
               "items": {
                 "minLength": 1,
-                "pattern": "^(IMGW:)?[0-9]{9}$",
+                "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
                 "type": "string"
               },
               "minItems": 1,
@@ -25817,7 +25855,7 @@
       "name": "analyses"
     },
     {
-      "description": "CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store",
+      "description": "Catchments of IMGW-PIB's (CAMELS-PL) and ČHMÚ's (CAMELS-CZ) gauges, read from Kartograf's store",
       "name": "catchments"
     },
     {

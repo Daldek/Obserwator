@@ -47,7 +47,7 @@ obserwator --version
 | `store` | Parquet series of the versioned store (pyarrow) |
 | `mcp` | the MCP server `obserwator mcp` (includes `cli`; SDK `mcp>=2.3,<3`) |
 | `gui` | the web GUI (`obserwator gui serve` with `cli`; includes `store`) |
-| `catchments` | CAMELS-PL's catchments of IMGW-PIB's gauges built from Kartograf's store (`catchments build`: Kartograf >= 0.9, shapely 2.2 with GEOS 3.14, pyproj, pyogrio) |
+| `catchments` | the catchments of IMGW-PIB's gauges (CAMELS-PL) and ČHMÚ's (CAMELS-CZ) built from Kartograf's store (`catchments build`: Kartograf >= 0.9, shapely 2.2 with GEOS 3.14, pyproj, pyogrio) |
 | `hec` | HEC-DSS files of `series hec --form dss` (HEC's `hecdss`; x86-64 Linux and Windows only, elsewhere it installs nothing), from 3.6.0 on, e.g. `obserwator[cli,store,hec]` |
 | `cmems` | Copernicus Marine's Baltic in situ files, NetCDF4-classic read with `netCDF4` (includes `store`; [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems)) |
 | `pandas` | `PMaXTPData.to_dataframe` |
@@ -135,7 +135,7 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | A sea platform's profiles (offline) | `profiles read` | `read_profile` | Copernicus Marine's profiles in the data root |
 | Stations' analyses computed by Hydrolog, Statystyk and Meteorolog | `analyses build`, `analyses list`, `analyses read`, `analyses export` | `build_analyses`, `list_analyses`, `read_analysis`, `export_analyses` | the series of the data root |
 | One analysis with changed options, computed now and not stored | `analyses compute` | `compute_analysis` | the series of the data root |
-| CAMELS-PL catchments of IMGW-PIB's gauges | `catchments build`, `catchments list`, `catchments read`, `catchments export` | `build_catchments`, `list_catchments`, `read_catchment`, `export_catchments` | CAMELS-PL (CC BY 4.0) read from Kartograf's store |
+| Catchments of IMGW-PIB's and ČHMÚ's gauges | `catchments build`, `catchments list`, `catchments read`, `catchments export` | `build_catchments`, `list_catchments`, `read_catchment`, `export_catchments` | CAMELS-PL (CC BY 4.0) and CAMELS-CZ (CC BY-NC 4.0) read from Kartograf's store |
 | The area of the operator's instance as GeoJSON (offline) | `instance area` | `read_instance_area` | `nogat.toml` ([An operator's instance](#deploying-an-instance-for-an-operator)) |
 | The catalog itself | `commands list`, `commands schema`, `commands guide` | `list_commands`, `command_schema`, `agent_guide` | none |
 
@@ -655,8 +655,8 @@ obserwator series read --dataset cz.camelschmu.forcing_chmu_daily --station 0-20
 - **Variables.** Of ERA5-Land a quantity without a suffix is the mean of the day, `_min` and `_max` its least and greatest hour (`SWE`, `SWE_min`, `SWE_max`; the air temperature is `Tmean`, `Tmin`, `Tmax`); `PET_era5_land` is ERA5-Land's own potential evaporation, `PET_penman` that of the FAO Penman–Monteith equation. Units and values as published.
 - **Gauges.** 248 of the 250: `stations build` names the two left out and why, and every gauge whose place differs from ČHMÚ's catalog by more than 1 km.
 - **Discharge.** The release's `streamflow` is ČHMÚ's daily discharge over the catchment's area: read `cz.chmu.hydro_daily`.
-- **Boundaries.** The release's shapefile stays in the ZIP: `catchments` has CAMELS-PL's only.
-- **Servers.** Off by default: `CAMELSCHMU = "visible"` in `[obserwator.instance.providers]` serves the datasets, and the attributes on ČHMÚ's stations (the GUI's card „Atrybuty zlewni CAMELS-CZ”). A service that earns money must leave it off.
+- **Boundaries.** The release's shapefile stays in the ZIP; the catchments come from Kartograf's store ([below](#camels-cz-catchments-of-čhmús-gauges)).
+- **Servers.** Off by default: `CAMELSCHMU = "visible"` in `[obserwator.instance.providers]` serves the datasets, and on ČHMÚ's stations the attributes and the catchments (the GUI's cards „Atrybuty zlewni CAMELS-CZ” and „Zlewnia”). A service that earns money must leave it off.
 - **Lines.** The citation of the release (CC BY-NC 4.0) and „Dane CAMELS-CZ zostały przetworzone” with every product; ERA5-Land's Copernicus credit with what derives from it, ČHMÚ's lines with its forcing and the attributes.
 
 ### Copernicus Marine (Baltic Sea)
@@ -862,6 +862,20 @@ for line in export_catchments(root="/data/obserwator"):   # every catchment, Geo
 - **Exports:** GeoJSON is one `obserwator-catchments-export/1` document (a FeatureCollection whose foreign members name the version, the release and every release with the same bytes, Kartograf's files, the licence and the lines); a GeoPackage (`format="gpkg"`, binary, so it needs `output`) holds the same features as MultiPolygons (EPSG:4326) in the layer `catchments`, the lines in every feature and in the layer's description. A GUI and REST name the files `obserwator_catchment_<code>.<format>`, all of them `obserwator_catchments.<format>`.
 - **Attribution:** CAMELS-PL's citation of the exact release (L, the full citation its data description asks for: authors, year, title, version, DOI; CC BY 4.0; Nogat ECO-100) with IMGW-PIB's lines S and P and the terms line RD, as Kartograf's sidecar gives them ([ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product), ECO-088), and LP „Dane CAMELS-PL zostały przetworzone” after L, since the build reprojects, repairs and simplifies the boundaries (Nogat DEV-20.12, CC BY 4.0 §3(a)(1)(B); #8), in the version, every answer and every export. A version built by 3.4.0 holds Kartograf's lines alone and is read with LP; a version built by 3.4 and Kartograf 0.9's sidecar hold the L of standards 1.2 to 1.5, read and written as the full L.
 - **Instance:** the catchments follow IMGW-PIB's filter and the area clip of `[obserwator.instance]` ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)): a gauge is located by its IMGW-PIB catalog entry, else by its CAMELS-PL point, and the upstream lists name only the gauges served.
+
+#### CAMELS-CZ: catchments of ČHMÚ's gauges
+
+`provider="CHMU"` builds the catchments of ČHMÚ's gauges the same way ([ADR-076](DECISIONS.md#adr-076-the-catchments-of-čhmús-gauges)): from CAMELS-CZ, which `kartograf hydro download --product camels --country cz --whole-country` keeps as one shapefile of five files (a Kartograf with its ADR-076), into `catchments:cz.chmu.catchments`.
+
+```python
+build_catchments("/data/obserwator", provider="CHMU", kartograf_root="/data/kartograf")   # 248 catchments
+list_catchments(root="/data/obserwator", provider="CHMU")
+list_catchments(root="/data/obserwator", stations=["0-203-1-240000"])   # the provider is the gauge's
+```
+
+- **Licence CC BY-NC 4.0, non-commercial use only,** with ČHMÚ's lines, the citation of CAMELS-CZ and „Dane CAMELS-CZ zostały przetworzone” in the version and every export. A server gives none of it, and hides the version, until `CAMELSCHMU = "visible"`.
+- **Gauges.** Of two gauges with one station number the one whose name holds the number is kept, the other named by the warning `gauge_left_out` (one in the release of 2025-11-30). The shapefile gives no names and no points: `name` and `water_body` are null, and with a clipped area a gauge that ČHMÚ's catalog lacks is not served.
+- **Release.** Named by its Zenodo record, `17769325`.
 
 ### Command catalog
 
@@ -1095,6 +1109,8 @@ obserwator catchments build --check                   # Kartograf's files agains
 obserwator catchments build --kartograf-root /data/kartograf   # catchments/versions/imgw_catchments/…
 obserwator catchments list --stations 149190310
 obserwator catchments export --station 149190310 --format gpkg --output obserwator_catchment_149190310.gpkg
+obserwator catchments build --provider CHMU           # of ČHMÚ's gauges, from CAMELS-CZ (CC BY-NC 4.0)
+obserwator catchments export --provider CHMU --format gpkg --output obserwator_catchments.gpkg
 
 # IMGW-PIB daily synoptic data (ADR-022): the files come from the folder index of the
 # selected years; --stations (9-digit codes, the files carry the last three digits) is optional;
@@ -1811,6 +1827,7 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 | `store export` | a version of an `off` provider → 404; with `clip` → 403 for every archive |
 | `series build`, `select`, `read`, `summary`, `export` | a dataset or version of an `off` provider → 404; a station not served → 404; summaries without stations drop the stations not served |
 | `analyses build`, `list`, `read`, `export` | a station or version not served → 404; `build` → 403 while the root holds data of an `off` provider |
+| `catchments *` of ČHMÚ's gauges | while `CAMELSCHMU` is `off`, the default: an option, a station or a version → 404 (`not_served`); `store list` leaves the version out |
 | `catchments build`, `list`, `export` | `build` → 403 (`not_served`) while IMGW-PIB is `off`; a version while IMGW-PIB is `off` → 404; a gauge not served → 404; the list, the export and the upstream lists of served gauges only (`keep`; with `clip` a gauge located by its IMGW-PIB catalog entry, else its CAMELS-PL point) |
 | any route naming `pl.camels.release`, `pl.camels.forcing_eobs_daily` or `pl.camels.simulations_daily` | with `e_obs = "off"`, the default also without the section ([ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)): an option, a plan item or a version → 404 (`details.reason` `restricted`) before any request; `datasets list` and `store list` leave them out |
 | `commands list`, `schema`, `guide` | unchanged |
@@ -2327,7 +2344,7 @@ The store is two plain directories, each with a marker of its own ([ADR-017](DEC
   stations/versions/cmems_stations/<label>_<sha8>/stations.geojson[.meta.json]   # Copernicus Marine catalog (ADR-047)
   stations/versions/<acronym>_stations/<label>_<sha8>/stations.geojson[.meta.json]   # the catalog of a provider fed by files
   analyses/versions/<key prefix>/<label>_<sha8>/analyses.json[.meta.json] + stations/<code>.json + stations/<code>/<id>.json   # the programs' analyses, <key prefix> e.g. pl.imgw (ADR-016)
-  catchments/versions/imgw_catchments/<label>_<sha8>/catchments.json[.meta.json] + stations/<code>.geojson + map/<20|200>/<code>.geojson   # CAMELS-PL's catchments (ADR-037)
+  catchments/versions/<imgw|chmu>_catchments/<label>_<sha8>/catchments.json[.meta.json] + stations/<code>.geojson + map/<20|200>/<code>.geojson   # CAMELS-PL's and CAMELS-CZ's catchments (ADR-037, ADR-076)
   profiles/versions/<slug>/<YYYY-MM>/<label>_<sha8>/profiles.json[.meta.json] + stations/<code>.parquet   # a month of a profile dataset, obserwator-profiles/1 (cmems_*_profiles, ADR-047)
   .incoming/                                            # staging; never a version
 

@@ -81,6 +81,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
   stations. The licence is CC BY-NC 4.0, so the servers leave all of it out until
   `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The discharge of the
   release is ČHMÚ's daily one, which `cz.chmu.hydro_daily` has, so it is no series here.
+- **The catchments of ČHMÚ's gauges
+  ([ADR-076](DECISIONS.md#adr-076-the-catchments-of-čhmús-gauges)):** `catchments build
+  --provider CHMU` builds `catchments:cz.chmu.catchments` from CAMELS-CZ's boundaries in
+  Kartograf's store (`kartograf hydro download --product camels --country cz
+  --whole-country`). `catchments list`, `read` and `export` take a ČHMÚ gauge like one of
+  IMGW-PIB and have the option `--provider`; the card „Zlewnia” and the map show its
+  catchment. The licence is CC BY-NC 4.0: the servers give none of it until `CAMELSCHMU`
+  is turned on. `store info --contents` has the versions of both providers in
+  `catchments_by_provider`; `catchments` stays IMGW-PIB's.
 - **CAMELS-PL 2.2.0** (Zenodo record 24725254, 1.55 GB) is the default of
   `pl.camels.release`: geologic and human-influence attributes, three climatic and five
   hydrologic ones more; its series and boundaries are those of 2.1.0
@@ -117,6 +126,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   as well as a bare `obserwator-plan/1`.
 - **`commands schema` gives each option its `unit`** (`min`, `deg`) and the names it had,
   `deprecated_names`.
+- **`commands schema` gives each option a `label`**, its name for a person, in the language of
+  the texts: `datasets` is „Zbiory danych” with `lang="pl"` and "Datasets" in English. A form
+  shows it in place of the name, which stays the key of the option.
 - **JSON Schemas of two more documents** in `schemas/`, each with an example:
   `obserwator-hec-1` (`series hec`) and `obserwator-pmaxtp-result-1` (`pmaxtp fetch`,
   `pmaxtp read`). The documents did not change.
