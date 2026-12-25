@@ -240,6 +240,7 @@ def test_a_command_entry_maps_the_declarations_to_commands_1():
         "type": "string",
         "required": False,
         "default": "live",
+        "label": "Source of the list",
         "description": options["source"]["description"],
         "flags": ["--source"],
     }

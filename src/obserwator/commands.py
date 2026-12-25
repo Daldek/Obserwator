@@ -5791,6 +5791,66 @@ _JSON_TYPES = {
     "choice": "string",
 }
 _WRITES_ORDER: tuple[Writes, ...] = ("none", "add", "replace")
+# The label of each option: its name for a person, one for every command that takes it.
+_LABELS = {
+    "kind": message("commands.label_kind"),
+    "provider": message("commands.label_provider"),
+    "limit": message("commands.label_limit"),
+    "cursor": message("commands.label_cursor"),
+    "dataset": message("commands.label_dataset"),
+    "datasets": message("commands.label_datasets"),
+    "years": message("commands.label_years"),
+    "last_years": message("commands.label_last_years"),
+    "months": message("commands.label_months"),
+    "params": message("commands.label_params"),
+    "stations": message("commands.label_stations"),
+    "station": message("commands.label_station"),
+    "station_name": message("commands.label_station_name"),
+    "release": message("commands.label_release"),
+    "output_dir": message("commands.label_output_dir"),
+    "output": message("commands.label_output"),
+    "format": message("commands.label_format"),
+    "force": message("commands.label_force"),
+    "root": message("commands.label_root"),
+    "raw_root": message("commands.label_raw_root"),
+    "kartograf_root": message("commands.label_kartograf_root"),
+    "query": message("commands.label_query"),
+    "source": message("commands.label_source"),
+    "bbox": message("commands.label_bbox"),
+    "series": message("commands.label_series"),
+    "user_locations_file": message("commands.label_user_locations_file"),
+    "variables": message("commands.label_variables"),
+    "variable": message("commands.label_variable"),
+    "main_only": message("commands.label_main_only"),
+    "latitude": message("commands.label_latitude"),
+    "longitude": message("commands.label_longitude"),
+    "method": message("commands.label_method"),
+    "ind_x": message("commands.label_ind_x"),
+    "ind_y": message("commands.label_ind_y"),
+    "version_path": message("commands.label_version_path"),
+    "contents": message("commands.label_contents"),
+    "plan": message("commands.label_plan"),
+    "start": message("commands.label_start"),
+    "end": message("commands.label_end"),
+    "pace_until": message("commands.label_pace_until"),
+    "pace_min": message("commands.label_pace_min"),
+    "dns_wait_min": message("commands.label_dns_wait_min"),
+    "provider_file": message("commands.label_provider_file"),
+    "staging_dir": message("commands.label_staging_dir"),
+    "year_type": message("commands.label_year_type"),
+    "program": message("commands.label_program"),
+    "form": message("commands.label_form"),
+    "stage": message("commands.label_stage"),
+    "tz": message("commands.label_tz"),
+    "resolution": message("commands.label_resolution"),
+    "analysis": message("commands.label_analysis"),
+    "analyses": message("commands.label_analyses"),
+    "options": message("commands.label_options"),
+    "workers": message("commands.label_workers"),
+    "lang": message("commands.label_lang"),
+    "command": message("commands.label_command"),
+    "inject": message("commands.label_inject"),
+}
 # Meanings of the values of the fixed enumerations, by option and value; datasets,
 # providers and commands take theirs from the registries (`_meaning`).
 _MEANINGS = {
@@ -5881,6 +5941,7 @@ def _option_entry(
     for key, name in (("min", "minimum"), ("max", "maximum"), ("pattern", "pattern")):
         if (value := getattr(option, name)) is not None:
             entry[key] = value
+    entry["label"] = localize(_LABELS[option.name], lang)
     entry["description"] = localize(option.help, lang)
     group = next((names for names in spec.exclusive if option.name in names), None)
     if group is not None:
@@ -6062,7 +6123,7 @@ def command_schema(
     ``required``, ``default``, ``enum`` (each value with its meaning; a list of
     datasets names its keys in ``items`` only, their titles are those of
     ``datasets list``), ``min``,
-    ``max``, ``pattern``, ``description``, ``one_of`` (the group of options of
+    ``max``, ``pattern``, ``label`` (its name for a person), ``description``, ``one_of`` (the group of options of
     which at most one may be given) and ``path_role`` (``input``, ``output`` or
     ``root``). Obserwator's extensions: per command ``group``, ``result_type``
     (the type of the envelope's ``result``), ``file_schemas`` (the schema of the
@@ -6080,8 +6141,8 @@ def command_schema(
     command : str or None, optional
         Catalog command name; ``None`` describes every command.
     lang : {"en", "pl"}, optional
-        Language of the texts: summaries, descriptions, rules, enumeration
-        meanings and group descriptions. ``i18n.pl`` is Polish in both;
+        Language of the texts: summaries, descriptions, rules, labels of the
+        options, enumeration meanings and group descriptions. ``i18n.pl`` is Polish in both;
         everything else is the same in both languages.
 
     Returns

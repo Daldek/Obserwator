@@ -102,6 +102,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -117,6 +118,7 @@
             "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
@@ -638,6 +640,7 @@
               "mann_kendall.temperature.summer_days"
             ]
           },
+          "label": "Analyses",
           "name": "analyses",
           "required": false,
           "type": "array"
@@ -648,6 +651,7 @@
           "flags": [
             "--workers"
           ],
+          "label": "Processes at a time",
           "min": 1,
           "name": "workers",
           "required": false,
@@ -737,6 +741,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -747,6 +752,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -1163,6 +1169,7 @@
           "flags": [
             "--analysis"
           ],
+          "label": "Analysis",
           "name": "analysis",
           "required": true,
           "type": "string"
@@ -1172,6 +1179,7 @@
           "flags": [
             "--options"
           ],
+          "label": "Settings of the analysis",
           "name": "options",
           "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
           "required": false,
@@ -1257,6 +1265,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -1267,6 +1276,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -1277,6 +1287,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -1798,6 +1809,7 @@
               "mann_kendall.temperature.summer_days"
             ]
           },
+          "label": "Analyses",
           "name": "analyses",
           "required": false,
           "type": "array"
@@ -1818,6 +1830,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -1827,6 +1840,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -1839,6 +1853,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -1935,6 +1950,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -1945,6 +1961,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -1955,6 +1972,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -1965,6 +1983,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -1975,6 +1994,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -2064,6 +2084,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -2074,6 +2095,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -2084,6 +2106,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -2500,6 +2523,7 @@
           "flags": [
             "--analysis"
           ],
+          "label": "Analysis",
           "name": "analysis",
           "required": true,
           "type": "string"
@@ -2597,6 +2621,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -2607,6 +2632,7 @@
           "flags": [
             "--kartograf-root"
           ],
+          "label": "Kartograf's store directory",
           "name": "kartograf_root",
           "path_role": "input",
           "required": false,
@@ -2697,6 +2723,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -2707,6 +2734,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -2717,6 +2745,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
@@ -2738,6 +2767,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -2747,6 +2777,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -2759,6 +2790,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -2854,6 +2886,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -2864,6 +2897,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -2879,6 +2913,7 @@
             "pattern": "^(IMGW:)?[0-9]{9}$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
@@ -2889,6 +2924,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -2899,6 +2935,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -2969,6 +3006,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -2979,6 +3017,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -3077,6 +3116,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -3097,6 +3137,7 @@
           "flags": [
             "--lang"
           ],
+          "label": "Language",
           "name": "lang",
           "required": false,
           "type": "string"
@@ -3106,6 +3147,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "one_of": "output_or_inject",
           "path_role": "output",
@@ -3118,6 +3160,7 @@
           "flags": [
             "--inject"
           ],
+          "label": "File to put the text into",
           "name": "inject",
           "one_of": "output_or_inject",
           "path_role": "output",
@@ -3131,6 +3174,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -3223,6 +3267,7 @@
           "flags": [
             "--lang"
           ],
+          "label": "Language",
           "name": "lang",
           "required": false,
           "type": "string"
@@ -3488,6 +3533,7 @@
           "flags": [
             "--command"
           ],
+          "label": "Command",
           "name": "command",
           "required": false,
           "type": "string"
@@ -3508,6 +3554,7 @@
           "flags": [
             "--lang"
           ],
+          "label": "Language",
           "name": "lang",
           "required": false,
           "type": "string"
@@ -3577,6 +3624,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
@@ -3587,6 +3635,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -3597,6 +3646,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -3667,6 +3717,7 @@
             "--main-only",
             "--no-main-only"
           ],
+          "label": "Main stations only",
           "name": "main_only",
           "required": false,
           "type": "boolean"
@@ -3676,6 +3727,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -3686,6 +3738,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -3755,6 +3808,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
@@ -3765,6 +3819,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -3775,6 +3830,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -3995,6 +4051,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": true,
           "type": "string"
@@ -4022,6 +4079,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": true,
           "type": "string"
@@ -4031,6 +4089,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
@@ -4045,6 +4104,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -4119,6 +4179,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^[0-9]{5}$",
           "required": false,
@@ -4129,6 +4190,7 @@
           "flags": [
             "--station-name"
           ],
+          "label": "Station name",
           "name": "station_name",
           "required": false,
           "type": "string"
@@ -4138,6 +4200,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -4148,6 +4211,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -4227,6 +4291,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -4236,6 +4301,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -4246,6 +4312,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -4526,6 +4593,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -4548,6 +4616,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -4564,6 +4633,7 @@
             "minimum": 1,
             "type": "integer"
           },
+          "label": "Months",
           "max": 12,
           "min": 1,
           "name": "months",
@@ -4596,6 +4666,7 @@
               "T"
             ]
           },
+          "label": "Parameters",
           "name": "params",
           "required": false,
           "type": "array"
@@ -4610,6 +4681,7 @@
             "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
@@ -4620,6 +4692,7 @@
           "flags": [
             "--release"
           ],
+          "label": "Release",
           "name": "release",
           "required": false,
           "type": "string"
@@ -4630,6 +4703,7 @@
             "--output-dir",
             "-o"
           ],
+          "label": "Output directory",
           "name": "output_dir",
           "one_of": "output_dir_or_root",
           "path_role": "output",
@@ -4642,6 +4716,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "one_of": "output_dir_or_root",
           "path_role": "root",
@@ -4654,6 +4729,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -4904,6 +4980,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -4926,6 +5003,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -4942,6 +5020,7 @@
             "minimum": 1,
             "type": "integer"
           },
+          "label": "Months",
           "max": 12,
           "min": 1,
           "name": "months",
@@ -4974,6 +5053,7 @@
               "T"
             ]
           },
+          "label": "Parameters",
           "name": "params",
           "required": false,
           "type": "array"
@@ -4988,6 +5068,7 @@
             "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
@@ -4998,6 +5079,7 @@
           "flags": [
             "--release"
           ],
+          "label": "Release",
           "name": "release",
           "required": false,
           "type": "string"
@@ -5007,6 +5089,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -5017,6 +5100,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -5126,6 +5210,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -5173,6 +5258,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -5182,6 +5268,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -5192,6 +5279,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -5259,6 +5347,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -5269,6 +5358,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -5393,6 +5483,7 @@
           "flags": [
             "--latitude"
           ],
+          "label": "Latitude",
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
@@ -5405,6 +5496,7 @@
           "flags": [
             "--longitude"
           ],
+          "label": "Longitude",
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
@@ -5428,6 +5520,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5495,6 +5588,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -5505,6 +5599,7 @@
           "flags": [
             "--ind-x"
           ],
+          "label": "Column of the grid",
           "min": 0,
           "name": "ind_x",
           "required": true,
@@ -5515,6 +5610,7 @@
           "flags": [
             "--ind-y"
           ],
+          "label": "Row of the grid",
           "min": 0,
           "name": "ind_y",
           "required": true,
@@ -5536,6 +5632,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5548,6 +5645,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -5641,6 +5739,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "one_of": "output_dir_or_root",
           "path_role": "root",
@@ -5653,6 +5752,7 @@
             "--output-dir",
             "-o"
           ],
+          "label": "Output directory",
           "name": "output_dir",
           "one_of": "output_dir_or_root",
           "path_role": "output",
@@ -5666,6 +5766,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -5676,6 +5777,7 @@
           "flags": [
             "--latitude"
           ],
+          "label": "Latitude",
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
@@ -5688,6 +5790,7 @@
           "flags": [
             "--longitude"
           ],
+          "label": "Longitude",
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
@@ -5711,6 +5814,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5720,6 +5824,7 @@
           "flags": [
             "--ind-x"
           ],
+          "label": "Column of the grid",
           "min": 0,
           "name": "ind_x",
           "required": false,
@@ -5730,6 +5835,7 @@
           "flags": [
             "--ind-y"
           ],
+          "label": "Row of the grid",
           "min": 0,
           "name": "ind_y",
           "required": false,
@@ -5804,6 +5910,7 @@
           "flags": [
             "--latitude"
           ],
+          "label": "Latitude",
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
@@ -5816,6 +5923,7 @@
           "flags": [
             "--longitude"
           ],
+          "label": "Longitude",
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
@@ -5839,6 +5947,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5928,6 +6037,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -5948,6 +6058,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -5957,6 +6068,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -5971,6 +6083,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -5981,6 +6094,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -5991,6 +6105,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -6087,6 +6202,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -6097,6 +6213,7 @@
           "flags": [
             "--raw-root"
           ],
+          "label": "Raw data directory",
           "name": "raw_root",
           "path_role": "root",
           "required": false,
@@ -6229,6 +6346,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -6243,6 +6361,7 @@
             "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
@@ -6266,6 +6385,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -6278,6 +6398,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -6288,6 +6409,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -6408,6 +6530,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -6418,6 +6541,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -6542,6 +6666,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
@@ -6551,6 +6676,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -6565,6 +6691,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -6575,6 +6702,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -6585,6 +6713,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -6604,6 +6733,7 @@
           "flags": [
             "--year-type"
           ],
+          "label": "Kind of year",
           "name": "year_type",
           "required": false,
           "type": "string"
@@ -6628,6 +6758,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -6637,6 +6768,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -6649,6 +6781,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -6756,6 +6889,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -6766,6 +6900,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -6787,6 +6922,7 @@
           "flags": [
             "--variable"
           ],
+          "label": "Variable",
           "name": "variable",
           "required": false,
           "type": "string"
@@ -6807,6 +6943,7 @@
           "flags": [
             "--resolution"
           ],
+          "label": "Values",
           "name": "resolution",
           "required": false,
           "type": "string"
@@ -6820,6 +6957,7 @@
           "flags": [
             "--years"
           ],
+          "label": "Years",
           "name": "years",
           "pattern": "^((1[7-9][0-9]{2}|2[01][0-9]{2}|2200)(-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200)?)?|-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200))$",
           "required": false,
@@ -7236,6 +7374,7 @@
           "flags": [
             "--analysis"
           ],
+          "label": "Analysis",
           "name": "analysis",
           "required": false,
           "type": "string"
@@ -7245,6 +7384,7 @@
           "flags": [
             "--options"
           ],
+          "label": "Settings of the analysis",
           "name": "options",
           "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
           "required": false,
@@ -7363,6 +7503,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -7373,6 +7514,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -7409,6 +7551,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
@@ -7418,6 +7561,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -7432,6 +7576,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": true,
           "type": "array"
@@ -7442,6 +7587,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -7452,6 +7598,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -7471,6 +7618,7 @@
           "flags": [
             "--program"
           ],
+          "label": "Program",
           "name": "program",
           "required": true,
           "type": "string"
@@ -7491,6 +7639,7 @@
           "flags": [
             "--form"
           ],
+          "label": "Form of the result",
           "name": "form",
           "required": false,
           "type": "string"
@@ -7510,6 +7659,7 @@
           "flags": [
             "--stage"
           ],
+          "label": "Stage reference",
           "name": "stage",
           "required": false,
           "type": "string"
@@ -7530,6 +7680,7 @@
           "flags": [
             "--tz"
           ],
+          "label": "Time zone",
           "name": "tz",
           "required": false,
           "type": "string"
@@ -7539,6 +7690,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -7551,6 +7703,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -7662,6 +7815,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -7672,6 +7826,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -7796,6 +7951,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
@@ -7805,6 +7961,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -7819,6 +7976,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -7829,6 +7987,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -7839,6 +7998,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -7848,6 +8008,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -7858,6 +8019,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -7948,6 +8110,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -8072,6 +8235,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -8086,6 +8250,7 @@
             "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -8100,6 +8265,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -8122,6 +8288,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -8143,6 +8310,7 @@
           "flags": [
             "--year-type"
           ],
+          "label": "Kind of year",
           "name": "year_type",
           "required": false,
           "type": "string"
@@ -8230,6 +8398,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -8240,6 +8409,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -8251,6 +8421,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -8347,6 +8518,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -8357,6 +8529,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -8481,6 +8654,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
@@ -8495,6 +8669,7 @@
             "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
@@ -8509,6 +8684,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -8518,6 +8694,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -8528,6 +8705,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -8605,6 +8783,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -8615,6 +8794,7 @@
           "flags": [
             "--raw-root"
           ],
+          "label": "Raw data directory",
           "name": "raw_root",
           "path_role": "root",
           "required": false,
@@ -8664,6 +8844,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -8676,6 +8857,7 @@
           "flags": [
             "--user-locations-file"
           ],
+          "label": "File of station locations",
           "name": "user_locations_file",
           "path_role": "input",
           "required": false,
@@ -8761,6 +8943,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -8809,6 +8992,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -8836,6 +9020,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -8847,6 +9032,7 @@
             "--series",
             "--no-series"
           ],
+          "label": "Name the series of each station",
           "name": "series",
           "required": false,
           "type": "boolean"
@@ -8867,6 +9053,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -8876,6 +9063,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -8888,6 +9076,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -9009,6 +9198,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -9018,6 +9208,7 @@
           "flags": [
             "--query"
           ],
+          "label": "Text to find",
           "name": "query",
           "required": false,
           "type": "string"
@@ -9038,6 +9229,7 @@
           "flags": [
             "--source"
           ],
+          "label": "Source of the list",
           "name": "source",
           "required": false,
           "type": "string"
@@ -9047,6 +9239,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9095,6 +9288,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -9109,6 +9303,7 @@
             "minimum": -180.0,
             "type": "number"
           },
+          "label": "Area",
           "max": 180.0,
           "min": -180.0,
           "name": "bbox",
@@ -9121,6 +9316,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -9131,6 +9327,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -9206,6 +9403,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9216,6 +9414,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
@@ -9296,6 +9495,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": true,
@@ -9306,6 +9506,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9327,6 +9528,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -9336,6 +9538,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -9348,6 +9551,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -9472,6 +9676,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9482,6 +9687,7 @@
           "flags": [
             "--raw-root"
           ],
+          "label": "Raw data directory",
           "name": "raw_root",
           "path_role": "root",
           "required": false,
@@ -9492,6 +9698,7 @@
           "flags": [
             "--provider-file"
           ],
+          "label": "Provider file",
           "name": "provider_file",
           "path_role": "input",
           "required": false,
@@ -9505,6 +9712,7 @@
           "flags": [
             "--staging-dir"
           ],
+          "label": "Directory of the capture",
           "name": "staging_dir",
           "path_role": "input",
           "required": false,
@@ -9585,6 +9793,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9597,6 +9806,7 @@
             "--contents",
             "--no-contents"
           ],
+          "label": "Name the versions in use",
           "name": "contents",
           "required": false,
           "type": "boolean"
@@ -9676,6 +9886,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9697,6 +9908,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -9763,6 +9975,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9807,6 +10020,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -9854,6 +10068,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -9863,6 +10078,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -9873,6 +10089,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -10011,6 +10228,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "one_of": "output_dir_or_root",
           "path_role": "root",
@@ -10023,6 +10241,7 @@
             "--output-dir",
             "-o"
           ],
+          "label": "Output directory",
           "name": "output_dir",
           "one_of": "output_dir_or_root",
           "path_role": "output",
@@ -10036,6 +10255,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -10046,6 +10266,7 @@
           "flags": [
             "--plan"
           ],
+          "label": "Plan file",
           "name": "plan",
           "path_role": "input",
           "required": false,
@@ -10125,6 +10346,7 @@
               "pl.pig.groundwater_logger"
             ]
           },
+          "label": "Datasets",
           "name": "datasets",
           "required": false,
           "type": "array"
@@ -10147,6 +10369,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -10159,6 +10382,7 @@
           "flags": [
             "--last-years"
           ],
+          "label": "Number of last years",
           "max": 100,
           "min": 1,
           "name": "last_years",
@@ -10176,6 +10400,7 @@
             "minimum": 1,
             "type": "integer"
           },
+          "label": "Months",
           "max": 12,
           "min": 1,
           "name": "months",
@@ -10192,6 +10417,7 @@
             "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
           "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
@@ -10202,6 +10428,7 @@
           "flags": [
             "--release"
           ],
+          "label": "Release",
           "name": "release",
           "required": false,
           "type": "string"
@@ -10212,6 +10439,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "store_only": true,
@@ -10223,6 +10451,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "store_only": true,
@@ -10233,6 +10462,7 @@
           "flags": [
             "--pace-until"
           ],
+          "label": "Spread the requests until",
           "name": "pace_until",
           "one_of": "pace_until_or_pace_min",
           "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
@@ -10248,6 +10478,7 @@
           "flags": [
             "--pace-min"
           ],
+          "label": "Spread the requests over (min)",
           "max": 1440,
           "min": 0,
           "name": "pace_min",
@@ -10265,6 +10496,7 @@
           "flags": [
             "--dns-wait-min"
           ],
+          "label": "Wait for the network (min)",
           "max": 60,
           "min": 0,
           "name": "dns_wait_min",
@@ -10358,6 +10590,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -10398,6 +10631,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -10445,6 +10679,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -10454,6 +10689,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -10464,6 +10700,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
