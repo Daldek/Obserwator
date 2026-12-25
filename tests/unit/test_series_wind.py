@@ -13,8 +13,11 @@ import netCDF4
 import pyarrow.parquet as pq
 import pytest
 
+from obserwator._parsing.cmems import WIND as PARAMETERS
+from obserwator._parsing.cmems import read_month
+from obserwator.exceptions import ObserwatorDataError
 from obserwator.store import build_series, init_store
-from tests.unit.test_parsing_cmems import BUOY, CM, fixture
+from tests.unit.test_parsing_cmems import BUOY, CM, fixture, netcdf
 from tests.unit.test_provider_cmems import HISTORY, MONTHLY, archive_of, store
 
 WIND = "eu.cmems.wind_hourly"
@@ -105,3 +108,16 @@ def test_the_record_before_2020_gives_the_wind_of_its_months(tmp_path):
 
     # The record holds November 2026, which its month's file gives, not the record.
     assert [month.status for month in report.months] == ["failed"]
+
+
+def test_a_speed_in_knots_is_refused(tmp_path):
+    data = netcdf(
+        tmp_path / "kn.nc",
+        [datetime(2026, 11, 2, tzinfo=UTC)],
+        {"WSPD": ([[12.0]], [[1]])},
+        depths=[-9.0],
+        units={"WSPD": "knots"},
+    )
+
+    with pytest.raises(ObserwatorDataError, match="WSPD"):
+        read_month(data, filename="kn.nc", parameters=PARAMETERS)
