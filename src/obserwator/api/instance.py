@@ -82,6 +82,7 @@ from obserwator.models import PMaXTPResult
 from obserwator.store import analysis_definitions, current_version
 from obserwator.store.export import _catalogs
 from obserwator.store.reader import CATCHMENTS, CatchmentsSlot, catchments_slot
+from obserwator.store.snapshot import series_slots
 from obserwator.store.types import (
     CommandResult,
     DataCommand,
@@ -673,7 +674,8 @@ def _analyses_build(scope: Scope, options: dict[str, object]) -> None:
     for owner in providers():
         if scope.instance.serves(owner.id):
             continue
-        slots = [f"series:{k}" for k in keys if get_dataset(k).provider == owner.id]
+        own = [key for key in keys if get_dataset(key).provider == owner.id]
+        slots = [slot for key in own for slot in series_slots(key, root)]
         slots.append(f"analyses:{owner.key_prefix}.analyses")
         if any(current_version(root, slot=slot) is not None for slot in slots):
             raise ObserwatorError(

@@ -3,7 +3,7 @@
 import json
 import os
 import shutil
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -34,6 +34,7 @@ from obserwator.store import (
 from obserwator.store.types import PlanItem, StorePlan, page_cursor
 from obserwator.testing import build_fixture_store
 from tests.contract.support import DAILY, RABA, FakeImgw, use_fake_programs
+from tests.unit import test_synop_terms as synop
 from tests.unit.camels_cz import chmu_catalog, kartograf_store
 
 RUNNER = CliRunner()
@@ -671,6 +672,21 @@ def test_analyses_build_of_a_root_without_the_off_provider_is_served(
 
     assert planned.status_code == 200, planned.text
     assert planned.json()["status"] == "ok"
+
+
+def test_the_hours_of_an_off_provider_stop_an_analyses_build(
+    client, monkeypatch, tmp_path
+):
+    # An hourly series has a slot per month, none of its own (ADR-031)
+    raw = init_store(tmp_path / "raw").root
+    synop.store(raw, synop.S1991)
+    synop.built(raw, tmp_path / "data", date(1992, 7, 1), date(1992, 7, 31))
+    monkeypatch.setattr(settings, "root", tmp_path / "data")
+    deploy(tmp_path, monkeypatch, IMGW_OFF)
+
+    planned = client.post(f"{path_of('analyses build')}?check=true", json={})
+
+    assert problem(planned, 403, "forbidden")["details"] == {"reason": "not_served"}
 
 
 def test_analyses_under_clip_read_only_the_stations_inside(
