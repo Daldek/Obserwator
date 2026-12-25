@@ -64,6 +64,7 @@ from obserwator.fetch import DEFAULT_TIMEOUT
 from obserwator.messages import message, reason
 from obserwator.models import StationListEntry
 from obserwator.store.content import stored_form
+from obserwator.store.root_lock import reading
 from obserwator.store.series import _current_series, _raw, _series_versions
 from obserwator.store.types import (
     Cancel,
@@ -1609,4 +1610,5 @@ def build_catalog(
         on_notice,
         cancel,
     )
-    return owner.adapter.build_catalog(build)
+    with reading(raw, base):
+        return owner.adapter.build_catalog(build)

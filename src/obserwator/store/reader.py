@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import time
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
@@ -94,6 +93,7 @@ from obserwator.store.writer import (
     _SCHEMAS,
     OBSERVATION_SCHEMA,
     _archive_slot_dir,
+    _in_use,
     _is_register,
     _is_seen_at,
     _missing_hint,
@@ -176,7 +176,6 @@ _SLOT_ROOTS: Mapping[str, RootKind] = {
     "catchments": "data",
     "profiles": "data",
 }
-_STALE_SECONDS = 24 * 60 * 60
 _SIDECAR = ".meta.json"
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 # Dataset key <country>.<provider>.<name> of any provider (ADR-003 D1, IMGW-20).
@@ -1624,7 +1623,6 @@ def _scan(root: Path, known: _Known) -> Iterator[StoreEntry]:
             yield _problem(None, _marker_path(root), code, text)
         return
     kind: RootKind = "raw" if info.store_schema == STORE_SCHEMA else "data"
-    cutoff = time.time() - _STALE_SECONDS
     for child in sorted(root.iterdir()):
         if child.name in (_MARKERS[kind], REPLICA_MARKER):
             continue
@@ -1638,7 +1636,7 @@ def _scan(root: Path, known: _Known) -> Iterator[StoreEntry]:
         elif child.name == ".incoming" and child.is_dir():
             # Young staging directories are private to a running writer, never versions.
             for staging in sorted(child.iterdir()):
-                if staging.lstat().st_mtime < cutoff:
+                if not _in_use(staging):
                     relative = _relative(root, staging)
                     yield _problem(
                         None,

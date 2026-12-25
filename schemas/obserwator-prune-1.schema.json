@@ -4,12 +4,23 @@
   "title": "obserwator-prune/1",
   "description": "What `obserwator store prune` deleted or, with --check, would delete (ADR-072): every version of the named slots, or the named versions alone, each with what happens to it and why it stays. Unknown fields are allowed: adding optional fields keeps the version.",
   "type": "object",
-  "required": ["schema", "root", "pinned", "to_delete", "deleted", "kept", "freed_bytes", "versions"],
+  "required": ["schema", "root", "projects", "listed_at", "pinned", "to_delete", "deleted", "kept", "freed_bytes", "versions"],
   "properties": {
     "schema": {"const": "obserwator-prune/1"},
     "root": {"description": "The root of the slots", "type": "string", "minLength": 1},
+    "projects": {
+      "description": "The number of projects the list of pinned versions was made of; null where the caller said that no project pins any",
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "listed_at": {
+      "description": "The time of that list's file, UTC; what was pinned later is not in it. Null without a list",
+      "type": ["string", "null"],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
     "pinned": {
-      "description": "The number of versions in the list of pinned ones; null where the caller said that no project pins any",
+      "description": "The number of versions in the list; null without one",
       "type": ["integer", "null"],
       "minimum": 0
     },
@@ -51,6 +62,8 @@
     {
       "schema": "obserwator-prune/1",
       "root": "/data/obserwator",
+      "projects": 4,
+      "listed_at": "2026-12-02T09:30:00Z",
       "pinned": 12,
       "to_delete": 1,
       "deleted": 0,

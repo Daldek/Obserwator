@@ -7,6 +7,8 @@ versions: three of one archive file (two with the same bytes) and two of a serie
 import json
 import os
 import shutil
+import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -18,6 +20,7 @@ from obserwator import (
     REPLICA_MARKER,
     ObserwatorError,
     build_analyses,
+    build_series,
     command_schema,
     current_version,
     iter_store,
@@ -26,7 +29,7 @@ from obserwator import (
     store_info,
 )
 from obserwator.cli.main import app
-from obserwator.store import prune
+from obserwator.store import analyses, prune, root_lock
 from tests.contract.support import use_fake_programs
 from tests.unit.test_cli_current_versions import newer, tree
 
@@ -34,6 +37,7 @@ SERIES = "series:pl.imgw.hydro_daily"
 ARCHIVE = "archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
 OBSERVED = "archive:cz.chmu.hydro_daily:H_0-203-1-900001_DQ_2023.json"
 ANALYSES = "analyses:pl.imgw.analyses"
+DAY_AGO = time.time() - 25 * 60 * 60
 
 
 @pytest.fixture
@@ -192,7 +196,9 @@ def test_the_check_shows_what_goes_and_what_stays_and_writes_nothing(data, tmp_p
     }
     result = document["result"]
     assert (result["to_delete"], result["deleted"], result["kept"]) == (1, 0, 2)
-    assert result["pinned"] == 1
+    assert (result["projects"], result["pinned"]) == (3, 1)
+    assert result["listed_at"].endswith("Z")
+    assert document["notices"] == []
     size = sum(p.stat().st_size for p in (data / second).rglob("*") if p.is_file())
     assert result["freed_bytes"] == size
     assert result["versions"][0]["by"] == ["Raba"]
@@ -255,13 +261,13 @@ def test_a_pinned_version_is_refused_and_so_is_the_call(raw, tmp_path, by):
 
 def test_a_version_an_analysis_was_computed_from_is_refused(analysed):
     *_, source, _ = versions(analysed, SERIES)
-    [analyses] = versions(analysed, ANALYSES)
+    [made] = versions(analysed, ANALYSES)
     before = tree(analysed)
 
     code, error = call(analysed, "--version-path", source, "--yes")
 
     assert (code, error["details"]["reason"]) == (4, "referenced")
-    assert analyses in error["details"]["versions"][0]["by"]
+    assert made in error["details"]["versions"][0]["by"]
     assert tree(analysed) == before
 
 
@@ -339,6 +345,9 @@ def test_a_call_that_leaves_something_unsaid_deletes_nothing(data, words, option
         '{"code": "data_error", "message": "a project cannot be read"}',
         '{"projects": 1, "items": [{"version": "series/versions/x"}]}',
         '{"projects": 1, "items": null}',
+        '{"projects": true, "items": []}',
+        # An Archiwista that knows no project directory prints this.
+        '{"projects": 0, "items": []}',
     ],
 )
 def test_a_file_that_is_no_list_of_pins_is_not_an_empty_list(data, tmp_path, text):
@@ -350,6 +359,23 @@ def test_a_file_that_is_no_list_of_pins_is_not_an_empty_list(data, tmp_path, tex
 
     assert (code, error["code"]) == (7, "data_error")
     assert tree(data) == before
+
+
+def test_a_list_older_than_a_day_deletes_only_when_it_is_allowed(data, tmp_path):
+    source = pinned(tmp_path, "series/versions/other/2026-01-01_00000000")
+    os.utime(source, (DAY_AGO, DAY_AGO))
+    before = tree(data)
+
+    code, checked = call(data, "--check", pins=source)
+    assert code == 0
+    assert checked["result"]["to_delete"] == 1
+    assert [notice["code"] for notice in checked["notices"]] == ["old_list"]
+    code, error = call(data, "--yes", pins=source)
+    assert (code, error["details"]["reason"]) == (4, "old_list")
+    assert tree(data) == before
+
+    code, done = call(data, "--yes", "--allow-old-list", pins=source)
+    assert (code, done["result"]["deleted"]) == (0, 1)
 
 
 @pytest.mark.parametrize(
@@ -420,8 +446,8 @@ def test_a_broken_version_stops_the_deletion(data):
 
 
 def test_analyses_whose_sources_cannot_be_read_stop_the_deletion(analysed):
-    [analyses] = versions(analysed, ANALYSES)
-    next((analysed / analyses).glob("*.meta.json")).write_text("{", encoding="utf-8")
+    [made] = versions(analysed, ANALYSES)
+    next((analysed / made).glob("*.meta.json")).write_text("{", encoding="utf-8")
     before = tree(analysed)
 
     code, error = call(analysed, "--yes")
@@ -438,6 +464,93 @@ def test_a_root_that_a_build_writes_loses_nothing(data):
 
     assert (code, error["details"]["reason"]) == (4, "root_in_use")
     assert tree(data) == before
+
+
+def test_a_build_older_than_a_day_that_still_writes_stops_the_deletion(data):
+    staging = data / ".incoming" / f"host_1_{uuid.uuid4().hex}"
+    (staging / "stations").mkdir(parents=True)
+    (staging / "stations" / "149190310.json").write_text("{}", encoding="utf-8")
+    for path in (staging / "stations", staging):  # the file alone is young
+        os.utime(path, (DAY_AGO, DAY_AGO))
+    before = tree(data)
+
+    code, error = call(data, "--yes")
+
+    assert (code, error["details"]["reason"]) == (4, "root_in_use")
+    assert tree(data) == before
+
+
+def test_a_series_build_holds_the_raw_versions_it_reads(raw, tmp_path):
+    held = []
+
+    def reads(_progress):
+        held.append(call(raw, "--yes", slot=ARCHIVE)[1]["details"]["reason"])
+
+    kept = versions(raw, ARCHIVE)
+    report = build_series(
+        tmp_path / "built",
+        raw_root=raw,
+        dataset="pl.imgw.hydro_daily",
+        on_progress=reads,
+    )
+
+    assert report.status == "new"
+    assert set(held) == {"root_in_use"}
+    assert versions(raw, ARCHIVE) == kept
+    code, _ = call(raw, "--yes", slot=ARCHIVE)
+    assert code == 0  # the build is over
+
+
+def test_an_analyses_build_holds_the_series_before_it_writes(data, monkeypatch):
+    use_fake_programs(monkeypatch)
+    choose, held = analyses._plans, []
+
+    def chosen(*given):
+        held.append(call(data, "--yes")[1]["details"]["reason"])
+        return choose(*given)
+
+    monkeypatch.setattr(analyses, "_plans", chosen)
+    kept = versions(data, SERIES)
+
+    assert build_analyses(data).status == "new"
+
+    assert held == ["root_in_use"]
+    assert versions(data, SERIES) == kept
+    assert list((data / ".incoming").iterdir()) == []
+
+
+def test_a_build_that_begins_during_a_deletion_waits_for_its_end(data, monkeypatch):
+    plan, order = prune._plan, []
+
+    def build():
+        with root_lock.reading(data):
+            order.append(len(versions(data, SERIES)))
+
+    began = threading.Thread(target=build)
+
+    def begun(*given):
+        began.start()
+        began.join(0.3)
+        order.append("chosen")
+        return plan(*given)
+
+    monkeypatch.setattr(prune, "_plan", begun)
+
+    assert call(data, "--yes")[0] == 0
+    began.join(10)
+
+    assert order == ["chosen", 1]
+
+
+def test_a_build_goes_on_where_no_lock_can_be_made(data, monkeypatch, tmp_path):
+    blocked = tmp_path / "state"
+    blocked.write_text("")
+    monkeypatch.setenv("OBSERWATOR_STATE_DIR", str(blocked))
+
+    with root_lock.reading(data):
+        code, error = call(data, "--yes")
+
+    assert (code, error["code"]) == (9, "io_error")  # but a deletion does not
 
 
 def test_a_replica_loses_nothing(data):

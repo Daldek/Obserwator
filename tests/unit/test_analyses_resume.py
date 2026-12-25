@@ -332,7 +332,8 @@ def test_a_leftover_older_than_a_day_is_taken_before_the_cleanup_removes_it(
     leftover = interrupt(root)
     taken, kept = staged(leftover), snapshot(leftover)
     old = time.time() - 25 * 60 * 60
-    os.utime(leftover, (old, old))
+    for path in (*leftover.rglob("*"), leftover):
+        os.utime(path, (old, old))
     batches()
     notices = []
 

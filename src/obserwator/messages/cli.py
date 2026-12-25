@@ -327,6 +327,11 @@ MESSAGES = {
         "Lista wersji przypiętych przez projekty, którą wypisuje archiwista version "
         "list-pinned --json",
     ),
+    "prune_old_list_help": Text(
+        "Take a list of --keep older than a day; what was pinned since is not in it",
+        "Przyjmij listę z --keep starszą niż dzień; nie ma w niej tego, co przypięto "
+        "później",
+    ),
     "prune_no_pins_help": Text(
         "Instead of --keep: no project pins any version",
         "Zamiast --keep: żaden projekt nie przypina żadnej wersji",
