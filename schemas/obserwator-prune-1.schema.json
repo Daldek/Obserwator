@@ -14,7 +14,7 @@
       "minimum": 1
     },
     "listed_at": {
-      "description": "The time of that list's file, UTC; what was pinned later is not in it. Null without a list",
+      "description": "When that list was made, UTC: what the list says, else the time of its file; what was pinned later is not in it. Null without a list",
       "type": ["string", "null"],
       "format": "date-time",
       "pattern": "Z$"

@@ -10,6 +10,7 @@ import shutil
 import threading
 import time
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 import jsonschema
@@ -37,7 +38,8 @@ SERIES = "series:pl.imgw.hydro_daily"
 ARCHIVE = "archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
 OBSERVED = "archive:cz.chmu.hydro_daily:H_0-203-1-900001_DQ_2023.json"
 ANALYSES = "analyses:pl.imgw.analyses"
-DAY_AGO = time.time() - 25 * 60 * 60
+NOW = time.time()
+DAY_AGO = NOW - 25 * 60 * 60
 
 
 @pytest.fixture
@@ -79,7 +81,7 @@ def versions(root, slot):
     return sorted(found, key=lambda name: (root / name == current, name))
 
 
-def pinned(tmp_path, *versions_, sha256="0" * 64):
+def pinned(tmp_path, *versions_, sha256="0" * 64, **more):
     """The list Archiwista prints, in a file."""
     items = [
         {
@@ -96,7 +98,9 @@ def pinned(tmp_path, *versions_, sha256="0" * 64):
         for version in versions_
     ]
     path = tmp_path / "pinned.json"
-    path.write_text(json.dumps({"projects": 3, "items": items}), encoding="utf-8")
+    path.write_text(
+        json.dumps({"projects": 3, "items": items, **more}), encoding="utf-8"
+    )
     return path
 
 
@@ -346,6 +350,9 @@ def test_a_call_that_leaves_something_unsaid_deletes_nothing(data, words, option
         '{"projects": 1, "items": [{"version": "series/versions/x"}]}',
         '{"projects": 1, "items": null}',
         '{"projects": true, "items": []}',
+        '{"projects": 1, "items": [], "listed_at": null}',
+        '{"projects": 1, "items": [], "listed_at": "2099-01-01"}',
+        '{"projects": 1, "items": [], "listed_at": "2099-01-01T00:00:00+01:00"}',
         # An Archiwista that knows no project directory prints this.
         '{"projects": 0, "items": []}',
     ],
@@ -376,6 +383,26 @@ def test_a_list_older_than_a_day_deletes_only_when_it_is_allowed(data, tmp_path)
 
     code, done = call(data, "--yes", "--allow-old-list", pins=source)
     assert (code, done["result"]["deleted"]) == (0, 1)
+
+
+@pytest.mark.parametrize(
+    "listed, written, reason",
+    [(DAY_AGO, NOW, "old_list"), (NOW, DAY_AGO, None)],
+    ids=["old_list_copied_now", "new_list_in_an_old_file"],
+)
+def test_the_time_a_list_gives_counts_before_that_of_its_file(
+    data, tmp_path, listed, written, reason
+):
+    at = datetime.fromtimestamp(int(listed), UTC).isoformat().replace("+00:00", "Z")
+    source = pinned(tmp_path, "series/versions/other/x_00000000", listed_at=at)
+    os.utime(source, (written, written))
+
+    _, checked = call(data, "--check", pins=source)
+    _, done = call(data, "--yes", pins=source)
+
+    assert checked["result"]["listed_at"] == at
+    assert done.get("details", {}).get("reason") == reason
+    assert len(versions(data, SERIES)) == (2 if reason else 1)
 
 
 @pytest.mark.parametrize(
