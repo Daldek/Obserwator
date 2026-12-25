@@ -5,10 +5,10 @@ With ``[obserwator.instance]`` in ``nogat.toml`` the REST server serves only wha
 instance serves; without the section nothing changes. `check_start` refuses the start
 on a provider file of ``nogat.toml`` that cannot be used (ADR-033), reads the section as
 the server starts (`served_instance` keeps it for the process) and stops the start on a
-problem of it, on a root of a layout this version does not read (`check_root_layout`)
-and, with the section, on a weak write token (`check_credentials`; only a warning
-without it). `scope_of` gives each request of a catalog command its `Scope`, or None
-without an instance:
+problem of it, on a run key held by a variable (`check_run_key`), on a root of a layout
+this version does not read (`check_root_layout`) and, with the section, on a weak run key
+(`check_credentials`; only a warning without it). `scope_of` gives each request of a
+catalog command its `Scope`, or None without an instance:
 
 - before the root: a route of IMGW-PIB's current data while IMGW-PIB is ``off`` and a
   route of PMAXTP with ``pmaxtp = "off"`` are ``not_found`` before any request;
@@ -44,14 +44,25 @@ The CLI and the MCP server never apply an instance.
 from __future__ import annotations
 
 import functools
+import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, NoReturn, cast
 
+from obserwator.api.front import front_keys
+from obserwator.api.publication import private_keys
 from obserwator.attribution import Attribution
 from obserwator.commands import _ATTRIBUTIONS, _GROUP_PROVIDERS, run_command
-from obserwator.config import check_credentials, check_root_layout, settings
+from obserwator.config import (
+    REGISTERED_PORT,
+    check_credentials,
+    check_root_layout,
+    check_run_key,
+    deprecated_credentials,
+    deprecated_settings,
+    settings,
+)
 from obserwator.current import CurrentReading
 from obserwator.datasets import (
     DatasetDescriptor,
@@ -82,6 +93,8 @@ from obserwator.store.types import (
 
 __all__ = ["Scope", "check_start", "scope_of", "served_instance"]
 
+_LOG = logging.getLogger(__name__)
+
 
 @functools.cache
 def served_instance() -> Instance | None:
@@ -109,8 +122,10 @@ def check_start(*, warn: bool = True) -> Instance | None:
     Parameters
     ----------
     warn : bool, optional
-        Log a weak write token of a server without an instance; ``obserwator server``
-        checks before it starts the server, whose start logs it.
+        Log a weak run key of a server without an instance, and what 4.0.0 changes for
+        this server: a variable that gives a key, the public mode, the default port
+        when none is set; ``obserwator server`` checks before it starts the server,
+        whose start logs them.
 
     Returns
     -------
@@ -120,15 +135,21 @@ def check_start(*, warn: bool = True) -> Instance | None:
     Raises
     ------
     ObserwatorValidationError
-        A provider file of ``nogat.toml`` that cannot be used (its ``details.option``
+        A run key held by ``OBSERWATOR_API_KEY`` itself (``details.reason``
+        ``credential_in_environment``, `check_run_key`), a provider file of
+        ``nogat.toml`` that cannot be used (its ``details.option``
         ``provider_file.<field>`` and ``details.path``; `check_provider_files`), a
         problem of ``[obserwator.instance]`` (``details.option``
-        ``instance.<field>``) or, with the section, a weak write token
+        ``instance.<field>``) or, with the section, a weak run key
         (``details.option`` the variable, ``details.reason`` the problem).
+    ObserwatorError
+        The file of the clients' keys cannot be used (`obserwator.api.front`).
     ObserwatorStoreError
         ``store_unavailable``: ``OBSERWATOR_ROOT`` or ``OBSERWATOR_RAW_ROOT`` holds
         a root of a layout this version does not read.
     """
+    check_run_key()
+    front_keys()
     check_provider_files()
     instance = served_instance()
     roots: tuple[tuple[RootKind, Path | None], ...] = (
@@ -141,6 +162,16 @@ def check_start(*, warn: bool = True) -> Instance | None:
             check_root_layout(root, kind)
     if instance is not None or warn:
         check_credentials("token", strict=instance is not None and instance.declared)
+    if warn:
+        for problem in (*deprecated_credentials(), *deprecated_settings(settings)):
+            _LOG.warning("%s", problem["message"])
+        if "port" not in settings.model_fields_set:
+            port = message(
+                "config.deprecated_default_port",
+                port=settings.port,
+                registered=REGISTERED_PORT,
+            )
+            _LOG.warning("%s", port)
     return instance
 
 
@@ -197,6 +228,11 @@ class Scope:
         self.instance = instance
         self.spec = spec
         self._codes: frozenset[str] | None = None
+
+    @functools.cached_property
+    def private(self) -> frozenset[str]:
+        """The datasets of private sources (ADR-030 D5), read once per request."""
+        return private_keys()
 
     def version(self, parts: Sequence[str]) -> None:
         """
@@ -550,9 +586,9 @@ def _version_restricted(instance: Instance, parts: Sequence[str]) -> str | None:
 
 
 def _slot_dataset(slot: str | None) -> str | None:
-    """The dataset key of an archive or series slot (`StoreEntry.slot`); None else."""
+    """The dataset key of an archive, series or profiles slot (`StoreEntry.slot`); None else."""
     kind, _, rest = (slot or "").partition(":")
-    return rest.split(":", 1)[0] if kind in ("archive", "series") else None
+    return rest.split(":", 1)[0] if kind in ("archive", "series", "profiles") else None
 
 
 # --------------------------------------------------------------------------
@@ -704,17 +740,20 @@ def _found(scope: Scope, item: Any) -> bool:
 
 def _scanned(scope: Scope, item: Any) -> bool:
     """
-    A version or problem of ``store scan``: by its provider and its dataset.
+    A version or problem of ``store scan`` or ``store versions``: by provider and dataset.
 
     A problem that names no slot (an unknown directory, a stale staging directory)
     names no provider either: kept only while every provider served by default is
     served (`Instance.complete`). One of a dataset under the E-OBS data policy is
-    kept only with ``e_obs`` (`Instance.serves_dataset`, ADR-036).
+    kept only with ``e_obs`` (`Instance.serves_dataset`, ADR-036), and one of a private
+    source never, as every other route leaves it out (`obserwator.api.publication`).
     """
     instance = scope.instance
     if item.provider is None:
         return instance.complete
     key = _slot_dataset(item.slot)
+    if key in scope.private:
+        return False
     restricted = {k for owner in providers() for k in owner.adapter.restricted}
     if key is not None and key in restricted and not instance.serves_dataset(key):
         return False
@@ -729,6 +768,7 @@ _ITEMS: dict[str, Callable[[Scope, Any], bool]] = {
     "current meteo": _located,
     "current hydro-states": _located,
     "store scan": _scanned,
+    "store versions": _scanned,
     "series summary": lambda scope, item: scope.keeps_station(item.station_code),
 }
 """The items a list keeps; the other lists are already narrowed by their options."""

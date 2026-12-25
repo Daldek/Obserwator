@@ -33,11 +33,12 @@ from obserwator.attribution import Attribution
 from obserwator.commands import _envelope
 from obserwator.config import settings
 from obserwator.datasets import archive_files
+from obserwator.exceptions import ObserwatorConnectionError
 from obserwator.fetch import DownloadResult
 from obserwator.store import current_version, export, write_archive
 from obserwator.store.series import build_series
 from tests.contract.nogat import validate
-from tests.contract.support import FakeImgw
+from tests.contract.support import FakeImgw, complete_server
 from tests.unit.test_hec import DAILY, MISSING_T, RABA, SEPTEMBER, hec_roots
 from tests.unit.test_station_sources import meteo_answer
 
@@ -199,6 +200,10 @@ def test_public_refuses_what_asks_a_provider_on_every_request(public):
         "forbidden",
         "public_live",
     )
+    # A front's page reads its stations here: a night's update is there within the hour
+    layer = public.get("/ogcapi/collections/stations-imgw/items?limit=1")
+    assert layer.status_code == 200, layer.text
+    assert layer.headers["cache-control"] == "public, max-age=3600"
     found = public.get("/api/v1/stations/find?source=store")
     assert found.status_code == 200
     assert found.headers["cache-control"] == "public, max-age=86400"
@@ -286,6 +291,47 @@ def test_public_current_data_come_from_one_snapshot(public):
     assert late.headers["cache-control"] == "public, max-age=0"
     assert late.json()["page"]["truncated"] is True
     assert first.json()["attribution"]
+
+
+def test_public_current_data_bridge_an_outage_for_an_hour_and_say_so(public):
+    down = [False]
+
+    def run(command, *, options, keep=None):
+        if down[0]:
+            raise ObserwatorConnectionError("no answer")
+        return _envelope(command, options, (Reading(HYDRO, 250),))
+
+    clock = [0.0]
+    app.state.live = LiveCache(clock=lambda: clock[0], start=lambda job: job(), run=run)
+    try:
+        good = public.get("/api/v1/current/hydro")
+        down[0] = True
+        clock[0] = 3599.0
+        bridged = public.get("/api/v1/current/hydro", headers={"Accept-Language": "pl"})
+        clock[0] = 3600.0
+        gone = public.get("/api/v1/current/hydro")
+    finally:
+        app.state.live = LiveCache()
+
+    assert "current_data_kept" not in good.text
+    assert bridged.json()["result"] == good.json()["result"]
+    assert "current_data_kept" in bridged.text
+    assert "Dostawca danych teraz nie odpowiada; te dane pobrano 2" in bridged.text
+    assert bridged.headers["cache-control"] == "public, max-age=0"
+    problem(gone, 502, "source_unavailable")
+    assert gone.headers["cache-control"] == "no-store"
+
+
+def test_public_serves_nothing_of_gdanskie_wody_and_asks_it_nothing(public, upstream):
+    answers = [
+        public.get("/api/v1/current/read?provider=GDANSKIEWODY&kind=hydro"),
+        public.get("/api/v1/stations/find?source=store&provider=GDANSKIEWODY"),
+        public.get("/ogcapi/collections/latest-gdanskiewody-hydro/items"),
+        public.get("/ogcapi/collections/stations-gdanskiewody/items"),
+    ]
+
+    assert [answer.status_code for answer in answers] == [404] * 4
+    assert asked(upstream) == []
 
 
 def rows(response):
@@ -410,10 +456,15 @@ def test_public_pmaxtp_fetch_keeps_a_day_per_point_at_four_decimals(
     again = public.get(f"{path}?latitude=52.23&longitude=21.01")
 
     pot = "https://powietrze.imgw.pl/tpmax-api-2026/point/P/KS/52.2300/21.0100"
+    # Past its day the point is read from the answer kept on disk (ADR-058).
     assert asked(upstream) == [
         pot,
         "https://powietrze.imgw.pl/tpmax-api-2026/point/A/KS/52.2300/21.0100",
-        pot,
+    ]
+    assert [r.json()["result"]["source"] for r in (first, late, again)] == [
+        "live",
+        "live",
+        "kept",
     ]
     assert first.headers["cache-control"] == "public, max-age=86400"
     # The answer names the point of the day's cache, at IMGW-PIB's four decimals.
@@ -427,6 +478,27 @@ def test_public_pmaxtp_fetch_keeps_a_day_per_point_at_four_decimals(
     assert late.headers["etag"] == first.headers["etag"]
     assert again.headers["cache-control"] == "public, max-age=86400"
     assert again.headers["etag"] != first.headers["etag"]
+
+
+def test_public_pmaxtp_fetch_bounds_the_new_points_of_a_client(
+    public, upstream, monkeypatch
+):
+    FakeImgw(upstream).publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
+    path = "/api/v1/pmaxtp/fetch?latitude=52.23&longitude=21.01&method="
+    served = app.state.live
+    app.state.live = LiveCache(clock=lambda: 0.0, limits=(1, 3, 60))
+    try:
+        first = public.get(f"{path}POT")
+        refused = public.get(f"{path}AMP")
+        kept = public.get(f"{path}POT")
+    finally:
+        app.state.live = served
+
+    assert (first.status_code, refused.status_code, kept.status_code) == (200, 429, 200)
+    assert refused.json()["code"] == "rate_limited"
+    assert refused.json()["details"] == {"reason": "pmaxtp_limit", "retry_after": 60}
+    assert refused.headers["retry-after"] == "60"
+    assert len(asked(upstream)) == 1
 
 
 # --------------------------------------------------------------------------
@@ -565,6 +637,7 @@ def test_vary_names_each_field_once_though_gzip_adds_its_own(client):
 
 
 def test_the_server_document_is_nogat_server_1(client):
+    complete_server(client)
     response = client.get("/api/v1/server")
 
     assert response.status_code == 200
@@ -573,8 +646,8 @@ def test_the_server_document_is_nogat_server_1(client):
     validate(document, "server-1")
     (service,) = document["services"]
     assert service["tool"] == "obserwator"
-    assert service["api"] == {"1": "/api/v1"}
-    assert service["ogcapi"] == "/ogcapi/"
+    assert service["api"] == {"1": "../v1"}
+    assert service["ogcapi"] == "../../ogcapi/"
     # IMGW-PIB's daily hydrological series is one series hec converts (ADR-045).
     dss = importlib.util.find_spec("hecdss") is not None
     assert service["capabilities"] == [
@@ -592,13 +665,13 @@ def test_the_server_document_names_only_what_the_instance_and_the_captures_serve
 ):
     only_pig = '[obserwator.instance.providers]\nIMGW = "off"\nCHMU = "off"\n'
     configure(tmp_path, f"[obserwator.instance]\n{only_pig}")
-    pig = client.get("/api/v1/server").json()["services"][0]["capabilities"]
+    pig = complete_server(client)["capabilities"]
     configure(
         tmp_path,
         f"[obserwator.instance]\n{only_pig}"
         '[obserwator.capture]\n"pl.pig.groundwater_operational" = "private"\n',
     )
-    private = client.get("/api/v1/server").json()["services"][0]["capabilities"]
+    private = complete_server(client)["capabilities"]
 
     # PIG-PIB's series have no HEC type, and its current data are its automatic points.
     assert pig == ["stations", "current", "series"]

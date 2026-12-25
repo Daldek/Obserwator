@@ -64,44 +64,66 @@ MESSAGES: dict[str, Text] = {
         "The period has {years} years, fewer than the recommended {minimum}.",
         "Okres ma {years} lat, mniej niż zalecane {minimum}.",
     ),
-    # --- how Hydrolog got a Mann–Kendall p (p_value_method, Hydrolog 0.9.0) -------------
+    # --- the codes a notice's details hold, by detail and code (common.js) ---------------
+    "sections.word.distribution.log_normal": Text("log-normal", "log-normalny"),
+    "sections.word.distribution.gev": Text("GEV", "GEV"),
+    "sections.word.distribution.pearson3": Text("Pearson III", "Pearson III"),
+    "sections.word.distribution.weibull": Text("Weibull", "Weibull"),
+    "sections.word.fit_method.l_moments": Text("L-moments", "L-momenty"),
+    "sections.word.fit_method.mle": Text(
+        "maximum likelihood", "największa wiarygodność"
+    ),
+    "sections.word.fit_method.moments": Text("moments", "momenty"),
+    "sections.word.fit_method.least_squares": Text(
+        "least squares", "najmniejsze kwadraty"
+    ),
+    # --- how a Mann–Kendall p was got (p_value_method) ----------------------------------
     "sections.p_value_method": Text("p method", "metoda p"),
     "sections.p_value_method.exact": Text("exact distribution", "rozkład dokładny"),
     "sections.p_value_method.normal": Text(
         "normal approximation", "przybliżenie normalne"
     ),
-    # --- the versions of Hydrolog's formulas (Nogat CMP-2.8) ----------------------------
+    # --- the versions of the formulas (Nogat CMP-2.8) ------------------------------------
     "sections.formulas": Text("formulas: {list}", "wzory: {list}"),
     "sections.formulas_title": Text(
-        "The version (formula_version) of each formula of Hydrolog that gave the result: "
-        "a result of another version of a formula is computed by a changed formula.",
-        "Wersja (formula_version) każdego wzoru Hydrologa, który dał wynik: wynik innej "
-        "wersji wzoru policzył zmieniony wzór.",
+        "The version (formula_version) of each formula that gave the result: a result "
+        "of another version of a formula is computed by a changed formula.",
+        "Wersja (formula_version) każdego wzoru, który dał wynik: wynik innej wersji "
+        "wzoru policzył zmieniony wzór.",
     ),
-    # --- Hydrolog's refusals (hydrolog-error/1, details.reason of Hydrolog 0.9.0) -------
+    # --- the programs' refusals (details.reason of an error document) --------------------
     "sections.refusal.precondition_failed": Text(
-        "Hydrolog does not compute it: a condition of its method fails: {condition}.",
-        "Hydrolog tego nie liczy: niespełniony warunek stosowalności metody: "
-        "{condition}.",
+        "Not computed: a condition of the method fails: {condition}.",
+        "Nie policzono: niespełniony warunek stosowalności metody: {condition}.",
     ),
     "sections.refusal.outside_physical_constraint": Text(
-        "Hydrolog does not compute it: the data break a physical condition: {condition}.",
-        "Hydrolog tego nie liczy: dane łamią warunek fizyczny: {condition}.",
+        "Not computed: the data break a physical condition: {condition}.",
+        "Nie policzono: dane łamią warunek fizyczny: {condition}.",
     ),
     "sections.refusal.outside_physical_range": Text(
-        "Hydrolog does not compute it: {name} = {value} lies outside its physical "
-        "range {range}.",
-        "Hydrolog tego nie liczy: {name} = {value} leży poza zakresem fizycznym "
-        "{range}.",
+        "Not computed: {name} = {value} lies outside its physical range {range}.",
+        "Nie policzono: {name} = {value} leży poza zakresem fizycznym {range}.",
     ),
     "sections.refusal.invalid_type": Text(
-        "Hydrolog does not compute it: {name} is not a number.",
-        "Hydrolog tego nie liczy: {name} nie jest liczbą.",
+        "Not computed: {name} is not a number.",
+        "Nie policzono: {name} nie jest liczbą.",
+    ),
+    "sections.refusal.no_whole_year": Text(
+        "Not computed: no hydrological year of the period has enough days with a value "
+        "(300) and lies whole within the record.",
+        "Nie policzono: żaden rok hydrologiczny okresu nie ma dość dni z wartością "
+        "(300) i nie mieści się cały w zapisie.",
+    ),
+    "sections.refusal.gap_code": Text(
+        "Not computed: the series holds {value}, the provider's code of a missing "
+        "value ({count} times, first on {first_date}).",
+        "Nie policzono: szereg ma wartość {value}, kod braku danych dostawcy ({count} "
+        "razy, pierwszy raz {first_date}).",
     ),
     "sections.refusal.fit": Text(
         "{distribution} by {method}: {text}", "{distribution}, metoda {method}: {text}"
     ),
-    # --- the conditions of Hydrolog's formulas the analyses meet (details.constraint) ---
+    # --- the conditions of the formulas the analyses meet (details.constraint) -----------
     "sections.constraint.enough_values": Text(
         "too few values for the method", "za mało wartości dla tej metody"
     ),
@@ -201,7 +223,7 @@ MESSAGES: dict[str, Text] = {
     "sections.constraint.two_times": Text(
         "the values are of one year only", "wartości są tylko z jednego roku"
     ),
-    # --- notices of a value outside a range of a formula (Hydrolog 0.9.0) ----------------
+    # --- notices of a value outside a range of a formula ----------------------------------
     "sections.notice.outside_applicability.range": Text(
         "{method}: {parameter} = {value} lies outside the applicability range of the "
         "method, {minimum} to {maximum}: the result may be unreliable.",
@@ -259,7 +281,7 @@ MESSAGES: dict[str, Text] = {
         "źródła ani niezależnego sprawdzenia: jego wyniku nie zweryfikowano względem "
         "źródła.",
     ),
-    # --- intervals beside Hydrolog's point estimates (Hydrolog 0.10.0, Nogat ECO-091,
+    # --- intervals beside the point estimates (Nogat ECO-091,
     # ADR-038): the level shown, the band, the brackets of the tables and figures --------
     "sections.interval.level": Text("Confidence level", "Poziom ufności"),
     "sections.interval.band": Text(
@@ -343,8 +365,8 @@ MESSAGES: dict[str, Text] = {
         "niezależne; wymaga co najmniej 6 pełnych lat przy 95 % i 3 przy 68 %.\n\n"
         "Źródła: Vogel i Fennessey 1994; Helsel i Hirsch 2002",
     ),
-    # --- an interval, or bounds of it, not computed: Hydrolog's notice
-    # interval_not_computed by its details.reason (Hydrolog ADR-0074); the general
+    # --- an interval, or bounds of it, not computed: the notice
+    # interval_not_computed by its details.reason; the general
     # sentence for a reason not worded here --------------------------------------------
     "sections.notice.interval_not_computed": Text(
         "The confidence interval at the confidence level {levels} is not computed.",

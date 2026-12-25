@@ -121,6 +121,7 @@ export function PmaxtpResult({ point, method, state }) {
   const rows = doc.data[table] || {};
   const files = ["csv", "json"].map((format) => [format, file(doc, format)]);
   return html`<div class=${`pmaxtp-result${state.loading ? " is-loading" : ""}`} aria-busy=${state.loading ? "true" : "false"}>
+    ${doc.stale ? html`<p class="note-box" role="status">${t("pmaxtp.result.stale", { date: fmtDateTime(doc.fetched_at) })}</p>` : null}
     <table class="params compact">
       <tbody>
         <tr><th>${t("pmaxtp.result.method")}</th><td>${doc.method} (${methodName(doc.method)})</td></tr>
@@ -128,7 +129,7 @@ export function PmaxtpResult({ point, method, state }) {
         <tr><th>${t("pmaxtp.result.edition")}</th><td>${t("pmaxtp.result.edition_years", { years: doc.edition.replace("-", "–") })}</td></tr>
         <tr>
           <th>${t("pmaxtp.result.fetched")}</th>
-          <td>${fmtDateTime(doc.fetched_at)}<span class="row-sub">${t("pmaxtp.result.cache")}</span></td>
+          <td>${fmtDateTime(doc.fetched_at)}<span class="row-sub">${t(doc.source === "store" ? "pmaxtp.result.source.store" : "pmaxtp.result.source.asked")}</span></td>
         </tr>
       </tbody>
     </table>

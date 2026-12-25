@@ -2,7 +2,7 @@
 
 The three interfaces run in this process: Python through ``run_command``, the
 ``obserwator`` CLI through Click's runner and REST through the FastAPI test client.
-Hydrolog's program is the recorded fake of ``tests/fixtures/hydrolog``.
+The programs of the analyses are the recorded fake of ``tests/fixtures/programs``.
 """
 
 import importlib
@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from typer.testing import CliRunner, Result
 
+from obserwator._jsonable import iso_utc
 from obserwator.api.main import app as rest_app
 from obserwator.cli.main import app as cli_app
 from obserwator.config import settings
@@ -27,7 +28,7 @@ from tests.contract.support import (
     FakeImgw,
     build_profiles,
     build_served_analyses,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 
 FROZEN_AT = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)
@@ -40,6 +41,7 @@ _CLOCKED = (
     "obserwator.store.sync",
     "obserwator.store.pmaxtp",
     "obserwator.store.analyses",
+    "obserwator.store.live_tail",
     "obserwator.store.catchments",
     "obserwator.commands",
 )
@@ -86,14 +88,9 @@ def no_obserwator_root(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def hydrolog(monkeypatch, tmp_path_factory):
-    """
-    Hydrolog's program is the recorded fake, for this process and the processes it starts.
-
-    Its series files go to one directory per test, so the stored lines, which
-    echo their paths, are the same in Python, the CLI, REST and MCP.
-    """
-    use_fake_hydrolog(monkeypatch, tmp_path_factory.mktemp("hydrolog") / "scratch")
+def programs(monkeypatch):
+    """The programs are the recorded fakes, for this process and those it starts."""
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture
@@ -107,6 +104,9 @@ def frozen(monkeypatch):
 
     for name in _CLOCKED:
         monkeypatch.setattr(importlib.import_module(name), "datetime", Frozen)
+    # A hand-off is stamped with the text of the time (`obserwator.store.cards`)
+    stamp = iso_utc(FROZEN_AT)
+    monkeypatch.setattr("obserwator.store.cards.utc_now", lambda: stamp)
     return FROZEN_AT
 
 

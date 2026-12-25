@@ -42,6 +42,12 @@ def _render(report: dict[str, Any]) -> str:
             lang=_LANG,
         )
         lines.append(f"  {name}: {shown}")
+    for name, entry in report["credential_sources"].items():
+        if entry["source"] is not None:
+            shown = message(
+                "cli.config_credential_from", lang=_LANG, source=entry["source"]
+            )
+            lines.append(f"  {name}: {shown}")
     # The data root and the raw root (ADR-017 D5), each with its source and size.
     for key, unset, line in (
         ("store", "cli.config_store_unset", "cli.config_store"),

@@ -73,6 +73,26 @@ jobs:
                  && github.event.pull_request.user.login != 'dependabot[bot]') && '1' || '0' }}
         run: bash scripts/gate.sh
 
+  # The gate has no browser and skips tests/e2e; here a missing one is a failure.
+  e2e:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Chromium
+        run: |
+          uv sync --locked --all-extras
+          uv run --no-sync playwright install --with-deps chromium
+      - name: Browser tests
+        env:
+          OBSERWATOR_E2E_BROWSER: required
+        run: uv run --no-sync pytest tests/e2e -q
+
   audit:
     name: dependency audit
     runs-on: ubuntu-latest
@@ -83,14 +103,17 @@ jobs:
         with:
           python-version: "3.12"
       - name: pip-audit
-        # PyPI packages only: the ecosystem's own distributions come from git
-        # tags until they are on PyPI and carry no hashes. Accepted findings:
-        # add `--ignore-vuln <ID>` with a comment giving the reason (DEV-13.6).
+        # Every package from an index is audited. The ecosystem's own
+        # distributions are left out by their source in the lock, its Git
+        # repositories, where they come from until they are on PyPI and carry no
+        # hashes; the log names them. Any other source without a hash fails the
+        # job. Accepted findings: add `--ignore-vuln <ID>` with a comment giving
+        # the reason (DEV-13.6).
         run: |
-          skip=()
-          for p in kartograf obserwator hydrolog retman archiwista hydraulik hydrograf latarnik; do
-            skip+=(--no-emit-package "$p" --no-emit-package "nogat-$p")
-          done
-          uv export --locked --all-extras --no-emit-project --format requirements.txt \
-            "${skip[@]}" > "$RUNNER_TEMP/requirements.txt"
+          own='^[^ ]+ @ git\+https://github\.com/Daldek/'
+          uv export --locked --all-extras --no-emit-project --no-annotate \
+            --format requirements.txt > "$RUNNER_TEMP/locked.txt"
+          echo "Left out, on no index:"
+          grep -E "$own" "$RUNNER_TEMP/locked.txt" || true
+          grep -Ev "$own" "$RUNNER_TEMP/locked.txt" > "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit --strict --disable-pip -r "$RUNNER_TEMP/requirements.txt"

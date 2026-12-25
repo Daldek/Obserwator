@@ -506,6 +506,96 @@ def test_a_bad_month_tiers_or_time_is_an_invalid_index(months, change):
         read_series_index(months.november)
 
 
+def damaged(series, change):
+    """`rewrite` a version and name its directory by the new checksum; its new path."""
+    rewrite(series, change)
+    label = series.parent.name.rpartition("_")[0]
+    digest = hashlib.sha256(series.read_bytes()).hexdigest()
+    return series.parent.rename(series.parent.with_name(f"{label}_{digest[:8]}")) / (
+        series.name
+    )
+
+
+@pytest.fixture(params=["version", "dataset"])
+def read_november(request, months):
+    """A station's records of November: of that version, or of the dataset by its months."""
+
+    def read(series, station=GLOGOW):
+        if request.param == "version":
+            return list(read_series(series, station=station))
+        return list(
+            read_series(
+                root=months.root, dataset=IMGW, station=station, start=date(2026, 11, 1)
+            )
+        )
+
+    return read
+
+
+@pytest.mark.parametrize("damage", ["entry", "file"])
+def test_a_station_reads_beside_a_damaged_one_the_strict_readers_refuse(
+    months, read_november, damage
+):
+    november = months.november
+    before = read_november(november)
+    if damage == "entry":
+        november = damaged(
+            november,
+            lambda document: document["stations"][KLODZKO].update(rows=0),
+        )
+    else:
+        (november.parent / "stations" / f"{KLODZKO}.parquet").unlink()
+
+    assert read_november(november) == before
+    for refused in (
+        lambda: read_series_index(november),
+        lambda: summarize_series(november, stations=[GLOGOW]),
+        lambda: summarize_series(root=months.root, dataset=IMGW, stations=[GLOGOW]),
+        lambda: read_november(november, KLODZKO),
+    ):
+        with pytest.raises(ObserwatorDataError, match="invalid series index"):
+            refused()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda document: document.update(schema="obserwator-series/2"),
+        lambda document: document.update(year_type="lunar"),
+        lambda document: document.update(periods=[["2026-11-02", "2026-11-01"]]),
+        lambda document: document.update(tiers=[]),
+        lambda document: document.update(stations=[]),
+        lambda document: document.update(subset={}),
+        lambda document: document["stations"].update({GLOGOW: None}),
+        lambda document: document["stations"][GLOGOW].update(sha256="0"),
+        lambda document: document["stations"][GLOGOW]["variables"]["H"].pop("gaps"),
+    ],
+)
+def test_a_damaged_header_or_entry_of_the_station_is_refused(
+    months, read_november, change
+):
+    november = damaged(months.november, change)
+
+    with pytest.raises(ObserwatorDataError, match="invalid series index"):
+        read_november(november)
+
+
+def test_a_missing_file_of_the_station_or_a_changed_index_is_refused(
+    months, read_november
+):
+    parquet = months.november.parent / "stations" / f"{GLOGOW}.parquet"
+    data = parquet.read_bytes()
+    parquet.unlink()
+    with pytest.raises(ObserwatorDataError, match="a missing file"):
+        read_november(months.november)
+
+    parquet.write_bytes(data)
+    text = months.november.read_text(encoding="utf-8")
+    months.november.write_text(text.replace(KLODZKO, "149190310"), encoding="utf-8")
+    with pytest.raises(ObserwatorDataError, match="checksum"):
+        read_november(months.november)
+
+
 def test_reading_the_dataset_joins_the_months_with_the_tier_of_each_point(months):
     records = list(read_series(root=months.root, dataset=IMGW, station=GLOGOW))
     at = {record.time: record for record in records}

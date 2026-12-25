@@ -2,9 +2,9 @@
 
 A build that ends before it publishes keeps the stations it computed in its staging
 directory ``.incoming/<host>_<pid>_<token>/`` of the data root; the next build takes
-their results by hard links, without a Hydrolog call, where the record is whole and
+their results by hard links, without a call, where the record is whole and
 the result's fingerprint and series are those of now (ADR-046), and computes the
-rest. Hydrolog's program is the recorded fake of ``tests/fixtures/hydrolog``.
+rest. The programs are the recorded fake of ``tests/fixtures/programs``.
 """
 
 import errno
@@ -29,7 +29,7 @@ from obserwator import (
 )
 from obserwator.messages import message
 from obserwator.store import analyses
-from tests.contract.support import PRECIP, load, snapshot, stamps, use_fake_hydrolog
+from tests.contract.support import PRECIP, load, snapshot, stamps, use_fake_programs
 from tests.unit.test_analyses import (
     FROZEN_AT,
     VERSION,
@@ -54,16 +54,17 @@ LIMIT = 60.0
 
 
 @pytest.fixture(autouse=True)
-def fake_hydrolog(monkeypatch):
-    """Hydrolog's program is the fake, answering at once with its own version."""
+def fake_programs(monkeypatch):
+    """The three programs are the fake, answering at once with its own versions."""
     for name in (
-        "FAKE_HYDROLOG_VERSION",
-        "FAKE_HYDROLOG_SLEEP",
-        "FAKE_HYDROLOG_FAIL",
-        "FAKE_HYDROLOG_LOG",
+        "FAKE_PROGRAM_VERSION",
+        "FAKE_PROGRAM_RAISED",
+        "FAKE_PROGRAM_SLEEP",
+        "FAKE_PROGRAM_FAIL",
+        "FAKE_PROGRAM_LOG",
     ):
         monkeypatch.delenv(name, raising=False)
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture(autouse=True)
@@ -79,7 +80,7 @@ def temporary(monkeypatch, tmp_path):
 def batches(monkeypatch, tmp_path):
     """The batches the fake ran since the last look: each its arguments and calls."""
     log = tmp_path / "hydrolog.jsonl"
-    monkeypatch.setenv("FAKE_HYDROLOG_LOG", str(log))
+    monkeypatch.setenv("FAKE_PROGRAM_LOG", str(log))
 
     def runs():
         found = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
@@ -153,10 +154,8 @@ def linked(version: Path, leftover: Path, code: str) -> bool:
 
 
 def test_a_resumed_build_computes_only_the_rest_and_stores_the_uninterrupted_version(
-    tmp_path, fixture_root, monkeypatch, frozen, batches
+    tmp_path, fixture_root, frozen, batches
 ):
-    # One scratch directory for every build: the lines echo its paths.
-    use_fake_hydrolog(monkeypatch, tmp_path / "scratch")
     whole = copy(fixture_root, tmp_path / "whole")
     expected = build_analyses(whole)
     imgw, chmu = (set(records(item.version.parent)) for item in expected.providers)
@@ -251,7 +250,7 @@ def test_a_station_whose_inputs_changed_since_the_interruption_is_computed_again
         }
         assert stale and stale < taken
     else:
-        monkeypatch.setenv("FAKE_HYDROLOG_VERSION", "0.13.0")
+        monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")
         stale = taken
     batches()
 
@@ -382,7 +381,7 @@ def test_the_stations_of_a_killed_build_are_resumed(
     (tmp_path / "nogat.toml").write_text("", encoding="utf-8")
     environment = {
         **os.environ,
-        "FAKE_HYDROLOG_SLEEP": "1",
+        "FAKE_PROGRAM_SLEEP": "1",
         "NOGAT_CONFIG": str(tmp_path / "nogat.toml"),
         "TMPDIR": str(temporary),
     }

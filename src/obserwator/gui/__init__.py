@@ -4,9 +4,10 @@ Obserwator's web GUI (ADR-013): stations on a map, their data and analyses, PMAX
 Every station of the current catalogs is a point on one map; a click opens the station
 in the right panel, with a view for a hydrological and another for a meteorological
 station: its description, current IMGW-PIB measurements, its series as a chart and a
-table, the analyses Hydrolog computed and the data root stores (a person's choices
-computed by Hydrolog on request), and downloads. It reads Obserwator's data root and
-never writes it; live data (current measurements, PMAXTP) pass through the server only.
+table, the analyses the data root stores (a person's choices computed on request by the
+programs of Hydrolog, Statystyk and Meteorolog), and downloads. It reads Obserwator's
+data root and never writes it; live data (current measurements, PMAXTP) pass through the
+server only.
 
 * `serve` -- the standalone server (``obserwator gui serve``, ``127.0.0.1:8060`` by
   default); it blocks until Ctrl+C or ``SIGTERM``.
@@ -15,7 +16,7 @@ never writes it; live data (current measurements, PMAXTP) pass through the serve
   the entry point group ``nogat.gui`` (stage 2, B6).
 
 Importing this package imports neither Starlette nor uvicorn: `create_app` and `serve`
-raise ``missing_dependency`` without the ``gui`` extra (``pip install "obserwator[gui]"``).
+raise ``missing_dependency`` without the ``gui`` extra; the hint is the install command.
 """
 
 from __future__ import annotations

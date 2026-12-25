@@ -157,6 +157,15 @@ class StoreInfo:
         (the directory holds the markers of both kinds). A consumer decides by
         the code and shows the text; `iter_store` gives the entry of the same
         problem the same code in ``StoreEntry.problem_code``.
+    replica : str or None, optional
+        Name of the file that makes the root a read-only replica
+        (``obserwator-replica.json``, ADR-063), which every write refuses; None
+        for a root without it.
+    contents : Mapping of str to object or None, optional
+        The versions a data root serves now, where `store_info` was asked for them:
+        ``catalogs``, ``series``, ``profiles``, ``analyses`` and ``catchments``
+        (`obserwator.store.served.root_contents`, ADR-065). Written to the document
+        only when set.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-store-info/1"
@@ -169,6 +178,10 @@ class StoreInfo:
     problems: tuple[str, ...]
     providers: tuple[ProviderDescriptor, ...] = ()
     problem_codes: tuple[str, ...] = ()
+    replica: str | None = None
+    contents: Mapping[str, object] | None = field(
+        default=None, metadata={"omit_none": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -292,11 +305,12 @@ class PlanAction:
         a target that cannot be written; None outside plain writes.
     path : Path or None, optional
         Absolute path of the plain target, or None.
-    reason : {"duplicate_output_name", "output_exists", "output_in_store", "nested_store", "not_empty", "full_series"} or None, optional
+    reason : {"duplicate_output_name", "output_exists", "output_in_store", "nested_store", "not_empty", "replica", "full_series"} or None, optional
         Why the target is a ``"conflict"``, or None. ``"nested_store"`` is the
         root of a store write that would nest a store in another store,
-        ``"not_empty"`` a root that holds other files and is no store
-        (``path`` is that root) and ``"full_series"`` a subset of a series
+        ``"not_empty"`` a root that holds other files and is no store,
+        ``"replica"`` a read-only copy of a root (ADR-063; ``path`` is that
+        root) and ``"full_series"`` a subset of a series
         (``series build`` with ``stations`` or ``years``) refused beside the
         full series of its dataset (``path`` is that version, ADR-026).
     counts : Mapping of str to int or None, optional
@@ -319,6 +333,7 @@ class PlanAction:
             "output_in_store",
             "nested_store",
             "not_empty",
+            "replica",
             "full_series",
         ]
         | None
@@ -1128,6 +1143,59 @@ class StoreEntry:
     observation: Observation | None = None
     provider: str | None = None
     skipped: bool = False
+
+
+@dataclass(frozen=True)
+class CurrentVersion:
+    """
+    The version a slot of a root serves now (`current_versions`).
+
+    Attributes
+    ----------
+    slot : str
+        Slot, as in `StoreEntry`: a dataset's one slot, one of its calendar months
+        (``series:pl.imgw.hydro_subdaily:2026-10``) or, in a raw root, one file.
+    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "profiles"}
+        Kind of the version.
+    dataset : str
+        Key of the dataset.
+    provider : str
+        ``ProviderDescriptor.id`` of the dataset.
+    version : str
+        Version directory relative to the root, with ``/``: what a copy of the root
+        takes, and the form of ``iter_store(skip_versions=...)``.
+    file : str
+        Name of the version's main file in that directory.
+    label : str
+        Version label.
+    sha256 : str
+        SHA-256 of the main file.
+    size_bytes : int
+        Size of the main file.
+    downloaded_at : datetime
+        When the version was downloaded or built (UTC).
+    """
+
+    SCHEMA: ClassVar[str] = "obserwator-current-version/1"
+
+    slot: str
+    kind: Literal[
+        "archive",
+        "series",
+        "catalog",
+        "pmaxtp",
+        "analyses",
+        "catchments",
+        "profiles",
+    ]
+    dataset: str
+    provider: str
+    version: str
+    file: str
+    label: str
+    sha256: str
+    size_bytes: int
+    downloaded_at: datetime
 
 
 @dataclass(frozen=True)

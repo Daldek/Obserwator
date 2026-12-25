@@ -20,8 +20,10 @@ everywhere; slots and versions taken from answers work in ``current_version`` an
 import functools
 import importlib
 import json
+import re
 import shutil
 import sys
+import tempfile
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,9 +46,12 @@ from obserwator.api.errors import hide_server_paths
 from obserwator.api.instance import served_instance
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import describe_os_error
+from obserwator.fetch import fetch_pmaxtp
 from obserwator.messages import localize
+from obserwator.store.analyses import _SCRATCH_PREFIX
 from obserwator.store.types import page_cursor
 from obserwator.testing import FixtureRoots
+from tests.contract.conftest import FROZEN_AT
 from tests.contract.support import (
     BEZ_Q,
     DAILY,
@@ -60,7 +65,9 @@ from tests.contract.support import (
     V3,
     WISLA,
     FakeImgw,
+    answer_errors,
     as_served,
+    build_served_analyses,
     canonical,
     cli_words,
     command_document,
@@ -164,13 +171,20 @@ class Case:
     ``"profiles"`` = the read-only roots of a mooring's profiles (`profile_roots`);
     ``"empty"``, ``"sources"`` and ``"fixture"`` = fresh roots for each
     interface (writes). ``serves``: the providers off by default that the servers'
-    instance serves for the case (`deploy`).
+    instance serves for the case (`deploy`). ``area``: whether the instance has one.
     """
 
     options: dict[str, object]
     store: str | None = None
     serves: tuple[str, ...] = ()
+    area: bool = False
 
+
+AREA = {
+    "type": "Polygon",
+    "coordinates": [[[14.0, 49.5], [16.0, 49.5], [16.0, 50.6], [14.0, 49.5]]],
+}
+"""The area of the instance of a case with ``area``."""
 
 # Kinds of ``Case.store`` that are fresh roots written by the command.
 WRITTEN = ("empty", "sources", "fixture")
@@ -221,6 +235,9 @@ CASES: dict[str, list[Case]] = {
     "store info": [Case({}, "served")],
     "store scan": [
         Case({"kind": "series", "limit": 2, "cursor": page_cursor(2)}, "served")
+    ],
+    "store versions": [
+        Case({"kind": "series", "limit": 1, "cursor": page_cursor(1)}, "served")
     ],
     "store check": [Case({"datasets": [DAILY], "years": "2024"}, "served")],
     "store sync": [Case({"datasets": ["hydro/dobowe"], "years": [2024]}, "empty")],
@@ -298,6 +315,19 @@ CASES: dict[str, list[Case]] = {
             serves=("CMEMS",),
         ),
     ],
+    "stations read": [
+        # IMGW-PIB's hourly sources are private by default: a server gives no chart of
+        # them, a command on the reader's own computer does.
+        Case({"station": "0-203-1-900001"}, "served"),
+        Case({"station": "123750000"}, "served"),
+    ],
+    "series subdaily": [
+        Case({"station": "0-203-1-900001", "start": "2026-11-01"}, "served"),
+    ],
+    "series handoff": [
+        Case({"station": RABA, "variable": "H"}, "served"),
+        Case({"station": "0-203-1-900001", "first_year": 2023}, "served"),
+    ],
     "stations export": [
         Case({"format": "csv", "kind": "hydro"}, "served"),
         Case({"series": False}, "served"),
@@ -326,6 +356,16 @@ CASES: dict[str, list[Case]] = {
             "served",
         ),
     ],
+    "analyses compute": [
+        Case(
+            {
+                "station": RABA,
+                "analysis": "characteristic.Q",
+                "options": "first_year=2024;last_year=2024",
+            },
+            "served",
+        ),
+    ],
     "analyses export": [
         Case({"station": RABA}, "served"),
         Case(
@@ -343,7 +383,10 @@ CASES: dict[str, list[Case]] = {
         Case({"stations": [WISLA, SKOCZOW]}, "served"),
         Case({"version": CATCHMENTS, "limit": 2, "cursor": page_cursor(1)}, "served"),
     ],
+    # The fixture's catalog holds no gauge with a catchment: held is false.
+    "catchments read": [Case({"station": RABA}, "served")],
     "catchments export": [Case({"station": SKOCZOW}, "served"), Case({}, "served")],
+    "instance area": [Case({}, area=True)],
     "commands list": [Case({}), Case({"lang": "en"})],
     "commands schema": [
         Case({"command": "series export"}),
@@ -361,12 +404,17 @@ PLANNED = [
 
 
 @pytest.fixture
-def recorded(imgw):
+def recorded(imgw, monkeypatch):
     """Recorded IMGW for every command: archives, station lists, live API, PMAXTP."""
     imgw.publish(H2024, V3, NEW)
     imgw.publish_catalog_sources()
     imgw.publish_live()
     imgw.publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
+    # Kept (ADR-058), so every interface answers the same values of the same time.
+    fetch_pmaxtp(52.23, 21.01)
+    imgw.publish_hours(FROZEN_AT)
+    # Every interface of a server asks the provider again
+    monkeypatch.setattr("obserwator.store.live_tail.TAIL_TTL_S", 0.0)
     return imgw
 
 
@@ -391,6 +439,9 @@ def deploy(monkeypatch, tmp_path):
     def deployed(case: Case) -> None:
         states = "".join(f'{provider} = "visible"\n' for provider in case.serves)
         section = f"[obserwator.instance.providers]\n{states}" if states else ""
+        if case.area:
+            (tmp_path / "area.geojson").write_text(json.dumps(AREA), encoding="utf-8")
+            section = f'[obserwator.instance]\narea = "area.geojson"\n{section}'
         config.write_text(section, encoding="utf-8")
         monkeypatch.setenv("NOGAT_CONFIG", str(config))
         served_instance.cache_clear()
@@ -550,9 +601,8 @@ def assert_alike(
             assert printed.stderr.count(line_of(notice)) == 1
         return
     local = python.to_json(root=root)
-    # REST hides every server directory: the root, and the temporary directory
-    # of the series files whose paths Hydrolog's stored envelopes echo; it serves
-    # what the servers' filter keeps (a provider off by default, ADR-034).
+    # REST hides every server directory and serves what the servers' filter keeps
+    # (a provider off by default, ADR-034).
     served = as_served(
         command, hide_server_paths(python.to_json(root=root, server=True)), requested
     )
@@ -564,6 +614,8 @@ def assert_alike(
     assert answered.status_code == 200, answered.text
     assert answered.headers["content-type"] == "application/json"
     assert canonical(answered.json()) == canonical(served)
+    route = ROUTES[command]["rest"]
+    assert answer_errors(answered, route["method"], route["path"]) == []
     if root is None:  # no root to write as "." in REST: the bytes the CLI prints
         expected = compact(served).encode("utf-8") + b"\n"
         if served == local:
@@ -658,6 +710,83 @@ def test_every_rest_command_answers_alike_in_python_cli_and_rest(
             # root of its kind (ADR-017 D2).
             for slot in slots(python.to_json(root=root)):
                 assert current_version(roots.of_slot(slot), slot=slot).slot == slot
+
+
+@pytest.fixture(scope="module")
+def built_elsewhere(tmp_path_factory, served_root):
+    """The served data root with analyses that name the scratch directory of their build."""
+    root = tmp_path_factory.mktemp("elsewhere") / "data"
+    shutil.copytree(served_root, root, ignore=shutil.ignore_patterns("analyses"))
+    scratch = tmp_path_factory.mktemp("build host")
+    with pytest.MonkeyPatch.context() as patch:
+        # As the builds before 3.13.0 stored the programs' lines
+        patch.setattr("obserwator.store.analyses._without_scratch", lambda line: line)
+        patch.setattr(tempfile, "tempdir", str(scratch))
+        build_served_analyses(root)
+    stored = (path.read_text("utf-8") for path in root.glob("analyses/**/*.json"))
+    assert any(in_json(str(scratch)) in text for text in stored)
+    return root
+
+
+# A path of a computer in a text; an example's /data/obserwator and a JSON Pointer are none.
+LOCAL_PATH = re.compile(
+    r"(?<![\w.:/~<-])(?:/(?:home|tmp|var|private|root|mnt|srv|opt|usr|Users)/|[A-Za-z]:\\)"
+)
+SCRATCH = re.compile(_SCRATCH_PREFIX + r"[a-z0-9_]{8}(?:/|\\)")
+OGC = "/ogcapi/collections"
+
+
+def test_no_public_answer_or_file_names_a_path_of_the_computer_that_built_the_data(
+    cli,
+    rest,
+    server,
+    monkeypatch,
+    built_elsewhere,
+    fixture_roots,
+    served_raw_root,
+    profile_roots,
+    recorded,
+    frozen,
+    relative_reference_dir,
+    deploy,
+):
+    shared = read_only(Roots(built_elsewhere, served_raw_root), profile_roots)
+    builders = [
+        in_json(str(path))
+        for path in (tempfile.gettempdir(), Path.home(), fixture_roots.data.root.parent)
+    ]
+    texts = {}
+    for command, cases in CASES.items():
+        for number, case in enumerate(cases):
+            if case.store in WRITTEN:
+                continue
+            deploy(case)
+            roots = None if case.store is None else shared[case.store]
+            serve(server, monkeypatch, roots)
+            root = None if roots is None else roots.root(command)
+            options = resolved(case.options, root)
+            answered = rest.request(**rest_request(command, options))
+            assert answered.status_code == 200, (command, answered.text)
+            texts[f"{command} {number}"] = answered.text
+            if command.startswith("analyses"):  # a person's own computer hides nothing
+                printed = cli(*cli_words(command, rooted(options, root)))
+                assert not SCRATCH.search(printed.stdout), command
+    deploy(Case({}))
+    serve(server, monkeypatch, shared["served"])
+    for collection in rest.get(OGC).json()["collections"]:
+        items = f"{OGC}/{collection['id']}/items"
+        texts[items] = rest.get(items, params={"limit": 1000}).text
+
+    assert any(name.startswith(OGC) for name in texts)
+    found = {
+        name: text[max(0, place.start() - 40) : place.end() + 60]
+        for name, text in texts.items()
+        if (place := LOCAL_PATH.search(text))
+    }
+    assert found == {}
+    for name, text in texts.items():
+        assert not SCRATCH.search(text), name
+        assert not any(path in text for path in builders), name
 
 
 @pytest.mark.parametrize(("command", "case"), PLANNED)
@@ -1113,7 +1242,9 @@ def assert_reported_alike(
     return raised
 
 
-@pytest.mark.parametrize("code", list(ERROR_CODES))
+# ``unauthorized`` is answered before any command: by the layer of the clients' keys
+# (tests/unit/test_front_key_cache.py) and by the GUI's admin panel.
+@pytest.mark.parametrize("code", [code for code in ERROR_CODES if code in SCENARIOS])
 def test_every_error_code_is_reported_alike_by_every_interface(
     code,
     cli,

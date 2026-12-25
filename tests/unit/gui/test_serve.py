@@ -17,6 +17,7 @@ import pytest
 from starlette.testclient import TestClient
 from typer.testing import CliRunner
 
+from obserwator._install import install_command
 from obserwator.config import store_root
 from obserwator.exceptions import ERROR_CODES, ObserwatorError
 from obserwator.gui import create_app, gui_module, serve
@@ -42,7 +43,7 @@ def answer_of(url):
 
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
-    """``nogat.toml`` with ``data_dir`` in the test's directory; no base map, no Hydrolog."""
+    """``nogat.toml`` with ``data_dir`` in the test's directory; no base map, no program."""
     data_dir = tmp_path / "data"
     toml = tmp_path / "nogat.toml"
     toml.write_text(f"[nogat]\ndata_dir = {json.dumps(str(data_dir))}\n", "utf-8")
@@ -54,6 +55,8 @@ def settings(tmp_path, monkeypatch):
         "OBSERWATOR_DATA_DIR",
         "NOGAT_DATA_DIR",
         "OBSERWATOR_HYDROLOG_COMMAND",
+        "OBSERWATOR_STATYSTYK_COMMAND",
+        "OBSERWATOR_METEOROLOG_COMMAND",
         "OBSERWATOR_REQUEST_LIMIT",
         "OBSERWATOR_GUI_BASEMAP_URL",
         "OBSERWATOR_GUI_BASEMAP_ATTRIBUTION",
@@ -241,7 +244,7 @@ def test_without_the_gui_extra_the_app_names_what_to_install(monkeypatch):
         create_app()
 
     assert raised.value.code == "missing_dependency"
-    assert raised.value.hint == 'pip install "obserwator[gui]"'
+    assert raised.value.hint == install_command("gui")
 
 
 # --- the module of Nogat's GUI platform ------------------------------------------------------------

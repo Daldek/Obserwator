@@ -224,12 +224,12 @@ MESSAGES = {
         "{groups}).",
     ),
     "provider_key": Text(
-        "API key from {variable}",
-        "klucz API z {variable}",
+        "API key from {key_file}",
+        "klucz API z {key_file}",
     ),
     "provider_off": Text(
-        "off by default (servers, `stations find`)",
-        "domyślnie wyłączony (serwery, `stations find`)",
+        "off by default",
+        "domyślnie wyłączony",
     ),
     "provider_drafts": Text(
         "draft attribution lines",

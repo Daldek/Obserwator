@@ -30,6 +30,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal, cast, overload
 
+from obserwator._environment import key_file
 from obserwator._version import __version__
 from obserwator.attribution import provisional
 from obserwator.commands import (
@@ -300,7 +301,7 @@ def _providers(lang: Lang) -> str:
                 message(
                     "agent_guide.provider_key",
                     lang=lang,
-                    variable=_code(owner.credential.variable),
+                    key_file=_code(key_file(owner.credential.key_name)[0]),
                 )
             )
         if not owner.adapter.served_by_default:

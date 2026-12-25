@@ -6,6 +6,7 @@ import gc
 import shutil
 from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -17,6 +18,7 @@ from obserwator.store import (
     StationCoverage,
     StationSeriesIndex,
     read_series_index,
+    snapshot,
 )
 from obserwator.testing import build_fixture_store
 from tests.contract.support import build_served_analyses
@@ -105,7 +107,7 @@ def test_new_stored_analyses_show_a_minute_later_and_keep_the_station_layer(
     assert within is before
     assert set(after.analyses) == {"IMGW", "CHMU"}
     assert after.analyses["CHMU"].label == version.name
-    assert after.analyses["CHMU"].hydrolog == stored.hydrolog["version"]
+    assert after.analyses["CHMU"].programs["hydrolog"] == [stored.program.version]
     # The catalogs and series are unchanged: so is the station layer's ETag
     assert after.layer_etag == before.layer_etag
 
@@ -161,6 +163,35 @@ def test_requests_take_the_last_snapshot_while_one_re_read_runs(
     assert held.jobs == []
 
 
+def test_the_versions_are_read_again_only_when_a_directory_of_one_changed(
+    fixture_root, tmp_path, clock, monkeypatch
+):
+    root = tmp_path / "root"
+    shutil.copytree(fixture_root, root)
+    data = DataRoot(root, clock=clock, background=inline)
+    first = data.snapshot()
+    asked = []
+    known = snapshot.current_version
+
+    def counted(*args, **kwargs):
+        asked.append(kwargs["slot"])
+        return known(*args, **kwargs)
+
+    monkeypatch.setattr(snapshot, "current_version", counted)
+    clock.now += RELOAD_AFTER_S + 1
+    data.snapshot()
+    unchanged = data.snapshot()
+    none_asked = list(asked)
+    place = Path(first.catalogs["CHMU"].path).parent
+    shutil.rmtree(place)
+    clock.now += RELOAD_AFTER_S + 1
+    data.snapshot()
+
+    assert unchanged is first
+    assert none_asked == []
+    assert "CHMU" not in data.snapshot().catalogs
+
+
 def test_a_re_read_that_fails_is_tried_again_a_minute_later(
     fixture_root, tmp_path, clock, monkeypatch
 ):
@@ -170,8 +201,10 @@ def test_a_re_read_that_fails_is_tried_again_a_minute_later(
     clock.now += RELOAD_AFTER_S + 1
     data.snapshot()
     monkeypatch.setattr(
-        _root, "current_version", lambda *a, **k: (_ for _ in ()).throw(OSError("x"))
+        snapshot, "current_version", lambda *a, **k: (_ for _ in ()).throw(OSError("x"))
     )
+    # As if a version had come: without one nothing is read
+    monkeypatch.setattr(_root, "version_trace", lambda path: ((str(path), 0, 0),))
 
     with pytest.raises(OSError):
         held.run()
@@ -277,7 +310,7 @@ def test_series_documents_in_memory_hold_at_most_the_cells_allowed(
         reads.append(kwargs["station"])
         return obserwator.read_series(*args, **kwargs)
 
-    monkeypatch.setattr(_root, "read_series", read)
+    monkeypatch.setattr(snapshot, "read_series", read)
     # Room for either document, not for both: the older goes when the newer comes.
     allowed = series_cells(chmu) + series_cells(imgw) - 1
     monkeypatch.setattr(_root, "SERIES_CELLS", allowed)
@@ -301,7 +334,7 @@ def test_a_series_document_larger_than_the_cells_allowed_stays_until_the_next(
         reads.append(kwargs["station"])
         return obserwator.read_series(*args, **kwargs)
 
-    monkeypatch.setattr(_root, "read_series", read)
+    monkeypatch.setattr(snapshot, "read_series", read)
     monkeypatch.setattr(_root, "SERIES_CELLS", 1)
     data = DataRoot(fixture_root)
 

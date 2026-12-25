@@ -25,6 +25,7 @@ from urllib.parse import quote, unquote, urlsplit
 import httpx
 
 from obserwator._borders import POLAND
+from obserwator._client import Client
 from obserwator._parsing import CARRY_DATASETS
 from obserwator._parsing.hydro import normalize_hydro_archive
 from obserwator._parsing.meteo import normalize_meteo_archive, normalize_synop_archive
@@ -647,7 +648,7 @@ def _indexed_archives(
     selected = set(years)
     base = f"{get_provider(descriptor.provider).base_url}{descriptor.server_dir}/"
     found: list[ArchiveFile] = []
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    with Client(timeout=timeout, follow_redirects=True) as client:
 
         def walk(relative: str) -> None:
             for name in _index_names(client, base + quote(relative)):
@@ -733,7 +734,7 @@ def _hours_interval(hours: int) -> int:
     The first of `_HOURS_INTERVALS` that reaches ``hours``; above the longest, 1009 (all
     the hours hydro-back gives, 42 days and one), that one. A harvest wants at most 985
     (`harvest_hours`) and the GUI's live tail at most 1009
-    (`obserwator.gui._live.TAIL_HOURS`). The hours an answer gives beyond those wanted
+    (`obserwator.store.live_tail.TAIL_HOURS`). The hours an answer gives beyond those wanted
     are full hours its readers take as from any overlapping answer: a month of the
     series reads only the closed days of an answer, the latest answer of an hour
     winning (`obserwator.store.subdaily`), and the live tail only the hours after the
@@ -1571,7 +1572,7 @@ class ImgwAdapter(ProviderAdapter):
             raise ValueError(f"hours must be at least 1, not {hours}")
         descriptor = get_dataset(_OPERATIONAL)
         answers: list[Answer] = []
-        with httpx.Client(timeout=timeout, headers={**_GZIP, **_MAP_HEADERS}) as client:
+        with Client(timeout=timeout, headers={**_GZIP, **_MAP_HEADERS}) as client:
             for variable in _SERIES:
                 url = _series_url(descriptor, variable, code, hours)
                 try:

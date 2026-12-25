@@ -3,9 +3,11 @@ HTTP caching of ``obserwator server`` by resource class (ADR-044).
 
 Every ``200`` answer of ``/api/v1`` and ``/ogcapi`` carries a strong, quoted
 ``ETag`` of what it was made from and a ``Cache-Control`` of its class, ``Vary:
-Accept-Encoding, Accept-Language`` and its ``Content-Language``; ``public`` only with
-``api_public``, ``private`` otherwise; no class is ``immutable``, since the bytes of a
-stored version carry lines and a format that a release can change:
+Accept-Encoding, Accept-Language`` and its ``Content-Language``; ``public`` only on a
+server whose answers go out to anybody (`obserwator.api.front.serves_public`: it serves a
+front, or has the deprecated ``api_public``), ``private`` otherwise; no class is
+``immutable``, since the bytes of a stored version carry lines and a format that a
+release can change:
 
 ==============  ====================================================  ===================
 Class           Answers                                               Cache-Control
@@ -14,11 +16,12 @@ server          ``/api/v1/server``                                    ``no-cache
 catalog         ``stations export``, ``stations find`` of the store,  ``max-age=86400``
                 ``datasets *``, ``commands *``, ``pmaxtp url``, the
                 OGC landing page, ``conformance``, ``api``,
-                ``collections`` and the station collections
+                ``collections`` and each collection
 versioned       a series, analyses, catchments, PMAXTP cell or raw    ``max-age=86400``
                 unit read by its ``version``
 current_series  the same without a version; ``series select``,        ``max-age=3600``
-                ``store info``, ``store scan``, ``pmaxtp check``
+                ``store info``, ``store scan``, ``pmaxtp check``,
+                the features of the station collections
 current_data    ``current *``, ``latest-*``, ``pmaxtp fetch``         ``max-age`` = the
                                                                       remaining life of
                                                                       the server's cache
@@ -46,8 +49,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 from typing import Literal
@@ -58,7 +62,7 @@ from starlette.responses import Response, StreamingResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from obserwator import _version
-from obserwator.config import settings
+from obserwator.api.front import serves_public
 from obserwator.datasets import (
     _CATALOG_DATASETS,
     get_dataset,
@@ -67,8 +71,12 @@ from obserwator.datasets import (
     providers,
 )
 from obserwator.store import current_version
-from obserwator.store.export import _current_series
-from obserwator.store.reader import series_months
+from obserwator.store.reader import (
+    _series_datasets,
+    _slot_location,
+    series_months,
+    version_trace,
+)
 
 __all__ = [
     "GZIP_TAG",
@@ -126,8 +134,8 @@ class Caching:
     max_age: int | None = None
 
     def cache_control(self) -> str:
-        """``Cache-Control`` of the class: ``public`` only with ``api_public``."""
-        visibility = "public" if settings.api_public else "private"
+        """``Cache-Control`` of the class: ``public`` for a front's answers."""
+        visibility = "public" if serves_public() else "private"
         if self.kind == "server":
             return f"{visibility}, no-cache"
         age = MAX_AGE.get(self.kind, self.max_age or 0)
@@ -376,12 +384,44 @@ def pointers(root: Path, slots: Iterable[str]) -> tuple[tuple[str, str | None], 
     tuple of (str, str or None)
         Each slot with its version's SHA-256: an ETag's inputs.
     """
-    found: list[tuple[str, str | None]] = []
-    for slot in slots:
+
+    def pointer(slot: str) -> tuple[tuple[str, str | None], ...]:
         entry = current_version(root, slot=slot)
         meta = None if entry is None else entry.meta
-        found.append((slot, None if meta is None else meta.sha256))
-    return tuple(found)
+        return ((slot, None if meta is None else meta.sha256),)
+
+    return tuple(
+        pair
+        for slot in slots
+        for pair in _pointed(_slot_location(root, slot)[1], partial(pointer, slot))
+    )
+
+
+_POINTED: dict[Path, tuple[object, tuple[tuple[str, str | None], ...]]] = {}
+"""The pointers of each slot's directory and the trace they were read with."""
+_POINTED_KEPT = 4096
+"""How many directories' pointers stay in memory; past it all are read again."""
+
+
+def _pointed(
+    directory: Path, read: Callable[[], tuple[tuple[str, str | None], ...]]
+) -> tuple[tuple[str, str | None], ...]:
+    """
+    The pointers below a directory, read again only when a version of it changed.
+
+    Reading them parses the sidecar of every version, up to a second for one of many
+    sources and seconds for a series of thousands of months; the trace of the
+    directories (`version_trace`) tells whether it is needed.
+    """
+    trace = version_trace(directory)
+    known = _POINTED.get(directory)
+    if known is not None and known[0] == trace:
+        return known[1]
+    found = read()
+    if len(_POINTED) >= _POINTED_KEPT:
+        _POINTED.clear()
+    _POINTED[directory] = (trace, found)
+    return found
 
 
 def series_pointers(root: Path, dataset: str) -> tuple[tuple[str, str | None], ...]:
@@ -396,9 +436,13 @@ def series_pointers(root: Path, dataset: str) -> tuple[tuple[str, str | None], .
         A dataset key.
     """
     if monthly_series(get_dataset(dataset)):
-        return tuple(
-            (entry.slot or "", None if entry.meta is None else entry.meta.sha256)
-            for entry in series_months(root, dataset=dataset)
+        months = root / "series" / "versions" / get_dataset(dataset).slug
+        return _pointed(
+            months,
+            lambda: tuple(
+                (entry.slot or "", None if entry.meta is None else entry.meta.sha256)
+                for entry in series_months(root, dataset=dataset)
+            ),
         )
     return pointers(root, (f"series:{dataset}",))
 
@@ -432,12 +476,13 @@ def catalog_state(
     slots = (f"catalog:{_CATALOG_DATASETS[owner.id]}" for owner in owners)
     state = list(pointers(root, slots))
     if series:
-        chosen = (owner.id for owner in owners)
-        state.extend(
-            (
-                f"series:{descriptor.key}",
-                None if entry.meta is None else entry.meta.sha256,
-            )
-            for descriptor, entry in _current_series(root, chosen, kind)
+        chosen = {owner.id for owner in owners}
+        series_slots = (
+            f"series:{descriptor.key}"
+            for descriptor in _series_datasets().values()
+            if descriptor.provider in chosen
+            and kind in (None, descriptor.kind)
+            and not monthly_series(descriptor)
         )
+        state.extend(pair for pair in pointers(root, series_slots) if pair[1])
     return tuple(state)

@@ -192,6 +192,7 @@ def _result(
     latitude: float,
     longitude: float,
     fetched_at: datetime,
+    source: Literal["live", "kept", "store"],
 ) -> PMaXTPResult:
     data = document["data"]
     return PMaXTPResult(
@@ -201,6 +202,7 @@ def _result(
         data=PMaXTPData(ks=data["ks"], sg=data["sg"], rb=data["rb"]),
         edition=document.get("edition", IMGW_PMAXTP_FIRST_EDITION),
         fetched_at=_fetched(fetched_at),
+        source=source,
     )
 
 
@@ -398,7 +400,13 @@ def _sync_plain(
     names = _plain_names(method, *cell)
     refuse(plan_plain(directory, list(names), force=force) + extra)
     now = datetime.now(UTC)
-    result = _result(document, latitude=latitude, longitude=longitude, fetched_at=now)
+    result = _result(
+        document,
+        latitude=latitude,
+        longitude=longitude,
+        fetched_at=now,
+        source="live",
+    )
     if _cancelled(cancel):
         return PMaXTPStoreResult("cancelled", None, cell[0], cell[1], None)
     written = []
@@ -694,7 +702,13 @@ def sync_pmaxtp(
         return PMaXTPStoreResult("cancelled", None, ind_x, ind_y, None)
     response, document, cell = _fetch_cell(latitude, longitude, method, expected)
     now = datetime.now(UTC)
-    result = _result(document, latitude=latitude, longitude=longitude, fetched_at=now)
+    result = _result(
+        document,
+        latitude=latitude,
+        longitude=longitude,
+        fetched_at=now,
+        source="live",
+    )
     if _cancelled(cancel):
         return PMaXTPStoreResult("cancelled", None, cell[0], cell[1], None)
     data = _canonical(document)
@@ -924,6 +938,7 @@ def read_pmaxtp(
             latitude=float(center["lat"]),
             longitude=float(center["lon"]),
             fetched_at=datetime.fromisoformat(meta["downloaded_at"]),
+            source="store",
         )
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise ObserwatorDataError(

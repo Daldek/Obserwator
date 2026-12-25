@@ -310,7 +310,7 @@ function FlagNotes({ entry, data, prepared, names }) {
   for (const name of names) {
     if (prepared.values[name].some(Number.isNaN)) present.add("missing");
     if ((entry.variables[name] || {}).accumulated > 0) present.add("accumulated");
-    if ((data.flags[name] || []).some(([, flag]) => flag === "no_phenomenon")) present.add("no_phenomenon");
+    for (const marked of ["no_phenomenon", "provider_error"]) if ((data.flags[name] || []).some(([, flag]) => flag === marked)) present.add(marked);
     if (prepared.hourly) for (const level of prepared.tiers[name]) if (level > 1) tiers.add(TIERS[level - 1]);
   }
   const shown = FLAGS.filter((flag) => present.has(flag));
@@ -420,15 +420,27 @@ function valueOf(data, name, index) {
   return value === null || value === undefined ? NaN : value;
 }
 
-/** The dates of a half-year's extreme. */
-function datesOf(data, name, index) {
-  const starts = data.extremes && data.extremes[`${name}_start`];
-  const ends = data.extremes && data.extremes[`${name}_end`];
-  if (!starts || index === undefined) return "–";
-  return extremeDates(starts[index], ends ? ends[index] : null);
+/** "09.1951" or "1951" for a date the provider gives by its month or year alone, else null. */
+function coarseDate(iso, precision) {
+  if (precision === "month") return `${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+  return precision === "year" ? iso.slice(0, 4) : null;
 }
 
-/** The first (`start`) or last (`end`) ISO date of a half-year's extreme as stored, or null. */
+/** The dates of a half-year's extreme, as exactly as the provider gives them. */
+function datesOf(data, name, index) {
+  const at = (field) => extremeDate(data, name, index, field);
+  const [start, end] = [at("start"), at("end")];
+  if (!start) return "–";
+  const [first, last] = [coarseDate(start, at("start_precision")), end && coarseDate(end, at("end_precision"))];
+  if (!first && !last) return extremeDates(start, end);
+  const [from, to] = [first || fmtDate(start), end ? last || fmtDate(end) : null];
+  return !to || to === from ? from : `${from}–${to}`;
+}
+
+/**
+ * The first (`start`) or last (`end`) ISO date of a half-year's extreme as stored, or how
+ * exactly the provider gives it (`start_precision`, `end_precision`), or null.
+ */
 function extremeDate(data, name, index, edge) {
   const list = data.extremes && data.extremes[`${name}_${edge}`];
   return list && index !== undefined ? list[index] ?? null : null;
@@ -541,6 +553,7 @@ function Characteristics({ station, entry, data }) {
     [raw(name), (v) => v],
     [`${group}_${name}_start`, (v, row) => extremeDate(data, `${group}_${name}`, row[key], "start")],
     [`${group}_${name}_end`, (v, row) => extremeDate(data, `${group}_${name}`, row[key], "end")],
+    ...["start_precision", "end_precision"].map((field) => [`${group}_${name}_${field}`, (v, row) => extremeDate(data, `${group}_${name}`, row[key], field)]),
   ];
   const columns = half
     ? [

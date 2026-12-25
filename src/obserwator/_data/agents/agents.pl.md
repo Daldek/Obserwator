@@ -1,14 +1,16 @@
 # Obserwator — przewodnik dla agentów (wersja <!-- obserwator:version -->)
 
-> Plik generowany z katalogu komend: `obserwator commands guide --format agents --lang pl`. Nie edytuj ręcznie.
+> Generowany z katalogu komend: `obserwator commands guide --format agents --lang pl`. Nie edytuj ręcznie.
 
 ## Czym jest Obserwator
 
-Obserwator to biblioteka Pythona, CLI `obserwator`, REST API i serwer MCP do publicznych danych hydrologicznych i meteorologicznych. Archiwa trafiają do wersjonowanego katalogu surowego (niezmienne wersje SHA-256) albo zwykłych plików; szeregi, katalogi i analizy z nich trafiają do katalogu danych, czytane offline.
+Obserwator udostępnia publiczne dane hydrologiczne i meteorologiczne. Archiwa trafiają do wersjonowanego katalogu surowego (niezmienne wersje SHA-256) albo zwykłych plików; szeregi, katalogi i analizy z nich trafiają do katalogu danych, czytane offline.
 
-Archiwalne i bieżące dane stacji dostawców, lokalne kopie i opady maksymalne PMAXTP. Nieobsługiwane: prognozy, klimatyczne `now` i `recent` ČHMÚ, PMAXTP poza Polską. Instalacja z tagu Git wydania, nie z PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<wersja>"` (wersja z nagłówka; `[mcp]`: serwer MCP, `[store]`: szeregi Parquet).
+Nieobsługiwane: prognozy, klimatyczne `now` i `recent` ČHMÚ, PMAXTP poza Polską. Instalacja z tagu Git wydania, nie z PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<wersja>"` (wersja z nagłówka; `[mcp]`: serwer MCP, `[store]`: szeregi Parquet).
 
 <!-- obserwator:providers -->
+
+Wyłączony: nieudostępniany i poza `stations find`, dopóki go nie nazwiesz.
 
 ## Zasady: sprawdź → uruchom → przeczytaj
 
@@ -18,7 +20,7 @@ Archiwalne i bieżące dane stacji dostawców, lokalne kopie i opady maksymalne 
 
 |Interfejs|Wywołanie|Wynik|Błąd|
 |---|---|---|---|
-|Python|`run_command("<grupa> <komenda>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`); `obserwator.error_report.error_report(exc).to_dict()` = dokument błędu|
+|Python|`run_command("<grupa> <komenda>", options={...})`|`CommandResult` (`to_json()`)|`ObserwatorError` (`code`, `detail`, `hint`, `details`)|
 |CLI|`obserwator <grupa> <komenda> --opcja wartość --json` (flaga: `--` + nazwa opcji, `-` zamiast `_`)|`--json`: koperta JSON w linii stdout (bez niego podsumowanie)|ostatnia linia stderr: dokument błędu `obserwator-error/1`; kod wyjścia|
 |REST|`/api/v1/<grupa>/<komenda>` (GET: parametry zapytania, POST: ciało JSON)|200 + koperta, także dla `partial` i `failed`|`application/problem+json` (z `hint`)|
 |MCP|narzędzie `obserwator_<grupa>_<komenda>`|`structuredContent` = koperta|`isError: true` + dokument błędu `obserwator-error/1`|
@@ -65,7 +67,7 @@ Znaczniki: `[output, …]` opcje zapisujące plik; `[jest sprawdzeniem]` sama pl
 4. Nie edytuj, nie przenoś ani nie usuwaj plików magazynu — tylko rośnie.
 5. Nie pobieraj „na zapas”: zawężaj `years`, `months` i `stations`.
 6. Długie listy czytaj stronami (`limit`, `cursor`); używaj `series read` albo `series export --output`, nie CSV.
-7. Nie odpytuj `current …` w pętli (API na żywo); zachowaj wynik.
+7. Nie odpytuj `current …` w pętli; zachowaj wynik.
 8. Pokazuj linie `attribution` i `terms_notice` (i `license_terms`) dosłownie z danymi i w tym, co z nich zrobisz.
 9. `version` wskazuj tylko pod `*/versions/` katalogu, bez `..`; w REST i MCP/HTTP względnie do katalogu.
 

@@ -21,6 +21,7 @@ MESSAGES = {
     "title_forbidden": Text("Not allowed", "Operacja niedozwolona"),
     "title_unsupported": Text("Not supported", "Nieobsługiwane"),
     "title_method_not_allowed": Text("Method not allowed", "Niedozwolona metoda"),
+    "title_unauthorized": Text("Authentication required", "Wymagane uwierzytelnienie"),
     "title_rate_limited": Text("Too many requests", "Zbyt wiele żądań"),
     "title_internal_error": Text("Internal error", "Błąd wewnętrzny"),
     # File-system errors (``describe_os_error``).
@@ -42,8 +43,8 @@ MESSAGES = {
     "os_read_only": Text("read-only file system", "system plików tylko do odczytu"),
     # Default text of ``ObserwatorStoreDependencyError``.
     "store_extra": Text(
-        "Install the extra: pip install obserwator[store]",
-        "Zainstaluj dodatek: pip install obserwator[store]",
+        "Install the extra: {install}",
+        "Zainstaluj dodatek: {install}",
     ),
     # Hints of the error document (``hint``, ``obserwator.error_report``).
     "hint_allowed": Text(
@@ -96,6 +97,13 @@ MESSAGES = {
         "Obserwator store",
         "Wybierz jako --root nowy albo pusty katalog lub korzeń istniejącego "
         "magazynu Obserwatora",
+    ),
+    "hint_replica": Text(
+        "Write to the root this copy was made from, then copy it again; delete "
+        "obserwator-replica.json only where the copy is to become a root of its own",
+        "Zapisuj w katalogu, z którego powstała ta kopia, i skopiuj go ponownie; "
+        "obserwator-replica.json usuń tylko tam, gdzie kopia ma się stać osobnym "
+        "katalogiem głównym",
     ),
     "hint_full_series": Text(
         "Build the chosen stations or years into another data root (--root), or the "

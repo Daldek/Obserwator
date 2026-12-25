@@ -21,12 +21,13 @@ Obserwator downloads public data from IMGW-PIB and ČHMÚ and writes it to local
 versioned store. Reports about the following are in scope:
 
 - the REST server (`obserwator server`, `/api/v1`), including the store write routes and
-  their token (`OBSERWATOR_STORE_WRITES_ENABLED`, `OBSERWATOR_STORE_WRITE_TOKEN` or the
-  file named by `OBSERWATOR_STORE_WRITE_TOKEN_FILE`, header `X-API-Key`), its
+  their key (`OBSERWATOR_STORE_WRITES_ENABLED`, `keys/obserwator-api.key` or the file named
+  by `OBSERWATOR_API_KEY_FILE`, header `X-API-Key`), its
   cross-origin rule (`OBSERWATOR_CORS_ORIGINS`) and the file of the REST API keys of
   `obserwator admin` (`api_keys.json`; deprecated, removed in v4.0.0);
 - the web GUI, its own server (`obserwator gui serve`): its private API under `api/`,
-  including the computations on request that run Hydrolog's program; its rate limit per
+  including the computations on request that run the programs of Hydrolog, Statystyk and
+  Meteorolog; its rate limit per
   client address (`OBSERWATOR_REQUEST_LIMIT`, `OBSERWATOR_REQUEST_WINDOW`, `429` with
   `Retry-After`); the „Zgłoś uwagę” form (`POST api/feedback`) and its file
   `<data_dir>/obserwator/feedback.jsonl`, which keeps no client address; the daily totals
@@ -40,11 +41,9 @@ versioned store. Reports about the following are in scope:
   the publication of each source (`[obserwator.capture]`): a `private` source's captures,
   hourly series or chart served by REST, MCP over HTTP or the GUI, or a credential kept in a
   captured answer;
-- a data provider's API key (`OBSERWATOR_<PROVIDER>_API_KEY` or the file of
-  `…_API_KEY_FILE`): one logged or written to a URL, an envelope or a sidecar;
-- the deployment's scripts and units (`deploy/`: the timers, `obserwator-jobs.sh`,
-  `obserwator-backup.sh`): a write outside the roots, `state_dir` and the backup target, or
-  a deletion outside the script's own snapshots;
+- a data provider's API key (`keys/obserwator-<provider>-api.key` or the file of
+  `OBSERWATOR_<PROVIDER>_API_KEY_FILE`): one logged or written to a URL, an envelope or a
+  sidecar;
 - the MCP server (`obserwator mcp` over stdio and `/mcp` of the REST server), including
   the sandbox of writes (`--allow-writes`, `--allow-dir`): any write or path outside the
   allowed directories;
@@ -64,17 +63,19 @@ an instance for an operator”). This section says what is protected, from whom,
 does what.
 
 **Assets.** The data root and the raw root (the published series, catalogs, analyses and
-archives: integrity and availability, not secrecy; ADR-017); the two secrets, the REST
-write token and the GUI's admin key; the reports of „Zgłoś uwagę” (`feedback.jsonl`) and
-the daily totals (`stats.jsonl`); the servers' logs (`<state_dir>/obserwator/logs`, no
-client address, 14 days); the operator's files under its configuration directory
-(`nogat.toml`, the area, the logo, the regulamin, the secret files).
+archives: integrity and availability, not secrecy; ADR-017); the secrets: the REST
+server's run key and its clients' keys (ADR-062), and the GUI's admin key; the reports of
+„Zgłoś uwagę” (`feedback.jsonl`) and the daily totals (`stats.jsonl`); the servers' logs
+(`<state_dir>/obserwator/logs`, no client address, 14 days); the operator's files under
+its configuration directory (`nogat.toml`, the area, the logo, the regulamin, the secret
+files).
 
 **Entry points.** The GUI's private API (`api/…`, GET and HEAD, `POST api/feedback`,
 `POST api/files/table/{code}`, which writes nothing and answers a CSV of the cells sent),
 rate-limited per client address; the REST API `/api/v1` (reads; writes only with
-`OBSERWATOR_STORE_WRITES_ENABLED` and the token); the admin panel (`/admin`, `/admin/*`,
-`/api/admin/*`, header `X-Admin-Key`); `/mcp` when enabled (reads and plans only); the
+`OBSERWATOR_STORE_WRITES_ENABLED` and the run key; with a file of its clients' keys no
+request but `/health` without one of them, and no write); the admin panel (`/admin`,
+`/admin/*`, `/api/admin/*`, header `X-Admin-Key`); `/mcp` when enabled (reads and plans only); the
 outbound fetches: IMGW-PIB's current data, PMAXTP and the live hours of „Wykres
 godzinowy” by the servers, the hourly poll and the night's harvests by the timers, the
 chosen base map by the browser (the provider of an entry `basemaps` allows, or its copy

@@ -14,11 +14,14 @@ from typing import Any, ClassVar, Literal, cast
 
 from pydantic import BaseModel, Field, computed_field
 
+from obserwator._install import install_command
 from obserwator.datasets import Kind
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.messages import message
 
-Flag = Literal["value", "missing", "no_phenomenon", "accumulated"]
+Flag = Literal["value", "missing", "no_phenomenon", "accumulated", "provider_error"]
+Precision = Literal["year", "month", "day", "hour", "minute"]
+"""How exactly a provider gives the time of an extremum (ADR-059)."""
 Tier = Literal["verified", "telemetry", "operational"]
 """What a point of a sub-daily series is (ADR-030 D1, ADR-031): the tier of its input."""
 
@@ -31,11 +34,14 @@ class Measurement:
     Attributes
     ----------
     value : float or None
-        Measured value; None when missing, ``0`` for ``"no_phenomenon"``.
-    flag : {"value", "missing", "no_phenomenon", "accumulated"}
+        Measured value; None when missing or known to be wrong, ``0`` for
+        ``"no_phenomenon"``.
+    flag : {"value", "missing", "no_phenomenon", "accumulated", "provider_error"}
         ``"value"`` for a regular measurement, ``"missing"`` for no data,
         ``"no_phenomenon"`` when the phenomenon did not occur,
-        ``"accumulated"`` for a sum covering preceding missing days.
+        ``"accumulated"`` for a sum covering preceding missing days,
+        ``"provider_error"`` in a series where the provider published a value
+        known to be wrong (ADR-059): no value.
     quality : int or None, optional
         ČHMÚ ``QUALITY`` code 0-5 (0 good, 1 suspect, 2 poor, 3 estimated,
         4 missing, 5 unknown), kept as published; it never changes ``value``
@@ -91,6 +97,13 @@ class NormalizedRecord:
     extrema_occurrences : Mapping of str to int, optional
         Number of IMGW rows (occurrences of the extremum) merged into the
         value of a semi-annual column, keyed like ``extrema_dates``.
+    extrema_precision : Mapping of str to tuple of (str or None, str or None) or None, optional
+        How exactly the provider gives the start and the end of
+        ``extrema_dates``: ``"year"``, ``"month"``, ``"day"``, ``"hour"`` or
+        ``"minute"``; what it does not give is the first of the unit (a month
+        alone its first day, 00:00). None where it is not known (a series built
+        before ADR-059) and for other units (an optional field of
+        ``obserwator-record/1``, written only when set).
     time : datetime or None, optional
         The start of the hour of a sub-daily series (UTC, ADR-031); None for
         every other unit (an optional field of ``obserwator-record/1``,
@@ -111,6 +124,9 @@ class NormalizedRecord:
     )
     extrema_occurrences: Mapping[str, int] = field(default_factory=dict)
     time: datetime | None = field(default=None, metadata={"omit_none": True})
+    extrema_precision: (
+        Mapping[str, tuple[Precision | None, Precision | None]] | None
+    ) = field(default=None, metadata={"omit_none": True})
 
 
 # The 27 probabilities [%] of every PMAXTP table, the same for each duration (measured
@@ -332,7 +348,9 @@ class PMaXTPData(BaseModel):
         try:
             import pandas as pd
         except ImportError as e:
-            raise ImportError(message("models.pandas_required")) from e
+            raise ImportError(
+                message("models.pandas_required", install=install_command("pandas"))
+            ) from e
 
         rows = []
         for duration, probs in self.ks.items():
@@ -368,6 +386,13 @@ class PMaXTPResult(BaseModel):
     fetched_at: str | None = Field(
         default=None,
         description="When IMGW-PIB gave the values (UTC, ISO 8601 with Z)",
+    )
+    source: Literal["live", "kept", "store"] | None = Field(
+        default=None,
+        description=(
+            "Where the values were read: live (IMGW-PIB just gave them), kept (an "
+            "answer kept of the same grid cell) or store (the cell in the raw root)"
+        ),
     )
 
 
@@ -407,7 +432,13 @@ class HydroCurrentData(BaseModel):
         default=None, description="Date of the water temperature measurement"
     )
     ice_phenomenon: str | None = Field(default=None, description="Ice phenomenon code")
+    ice_phenomenon_date: str | None = Field(
+        default=None, description="Date of the ice phenomenon observation"
+    )
     overgrowth: str | None = Field(default=None, description="Overgrowth code")
+    overgrowth_date: str | None = Field(
+        default=None, description="Date of the overgrowth observation"
+    )
 
     @computed_field(  # type: ignore[prop-decorator]
         description=(
@@ -466,7 +497,9 @@ class HydroCurrentData(BaseModel):
             water_temp_c=_safe_float(data.get("temperatura_wody")),
             water_temp_date=data.get("temperatura_wody_data_pomiaru"),
             ice_phenomenon=data.get("zjawisko_lodowe"),
+            ice_phenomenon_date=data.get("zjawisko_lodowe_data_pomiaru"),
             overgrowth=data.get("zjawisko_zarastania"),
+            overgrowth_date=data.get("zjawisko_zarastania_data_pomiaru"),
         )
 
 
@@ -485,6 +518,9 @@ class MeteoCurrentData(BaseModel):
     Current measurement of an automatic meteorological station from IMGW API.
 
     Data comes from: https://danepubliczne.imgw.pl/api/data/meteo
+
+    IMGW-PIB keeps publishing the last value of a sensor that stopped, days or years
+    old, so each value has its own date.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-meteo-current/1"
@@ -500,11 +536,20 @@ class MeteoCurrentData(BaseModel):
     wind_speed_ms: float | None = Field(
         default=None, description="Mean wind speed [m/s]"
     )
+    wind_speed_date: str | None = Field(
+        default=None, description="Date of the wind speed measurement"
+    )
     humidity_percent: float | None = Field(
         default=None, description="Relative humidity [%]"
     )
+    humidity_date: str | None = Field(
+        default=None, description="Date of the humidity measurement"
+    )
     precipitation_10min_mm: float | None = Field(
-        default=None, description="Precipitation of the last 10 minutes [mm]"
+        default=None, description="Precipitation of 10 minutes [mm]"
+    )
+    precipitation_10min_date: str | None = Field(
+        default=None, description="Date of the precipitation measurement"
     )
 
     @classmethod
@@ -531,8 +576,11 @@ class MeteoCurrentData(BaseModel):
             air_temp_c=_safe_float(data.get("temperatura_powietrza")),
             air_temp_date=data.get("temperatura_powietrza_data"),
             wind_speed_ms=_safe_float(data.get("wiatr_srednia_predkosc")),
+            wind_speed_date=data.get("wiatr_srednia_predkosc_data"),
             humidity_percent=_safe_float(data.get("wilgotnosc_wzgledna")),
+            humidity_date=data.get("wilgotnosc_wzgledna_data"),
             precipitation_10min_mm=_safe_float(data.get("opad_10min")),
+            precipitation_10min_date=data.get("opad_10min_data"),
         )
 
 
@@ -925,6 +973,11 @@ class HydroSemiAnnualRecord(BaseModel):
     extremum_end_date : str or None
         End of the extremum in the same format; None for means or when
         unknown.
+    extremum_start_precision : str or None
+        How exactly IMGW gives the start: ``"year"``, ``"month"``, ``"day"``,
+        ``"hour"`` or ``"minute"``; None without a start.
+    extremum_end_precision : str or None
+        How exactly IMGW gives the end, in the same words.
     """
 
     station_code: str
@@ -937,3 +990,5 @@ class HydroSemiAnnualRecord(BaseModel):
     value: float | None = None
     extremum_start_date: str | None = None
     extremum_end_date: str | None = None
+    extremum_start_precision: Precision | None = None
+    extremum_end_precision: Precision | None = None

@@ -22,7 +22,7 @@ from obserwator.store import analysis_registry as registry
 from obserwator.store import build_analyses, build_series, check_analyses, init_store
 from obserwator.store.analyses import _plan, list_analyses
 from obserwator.store.analysis_registry import definition_digest
-from tests.contract.support import use_fake_hydrolog
+from tests.contract.support import use_fake_programs
 from tests.unit.test_parsing_smhi import fixture
 from tests.unit.test_series_smhi import HYDRO_DAILY, store
 
@@ -180,7 +180,7 @@ def smhi_root(tmp_path, monkeypatch):
     scratch = tmp_path / "tmp"
     scratch.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(scratch))
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
     raw = init_store(tmp_path / "raw").root
     for code, parameter, name in (
         ("SMHI-H2357", "1", "hydroobs-p1-2357-corrected.csv"),

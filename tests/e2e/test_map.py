@@ -10,6 +10,7 @@ themselves (the switcher and every base map of the catalogue: ``test_basemaps.py
 import contextlib
 import json
 import re
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.request import urlopen
 
@@ -374,6 +375,29 @@ def test_the_kind_switch_hides_the_current_measurements_of_the_other_kind(
     wait_drawn(page, ["current"], meteo)
     kinds.get_by_role("radio", name="Wszystkie").click()
     wait_drawn(page, ["current"], hydro | meteo)
+
+
+def test_rain_older_than_26_hours_gives_no_class(open_page, gui_url):
+    now = datetime.now(UTC)
+    current = api(gui_url, "api/current")
+    station = next(
+        r for r in current["meteo"] if r["code"] == FIXTURE_STATIONS["meteo"]
+    )
+    station["p10"] = 1.2
+    current.update(hydro=[], meteo=[station])
+    page = open_page()
+    for age, words in (
+        (timedelta(hours=1), "Opad"),
+        (timedelta(days=400), "Brak danych opadowych"),
+    ):
+        station["p10_at"] = f"{now - age:%Y-%m-%d %H:%M:%S}"
+        page.route("**/api/current", lambda route: route.fulfill(json=current))
+        page.goto(f"{gui_url}?view=current")
+        wait_map(page)
+        wait_drawn(page, ["current"], {station["code"]})
+        x, y = page.evaluate(_PIXEL, [station["lon"], station["lat"]])
+        page.mouse.move(x, y)
+        expect(page.get_by_role("tooltip").locator(".tip-class")).to_contain_text(words)
 
 
 def test_the_poll_of_current_measurements_is_revalidated_and_keeps_the_points(

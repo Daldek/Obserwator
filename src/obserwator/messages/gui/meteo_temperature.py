@@ -355,11 +355,11 @@ MESSAGES: dict[str, Text] = {
         "Method: Ed Hawkins (University of Reading),",
         "Metoda: Ed Hawkins (University of Reading),",
     ),
-    "meteo.stripes.no_hydrolog": Text(
-        "The stripes are centred on Hydrolog's normal of their reference period, "
-        "computed on request, and this server has no Hydrolog program.",
-        "Środkiem pasków jest normalna Hydrologa z ich okresu odniesienia, liczona na "
-        "żądanie, a ten serwer nie ma programu Hydrolog.",
+    "meteo.stripes.no_program": Text(
+        "The stripes are centred on Meteorolog's normal of their reference period, "
+        "computed on request, and this server has no Meteorolog program.",
+        "Środkiem pasków jest normalna Meteorologa z ich okresu odniesienia, liczona "
+        "na żądanie, a ten serwer nie ma programu Meteorologa.",
     ),
     "meteo.stripes.aria.one": Text(
         "Climate stripes of {station}, {first}–{last}: {n} year, from blue (cooler) to "
@@ -423,10 +423,10 @@ MESSAGES: dict[str, Text] = {
     "meteo.stripes.step": Text("1 colour = {value} °C", "1 kolor = {value} °C"),
     "meteo.stripes.whole_record": Text("whole record", "cały zapis"),
     "meteo.stripes.scale_text": Text(
-        "Centre of the scale: Hydrolog's normal of {from}–{to} = {value} °C{whole}; "
+        "Centre of the scale: Meteorolog's normal of {from}–{to} = {value} °C{whole}; "
         "scale ±{k}σ, σ = {sd} °C of the annual means of {sfrom}–{sto}{swhole}: from "
         "{lo} °C to {hi} °C in 16 colours.",
-        "Środek skali: normalna Hydrologa z lat {from}–{to} = {value} °C{whole}; skala "
+        "Środek skali: normalna Meteorologa z lat {from}–{to} = {value} °C{whole}; skala "
         "±{k}σ, σ = {sd} °C ze średnich rocznych z lat {sfrom}–{sto}{swhole}: od {lo} °C "
         "do {hi} °C w 16 kolorach.",
     ),
@@ -473,10 +473,10 @@ MESSAGES: dict[str, Text] = {
     "meteo.stripes.spread_range": Text("Spread σ of the years", "Rozrzut σ z lat"),
     "meteo.stripes.centre_fallback": Text(
         "Centre of the scale: the years {from}–{to} have an annual mean in {years} of "
-        "{span} (fewer than 80 %, WMO-No. 1203, 4.4.2); Hydrolog's normal of the whole "
+        "{span} (fewer than 80 %, WMO-No. 1203, 4.4.2); Meteorolog's normal of the whole "
         "record {first}–{last} serves ({count} years with a mean).",
         "Środek skali: lata {from}–{to} mają średnią roczną w {years} z {span} (mniej niż "
-        "80 %, WMO-No. 1203, 4.4.2); służy normalna Hydrologa z całego zapisu "
+        "80 %, WMO-No. 1203, 4.4.2); służy normalna Meteorologa z całego zapisu "
         "{first}–{last} ({count} lat ze średnią).",
     ),
     "meteo.stripes.spread_fallback": Text(
@@ -611,9 +611,9 @@ MESSAGES: dict[str, Text] = {
         "Wybierz sezony każdego okresu i kliknij „Przelicz”: każdy okres jest liczony "
         "na żądanie.",
     ),
-    "meteo.snow.periods.no_hydrolog": Text(
-        "The periods are computed on request, and this server has no Hydrolog program.",
-        "Okresy są liczone na żądanie, a ten serwer nie ma programu Hydrologa.",
+    "meteo.snow.periods.no_program": Text(
+        "The periods are computed on request, and this server has no Meteorolog program.",
+        "Okresy są liczone na żądanie, a ten serwer nie ma programu Meteorologa.",
     ),
     "meteo.snow.periods.col.period": Text("Period", "Okres"),
     "meteo.snow.periods.col.winters": Text("Winters", "Sezony"),

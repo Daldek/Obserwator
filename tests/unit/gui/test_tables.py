@@ -7,6 +7,7 @@ lines of the analyses or datasets the table names, as every other CSV of Obserwa
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import json
@@ -15,9 +16,11 @@ import pytest
 
 import obserwator
 from obserwator.attribution import Attribution, attribution, dataset_origins
+from obserwator.gui import _tables
 from obserwator.gui._http import GuiError
 from obserwator.gui._tables import (
     BODY_MAX_BYTES,
+    FILE_MAX_BYTES,
     MAX_ROWS,
     parse_table,
     table_csv,
@@ -261,3 +264,58 @@ def test_a_table_comes_only_from_the_page_as_json_within_its_limit(client):
     assert problem(large, 413, "validation_error")["details"]["reason"] == ("too_large")
     assert read.status_code == 405
     assert read.headers["allow"] == "POST"
+
+
+# --- the bounds of the file -------------------------------------------------------------
+
+
+def test_a_file_grown_past_its_bound_is_413_while_the_largest_body_of_plain_cells_is_not(
+    client,
+):
+    path = f"/api/files/table/{HYDRO}"
+    table = {
+        "table": "wide",
+        "datasets": ["pl.imgw.hydro_daily"],
+        "columns": [f"c{i}" for i in range(100)],
+    }
+    grown = {**table, "rows": [[1e300] * 100] * 400}
+    plain = {**table, "rows": [[1234.5678] * 100] * 1800}
+    assert len(json.dumps(plain)) > 0.9 * BODY_MAX_BYTES
+
+    refused = client.post(path, json=grown, headers=SAME_SITE)
+    answer = client.post(path, json=plain, headers=SAME_SITE)
+
+    details = problem(refused, 413, "validation_error")["details"]
+    assert details == {"reason": "too_large", "maximum": FILE_MAX_BYTES}
+    assert answer.status_code == 200, answer.text
+    assert len(parsed(answer.content)) == 1801
+
+
+def test_a_table_is_read_and_written_off_the_event_loop(client, monkeypatch):
+    seen = []
+
+    def outside(function):
+        def called(*args):
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                seen.append(function.__name__)
+            return function(*args)
+
+        return called
+
+    monkeypatch.setattr(_tables, "parse_table", outside(parse_table))
+    monkeypatch.setattr(_tables, "table_csv", outside(table_csv))
+    table = {**WINTERS, "analyses": [], "datasets": ["pl.imgw.hydro_daily"]}
+
+    answer = client.post(f"/api/files/table/{HYDRO}", json=table, headers=SAME_SITE)
+
+    assert answer.status_code == 200, answer.text
+    assert seen == ["parse_table", "table_csv"]
+
+
+def test_a_body_nested_too_deep_is_not_json():
+    with pytest.raises(GuiError) as caught:
+        parse_table(b"[" * 200_000)
+
+    assert caught.value.details == {"reason": "json"}

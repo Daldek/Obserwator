@@ -4,6 +4,376 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [3.13.0] - 2026-12-25
+
+A minor release: every command, option, route and document of 3.x stays, the old names of the
+section „Deprecated” until 4.0.0, which does not come before 2027-11-01. Three things ask something of an operator:
+
+- **`obserwator server` listens on this computer only.** A server that others reach needs
+  `--host` or `OBSERWATOR_HOST`.
+- **The analyses are computed by three programs, Hydrolog, Statystyk and Meteorolog.** Install
+  all three before the upgrade. The first `obserwator analyses build` after it computes every
+  result again, which takes many hours for a large store, and **many numbers change**: the years
+  that count, the zones by Rybczyński, the minimum flows. Until that build the stored results are
+  read as before. Upgrade every reader of the store before the build.
+- `deploy/` with its scripts and systemd units is gone; copies already installed go on working.
+
+### Security
+
+- **`obserwator server` listens on this computer only: `--host` is `127.0.0.1` by default,
+  no longer `0.0.0.0` (Nogat AGI-6.9).** A server started without an address answered on
+  every network of its computer.
+
+### Deprecated
+
+Everything below works in 3.x as before and goes in 4.0.0.
+
+- **`OBSERWATOR_STORE_WRITE_TOKEN` and `OBSERWATOR_STORE_WRITE_TOKEN_FILE`**, the former
+  names of the REST server's run key: put the key in
+  `~/.config/nogat/keys/obserwator-api.key`, mode `0600`, or in the file
+  `OBSERWATOR_API_KEY_FILE` names. The server warns at the start, `config show` lists the
+  problem `deprecated_credential`.
+- **`OBSERWATOR_GDANSKIE_WODY_API_KEY`**, the variable that holds a provider's key itself:
+  put the key in `keys/obserwator-gdanskie-wody-api.key` or in the file
+  `OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE` names.
+- **`403 forbidden` for a write with a missing or wrong key** (`details.reason`
+  `invalid_api_key`, `write_token_missing`): from 4.0.0 `401 unauthorized`.
+- **The seven writing routes of the REST server
+  ([ADR-061](DECISIONS.md#adr-061-the-writing-routes-leave-the-rest-server)):** `POST` of
+  `/api/v1/store/sync`, `store/catalog`, `store/import`, `series/build`,
+  `analyses/build`, `catchments/build` and `pmaxtp/sync`, their plans (`?check=true`)
+  included, and with them the plans of these commands at `/mcp`. They are `deprecated` in
+  the OpenAPI document and each of their answers carries `Deprecation` and `Sunset`:
+  4.0.0 does not come before 2027-11-01. Run the same command (`obserwator store sync`)
+  or Python function (`sync_store`) on the computer that keeps the store; the commands,
+  the library and `obserwator mcp` keep them.
+- **`api_public` (`OBSERWATOR_API_PUBLIC`):** a server for clients outside the machine
+  stands behind a front and gets a file of its clients' keys (below); the server warns at
+  the start, `config show` lists the problem `deprecated_api_public`.
+- **The default port 8000 of `obserwator server`:** 8001 from 4.0.0. A start with no port
+  set warns; give `--port` or `OBSERWATOR_PORT`.
+- **`hydrolog` and `hydrolog_version` of the analyses** (`AnalysisSummary`, `AnalysisResult`,
+  `AnalysesReport`, the export's JSON and CSV, the sidecar's `extra`): read `program`,
+  `programs` or `program_version`. They are empty where another program computed the result.
+- **The URN `type` of a problem document** (`urn:obserwator:error:<code>`): from 4.0.0 the
+  address of the code in Nogat's error registry. Read `code`.
+
+### Added
+
+- **The notice `current_data_kept`:** `current *` and `current read` of a REST server that
+  answers from its own cache say when the provider does not answer now, and when the data
+  served were fetched.
+- **Six commands give what until now only the GUI's page got
+  ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)),** each in Python, the
+  CLI, REST (`GET`) and MCP:
+  - `stations read` (`read_station`): a station's card, its catalog entry with the series and
+    profiles that hold it and the coverage of each variable (`obserwator-station-card/1`);
+  - `series subdaily` (`read_subdaily`): a hydrological station's stored hours with their
+    tiers and the later ones its provider gives now (`obserwator-subdaily/1`);
+  - `catchments read` (`read_catchment`): a gauge's CAMELS-PL catchment and those upstream,
+    their outlines simplified for a map (`obserwator-catchment/1`);
+  - `instance area` (`read_instance_area`): the area of the operator's instance as GeoJSON
+    (`obserwator-instance-area/1`);
+  - `series handoff` (`make_handoff`): a station's daily discharge or water level, or the annual
+    maxima of a flood-frequency result, as the file Hydrolog reads (`nogat-handoff/1`);
+  - `analyses compute` (`compute_analysis`): one analysis with changed options, computed now
+    and not stored: `--options 'first_year=1991;return_periods=10,100'`. `compute_analysis`
+    takes the same text beside a mapping.
+- **What a page needs to know of a deployment, without the GUI's private session:**
+  `GET /api/v1/server` names the `providers` and `datasets` shown, the `lines` of each origin
+  with their order, the programs of the analyses and the bounds of a computation (`compute`),
+  and in `instance` its start view, area and states; `store info --contents` the versions a
+  data root serves now with their numbers of stations; `datasets providers` gains `kinds`,
+  `origin`, `border`, `source_class`, `source_notice` and `joins`, `datasets list` gains
+  `unverified` and `model_output`.
+- `first_year`, `last_year` and `profiles` of each station in the collections `stations-*` of
+  `/ogcapi/`: the years of its record in any series or profiles, and the profile datasets that
+  hold it, joined with `;`.
+- `overridable` of each analysis in `analyses list`: the options `analyses compute` takes, with
+  their types and bounds.
+- `unauthorized` (HTTP 401) is in the error registry: `ERROR_CODES`, `ErrorCode`,
+  `obserwator commands schema`, `AGENTS.md` and the OpenAPI document name it. Both servers
+  answered with it before.
+- **`program` of every analysis** (`AnalysisProgram`: `name`, `version`,
+  `computation_version`) in `analyses list|read|export` and of each `AnalysisDefinition`
+  (its name); `programs` of `analyses build` (`ProgramState`) says which program was used and
+  which could not be; the CSV of `analyses export` gains the columns `program`, `program_version` and
+  `computation_version` after `derived`, so a reader that takes its columns by number finds
+  the lines three columns further.
+- **The settings `statystyk_command` and `meteorolog_command`**
+  (`OBSERWATOR_STATYSTYK_COMMAND`, `OBSERWATOR_METEOROLOG_COMMAND`) beside
+  `hydrolog_command`; the GUI's „Stan” checks the three programs.
+- Polish and English texts for the notices the three tools give with their results: years cut
+  by the ends of a record, years with missing days, codes of gaps, critical values of
+  Anderson and Darling outside their simulated range, years left out for a missing
+  half-year with an extreme one of them may hold, and others. The builds need `series
+  frequency` 4, `series homogeneity` 5 and `series seasonality` 4 of Statystyk and `stats
+  low-flow` 5 of Hydrolog (`computation_version`), which report these years.
+- **The REST server's run key in a file, as in every tool of the ecosystem (Nogat AGI-6.8,
+  DEV-13.1):** `keys/obserwator-api.key` of the user configuration directory, else the file
+  `OBSERWATOR_API_KEY_FILE` names, read on every write. The key in a variable
+  `OBSERWATOR_API_KEY` stops the start and is never read. A provider's key has its fixed
+  file too, `keys/obserwator-gdanskie-wody-api.key`, read before its variables.
+- **The REST server behind a front, its clients known by their keys (Nogat AGI-6.13,
+  [ADR-062](DECISIONS.md#adr-062-the-rest-server-behind-a-front)).** With the file
+  `keys/obserwator-front.key` of the user configuration directory, else the one
+  `OBSERWATOR_FRONT_KEY_FILE` names, every request but `/health` needs
+  `Authorization: Bearer <key>` (`401` `unauthorized` without a known one); the request
+  limit and that of PMAXTP count each key; the writing routes and `/mcp` answer `403`;
+  commands that ask a provider answer from the server's own cache; answers are
+  `Cache-Control: public`. The OpenAPI document names the key (`ClientKey`) and the `401`.
+  Without such a file nothing changes. The extra `api` now installs
+  [Tuga](https://github.com/Daldek/Tuga), the ecosystem's library of these rules.
+- The links of the OGC API name the address and the prefix a front serves it at
+  (`X-Forwarded-Prefix` of a request with a client's key; Nogat AGI-6.9), so its
+  collections stand beside other tools' at one address. `/ogcapi` redirects to `/ogcapi/`
+  with a relative `Location`.
+- **`obserwator store versions`** (`current_versions`, `GET /api/v1/store/versions`): the
+  version each dataset of a root serves now, with its directory relative to the root, so
+  that a copy takes only the versions in use
+  ([ADR-063](DECISIONS.md#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root)).
+- **A read-only replica of a root.** A file `obserwator-replica.json` in a copied raw or
+  data root makes every command that writes refuse it (`conflict`, `details.reason`
+  `replica`); reads are as before, and `store info` names the file in `replica`.
+  `REPLICA_MARKER` in `obserwator.__all__` is its name.
+- `credential_sources` of `obserwator config show --json`: the two places of each of these
+  keys and the one it comes from.
+- `errors` of a validation answer: `{pointer, type, message}` for each option at fault, the
+  `pointer` `/query/<option>` or `/body/<option>` (Nogat AGI-6.3); `details` is as it was.
+- `rest.key` of every catalog entry with a route: whether a run needs the run key
+  (`obserwator-commands/1`, `obserwator-command-list/1`).
+- **`obserwator.testing` is a public module (Nogat AGI-7.1, ECO-126).** Its `__all__`
+  is a promise like `obserwator.__all__`, and `interface/library.json` lists it under
+  `modules`. New in it: `Answer` and `write_spool`, which keep a provider's answer in the
+  capture spool for a test of its sealing, and `write_attribution`. `import obserwator`
+  still does not load it.
+- In `obserwator.__all__`: `describe_os_error` (the `detail` and `details` with which the
+  interfaces report an `OSError` as `io_error`), `STORE_MARKER` and `DATA_MARKER` (the
+  file names of the markers of a raw and a data root) and `UNPUBLISHED` (the text of
+  `PlanItem.error` for a file the provider does not publish). The private modules
+  consumers imported these names from (`obserwator.exceptions`, `output`, `fetch`,
+  `captures`, `providers.base`) still have them; import them from `obserwator` or
+  `obserwator.testing`, since a private module may change in any release.
+- Contract tests of the whole OpenAPI documents as served (AGI-6.6; the development
+  dependency `openapi-spec-validator`) and of a consumer's code type-checked by strict
+  mypy against the installed package (AGI-7.1).
+- **Bounds of the servers' work, with settings.** `pmaxtp_limit` (30) and
+  `pmaxtp_total_limit` (120): new points of PMAXTP one client, and all, may ask for in the
+  window of the rate limit, in the GUI and in a public REST server; `analyses_queue` (32):
+  the GUI's computations waiting for a place, half of them of one client;
+  `feedback_daily_limit` (200) and `feedback_max_mb` (10): the reports of all clients in a
+  day and the size of `feedback.jsonl`. Past a bound the answer is `429` `rate_limited`
+  with `Retry-After` and `details.reason`.
+- **`allowed_hosts`: the names the GUI answers to.** It answers at `localhost`, at any IP
+  address, at the hosts of `[nogat.gui]` and at those of `OBSERWATOR_ALLOWED_HOSTS`; at
+  another name `403` `forbidden` (`invalid_host`), but for `health`. **Before the upgrade:**
+  a GUI reached under a name that `[nogat.gui]` does not give needs that name in
+  `OBSERWATOR_ALLOWED_HOSTS`.
+- **PMAXTP answers are kept by grid cell and serve when IMGW-PIB does not
+  ([ADR-058](DECISIONS.md#adr-058-pmaxtp-answers-kept-by-grid-cell)).** `pmaxtp fetch`,
+  `fetch_pmaxtp`, REST, MCP and the GUI read a point from the cell stored in the raw root,
+  else from an answer of the same cell kept for less than 30 days, else ask IMGW-PIB and
+  keep its answer in `<cache_dir>/obserwator/pmaxtp/` (at most 10,000 files and 50 MB).
+  When IMGW-PIB does not answer, an older kept answer is given with the warning
+  `kept_answer` and its date; without one the error `source_unavailable` names the atlas.
+  New optional field `source` (`live`, `kept`, `store`) of `PMaXTPResult`
+  (`obserwator-pmaxtp-result/1`), of the GUI's document (with `stale`) and of its JSON
+  file; new parameter `on_notice` of `fetch_pmaxtp` and `fetch_pmaxtp_async`.
+- **How exactly IMGW-PIB dates a half-year extremum.** `<V>_start_precision` and
+  `<V>_end_precision` (`year`, `month`, `day`, `hour`, `minute`) in the Parquet and the
+  exports of `pl.imgw.hydro_semiannual`, `extrema_precision` of a record,
+  `extremum_start_precision` and `extremum_end_precision` of `HydroSemiAnnualRecord`. A
+  month alone still is its first day in `<V>_start`; the GUI now shows the month.
+- `own_notices` of an analysis: what Obserwator, not the program that computed it, has to say of a result.
+  `level_definition_changed`: a trend or a homogeneity test of the daily water level
+  crosses 2009-11-01, from which IMGW-PIB gives the mean of the day and before which
+  mostly the reading of 06:00 UTC; the note of `H` gives what was measured.
+  `level_datum_step`: the daily level it read steps for good, by more than its own range
+  on either side, so the gauge zero or the height system changed (42 sites of Syke, 7 of
+  IMGW-PIB, 1 of ČHMÚ).
+  `provider_errors`: the series it read leaves out known wrong values.
+
+### Changed
+
+- **A server for the public serves current data for at most an hour after it asked for them.**
+  The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
+  ask a provider again after 10 minutes, as before; while it does not answer, they serve
+  the last snapshot for up to an hour, not until it answers. Then the answer is the
+  provider's error (`source_unavailable`). The later hours of `series subdaily` go after a
+  failed request at once. A server that is not for the public changes nothing
+  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document),
+  erratum of 2026-12-24).
+- **`GET /api/v1/server` gives its addresses relative to the document** (Nogat AGI-6.7): `api` is `{"1": "../v1"}` and `ogcapi` `../../ogcapi/`, where `/api/v1` and `/ogcapi/` lost the prefix of a proxy or a mount. Resolve them against the address of the document; without a prefix they name the same addresses.
+- **`obserwator server` without `--host` answers on `127.0.0.1` only. Before the upgrade:**
+  a server that another computer or a container's network calls needs `--host 0.0.0.0` (or
+  `OBSERWATOR_HOST=0.0.0.0`) in its unit or command; the image and the compose file of this
+  repository give it already.
+- **Values IMGW-PIB published that are known to be wrong are no values of a series
+  ([ADR-059](DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong)).**
+  They get the flag `provider_error`: the „sea-level pressure” of Śnieżka, Kasprowy Wierch
+  and Zakopane, which is the height of a pressure surface (22,060 days), three discharges
+  that are damaged missing codes (69999.999, 90999.999 and 19999.999 m³/s, until now the
+  characteristic discharges of their stations), and single days of sunshine, fresh snow,
+  ground temperature and of fields of 0 or 1. The list with the evidence is
+  `_data/provider_errors.json`, described in [providers/imgw.md](providers/imgw.md); the
+  raw files stay as published. **After the upgrade** `series build` writes the daily and
+  half-year series of IMGW-PIB again once. A series built so is read by 3.12.1 and older,
+  as `missing`. A consumer that checks `<V>_flag` of an export against a closed list needs
+  the new word.
+- **Impossible values of every provider are no values of a series
+  ([ADR-060](DECISIONS.md#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour)).**
+  The list takes those of SMHI and Syke: daily precipitation of up to 1,074,784 mm at
+  eleven Swedish gauges (1,024 days, at Söråker still going on), a water temperature in
+  hundredths of a kelvin (`SMHI-H80289`, the whole record), a discharge of 46 m³/s from
+  42 km² without rain (`SMHI-H2422`), codes of no value as levels, and 9,409 levels Syke
+  interpolated between two height systems. Beside the list a value beyond a world record
+  or the freezing of water has the flag `provider_error` at every provider, in daily and
+  hourly series: 584 negative snow depths of SMHI, 62 water temperatures of ČHMÚ below
+  −1 °C. **After the upgrade** `series build` writes the daily series again once; only
+  the stations with such a value change. Lists: [smhi.md](providers/smhi.md),
+  [syke.md](providers/syke.md), [chmu.md](providers/chmu.md).
+- `pmaxtp fetch` may answer without a request, so its `--check` says so when the point is
+  stored or kept. To have IMGW-PIB asked whatever is kept, use `pmaxtp sync`. A program
+  that calls `fetch_pmaxtp` as a library now writes to `cache_dir`; a test of such a
+  program points `OBSERWATOR_CACHE_DIR` at a directory of its own.
+- `pmaxtp_limit` and `pmaxtp_total_limit` count only the points IMGW-PIB is really asked
+  for: a stored or kept one is free.
+- Nogat's copies for standard 1.12, in preparation (`uv run scripts/ecosystem.py sync
+  Obserwator --no-computes` of Nogat): `error_registry.json`, `handoff-1`, `record-1`
+  (`site`, written by a front only), `server-1`, `nogat_interface.py`, `nogat_logging.py`
+  (a log record with `exc_info=False` is written instead of lost), `tokens.css` and the
+  kit's manifest `nogat-kit.json` (kit 1.6.0). `schemas/nogat/README.md` lists every copy
+  with its SHA-256.
+- Install commands are exact (Nogat REL-5.1). A missing extra's hint or message gives the Git
+  address with the release tag of the running version, `pip install "obserwator[store] @
+  git+https://github.com/Daldek/Obserwator.git@v<version>"`, instead of the bare name.
+- The extra `catchments` (and `full`) requires Kartograf by address,
+  `kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1` (its library is as in
+  0.14.0), instead of the range
+  `kartograf>=0.14.0,<0.15` with the address in `[tool.uv.sources]`: pip installs the right
+  package too, and no `--with` is needed.
+- The illustrated Polish GUI guide now starts with the station code, distinguishes stored
+  hourly series from live readings, and explains how to open and read the PMAXTP results
+  on a phone. It describes the handoff file picker. The README and USAGE point readers to
+  the current guide. Six updated screenshots show the Polish interface with example data.
+- `tests/contract/test_install_commands.py` reads every install command of the messages,
+  the guides, the metadata and the documents, and compares the tag of the three documents
+  above with the version.
+- A client of the rate limits is an IPv4 address or the /64 network of an IPv6 one.
+- The GUI answers at most 16 API calls of one client at a time; its further ones wait.
+- `docker/docker-compose.yml` publishes the API's own port on `127.0.0.1:8000` only;
+  clients of other computers come through nginx.
+- **The compose service `jobs` runs Obserwator itself**, one command per run: call
+  `docker compose --profile jobs run --rm jobs current poll` (was `… jobs current`). It no
+  longer waits up to 10 minutes for the provider's name to resolve: the next poll asks
+  again a source this one did not reach.
+- [USAGE](USAGE.md#timers) gives, under „Timers” and „Backups”, the scheduled calls, how
+  often each is due, the builds after them and what to copy, without the clock times and
+  steps of one deployment.
+- **BREAKING for an operator: the analyses are computed by three programs, Hydrolog,
+  Statystyk and Meteorolog ([ADR-064](DECISIONS.md#adr-064-three-programs-compute-the-analyses)).**
+  Hydrolog 0.15.0 handed the statistics of series over to Statystyk and the climate indices to
+  Meteorolog; 86 of the 101 analyses are theirs. **Before the upgrade:** install the three
+  ([USAGE](USAGE.md#installation)), name them in `OBSERWATOR_HYDROLOG_COMMAND`,
+  `OBSERWATOR_STATYSTYK_COMMAND` and `OBSERWATOR_METEOROLOG_COMMAND`, check with
+  `obserwator analyses build --check`, and plan one full `analyses build`: every result is
+  computed again. Until then the stored results are read as before. A Hydrolog of 0.12 to
+  0.14 is refused (`missing_dependency`, `details.reason` `hydrolog_unsupported`), with the
+  commands it lacks. A program that is missing stops only its own analyses: the others are
+  computed and the build ends `partial` (exit code 10).
+- **A new release of a program computes again only what changed.** A result depends on the
+  `computation_version` of its command, no longer on the version of the program.
+- **The numbers of many analyses change with that build.** The rules are the tools' and their
+  changelogs give the reasons:
+  - *Years.* The characteristic values, trends, thresholds, low flows, regimes, homogeneity
+    and frequencies take every hydrological year with a value on at least 300 days that the
+    ends of the record do not cut. Until now a year with a missing day counted in some of
+    them and not in others, and the cut first and last years gave false extremes. A station
+    with short or broken years changes most.
+  - *Rybczyński's zones* (`water_level_zones.H`) are back by the rule of their source: the
+    upper limit of the medium zone is where a parallel to the chord touches the duration
+    curve (Kłodzko: 160 cm, up to 3.12.0 105 cm; 3.12.1 withheld them). Do not use zones read or exported from an
+    earlier version. A stored result of the former rule is withheld until the build
+    (`details.reason` `withheld`, `withheld` of `analyses export`).
+  - *Minimum flows.* A river that runs dry in several years gets a refusal that says so
+    instead of a fit.
+  - *Heavy precipitation* (`precipitation.heavy`): a day exactly on the 95th or 99th
+    percentile is no longer counted above it.
+- **`read_series` validates the station it reads, not every station of the version.** The
+  checksum and the header of `series.json` and the station's own entry and Parquet file
+  are checked as before, in each month of an hourly series too; a damaged entry or a
+  missing file of another station no longer refuses the read. `series read`, the hourly
+  `series export` and `series hec` and the GUI's station views follow it;
+  `read_series_index` and `series summary` still validate every station. A whole hourly
+  record of IMGW-PIB (228 months) takes 7 s of CPU instead of 16 s, a daily series up to
+  0.4 s less.
+- Kartograf is pinned at its release tag `v0.15.0` in the extra `catchments` (it was `v0.14.1`;
+  Nogat REL-5.3).
+
+### Removed
+
+- **`deploy/`**: `obserwator-jobs.sh`, `obserwator-backup.sh` and their systemd units, with
+  their tests, and the ready-made unit of the GUI in USAGE. The repository holds no script
+  or unit of a host any more; installed copies go on working, since they call only the
+  program's commands.
+
+### Fixed
+
+- **`current hydro` gives `flow_stale` again.** The CLI, REST and MCP left this computed field
+  out although the OpenAPI document requires it (3.12.1 and before too; Python has it), so a
+  front showed a discharge a year old as a current one.
+- The features of the OGC collections `stations-*` may be kept for an hour, no longer a day: a
+  page saw new series and years up to a day late.
+- **Every value of `current meteo` and `current hydro` has its own time.** New optional fields
+  `precipitation_10min_date`, `wind_speed_date`, `humidity_date`, `ice_phenomenon_date` and
+  `overgrowth_date`, as IMGW-PIB writes them. It goes on publishing the last value of a sensor
+  that stopped, so rain of years ago looked like that of the last 10 minutes. The GUI shows
+  the times, with the year when it is not this one, and a precipitation older than 26 hours
+  gives a station no rain symbol.
+- `GET /api/v1/store/scan` lists no version of a private source (`[obserwator.capture]`), as
+  every other route of the server; the command line lists them all.
+- **No answer names a directory of the computer that built the analyses.** `analyses read`
+  and the errors in `analyses export` gave the path of the series file a program had read
+  (`envelope.inputs.input_file`, `half_year_file`); now they give its name. A new build
+  stores no such path; versions built before are cleaned as they are read, their files stay.
+- **`GET /api/v1/server` answers at once.** It read the data root in the request: minutes for
+  the first on a large root, seconds for each later one. The server now reads the root as it
+  starts and looks for new versions behind the requests; until the first reading ends the
+  document names in `pending` what is still missing
+  ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands) D7). The collections of
+  `/ogcapi/` and the `ETag` of the stored answers no longer read every sidecar on each request.
+- **A restarted GUI or REST server has its data root in seconds, also with a cold disk
+  ([ADR-066](DECISIONS.md#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)).** It
+  read the index of every series at each start: minutes on a large root. What it read is now kept in
+  `<cache_dir>/obserwator/roots/` (a few MB, at most 200 MB) and holds while the version it
+  is of is unchanged; versions published while the server was down show once the root is
+  looked at, behind the requests. The first start, without that file, still reads the root.
+  `obserwator server` holds 360 MB after such a start instead of 498.
+  A service needs a writable `cache_dir` (`OBSERWATOR_CACHE_DIR`), else it logs
+  `root_not_kept` and reads the root each time. Nothing is written to the data root.
+- A key systemd gives a service as a credential (`LoadCredential=`, a file below
+  `$CREDENTIALS_DIRECTORY`) is read with its mode `0440`: no warning, and an operator's
+  instance starts with it. Any other key file still needs mode `0600`.
+- A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
+  raw or data root, like one in a store of Kartograf (Nogat DEV-19.12).
+- **The first hour of a month of Copernicus Marine's series and profiles.** A buoy that
+  reports at :55 has its value of 00:00 in the file of the month before, which a month's
+  build did not read; it does now, and takes the nearer of two records
+  ([ADR-060](DECISIONS.md#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour)).
+  In October 2026 five moorings and four tide gauges gain the hour and two platforms get
+  a nearer record. `series build` writes the months again that gain by it.
+- PMAXTP of a point waits in threads of its own, so the GUI's other answers do not wait for
+  IMGW-PIB; a point that failed is asked again after 60 s, not on every request.
+- A table of a card is turned into CSV off the event loop and is at most 8 MB (`413`
+  `too_large`); a body nested too deep is `validation_error`, and one that does not arrive
+  within 60 s is given up.
+- An answer of a provider is read up to 64 MB (an archive up to 512 MB), unpacked, and at
+  most 300 s; past it the request is `source_unavailable` (`details.reason` `too_large`).
+- `obserwator --help` says that a catalog command prints the JSON envelope with `--json` and
+  a summary for a person without it; it named the envelope only. USAGE says that uv brings
+  Kartograf from its tag with the extras `catchments` and `full` of release 3.12.1, and that
+  `pip` does not.
+
 ## [3.12.1] - 2026-12-24
 
 A patch for everyone who takes design rainfall (PMAXTP) or the water level zones from

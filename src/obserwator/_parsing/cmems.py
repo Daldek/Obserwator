@@ -47,6 +47,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 from xml.etree import ElementTree
 
+from obserwator._install import install_command
 from obserwator.exceptions import ObserwatorDataError, ObserwatorError
 from obserwator.messages import message
 from obserwator.models import StationListEntry
@@ -530,7 +531,7 @@ def _netcdf4() -> Any:
             message("cmems.needs_extra"),
             code="missing_dependency",
             details={"extra": "cmems"},
-            hint=message("cmems.hint_extra"),
+            hint=message("cmems.hint_extra", install=install_command("cmems")),
         ) from exc
     return netCDF4
 
@@ -667,11 +668,15 @@ class Hours:
     points : tuple of (datetime, float or None)
         Each full hour (UTC) whose nearest record lies in the window, with its value,
         or None for a record whose flag does not count (`GOOD_QC`).
+    first_gap : int or None
+        How far the record of the month's first hour lies from it [s]; None without
+        such a record or without a month.
     """
 
     variable: str
     depth: float | None
     points: tuple[tuple[datetime, float | None], ...]
+    first_gap: int | None = None
 
 
 @dataclass(frozen=True)
@@ -688,10 +693,14 @@ class ProfileRows:
         depth twice, the first, unless only a later one has a value): the hour (UTC),
         the depth [m, positive down], the value (None for a flag that does not count)
         and the QC flag as published (0 to 9; None without one).
+    first_gap : int or None
+        How far the records of the month's first hour lie from it [s]; None without
+        them or without a month.
     """
 
     variable: str
     rows: tuple[tuple[datetime, float, float | None, int | None], ...]
+    first_gap: int | None = None
 
 
 @dataclass(frozen=True)
@@ -798,6 +807,13 @@ def read_month(
             low, high = None, None
         times = seconds[rows]
         hours, gaps = _hours(times)
+
+        def first_gap(chosen: numpy.ndarray) -> int | None:
+            if low is None:
+                return None
+            nearest = chosen[hours[chosen] == low]
+            return int(gaps[nearest[0]]) if len(nearest) else None
+
         for code, variable_id in PARAMETERS.items():
             if code not in dataset.variables or (
                 variables is not None and variable_id not in variables
@@ -836,6 +852,7 @@ def read_month(
                         variable_id,
                         _decimal(float(numpy.median(known))) if len(known) else None,
                         tuple(points),
+                        first_gap(chosen),
                     )
                 )
                 continue
@@ -869,7 +886,9 @@ def read_month(
                         )
                 found.extend(kept.values())
             if found:
-                profiles_found.append(ProfileRows(variable_id, tuple(found)))
+                profiles_found.append(
+                    ProfileRows(variable_id, tuple(found), first_gap(chosen))
+                )
     return MonthContent(platform, tuple(hours_found), tuple(profiles_found))
 
 

@@ -38,8 +38,10 @@ MESSAGES = {
         "Zapis do magazynu przez REST jest wyłączony (OBSERWATOR_STORE_WRITES_ENABLED)",
     ),
     "writing_store_needs_configured_obserwator": Text(
-        "Writing to the store needs a configured OBSERWATOR_STORE_WRITE_TOKEN",
-        "Zapis do magazynu wymaga skonfigurowanego OBSERWATOR_STORE_WRITE_TOKEN",
+        "Writing to the store needs the server's run key: keys/obserwator-api.key of "
+        "its configuration directory or the file OBSERWATOR_API_KEY_FILE names",
+        "Zapis do magazynu wymaga klucza serwera: keys/obserwator-api.key w jego "
+        "katalogu konfiguracji albo pliku, który wskazuje OBSERWATOR_API_KEY_FILE",
     ),
     "missing_invalid_x_api_key": Text(
         "A missing or invalid X-API-Key header",
@@ -171,6 +173,16 @@ MESSAGES = {
         "poleceń",
     ),
     # The public mode of the REST server (api_public, ADR-044; Nogat DEV-15.9).
+    "reading": Text(
+        "The server still reads its data root for the first time. Try again in "
+        "{seconds} s.",
+        "Serwer jeszcze czyta swój katalog danych po raz pierwszy. Spróbuj ponownie za "
+        "{seconds} s.",
+    ),
+    "reading_failed": Text(
+        "The data root could not be read; the next request reads it again",
+        "Nie udało się odczytać katalogu danych; przeczyta go następne żądanie",
+    ),
     "rate_limited": Text(
         "Too many requests. Try again in {seconds} s.",
         "Zbyt wiele żądań. Spróbuj ponownie za {seconds} s.",
@@ -181,26 +193,28 @@ MESSAGES = {
         "(OBSERWATOR_API_PUBLIC)",
     ),
     "public_live": Text(
-        "The public API never asks a data provider for a request: {command} is "
-        "refused (OBSERWATOR_API_PUBLIC)",
-        "Publiczne API nie pyta dostawcy danych na żądanie: komenda {command} jest "
-        "odrzucona (OBSERWATOR_API_PUBLIC)",
+        "A server for the public never asks a data provider for a request: {command} "
+        "is refused",
+        "Serwer publiczny nie pyta dostawcy danych na żądanie: komenda {command} jest "
+        "odrzucona",
     ),
     "public_hint_store": Text(
         "Search the station catalogs of the server instead: source=store",
         "Zamiast tego szukaj w katalogach stacji serwera: source=store",
     ),
     "public_by_station": Text(
-        "The public API serves current data only from a snapshot of a whole answer, "
-        "and the {kind} current data of {provider} are read station by station "
-        "(OBSERWATOR_API_PUBLIC)",
-        "Publiczne API podaje dane bieżące tylko z migawki całej odpowiedzi, a dane "
-        "bieżące {kind} dostawcy {provider} czyta się stacja po stacji "
-        "(OBSERWATOR_API_PUBLIC)",
+        "A server for the public gives current data only from a snapshot of a whole "
+        "answer, and the {kind} current data of {provider} are read station by station",
+        "Serwer publiczny podaje dane bieżące tylko z migawki całej odpowiedzi, a dane "
+        "bieżące {kind} dostawcy {provider} czyta się stacja po stacji",
     ),
     "no_snapshot": Text(
-        "{source}: the data provider has not answered yet",
-        "{source}: dostawca danych jeszcze nie odpowiedział",
+        "{source}: the data provider gives no answer now",
+        "{source}: dostawca danych nie daje teraz odpowiedzi",
+    ),
+    "current_data_kept": Text(
+        "The data provider does not answer now; these data were fetched at {fetched_at}",
+        "Dostawca danych teraz nie odpowiada; te dane pobrano {fetched_at}",
     ),
     "upstream_records": Text(
         "{source}: answered in {duration_ms} ms, {records} records",

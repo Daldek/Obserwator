@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import time
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from itertools import chain
 from pathlib import Path, PurePosixPath
@@ -45,7 +46,7 @@ from obserwator.exceptions import (
 )
 from obserwator.messages import message, reason
 from obserwator.models import Measurement, NormalizedRecord, StationListEntry, Tier
-from obserwator.output import DATA_MARKER, STORE_MARKER
+from obserwator.output import DATA_MARKER, REPLICA_MARKER, STORE_MARKER
 from obserwator.store.catalog import (
     _CATALOG_DIRS,
     _NESTED_CATALOGS,
@@ -70,6 +71,7 @@ from obserwator.store.series import (
     _series_descriptor,
 )
 from obserwator.store.types import (
+    CurrentVersion,
     Meta,
     Observation,
     PathArg,
@@ -99,6 +101,7 @@ from obserwator.store.writer import (
     _unmarked_message,
     _validate_slot,
     _wrong_root,
+    replica_marker,
 )
 from obserwator.urls import IMGW_PMAXTP_EDITION
 
@@ -309,7 +312,7 @@ def _inspect(path: Path) -> StoreInfo:
     return StoreInfo(path, True, schema, True, contracts, (), providers())
 
 
-def store_info(root: PathArg, /) -> StoreInfo:
+def store_info(root: PathArg, /, *, contents: bool = False) -> StoreInfo:
     """
     Describe a root of either kind without raising for an unknown or missing marker.
 
@@ -322,12 +325,19 @@ def store_info(root: PathArg, /) -> StoreInfo:
     read, exactly as `open_store` reads it: DEV-19.12 requires ``tool``,
     ``created_at`` and ``producer_version`` of what a writer writes, and
     ``created_by`` is optional, so a marker lacking any of them is a
-    supported root (the next write completes the three fields).
+    supported root (the next write completes the three fields). ``replica``
+    names the file that makes the root a read-only copy (ADR-063).
 
     Parameters
     ----------
     root : str or os.PathLike
         Root directory; made absolute before inspection.
+    contents : bool, optional
+        Whether to read what a data root serves now too (``contents``): the version of
+        each catalog, series, profile dataset, of the stored analyses and the
+        catchments, and how many stations each holds. It opens every current version,
+        so it takes as long as `current_versions`; a raw root and an unusable one give
+        none.
 
     Returns
     -------
@@ -344,7 +354,14 @@ def store_info(root: PathArg, /) -> StoreInfo:
     ObserwatorStoreError
         If a component of the root path is a symbolic link.
     """
-    return _inspect(_safe_root(root))
+    path = _safe_root(root)
+    info = replace(_inspect(path), replica=replica_marker(path))
+    if not contents or info.store_schema != _SCHEMAS["data"] or not info.supported:
+        return info
+    # It imports this module
+    from obserwator.store.served import read_contents
+
+    return replace(info, contents=read_contents(path))
 
 
 def _open(root: RootArg, *, kind: RootKind | None = None) -> Path:
@@ -1605,7 +1622,7 @@ def _scan(root: Path, known: _Known) -> Iterator[StoreEntry]:
     kind: RootKind = "raw" if info.store_schema == STORE_SCHEMA else "data"
     cutoff = time.time() - _STALE_SECONDS
     for child in sorted(root.iterdir()):
-        if child.name == _MARKERS[kind]:
+        if child.name in (_MARKERS[kind], REPLICA_MARKER):
             continue
         if child.is_symlink():
             yield _problem(
@@ -1944,6 +1961,44 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
     return _current(_open(root, kind=_SLOT_ROOTS.get(word)), slot)
 
 
+def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
+    """
+    What changes when a version appears below ``directory``: its directories' times.
+
+    Every publication renames a finished directory into its slot, so the slot's
+    directory changes; a version that an interrupted publication left is completed by a
+    file in it, so its own changes. The trace names each directory down to the versions,
+    a month's between, with the times of its last change: a few tens of milliseconds for
+    thousands of versions whose sidecars take seconds to read and check. Equal traces of
+    one directory mean equal current versions; nothing is said of files changed by hand.
+
+    Parameters
+    ----------
+    directory : Path
+        A slot's directory, or one that holds slots (``series/versions``).
+
+    Returns
+    -------
+    tuple of (str, int, int)
+        Each directory's path, ``st_mtime_ns`` and ``st_ctime_ns``, sorted; empty when
+        ``directory`` is not there.
+    """
+    found: list[tuple[str, int, int]] = []
+    left = [str(directory)]
+    while left:
+        place = left.pop()
+        try:
+            state = os.stat(place)
+            found.append((place, state.st_mtime_ns, state.st_ctime_ns))
+            if _VERSION_DIR.match(os.path.basename(place)):
+                continue
+            with os.scandir(place) as entries:
+                left += [e.path for e in entries if e.is_dir(follow_symlinks=False)]
+        except (FileNotFoundError, NotADirectoryError):
+            continue  # it went between the listing and the look, or was never there
+    return tuple(sorted(found))
+
+
 def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry | None:
     """
     `current_version` of a slot in an opened root.
@@ -1955,8 +2010,7 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
     kind, directory, name, options = _slot_location(path, slot)
     if not directory.is_dir():
         return None
-    versions: list[tuple[Path, dict[str, Any]]] = []
-    entries: dict[Path, StoreEntry] = {}
+    entries: list[StoreEntry] = []
     for version in sorted(directory.iterdir()):
         if kind == "archive" and (_is_register(version) or _nested_slot(version)):
             continue
@@ -1967,12 +2021,27 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
         )
         if entry.kind == "problem" and entry.problem_code == "missing_sidecar":
             continue
-        if entry.kind == "problem" or entry.meta is None or entry.version is None:
-            raise ObserwatorDataError(
-                message("reader.corrupt_version_slot", slot=slot, problem=entry.problem)
-            )
+        if entry.kind == "problem" or entry.meta is None:
+            raise _corrupt_version(slot, entry)
+        if as_of is None or entry.meta.downloaded_at <= as_of:
+            entries.append(entry)
+    return _newest(kind, entries)
+
+
+def _corrupt_version(slot: str, entry: StoreEntry) -> ObserwatorDataError:
+    """A slot whose current version nobody can tell, since one of its versions is broken."""
+    return ObserwatorDataError(
+        message("reader.corrupt_version_slot", slot=slot, problem=entry.problem)
+    )
+
+
+def _newest(kind: EntryKind, entries: Iterable[StoreEntry]) -> StoreEntry | None:
+    """The current one of a slot's valid versions (`current_version`), None without one."""
+    versions: list[tuple[Path, dict[str, Any]]] = []
+    found: dict[Path, StoreEntry] = {}
+    for entry in entries:
         meta = entry.meta
-        if as_of is not None and meta.downloaded_at > as_of:
+        if meta is None or entry.version is None:
             continue
         if kind == "pmaxtp" and cell_edition(meta.extra) != IMGW_PMAXTP_EDITION:
             continue
@@ -1982,7 +2051,7 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
                 {"downloaded_at": meta.downloaded_at.isoformat(), "extra": meta.extra},
             )
         )
-        entries[entry.version] = entry
+        found[entry.version] = entry
     if kind == "archive":
         current = max(
             versions,
@@ -1995,7 +2064,114 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
         )
     else:
         current = _newest_downloaded(versions)
-    return entries[current[0]] if current is not None else None
+    return found[current[0]] if current is not None else None
+
+
+def current_versions(
+    root: RootArg,
+    /,
+    *,
+    kind: str | None = None,
+    provider: str | None = None,
+) -> tuple[CurrentVersion, ...]:
+    """
+    The version every slot of a root serves now: `current_version` of each, in one scan.
+
+    A dataset has one slot, a sub-daily series and a profile dataset one for each
+    calendar month, an archive dataset one for each file. Offline, without writing;
+    the files are not hashed. A copy that takes these versions and those somebody has
+    pinned serves what the root serves (ADR-063).
+
+    Parameters
+    ----------
+    root : str, os.PathLike or StoreHandle
+        Root directory of either kind or an open handle.
+    kind : {"archive", "series", "catalog", "pmaxtp", "analyses", "catchments", "profiles"} or None, optional
+        Return only the versions of this kind; ``None`` returns all.
+    provider : str or None, optional
+        Return only the versions of this provider (``ProviderDescriptor.id`` or key
+        prefix); ``None`` returns those of all providers.
+
+    Returns
+    -------
+    tuple of CurrentVersion
+        One version of each slot that has one, by its path; a slot whose only
+        versions are interrupted publications is left out.
+
+    Raises
+    ------
+    ObserwatorValidationError
+        If ``kind`` is not a known kind, ``provider`` names no provider or the root
+        path contains ``..``.
+    ObserwatorStoreError
+        Code ``store_unavailable`` if the root is not a supported root.
+    ObserwatorDataError
+        If a version of a listed slot is broken, as `current_version` raises it: a
+        list without the slot would read as a dataset that is gone.
+    """
+    if kind is not None and kind not in _SLOT_ROOTS:
+        raise ObserwatorValidationError(
+            message(
+                "reader.unknown_kind_store_item_allowed",
+                kind=kind,
+                kinds=", ".join(_SLOT_ROOTS),
+            )
+        )
+    owner = None if provider is None else get_provider(provider).id
+    path = _open(root)
+
+    def listed(slot: str) -> bool:
+        word = slot.partition(":")[0]
+        return (
+            word in _SLOT_ROOTS
+            and kind in (None, word)
+            and owner in (None, _slot_provider(slot))
+        )
+
+    current: dict[str, StoreEntry | None] = {}
+    places: dict[Path, str] = {}
+    broken: list[tuple[Path, StoreEntry]] = []
+    for entry in _scan(path, {}):
+        if entry.version is None:
+            continue
+        if entry.meta is not None and entry.slot is not None:
+            places[entry.version.parents[1]] = entry.slot
+            if listed(entry.slot):
+                best = current.get(entry.slot)
+                current[entry.slot] = _newest(
+                    entry.kind, (entry,) if best is None else (best, entry)
+                )
+        elif entry.kind == "problem" and entry.problem_code != "missing_sidecar":
+            broken.append((entry.version, entry))
+    for where, entry in broken:
+        # A problem elsewhere (a register, a foreign directory) hides no version.
+        slot = places.get(where.parent, entry.slot)
+        register = _OBSERVATIONS in (where.name, where.parent.name)
+        if slot is not None and not register and listed(slot):
+            raise _corrupt_version(slot, entry)
+    found = (
+        _served(path, slot, entry)
+        for slot, entry in current.items()
+        if entry is not None
+    )
+    return tuple(sorted(found, key=lambda item: item.version))
+
+
+def _served(root: Path, slot: str, entry: StoreEntry) -> CurrentVersion:
+    """The description of a slot's current version (a valid entry of a scan)."""
+    main, meta = cast(Path, entry.version), cast(Meta, entry.meta)
+    return CurrentVersion(
+        slot=slot,
+        kind=cast(Any, entry.kind),
+        dataset=meta.dataset_key or meta.dataset,
+        provider=entry.provider or meta.provider,
+        version=_relative(root, main.parent),
+        file=main.name,
+        label=str(cast("Mapping[str, Any]", meta.extra["version"])["label"]),
+        sha256=meta.sha256,
+        size_bytes=meta.size_bytes,
+        downloaded_at=meta.downloaded_at,
+    )
 
 
 def _month_span(month: str) -> tuple[date, date]:
@@ -2868,6 +3044,17 @@ def read_series_index(version: PathArg, /) -> SeriesIndex:
         files); with code ``io_error`` (``details.path``) if the system
         cannot read it.
     """
+    return _series_index(version)
+
+
+def _series_index(version: PathArg, station: str | None = None) -> SeriesIndex:
+    """
+    `read_series_index`, or with ``station`` the header and that station's entry alone.
+
+    The checksum of the whole ``series.json`` is verified either way. With ``station``,
+    ``stations`` of the result holds that one, or none when the series lacks it; the
+    entries and Parquet files of the others are not looked at.
+    """
     path = _main_file(version, SERIES_FILE)
     document = _json(path)
     try:
@@ -2895,6 +3082,10 @@ def read_series_index(version: PathArg, /) -> SeriesIndex:
         raw_stations = document["stations"]
         if not isinstance(raw_stations, dict):
             raise ValueError(message("reader.stations_must_object"))
+        if station is not None:
+            raw_stations = (
+                {station: raw_stations[station]} if station in raw_stations else {}
+            )
         stations: dict[str, StationSeriesIndex] = {}
         for code, entry in raw_stations.items():
             if not _CODE.fullmatch(code):
@@ -3099,8 +3290,10 @@ def read_series(
     Values and flags of one station between ``start`` and ``end`` (inclusive, period start date).
 
     Arguments, the series index and the SHA-256 of the station Parquet file
-    are validated before the iterator is returned. For monthly and
-    half-year series the range filter applies to the period start
+    are validated before the iterator is returned. Of the index these are its
+    checksum, its header and the entry of ``station``, in each month of a
+    sub-daily series too; `read_series_index` validates every station. For
+    monthly and half-year series the range filter applies to the period start
     (``date``). Days or months filled in by the builder are returned with
     the ``missing`` flag. Half-year records carry ``extrema_dates`` and, for
     units with IMGW rows, ``extrema_occurrences`` (``<V>_occurrences``).
@@ -3185,7 +3378,7 @@ def read_series(
         )
         return chain.from_iterable(records for _, records in parts)
     (path,) = paths
-    index = read_series_index(path)
+    index = _series_index(path, station)
     if station not in index.stations:
         raise _station_absent(station, index.dataset)
     descriptor = get_dataset(index.dataset)
@@ -3217,17 +3410,17 @@ def _month_parts(
     The records of a station in each month of a sub-daily series it is in.
 
     ``paths`` are the months within ``start``–``end`` (`_series_paths`), each
-    validated with its station file before anything is returned. The station
-    must be in one of the series' months: when none of ``paths`` holds it, the
-    months outside the range are asked, and a station held only there has no
-    records in the range.
+    validated for the station (`_series_index`) with its file before anything is
+    returned. The station must be in one of the series' months: when none of
+    ``paths`` holds it, the months outside the range are asked, and a station held
+    only there has no records in the range.
     """
-    indexes = [(path, read_series_index(path)) for path in paths]
+    indexes = [(path, _series_index(path, station)) for path in paths]
     holding = [(path, index) for path, index in indexes if station in index.stations]
     if not holding and (
         (start is None and end is None)
         or not any(
-            station in read_series_index(entry.version).stations
+            station in _series_index(entry.version, station).stations
             for entry in series_months(root, dataset=descriptor.key)
             if entry.version is not None and entry.version not in paths
         )
@@ -3305,7 +3498,8 @@ def _version_records(
         # alive at interpreter exit can abort the process after its output (issue #3).
         # It skips an absent column silently, so the columns are checked here.
         file = pq.ParquetFile(pa.BufferReader(data))
-        # ``<V>_occurrences`` is an additive obserwator-series/1 column; older files lack it.
+        # ``<V>_occurrences`` and ``<V>_provider_error`` are additive obserwator-series/1
+        # columns; older files lack them.
         present = set(file.schema_arrow.names)
         for name in names:
             columns += [f"{name}_value", f"{name}_flag"]
@@ -3315,8 +3509,14 @@ def _version_records(
                 columns.append(f"{name}_tier")
             if half_year:
                 columns += [f"{name}_start", f"{name}_end"]
-                if f"{name}_occurrences" in present:
-                    columns.append(f"{name}_occurrences")
+                # Additive columns as well; older files lack them (ADR-059).
+                columns += [
+                    column
+                    for field in ("occurrences", "start_precision", "end_precision")
+                    if (column := f"{name}_{field}") in present
+                ]
+            if f"{name}_provider_error" in present:
+                columns.append(f"{name}_provider_error")
         missing = [column for column in columns if column not in present]
         if missing:
             raise ValueError(
@@ -3413,6 +3613,20 @@ def _records(
                         day=moment or day,
                     )
                 )
+            if row.get(f"{name}_provider_error"):
+                # Beside ``missing``, so a reader that does not know the column reads no
+                # value there (ADR-059).
+                if value is not None:
+                    raise ObserwatorDataError(
+                        message(
+                            "reader.inconsistent_flag_variable_station",
+                            flag="provider_error",
+                            name=name,
+                            station=station,
+                            day=moment or day,
+                        )
+                    )
+                flag = "provider_error"
             tier: Tier | None = None
             if tiers is not None:
                 tier = row.get(f"{name}_tier", tiers[0] if value is not None else None)
@@ -3439,6 +3653,11 @@ def _records(
             for name in names
             if (count := row.get(f"{name}_occurrences")) is not None
         }
+        precision = {
+            name: (row[f"{name}_start_precision"], row[f"{name}_end_precision"])
+            for name in names
+            if half_year and f"{name}_start_precision" in row
+        }
         yield NormalizedRecord(
             station,
             dataset,
@@ -3449,6 +3668,7 @@ def _records(
             extrema_dates=extrema,
             extrema_occurrences=occurrences,
             time=moment,
+            extrema_precision=precision or None,
         )
 
 

@@ -26,7 +26,7 @@ simulations and its release, ADR-036) is served only with ``e_obs = "on"``
 `Instance` is the one filter of both servers (ADR-025 D2). `Instance.keeps` says whether a
 station of a catalog is served: its provider is not ``off`` and, with ``area_mode =
 "clip"``, its location lies inside the area (a station without one does not). The GUI
-reduces each read of the data root with `Instance.reduce` (``obserwator.gui._root``), so
+reduces each read of the data root with `Instance.reduce` (`obserwator.store.snapshot.read_snapshot`), so
 its station layer, the layer's ETag and every station route agree; the REST server
 (``obserwator.api``) applies the same predicate to its routes. The CLI and the MCP
 server, local tools, never apply it. The table holds paths and words only, never a
@@ -56,7 +56,7 @@ from obserwator.datasets import (
     get_provider,
     providers,
 )
-from obserwator.exceptions import ObserwatorValidationError
+from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.messages import message, reason
 
 if TYPE_CHECKING:
@@ -79,8 +79,10 @@ __all__ = [
     "instance_report",
     "load_instance",
     "parse_instance",
+    "read_instance_area",
 ]
 
+AREA_SCHEMA = "obserwator-instance-area/1"
 ProviderState = Literal["visible", "hidden", "off"]
 StartView = Literal["all", "featured", "area", "box"]
 AreaMode = Literal["focus", "clip"]
@@ -272,6 +274,15 @@ class Area:
     def bounds(self) -> Box:
         """The map's bounds in ``clip``: the box with a margin (ADR-025 D5)."""
         return _grown(self.box, BOUNDS_MARGIN, BOUNDS_MARGIN_MIN)
+
+    def document(self) -> dict[str, Any]:
+        """The area as a GeoJSON Feature, ``obserwator-instance-area/1`` (ADR-065)."""
+        return {
+            "schema": AREA_SCHEMA,
+            "type": "Feature",
+            "properties": {"mode": self.mode},
+            "geometry": self.geometry,
+        }
 
 
 def _grown(box: Box, share: float, least: float) -> Box:
@@ -1334,3 +1345,36 @@ def instance_report() -> tuple[dict[str, object] | None, dict[str, object] | Non
             "message": exc.detail,
         }
     return (None if found is None or not found.declared else found.report()), None
+
+
+def read_instance_area() -> dict[str, Any]:
+    """
+    Read the area of the operator's instance as GeoJSON.
+
+    The polygon ``area`` of ``[obserwator.instance]`` in ``nogat.toml`` names, checked
+    as the servers check it at their start (ADR-025 D5).
+
+    Returns
+    -------
+    dict
+        ``obserwator-instance-area/1``: a GeoJSON Feature (WGS84) whose ``properties``
+        hold the ``mode``: ``focus`` (the map draws the outline) or ``clip`` (stations
+        outside are not served).
+
+    Raises
+    ------
+    ObserwatorError
+        ``not_found`` for an instance without an area, or without the section.
+    ObserwatorValidationError
+        The first problem of the section (`parse_instance`).
+    """
+    return area_document(load_instance())
+
+
+def area_document(instance: Instance | None) -> dict[str, Any]:
+    """The area of ``instance`` (`read_instance_area`); ``not_found`` without one."""
+    if instance is None or instance.area is None:
+        raise ObserwatorError(
+            message("instance.no_area"), code="not_found", details={"reason": "no_area"}
+        )
+    return instance.area.document()

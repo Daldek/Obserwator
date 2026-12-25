@@ -5,12 +5,12 @@
 Obserwator is a tool for downloading, exposing, versioning and basic visualization of hydrological and meteorological data published by IMGW-PIB and, since 3.0.0, by ČHMÚ (Czech Hydrometeorological Institute, opendata.chmi.cz). The product provides:
 - Python library (public API)
 - CLI application
-- Web GUI (`obserwator gui serve`): the stations of both providers on a map, their series, Hydrolog's analyses and downloads, PMAXTP of a point
+- Web GUI (`obserwator gui serve`): the stations of both providers on a map, their series, analyses and downloads, PMAXTP of a point
 - Public REST API
 - MCP server for AI agents (`obserwator mcp`, `/mcp`) and a generated agent guide (`AGENTS.md`, `llms.txt`)
 - Optional versioned data store in a raw and a data root ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), [ADR-017](DECISIONS.md#adr-017-the-data-root), [`docs/DECISIONS.md`](DECISIONS.md)) for consumers such as Archiwista and Retman
 
-Analytical and statistical parts (hydrological calculations, probabilistic models, statistical analyses) live in a separate repository (Hydrolog) and are out of scope for this PRD; the GUI shows Hydrolog's results and computes none itself.
+Analytical and statistical parts (hydrological calculations, probabilistic models, statistical analyses) live in repositories of their own (Hydrolog, Statystyk, Meteorolog) and are out of scope for this PRD; the GUI shows their results and computes none itself.
 
 ---
 
@@ -30,7 +30,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | S1 | A hydrologist downloads the daily discharges of a river's gauges for 1951–2025 as plain files and opens them in a spreadsheet. | FR-1.2, FR-2.1, FR-4.3 |
 | S2 | A consumer keeps a reproducible archive: `store check` plans, `store sync` downloads the new archives into the raw root, `series build` and `store catalog` build the data root, and Archiwista pins the versions. | FR-1.6, FR-2.1, FR-4.6 |
 | S3 | An engineer takes the PMAXTP design precipitation of a point for a design storm (directly, or through Hydrograf or Hydrolog). | FR-1.4, FR-2.1 |
-| S4 | A person browses the stations of Poland and Czechia on a map, reads a station's series and Hydrolog's stored analyses, and downloads them. | FR-2.2, FR-3.1, FR-3.3, FR-5.2 to FR-5.7 |
+| S4 | A person browses the stations of Poland and Czechia on a map, reads a station's series and stored analyses, and downloads them. | FR-2.2, FR-3.1, FR-3.3, FR-5.2 to FR-5.7 |
 | S5 | An AI agent discovers the commands, plans a download with `check: true` and runs it through MCP, reading the same envelope and error codes as the CLI. | FR-2.4, FR-2.5, FR-4.1 |
 
 ---
@@ -46,7 +46,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-1.3 | ČHMÚ data (JSON/CSV per station) | Implemented (3.0.0) | 17 `cz.chmu.*` descriptors (daily hydro H/Q/T, daily meteo P/Tmean/Tmax/Tmin with quality and flags, since 3.1.0 also the snow depth and new snow; station lists, current station metadata; since 3.2.0 the validated hourly set, the `recent` and `now` hydrological files and the groundwater of bores and springs, [ADR-032](DECISIONS.md#adr-032-čhmú-groundwater); since 3.6.0 the 10-minute meteorological `now` files of `current read`, [ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)); freshness from directory listings (since 3.10.0, without `--stations`, every station a listing names; [ADR-056](DECISIONS.md#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) D9); station catalog with SPA thresholds |
 | FR-1.4 | PMAXTP data | Implemented | Maximum precipitation of a given duration and probability of exceedance (IMGW-PIB grid only) |
 | FR-1.5 | Warnings | Implemented | Hydro/meteo warnings from API |
-| FR-1.6 | Versioned store | Implemented (3.0.0) | Immutable versions with provenance (both providers) in a raw root (archives, station sources, PMAXTP cells) and a data root (Parquet series, `stations.geojson` per provider, Hydrolog's stored analyses; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), [ADR-017](DECISIONS.md#adr-017-the-data-root)), freshness plan, canonical content (`content_sha256`) and the observation register for ČHMÚ |
+| FR-1.6 | Versioned store | Implemented (3.0.0) | Immutable versions with provenance (both providers) in a raw root (archives, station sources, PMAXTP cells) and a data root (Parquet series, `stations.geojson` per provider, the stored analyses of Hydrolog, Statystyk and Meteorolog; [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), [ADR-017](DECISIONS.md#adr-017-the-data-root)), freshness plan, canonical content (`content_sha256`) and the observation register for ČHMÚ |
 | FR-1.7 | Projects (pins of store versions) | Moved to Archiwista ([ADR-008](DECISIONS.md#adr-008-projects-move-to-archiwista), 2026-10-31) | Obserwator's project manifest and the `imgw project` command group are removed; Archiwista keeps projects in `archiwista-project/1` and pins versions by the store's `sha256` and `content_sha256` |
 | FR-1.8 | Captures of current data | Implemented (3.2.0, [ADR-030](DECISIONS.md#adr-030-captures-and-the-operational-tier)) | Every answer of a source of current data kept as it came in the capture spool and sealed into the raw root per UTC day; `current poll` hourly; the harvests of hydro-back's hourly series and ČHMÚ's `recent` day files (`store sync --pace-until`, since 3.10.0 also `--pace-minutes`, from the day after the last whole harvest the raw root records; [ADR-056](DECISIONS.md#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule)); IMGW-PIB's monthly telemetry; each dataset's tier (`verified`, `telemetry`, `operational`) and each source's publication (`[obserwator.capture]`; hydro.imgw.pl's backend `private` by default) |
 | FR-1.9 | Hourly series | Implemented (3.2.0, [ADR-031](DECISIONS.md#adr-031-hourly-series)) | `pl.imgw.hydro_subdaily` and `cz.chmu.hydro_subdaily`: H, Q and T per hour, one version per month, per hour the highest tier with a value |
@@ -58,9 +58,9 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | ID | Interface | Status | Description |
 |---|-----------|--------|-------------|
 | FR-2.1 | CLI | Implemented | `obserwator` command: catalog groups `datasets`, `variables`, `stations`, `current`, `pmaxtp`, `store`, `series`, `profiles`, `analyses`, `catchments`, `commands` plus `version`, `server`, `mcp`, `gui serve`, `admin`, `config show`; help in Polish or English (`OBSERWATOR_LANG`) |
-| FR-2.2 | GUI | Implemented ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)) | `obserwator gui serve` (extra `gui`, with `cli` for the command): a Starlette app of its own on the data root, reading data only through public functions; every station of both providers on a map, the station panel with series, Hydrolog's stored analyses and downloads, PMAXTP of a point |
+| FR-2.2 | GUI | Implemented ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)) | `obserwator gui serve` (extra `gui`, with `cli` for the command): a Starlette app of its own on the data root, reading data only through public functions; every station of both providers on a map, the station panel with series, stored analyses and downloads, PMAXTP of a point |
 | FR-2.3 | REST API | Implemented | FastAPI with OpenAPI documentation; routes generated from the same command catalog; `Accept-Language`; `GET /llms.txt` |
-| FR-2.4 | Python command catalog | Implemented (3.0.0) | 44 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
+| FR-2.4 | Python command catalog | Implemented (3.0.0) | 51 commands, `command_schema` and `list_commands` (Polish or English texts, declared effects), `run_command`/`check_command`, envelope `obserwator-result/1`, error registry `ERROR_CODES` |
 | FR-2.5 | MCP server | Implemented (3.0.0) | `obserwator[mcp]`: `obserwator mcp` (stdio, read and plan by default, writes with `--allow-writes`) and `/mcp` in the REST server (read and plan only); tools = catalog commands |
 
 ### 3.3. Visualization
@@ -100,7 +100,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-6.7 | Language negotiation (`Accept-Language`, `Content-Language`) | Implemented |
 | FR-6.8 | Agent guide `GET /llms.txt` | Implemented |
 | FR-6.9 | MCP Streamable HTTP `/mcp` (`OBSERWATOR_MCP_ENABLED`) | Implemented — read and plan only |
-| FR-6.10 | Store commands | Implemented — only with the server's `OBSERWATOR_RAW_ROOT` (raw root) and `OBSERWATOR_ROOT` (data root); writes need `OBSERWATOR_STORE_WRITES_ENABLED` + write token (`OBSERWATOR_STORE_WRITE_TOKEN` or `…_FILE`) |
+| FR-6.10 | Store commands | Implemented — only with the server's `OBSERWATOR_RAW_ROOT` (raw root) and `OBSERWATOR_ROOT` (data root); writes need `OBSERWATOR_STORE_WRITES_ENABLED` + the run key (`keys/obserwator-api.key` or the file of `OBSERWATOR_API_KEY_FILE`) |
 | FR-6.11 | Request logging (Nogat's `nogat_logging`: `<state_dir>/obserwator/logs/<kind>-YYYY-MM-DD.jsonl`, kept 14 days, no client addresses) | Implemented ([ADR-019](DECISIONS.md#adr-019-nogat-server-logs)) |
 | FR-6.14 | Cross-origin access only from the configured origins (`OBSERWATOR_CORS_ORIGINS`, none by default), never with credentials; the security headers the GUI sends (`nosniff`, `Referrer-Policy`, `Permissions-Policy`) | Implemented (3.1.0) |
 | FR-6.15 | An operator's instance (`[obserwator.instance]` of `nogat.toml`): the providers and the area served, filtered on the server for every route | Implemented (3.1.0, [ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)) |
@@ -111,7 +111,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | ID | Requirement | Status | Notes |
 |---|-------------|--------|-------|
 | FR-6.12 | API key validation | Not planned | The REST API keys of `obserwator admin` are checked by nothing, deprecated and removed in v4.0.0 ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance) D10); store writes use the one write token |
-| FR-6.13 | Per-key rate limiting | Not Implemented | Only Nginx-level limiting |
+| FR-6.13 | Per-key rate limiting | Implemented | For the keys of the server's clients ([ADR-062](DECISIONS.md#adr-062-the-rest-server-behind-a-front)); no other key is limited |
 
 ---
 
@@ -128,7 +128,7 @@ Analytical and statistical parts (hydrological calculations, probabilistic model
 | FR-5.3 | A station's panel by kind: description, current IMGW-PIB measurements, IMGW-PIB's levels and extremes of a hydrological station ([ADR-021](DECISIONS.md#adr-021-station-details-of-hydroimgwpl)), series as a chart and a table (flags, hydrological or calendar year), analyses, downloads | Implemented |
 | FR-5.4 | „Pomiary bieżące”: IMGW-PIB's current hydrological and meteorological measurements on the map | Implemented |
 | FR-5.5 | Data charts: Nogat's kit chart module (DEV-15.16) with zoom, pan and a readout by pointer and keys | Implemented (the kit's module since 3.5.0, [ADR-039](DECISIONS.md#adr-039-the-charts-are-nogats-kit-chart-module)) |
-| FR-5.6 | The hydrological and meteorological analyses, every number Hydrolog's: the results stored in the data root ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)) shown as they are; a period, distribution or threshold chosen by the person computed on request | Implemented |
+| FR-5.6 | The hydrological and meteorological analyses, every number Hydrolog's, Statystyk's or Meteorolog's: the results stored in the data root ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)) shown as they are; a period, distribution or threshold chosen by the person computed on request | Implemented |
 | FR-5.7 | Downloads: series as CSV, JSON or Parquet, the stations as GeoJSON or CSV, the stored analyses as JSON or CSV, an analysis result as JSON, PMAXTP of a point as CSV or JSON; each with its provider's lines, series, stations and stored analyses with the command line that writes the same file | Implemented |
 | FR-5.8 | Hand-off to Hydrolog (`nogat-handoff/1`) | Implemented |
 | FR-5.9 | PMAXTP of a point picked on the map or by coordinates, without a layer of the grid | Implemented |
@@ -186,7 +186,7 @@ The commands and their options are listed by `obserwator commands list` and `obs
 | NFR-2 | PEP8 compliance | Implemented | Using ruff |
 | NFR-3 | NumPy-style docstrings | Implemented | Enforced by ruff `D` rules, numpy convention |
 | NFR-4 | Unit and contract tests | Implemented | 3837 tests in `/tests/unit` and `/tests/contract`, all offline (2026-11-23); Python = CLI = REST = MCP contract |
-| NFR-5 | GUI browser tests | Implemented | 189 tests in `/tests/e2e` (Playwright, Chromium; marker `e2e`, 44 of them also `hydrolog`), skipped without Chromium (2026-11-23) |
+| NFR-5 | GUI browser tests | Implemented | 189 tests in `/tests/e2e` (Playwright, Chromium; marker `e2e`, 44 of them also `programs`), skipped without Chromium (2026-11-23) |
 | NFR-6 | Live integration tests | Implemented | 73 tests marked `live` (outside the gate, run with `-m live`): `tests/live/test_interfaces_live.py` (51: 36 commands × Python/`obserwator`/REST on real IMGW-PIB servers, live errors, MCP leg) and `tests/live/test_chmu_live.py` (22: ČHMÚ on opendata.chmi.cz) (2026-11-23) |
 | NFR-7 | API response time < 2s | Implemented | For proxied requests |
 | NFR-8 | Online documentation | Implemented | The API page at `/api/v1/docs/` |
@@ -197,7 +197,7 @@ The commands and their options are listed by `obserwator commands list` and `obs
 
 | Out of scope | Reason | Covered by |
 |---|---|---|
-| Hydrological and statistical analyses | Obserwator downloads and serves data; computation belongs to one tool | Hydrolog (Obserwator stores its answers, [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)) |
+| Hydrological and statistical analyses | Obserwator downloads and serves data; each computation belongs to one tool | Hydrolog, Statystyk, Meteorolog (Obserwator stores their answers, [ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), [ADR-064](DECISIONS.md#adr-064-three-programs-compute-the-analyses)) |
 | Forecasts and predictive models | Obserwator reads published observations only | the forecasts of IMGW-PIB (meteo.imgw.pl) and ČHMÚ (chmi.cz) |
 | Machine learning | not a data-access task | none in the ecosystem |
 | Raster and other spatial data (elevation, land cover, soils) | another domain and other providers | Kartograf |

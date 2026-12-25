@@ -6,7 +6,7 @@ services:
     container_name: obserwator-api
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ../data:/app/data:ro
       - api_keys:/app/keys
@@ -62,18 +62,19 @@ services:
       app:
         condition: service_healthy
 
-  # The poll of current data (docs/USAGE.md "Timers"; ADR-056 D8). No daemon: the
-  # host's timer runs `docker compose --profile jobs run --rm jobs current`. The image
-  # has no rsync, so `build` (its spool's copy and push) runs from the host's install,
-  # not here. The roots are the host's OBSERWATOR_RAW_ROOT and OBSERWATOR_ROOT, owned
-  # by OBSERWATOR_UID (default 1000, the image's appuser).
+  # One command of Obserwator per run, for the poll of current data (docs/USAGE.md
+  # "Timers"; ADR-056 D8). No daemon: a scheduler of the host runs
+  # `docker compose --profile jobs run --rm jobs current poll` once an hour; without a
+  # command it only prints the poll's plan. The roots are the host's
+  # OBSERWATOR_RAW_ROOT and OBSERWATOR_ROOT, owned by OBSERWATOR_UID (default 1000,
+  # the image's appuser).
   jobs:
     build:
       context: ..
       dockerfile: docker/Dockerfile
     profiles: ["jobs"]
-    entrypoint: ["/usr/local/bin/obserwator-jobs.sh"]
-    command: ["current", "--check"]
+    entrypoint: ["obserwator"]
+    command: ["current", "poll", "--check"]
     user: "${OBSERWATOR_UID:-1000}:${OBSERWATOR_GID:-1000}"
     read_only: true
     tmpfs:
@@ -85,10 +86,8 @@ services:
     volumes:
       - ${OBSERWATOR_RAW_ROOT:-../data/obserwator-raw}:/srv/obserwator-raw
       - ${OBSERWATOR_ROOT:-../data/obserwator}:/srv/obserwator
-      # The capture spool, the capture lock and the jobs' lock, as the app's logs
+      # The capture spool and its lock, beside the app's logs
       - ${NOGAT_STATE_DIR:-../state}/obserwator:/state/obserwator
-      # The build's weekend (its weekly part) is local time: the host's zone
-      - /etc/localtime:/etc/localtime:ro
     environment:
       - OBSERWATOR_RAW_ROOT=/srv/obserwator-raw
       - OBSERWATOR_ROOT=/srv/obserwator

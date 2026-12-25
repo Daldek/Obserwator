@@ -64,6 +64,10 @@ MESSAGES = {
     "start_needs_box": Text(
         'start_view = "box" needs start_box', 'start_view = "box" wymaga start_box'
     ),
+    "no_area": Text(
+        "This instance has no area ([obserwator.instance] area)",
+        "Ta instancja nie ma obszaru ([obserwator.instance] area)",
+    ),
     "box_needs_start": Text(
         'start_box needs start_view = "box": without it the map does not start on the '
         "box",

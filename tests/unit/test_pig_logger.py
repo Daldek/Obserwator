@@ -33,6 +33,7 @@ from obserwator.store import (
     read_series,
     sync_store,
 )
+from obserwator.store.served import shown_datasets
 from obserwator.store.staging import _match, _sources
 from obserwator.testing import _PigService
 from tests.contract.support import trailing_lines
@@ -486,7 +487,7 @@ def test_the_logger_temperature_exports_hourly_t_with_w_wp_and_rw(
 def test_the_guis_session_serves_the_logger_temperature_hourly_and_unverified():
     # Test 15, inverted by the GUI step (ADR-041's erratum of 2026-12-06): „Dane”
     # offers T at a point that has it, labelled operational data, unverified.
-    served = _session_datasets(providers(), "pl")
+    served = _session_datasets(shown_datasets(providers(), None), "pl")
 
     assert "pl.pig.groundwater_subdaily" in served
     assert {

@@ -1,5 +1,5 @@
 """
-Catalog of the 43 data commands and the single dispatcher of public functions.
+Catalog of the data commands and the single dispatcher of public functions.
 
 ``data_commands`` describes every operation of Obserwator. Each
 command calls exactly one public function whose parameters carry the option
@@ -85,10 +85,12 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
     io_error,
 )
+from obserwator.instance import provider_of_code
 from obserwator.messages import LANGS, Lang, localize, message, reason
 from obserwator.models import StationListEntry
 from obserwator.output import ATTRIBUTION_FILE, DATA_MARKER, STORE_MARKER
 from obserwator.store import analyses as _analyses
+from obserwator.store import cards as _cards
 from obserwator.store import catchments as _catchments
 from obserwator.store import export as _export
 from obserwator.store import hec as _hec
@@ -168,11 +170,14 @@ _IMGW_STATION = "^[0-9]{9}$"
 _SYNOP_STATION = "^[0-9]{5}$"
 # The end of a harvest's window, local time (ADR-030 D9).
 _PACE_UNTIL = "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+# The options of an analysis a person changes: name=value, pairs separated by ";".
+_ASSIGNMENTS = "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$"
 _PATTERN_TEXT = {
     _STATION: message("commands.pattern_station"),
     _IMGW_STATION: message("commands.pattern_imgw_station"),
     _SYNOP_STATION: message("commands.pattern_synop_station"),
     _PACE_UNTIL: message("commands.pattern_pace_until"),
+    _ASSIGNMENTS: message("commands.pattern_assignments"),
 }
 _INTEGER = re.compile(r"-?[0-9]+")
 _ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -236,6 +241,7 @@ _GROUPS = {
     "profiles": message("commands.group_profiles"),
     "analyses": message("commands.group_analyses"),
     "catchments": message("commands.group_catchments"),
+    "instance": message("commands.group_instance"),
     "commands": message("commands.group_commands"),
 }
 _STORE_FUNCTIONS = (
@@ -245,6 +251,7 @@ _STORE_FUNCTIONS = (
     "init_store",
     "store_info",
     "iter_store",
+    "current_versions",
     "check_store",
     "sync_store",
     "build_catalog",
@@ -260,15 +267,20 @@ _STORE_FUNCTIONS = (
     "summarize_series",
     "export_series",
     "export_hec",
+    "make_handoff",
+    "read_station",
+    "read_subdaily",
     "export_stations",
     "build_analyses",
     "check_analyses",
     "list_analyses",
     "read_analysis",
+    "compute_analysis",
     "export_analyses",
     "build_catchments",
     "check_catchments",
     "list_catchments",
+    "read_catchment",
     "export_catchments",
 )
 # Public module of every function the catalog dispatches to (resolved per call).
@@ -287,6 +299,7 @@ _MODULES = {
     "find_stations": "obserwator.stations",
     "fetch_hydro_states": "obserwator.stations",
     "poll_current": "obserwator.captures",
+    "read_instance_area": "obserwator.instance",
     "build_pmaxtp_url": "obserwator.urls",
     **dict.fromkeys(_STORE_FUNCTIONS, "obserwator.store"),
     "command_schema": "obserwator.commands",
@@ -702,6 +715,16 @@ _ANALYSES_VERSION = _option(
 _ANALYSES_ROOT = replace(_ROOT, help=message("commands.analyses_root_help"))
 _ANALYSES_STATION = replace(_STATION_OPTION, required=True)
 _ANALYSES_RULES = (message("commands.analyses_rule_station"),)
+_CHANGED_OPTIONS = _option(
+    "options",
+    "str",
+    message("commands.changed_options_help"),
+    pattern=_ASSIGNMENTS,
+)
+_COMPUTE_RULES = (
+    message("commands.compute_rule_options"),
+    message("commands.compute_rule_program"),
+)
 # CAMELS-PL's catchments of IMGW-PIB's gauges (ADR-037), read from Kartograf's store.
 _CATCHMENTS_VERSION = _option(
     "version",
@@ -842,6 +865,16 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         network=True,
         # A live search rejects root.
         env_root_when={"source": "store"},
+    ),
+    # What a page shows of a station (ADR-065): the GUI's private route gives the same.
+    _command(
+        "stations read",
+        message("commands.stations_read_description"),
+        (_ROOT, replace(_STATION_OPTION, required=True)),
+        function="read_station",
+        result_type="dict",
+        root="data",
+        method="GET",
     ),
     _command(
         "stations export",
@@ -1111,7 +1144,15 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
     _command(
         "store info",
         message("commands.store_info_description"),
-        (_ANY_ROOT,),
+        (
+            _ANY_ROOT,
+            _option(
+                "contents",
+                "bool",
+                message("commands.store_info_contents_help"),
+                default=False,
+            ),
+        ),
         function="store_info",
         result_type="StoreInfo",
         root="data",
@@ -1145,6 +1186,37 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         ),
         function="iter_store",
         result_type="StoreEntry",
+        root="data",
+        result="list",
+        method="GET",
+    ),
+    _command(
+        "store versions",
+        message("commands.store_versions_description"),
+        (
+            _ANY_ROOT,
+            _option(
+                "kind",
+                "choice",
+                message("commands.store_versions_kind_help"),
+                choices=(
+                    "archive",
+                    "series",
+                    "catalog",
+                    "pmaxtp",
+                    "analyses",
+                    "catchments",
+                    "profiles",
+                ),
+                aliases=("-k",),
+            ),
+            replace(
+                _PROVIDER,
+                help=message("commands.store_versions_provider_help"),
+            ),
+        ),
+        function="current_versions",
+        result_type="CurrentVersion",
         root="data",
         result="list",
         method="GET",
@@ -1540,6 +1612,71 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _OUTPUT_RULE,
         ),
     ),
+    # The hours of the chart in „teraz” (ADR-030's step O6, ADR-065).
+    _command(
+        "series subdaily",
+        message("commands.series_subdaily_description"),
+        (
+            _ROOT,
+            replace(_STATION_OPTION, required=True),
+            replace(_START, help=message("commands.subdaily_start_help")),
+        ),
+        function="read_subdaily",
+        result_type="dict",
+        root="data",
+        method="GET",
+        rules=(message("commands.subdaily_rule_live"),),
+        network=True,
+    ),
+    # The series a station's page hands over to Hydrolog (ADR-013 D12, ADR-065).
+    _command(
+        "series handoff",
+        message("commands.series_handoff_description"),
+        (
+            _ROOT,
+            replace(_STATION_OPTION, required=True),
+            _option(
+                "variable",
+                "choice",
+                message("commands.handoff_variable_help"),
+                choices=_cards.HANDOFF_VARIABLES,
+                default="Q",
+            ),
+            _option(
+                "resolution",
+                "choice",
+                message("commands.handoff_resolution_help"),
+                choices=_cards.RESOLUTIONS,
+                default="daily",
+            ),
+            _option(
+                "first_year",
+                "int",
+                message("commands.handoff_first_year_help"),
+                minimum=1700,
+                maximum=2200,
+            ),
+            _option(
+                "last_year",
+                "int",
+                message("commands.handoff_last_year_help"),
+                minimum=1700,
+                maximum=2200,
+            ),
+            _option(
+                "analysis",
+                "choice",
+                message("commands.handoff_analysis_help"),
+                choices=_ANALYSIS_IDS,
+            ),
+            _CHANGED_OPTIONS,
+        ),
+        function="make_handoff",
+        result_type="dict",
+        root="data",
+        method="GET",
+        rules=(message("commands.handoff_rule_resolution"), *_COMPUTE_RULES),
+    ),
     # The profiles of a platform (ADR-047): its hourly values at two or more depths.
     _command(
         "profiles read",
@@ -1632,6 +1769,28 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
         rules=_ANALYSES_RULES,
     ),
+    # An analysis with a person's options (ADR-016 D10, ADR-065): nothing is stored.
+    _command(
+        "analyses compute",
+        message("commands.analyses_compute_description"),
+        (
+            _ROOT,
+            _ANALYSES_STATION,
+            _option(
+                "analysis",
+                "choice",
+                message("commands.analysis_help"),
+                required=True,
+                choices=_ANALYSIS_IDS,
+            ),
+            _CHANGED_OPTIONS,
+        ),
+        function="compute_analysis",
+        result_type="AnalysisResult",
+        root="data",
+        method="GET",
+        rules=(*_ANALYSES_RULES, *_COMPUTE_RULES),
+    ),
     _command(
         "analyses export",
         message("commands.analyses_export_description"),
@@ -1707,6 +1866,16 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         result="list",
         method="GET",
     ),
+    # The outlines a map draws (ADR-065).
+    _command(
+        "catchments read",
+        message("commands.catchments_read_description"),
+        (_CATCHMENTS_ROOT, replace(_STATION_OPTION, required=True)),
+        function="read_catchment",
+        result_type="dict",
+        root="data",
+        method="GET",
+    ),
     _command(
         "catchments export",
         message("commands.catchments_export_description"),
@@ -1763,6 +1932,16 @@ _GUIDE = _command(
     requires=_NEEDS_OUTPUT,
     result_type="str",
     rules=(_OUTPUT_RULE,),
+)
+_CATALOG += (
+    _command(
+        "instance area",
+        message("commands.instance_area_description"),
+        (),
+        function="read_instance_area",
+        result_type="dict",
+        method="GET",
+    ),
 )
 _CATALOG += (
     _command(
@@ -1876,7 +2055,7 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
 
 def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
     """
-    Return the catalog of all 42 data commands or its view for one provider.
+    Return the catalog of all data commands or its view for one provider.
 
     Parameters
     ----------
@@ -2438,6 +2617,27 @@ def _rules_catchments_export(options: Options) -> None:
     _export._needs_output(options.get("format"), options.get("output"))
 
 
+def _rules_analysis_options(options: Options) -> None:
+    """The changed options against the analysis' own, before any program runs."""
+    _analyses._overrides(get_definition(options["analysis"]), options.get("options"))
+
+
+def _rules_handoff(options: Options) -> None:
+    _cards.check_handoff(
+        options.get("resolution", "daily"),
+        first_year=options.get("first_year"),
+        last_year=options.get("last_year"),
+        analysis=options.get("analysis"),
+        options=options.get("options"),
+    )
+    if options.get("resolution") == "annual":
+        name = options.get("analysis") or _cards.handoff_analysis(
+            options.get("variable", "Q")
+        )
+        # The levels have no analysis by default: get_definition says so
+        _rules_analysis_options({**options, "analysis": name})
+
+
 def _rules_series_hec(options: Options) -> None:
     # The options no series decides and the dataset's HEC type, refused before any
     # read as `export_hec` refuses them (ADR-045); a HEC-DSS file needs output.
@@ -2474,6 +2674,8 @@ _RULES: dict[str, Rule] = {
     "series summary": _rules_series,
     "series export": _rules_series,
     "series hec": _rules_series_hec,
+    "series handoff": _rules_handoff,
+    "analyses compute": _rules_analysis_options,
     "analyses export": _rules_result_file,
     "catchments export": _rules_catchments_export,
     "commands guide": _rules_result_file,
@@ -3648,10 +3850,12 @@ def _status(result: object) -> Status:
             len(result.items) + sum(status in _DONE for status in builds),
         )
     if isinstance(result, _analyses.AnalysesReport):
+        # A program that cannot be used leaves its analyses as they are (ADR-064).
         providers_ = [item.status for item in result.providers]
+        unusable = [item.status for item in result.programs].count("unavailable")
         return _outcome(
             result.status == "cancelled",
-            providers_.count("failed") + int(result.status == "failed"),
+            providers_.count("failed") + int(result.status == "failed") + unusable,
             sum(status in _DONE for status in providers_),
         )
     # The captures import the store's types, so they come after the store package
@@ -3984,7 +4188,7 @@ def _analyses_build_lines(options: Options, result: object) -> Attribution:
     """
     The lines of the analyses versions a build wrote or kept.
 
-    Derived from each provider's data; of the stored lines only Hydrolog's own stay
+    Derived from each provider's data; of the stored lines only the programs' own stay
     (`carried`), as a version kept from before ECO-065 holds retired lines.
     """
     lines = Attribution()
@@ -4035,11 +4239,20 @@ def _catchments_lines(options: Options, result: object) -> Attribution:
     return _catchments.read_catchments_index(version).lines
 
 
+def _document_lines(options: Options, result: object) -> Attribution:
+    """The lines a document of `obserwator.store.cards` carries."""
+    document = cast("Mapping[str, Iterable[str]]", result)
+    return Attribution(
+        tuple(document.get("attribution", ())), tuple(document.get("terms_notice", ()))
+    )
+
+
 # The lines of the data a command returns, reads or writes (ADR-012); commands
 # without provider data (the registry, URLs, plans, the store state) have none.
 _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "datasets download": _download_lines,
     "stations find": _stations_lines,
+    "stations read": _document_lines,
     "stations export": _stations_export_lines,
     "current read": _current_lines,
     "current hydro": _origin_lines("imgw"),
@@ -4062,12 +4275,16 @@ _ATTRIBUTIONS: dict[str, Callable[[Options, object], Attribution]] = {
     "series summary": _series_lines,
     "series export": _series_lines,
     "series hec": _series_lines,
+    "series subdaily": _document_lines,
+    "series handoff": _document_lines,
     "analyses build": _analyses_build_lines,
     "analyses list": _analyses_lines,
     "analyses read": _analyses_lines,
+    "analyses compute": _analyses_lines,
     "analyses export": _analyses_lines,
     "catchments build": _catchments_lines,
     "catchments list": _catchments_lines,
+    "catchments read": _document_lines,
     "catchments export": _catchments_lines,
 }
 
@@ -4462,7 +4679,23 @@ def _pmaxtp_url(options: Options) -> str:
 
 
 def _check_pmaxtp_fetch(options: Options, hooks: Hooks) -> StorePlan:
-    return _live("pmaxtp fetch", [_pmaxtp_url(options)])
+    from obserwator import _pmaxtp_kept
+
+    url = _pmaxtp_url(options)
+    found = _pmaxtp_kept.near(
+        options["latitude"], options["longitude"], options.get("method", "POT")
+    )
+    if found is None:
+        return _live("pmaxtp fetch", [url])
+    return _reading(
+        "pmaxtp fetch",
+        message(
+            "commands.pmaxtp_near",
+            edition=found.edition,
+            date=str(found.fetched_at)[:10],
+            source=found.source,
+        ),
+    )
 
 
 def _check_pmaxtp_url(options: Options, hooks: Hooks) -> StorePlan:
@@ -4805,6 +5038,33 @@ def _check_analyses(command: str) -> Checker:
     return check
 
 
+def _check_station(command: str) -> Checker:
+    """Plan of a command of one station, which its provider's catalog must hold."""
+
+    def check(options: Options, hooks: Hooks) -> StorePlan:
+        root, station = cast(Path, options["root"]), str(options["station"])
+        provider = provider_of_code(station)
+        try:
+            found = provider is not None and any(
+                feature.station_code == station
+                for feature in _store.read_catalog(root=root, provider=provider)
+            )
+        except ObserwatorError as exc:
+            status: Literal["current", "missing", "check_failed"] = (
+                "missing" if exc.code == "not_found" else "check_failed"
+            )
+            detail = reason(exc)
+        else:
+            status = "current" if found else "missing"
+            detail = message(
+                "commands.read_station" if found else "gui.errors.no_station",
+                station=station,
+            )
+        return _plan(root, [PlanAction(command, status, detail)])
+
+    return check
+
+
 def _check_catchments(command: str) -> Checker:
     """Plan of listing or exporting catchments: the version's index is read."""
 
@@ -4884,6 +5144,7 @@ _CHECKS: dict[str, Checker] = {
     "datasets providers": _check_datasets_providers,
     "variables list": _check_variables_list,
     "stations find": _check_stations,
+    "stations read": _check_station("stations read"),
     "stations export": _check_stations_export,
     "current read": _check_current_read,
     "current hydro": _check_current("hydro"),
@@ -4900,6 +5161,7 @@ _CHECKS: dict[str, Checker] = {
     "store init": _check_store_init,
     "store info": _check_reading("store info", "root"),
     "store scan": _check_reading("store scan", "root"),
+    "store versions": _check_reading("store versions", "root"),
     "store check": _twin("check_store", without=("plan",)),
     "store sync": _check_store_sync,
     "store catalog": _twin("check_catalog"),
@@ -4912,13 +5174,20 @@ _CHECKS: dict[str, Checker] = {
     "series summary": _check_series("series summary"),
     "series export": _check_series("series export"),
     "series hec": _check_series("series hec"),
+    "series subdaily": _check_station("series subdaily"),
+    "series handoff": _check_station("series handoff"),
     "analyses build": _twin("check_analyses"),
     "analyses list": _check_analyses("analyses list"),
     "analyses read": _check_analyses("analyses read"),
+    "analyses compute": _check_station("analyses compute"),
     "analyses export": _check_analyses("analyses export"),
     "catchments build": _twin("check_catchments"),
     "catchments list": _check_catchments("catchments list"),
+    "catchments read": _check_station("catchments read"),
     "catchments export": _check_catchments("catchments export"),
+    "instance area": lambda options, hooks: _reading(
+        "instance area", message("commands.instance_area_description")
+    ),
     "commands list": lambda options, hooks: _reading(
         "commands list", message("commands.command_list_description")
     ),
@@ -5067,7 +5336,7 @@ def _input_schema(spec: DataCommand, lang: Lang) -> dict[str, object]:
     function, check twin, result, effects, CLI flags, REST route, rules,
     examples, exclusive groups).
     """
-    group, name = spec.name.split(" ", 1)
+    group = spec.name.split(" ", 1)[0]
     schema: dict[str, object] = {
         "$schema": _DIALECT,
         "title": spec.name,
@@ -5101,14 +5370,7 @@ def _input_schema(spec: DataCommand, lang: Lang) -> dict[str, object]:
             "command": f"obserwator {spec.name}",
             "flags": {option.name: _flags(option) for option in spec.options},
         },
-        "rest": None
-        if spec.method is None
-        else {
-            "method": spec.method,
-            "path": f"/api/v1/{group}/{name}",
-            "server_options": [o.name for o in spec.options if o.rest == "server"],
-            "local_options": [o.name for o in spec.options if o.rest == "local"],
-        },
+        "rest": _rest_entry(spec),
         "rules": [localize(rule, lang) for rule in spec.rules],
         "examples": [
             {"call": example.call, "result": copy.deepcopy(example.result)}
@@ -5160,6 +5422,7 @@ _MEANINGS = {
     ("kind", "pmaxtp"): message("commands.meaning_kind_pmaxtp"),
     ("kind", "analyses"): message("commands.meaning_kind_analyses"),
     ("kind", "catchments"): message("commands.meaning_kind_catchments"),
+    ("kind", "profiles"): message("commands.meaning_kind_profiles"),
     ("kind", "observation"): message("commands.meaning_kind_observation"),
     ("kind", "problem"): message("commands.meaning_kind_problem"),
     ("params", "H"): message("commands.meaning_params_h"),
@@ -5189,6 +5452,10 @@ _MEANINGS = {
     ("stage", "gauge"): message("commands.meaning_stage_gauge"),
     ("tz", "UTC"): message("commands.meaning_tz_utc"),
     ("tz", "UTC+01:00"): message("commands.meaning_tz_utc_plus_one"),
+    ("variable", "Q"): message("commands.meaning_params_q"),
+    ("variable", "H"): message("commands.meaning_params_h"),
+    ("resolution", "daily"): message("commands.meaning_resolution_daily"),
+    ("resolution", "annual"): message("commands.meaning_resolution_annual"),
 }
 
 
@@ -5264,8 +5531,9 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
     the ``store`` extra or lack a version, and a run writing it can find it
     locked by another writer; a write can fail in the file system; a server
     refuses a write it does not allow and a path outside its allowed
-    directories. A build of the analyses runs Hydrolog's program, which can
-    fail or be stopped. A HEC form finds no value in a range or a gap that
+    directories. A build of the analyses, one computed on request and the annual
+    maxima of a hand-off run programs, which can fail or be stopped. A HEC form finds
+    no value in a range or a gap that
     HEC-RAS's table cannot hold (ADR-045).
     """
     codes: set[str] = {"validation_error", "internal_error"}
@@ -5279,8 +5547,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
             codes.add("conflict")
     if writes != "none":
         codes |= {"io_error", "forbidden", "cancelled"}
-    if spec.function == "build_analyses":
-        codes.add("source_unavailable")
+    if spec.function in ("build_analyses", "compute_analysis", "make_handoff"):
+        codes |= {"source_unavailable", "cancelled"}
     if spec.function == "export_hec":
         codes |= {"no_data", "unsupported"}
     if any(option.type == "path" for option in spec.options):
@@ -5290,7 +5558,7 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
 
 def _entry(spec: DataCommand, lang: Lang) -> dict[str, object]:
     """The ``commands-1`` entry of ``spec`` (AGI-2.2) with Obserwator's extensions."""
-    group, name = spec.name.split(" ", 1)
+    group = spec.name.split(" ", 1)[0]
     description = localize(spec.description, lang)
     polish = localize(spec.description, "pl")
     writes = _writes(spec)
@@ -5340,17 +5608,36 @@ def _entry(spec: DataCommand, lang: Lang) -> dict[str, object]:
         entry["exclusive"] = [list(names) for names in spec.exclusive]
     if spec.store_only:
         entry["store_only"] = True
-    entry["rest"] = (
-        None
-        if spec.method is None
-        else {
-            "method": spec.method,
-            "path": f"/api/v1/{group}/{name}",
-            "server_options": [o.name for o in spec.options if o.rest == "server"],
-            "local_options": [o.name for o in spec.options if o.rest == "local"],
-        }
-    )
+    entry["rest"] = _rest_entry(spec)
     return entry
+
+
+def _rest_route(spec: DataCommand) -> dict[str, object] | None:
+    """
+    The route of a command on the REST server, None without one (Nogat AGI-6.1).
+
+    ``key`` says whether a run needs the server's run key: a ``POST`` writes a root of
+    the server. An export, whose only writes go to local options, answers inline.
+    """
+    if spec.method is None:
+        return None
+    return {
+        "method": spec.method,
+        "path": f"/api/v1/{spec.name.replace(' ', '/')}",
+        "key": spec.method == "POST",
+    }
+
+
+def _rest_entry(spec: DataCommand) -> dict[str, object] | None:
+    """`_rest_route` with the options a request may not give: the server's, the local."""
+    route = _rest_route(spec)
+    if route is None:
+        return None
+    return {
+        **route,
+        "server_options": [o.name for o in spec.options if o.rest == "server"],
+        "local_options": [o.name for o in spec.options if o.rest == "local"],
+    }
 
 
 def _catalog(lang: Lang, entries: list[dict[str, object]]) -> dict[str, object]:
@@ -5390,10 +5677,10 @@ def command_schema(
     (the type of the envelope's ``result``), ``requires`` (options required by
     another option), ``alternatives`` (groups of options of which exactly one is
     required), ``exclusive``, ``store_only`` (no plain mode) and ``rest`` (the
-    route, or null); per option ``format`` (``date``), ``items`` (the JSON
-    Schema of a list item), ``writes`` (``add`` or ``replace``: giving it writes
-    a file), ``store_only`` (valid only with a store) and ``flags`` (the CLI
-    flags).
+    route with ``key``, whether a run needs the server's run key, or null); per
+    option ``format`` (``date``), ``items`` (the JSON Schema of a list item),
+    ``writes`` (``add`` or ``replace``: giving it writes a file), ``store_only``
+    (valid only with a store) and ``flags`` (the CLI flags).
 
     Parameters
     ----------
@@ -5470,7 +5757,8 @@ def list_commands(*, lang: Lang = "en") -> dict[str, object]:
         command itself when ``--check`` plans it, else null), ``writes``,
         ``network``, ``idempotent`` (the ``effects`` of `command_schema`),
         ``result`` (``object``, ``list`` or ``stream``), ``result_type`` and
-        ``rest`` (method and path, or null).
+        ``rest`` (method, path and ``key``, whether a run needs the server's run key,
+        or null).
 
     Raises
     ------
@@ -5481,7 +5769,7 @@ def list_commands(*, lang: Lang = "en") -> dict[str, object]:
     language = cast(Lang, _choice(_LANGUAGE, lang))
     rows: list[dict[str, object]] = []
     for spec in _COMMANDS:
-        group, name = spec.name.split(" ", 1)
+        group = spec.name.split(" ", 1)[0]
         writes = _writes(spec)
         rows.append(
             {
@@ -5496,9 +5784,7 @@ def list_commands(*, lang: Lang = "en") -> dict[str, object]:
                 "idempotent": spec.idempotent,
                 "result": spec.result,
                 "result_type": _RESULT_TYPES[spec.name],
-                "rest": None
-                if spec.method is None
-                else {"method": spec.method, "path": f"/api/v1/{group}/{name}"},
+                "rest": _rest_route(spec),
             }
         )
     return {

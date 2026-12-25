@@ -6,7 +6,31 @@
     "OBSERWATOR_ADMIN_API_KEY_FILE": {
       "secret": true
     },
+    "OBSERWATOR_API_KEY": {
+      "files": [
+        "keys/obserwator-api.key",
+        "OBSERWATOR_API_KEY_FILE"
+      ],
+      "secret": true
+    },
+    "OBSERWATOR_API_KEY_FILE": {
+      "secret": true
+    },
+    "OBSERWATOR_FRONT_KEY": {
+      "files": [
+        "keys/obserwator-front.key",
+        "OBSERWATOR_FRONT_KEY_FILE"
+      ],
+      "secret": true
+    },
+    "OBSERWATOR_FRONT_KEY_FILE": {
+      "secret": true
+    },
     "OBSERWATOR_GDANSKIE_WODY_API_KEY": {
+      "files": [
+        "keys/obserwator-gdanskie-wody-api.key",
+        "OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE"
+      ],
       "secret": true
     },
     "OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE": {
@@ -17,6 +41,14 @@
     },
     "OBSERWATOR_STORE_WRITE_TOKEN_FILE": {
       "secret": true
+    },
+    "allowed_hosts": {
+      "default": [],
+      "secret": false
+    },
+    "analyses_queue": {
+      "default": 32,
+      "secret": false
     },
     "api_keys_file": {
       "default": "<data_dir>/obserwator/api_keys.json",
@@ -54,6 +86,14 @@
       "default": "development",
       "secret": false
     },
+    "feedback_daily_limit": {
+      "default": 200,
+      "secret": false
+    },
+    "feedback_max_mb": {
+      "default": 10,
+      "secret": false
+    },
     "gdanskie_wody_request_interval": {
       "default": 1.0,
       "secret": false
@@ -67,7 +107,7 @@
       "secret": false
     },
     "host": {
-      "default": "0.0.0.0",
+      "default": "127.0.0.1",
       "secret": false
     },
     "hydrolog_command": {
@@ -91,6 +131,18 @@
     },
     "mcp_enabled": {
       "default": false,
+      "secret": false
+    },
+    "meteorolog_command": {
+      "default": null,
+      "secret": false
+    },
+    "pmaxtp_limit": {
+      "default": 30,
+      "secret": false
+    },
+    "pmaxtp_total_limit": {
+      "default": 120,
       "secret": false
     },
     "port": {
@@ -123,6 +175,10 @@
     },
     "state_dir": {
       "default": "<state_dir>",
+      "secret": false
+    },
+    "statystyk_command": {
+      "default": null,
       "secret": false
     },
     "store_writes_enabled": {

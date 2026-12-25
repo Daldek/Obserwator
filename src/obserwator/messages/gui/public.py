@@ -79,6 +79,16 @@ MESSAGES: dict[str, Text] = {
         "Too many reports from this address. Try again in {seconds} s.",
         "Za dużo zgłoszeń z tego adresu. Spróbuj ponownie za {seconds} s.",
     ),
+    "public.feedback_full": Text(
+        "No more reports are taken today. Try again tomorrow.",
+        "Dziś nie przyjmujemy już zgłoszeń. Spróbuj ponownie jutro.",
+    ),
+    "public.feedback_file_full": Text(
+        "{file} holds {size} bytes, its bound (feedback_max_mb): no report is taken "
+        "until some are deleted",
+        "{file} ma {size} bajtów, tyle, ile może (feedback_max_mb): zgłoszenia nie są "
+        "przyjmowane, dopóki część nie zostanie usunięta",
+    ),
     "public.feedback_io_error": Text(
         "The report could not be stored. Try again later.",
         "Nie udało się zapisać zgłoszenia. Spróbuj ponownie później.",

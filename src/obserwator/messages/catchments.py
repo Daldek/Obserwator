@@ -10,12 +10,8 @@ MESSAGES = {
         "pyproj, pyogrio); brakuje: {module}",
     ),
     "hint_extra": Text(
-        'Install Obserwator with the extra catchments: uv add "obserwator[catchments] '
-        '@ git+https://github.com/Daldek/Obserwator.git" --with "kartograf @ '
-        'git+https://github.com/Daldek/Kartograf.git@v0.10.1"',
-        'Zainstaluj Obserwatora z dodatkiem catchments: uv add "obserwator[catchments] '
-        '@ git+https://github.com/Daldek/Obserwator.git" --with "kartograf @ '
-        'git+https://github.com/Daldek/Kartograf.git@v0.10.1"',
+        "Install Obserwator with the extra catchments: {install}",
+        "Zainstaluj Obserwatora z dodatkiem catchments: {install}",
     ),
     "hint_download": Text(
         "Fetch the catchments of CAMELS-PL into Kartograf's store first: kartograf "

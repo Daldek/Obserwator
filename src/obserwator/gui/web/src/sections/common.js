@@ -1,10 +1,10 @@
 // Building blocks of the station panel's sections, shared by the hydrological and the
 // meteorological views. The shell styles them (css/app.css); their props are fixed.
 //
-// An analysis is read by its id (one call of Hydrolog's program, the registry of ADR-016
+// An analysis is read by its id (one call of its tool's program, the registry of ADR-016
 // D4): `useAnalysis(code, "characteristic.Q", overrides)` gives the stored result
 // without overrides and one computed on request with them (ADR-013 D7). The result is
-// `obserwator-analysis/1`: `status` ("ok" | "failed"), `envelope` (Hydrolog's
+// `obserwator-analysis/1`: `status` ("ok" | "failed"), `envelope` (the program's
 // `hydrolog-result/1`: `result`, `notices`, `inputs`, `attribution`, `terms_notice`) or
 // `error` (`hydrolog-error/1`), `command`, `options`, `inputs` [{dataset, series_version,
 // series_sha256}], `hydrolog` {version}, `computed_at`, `stored` (true for a stored result),
@@ -77,7 +77,7 @@ function clean(overrides) {
  * @param {string|null} id the analysis id
  * @param {Record<string, unknown>} [overrides] the person's options; none for the stored result
  * @returns {{data: object|null, error: Error|null, loading: boolean, result: object|null}}
- *   `result` is Hydrolog's own result (`data.envelope.result`) when the call succeeded
+ *   `result` is the program's own result (`data.envelope.result`) when the call succeeded
  */
 export function useAnalysis(code, id, overrides = {}) {
   const chosen = clean(overrides);
@@ -105,7 +105,7 @@ export function useAnalysis(code, id, overrides = {}) {
   return { ...state, result };
 }
 
-/** The message of a failed analysis: Hydrolog's error document, else the API's error. */
+/** The message of a failed analysis: the program's error document, else the API's error. */
 export function failure(state) {
   if (state.error) return state.error.message;
   if (state.data && state.data.status === "failed" && state.data.error) return refusal(state.data.error);
@@ -113,7 +113,7 @@ export function failure(state) {
 }
 
 /**
- * How Hydrolog got the p-value of a Mann–Kendall test (`p_value_method` of Hydrolog
+ * How Statystyk got the p-value of a Mann–Kendall test (`p_value_method` of Hydrolog
  * 0.9.0: exact below 10 values, else the normal approximation), in words; "–" for a
  * result without it.
  *
@@ -125,7 +125,15 @@ export function pValueMethod(result) {
   return method && has(`sections.p_value_method.${method}`) ? t(`sections.p_value_method.${method}`) : "–";
 }
 
-/** A number of Hydrolog's details as the page writes it: up to four significant digits. */
+/** The programs that compute the analyses, by the name a result gives (`program.name`). */
+const PROGRAMS = { hydrolog: "Hydrolog", statystyk: "Statystyk", meteorolog: "Meteorolog" };
+
+/** A program as the page names it: „Statystyk 0.4.0”; the name alone without a version. */
+export function programText(name, version) {
+  return [PROGRAMS[name] || name, version].filter(Boolean).join(" ");
+}
+
+/** A number of an answer's details as the page writes it: up to four significant digits. */
 function detailNumber(value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return value === null || value === undefined ? "–" : String(value);
   if (Number.isInteger(value)) return fmt(value, 0);
@@ -133,7 +141,7 @@ function detailNumber(value) {
   return fmt(value, size >= 100 ? 1 : size >= 1 ? 3 : 4).replace(/0+$/, "").replace(/[.,]$/, "");
 }
 
-/** A physical range of Hydrolog's details (`low`, `high`, inclusive or not) in brackets. */
+/** A physical range of the program's details (`low`, `high`, inclusive or not) in brackets. */
 function rangeText(range) {
   if (!range || typeof range !== "object") return "–";
   const low = range.low === null || range.low === undefined ? "−∞" : detailNumber(range.low);
@@ -147,9 +155,9 @@ function distributionName(name) {
 }
 
 /**
- * The condition of a formula Hydrolog names in a refusal (`details.constraint`) in the
+ * The condition of a formula the program names in a refusal (`details.constraint`) in the
  * page's language where the catalog words it (`sections.constraint.<name>`), else in the
- * words of Hydrolog's spec (`details.text`).
+ * words of the program's spec (`details.text`).
  */
 function conditionText(details) {
   const name = details.constraint;
@@ -158,9 +166,9 @@ function conditionText(details) {
 }
 
 /**
- * Hydrolog's error document of a failed analysis in the page's language: a refusal of a
+ * A program's error document of a failed analysis in the page's language: a refusal of a
  * formula of Hydrolog 0.9.0 by its `details.reason` (`precondition_failed`,
- * `outside_physical_range`, `invalid_type`), else Hydrolog's English message.
+ * `outside_physical_range`, `invalid_type`), else the program's English message.
  *
  * @param {{message?: string, title?: string, details?: object}} error `hydrolog-error/1`
  * @returns {string}
@@ -177,6 +185,10 @@ export function refusal(error) {
       : t("sections.refusal.outside_physical_range", { name, value: detailNumber(details.value), range: rangeText(details.range) });
   } else if (details.reason === "invalid_type") {
     text = t("sections.refusal.invalid_type", { name });
+  } else if (details.reason === "no_whole_year") {
+    text = t("sections.refusal.no_whole_year");
+  } else if (details.reason === "gap_code") {
+    text = t("sections.refusal.gap_code", { value: detailNumber(details.value), count: detailNumber(details.count), first_date: details.first_date });
   }
   if (text && details.distribution && details.fit_method) {
     const method = has(`meteo.fit.${details.fit_method}`) ? t(`meteo.fit.${details.fit_method}`) : details.fit_method;
@@ -233,7 +245,7 @@ export function Section({ title, info, guide, states = [], failures = true, chil
 }
 
 /**
- * Who computed it: Hydrolog's command and version with the versions of its formulas
+ * Who computed it: the program, its version and command with the versions of its formulas
  * (`formula_versions`, Nogat CMP-2.8), the series version, and whether the result was
  * stored or computed on request. A series version is named by its label, as „Dane” names
  * it; the input's identifier (the version's directory in the data root) is its tooltip.
@@ -248,11 +260,11 @@ export function Provenance({ results }) {
     const key = `${doc.command} ${doc.stored ? "stored" : "computed"}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const version = doc.hydrolog && doc.hydrolog.version;
+    const { name, version } = doc.program;
     const when = doc.stored ? t("sections.stored", { when: fmtDateTime(doc.computed_at) }) : t("sections.on_request");
     const formulas = Object.entries(doc.formula_versions || {});
     items.push(
-      html`<span class="prov prov-hydrolog" title=${JSON.stringify(doc.options || {})}>Hydrolog ${version || ""} · <code>${doc.command}</code> · ${when}</span>`,
+      html`<span class=${`prov prov-program prov-${name}`} title=${JSON.stringify(doc.options || {})}>${programText(name, version)} · <code>${doc.command}</code> · ${when}</span>`,
     );
     if (formulas.length) {
       items.push(
@@ -332,7 +344,7 @@ export function YearRange({ first, last, from, to, onApply, label, recommend = t
 /**
  * The cells of a table's CSV: per column its `csv` pairs `[name, (value, row) => cell]`
  * (none leaves the column out), else its key with the row's value; a cell is the value
- * as Hydrolog's result holds it (a number, a text, true or false, a list of them joined
+ * as the program's result holds it (a number, a text, true or false, a list of them joined
  * by ";"), never as the page writes it, and null for anything else.
  *
  * @param {{key: string, csv?: [string, (value, row) => unknown][]}[]} columns
@@ -436,7 +448,7 @@ export function Figures({ items }) {
 }
 
 /**
- * The codes of Hydrolog's notices of a value outside a range of a formula, and the
+ * The codes of the program's notices of a value outside a range of a formula, and the
  * catalog's wording of each: `outside_typical_range` is the name of
  * `outside_applicability` before Hydrolog 0.9.0, kept by stored analyses.
  */
@@ -468,11 +480,42 @@ function rangeNotice(notice) {
 }
 
 /**
- * The notices of Hydrolog's results (e.g. `short_reference_period`), each once (a range
+ * A detail of a notice as the page writes it: a code by its word (`sections.word.<detail>.
+ * <code>`), a number, a list of these joined.
+ */
+function detailText(name, value) {
+  if (Array.isArray(value)) return value.map((item) => detailText(name, item)).join(", ");
+  if (typeof value === "number") return Number.isInteger(value) ? String(value) : detailNumber(value);
+  // The dates of a half-year whose file names no day: both its ends, `2018-11-01/2019-04-30`
+  if (name === "dates") return String(value ?? "–").replace("/", "–");
+  const key = `sections.word.${name}.${String(value).replaceAll(" ", "_")}`;
+  return has(key) ? t(key) : value;
+}
+
+/** The placeholders of a notice's sentence: its details, worded. */
+function noticeValues(details) {
+  return Object.fromEntries(Object.entries(details || {}).map(([name, value]) => [name, detailText(name, value)]));
+}
+
+/**
+ * The key of a notice's sentence: `extreme_left_out` of half-years knows no days with a
+ * value (`days_with_data` null), so its sentence names none.
+ */
+const noticeSentence = ({ code, details }) =>
+  code === "extreme_left_out" && !(details || {}).days_with_data
+    ? "sections.notice.extreme_left_out.half_years"
+    : `sections.notice.${code}`;
+
+/** What tells a notice from another of its code: the fit it is about, where it names one. */
+const noticeKey = (notice) => [notice.code, (notice.details || {}).distribution, (notice.details || {}).fit_method].join(" ");
+
+/**
+ * The notices of the programs' results (e.g. `short_reference_period`) and Obserwator's own
+ * of them (`own_notices`), each once (one of a fit once per fit, a range
  * notice once per parameter, `interval_not_computed` once per reason and fit), in the
  * page's language where the catalog words the code (`sections.notice.<code>`, its
  * placeholders the notice's `details`; `interval_not_computed` by its `details.reason`,
- * sections/intervals.js), else in Hydrolog's English.
+ * sections/intervals.js), else in the program's English.
  *
  * @param {{states: object[]}} props
  */
@@ -480,13 +523,14 @@ export function Notices({ states }) {
   const seen = new Set();
   const items = [];
   for (const state of states) {
-    const notices = (state.data && state.data.envelope && state.data.envelope.notices) || [];
-    for (const notice of notices) {
+    const given = (state.data && state.data.envelope && state.data.envelope.notices) || [];
+    const own = (state.data && state.data.own_notices) || [];
+    for (const notice of [...given, ...own]) {
       const key = Object.hasOwn(RANGE_NOTICES, notice.code)
         ? `${notice.code} ${(notice.details || {}).parameter}`
         : isIntervalNotice(notice)
           ? intervalNoticeKey(notice)
-          : notice.code;
+          : noticeKey(notice);
       if (seen.has(key)) continue;
       seen.add(key);
       items.push(notice);
@@ -498,8 +542,8 @@ export function Notices({ states }) {
       ? rangeNotice(n)
       : isIntervalNotice(n)
         ? intervalNoticeText(n)
-        : has(`sections.notice.${n.code}`)
-          ? t(`sections.notice.${n.code}`, n.details || {})
+        : has(noticeSentence(n))
+          ? t(noticeSentence(n), noticeValues(n.details))
           : n.message;
   return html`<ul class="ana-notices">${items.map((n) => html`<li class=${`notice notice-${n.level}`}>${text(n)}</li>`)}</ul>`;
 }

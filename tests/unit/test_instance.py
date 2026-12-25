@@ -748,6 +748,44 @@ def test_the_start_view_falls_back_to_the_whole_extent_when_empty():
 # --- secrets, the deprecated keys, the layout ----------------------------------------------
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no permission bits")
+@pytest.mark.parametrize("linked", [False, True])
+def test_a_credential_of_systemd_keeps_the_mode_systemd_gives_it(
+    tmp_path, monkeypatch, linked
+):
+    given = tmp_path / "credentials" / "obserwator.service"
+    given.mkdir(parents=True)
+    key = given / "admin"
+    key.write_text("k" * 40 + "\n", encoding="utf-8")
+    key.chmod(0o440)
+    if linked:
+        named = tmp_path / "admin.key"
+        named.symlink_to(key)
+    else:
+        named = key
+    monkeypatch.setenv("OBSERWATOR_ADMIN_API_KEY_FILE", str(named))
+    refused = [("secret_file_mode", "OBSERWATOR_ADMIN_API_KEY_FILE")]
+
+    def problems() -> list[tuple[str, str]]:
+        return [(p["code"], p["option"]) for p in credential_problems()]
+
+    monkeypatch.delenv("CREDENTIALS_DIRECTORY", raising=False)
+    assert problems() == refused
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(given))
+    assert problems() == []
+    check_credentials("admin", strict=True)
+    # A neighbour whose name only starts alike, and a link out of the directory
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(given)[:-1])
+    assert problems() == refused
+    outside = tmp_path / "outside.key"
+    outside.write_text("k" * 40, encoding="utf-8")
+    outside.chmod(0o440)
+    (given / "outside").symlink_to(outside)
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(given))
+    monkeypatch.setenv("OBSERWATOR_ADMIN_API_KEY_FILE", str(given / "outside"))
+    assert problems() == refused
+
+
 def test_a_short_key_or_a_shared_key_file_is_a_problem(tmp_path, monkeypatch, caplog):
     monkeypatch.setenv("OBSERWATOR_STORE_WRITE_TOKEN", "tiny-secret-7")
     key = tmp_path / "admin.key"

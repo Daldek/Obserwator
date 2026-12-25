@@ -10,6 +10,7 @@ from typing import get_args
 import pytest
 
 import obserwator
+from obserwator._install import install_command
 from obserwator.exceptions import (
     ERROR_CODES,
     ErrorCode,
@@ -152,8 +153,8 @@ def test_registry_is_read_only():
 def test_dependency_error_keeps_install_message_and_code():
     exc = ObserwatorStoreDependencyError()
 
-    assert exc.detail == "Install the extra: pip install obserwator[store]"
-    assert exc.localized("pl") == "Zainstaluj dodatek: pip install obserwator[store]"
+    assert exc.detail == f"Install the extra: {install_command('store')}"
+    assert exc.localized("pl") == f"Zainstaluj dodatek: {install_command('store')}"
     assert exc.code == "missing_dependency"
 
 

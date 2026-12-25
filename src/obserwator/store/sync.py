@@ -21,6 +21,7 @@ import httpx
 from obserwator import _environment as environment
 from obserwator import captures as _captures
 from obserwator import fetch as _fetch
+from obserwator._client import ARCHIVE_MAX_BYTES, Client
 from obserwator._parsing.chmu import ListingEntry, parse_listing
 from obserwator.captures import HARVEST_DAYS, _harvest, _harvested
 from obserwator.config import Settings
@@ -2202,7 +2203,9 @@ def check_store(
         nonlocal made
         made += 1
 
-    with httpx.Client(
+    with Client(
+        answer_max_bytes=ARCHIVE_MAX_BYTES,
+        answer_seconds=None,
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
         headers=_IDENTIFY if listed or publication or released or periods else None,
@@ -3167,8 +3170,12 @@ def _download(
     if client is None and (
         descriptor.archive_scope != "country" or descriptor.time_unit == "station_list"
     ):
-        with httpx.Client(
-            timeout=DOWNLOAD_TIMEOUT, follow_redirects=True, headers=_IDENTIFY
+        with Client(
+            answer_max_bytes=ARCHIVE_MAX_BYTES,
+            answer_seconds=None,
+            timeout=DOWNLOAD_TIMEOUT,
+            follow_redirects=True,
+            headers=_IDENTIFY,
         ) as own:
             return _download(archive, client=own, cancel=cancel)
     return get_provider(descriptor.provider).adapter.download(
@@ -3798,7 +3805,9 @@ def _sync_plan(
         if record is not None
         else None
     )
-    with httpx.Client(
+    with Client(
+        answer_max_bytes=ARCHIVE_MAX_BYTES,
+        answer_seconds=None,
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
         headers=_IDENTIFY if identify else None,

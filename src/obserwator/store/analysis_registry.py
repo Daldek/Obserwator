@@ -1,16 +1,17 @@
 """
 The registry of the analyses Obserwator stores for every station (ADR-016).
 
-An analysis is one call of a Hydrolog command over the whole record of a
-station: its id (dotted, e.g. ``characteristic.Q``, ``threshold_events.Q.swx``),
-the kind of station it serves (``hydro``, ``meteo``), its title (a key of the
-message catalog), the command and its options, the series files it gives
-Hydrolog (the first variant whose datasets hold the station with the variables),
-the options it takes from Hydrolog's result of another analysis of the station
-or from the station's catalog entry (picks), and the options a person may change
-when the analysis is computed on the fly (`compute_analysis`). An analysis that
-takes an option from another's result runs in the next round of calls: every
-such number is Hydrolog's, copied from its result; Obserwator computes none
+An analysis is one call of a command of Hydrolog, Statystyk or Meteorolog (the
+``program`` that computes it, ADR-064) over the whole record of a station: its
+id (dotted, e.g. ``characteristic.Q``, ``threshold_events.Q.swx``), the kind of
+station it serves (``hydro``, ``meteo``), its title (a key of the message
+catalog), the command and its options, the series files it gives the program
+(the first variant whose datasets hold the station with the variables), the
+options it takes from the result of another analysis of the station or from the
+station's catalog entry (picks), and the options a person may change when the
+analysis is computed on the fly (`compute_analysis`). An analysis that takes an
+option from another's result runs after it: every such number is a program's,
+copied from its result; Obserwator computes none
 (Nogat ECO-059). The one file Obserwator computes itself is a derived input
 (`AnalysisInput.derived`): the half-year characteristics of a ČHMÚ station,
 taken from its daily series with the definitions of IMGW-PIB's half-year file,
@@ -72,9 +73,9 @@ class AnalysisOption:
     Attributes
     ----------
     name : str
-        The option of the Hydrolog command.
+        The option of the command.
     type : {"integer", "number", "boolean", "string", "array"}
-        Its JSON type, as Hydrolog's schema gives it.
+        Its JSON type, as the command's schema gives it.
     items : {"integer", "number"} or None, optional
         The type of the items of an array.
     enum : tuple of str, optional
@@ -97,6 +98,26 @@ class AnalysisOption:
     exclusive_maximum: float | None = None
     min_items: int | None = None
     max_items: int | None = None
+
+    def schema(self) -> dict[str, object]:
+        """The option as ``analyses list`` names it: its type and the bounds it has."""
+        found: dict[str, object] = {"type": self.type}
+        if self.items is not None:
+            found["items"] = self.items
+        if self.enum:
+            found["enum"] = list(self.enum)
+        for name in (
+            "minimum",
+            "maximum",
+            "exclusive_minimum",
+            "exclusive_maximum",
+            "min_items",
+            "max_items",
+        ):
+            bound = getattr(self, name)
+            if bound is not None:
+                found[name] = bound
+        return found
 
     def _refuse(self, value: object, reason: str) -> ObserwatorValidationError:
         return ObserwatorValidationError(
@@ -155,7 +176,7 @@ class AnalysisOption:
 
     def check(self, value: object) -> object:
         """
-        The value as Hydrolog takes it, checked against the type and the bounds.
+        The value as the command takes it, checked against the type and the bounds.
 
         Numbers may come as text (a query string); an array also as text
         with commas.
@@ -212,12 +233,12 @@ def _shown(value: object) -> object:
 @dataclass(frozen=True)
 class AnalysisInput:
     """
-    A series file of the station that Hydrolog reads.
+    A series file of the station that a program reads.
 
     Attributes
     ----------
     option : str
-        The Hydrolog option that takes the file: ``input_file`` (a daily
+        The option that takes the file: ``input_file`` (a daily
         series) or ``half_year_file`` (half-year characteristics).
     datasets : tuple of str
         Dataset keys, in order of preference: the first whose current series
@@ -276,14 +297,14 @@ class AnalysisVariant:
 @dataclass(frozen=True)
 class AnalysisPick:
     """
-    An option of an analysis taken from Hydrolog's result of another analysis.
+    An option of an analysis taken from the result of another analysis.
 
     Attributes
     ----------
     option : str
-        The option of the Hydrolog command.
+        The option of the command.
     pointer : str
-        JSON Pointer (RFC 6901) into Hydrolog's ``result`` of ``analysis``,
+        JSON Pointer (RFC 6901) into the ``result`` of ``analysis``,
         or into the station's catalog properties without ``analysis``.
     analysis : str or None, optional
         The id of the analysis whose result gives the value; None for the
@@ -309,7 +330,7 @@ class AnalysisPick:
 @dataclass(frozen=True)
 class AnalysisDefinition:
     """
-    One analysis of the registry: a Hydrolog call over the whole record of a station.
+    One analysis of the registry: a call of a program over the whole record of a station.
 
     Attributes
     ----------
@@ -320,14 +341,14 @@ class AnalysisDefinition:
     title : str
         Key of its title in the message catalog (``message(title, lang)``).
     command : str
-        The Hydrolog command.
+        The command of its ``program``.
     options : Mapping of str to object
         Its options besides the files, the variant's options and the picks.
     variants : tuple of AnalysisVariant
         The ways of computing it, in order: the first whose inputs the
         station has is used.
     picks : tuple of AnalysisPick, optional
-        Options taken from Hydrolog's results of other analyses of the
+        Options taken from the results of other analyses of the
         station or from its catalog entry.
     overridable : tuple of AnalysisOption, optional
         The options a person may change on the fly; a change of an option of
@@ -335,12 +356,14 @@ class AnalysisDefinition:
     depends_on : tuple of str, optional
         The analyses whose results its picks read.
     level : int, optional
-        Its round of Hydrolog calls: 0 without a dependency, else one more
+        Its round of calls: 0 without a dependency, else one more
         than its dependencies.
     locked : tuple of str, optional
         Options of the analyses it depends on that a change given for it
         does not reach: its picks read a position of their result that the
         registry's value fixes (the 10 mm count of ``thresholds_mm``).
+    program : {"hydrolog", "statystyk", "meteorolog"}, optional
+        The tool whose program has the command.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-definition/1"
@@ -356,6 +379,7 @@ class AnalysisDefinition:
     depends_on: tuple[str, ...] = ()
     level: int = 0
     locked: tuple[str, ...] = ()
+    program: str = "hydrolog"
 
     def datasets(self) -> tuple[str, ...]:
         """Every dataset any of its variants may read, in order, once each."""
@@ -378,8 +402,8 @@ class AnalysisDefinition:
 # The daily hydrological series (Q in m³/s, H in cm, T in °C): IMGW-PIB's and
 # ČHMÚ's, and since 3.9.0 SMHI's and Syke's (ADR-048), whose H is in the gauge's
 # own datum or height system. Every analysis reading them is relative to the
-# station's own record (no gauge zero, no national threshold), and Hydrolog's years
-# are its hydrological years (November–October) for every provider.
+# station's own record (no gauge zero, no national threshold), and the years
+# are hydrological years (November–October) for every provider.
 _HYDRO_DAILY = (
     "pl.imgw.hydro_daily",
     "cz.chmu.hydro_daily",
@@ -416,7 +440,7 @@ _YEARS = (
     AnalysisOption("first_year", "integer", minimum=1),
     AnalysisOption("last_year", "integer", minimum=1),
 )
-# The reference period of the normals: Hydrolog takes it for precipitation sums,
+# The reference period of the normals: Meteorolog takes it for precipitation sums,
 # heavy and seasonality, temperature means and the SPI only, by default the
 # analysed years.
 _REFERENCE = (
@@ -482,10 +506,10 @@ _FREQUENCY = (*_FIT, *_YEARS)
 # the monthly means and Sen's slope, and 68 %, whose upper bound is the one-sided
 # 84 % bound of the
 # regulation and KZGW (c = 2β − 1; for an L-moments fit the bootstrap's 84th percentile,
-# not KZGW's delta method). One Hydrolog call gives both levels, in this order (ADR-038).
+# not KZGW's delta method). One call gives both levels, in this order (ADR-038).
 _INTERVAL_LEVELS = (0.95, 0.68)
 # Other levels computed on request: one or a list of distinct levels in (0, 1),
-# which Hydrolog gives in the order asked (it refuses a repeated level).
+# which the programs give in the order asked (they refuse a repeated level).
 _CONFIDENCE = AnalysisOption(
     "confidence_level",
     "array",
@@ -574,17 +598,19 @@ def _define(
     locked: Iterable[str] = (),
 ) -> AnalysisDefinition:
     chosen = tuple(picks)
+    program, name = command.split(" ", 1)
     return AnalysisDefinition(
         id,
         kind,
         title,
-        command,
+        name,
         _frozen(options or {}),
         tuple(variants),
         chosen,
         tuple(overridable),
         tuple(dict.fromkeys(p.analysis for p in chosen if p.analysis is not None)),
         locked=tuple(locked),
+        program=program,
     )
 
 
@@ -684,7 +710,7 @@ def _trend(
         id,
         kind,
         title,
-        "stats mann-kendall",
+        "statystyk series trend",
         (AnalysisVariant(()),),
         options={"alpha": 0.05},
         picks=(
@@ -708,7 +734,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"characteristic.{variable}",
                 "hydro",
                 daily_title,
-                "stats characteristic",
+                "hydrolog stats characteristic",
                 (_daily(variable),),
                 options={"parameter": variable},
                 overridable=_YEARS,
@@ -719,7 +745,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"characteristic.{variable}.half_years",
                 "hydro",
                 half_title,
-                "stats characteristic",
+                "hydrolog stats characteristic",
                 (_half_years(variable), _computed_half_years(variable)),
                 overridable=_YEARS,
             )
@@ -730,7 +756,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"threshold_events.{variable}.{key}",
                 "hydro",
                 title,
-                "stats threshold-events",
+                "statystyk series threshold-events",
                 (_daily(variable),),
                 options={"direction": "below" if key == "snx" else "above"},
                 picks=(
@@ -745,7 +771,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"threshold_events.{variable}.{key}",
                 "hydro",
                 title,
-                "stats threshold-events",
+                "statystyk series threshold-events",
                 (_daily(variable),),
                 options={"direction": "below" if key == "drought" else "above"},
                 picks=(AnalysisPick("threshold", f"/thresholds/{variable}/{key}"),),
@@ -758,7 +784,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "rating_curve",
             "hydro",
             "analyses.title_rating_curve",
-            "hydrometrics rating-curve",
+            "hydrolog hydrometrics rating-curve",
             (_daily("H", "Q", columns=rating),),
             picks=(
                 AnalysisPick("first_year", "/last_year", "characteristic.Q", offset=-9),
@@ -774,7 +800,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "rating_curve.periods",
             "hydro",
             "analyses.title_rating_periods",
-            "hydrometrics rating-curve",
+            "hydrolog hydrometrics rating-curve",
             (_daily("H", "Q", columns=rating),),
             options={"years_per_period": 10},
             overridable=(
@@ -787,7 +813,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "flood_frequency.Q",
             "hydro",
             "analyses.title_flood_frequency",
-            "stats flood-frequency",
+            "statystyk series frequency",
             (_half_years("Q"), _daily("Q")),
             options={
                 "distribution": "all",
@@ -801,7 +827,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "low_flow.Q",
             "hydro",
             "analyses.title_low_flow",
-            "stats low-flow",
+            "hydrolog stats low-flow",
             (_daily("Q"),),
             options={
                 "return_periods": list(_RETURN_PERIODS),
@@ -813,13 +839,13 @@ def _hydro() -> list[AnalysisDefinition]:
             "homogeneity.Q",
             "hydro",
             "analyses.title_homogeneity",
-            "stats homogeneity",
+            "statystyk series homogeneity",
             (_half_years("Q"), _daily("Q")),
             options={"alpha": 0.05},
             overridable=(*_HOMOGENEITY, *_YEARS),
         ),
     ]
-    # Values and years without dates: Hydrolog refuses first_year and last_year with them,
+    # Values and years without dates: Statystyk refuses first_year and last_year with them,
     # so the years go to the half-year characteristics that give the maxima.
     for period, title in _HALF_YEAR_HOMOGENEITY_TITLES.items():
         found.append(
@@ -827,7 +853,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"homogeneity.Q.{period}",
                 "hydro",
                 title,
-                "stats homogeneity",
+                "statystyk series homogeneity",
                 (AnalysisVariant(()),),
                 options={"alpha": 0.05},
                 picks=(
@@ -853,7 +879,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"low_flow_sequences.{variable}",
                 "hydro",
                 title,
-                "stats low-flow-sequences",
+                "hydrolog stats low-flow-sequences",
                 (_daily(variable),),
                 options={
                     "parameter": variable,
@@ -891,7 +917,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"duration_curve.{variable}",
                 "hydro",
                 title,
-                "stats duration-curve",
+                "statystyk series duration-curve",
                 (_daily(variable),),
                 options={**bins, "confidence_level": list(_INTERVAL_LEVELS)},
                 overridable=(
@@ -918,7 +944,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "water_level_zones.H",
             "hydro",
             "analyses.title_water_level_zones",
-            "hydrometrics water-level-zones",
+            "hydrolog hydrometrics water-level-zones",
             (
                 AnalysisVariant(
                     (AnalysisInput("input_file", _HYDRO_DAILY, ("H",)),),
@@ -935,14 +961,14 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"daily.{variable}",
                 "hydro",
                 daily_title,
-                "stats daily",
+                "statystyk aggregate daily",
                 (_daily(variable),),
             ),
             _define(
                 f"monthly.{variable}",
                 "hydro",
                 monthly_title,
-                "stats monthly",
+                "statystyk aggregate monthly",
                 (_daily(variable),),
                 options={"confidence_level": 0.95},
                 overridable=(
@@ -960,7 +986,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "regime.Q",
             "hydro",
             "analyses.title_regime",
-            "stats regime",
+            "hydrolog stats regime",
             (_daily("Q"),),
             overridable=_YEARS,
         )
@@ -976,7 +1002,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"seasonality.{variable}.{statistic}",
                 "hydro",
                 title,
-                "stats seasonality",
+                "statystyk series seasonality",
                 (
                     _half_years(variable),
                     _daily(
@@ -993,7 +1019,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "harmonics.T",
             "hydro",
             "analyses.title_harmonics_t",
-            "stats harmonics",
+            "statystyk series harmonics",
             (_daily("T"),),
             options={"harmonics": 2},
             overridable=(
@@ -1008,7 +1034,7 @@ def _hydro() -> list[AnalysisDefinition]:
                 f"threshold_events.T.{key}",
                 "hydro",
                 title,
-                "stats threshold-events",
+                "statystyk series threshold-events",
                 (_daily("T"),),
                 options={"threshold": threshold, "direction": direction},
                 overridable=_EVENT_OPTIONS,
@@ -1019,7 +1045,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "runoff_volume.Q",
             "hydro",
             "analyses.title_runoff_volume",
-            "stats runoff-volume",
+            "hydrolog stats runoff-volume",
             (_daily("Q"),),
             overridable=(
                 *_YEARS,
@@ -1030,7 +1056,7 @@ def _hydro() -> list[AnalysisDefinition]:
             "baseflow.Q",
             "hydro",
             "analyses.title_baseflow",
-            "stats baseflow",
+            "hydrolog stats baseflow",
             (_daily("Q"),),
             options={"alpha": 0.925, "passes": 3},
             overridable=(
@@ -1074,7 +1100,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
         (
             "maxima",
             "analyses.title_precipitation_maxima",
-            # Hydrolog gives the 1-day maximum first (/durations/0) and these after it.
+            # Meteorolog gives the 1-day maximum first (/durations/0) and these after it.
             {"durations_days": [2, 3, 5, 10]},
             (
                 AnalysisOption(
@@ -1135,7 +1161,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
                 f"precipitation.{index}",
                 "meteo",
                 title,
-                "meteo precipitation",
+                "meteorolog climate precipitation",
                 precipitation,
                 options={"index": index, **options},
                 overridable=(*_YEARS, _YEAR_TYPE, *extra),
@@ -1156,7 +1182,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
                 f"precipitation_quantiles{suffix}",
                 "meteo",
                 title,
-                "stats flood-frequency",
+                "statystyk series frequency",
                 (AnalysisVariant(()),),
                 options={
                     "distribution": "all",
@@ -1186,7 +1212,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
                 f"spells.{kind}",
                 "meteo",
                 title,
-                "meteo spells",
+                "meteorolog climate spells",
                 precipitation,
                 # The list of spells keeps those of 10 days or more (Kraków's whole
                 # list was about 510 KB); the summaries count every spell.
@@ -1204,7 +1230,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
             "spi",
             "meteo",
             "analyses.title_spi",
-            "meteo spi",
+            "meteorolog climate spi",
             precipitation,
             overridable=(
                 AnalysisOption(
@@ -1254,7 +1280,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
                 f"temperature.{index}",
                 "meteo",
                 title,
-                "meteo temperature",
+                "meteorolog climate temperature",
                 variants,
                 options={"index": index},
                 overridable=(*_YEARS, _YEAR_TYPE, *extra),
@@ -1265,7 +1291,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
             "harmonics.Tmean",
             "meteo",
             "analyses.title_harmonics_tmean",
-            "stats harmonics",
+            "statystyk series harmonics",
             (_meteo("Tmean", columns={"value_column": "Tmean"}),),
             options={"harmonics": 2},
             overridable=(
@@ -1277,7 +1303,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
             "hydrothermal",
             "meteo",
             "analyses.title_hydrothermal",
-            "meteo hydrothermal",
+            "meteorolog climate hydrothermal",
             (
                 _meteo(
                     "P", "Tmean", columns={**_PRECIPITATION, "tmean_column": "Tmean"}
@@ -1289,7 +1315,7 @@ def _meteo_definitions() -> list[AnalysisDefinition]:
             "snow",
             "meteo",
             "analyses.title_snow",
-            "meteo snow",
+            "meteorolog climate snow",
             (
                 _meteo(
                     "snow_cover",
@@ -1402,7 +1428,7 @@ def analysis_definitions(kind: Kind | None = None) -> tuple[AnalysisDefinition, 
     -------
     tuple of AnalysisDefinition
         In registry order (an analysis after those it depends on): id, kind,
-        title key, Hydrolog command, default options, variants with their
+        title key, program and command, default options, variants with their
         datasets and variables, picks, overridable options with their types
         and bounds, dependencies and round.
 
@@ -1457,11 +1483,31 @@ def _chain(definition: AnalysisDefinition) -> list[AnalysisDefinition]:
     return [item for item in analysis_definitions() if item.id in needed]
 
 
+def overridable(definition: AnalysisDefinition) -> dict[str, AnalysisOption]:
+    """
+    The options a person may change for an analysis, its own before its dependencies'.
+
+    An option of an analysis it depends on is passed on to that analysis, unless the
+    definition keeps it fixed (``locked``), as `compute_analysis` does.
+    """
+    chain = [
+        definition,
+        *(item for item in _chain(definition) if item.id != definition.id),
+    ]
+    found: dict[str, AnalysisOption] = {}
+    for item in chain:
+        locked = () if item is definition else definition.locked
+        for option in item.overridable:
+            if option.name not in locked:
+                found.setdefault(option.name, option)
+    return found
+
+
 def _digest_document(
     definition: AnalysisDefinition, provider: str | None = None
 ) -> dict[str, Any]:
     """
-    What the registry gives Hydrolog for ``definition``, as a digest reads it.
+    What the registry gives a program for ``definition``, as a digest reads it.
 
     With ``provider``, each input names only that provider's datasets (ADR-048,
     „Analyses as of 3.9.0”): those a station of it may read.
@@ -1475,6 +1521,7 @@ def _digest_document(
     return {
         "id": definition.id,
         "kind": definition.kind,
+        "program": definition.program,
         "command": definition.command,
         "options": dict(definition.options),
         "variants": [
@@ -1510,7 +1557,7 @@ def _digest_document(
 
 def definitions_digest() -> str:
     """
-    SHA-256 of what the registry gives Hydrolog: ids, commands, options, inputs, picks.
+    SHA-256 of what the registry gives the programs: ids, commands, options, inputs, picks.
 
     Titles and overridable options are left out: they change no stored result.
     """
@@ -1521,7 +1568,7 @@ def definitions_digest() -> str:
 
 def definition_digest(analysis: str, provider: str) -> str:
     """
-    SHA-256 of what the registry gives Hydrolog for one analysis at a provider's stations.
+    SHA-256 of what the registry gives a program for one analysis at a provider's stations.
 
     The analogue of `definitions_digest` for one analysis (ADR-046): the same
     documents in the same canonical form, of the analysis and of every analysis it

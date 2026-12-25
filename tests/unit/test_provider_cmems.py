@@ -233,27 +233,30 @@ def test_the_records_are_one_directory_a_type_whatever_the_selection():
 # --------------------------------------------------------------------------
 
 
-def test_a_record_gives_a_series_its_days_before_2020():
+def test_a_record_gives_a_series_its_days_before_2020_and_an_hour():
     record = archive_of(HISTORY, "TG/BO_TS_TG_Drogden.nc")
 
     def held(period):
         return ADAPTER.held_period(record, {"extra": {"cmems": {"period": period}}})
 
-    assert held(["2015-03-01", "2026-11-30"]) == (date(2015, 3, 1), date(2019, 12, 31))
+    assert held(["2015-03-01", "2026-11-30"]) == (date(2015, 3, 1), date(2020, 1, 1))
     assert held(["1998-01-01", "2003-06-30"]) == (date(1998, 1, 1), date(2003, 6, 30))
     # A record without its period (or with an unreadable one) may hold any day.
-    every = (date(1860, 1, 1), date(2019, 12, 31))
+    every = (date(1860, 1, 1), date(2020, 1, 1))
     assert ADAPTER.held_period(record) == every
     assert ADAPTER.held_period(record, {"extra": None}) == every
     assert held(["2015-03-01"]) == every
     assert held(["March 2015", "2026-11-30"]) == every
 
 
-def test_a_month_or_a_day_gives_its_own_days():
+def test_a_month_gives_its_days_and_the_next_first_hour_a_day_its_own():
     month = archive_of(MONTHLY, "TG/202611/BO_TS_TG_Drogden_202611.nc")
     day = archive_of(LATEST, "20261205/BO_TS_TG_Drogden_20261205.nc")
 
-    assert ADAPTER.held_period(month) == NOVEMBER
+    # A record of 23:55 on the last day is of the next day's first hour (ADR-060).
+    assert ADAPTER.held_period(month) == (NOVEMBER[0], date(2026, 12, 1))
+    assert ADAPTER.before_month(month, date(2026, 12, 1))
+    assert not ADAPTER.before_month(month, date(2026, 11, 1))
     assert ADAPTER.held_period(day) == (date(2026, 12, 5), date(2026, 12, 5))
 
 

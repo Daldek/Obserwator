@@ -17,7 +17,7 @@ from obserwator.store import (
     init_store,
     iter_store,
 )
-from tests.contract.support import use_fake_hydrolog
+from tests.contract.support import use_fake_programs
 
 RAW_TREES = ("archives", "pmaxtp")
 DATA_TREES = ("series", "stations", "analyses")
@@ -30,7 +30,7 @@ def analysed(tmp_path_factory, fixture_roots):
     root = tmp_path_factory.mktemp("analysed") / "data"
     shutil.copytree(fixture_roots.data.root, root)
     with pytest.MonkeyPatch.context() as patch:
-        use_fake_hydrolog(patch)
+        use_fake_programs(patch)
         assert build_analyses(root).status == "new"
     return root
 

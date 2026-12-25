@@ -5,7 +5,7 @@ Marked ``live``; the gate leaves them out and ``-m live`` runs them with a key::
 
     uv run pytest tests/live/test_gdanskiewody_live.py -m live
 
-Skipped without ``OBSERWATOR_GDANSKIE_WODY_API_KEY`` or the file of
+Skipped without ``keys/obserwator-gdanskie-wody-api.key`` or the file of
 ``OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE`` (the environment or ``.env``). Three
 requests, one at a time and at least the request interval apart (the adapter's pace on
 the system clock): the station list, one past day of station 1's rain and one day of
@@ -40,7 +40,7 @@ def client() -> Iterator[httpx.Client]:
         provider_key("GDANSKIEWODY")
     except ObserwatorError:
         pytest.skip(
-            "needs OBSERWATOR_GDANSKIE_WODY_API_KEY or "
+            "needs keys/obserwator-gdanskie-wody-api.key or "
             "OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE"
         )
     with httpx.Client(timeout=30.0, headers=_IDENTIFY) as session:

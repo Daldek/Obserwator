@@ -1,12 +1,12 @@
 """
-The public read-only mode of ``obserwator server`` (``api_public``, ADR-044).
+What a server whose answers go out to anybody asks its providers: only its own cache.
 
-It also holds the server's cache of the commands that ask a provider.
+Such a server serves a front (`obserwator.api.front`, ADR-062), or has the deprecated
+public mode ``OBSERWATOR_API_PUBLIC=true`` (``[obserwator] api_public``, read on every
+request; ADR-044), which 4.0.0 removes:
 
-With ``OBSERWATOR_API_PUBLIC=true`` (``[obserwator] api_public``, read on every request) the
-server is open to clients outside the machine:
-
-- `PublicMode`, an ASGI middleware: each client address is limited as the GUI's
+- `PublicMode`, an ASGI middleware, the public mode's alone, since the front's layer has
+  its own limit and refusals: each client address is limited as the GUI's
   (`obserwator.gui._traffic.RateLimit`; ``request_limit`` requests in
   ``request_window`` seconds, Nogat DEV-15.9), over the limit ``429`` ``rate_limited``
   with ``Retry-After``; uvicorn takes the address from ``X-Forwarded-For`` only from the
@@ -20,14 +20,17 @@ server is open to clients outside the machine:
 - `LiveCache`: every other command that asks a provider (``network``) answers only from
   the server's own cache, the GUI's code (`obserwator.gui._live`), never by one request
   to a provider per request of a client: ``current *`` and ``current read`` from a
-  snapshot of the whole answer of their source (`Snapshots`, at most `CURRENT_TTL_S`
-  old, an expired one served while its refresh runs), narrowed to the request's options
-  as the provider would narrow it; ``pmaxtp fetch`` from a day's cache per method and
+  snapshot of the whole answer of their source (`Snapshots`, asked again after
+  `CURRENT_TTL_S`, an expired one served while its refresh runs and, with the notice
+  `KEPT_NOTICE`, while the provider fails, at most `CURRENT_KEPT_S` after it was asked
+  for), narrowed to the request's options as the provider would narrow it;
+  ``pmaxtp fetch`` from a day's cache per method and
   point at the four decimals of IMGW-PIB's address (`PointCache`), whose answer names
-  that point. The OGC API's ``latest-*`` collections read the same snapshots in either
+  that point, then from the raw root and the answers kept on disk
+  (`obserwator._pmaxtp_kept`, ADR-058). The OGC API's ``latest-*`` collections read the same snapshots in either
   mode (`obserwator.api.ogcapi`).
 
-Without the setting nothing of this applies: a network command asks its provider per
+On any other server nothing of this applies: a network command asks its provider per
 request, as before.
 """
 
@@ -43,23 +46,27 @@ from typing import TYPE_CHECKING, Any, cast
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from obserwator import _pmaxtp_kept
 from obserwator.api import _current
 from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.errors import problem_response
+from obserwator.api.front import front_keys, serves_public
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
+    PmaxtpMethod,
     PointCache,
     Snapshots,
     _in_thread,
-    upstream_record,
 )
 from obserwator.gui._traffic import RateLimit
 from obserwator.messages import message
-from obserwator.store.types import CommandResult
+from obserwator.store.live_tail import upstream_record
+from obserwator.store.types import CommandResult, Notice
 
 if TYPE_CHECKING:
+    from obserwator.models import PMaXTPResult
     from obserwator.nogat_logging import ServerLog
 
 __all__ = ["Fresh", "LiveCache", "PublicMode", "log_upstream", "refuse"]
@@ -81,7 +88,8 @@ class PublicMode:
     """
     ASGI middleware of the public mode: the limit of each address, every POST refused.
 
-    `settings.api_public` is read on every request; without it every request passes.
+    `settings.api_public` is read on every request; without it every request passes, and
+    so it does on a server with clients' keys, which `obserwator.api.front.Front` limits.
     The limit is ``request_limit`` requests of one address in ``request_window``
     seconds (`RateLimit`, the GUI's), every request counted.
 
@@ -107,7 +115,11 @@ class PublicMode:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Serve one request: over the limit ``429``, a POST or ``/mcp`` ``403``."""
-        if scope["type"] != "http" or not settings.api_public:
+        if (
+            scope["type"] != "http"
+            or not settings.api_public
+            or front_keys() is not None
+        ):
             await self.app(scope, receive, send)
             return
         path: str = scope["path"]
@@ -147,7 +159,7 @@ class PublicMode:
 
 def refuse(command: str, options: Mapping[str, object]) -> None:
     """
-    In the public mode, refuse a command that asks a provider on every request.
+    On a server for the public, refuse a command that asks a provider on every request.
 
     ``stations find`` without ``source=store`` and ``store check`` are ``forbidden``
     (``details.reason`` ``public_live``) before the server's root is looked up.
@@ -164,7 +176,7 @@ def refuse(command: str, options: Mapping[str, object]) -> None:
     ObserwatorError
         ``forbidden`` with ``details.reason`` ``public_live``.
     """
-    if not settings.api_public:
+    if not serves_public():
         return
     if command == "stations find":
         source = options.get("source")
@@ -341,6 +353,8 @@ _LIVE: Mapping[str, _Live] = {
 """The commands of current data answered from a snapshot of their whole answer."""
 PMAXTP = "pmaxtp fetch"
 """The command answered from the day's cache of points."""
+KEPT_NOTICE = "current_data_kept"
+"""The notice of a snapshot served although the last request to its provider failed."""
 
 
 class LiveCache:
@@ -357,6 +371,9 @@ class LiveCache:
         Runs a snapshot's refresh in the background: a daemon thread by default.
     run : callable, optional
         Runs a command for its whole answer (`run_command`'s signature).
+    limits : tuple of int, optional
+        The new points of PMAXTP of one client and of all, and their window in seconds
+        (``pmaxtp_limit``, ``pmaxtp_total_limit``, ``request_window``; `PointCache`).
     """
 
     def __init__(
@@ -366,22 +383,38 @@ class LiveCache:
         log: ServerLog | None = None,
         start: Callable[[Callable[[], None]], None] = _in_thread,
         run: Callable[..., CommandResult[object]] = run_command,
+        limits: tuple[int, int, int] = (30, 120, 60),
     ) -> None:
         self.snapshots: Snapshots[CommandResult[object]] = Snapshots(
-            clock=clock, log=log, start=start, record=log_upstream, count=_records
+            clock=clock,
+            log=log,
+            start=start,
+            record=log_upstream,
+            count=_records,
+            public=serves_public,
         )
+        limit, total, window = limits
         self.points: PointCache[CommandResult[object]] = PointCache(
-            clock=clock, log=log, record=log_upstream, source=PMAXTP
+            limit=limit,
+            total=total,
+            window=window,
+            clock=clock,
+            log=log,
+            record=log_upstream,
+            source=PMAXTP,
+            stands_in=lambda envelope: _pmaxtp_kept.stands_in(
+                cast("PMaXTPResult", envelope.result)
+            ),
         )
         self._run = run
 
     @staticmethod
     def serves(command: str) -> bool:
-        """Whether a command is answered from this cache in the public mode."""
+        """Whether a command is answered from this cache on a server for the public."""
         return command == PMAXTP or command in _LIVE
 
     def answer(
-        self, command: str, options: Mapping[str, object]
+        self, command: str, options: Mapping[str, object], *, client: str = ""
     ) -> tuple[CommandResult[object], Fresh]:
         """
         The whole answer a request is narrowed from, from the cache.
@@ -392,6 +425,9 @@ class LiveCache:
             ``current *``, ``current read`` or ``pmaxtp fetch``.
         options : Mapping of str to object
             The request's normalized options (`validate_command`).
+        client : str, optional
+            Who asks (`obserwator.api.front.client_of`), whose new points of PMAXTP are
+            counted.
 
         Returns
         -------
@@ -403,10 +439,12 @@ class LiveCache:
         ------
         ObserwatorError
             ``forbidden`` (``public_live``) for ``current read`` of a pair read per
-            station only; the provider's error when its source never answered.
+            station only; ``rate_limited`` for a new point of PMAXTP past the bounds;
+            the provider's error when its source never answered or, for the public, not
+            for `CURRENT_KEPT_S`.
         """
         if command == PMAXTP:
-            return self._point(options)
+            return self._point(options, client)
         if command == _current.COMMAND:
             provider, kind = str(options.get("provider")), str(options.get("kind"))
             if _current.by_station(provider, kind):
@@ -427,10 +465,17 @@ class LiveCache:
             int(self.snapshots.remaining(snapshot)),
             snapshot.fetched_at,
         )
-        return snapshot.items, fresh
+        if snapshot.error is None:
+            return snapshot.items, fresh
+        kept = Notice(
+            "warning",
+            KEPT_NOTICE,
+            message("api.current_data_kept", fetched_at=snapshot.fetched_at),
+        )
+        return replace(snapshot.items, notices=(*snapshot.items.notices, kept)), fresh
 
     def _point(
-        self, options: Mapping[str, object]
+        self, options: Mapping[str, object], client: str
     ) -> tuple[CommandResult[object], Fresh]:
         """PMAXTP of the point at the four decimals of IMGW-PIB's address, a day."""
         latitude = float(cast(float, options["latitude"]))
@@ -441,8 +486,27 @@ class LiveCache:
         }
         if "method" in options:
             point["method"] = options["method"]
-        key = (options.get("method"), f"{latitude:.4f}", f"{longitude:.4f}")
-        kept = self.points.get(key, partial(self._run, PMAXTP, options=point))
+        method: PmaxtpMethod = "AMP" if options.get("method") == "AMP" else "POT"
+
+        def near() -> CommandResult[object] | None:
+            notices: list[Notice] = []
+            found = _pmaxtp_kept.near(
+                round(latitude, 4),
+                round(longitude, 4),
+                method,
+                on_notice=notices.append,
+            )
+            if found is None:
+                return None
+            return _envelope(PMAXTP, point, found, tuple(notices))
+
+        key = (method, f"{latitude:.4f}", f"{longitude:.4f}")
+        kept = self.points.get(
+            key,
+            partial(self._run, PMAXTP, options=point),
+            client=client,
+            near=near,
+        )
         fresh = Fresh((kept.serial,), int(self.points.remaining(kept)), kept.fetched_at)
         return kept.value, fresh
 

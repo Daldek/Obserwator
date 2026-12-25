@@ -30,7 +30,7 @@
 // and for each open card the station's `attribution_parts` named by the entry's `part`
 // ("catalog", "series", by default "results"; `null` for none) joined with the lines of
 // every document the card's sections receive (`ResultLines` of sections/common.js; ČHMÚ's
-// line of results computed by Hydrolog exists only there), until a section takes a
+// line of results computed by a program exists only there), until a section takes a
 // document's lines back as it stops showing it (`report(doc, false)`: „Zlewnia” with
 // „Pokaż zlewnię” off). No card draws lines of its own.
 
@@ -39,7 +39,7 @@ import { api } from "./api.js";
 import { catalogSources, compose, merge, useTexts } from "./attribution.js";
 import { scopeOf } from "./instance.js";
 import { ChartBadge, fmt, fmtDateTime, html, t, tn, useCallback, useEffect, useMemo, useRef, useState } from "./lib.js";
-import { ModelFlag, ResultLines, Section, UnverifiedFlag } from "./sections/common.js";
+import { ModelFlag, ResultLines, Section, UnverifiedFlag, programText } from "./sections/common.js";
 import { CAMELS } from "./sections/camels.js";
 import { DATA } from "./sections/data.js";
 import { HYDRO_SECTIONS } from "./sections/hydro/index.js";
@@ -503,14 +503,18 @@ export function NoStation({ session, stations, provider = null, kind = "all", on
                 ? html`<span class="row-sub">${t("station.none.analyses_version", { version: analyses[id].version, when: fmtDateTime(analyses[id].downloaded_at) })}</span>`
                 : null}
             </th>
-            <td>${analyses[id] ? (analyses[id].hydrolog ? `Hydrolog ${analyses[id].hydrolog}` : "–") : t("station.none.no_analyses")}</td>
+            <td>${analyses[id]
+              ? Object.entries(analyses[id].programs).map(([name, versions]) => programText(name, versions.join(", "))).join(" · ") || "–"
+              : t("station.none.no_analyses")}</td>
           </tr>`,
         )}
       </tbody>
     </table>
     ${session
       ? html`<p class="note">
-          Obserwator ${session.version.obserwator} · ${session.version.hydrolog ? `Hydrolog ${session.version.hydrolog}` : t("station.none.no_hydrolog")}
+          Obserwator ${session.version.obserwator}${Object.entries(session.compute.available).map(
+            ([name, there]) => ` · ${there ? programText(name, session.version[name]) : t("station.none.no_program", { program: programText(name) })}`,
+          )}
         </p>`
       : null}
   </div>`;

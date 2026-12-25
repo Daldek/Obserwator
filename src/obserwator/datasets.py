@@ -32,6 +32,7 @@ from obserwator.messages import Message, localize, message
 from obserwator.urls import IMGW_PUBLIC_DATA_URL
 
 if TYPE_CHECKING:
+    from obserwator.attribution import Origin
     from obserwator.providers import ProviderAdapter
 
 YearsArg = int | str | Iterable[int | str]
@@ -176,10 +177,11 @@ class ProviderCredential:
     """
     The API key a provider's requests need (ADR-034 D2).
 
-    The key comes from ``OBSERWATOR_<STEM>_API_KEY`` or the file named by
+    The key comes from its file ``keys/obserwator-<stem>-api.key`` in the configuration
+    directory (`key_name`), else from the variable ``OBSERWATOR_<STEM>_API_KEY``
+    (deprecated, removed in 4.0.0) or the file named by
     ``OBSERWATOR_<STEM>_API_KEY_FILE``, from the environment or ``.env`` only, never
-    from ``nogat.toml``, as the GUI's admin key (ADR-020); `obserwator.config.provider_key`
-    reads it. No provider of 3.2.0 needs one.
+    from ``nogat.toml`` (Nogat DEV-13.1); `obserwator.config.provider_key` reads it.
 
     Attributes
     ----------
@@ -208,6 +210,11 @@ class ProviderCredential:
             raise ValueError(f"Invalid credential stem {self.stem!r}")
         object.__setattr__(self, "variable", f"{PREFIX}{self.stem}_API_KEY")
         object.__setattr__(self, "file_variable", f"{self.variable}_FILE")
+
+    @property
+    def key_name(self) -> str:
+        """The key's name in its fixed file: ``gdanskie-wody-api`` (Nogat DEV-13.1)."""
+        return f"{self.stem.lower().replace('_', '-')}-api"
 
 
 @dataclass(frozen=True)
@@ -250,6 +257,16 @@ class ProviderDescriptor:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-provider/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = (
+        "kinds",
+        "origin",
+        "border",
+        "source_class",
+        "source_notice",
+        "joins",
+    )
+    """The properties the document gives after the fields: what a page needs to show the
+    provider's stations without naming it (ADR-065)."""
 
     id: str
     short_name: str
@@ -335,10 +352,38 @@ class ProviderDescriptor:
             ``state`` for a state service set up by statute and run by a state body
             or state research institute (IMGW-PIB, ČHMÚ, PIG-PIB), ``other`` for every
             other operator (Gdańskie Wody, every provider fed by files, ADR-033); its
-            adapter's ``source_class``. A property, so the ``obserwator-provider/1``
-            document is unchanged.
+            adapter's ``source_class``.
         """
         return self.adapter.source_class
+
+    @property
+    def kinds(self) -> tuple[Kind, ...]:
+        """The kinds of the provider's stations (`ProviderAdapter.kinds`)."""
+        return self.adapter.kinds
+
+    @property
+    def origin(self) -> Origin:
+        """The origin of the provider's attribution lines (`obserwator.attribution`)."""
+        from obserwator.attribution import provider_origin
+
+        return provider_origin(self.id)
+
+    @property
+    def border(self) -> Origin | None:
+        """The origin of the border its stations are checked against (ADR-018); None without."""
+        from obserwator.attribution import border_origin
+
+        return border_origin(self.id)
+
+    @property
+    def source_notice(self) -> Message | None:
+        """What a reader of its data must know (`ProviderAdapter.source_notice`); None without."""
+        return self.adapter.source_notice
+
+    @property
+    def joins(self) -> str | None:
+        """The provider whose stations its catalog describes (CAMELS-PL: ``IMGW``, ADR-036)."""
+        return self.adapter.joins
 
 
 @dataclass(frozen=True)
@@ -456,6 +501,8 @@ class DatasetDescriptor:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-dataset/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("unverified", "model_output")
+    """The properties the document gives after the fields (ADR-065)."""
 
     key: str
     slug: str
@@ -507,6 +554,25 @@ class DatasetDescriptor:
     hec_type: Literal["PER-AVER", "INST-VAL"] | None = field(
         default=None, metadata={"omit_none": True}
     )
+
+    @property
+    def unverified(self) -> bool:
+        """
+        Whether the data are unverified as a whole.
+
+        A tier other than ``verified``; of an hourly series, only where every input has
+        that one tier (PIG-PIB's automatic hours): one of several tiers names each
+        hour's own (ADR-031).
+        """
+        if self.tier == "verified":
+            return False
+        inputs = {get_dataset(key).tier for key in self.inputs or ()}
+        return self.time_unit != "hour" or inputs == {self.tier}
+
+    @property
+    def model_output(self) -> bool:
+        """Whether the values are a model's output (CAMELS-PL's simulations, ADR-036)."""
+        return self.key in get_provider(self.provider).adapter.model_output
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,11 @@ longitude and latitude): the landing page ``/ogcapi/``, ``conformance``, ``api``
 ``items/{featureId}``. The links are absolute, made from the request's scheme and
 ``Host`` (QGIS takes an ``href`` as it is); behind a proxy the scheme of
 ``X-Forwarded-Proto`` from the local proxy only, as uvicorn takes it, and never
-``X-Forwarded-Host``, which a client could set to poison a shared cache.
+``X-Forwarded-Host``, which a client could set to poison a shared cache. A front with
+its key also sends the prefix it serves the API under (`obserwator.api.front.link_to`),
+so one answer reads right at this server's own address and at a front's, which serves
+the collections of several tools at one address (Nogat AGI-6.9); the collections' ids
+are unique in the ecosystem and stand in its registry.
 
 Collections, each only as the instance serves it (ADR-025 D3):
 
@@ -17,7 +21,9 @@ Collections, each only as the instance serves it (ADR-025 D3):
   without a location), the station's code its ``id``, the catalog's properties flat (a
   scalar as it is, an object or a list as compact JSON text, every property of the
   collection in every feature, null where a station has none), ``provider`` and
-  ``datasets``: the keys of the current series that hold the station, joined with ``;``.
+  ``datasets`` and ``profiles``: the keys of the current series and of the profile
+  datasets that hold the station, joined with ``;``, and ``first_year`` and
+  ``last_year`` of its record in any of them, as the GUI's station layer has them.
 - ``latest-<provider>-<kind>`` (``latest-imgw-hydro``): one per pair ``current read``
   reads whole (ADR-043; `obserwator.api._current.served_pairs`: not ČHMÚ's
   meteorological data, read per station only) whose provider is served, none of whose
@@ -42,7 +48,8 @@ definition does not name, or a value it does not allow, is ``400`` ``validation_
 an unknown collection or feature ``404``, its hint naming where the collections or the
 features are listed. Ready for WFS: one feature source per collection, flat properties
 of one schema per collection, stable ids. Answers carry the caching headers of their
-class (`obserwator.api.caching`): ``catalog`` but ``latest-*``, ``current_data``.
+class (`obserwator.api.caching`): ``catalog``, the features of ``stations-*``
+``current_series``, those of ``latest-*`` ``current_data``.
 """
 
 from __future__ import annotations
@@ -50,7 +57,7 @@ from __future__ import annotations
 import re
 import threading
 from collections import OrderedDict
-from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -58,22 +65,34 @@ from typing import Any, cast
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
+from starlette.datastructures import URL
 
 from obserwator import _version
 from obserwator.api import _current
-from obserwator.api.caching import Caching, cached, catalog_state
+from obserwator.api.caching import Caching, cached, pointers
+from obserwator.api.computing import Computing
 from obserwator.api.errors import accept_language
+from obserwator.api.front import link_to
 from obserwator.api.instance import served_instance
 from obserwator.api.public import Fresh, LiveCache
 from obserwator.attribution import Attribution
 from obserwator.config import settings
 from obserwator.current import CurrentReading, CurrentRow
-from obserwator.datasets import ProviderDescriptor, providers
+from obserwator.datasets import ProviderDescriptor, monthly_series, providers
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.instance import Instance
 from obserwator.messages import Lang, message
 from obserwator.store import store_info
-from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact, _holdings
+from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact
+from obserwator.store.reader import _series_datasets
+from obserwator.store.snapshot import (
+    Snapshot,
+    record_years,
+    series_summary,
+)
+from obserwator.store.snapshot import (
+    _version as _current_version,
+)
 from obserwator.store.types import CommandResult
 
 __all__ = [
@@ -82,7 +101,7 @@ __all__ = [
     "MAX_LIMIT",
     "data_root",
     "router",
-    "station_providers",
+    "station_layers",
 ]
 
 router = APIRouter(prefix="/ogcapi", include_in_schema=False)
@@ -205,13 +224,69 @@ def _flat(value: object) -> object:
     return _compact(value)
 
 
+def _pointers(
+    root: Path, owner: ProviderDescriptor, snapshot: Snapshot
+) -> tuple[tuple[str, str], ...]:
+    """
+    The slot and SHA-256 of a provider's catalog and of its series that are not hourly.
+
+    As `obserwator.api.caching.catalog_state` gives them, but from the snapshot: only a
+    series it leaves out (one the server does not serve,
+    `obserwator.store.snapshot.series_datasets`) is asked of the root. The sidecars of
+    a series of many sources take seconds to read and hundreds of MB. Empty without a
+    catalog.
+    """
+    catalog = snapshot.catalogs.get(owner.id)
+    if catalog is None:
+        return ()
+    found = [(catalog.slot, catalog.sha256)]
+    for descriptor in _series_datasets().values():
+        if descriptor.provider != owner.id or monthly_series(descriptor):
+            continue
+        series = snapshot.series.get(descriptor.key)
+        if series is not None:
+            found.append((series.version.slot, series.version.sha256))
+            continue
+        found += [
+            (slot, sha256)
+            for slot, sha256 in pointers(root, (f"series:{descriptor.key}",))
+            if sha256 is not None
+        ]
+    return tuple(found)
+
+
+def _held(
+    root: Path, slots: Iterable[str], snapshot: Snapshot
+) -> dict[str, Container[str]]:
+    """
+    The stations of each series, by dataset, of the slots `_pointers` lists.
+
+    The snapshot has them; only the index of a series it leaves out is read.
+    """
+    held: dict[str, Container[str]] = {}
+    for slot in slots:
+        key = slot.partition(":")[2]
+        series = snapshot.series.get(key)
+        if series is not None:
+            held[key] = series.stations
+        elif (version := _current_version(slot, root)) is not None:
+            held[key] = frozenset(series_summary(version).stations)
+    return held
+
+
 def _stations(
-    root: Path, owner: ProviderDescriptor, instance: Instance | None
+    root: Path,
+    owner: ProviderDescriptor,
+    instance: Instance | None,
+    snapshot: Snapshot,
 ) -> _Layer | None:
     """The stations of a provider's current catalog the instance keeps; None without."""
-    state = catalog_state(root, owner.id, series=True)
-    if state[0][1] is None:
+    found = _pointers(root, owner, snapshot)
+    if not found:
         return None
+    slots = [slot for slot, _ in found[1:]]
+    # The years and profiles of each station, as the kept snapshot has them (ADR-065)
+    state = (*found, ("snapshot", ";".join(snapshot.key)))
     key = (STATIONS, str(root), owner.id, state, _instance_key(instance))
 
     def build() -> _Layer | None:
@@ -220,7 +295,7 @@ def _stations(
             catalogs = _catalogs(root, owner.id, None, keep)
         except ObserwatorError:
             return None  # no station of the catalog is kept
-        _, held = _holdings(root, catalogs, None)
+        held = _held(root, slots, snapshot)
         (catalog,) = catalogs
         names = dict.fromkeys(
             name for station in catalog.stations for name in station.properties
@@ -235,7 +310,15 @@ def _stations(
             properties.update(
                 (name, _flat(station.properties.get(name))) for name in others
             )
-            properties["datasets"] = ";".join(held.get(station.station_code, {}))
+            code = station.station_code
+            properties["datasets"] = ";".join(
+                key for key, stations in held.items() if code in stations
+            )
+            profiles = snapshot.profiles_of(code)
+            properties["profiles"] = ";".join(p["dataset"] for p in profiles)
+            years = record_years([*snapshot.datasets_of(code), *profiles])
+            for name, year in years.items():
+                properties[f"{name}_year"] = None if year is None else int(year)
             features.append(
                 {
                     "type": "Feature",
@@ -257,11 +340,11 @@ def _stations(
     return _layer(key, build)
 
 
-def station_providers(
-    root: Path | None, instance: Instance | None
-) -> tuple[ProviderDescriptor, ...]:
+def station_layers(
+    root: Path | None, instance: Instance | None, snapshot: Snapshot | None
+) -> tuple[_Layer, ...]:
     """
-    The providers with a station collection: served, with a current catalog kept.
+    The station collection of each provider served that has a current catalog kept.
 
     Parameters
     ----------
@@ -269,13 +352,16 @@ def station_providers(
         The server's data root (`data_root`); None: none.
     instance : Instance or None
         The instance the server applies.
+    snapshot : Snapshot or None
+        What the server keeps of that root; None without it.
     """
-    if root is None:
+    if root is None or snapshot is None:
         return ()
     return tuple(
-        owner
+        layer
         for owner in providers()
-        if _serves(instance, owner.id) and _stations(root, owner, instance) is not None
+        if _serves(instance, owner.id)
+        and (layer := _stations(root, owner, instance, snapshot)) is not None
     )
 
 
@@ -413,15 +499,18 @@ def _identifier(owner: ProviderDescriptor, kind: str | None) -> str:
     return f"{STATIONS}-{acronym}" if kind is None else f"{LATEST}-{acronym}-{kind}"
 
 
-def _collections(root: Path | None, instance: Instance | None) -> list[_Collection]:
+def _collections(
+    root: Path | None, instance: Instance | None, computing: Computing
+) -> list[_Collection]:
     """Every collection served, in the registry's order, each provider's stations first."""
     found: list[_Collection] = []
     if root is None:
         return found
+    snapshot = computing.snapshot(root)
     for owner in providers():
         if not _serves(instance, owner.id):
             continue
-        stations = _stations(root, owner, instance)
+        stations = _stations(root, owner, instance, snapshot)
         if stations is None:
             continue
         found.append(_Collection(_identifier(owner, None), owner, None, stations))
@@ -432,7 +521,7 @@ def _collections(root: Path | None, instance: Instance | None) -> list[_Collecti
     return found
 
 
-def _collection(collection_id: str) -> _Collection:
+def _collection(collection_id: str, computing: Computing) -> _Collection:
     """The collection of an id, read for its provider only; ``not_found`` without one."""
     root, instance = data_root(), served_instance()
     prefix, _, rest = collection_id.partition("-")
@@ -446,7 +535,7 @@ def _collection(collection_id: str) -> _Collection:
             break
         if prefix not in (STATIONS, LATEST):
             break
-        stations = _stations(root, owner, instance)
+        stations = _stations(root, owner, instance, computing.snapshot(root))
         if stations is None:
             break
         return _Collection(collection_id, owner, kind or None, stations)
@@ -506,7 +595,7 @@ def _link(href: str, rel: str, kind: str, title: str | None = None) -> dict[str,
 
 def _base(request: Request) -> str:
     """The absolute address of the API's root, ``…/ogcapi``, without a closing slash."""
-    return f"{str(request.base_url).rstrip('/')}/ogcapi"
+    return link_to(request, "/ogcapi")
 
 
 def _metadata(collection: _Collection, base: str, lang: Lang) -> dict[str, Any]:
@@ -685,7 +774,8 @@ def _features(request: Request, collection: _Collection) -> tuple[_Layer, Cachin
     key = _instance_key(served_instance())
     if collection.kind is None:
         layer = collection.stations
-        return layer, Caching("catalog", (key, layer.inputs))
+        # The years and datasets of a feature are those of the current series
+        return layer, Caching("current_series", (key, layer.inputs))
     live: LiveCache = request.app.state.live
     whole, fresh = live.answer(
         _current.COMMAND, {"provider": collection.owner.id, "kind": collection.kind}
@@ -699,6 +789,13 @@ def _features(request: Request, collection: _Collection) -> tuple[_Layer, Cachin
         served_instance(),
     )
     return layer, Caching("current_data", (key, layer.inputs), fresh.max_age)
+
+
+@router.api_route("", methods=["GET", "HEAD"])
+def without_slash(request: Request) -> Response:
+    """The landing page's address without its slash: ``307``, relative (AGI-6.9)."""
+    query = f"?{request.url.query}" if request.url.query else ""
+    return Response(status_code=307, headers={"Location": f"ogcapi/{query}"})
 
 
 @router.api_route("/", methods=["GET", "HEAD"])
@@ -753,7 +850,7 @@ def collections(request: Request) -> Response:
     lang = _lang(request)
     base = _base(request)
     instance = served_instance()
-    found = _collections(data_root(), instance)
+    found = _collections(data_root(), instance, request.app.state.computing)
     document = {
         "links": [_link(f"{base}/collections", "self", JSON)],
         "collections": [_metadata(collection, base, lang) for collection in found],
@@ -772,7 +869,7 @@ def collection(request: Request, collection_id: str) -> Response:
     """One collection, as ``collections`` describes it."""
     _only(request, ("f",))
     lang = _lang(request)
-    found = _collection(collection_id)
+    found = _collection(collection_id, request.app.state.computing)
     document = _metadata(found, _base(request), lang)
     key = _instance_key(served_instance())
     return _answer(
@@ -788,17 +885,18 @@ def items(request: Request, collection_id: str) -> Response:
     offset = _whole_number(given, "offset", 0) or 0
     box = _box(given)
     _check_datetime(given)
-    found = _collection(collection_id)
+    found = _collection(collection_id, request.app.state.computing)
     layer, caching = _features(request, found)
     matched = [f for f in layer.features if box is None or _inside(f, box)]
     page = matched[offset : offset + limit]
     href = f"{_base(request)}/collections/{found.id}"
+    this = URL(f"{href}/items").replace(query=request.url.query)
     links = [
-        _link(str(request.url), "self", GEOJSON),
+        _link(str(this), "self", GEOJSON),
         _link(href, "collection", JSON),
     ]
     if offset + limit < len(matched):
-        following = request.url.include_query_params(offset=offset + limit)
+        following = this.include_query_params(offset=offset + limit)
         links.append(_link(str(following), "next", GEOJSON))
     document: dict[str, Any] = {
         "type": "FeatureCollection",
@@ -824,7 +922,7 @@ def items(request: Request, collection_id: str) -> Response:
 def feature(request: Request, collection_id: str, feature_id: str) -> Response:
     """One feature of a collection, by its ``id``, with its lines."""
     _only(request, ("f",))
-    found = _collection(collection_id)
+    found = _collection(collection_id, request.app.state.computing)
     layer, caching = _features(request, found)
     place = layer.ids.get(feature_id)
     if place is None:

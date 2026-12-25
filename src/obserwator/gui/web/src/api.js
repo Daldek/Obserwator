@@ -78,7 +78,7 @@ export const api = {
   analyses: (code) => get(`api/analyses/${enc(code)}`),
   /**
    * One analysis id of a station (`obserwator-analysis/1`): the stored result without
-   * overrides, else computed by Hydrolog with them (`source`: "stored" | "computed").
+   * overrides, else computed by a program with them (`source`: "stored" | "computed").
    *
    * @param {string} code
    * @param {string} id e.g. "characteristic.Q"
@@ -98,7 +98,7 @@ export const api = {
    */
   analysesFileUrl: (code, { format, analysis } = {}) => `api/files/analyses/${enc(code)}${query({ format, analysis })}`,
   /**
-   * The climate stripes prototype of a station (`obserwator-gui-stripes/1`): Hydrolog's
+   * The climate stripes prototype of a station (`obserwator-gui-stripes/1`): Meteorolog's
    * annual means and normal and the prototype's colour scale; options `scale`,
    * `centre_first_year`, `centre_last_year`, `spread_first_year`, `spread_last_year`.
    */

@@ -11,7 +11,7 @@ Obserwator downloads the public station data of IMGW-PIB (Poland), ČHMÚ (Czech
 Prerequisites: Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"
+uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0"
 ```
 
 Check: `obserwator version`. Start the GUI: `obserwator gui serve` (http://127.0.0.1:8060/); an uptime monitor asks its `/health`, which its daily statistics never count.
@@ -27,7 +27,7 @@ Check: `obserwator version`. Start the GUI: `obserwator gui serve` (http://127.0
 ## More
 
 - [User guide](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md): library, CLI, REST API, MCP server, GUI, configuration, store and providers.
-- „Instrukcja”: the GUI's guide in Polish, linked from its top bar.
+- „Instrukcja” in the GUI's top bar: the illustrated Polish guide to the station map, station data and analyses, current measurements, PMAXTP and downloads.
 - [Data sources and their terms](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#data-and-licensing).
 - [Changelog](https://github.com/Daldek/Obserwator/blob/main/docs/CHANGELOG.md).
 - [Licence](https://github.com/Daldek/Obserwator/blob/main/LICENSE).

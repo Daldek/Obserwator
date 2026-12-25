@@ -23,7 +23,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from types import MappingProxyType
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from obserwator.attribution import (
     Attribution,
@@ -37,7 +37,7 @@ from obserwator.datasets import KINDS, Kind, get_dataset, get_provider, provider
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import DEFAULT_TIMEOUT
 from obserwator.messages import message
-from obserwator.models import Flag, Tier
+from obserwator.models import Tier
 from obserwator.providers.base import CurrentValue
 from obserwator.variables import get_variable, source_codes
 
@@ -91,7 +91,7 @@ class CurrentRow:
     value: float
     unit: str
     time: datetime
-    flag: Flag
+    flag: Literal["value", "missing", "no_phenomenon", "accumulated"]
     tier: Tier
     period: str | None = field(default=None, metadata={"omit_none": True})
 

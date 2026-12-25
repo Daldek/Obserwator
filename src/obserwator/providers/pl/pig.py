@@ -56,6 +56,7 @@ import httpx
 
 from obserwator import fetch as _fetch
 from obserwator._borders import POLAND
+from obserwator._client import ARCHIVE_MAX_BYTES, Client
 from obserwator._parsing.pig import (
     _DST_WHERE,
     _LOGGER_DST_WHERE,
@@ -557,7 +558,7 @@ class PigAdapter(ProviderAdapter):
             }
             for field_, name in (("TIME", "LAST"), ("OBJECTID", "NEWEST"))
         ]
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             answer, payload = self._current_query(
                 client,
                 url,
@@ -931,8 +932,12 @@ class PigAdapter(ProviderAdapter):
         """
         descriptor = get_dataset(archive.dataset)
         if client is None:
-            with httpx.Client(
-                timeout=DOWNLOAD_TIMEOUT, follow_redirects=True, headers=_IDENTIFY
+            with Client(
+                answer_max_bytes=ARCHIVE_MAX_BYTES,
+                answer_seconds=None,
+                timeout=DOWNLOAD_TIMEOUT,
+                follow_redirects=True,
+                headers=_IDENTIFY,
             ) as own:
                 return self.download(archive, client=own, cancel=cancel)
         answers = arcgis_pages(
@@ -1015,7 +1020,7 @@ class PigAdapter(ProviderAdapter):
         if kind != "groundwater":
             return []
         descriptor = get_dataset(STATIONS)
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             answers = arcgis_pages(
                 client, _query_url(descriptor), geometry=True, source=self.server_name
             )

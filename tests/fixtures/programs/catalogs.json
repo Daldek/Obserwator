@@ -1,0 +1,1076 @@
+{
+ "_comment": "The commands of the three programs with their computation_version and options, from interface/catalog.json of each tool (Hydrolog fc66513, Statystyk 7f7469a, Meteorolog f0860c0).",
+ "hydrolog": {
+  "version": "0.16.0",
+  "commands": {
+   "cn list": {
+    "computation_version": 1,
+    "options": []
+   },
+   "cn lookup": {
+    "computation_version": 1,
+    "options": [
+     "condition",
+     "hsg",
+     "land_cover"
+    ]
+   },
+   "cn range": {
+    "computation_version": 1,
+    "options": [
+     "land_cover"
+    ]
+   },
+   "cn weighted": {
+    "computation_version": 1,
+    "options": [
+     "areas",
+     "cn_values",
+     "fractions",
+     "parts"
+    ]
+   },
+   "commands batch": {
+    "computation_version": 1,
+    "options": [
+     "calls",
+     "check",
+     "force",
+     "input_file",
+     "output"
+    ]
+   },
+   "commands guide": {
+    "computation_version": 1,
+    "options": [
+     "check",
+     "force",
+     "format",
+     "inject",
+     "output"
+    ]
+   },
+   "commands list": {
+    "computation_version": 1,
+    "options": [
+     "cursor",
+     "limit"
+    ]
+   },
+   "commands schema": {
+    "computation_version": 2,
+    "options": [
+     "command",
+     "cursor",
+     "limit"
+    ]
+   },
+   "config show": {
+    "computation_version": 2,
+    "options": []
+   },
+   "gui serve": {
+    "computation_version": 1,
+    "options": [
+     "check",
+     "host",
+     "no_browser",
+     "port"
+    ]
+   },
+   "hydrograph generate": {
+    "computation_version": 3,
+    "options": [
+     "alpha",
+     "amc",
+     "area_km2",
+     "attribution",
+     "beta",
+     "clark_r_min",
+     "clark_r_tc_ratio",
+     "cn",
+     "depth_duration_file",
+     "depth_duration_mm",
+     "duration_min",
+     "hyetograph_type",
+     "ia_coefficient",
+     "input_file",
+     "nash_estimation",
+     "nash_k_min",
+     "nash_n",
+     "peak_position",
+     "snyder_centroid_length_km",
+     "snyder_cp",
+     "snyder_ct",
+     "snyder_length_km",
+     "tc_method",
+     "tc_min",
+     "timestep_min",
+     "total_mm",
+     "uh_model",
+     "value_column",
+     "values",
+     "watershed",
+     "watershed_file"
+    ]
+   },
+   "hydrometrics rating-curve": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "discharge_column",
+     "discharges",
+     "first_year",
+     "h0_initial",
+     "input_file",
+     "last_year",
+     "level_column",
+     "outlier_std",
+     "remove_outliers",
+     "water_levels",
+     "years_per_period"
+    ]
+   },
+   "hydrometrics water-level-zones": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "bin_width",
+     "input_file",
+     "value_column",
+     "values"
+    ]
+   },
+   "morphometry watershed": {
+    "computation_version": 1,
+    "options": [
+     "watershed",
+     "watershed_file"
+    ]
+   },
+   "network stats": {
+    "computation_version": 2,
+    "options": [
+     "area_km2",
+     "method",
+     "segments",
+     "segments_file"
+    ]
+   },
+   "precip areal": {
+    "computation_version": 1,
+    "options": [
+     "area_fractions",
+     "attribution",
+     "grid_x",
+     "grid_y",
+     "isohyet_values_mm",
+     "max_distance",
+     "method",
+     "polygon_areas_km2",
+     "power",
+     "stations",
+     "stations_file",
+     "target_x",
+     "target_y"
+    ]
+   },
+   "precip hyetograph": {
+    "computation_version": 1,
+    "options": [
+     "alpha",
+     "attribution",
+     "beta",
+     "depth_duration_file",
+     "depth_duration_mm",
+     "duration_min",
+     "hyetograph_type",
+     "peak_position",
+     "timestep_min",
+     "total_mm"
+    ]
+   },
+   "report generate": {
+    "computation_version": 3,
+    "options": [
+     "alpha",
+     "amc",
+     "area_km2",
+     "attribution",
+     "beta",
+     "check",
+     "clark_r_min",
+     "clark_r_tc_ratio",
+     "cn",
+     "depth_duration_file",
+     "depth_duration_mm",
+     "duration_min",
+     "force",
+     "hyetograph_type",
+     "ia_coefficient",
+     "include_formulas",
+     "include_tables",
+     "input_file",
+     "max_table_rows",
+     "nash_estimation",
+     "nash_k_min",
+     "nash_n",
+     "output",
+     "peak_position",
+     "snyder_centroid_length_km",
+     "snyder_cp",
+     "snyder_ct",
+     "snyder_length_km",
+     "tc_method",
+     "tc_min",
+     "timestep_min",
+     "total_mm",
+     "uh_model",
+     "value_column",
+     "values",
+     "watershed",
+     "watershed_file",
+     "watershed_name"
+    ]
+   },
+   "route cascade": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "celerity_m_per_s",
+     "check",
+     "discharge_m3s",
+     "extend_min",
+     "force",
+     "initial_outflow_m3s",
+     "input_file",
+     "k_min",
+     "length_km",
+     "n",
+     "output",
+     "time_column",
+     "times_min",
+     "value_column"
+    ]
+   },
+   "route lag": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "check",
+     "discharge_m3s",
+     "extend_min",
+     "force",
+     "initial_outflow_m3s",
+     "input_file",
+     "lag_min",
+     "output",
+     "time_column",
+     "times_min",
+     "value_column"
+    ]
+   },
+   "route level-pool": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "check",
+     "discharge_m3s",
+     "extend_min",
+     "force",
+     "initial_outflow_m3s",
+     "input_file",
+     "outflow_m3s",
+     "output",
+     "rating_file",
+     "stage_m",
+     "storage_m3",
+     "subreaches",
+     "time_column",
+     "times_min",
+     "value_column"
+    ]
+   },
+   "route muskingum": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "check",
+     "discharge_m3s",
+     "extend_min",
+     "force",
+     "initial_outflow_m3s",
+     "input_file",
+     "k_min",
+     "output",
+     "subreaches",
+     "time_column",
+     "times_min",
+     "value_column",
+     "x"
+    ]
+   },
+   "route muskingum-cunge": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "bottom_width_m",
+     "celerity_m_per_s",
+     "check",
+     "discharge_m3s",
+     "extend_min",
+     "force",
+     "initial_outflow_m3s",
+     "input_file",
+     "length_km",
+     "manning_n",
+     "output",
+     "reference_discharge_m3s",
+     "side_slope_m_per_m",
+     "slope_m_per_m",
+     "time_column",
+     "times_min",
+     "top_width_m",
+     "value_column"
+    ]
+   },
+   "route network": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "check",
+     "force",
+     "include_schematic",
+     "inflows_file",
+     "main_stem",
+     "network",
+     "network_file",
+     "nodes",
+     "output_dir",
+     "schematic",
+     "time_column"
+    ]
+   },
+   "route schematic": {
+    "computation_version": 2,
+    "options": [
+     "inflows_file",
+     "main_stem",
+     "network",
+     "network_file",
+     "structure_only",
+     "time_column"
+    ]
+   },
+   "scs effective": {
+    "computation_version": 2,
+    "options": [
+     "amc",
+     "attribution",
+     "cn",
+     "ia_coefficient",
+     "input_file",
+     "precipitation_mm",
+     "value_column",
+     "values"
+    ]
+   },
+   "soil hsg": {
+    "computation_version": 2,
+    "options": [
+     "check",
+     "clay_path",
+     "force",
+     "output",
+     "sand_path",
+     "silt_path"
+    ]
+   },
+   "soil hsg-stats": {
+    "computation_version": 2,
+    "options": [
+     "bbox",
+     "bbox_crs",
+     "hsg_path"
+    ]
+   },
+   "soil texture": {
+    "computation_version": 3,
+    "options": [
+     "clay",
+     "sand",
+     "silt"
+    ]
+   },
+   "stats baseflow": {
+    "computation_version": 3,
+    "options": [
+     "alpha",
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "input_file",
+     "last_year",
+     "passes",
+     "series_year",
+     "value_column",
+     "values"
+    ]
+   },
+   "stats characteristic": {
+    "computation_version": 4,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "half_year_file",
+     "half_years",
+     "input_file",
+     "last_year",
+     "min_year_days",
+     "parameter",
+     "value_column",
+     "values"
+    ]
+   },
+   "stats low-flow": {
+    "computation_version": 5,
+    "options": [
+     "attribution",
+     "confidence_level",
+     "date_column",
+     "dates",
+     "first_year",
+     "half_year_file",
+     "half_years",
+     "input_file",
+     "last_year",
+     "min_year_days",
+     "parameter",
+     "return_periods",
+     "value_column",
+     "values"
+    ]
+   },
+   "stats low-flow-sequences": {
+    "computation_version": 4,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "exceedance_percent",
+     "first_year",
+     "input_file",
+     "last_year",
+     "max_gap_days",
+     "min_duration_days",
+     "min_year_days",
+     "parameter",
+     "threshold",
+     "threshold_method",
+     "value_column",
+     "values"
+    ]
+   },
+   "stats regime": {
+    "computation_version": 4,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "input_file",
+     "last_year",
+     "min_year_days",
+     "value_column",
+     "values"
+    ]
+   },
+   "stats runoff-volume": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "cumulative_year",
+     "date_column",
+     "dates",
+     "first_year",
+     "input_file",
+     "last_year",
+     "value_column",
+     "values"
+    ]
+   },
+   "tc faa": {
+    "computation_version": 2,
+    "options": [
+     "length_km",
+     "runoff_coeff",
+     "slope_m_per_m"
+    ]
+   },
+   "tc giandotti": {
+    "computation_version": 1,
+    "options": [
+     "area_km2",
+     "elevation_diff_m",
+     "length_km"
+    ]
+   },
+   "tc kerby": {
+    "computation_version": 1,
+    "options": [
+     "length_km",
+     "retardance",
+     "slope_m_per_m"
+    ]
+   },
+   "tc kerby-kirpich": {
+    "computation_version": 2,
+    "options": [
+     "flow_path_length_km",
+     "flow_path_slope_m_per_m",
+     "overland_length_km",
+     "overland_slope_m_per_m",
+     "retardance"
+    ]
+   },
+   "tc kirpich": {
+    "computation_version": 1,
+    "options": [
+     "length_km",
+     "slope_m_per_m"
+    ]
+   },
+   "tc nrcs": {
+    "computation_version": 1,
+    "options": [
+     "cn",
+     "length_km",
+     "slope_m_per_m"
+    ]
+   },
+   "tc watershed": {
+    "computation_version": 2,
+    "options": [
+     "method",
+     "watershed",
+     "watershed_file"
+    ]
+   },
+   "uh clark": {
+    "computation_version": 2,
+    "options": [
+     "area_km2",
+     "r_min",
+     "r_tc_ratio",
+     "rainfall_duration_min",
+     "tc_min",
+     "timestep_min",
+     "total_duration_min"
+    ]
+   },
+   "uh nash": {
+    "computation_version": 2,
+    "options": [
+     "area_km2",
+     "k_min",
+     "lutz_centroid_length_km",
+     "lutz_forest_pct",
+     "lutz_length_km",
+     "lutz_manning_n",
+     "lutz_slope_m_per_m",
+     "lutz_urban_pct",
+     "n",
+     "rainfall_duration_min",
+     "timestep_min",
+     "total_duration_min",
+     "urban_duration_h",
+     "urban_effective_precip_mm",
+     "urban_fraction"
+    ]
+   },
+   "uh scs": {
+    "computation_version": 1,
+    "options": [
+     "area_km2",
+     "tc_min",
+     "timestep_min"
+    ]
+   },
+   "uh snyder": {
+    "computation_version": 2,
+    "options": [
+     "area_km2",
+     "centroid_length_km",
+     "cp",
+     "ct",
+     "length_km",
+     "rainfall_duration_min",
+     "timestep_min",
+     "total_duration_min"
+    ]
+   },
+   "view attribution": {
+    "computation_version": 2,
+    "options": []
+   }
+  }
+ },
+ "statystyk": {
+  "version": "0.3.0",
+  "commands": {
+   "aggregate daily": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "input_file",
+     "value_column",
+     "values"
+    ]
+   },
+   "aggregate monthly": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "confidence_level",
+     "date_column",
+     "dates",
+     "input_file",
+     "value_column",
+     "values"
+    ]
+   },
+   "commands batch": {
+    "computation_version": 1,
+    "options": [
+     "calls",
+     "check",
+     "force",
+     "input_file",
+     "output"
+    ]
+   },
+   "commands guide": {
+    "computation_version": 1,
+    "options": [
+     "check",
+     "force",
+     "format",
+     "inject",
+     "output"
+    ]
+   },
+   "commands list": {
+    "computation_version": 1,
+    "options": [
+     "cursor",
+     "limit"
+    ]
+   },
+   "commands schema": {
+    "computation_version": 2,
+    "options": [
+     "command",
+     "cursor",
+     "limit"
+    ]
+   },
+   "config show": {
+    "computation_version": 2,
+    "options": []
+   },
+   "series duration-curve": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "bin_count",
+     "bin_method",
+     "bin_width",
+     "confidence_level",
+     "date_column",
+     "dates",
+     "exceedance_percents",
+     "first_year",
+     "input_file",
+     "last_year",
+     "month",
+     "value_column",
+     "values"
+    ]
+   },
+   "series frequency": {
+    "computation_version": 4,
+    "options": [
+     "attribution",
+     "confidence_level",
+     "date_column",
+     "dates",
+     "distribution",
+     "first_year",
+     "fit_method",
+     "half_year_file",
+     "half_years",
+     "input_file",
+     "last_year",
+     "min_year_days",
+     "parameter",
+     "return_periods",
+     "value_column",
+     "values"
+    ]
+   },
+   "series harmonics": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "harmonics",
+     "input_file",
+     "last_year",
+     "value_column",
+     "values"
+    ]
+   },
+   "series homogeneity": {
+    "computation_version": 5,
+    "options": [
+     "alpha",
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "half_year_file",
+     "half_years",
+     "input_file",
+     "last_year",
+     "min_year_days",
+     "parameter",
+     "split_year",
+     "value_column",
+     "values",
+     "year_column",
+     "years"
+    ]
+   },
+   "series joint-frequency": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "input_file",
+     "x_bounds",
+     "x_column",
+     "x_values",
+     "y_bounds",
+     "y_column",
+     "y_values"
+    ]
+   },
+   "series mean-vector": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "calm",
+     "convention",
+     "direction_column",
+     "directions",
+     "input_file",
+     "magnitude_column",
+     "magnitudes"
+    ]
+   },
+   "series rose": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "bounds",
+     "calm",
+     "convention",
+     "direction_column",
+     "directions",
+     "input_file",
+     "magnitude_column",
+     "magnitudes",
+     "sectors"
+    ]
+   },
+   "series seasonality": {
+    "computation_version": 4,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "half_year_file",
+     "half_years",
+     "input_file",
+     "last_year",
+     "min_year_days",
+     "parameter",
+     "statistic",
+     "value_column",
+     "values"
+    ]
+   },
+   "series threshold-events": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "direction",
+     "first_year",
+     "input_file",
+     "last_year",
+     "max_gap_days",
+     "min_duration_days",
+     "threshold",
+     "value_column",
+     "values"
+    ]
+   },
+   "series trend": {
+    "computation_version": 3,
+    "options": [
+     "alpha",
+     "attribution",
+     "input_file",
+     "method",
+     "value_column",
+     "values",
+     "year_column",
+     "years"
+    ]
+   }
+  }
+ },
+ "meteorolog": {
+  "version": "0.2.0",
+  "commands": {
+   "climate hydrothermal": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "input_file",
+     "last_year",
+     "precipitation_column",
+     "precipitation_flag_column",
+     "precipitation_mm",
+     "tmean_c",
+     "tmean_column"
+    ]
+   },
+   "climate precipitation": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "durations_days",
+     "first_year",
+     "index",
+     "input_file",
+     "last_year",
+     "percentiles",
+     "precipitation_column",
+     "precipitation_flag_column",
+     "precipitation_mm",
+     "reference_first_year",
+     "reference_last_year",
+     "thresholds_mm",
+     "wet_day_mm",
+     "year_type"
+    ]
+   },
+   "climate snow": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "fresh_snow_cm",
+     "fresh_snow_column",
+     "input_file",
+     "last_year",
+     "snow_cover_cm",
+     "snow_cover_column"
+    ]
+   },
+   "climate spells": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "input_file",
+     "kind",
+     "last_year",
+     "min_duration_days",
+     "precipitation_column",
+     "precipitation_flag_column",
+     "precipitation_mm",
+     "threshold_mm",
+     "year_type"
+    ]
+   },
+   "climate spi": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "input_file",
+     "last_year",
+     "precipitation_column",
+     "precipitation_flag_column",
+     "precipitation_mm",
+     "reference_first_year",
+     "reference_last_year",
+     "scales_months",
+     "year_type"
+    ]
+   },
+   "climate temperature": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "date_column",
+     "dates",
+     "first_year",
+     "frost_tmin_c",
+     "growing_base_c",
+     "heating_base_c",
+     "heating_limit_c",
+     "hot_tmax_c",
+     "ice_tmax_c",
+     "index",
+     "input_file",
+     "last_year",
+     "reference_first_year",
+     "reference_last_year",
+     "summer_tmax_c",
+     "tmax_c",
+     "tmax_column",
+     "tmean_c",
+     "tmean_column",
+     "tmin_c",
+     "tmin_column",
+     "tropical_tmin_c",
+     "year_type"
+    ]
+   },
+   "commands batch": {
+    "computation_version": 1,
+    "options": [
+     "calls",
+     "check",
+     "force",
+     "input_file",
+     "output"
+    ]
+   },
+   "commands guide": {
+    "computation_version": 1,
+    "options": [
+     "check",
+     "force",
+     "format",
+     "inject",
+     "output"
+    ]
+   },
+   "commands list": {
+    "computation_version": 1,
+    "options": [
+     "cursor",
+     "limit"
+    ]
+   },
+   "commands schema": {
+    "computation_version": 2,
+    "options": [
+     "command",
+     "cursor",
+     "limit"
+    ]
+   },
+   "config show": {
+    "computation_version": 2,
+    "options": []
+   },
+   "wind direction": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "by",
+     "calm_ms",
+     "direction_column",
+     "direction_deg",
+     "first_year",
+     "input_file",
+     "last_year",
+     "sectors",
+     "speed_column",
+     "speed_ms",
+     "time_column",
+     "times"
+    ]
+   },
+   "wind rose": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "by",
+     "calm_ms",
+     "check",
+     "class_bounds_ms",
+     "direction_column",
+     "direction_deg",
+     "first_year",
+     "force",
+     "input_file",
+     "last_year",
+     "output",
+     "sectors",
+     "speed_column",
+     "speed_ms",
+     "time_column",
+     "times"
+    ]
+   },
+   "wind speed": {
+    "computation_version": 3,
+    "options": [
+     "air_density_kgm3",
+     "attribution",
+     "by",
+     "first_year",
+     "gust_column",
+     "gust_factor_min_speed_ms",
+     "gust_ms",
+     "input_file",
+     "last_year",
+     "percentiles",
+     "speed_column",
+     "speed_ms",
+     "thresholds_ms",
+     "time_column",
+     "times"
+    ]
+   }
+  }
+ }
+}

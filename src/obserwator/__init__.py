@@ -34,18 +34,22 @@ Features:
     - Data command catalog shared by Python, CLI, REST and MCP
     - Guide for AI agents (``AGENTS.md``, ``llms.txt``) generated from the catalog
 
-Installation:
-    pip install obserwator           # Core library only
-    pip install obserwator[cli]      # With CLI
-    pip install obserwator[api]      # With REST API server
-    pip install obserwator[store]    # With Parquet versioned store (pyarrow)
-    pip install obserwator[pandas]   # With DataFrame export
-    pip install obserwator[hec]      # With HEC-DSS files (x86-64 Linux, Windows)
-    pip install obserwator[full]     # All features
+Installation from a release tag of the Git repository (not PyPI), the core library alone or
+with extras in brackets (``obserwator[cli,store]``):
+    pip install "obserwator @ git+https://github.com/Daldek/Obserwator.git@v<version>"
 
-Importing ``obserwator`` never imports ``pyarrow``; only Parquet paths of the
-store load it on demand. Offline test fixtures live in ``obserwator.testing``
-and are intentionally not re-exported here.
+Extras:
+    cli      The command line
+    api      REST API server
+    store    Parquet versioned store (pyarrow)
+    pandas   DataFrame export
+    hec      HEC-DSS files (x86-64 Linux, Windows)
+    full     All features
+
+The public API is ``obserwator.__all__`` and that of the one other public module,
+``obserwator.testing`` (offline test fixtures for consumers), which importing
+``obserwator`` does not load (Nogat AGI-7.1). Importing ``obserwator`` never imports
+``pyarrow`` either; only Parquet paths of the store load it on demand.
 """
 
 from obserwator._version import __version__
@@ -115,10 +119,10 @@ from obserwator.exceptions import (
     ObserwatorStoreDependencyError,
     ObserwatorStoreError,
     ObserwatorValidationError,
+    describe_os_error,
 )
-
-# Fetch functions
 from obserwator.fetch import (
+    UNPUBLISHED,
     DownloadResult,
     download_archives,
     download_hydro_data,
@@ -137,6 +141,9 @@ from obserwator.fetch import (
     fetch_warnings_async,
 )
 
+# Fetch functions
+from obserwator.instance import read_instance_area
+
 # Data models
 from obserwator.models import (
     Flag,
@@ -153,7 +160,13 @@ from obserwator.models import (
 )
 
 # Plain output
-from obserwator.output import FileResult, OutputReport
+from obserwator.output import (
+    DATA_MARKER,
+    REPLICA_MARKER,
+    STORE_MARKER,
+    FileResult,
+    OutputReport,
+)
 
 # Parsers
 from obserwator.parsers import (
@@ -191,6 +204,7 @@ from obserwator.store import (
     AnalysisInput,
     AnalysisOption,
     AnalysisPick,
+    AnalysisProgram,
     AnalysisResult,
     AnalysisSource,
     AnalysisSummary,
@@ -199,6 +213,7 @@ from obserwator.store import (
     CatalogReport,
     CatchmentsReport,
     CatchmentSummary,
+    CurrentVersion,
     HarvestReport,
     HecColumn,
     HecExport,
@@ -213,6 +228,7 @@ from obserwator.store import (
     PMaXTPStoreResult,
     ProfileReading,
     ProfileRow,
+    ProgramState,
     Progress,
     ProgressHook,
     ProviderAnalyses,
@@ -244,6 +260,7 @@ from obserwator.store import (
     check_store,
     compute_analysis,
     current_version,
+    current_versions,
     export_analyses,
     export_archive,
     export_catchments,
@@ -255,16 +272,20 @@ from obserwator.store import (
     iter_store,
     list_analyses,
     list_catchments,
+    make_handoff,
     open_store,
     read_analysis,
     read_archive,
     read_catalog,
+    read_catchment,
     read_meta,
     read_pmaxtp,
     read_profile,
     read_series,
     read_series_index,
+    read_station,
     read_station_list,
+    read_subdaily,
     select_series,
     series_months,
     store_info,
@@ -311,6 +332,10 @@ __all__ = [
     # The default root of a kind, data or raw, without reading it (DEV-19.2, ADR-017)
     "store_root",
     "StoreRoot",
+    # File names of the markers of a raw and a data root (DEV-19.12, ADR-017)
+    "STORE_MARKER",
+    "DATA_MARKER",
+    "REPLICA_MARKER",
     # Exceptions
     "ObserwatorError",
     "ObserwatorConnectionError",
@@ -323,6 +348,7 @@ __all__ = [
     "ErrorCode",
     "ErrorSpec",
     "ERROR_CODES",
+    "describe_os_error",
     # Models
     "PMaXTPData",
     "PMaXTPResult",
@@ -365,6 +391,8 @@ __all__ = [
     "DownloadReport",
     "FileResult",
     "OutputReport",
+    # The error text of a file the provider does not publish (PlanItem.error)
+    "UNPUBLISHED",
     # Station functions
     "find_stations",
     "find_stations_async",
@@ -447,6 +475,7 @@ __all__ = [
     "SeriesReport",
     "CatalogReport",
     "StoreEntry",
+    "CurrentVersion",
     "Meta",
     "StationFeature",
     "StationSeriesIndex",
@@ -455,8 +484,10 @@ __all__ = [
     "PMaXTPStoreResult",
     # Stored analyses computed by Hydrolog (ADR-016)
     "AnalysesReport",
+    "ProgramState",
     "ProviderAnalyses",
     "AnalysisSource",
+    "AnalysisProgram",
     "AnalysisSummary",
     "AnalysisResult",
     "AnalysisDefinition",
@@ -477,6 +508,7 @@ __all__ = [
     "check_catchments",
     "build_catchments",
     "list_catchments",
+    "read_catchment",
     "export_catchments",
     # Store functions
     "init_store",
@@ -492,6 +524,7 @@ __all__ = [
     "import_files",
     "store_info",
     "iter_store",
+    "current_versions",
     "read_meta",
     "current_version",
     "read_catalog",
@@ -508,6 +541,12 @@ __all__ = [
     "export_series",
     "export_stations",
     "export_archive",
+    # What a page shows of a station: its card, its hours up to now and its hand-off to
+    # Hydrolog; the area of the operator's instance (ADR-065)
+    "read_station",
+    "read_subdaily",
+    "read_instance_area",
+    "make_handoff",
     # A station's series in the forms of HEC-RAS and HEC-HMS (ADR-045)
     "HecExport",
     "HecColumn",

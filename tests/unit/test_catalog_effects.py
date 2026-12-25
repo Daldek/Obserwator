@@ -11,9 +11,11 @@ published in the catalog (``effects`` and the ``writes`` of an option).
 """
 
 import importlib.util
+import json
 import re
 import shutil
 from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -38,9 +40,10 @@ from tests.contract.support import (
     build_served_analyses,
     snapshot,
     stamps,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 from tests.contract.test_interface_contract import (
+    AREA,
     BUILDS,
     CASES,
     IMGW_SOURCES,
@@ -77,6 +80,7 @@ EFFECTS = {
     "store init": ("add", False, {}),
     "store info": ("none", False, {}),
     "store scan": ("none", False, {}),
+    "store versions": ("none", False, {}),
     "store check": ("none", True, {"plan": "replace"}),
     "store sync": ("add", True, {"output_dir": "add", "force": "replace"}),
     # Offline: the catalog reads the station sources a store sync stored (ADR-015).
@@ -84,6 +88,7 @@ EFFECTS = {
     # Offline: the files of a provider fed by files, named by its provider file (ADR-033).
     "store import": ("add", False, {}),
     "store export": ("none", False, {"output": "add", "force": "replace"}),
+    "stations read": ("none", False, {}),
     "stations export": ("none", False, {"output": "add", "force": "replace"}),
     "series build": ("add", False, {}),
     "series select": ("none", False, {}),
@@ -91,16 +96,22 @@ EFFECTS = {
     "series summary": ("none", False, {}),
     "series export": ("none", False, {"output": "add", "force": "replace"}),
     "series hec": ("none", False, {"output": "add", "force": "replace"}),
+    "series subdaily": ("none", True, {}),
+    # The program of an analysis runs locally and stores nothing (ADR-065).
+    "series handoff": ("none", False, {}),
     # ADR-047: a read of the data root, like series read.
     "profiles read": ("none", False, {}),
-    # Hydrolog's program runs locally: no request.
+    # The programs run locally: no request.
     "analyses build": ("add", False, {}),
     "analyses list": ("none", False, {}),
     "analyses read": ("none", False, {}),
+    "analyses compute": ("none", False, {}),
     "analyses export": ("none", False, {"output": "add", "force": "replace"}),
     "catchments build": ("add", False, {}),
     "catchments list": ("none", False, {}),
+    "catchments read": ("none", False, {}),
     "catchments export": ("none", False, {"output": "add", "force": "replace"}),
+    "instance area": ("none", False, {}),
     "commands list": ("none", False, {}),
     "commands schema": ("none", False, {}),
     "commands guide": ("none", False, {"output": "add", "force": "replace"}),
@@ -155,9 +166,18 @@ def kartografs_default_store(monkeypatch, kartograf_root):
 
 
 @pytest.fixture(autouse=True)
-def hydrolog(monkeypatch):
-    """Hydrolog's program of the analyses commands is the recorded fake."""
-    use_fake_hydrolog(monkeypatch)
+def programs(monkeypatch):
+    """The programs of the analyses commands are the recorded fakes."""
+    use_fake_programs(monkeypatch)
+
+
+@pytest.fixture(autouse=True)
+def area(tmp_path, monkeypatch):
+    """A deployment with an area: instance area."""
+    (tmp_path / "area.geojson").write_text(json.dumps(AREA), encoding="utf-8")
+    config = tmp_path / "nogat.toml"
+    config.write_text('[obserwator.instance]\narea = "area.geojson"\n', "utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
 
 
 @pytest.fixture
@@ -178,6 +198,7 @@ def recorded():
         imgw.publish_catalog_sources()
         imgw.publish_live()
         imgw.publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
+        imgw.publish_hours(datetime.now(UTC))
         yield imgw
 
 

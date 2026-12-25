@@ -1,8 +1,8 @@
-// „Śnieg”: Hydrolog's snow cover of each winter (`meteo snow`, the id
+// „Śnieg”: Meteorolog's snow cover of each winter (`climate snow`, the id
 // `snow`): days with snow cover, the largest depth, the first and the last day with cover
 // and fresh snow, of the winters August–July named after the year they end in, and two
 // periods side by side (snow-periods.js). Every number is a field
-// of Hydrolog's result; the page picks, formats and draws.
+// of Meteorolog's result; the page picks, formats and draws.
 
 import { Chart, fmt, html, t, tn, useMemo, useState } from "../../lib.js";
 import { Figures, Notices, Section, Seg, Table, YearRange } from "../common.js";
@@ -12,14 +12,14 @@ import { SnowPeriods } from "./snow-periods.js";
 /** The months of the table of days with snow cover: October to May, as the winter runs. */
 const WINTER_MONTHS = [10, 11, 12, 1, 2, 3, 4, 5];
 
-/** Whether Hydrolog gave a value (not null). */
+/** Whether Meteorolog gave a value (not null). */
 function present(value) {
   return value !== null && value !== undefined;
 }
 
 /**
  * The notice of the winters left out: each winter as "2015/16", followed by its short
- * months in Roman numerals when Hydrolog names them (`short_months` of a winter row,
+ * months in Roman numerals when Meteorolog names them (`short_months` of a winter row,
  * Hydrolog 0.12.0; absent in older results, then the winter stands alone).
  *
  * @param {number[]} incomplete the years of the winters left out (`period.incomplete_years`)
@@ -73,13 +73,13 @@ export function Snow({ station, session, analyses }) {
   if (!data) return html`<div class="me-card"><${Section} title=${title} info=${info} guide="methods-snow" states=${[state]} /></div>`;
   const p = data.period;
   const fresh = present(p.mean_fresh_snow_cm);
-  // The complete winters whose fresh snow Hydrolog summed: in a record joined of an earlier
+  // The complete winters whose fresh snow Meteorolog summed: in a record joined of an earlier
   // climate or synoptic series and a precipitation one, only the latter's (ADR-022 erratum
   // of 2026-12-05), so the caption names them when they are fewer than the winters counted.
   const freshWinters = data.years.filter((r) => r.complete && present(r.fresh_snow_cm)).map((r) => r.year);
   const freshSeasons = freshWinters.length > 1 ? `${season(freshWinters[0])}–${season(freshWinters.at(-1))}` : freshWinters.map(season).join("");
   const months = new Map((p.months || []).map((m) => [m.month, m.cover_days]));
-  // The CSV gives Hydrolog's fields as they are: the winter also by its end year with
+  // The CSV gives Meteorolog's fields as they are: the winter also by its end year with
   // `complete`, the largest depth and the fresh snow each with their second field.
   const columns = [
     {

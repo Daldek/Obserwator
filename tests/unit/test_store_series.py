@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import subprocess
 import sys
 import tracemalloc
@@ -18,6 +19,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from obserwator._install import install_command
 from obserwator.datasets import archive_files
 from obserwator.exceptions import (
     ObserwatorStoreDependencyError,
@@ -667,7 +669,7 @@ def test_validation_and_missing_pyarrow(root, data, monkeypatch):
     monkeypatch.setitem(sys.modules, "pyarrow", None)
     monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
     with pytest.raises(
-        ObserwatorStoreDependencyError, match=r"pip install obserwator\[store\]"
+        ObserwatorStoreDependencyError, match=re.escape(install_command("store"))
     ):
         build_series(data, raw_root=root, dataset=HYDRO)
 

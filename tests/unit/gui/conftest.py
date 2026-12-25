@@ -4,11 +4,11 @@ Fixtures of the GUI server's tests: the fixture root, recorded live data, the ap
 The data root is the session's ``fixture_root`` (``tests/conftest.py``: the data root of
 ``build_fixture_store(raw, data_root=data, variant="complete_pl_cz")``, IMGW-PIB and
 ČHMÚ) and a read-only copy of it, also with the analyses that ``build_analyses`` stores
-with the recorded Hydrolog of ``tests/fixtures/hydrolog``; ČHMÚ's groundwater objects
+with the recorded programs of ``tests/fixtures/programs``; ČHMÚ's groundwater objects
 (ADR-032) are in the data root of the variant ``groundwater`` (`groundwater_root`);
 IMGW-PIB's current data and PMAXTP are the library's recorded answers, put into the app's
-`GuiState`; Hydrolog's program of the app (``OBSERWATOR_HYDROLOG_COMMAND``) is a small
-recorded program that answers ``config show`` and ``commands batch`` as Hydrolog does, or
+`GuiState`; the programs of the app (``OBSERWATOR_<TOOL>_COMMAND``) are a small
+recorded program that answers ``commands list`` and ``commands batch`` as the tools do, or
 none.
 """
 
@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+from obserwator._programs import TOOLS, _known
 from tests.contract.support import build_served_analyses, command_line
 
 HYDRO = "149190310"
@@ -43,26 +44,32 @@ SPRING = "0-203-1-PP0744"
 """ČHMÚ's spring „Želechy” of the variant ``groundwater``: daily 2024, weekly 2014."""
 PMAXTP_POINT = (52.23, 21.01)
 """The point of the library's PMAXTP recordings."""
-HYDROLOG_VERSION = "0.12.0-test"
-"""The version the recorded Hydrolog program names."""
+VERSION = "1.2.3-test"
+"""The version each recorded program names."""
 ANNUAL_MAXIMA = ([2023, 2024], [12.5, 30.25])
-"""The hydrological years and annual maxima of every recorded Hydrolog result."""
+"""The hydrological years and annual maxima of every recorded result."""
 
 _PROGRAM = textwrap.dedent(
     """
     import json
     import sys
 
+    tool = sys.argv[1]
+
     def envelope(command, result, **extra):
         return {
-            "schema": "hydrolog-result/1", "tool": "hydrolog", "version": VERSION,
+            "schema": f"{tool}-result/1", "tool": tool, "version": VERSION,
             "command": command, "status": "ok", "result": result, "notices": [],
             **extra,
         }
 
-    args = sys.argv[1:]
-    if args[:2] == ["config", "show"]:
-        print(json.dumps(envelope("config show", {})))
+    args = sys.argv[2:]
+    if args[:2] == ["commands", "list"]:
+        found = [
+            {"name": name, "computation_version": number}
+            for name, number in NEEDS[tool].items()
+        ]
+        print(json.dumps(envelope("commands list", {"commands": found})))
         sys.exit(0)
     if args[:2] == ["commands", "batch"]:
         source = args[args.index("--input-file") + 1]
@@ -74,7 +81,7 @@ _PROGRAM = textwrap.dedent(
                 call = json.loads(line)
                 if FAIL:
                     out.write(json.dumps({
-                        "schema": "hydrolog-error/1", "tool": "hydrolog",
+                        "schema": f"{tool}-error/1", "tool": tool,
                         "code": "invalid_input", "message": "the series is too short",
                     }) + "\\n")
                     continue
@@ -134,6 +141,8 @@ def empty_nogat_toml(tmp_path_factory, monkeypatch) -> None:
     config = tmp_path_factory.mktemp("config") / "nogat.toml"
     config.write_text("", encoding="utf-8")
     monkeypatch.setenv("NOGAT_CONFIG", str(config))
+    # The Host of Starlette's TestClient
+    monkeypatch.setenv("OBSERWATOR_ALLOWED_HOSTS", "testserver")
 
 
 @pytest.fixture(scope="session")
@@ -214,10 +223,11 @@ def live() -> Live:
 
 
 def write_program(path: Path, *, fail: bool = False) -> tuple[str, ...]:
-    """A recorded Hydrolog program at ``path``; ``fail`` makes every call fail."""
+    """A recorded program at ``path`` for each tool; ``fail`` makes every call fail."""
     years, maxima = ANNUAL_MAXIMA
+    needs = {tool.id: dict(tool.needs) for tool in TOOLS.values()}
     head = (
-        f"VERSION = {HYDROLOG_VERSION!r}\nFAIL = {fail!r}\n"
+        f"VERSION = {VERSION!r}\nFAIL = {fail!r}\nNEEDS = {needs!r}\n"
         f"YEARS = {years!r}\nMAXIMA = {maxima!r}\n"
     )
     path.write_text(head + _PROGRAM, encoding="utf-8")
@@ -225,9 +235,9 @@ def write_program(path: Path, *, fail: bool = False) -> tuple[str, ...]:
 
 
 @pytest.fixture(scope="session")
-def hydrolog(tmp_path_factory) -> tuple[str, ...]:
-    """The command line of the recorded Hydrolog program."""
-    return write_program(tmp_path_factory.mktemp("hydrolog") / "hydrolog.py")
+def program(tmp_path_factory) -> tuple[str, ...]:
+    """The words of the recorded program; the tool's id follows them."""
+    return write_program(tmp_path_factory.mktemp("program") / "program.py")
 
 
 def gui_config(root: Path, gui_dir: Path, **changes: Any) -> Any:
@@ -248,6 +258,7 @@ def gui_config(root: Path, gui_dir: Path, **changes: Any) -> Any:
         gui={},
         operator=None,
         instance=default_instance(),
+        allowed_hosts=("testserver",),
     )
     return replace(config, **changes)
 
@@ -259,23 +270,25 @@ def make_client(
     """
     Open a client of the app, its lifespan running, until the test ends.
 
-    ``make_client(root=None, *, hydrolog=None, live=…, tail=None, headers=…, log=None,
-    address="testclient", **config)``: the app on ``root`` (the read-only root by
-    default) with Hydrolog's program ``hydrolog`` (a command line's words; none by
-    default), the settings changed by ``config``, the live sources of ``live``
+    ``make_client(root=None, *, program=None, tools=…, live=…, tail=None, headers=…,
+    log=None, address="testclient", **config)``: the app on ``root`` (the read-only root
+    by default) with ``program`` (a command line's words; none by default) as the
+    program of each of ``tools`` (all by default), the settings changed by ``config``, the live sources of ``live``
     (`Live.sources` names; recorded by default), the `LiveTail` ``tail`` (by default
     one that fails the test when asked), the access and app log of ``log`` (a
     ``ServerLog``; none by default) and requests from the client address ``address``.
     """
     from obserwator.gui._app import build_app
-    from obserwator.gui._live import CurrentData, LiveTail, Pmaxtp
+    from obserwator.gui._live import CurrentData, Pmaxtp
+    from obserwator.store.live_tail import LiveTail
 
     opened: list[TestClient] = []
 
     def make(
         root: Path | None = None,
         *,
-        hydrolog: tuple[str, ...] | None = None,
+        program: tuple[str, ...] | None = None,
+        tools: tuple[str, ...] = tuple(TOOLS),
         sources: dict[str, Callable[[], Any]] | None = None,
         fetch: Callable[..., Any] | None = None,
         tail: Any = None,
@@ -284,10 +297,12 @@ def make_client(
         address: str = "testclient",
         **changes: Any,
     ) -> TestClient:
-        monkeypatch.setenv(
-            "OBSERWATOR_HYDROLOG_COMMAND",
-            command_line(*(hydrolog or (str(tmp_path / "no-hydrolog"),))),
-        )
+        _known.cache_clear()
+        for tool in TOOLS.values():
+            words: tuple[str, ...] = (str(tmp_path / "no-program"),)
+            if program is not None and tool.id in tools:
+                words = (*program, tool.id)
+            monkeypatch.setenv(tool.variable, command_line(*words))
         gui_dir = changes.pop("gui_dir", tmp_path / f"state-{len(opened)}")
         config = gui_config(root or read_only_root, gui_dir, **changes)
         app = build_app(config, log=log)

@@ -1,118 +1,210 @@
 {
- "hydrometrics rating-curve": {
-  "formula_versions": {
-   "rating_curve_fit": 1,
-   "rating_curve_plausibility": 1
-  },
-  "notices": [
-   {
-    "code": "missing_pairs_removed",
-    "details": {
-     "missing": 1,
-     "total": 731
-    },
-    "level": "warning",
-    "message": "1 of 731 measurement pairs have a missing value (NaN) and were removed before the fit"
-   },
-   {
-    "code": "unreferenced_formula",
-    "details": {
-     "formula": "rating_curve_plausibility",
-     "formula_version": 1,
-     "title": "Plausibility of a rating curve as the curve of one stage-discharge relation (Hydrolog's rule of ADR-0041)"
-    },
-    "level": "info",
-    "message": "rating_curve_plausibility: Plausibility of a rating curve as the curve of one stage-discharge relation (Hydrolog's rule of ADR-0041) has no reference case and no oracle, so its result is not verified against a source (Nogat CMP-5.1)."
-   }
-  ],
-  "result": {
-   "a": 0.0889153693352478,
-   "b": 1.0835104215148186,
-   "first_year": 2023,
-   "h0": 29.649342444040688,
-   "implausibility_reasons": [],
-   "last_year": 2025,
-   "n_outliers_removed": 0,
-   "n_points": 730,
-   "periods": null,
-   "plausible": true,
-   "r_squared": 0.8878226737280959,
-   "reference_discharge_m3s": null,
-   "reference_level": null,
-   "schema": "hydrolog-hydrometrics-rating-curve/1",
-   "std_residuals": 0.8457727676644275
-  }
- },
- "hydrometrics water-level-zones": {
-  "formula_versions": {
-   "rybczynski_zones": 1
-  },
+ "aggregate daily": {
   "notices": [
    {
     "code": "missing_values_removed",
     "details": {
-     "first_date": null,
+     "first_date": "2023-12-02",
      "missing": 89,
      "total": 91
     },
     "level": "warning",
     "message": "89 of 91 values are missing (NaN) and were removed before the analysis"
-   },
-   {
-    "code": "unreferenced_formula",
-    "details": {
-     "formula": "rybczynski_zones",
-     "formula_version": 1,
-     "title": "Rybczyński's zones of low, medium and high background water levels (NTW, STW, WTW)"
-    },
-    "level": "info",
-    "message": "rybczynski_zones: Rybczyński's zones of low, medium and high background water levels (NTW, STW, WTW) has no reference case and no oracle, so its result is not verified against a source (Nogat CMP-5.1)."
    }
   ],
   "result": {
-   "bin_width": 10.0,
-   "frequency": {
-    "bin_centers": [
-     159.0
-    ],
-    "bin_edges": [
-     154.0,
-     164.0
-    ],
-    "counts": [
-     2.0
-    ],
-    "cumulative_frequency_pct": [
-     100.0
-    ],
-    "duration_pct": [
-     100.0
-    ],
-    "frequency_pct": [
-     100.0
-    ]
-   },
-   "n_observations": 2,
-   "schema": "hydrolog-hydrometrics-water-level-zones/1",
-   "zones": {
-    "ntw_range": [
-     154.0,
-     159.0
-    ],
-    "ntw_upper": 159.0,
-    "stw_range": [
-     159.0,
-     169.0
-    ],
-    "stw_upper": 169.0,
-    "wtw_range": [
-     169.0,
-     164.0
-    ]
-   }
+   "count": [
+    1.0,
+    1.0
+   ],
+   "day_of_year": [
+    31.0,
+    121.0
+   ],
+   "max_values": [
+    162.0,
+    154.0
+   ],
+   "mean_values": [
+    162.0,
+    154.0
+   ],
+   "median_values": [
+    162.0,
+    154.0
+   ],
+   "min_values": [
+    162.0,
+    154.0
+   ],
+   "schema": "statystyk-aggregate-daily/1"
   }
  },
- "meteo hydrothermal": {
+ "aggregate monthly": {
+  "formula_versions": {
+   "coefficient_of_variation": 1,
+   "fisher_pearson_skewness": 1,
+   "mean_interval_half_width": 1,
+   "sample_standard_deviation": 1
+  },
+  "notices": [
+   {
+    "code": "missing_values_removed",
+    "details": {
+     "first_date": "2024-06-15",
+     "missing": 1,
+     "total": 731
+    },
+    "level": "warning",
+    "message": "1 of 731 values are missing (NaN) and were removed before the analysis"
+   }
+  ],
+  "result": {
+   "ci_lower": [
+    41.99946962758358,
+    59.96560807998796,
+    79.3916586166756,
+    95.22052913170126,
+    102.51704140075451,
+    101.25014166727571,
+    91.26645262340215,
+    74.74449579855467,
+    52.15142885197844,
+    39.521249661625546,
+    31.306234097792693,
+    30.592329160938128
+   ],
+   "ci_upper": [
+    83.80698198531965,
+    88.06947963931029,
+    93.73737364138891,
+    99.87947086829874,
+    105.38618440569711,
+    106.47867189204631,
+    103.15290221530752,
+    97.28776226596146,
+    94.08190448135488,
+    84.60778259643897,
+    80.86043256887397,
+    81.82702567777156
+   ],
+   "confidence_level": 0.95,
+   "cv_values": [
+    0.060635451152200974,
+    0.05395016535552853,
+    0.049394628387704954,
+    0.03425626389582791,
+    0.020715034290604055,
+    0.02148842052430919,
+    0.036460085300603295,
+    0.05027996201659146,
+    0.05911320818063845,
+    0.06083967898751913,
+    0.05456812946876692,
+    0.05663886598405356
+   ],
+   "max_values": [
+    71.0,
+    82.0,
+    95.0,
+    104.0,
+    108.0,
+    108.0,
+    105.0,
+    94.0,
+    83.0,
+    70.0,
+    62.0,
+    63.0
+   ],
+   "mean_values": [
+    62.903225806451616,
+    74.01754385964912,
+    86.56451612903226,
+    97.55,
+    103.95161290322581,
+    103.86440677966101,
+    97.20967741935483,
+    86.01612903225806,
+    73.11666666666666,
+    62.064516129032256,
+    56.083333333333336,
+    56.20967741935484
+   ],
+   "median_values": [
+    63.0,
+    74.0,
+    86.5,
+    98.0,
+    104.0,
+    104.0,
+    97.0,
+    86.0,
+    73.0,
+    62.0,
+    56.0,
+    56.0
+   ],
+   "min_values": [
+    55.0,
+    65.0,
+    77.0,
+    91.0,
+    100.0,
+    98.0,
+    90.0,
+    78.0,
+    63.0,
+    54.0,
+    50.0,
+    50.0
+   ],
+   "months": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0
+   ],
+   "schema": "statystyk-aggregate-monthly/1",
+   "skewness_values": [
+    -0.050130486724912,
+    -0.06054601469066867,
+    0.0027759353214528186,
+    -0.061415217767115574,
+    0.07293902317078048,
+    0.0026151057672974486,
+    -0.2077226455136118,
+    0.05757095888182034,
+    -0.052257016756802686,
+    -0.057820868547551287,
+    0.03149726043191664,
+    0.009994740695768632
+   ],
+   "std_values": [
+    3.8141654757029646,
+    3.9932587304381557,
+    4.27582210575504,
+    3.341698543038012,
+    2.1533612258539216,
+    2.2318820503892662,
+    3.5442731307538073,
+    4.3248877005561654,
+    4.322160738141014,
+    3.775985237806026,
+    3.060362594373345,
+    3.1836523863617203
+   ]
+  }
+ },
+ "climate hydrothermal": {
   "notices": [
    {
     "code": "short_reference_period",
@@ -233,7 +325,7 @@
     "n_years": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-hydrothermal/1",
+   "schema": "meteorolog-climate-hydrothermal/1",
    "years": [
     {
      "months": [
@@ -276,7 +368,7 @@
    ]
   }
  },
- "meteo precipitation#days": {
+ "climate precipitation#days": {
   "notices": [
    {
     "code": "accumulated_totals",
@@ -423,7 +515,7 @@
     "n_years": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-precipitation/1",
+   "schema": "meteorolog-climate-precipitation/1",
    "thresholds_mm": [
     0.1,
     1.0,
@@ -554,7 +646,7 @@
    ]
   }
  },
- "meteo precipitation#heavy": {
+ "climate precipitation#heavy": {
   "error": {
    "code": "calculation_error",
    "details": {
@@ -565,11 +657,11 @@
    "exit_code": 13,
    "hint": "Choose a longer reference period (by default the analysed years).",
    "message": "The percentiles need at least 100 wet days (P >= 1 mm) in the reference period 2001-2001, got 0",
-   "schema": "hydrolog-error/1",
+   "schema": "meteorolog-error/1",
    "title": "Calculation error"
   }
  },
- "meteo precipitation#intensity": {
+ "climate precipitation#intensity": {
   "notices": [
    {
     "code": "accumulated_totals",
@@ -677,7 +769,7 @@
     "sdii_years": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-precipitation/1",
+   "schema": "meteorolog-climate-precipitation/1",
    "wet_day_mm": 1.0,
    "year_type": "calendar",
    "years": [
@@ -765,7 +857,7 @@
    ]
   }
  },
- "meteo precipitation#maxima": {
+ "climate precipitation#maxima": {
   "notices": [
    {
     "code": "accumulated_totals",
@@ -956,7 +1048,7 @@
     "n_years": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-precipitation/1",
+   "schema": "meteorolog-climate-precipitation/1",
    "year_type": "calendar",
    "years": [
     {
@@ -1060,7 +1152,7 @@
    ]
   }
  },
- "meteo precipitation#seasonality": {
+ "climate precipitation#seasonality": {
   "notices": [
    {
     "code": "accumulated_totals",
@@ -1176,7 +1268,7 @@
    "reference_first_year": 2001,
    "reference_last_year": 2001,
    "reference_period_years": 1,
-   "schema": "hydrolog-meteo-precipitation/1",
+   "schema": "meteorolog-climate-precipitation/1",
    "year_type": "calendar",
    "years": [
     {
@@ -1189,7 +1281,7 @@
    ]
   }
  },
- "meteo precipitation#sums": {
+ "climate precipitation#sums": {
   "notices": [
    {
     "code": "accumulated_totals",
@@ -1370,7 +1462,7 @@
    "reference_first_year": 2001,
    "reference_last_year": 2001,
    "reference_period_years": 1,
-   "schema": "hydrolog-meteo-precipitation/1",
+   "schema": "meteorolog-climate-precipitation/1",
    "year_type": "calendar",
    "years": [
     {
@@ -1449,7 +1541,7 @@
    ]
   }
  },
- "meteo snow": {
+ "climate snow": {
   "notices": [
    {
     "code": "short_reference_period",
@@ -1534,7 +1626,7 @@
     "years_without_cover": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-snow/1",
+   "schema": "meteorolog-climate-snow/1",
    "years": [
     {
      "complete": false,
@@ -1550,7 +1642,7 @@
    ]
   }
  },
- "meteo spells": {
+ "climate spells": {
   "formula_versions": {
    "spell_lengths": 1
   },
@@ -1648,7 +1740,7 @@
     "n_years": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-spells/1",
+   "schema": "meteorolog-climate-spells/1",
    "spells": [
     {
      "duration_days": 29,
@@ -1676,7 +1768,7 @@
    ]
   }
  },
- "meteo spi": {
+ "climate spi": {
   "formula_versions": {
    "month_precipitation_class": 1
   },
@@ -2205,7 +2297,7 @@
     6,
     12
    ],
-   "schema": "hydrolog-meteo-spi/1",
+   "schema": "meteorolog-climate-spi/1",
    "year_type": "calendar",
    "years": [
     {
@@ -2217,7 +2309,7 @@
    ]
   }
  },
- "meteo temperature#days": {
+ "climate temperature#days": {
   "formula_versions": {
    "threshold_days": 1
   },
@@ -2360,7 +2452,7 @@
     "tropical_nights": null
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-temperature/1",
+   "schema": "meteorolog-climate-temperature/1",
    "summer_tmax_c": 25.0,
    "tropical_tmin_c": 20.0,
    "year_type": "calendar",
@@ -2487,7 +2579,7 @@
    ]
   }
  },
- "meteo temperature#degree_days": {
+ "climate temperature#degree_days": {
   "formula_versions": {
    "degree_days": 1
   },
@@ -2579,7 +2671,7 @@
     "n_years": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-temperature/1",
+   "schema": "meteorolog-climate-temperature/1",
    "year_type": "calendar",
    "years": [
     {
@@ -2652,7 +2744,7 @@
    ]
   }
  },
- "meteo temperature#means": {
+ "climate temperature#means": {
   "notices": [
    {
     "code": "normal_not_computed",
@@ -2842,7 +2934,7 @@
    "reference_first_year": 2023,
    "reference_last_year": 2023,
    "reference_period_years": 1,
-   "schema": "hydrolog-meteo-temperature/1",
+   "schema": "meteorolog-climate-temperature/1",
    "year_type": "calendar",
    "years": [
     {
@@ -2993,7 +3085,7 @@
    ]
   }
  },
- "meteo temperature#range": {
+ "climate temperature#range": {
   "notices": [
    {
     "code": "short_reference_period",
@@ -3066,7 +3158,7 @@
     "n_years": 0
    },
    "period_years": 1,
-   "schema": "hydrolog-meteo-temperature/1",
+   "schema": "meteorolog-climate-temperature/1",
    "year_type": "calendar",
    "years": [
     {
@@ -3124,6 +3216,617 @@
      "year": 2023
     }
    ]
+  }
+ },
+ "hydrometrics rating-curve": {
+  "formula_versions": {
+   "rating_curve_fit": 1,
+   "rating_curve_plausibility": 1
+  },
+  "notices": [
+   {
+    "code": "missing_pairs_removed",
+    "details": {
+     "missing": 1,
+     "total": 731
+    },
+    "level": "warning",
+    "message": "1 of 731 measurement pairs have a missing value (NaN) and were removed before the fit"
+   },
+   {
+    "code": "unreferenced_formula",
+    "details": {
+     "formula": "rating_curve_plausibility",
+     "formula_version": 1,
+     "title": "Plausibility of a rating curve as the curve of one stage-discharge relation (Hydrolog's rule of ADR-0041)"
+    },
+    "level": "info",
+    "message": "rating_curve_plausibility: Plausibility of a rating curve as the curve of one stage-discharge relation (Hydrolog's rule of ADR-0041) has no reference case and no oracle, so its result is not verified against a source (Nogat CMP-5.1)."
+   }
+  ],
+  "result": {
+   "a": 0.0889153693352478,
+   "b": 1.0835104215148186,
+   "first_year": 2023,
+   "h0": 29.649342444040688,
+   "implausibility_reasons": [],
+   "last_year": 2025,
+   "n_outliers_removed": 0,
+   "n_points": 730,
+   "periods": null,
+   "plausible": true,
+   "r_squared": 0.8878226737280959,
+   "reference_discharge_m3s": null,
+   "reference_level": null,
+   "schema": "hydrolog-hydrometrics-rating-curve/1",
+   "std_residuals": 0.8457727676644275
+  }
+ },
+ "hydrometrics water-level-zones": {
+  "formula_versions": {
+   "rybczynski_zones": 1
+  },
+  "notices": [
+   {
+    "code": "missing_values_removed",
+    "details": {
+     "first_date": null,
+     "missing": 89,
+     "total": 91
+    },
+    "level": "warning",
+    "message": "89 of 91 values are missing (NaN) and were removed before the analysis"
+   },
+   {
+    "code": "unreferenced_formula",
+    "details": {
+     "formula": "rybczynski_zones",
+     "formula_version": 1,
+     "title": "Rybczyński's zones of low, medium and high background water levels (NTW, STW, WTW)"
+    },
+    "level": "info",
+    "message": "rybczynski_zones: Rybczyński's zones of low, medium and high background water levels (NTW, STW, WTW) has no reference case and no oracle, so its result is not verified against a source (Nogat CMP-5.1)."
+   }
+  ],
+  "result": {
+   "bin_width": 10.0,
+   "frequency": {
+    "bin_centers": [
+     159.0
+    ],
+    "bin_edges": [
+     154.0,
+     164.0
+    ],
+    "counts": [
+     2.0
+    ],
+    "cumulative_frequency_pct": [
+     100.0
+    ],
+    "duration_pct": [
+     100.0
+    ],
+    "frequency_pct": [
+     100.0
+    ]
+   },
+   "n_observations": 2,
+   "schema": "hydrolog-hydrometrics-water-level-zones/1",
+   "zones": {
+    "ntw_range": [
+     154.0,
+     159.0
+    ],
+    "ntw_upper": 159.0,
+    "stw_range": [
+     159.0,
+     169.0
+    ],
+    "stw_upper": 169.0,
+    "wtw_range": [
+     169.0,
+     164.0
+    ]
+   }
+  }
+ },
+ "series duration-curve": {
+  "formula_versions": {
+   "exceedance_values": 1
+  },
+  "notices": [
+   {
+    "code": "missing_values_removed",
+    "details": {
+     "first_date": "2023-12-02",
+     "missing": 89,
+     "total": 91
+    },
+    "level": "warning",
+    "message": "89 of 91 values are missing (NaN) and were removed before the analysis"
+   },
+   {
+    "code": "short_reference_period",
+    "details": {
+     "first_year": 2024,
+     "last_year": 2024,
+     "minimum": 30,
+     "years": 1
+    },
+    "level": "info",
+    "message": "The reference period 2024-2024 has 1 year(s) with values; at least 30 years are recommended"
+   }
+  ],
+  "result": {
+   "bin_count": null,
+   "bin_method": "width",
+   "bin_width": 10.0,
+   "classes": [
+    {
+     "days": 1,
+     "days_with_higher": 1,
+     "days_with_lower": 2,
+     "lower": 160.0,
+     "months": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "share_percent": 50.0,
+     "upper": 170.0
+    },
+    {
+     "days": 1,
+     "days_with_higher": 2,
+     "days_with_lower": 1,
+     "lower": 150.0,
+     "months": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "share_percent": 50.0,
+     "upper": 160.0
+    }
+   ],
+   "curve_exceedance_percents": [
+    0.1,
+    0.2,
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0,
+    21.0,
+    22.0,
+    23.0,
+    24.0,
+    25.0,
+    26.0,
+    27.0,
+    28.0,
+    29.0,
+    30.0,
+    31.0,
+    32.0,
+    33.0,
+    34.0,
+    35.0,
+    36.0,
+    37.0,
+    38.0,
+    39.0,
+    40.0,
+    41.0,
+    42.0,
+    43.0,
+    44.0,
+    45.0,
+    46.0,
+    47.0,
+    48.0,
+    49.0,
+    50.0,
+    51.0,
+    52.0,
+    53.0,
+    54.0,
+    55.0,
+    56.0,
+    57.0,
+    58.0,
+    59.0,
+    60.0,
+    61.0,
+    62.0,
+    63.0,
+    64.0,
+    65.0,
+    66.0,
+    67.0,
+    68.0,
+    69.0,
+    70.0,
+    71.0,
+    72.0,
+    73.0,
+    74.0,
+    75.0,
+    76.0,
+    77.0,
+    78.0,
+    79.0,
+    80.0,
+    81.0,
+    82.0,
+    83.0,
+    84.0,
+    85.0,
+    86.0,
+    87.0,
+    88.0,
+    89.0,
+    90.0,
+    91.0,
+    92.0,
+    93.0,
+    94.0,
+    95.0,
+    96.0,
+    97.0,
+    98.0,
+    99.0,
+    99.5,
+    99.8,
+    99.9
+   ],
+   "curve_values": [
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    161.84,
+    161.6,
+    161.36,
+    161.12,
+    160.88,
+    160.64,
+    160.4,
+    160.16,
+    159.92,
+    159.68,
+    159.44,
+    159.2,
+    158.96,
+    158.72,
+    158.48,
+    158.24,
+    158.0,
+    157.76,
+    157.52,
+    157.28,
+    157.04,
+    156.8,
+    156.56,
+    156.32,
+    156.08,
+    155.84,
+    155.6,
+    155.36,
+    155.12,
+    154.88,
+    154.64,
+    154.4,
+    154.16,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0
+   ],
+   "exceedance_percents": [
+    1.0,
+    5.0,
+    10.0,
+    30.0,
+    50.0,
+    70.0,
+    90.0,
+    95.0,
+    99.0
+   ],
+   "first_year": 2024,
+   "last_year": 2024,
+   "max": 162.0,
+   "mean": 158.0,
+   "median": 158.0,
+   "min": 154.0,
+   "modal_class": {
+    "days": 1,
+    "lower": 150.0,
+    "share_percent": 50.0,
+    "upper": 160.0
+   },
+   "month": null,
+   "n_values": 2,
+   "period_years": 1,
+   "schema": "statystyk-series-duration-curve/1",
+   "values": [
+    162.0,
+    162.0,
+    162.0,
+    162.0,
+    158.0,
+    154.0,
+    154.0,
+    154.0,
+    154.0
+   ]
+  }
+ },
+ "series frequency": {
+  "error": {
+   "code": "calculation_error",
+   "details": {
+    "count": 0,
+    "incomplete_years": [
+     2024
+    ],
+    "minimum": 3
+   },
+   "exit_code": 13,
+   "hint": "A hydrological year counts only with a value for every day of it; fill the gaps or provide a longer series. Annual maxima that are already extracted go without dates.",
+   "message": "Flood frequency analysis needs at least 3 complete hydrological years, got 0; incomplete years: 2024 (1 of 366 days)",
+   "schema": "statystyk-error/1",
+   "title": "Calculation error"
+  }
+ },
+ "series harmonics": {
+  "notices": [
+   {
+    "code": "short_years_left_out",
+    "details": {
+     "count": 2,
+     "minimum": 300,
+     "years": [
+      2023,
+      2024
+     ]
+    },
+    "level": "info",
+    "message": "2 hydrological year(s) of the period have fewer than 300 days with a value to use and no values of their own: 2023, 2024"
+   },
+   {
+    "code": "short_reference_period",
+    "details": {
+     "first_year": 2023,
+     "last_year": 2024,
+     "minimum": 30,
+     "years": 2
+    },
+    "level": "info",
+    "message": "The reference period 2023-2024 has 2 year(s) with values; at least 30 years are recommended"
+   }
+  ],
+  "result": {
+   "first_year": 2023,
+   "last_year": 2024,
+   "n_harmonics": 2,
+   "period": {
+    "harmonics": [
+     {
+      "amplitude": 661.7783461105654,
+      "explained_variance": -10792.676435102223,
+      "phase_day": 2.1425207135167446
+     },
+     {
+      "amplitude": 167.37276928318613,
+      "explained_variance": 10793.662062573989,
+      "phase_day": 94.31224132762841
+     }
+    ],
+    "mean": -487.9759793308249,
+    "n_values": 31,
+    "r_squared": 0.985627471765918
+   },
+   "period_days": 365.25,
+   "period_years": 2,
+   "schema": "statystyk-series-harmonics/1",
+   "years": []
+  }
+ },
+ "series homogeneity": {
+  "error": {
+   "code": "calculation_error",
+   "details": {
+    "count": 0,
+    "incomplete_years": [
+     2024
+    ],
+    "minimum": 3
+   },
+   "exit_code": 13,
+   "hint": "A hydrological year counts only with a value for every day of it; fill the gaps or provide a longer series. Annual maxima that are already extracted go without dates.",
+   "message": "Homogeneity testing needs at least 3 complete hydrological years, got 0; incomplete years: 2024 (1 of 366 days)",
+   "schema": "statystyk-error/1",
+   "title": "Calculation error"
+  }
+ },
+ "series seasonality": {
+  "error": {
+   "code": "calculation_error",
+   "details": {
+    "incomplete_years": [
+     2024
+    ],
+    "reason": "no_complete_years"
+   },
+   "exit_code": 13,
+   "hint": "A hydrological year counts only with a value for every day of it; fill the gaps or choose other years.",
+   "message": "The period has no complete hydrological year: 2024 (1 of 366 days)",
+   "schema": "statystyk-error/1",
+   "title": "Calculation error"
+  }
+ },
+ "series threshold-events": {
+  "notices": [],
+  "result": {
+   "days_beyond": 1,
+   "direction": "above",
+   "events": [
+    {
+     "days_beyond": 1,
+     "duration_days": 1,
+     "end_date": "2023-12-01",
+     "hydrological_year": 2024,
+     "missing_days": 0,
+     "open_end": true,
+     "open_start": true,
+     "peak": 162.0,
+     "peak_date": "2023-12-01",
+     "start_date": "2023-12-01"
+    }
+   ],
+   "first_year": 2024,
+   "last_year": 2024,
+   "max_duration_days": 1,
+   "max_gap_days": 0,
+   "min_duration_days": 1,
+   "n_days": 91,
+   "n_events": 1,
+   "n_missing_days": 89,
+   "period_years": 1,
+   "schema": "statystyk-series-threshold-events/1",
+   "threshold": 162.0,
+   "years": [
+    {
+     "days": 366,
+     "days_beyond": 1,
+     "days_with_data": 2,
+     "n_events": 1,
+     "year": 2024
+    }
+   ]
+  }
+ },
+ "series trend": {
+  "formula_versions": {
+   "mann_kendall": 1,
+   "sen_slope": 1
+  },
+  "notices": [],
+  "result": {
+   "p_value": 0.3333333333333333,
+   "p_value_method": "exact",
+   "s_statistic": -3.0,
+   "schema": "statystyk-series-trend/1",
+   "sen_intercept": 8105.545999999999,
+   "sen_slope": -3.9995,
+   "sen_slope_lower": null,
+   "sen_slope_upper": null,
+   "significance_level": 0.05,
+   "trend_detected": false,
+   "trend_direction": "none",
+   "var_s": 3.6666666666666665,
+   "z_score": -1.044465935734187
   }
  },
  "stats baseflow": {
@@ -4065,466 +4768,6 @@
    "zwx": 162.0
   }
  },
- "stats daily": {
-  "notices": [
-   {
-    "code": "missing_values_removed",
-    "details": {
-     "first_date": "2023-12-02",
-     "missing": 89,
-     "total": 91
-    },
-    "level": "warning",
-    "message": "89 of 91 values are missing (NaN) and were removed before the analysis"
-   }
-  ],
-  "result": {
-   "count": [
-    1.0,
-    1.0
-   ],
-   "day_of_year": [
-    31.0,
-    121.0
-   ],
-   "max_values": [
-    162.0,
-    154.0
-   ],
-   "mean_values": [
-    162.0,
-    154.0
-   ],
-   "median_values": [
-    162.0,
-    154.0
-   ],
-   "min_values": [
-    162.0,
-    154.0
-   ],
-   "schema": "hydrolog-stats-daily/1"
-  }
- },
- "stats duration-curve": {
-  "formula_versions": {
-   "exceedance_values": 1
-  },
-  "notices": [
-   {
-    "code": "missing_values_removed",
-    "details": {
-     "first_date": "2023-12-02",
-     "missing": 89,
-     "total": 91
-    },
-    "level": "warning",
-    "message": "89 of 91 values are missing (NaN) and were removed before the analysis"
-   },
-   {
-    "code": "short_reference_period",
-    "details": {
-     "first_year": 2024,
-     "last_year": 2024,
-     "minimum": 30,
-     "years": 1
-    },
-    "level": "info",
-    "message": "The reference period 2024-2024 has 1 year(s) with values; at least 30 years are recommended"
-   }
-  ],
-  "result": {
-   "bin_count": null,
-   "bin_method": "width",
-   "bin_width": 10.0,
-   "classes": [
-    {
-     "days": 1,
-     "days_with_higher": 1,
-     "days_with_lower": 2,
-     "lower": 160.0,
-     "months": [
-      0,
-      1,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ],
-     "share_percent": 50.0,
-     "upper": 170.0
-    },
-    {
-     "days": 1,
-     "days_with_higher": 2,
-     "days_with_lower": 1,
-     "lower": 150.0,
-     "months": [
-      0,
-      0,
-      0,
-      1,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ],
-     "share_percent": 50.0,
-     "upper": 160.0
-    }
-   ],
-   "curve_exceedance_percents": [
-    0.1,
-    0.2,
-    0.5,
-    1.0,
-    2.0,
-    3.0,
-    4.0,
-    5.0,
-    6.0,
-    7.0,
-    8.0,
-    9.0,
-    10.0,
-    11.0,
-    12.0,
-    13.0,
-    14.0,
-    15.0,
-    16.0,
-    17.0,
-    18.0,
-    19.0,
-    20.0,
-    21.0,
-    22.0,
-    23.0,
-    24.0,
-    25.0,
-    26.0,
-    27.0,
-    28.0,
-    29.0,
-    30.0,
-    31.0,
-    32.0,
-    33.0,
-    34.0,
-    35.0,
-    36.0,
-    37.0,
-    38.0,
-    39.0,
-    40.0,
-    41.0,
-    42.0,
-    43.0,
-    44.0,
-    45.0,
-    46.0,
-    47.0,
-    48.0,
-    49.0,
-    50.0,
-    51.0,
-    52.0,
-    53.0,
-    54.0,
-    55.0,
-    56.0,
-    57.0,
-    58.0,
-    59.0,
-    60.0,
-    61.0,
-    62.0,
-    63.0,
-    64.0,
-    65.0,
-    66.0,
-    67.0,
-    68.0,
-    69.0,
-    70.0,
-    71.0,
-    72.0,
-    73.0,
-    74.0,
-    75.0,
-    76.0,
-    77.0,
-    78.0,
-    79.0,
-    80.0,
-    81.0,
-    82.0,
-    83.0,
-    84.0,
-    85.0,
-    86.0,
-    87.0,
-    88.0,
-    89.0,
-    90.0,
-    91.0,
-    92.0,
-    93.0,
-    94.0,
-    95.0,
-    96.0,
-    97.0,
-    98.0,
-    99.0,
-    99.5,
-    99.8,
-    99.9
-   ],
-   "curve_values": [
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    161.84,
-    161.6,
-    161.36,
-    161.12,
-    160.88,
-    160.64,
-    160.4,
-    160.16,
-    159.92,
-    159.68,
-    159.44,
-    159.2,
-    158.96,
-    158.72,
-    158.48,
-    158.24,
-    158.0,
-    157.76,
-    157.52,
-    157.28,
-    157.04,
-    156.8,
-    156.56,
-    156.32,
-    156.08,
-    155.84,
-    155.6,
-    155.36,
-    155.12,
-    154.88,
-    154.64,
-    154.4,
-    154.16,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0
-   ],
-   "exceedance_percents": [
-    1.0,
-    5.0,
-    10.0,
-    30.0,
-    50.0,
-    70.0,
-    90.0,
-    95.0,
-    99.0
-   ],
-   "first_year": 2024,
-   "last_year": 2024,
-   "max": 162.0,
-   "mean": 158.0,
-   "median": 158.0,
-   "min": 154.0,
-   "modal_class": {
-    "days": 1,
-    "lower": 150.0,
-    "share_percent": 50.0,
-    "upper": 160.0
-   },
-   "month": null,
-   "n_values": 2,
-   "period_years": 1,
-   "schema": "hydrolog-stats-duration-curve/1",
-   "values": [
-    162.0,
-    162.0,
-    162.0,
-    162.0,
-    158.0,
-    154.0,
-    154.0,
-    154.0,
-    154.0
-   ]
-  }
- },
- "stats flood-frequency": {
-  "error": {
-   "code": "calculation_error",
-   "details": {
-    "count": 0,
-    "incomplete_years": [
-     2024
-    ],
-    "minimum": 3
-   },
-   "exit_code": 13,
-   "hint": "A hydrological year counts only with a value for every day of it; fill the gaps or provide a longer series. Annual maxima that are already extracted go without dates.",
-   "message": "Flood frequency analysis needs at least 3 complete hydrological years, got 0; incomplete years: 2024 (1 of 366 days)",
-   "schema": "hydrolog-error/1",
-   "title": "Calculation error"
-  }
- },
- "stats harmonics": {
-  "notices": [
-   {
-    "code": "short_years_left_out",
-    "details": {
-     "count": 2,
-     "minimum": 300,
-     "years": [
-      2023,
-      2024
-     ]
-    },
-    "level": "info",
-    "message": "2 hydrological year(s) of the period have fewer than 300 days with a value to use and no values of their own: 2023, 2024"
-   },
-   {
-    "code": "short_reference_period",
-    "details": {
-     "first_year": 2023,
-     "last_year": 2024,
-     "minimum": 30,
-     "years": 2
-    },
-    "level": "info",
-    "message": "The reference period 2023-2024 has 2 year(s) with values; at least 30 years are recommended"
-   }
-  ],
-  "result": {
-   "first_year": 2023,
-   "last_year": 2024,
-   "n_harmonics": 2,
-   "period": {
-    "harmonics": [
-     {
-      "amplitude": 661.7783461105654,
-      "explained_variance": -10792.676435102223,
-      "phase_day": 2.1425207135167446
-     },
-     {
-      "amplitude": 167.37276928318613,
-      "explained_variance": 10793.662062573989,
-      "phase_day": 94.31224132762841
-     }
-    ],
-    "mean": -487.9759793308249,
-    "n_values": 31,
-    "r_squared": 0.985627471765918
-   },
-   "period_days": 365.25,
-   "period_years": 2,
-   "schema": "hydrolog-stats-harmonics/1",
-   "years": []
-  }
- },
- "stats homogeneity": {
-  "error": {
-   "code": "calculation_error",
-   "details": {
-    "count": 0,
-    "incomplete_years": [
-     2024
-    ],
-    "minimum": 3
-   },
-   "exit_code": 13,
-   "hint": "A hydrological year counts only with a value for every day of it; fill the gaps or provide a longer series. Annual maxima that are already extracted go without dates.",
-   "message": "Homogeneity testing needs at least 3 complete hydrological years, got 0; incomplete years: 2024 (1 of 366 days)",
-   "schema": "hydrolog-error/1",
-   "title": "Calculation error"
-  }
- },
  "stats low-flow": {
   "error": {
    "code": "calculation_error",
@@ -4584,192 +4827,6 @@
      "n_events": 0,
      "year": 2024
     }
-   ]
-  }
- },
- "stats mann-kendall": {
-  "formula_versions": {
-   "mann_kendall": 1,
-   "sen_slope": 1
-  },
-  "notices": [],
-  "result": {
-   "p_value": 0.3333333333333333,
-   "p_value_method": "exact",
-   "s_statistic": -3.0,
-   "schema": "hydrolog-stats-mann-kendall/1",
-   "sen_intercept": 8105.545999999999,
-   "sen_slope": -3.9995,
-   "sen_slope_lower": null,
-   "sen_slope_upper": null,
-   "significance_level": 0.05,
-   "trend_detected": false,
-   "trend_direction": "none",
-   "var_s": 3.6666666666666665,
-   "z_score": -1.044465935734187
-  }
- },
- "stats monthly": {
-  "formula_versions": {
-   "coefficient_of_variation": 1,
-   "fisher_pearson_skewness": 1,
-   "mean_interval_half_width": 1,
-   "sample_standard_deviation": 1
-  },
-  "notices": [
-   {
-    "code": "missing_values_removed",
-    "details": {
-     "first_date": "2024-06-15",
-     "missing": 1,
-     "total": 731
-    },
-    "level": "warning",
-    "message": "1 of 731 values are missing (NaN) and were removed before the analysis"
-   }
-  ],
-  "result": {
-   "ci_lower": [
-    41.99946962758358,
-    59.96560807998796,
-    79.3916586166756,
-    95.22052913170126,
-    102.51704140075451,
-    101.25014166727571,
-    91.26645262340215,
-    74.74449579855467,
-    52.15142885197844,
-    39.521249661625546,
-    31.306234097792693,
-    30.592329160938128
-   ],
-   "ci_upper": [
-    83.80698198531965,
-    88.06947963931029,
-    93.73737364138891,
-    99.87947086829874,
-    105.38618440569711,
-    106.47867189204631,
-    103.15290221530752,
-    97.28776226596146,
-    94.08190448135488,
-    84.60778259643897,
-    80.86043256887397,
-    81.82702567777156
-   ],
-   "confidence_level": 0.95,
-   "cv_values": [
-    0.060635451152200974,
-    0.05395016535552853,
-    0.049394628387704954,
-    0.03425626389582791,
-    0.020715034290604055,
-    0.02148842052430919,
-    0.036460085300603295,
-    0.05027996201659146,
-    0.05911320818063845,
-    0.06083967898751913,
-    0.05456812946876692,
-    0.05663886598405356
-   ],
-   "max_values": [
-    71.0,
-    82.0,
-    95.0,
-    104.0,
-    108.0,
-    108.0,
-    105.0,
-    94.0,
-    83.0,
-    70.0,
-    62.0,
-    63.0
-   ],
-   "mean_values": [
-    62.903225806451616,
-    74.01754385964912,
-    86.56451612903226,
-    97.55,
-    103.95161290322581,
-    103.86440677966101,
-    97.20967741935483,
-    86.01612903225806,
-    73.11666666666666,
-    62.064516129032256,
-    56.083333333333336,
-    56.20967741935484
-   ],
-   "median_values": [
-    63.0,
-    74.0,
-    86.5,
-    98.0,
-    104.0,
-    104.0,
-    97.0,
-    86.0,
-    73.0,
-    62.0,
-    56.0,
-    56.0
-   ],
-   "min_values": [
-    55.0,
-    65.0,
-    77.0,
-    91.0,
-    100.0,
-    98.0,
-    90.0,
-    78.0,
-    63.0,
-    54.0,
-    50.0,
-    50.0
-   ],
-   "months": [
-    1.0,
-    2.0,
-    3.0,
-    4.0,
-    5.0,
-    6.0,
-    7.0,
-    8.0,
-    9.0,
-    10.0,
-    11.0,
-    12.0
-   ],
-   "schema": "hydrolog-stats-monthly/1",
-   "skewness_values": [
-    -0.050130486724912,
-    -0.06054601469066867,
-    0.0027759353214528186,
-    -0.061415217767115574,
-    0.07293902317078048,
-    0.0026151057672974486,
-    -0.2077226455136118,
-    0.05757095888182034,
-    -0.052257016756802686,
-    -0.057820868547551287,
-    0.03149726043191664,
-    0.009994740695768632
-   ],
-   "std_values": [
-    3.8141654757029646,
-    3.9932587304381557,
-    4.27582210575504,
-    3.341698543038012,
-    2.1533612258539216,
-    2.2318820503892662,
-    3.5442731307538073,
-    4.3248877005561654,
-    4.322160738141014,
-    3.775985237806026,
-    3.060362594373345,
-    3.1836523863617203
    ]
   }
  },
@@ -5356,63 +5413,6 @@
       }
      ],
      "volume_m3": 293760.0,
-     "year": 2024
-    }
-   ]
-  }
- },
- "stats seasonality": {
-  "error": {
-   "code": "calculation_error",
-   "details": {
-    "incomplete_years": [
-     2024
-    ],
-    "reason": "no_complete_years"
-   },
-   "exit_code": 13,
-   "hint": "A hydrological year counts only with a value for every day of it; fill the gaps or choose other years.",
-   "message": "The period has no complete hydrological year: 2024 (1 of 366 days)",
-   "schema": "hydrolog-error/1",
-   "title": "Calculation error"
-  }
- },
- "stats threshold-events": {
-  "notices": [],
-  "result": {
-   "days_beyond": 1,
-   "direction": "above",
-   "events": [
-    {
-     "days_beyond": 1,
-     "duration_days": 1,
-     "end_date": "2023-12-01",
-     "hydrological_year": 2024,
-     "missing_days": 0,
-     "open_end": true,
-     "open_start": true,
-     "peak": 162.0,
-     "peak_date": "2023-12-01",
-     "start_date": "2023-12-01"
-    }
-   ],
-   "first_year": 2024,
-   "last_year": 2024,
-   "max_duration_days": 1,
-   "max_gap_days": 0,
-   "min_duration_days": 1,
-   "n_days": 91,
-   "n_events": 1,
-   "n_missing_days": 89,
-   "period_years": 1,
-   "schema": "hydrolog-stats-threshold-events/1",
-   "threshold": 162.0,
-   "years": [
-    {
-     "days": 366,
-     "days_beyond": 1,
-     "days_with_data": 2,
-     "n_events": 1,
      "year": 2024
     }
    ]

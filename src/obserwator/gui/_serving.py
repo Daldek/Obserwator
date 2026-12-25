@@ -30,8 +30,8 @@ from typing import Any
 import uvicorn
 from starlette.applications import Starlette
 
+from obserwator._jsonable import utc_now
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
-from obserwator.gui._live import utc_now
 from obserwator.messages import message
 from obserwator.nogat_logging import ServerLog
 

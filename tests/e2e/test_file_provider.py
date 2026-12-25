@@ -40,7 +40,12 @@ from urllib.request import urlopen
 import pytest
 
 from obserwator.messages import message
-from tests.contract.support import SERVER_FLAGS, STOP_SIGNAL, obserwator_executable
+from tests.contract.support import (
+    SERVER_FLAGS,
+    STOP_SIGNAL,
+    obserwator_executable,
+    path_without_programs,
+)
 from tests.e2e.conftest import FIXTURE_STATIONS, WIDTHS, _free_port
 from tests.e2e.test_map import wait_drawn, wait_listed
 
@@ -119,7 +124,7 @@ def _parquet(csv_file: Path) -> None:
 def _environment(config: Path) -> dict[str, str]:
     """
     The programs' environment: ``config`` as ``NOGAT_CONFIG``, no ``OBSERWATOR_*`` setting
-    but the tests' state directory, no base map, no Hydrolog and proxies that lead nowhere.
+    but the tests' state directory, no base map, no program of the analyses and proxies that lead nowhere.
     """
     dead = "http://127.0.0.1:9"
     env = {
@@ -134,11 +139,7 @@ def _environment(config: Path) -> dict[str, str]:
         "HTTPS_PROXY": dead,
         "ALL_PROXY": dead,
         "NO_PROXY": "",
-        "PATH": os.pathsep.join(
-            folder
-            for folder in env.get("PATH", "").split(os.pathsep)
-            if shutil.which("hydrolog", path=folder) is None
-        ),
+        "PATH": path_without_programs(),
     }
     return env
 

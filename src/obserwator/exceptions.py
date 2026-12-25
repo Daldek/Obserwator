@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import ClassVar, Literal
 
+from obserwator._install import install_command
 from obserwator.messages import Lang, Message, localize, message
 
 ErrorCode = Literal[
@@ -36,6 +37,7 @@ ErrorCode = Literal[
     "forbidden",
     "no_data",
     "unsupported",
+    "unauthorized",
     "method_not_allowed",
     "rate_limited",
     "internal_error",
@@ -56,7 +58,7 @@ class ErrorSpec:
         ``title.localized("pl")`` is the Polish one.
     exit_code : int or None
         CLI exit code, or ``None`` when the CLI never reports this code
-        (``method_not_allowed``, ``rate_limited``).
+        (``unauthorized``, ``method_not_allowed``, ``rate_limited``).
     http_status : int or None
         HTTP status, or ``None`` when REST never reports this code.
     """
@@ -93,6 +95,9 @@ ERROR_CODES: Mapping[ErrorCode, ErrorSpec] = MappingProxyType(
             # Gdańskie Wody's station does not measure the quantity (ADR-034 D7).
             ErrorSpec("no_data", message("errors.title_no_data"), 14, 404),
             ErrorSpec("unsupported", message("errors.title_unsupported"), 15, 422),
+            # A server with clients' keys asked without one it knows (AGI-6.13), and
+            # the GUI's admin panel without its key (DEV-15.13).
+            ErrorSpec("unauthorized", message("errors.title_unauthorized"), None, 401),
             ErrorSpec(
                 "method_not_allowed",
                 message("errors.title_method_not_allowed"),
@@ -269,7 +274,7 @@ class ObserwatorStoreDependencyError(ObserwatorStoreError):
 
     def __init__(
         self,
-        detail: str = message("errors.store_extra"),
+        detail: str = message("errors.store_extra", install=install_command("store")),
         /,
         *,
         code: ErrorCode | None = None,
