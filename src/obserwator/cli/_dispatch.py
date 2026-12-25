@@ -1055,7 +1055,7 @@ def _register(group: typer.Typer, spec: DataCommand, old_name: str = "") -> None
     )(callback)
 
 
-def register_catalog(app: typer.Typer, /) -> None:
+def register_catalog(app: typer.Typer, /) -> dict[str, typer.Typer]:
     """
     Register every catalog group and command under the ``obserwator`` application.
 
@@ -1081,6 +1081,11 @@ def register_catalog(app: typer.Typer, /) -> None:
     app : typer.Typer
         The ``obserwator`` application, created with ``cls=ObserwatorGroup`` so that Click
         syntax errors end with the JSON error line.
+
+    Returns
+    -------
+    dict of str to typer.Typer
+        The groups by their names, for a command of one outside the catalog.
     """
     groups = {
         name: typer.Typer(help=text.key, cls=ObserwatorSubgroup)
@@ -1092,3 +1097,4 @@ def register_catalog(app: typer.Typer, /) -> None:
         _register(groups[old_name.split(" ", 1)[0]], spec, old_name)
     for name, group in groups.items():
         app.add_typer(group, name=name)
+    return groups

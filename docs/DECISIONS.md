@@ -67,13 +67,17 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) | What a server read of its root, kept for the next start | 2026-12-24 | Accepted |
 | [ADR-067](#adr-067-one-convention-of-names-old-ones-until-400) | One convention of names, old ones until 4.0.0 | 2026-12-24 | Accepted |
 | [ADR-068](#adr-068-the-new-names-of-fields-are-read-the-old-ones-written) | The new names of fields are read, the old ones written | 2026-12-25 | Accepted |
+| [ADR-069](#adr-069-the-new-names-written-beside-the-old-ones) | The new names written beside the old ones | 2026-12-25 | Accepted |
+| [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) | When a day begins, both years and the origin of a CSV | 2026-12-25 | Accepted |
+| [ADR-071](#adr-071-one-way-to-ask-a-provider) | One way to ask a provider | 2026-12-25 | Accepted |
+| [ADR-072](#adr-072-the-operator-deletes-superseded-versions) | The operator deletes superseded versions | 2026-12-25 | Accepted; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 |
 
 ---
 
 ## ADR-001: Versioned IMGW store
 
 **Date:** 2026-10-17  
-**Status:** Accepted; the project parts (D1, Q1, Q2, version policy) superseded by [ADR-008](#adr-008-projects-move-to-archiwista) (2026-10-31); Q10's columns `attribution_source` and `attribution_processed` superseded by [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) (2026-11-21); IMGW-20's key of a source with no single country added by [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) (erratum of 2026-12-06)  
+**Status:** Accepted; the append-only rule of D1 amended by [ADR-072](#adr-072-the-operator-deletes-superseded-versions); the project parts (D1, Q1, Q2, version policy) superseded by [ADR-008](#adr-008-projects-move-to-archiwista) (2026-10-31); Q10's columns `attribution_source` and `attribution_processed` superseded by [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) (2026-11-21); IMGW-20's key of a source with no single country added by [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) (erratum of 2026-12-06)  
 **Contract source:** `Archiwista/docs/SPEC.md` 4.8, 12.7–12.9; `Archiwista/docs/wymagania-imgwtools.md` IMGW-1..14 and R1..12. Cooperation does not mean a package dependency on Archiwista or Kartograf.
 
 ### Context and options
@@ -896,7 +900,7 @@ Additive: the directory `analyses/` of the root, the documents `obserwator-analy
 ## ADR-017: The data root
 
 **Date:** 2026-11-13  
-**Status:** Accepted (2026-11-13)  
+**Status:** Accepted (2026-11-13); the append-only rule of D1 amended by [ADR-072](#adr-072-the-operator-deletes-superseded-versions)  
 **Standard:** Nogat ECO-059, DEV-19.2, DEV-19.13, DEV-19.14, AGI-4.1; changes [ADR-001](#adr-001-versioned-imgw-store) (one store of the archives and of what is built from them), [ADR-007](#adr-007-data-output-plain-mode-the-store-and-the-default-root) D2 (one default root), [ADR-008](#adr-008-projects-move-to-archiwista) D5 (`command_for_version`) and [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) (the analyses in the `obserwator-store/1` root; erratum there)  
 
 ### Context and options
@@ -2563,3 +2567,27 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Alternatives rejected.** A helper called at each request: twenty places, of which one would be forgotten. A transport of httpx with `retries`: it repeats a failed connection only, without a pause of ours and never for a status.
 
 **Tests.** `tests/unit/test_fetch.py`, `tests/unit/test_provider_smhi.py`.
+
+## ADR-072: The operator deletes superseded versions
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-8.3, AGI-3.5; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 (append-only roots)
+
+**Context.** A root kept every version it was given. The sub-daily series of the current month is built each night, so a month leaves about thirty versions of which one is served. Everything can be built again from the raw root, and nothing can replace the raw root.
+
+**Decisions.**
+
+- **D1 `obserwator store prune` is the only thing that deletes a version.** No age, size or timer runs it. It is outside the command catalog, so the REST server, the MCP server and `commands batch` do not have it, and no public function does it.
+- **D2 The operator names the slots** (`--slot`) and, to delete less, versions of them (`--version-path`). A name is compared as text with the versions the slot holds: no other path, no way round and no symbolic link is taken.
+- **D3 A version stays when it is current, pinned or referenced.** Pinned: a project pins its directory, a file in it or its bytes. Referenced: an analyses version that stays was computed from it (a series or a station catalog), or an observation of an archive slot names it. A slot that serves no version loses none.
+- **D4 The pins are given, never guessed:** `--keep` with the list `archiwista version list-pinned --json` prints, or `--no-pins`. A file that is no such list is an error, not an empty list.
+- **D5 `--check` shows every version of the slots,** what goes, what stays, why and for whom. Without `--check` the command needs `--yes`, at a terminal too. A named version that has to stay refuses the whole call.
+- **D6 What cannot be told stops the deletion:** a broken version in the slot, an analyses version or an observation that cannot be read, a root that a build or a download writes (a young directory in `.incoming`), a replica.
+- **D7 A version leaves its slot by one rename** into `.incoming`, where no reader looks, and is removed there; analyses go before the series they were computed from. An interruption leaves each version whole or gone. The next `store prune` removes the rest at once, any other write after 24 hours.
+
+**Alternatives rejected.** A command of the catalog: every interface would have it, and an agent with write access could delete. Deleting in place, the sidecar first: an interruption would leave the directory as an interrupted publication in the slot for good. An age (`--older-than`): it deletes what nobody looked at. The versions of raw files a series was built from as referenced: they lie in another root, which may be on another host, and a series does not read them.
+
+**Consequences.** A superseded raw version that a stored series names in its sidecar can go; the series stays readable, and its next build uses the current file. A list of pins is as old as its file: make it right before. Archiwista shows a pinned version that is gone as missing.
+
+**Tests.** `tests/unit/test_store_prune.py`.

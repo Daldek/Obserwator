@@ -1962,10 +1962,14 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         silently selected instead); with code ``io_error``
         (``details.path``) if the system cannot read one.
     """
-    word, key = [*slot.split(":"), ""][:2] if isinstance(slot, str) else ("", "")
-    if key in RENAMED_KEYS:
-        slot = slot.replace(key, RENAMED_KEYS[key], 1)
-    return _current(_open(root, kind=_SLOT_ROOTS.get(word)), slot)
+    word = slot.partition(":")[0] if isinstance(slot, str) else ""
+    return _current(_open(root, kind=_SLOT_ROOTS.get(word)), renamed_slot(slot))
+
+
+def renamed_slot(slot: str) -> str:
+    """The slot under the present key of its dataset (``datasets.RENAMED_KEYS``)."""
+    key = [*slot.split(":"), ""][1] if isinstance(slot, str) else ""
+    return slot.replace(key, RENAMED_KEYS[key], 1) if key in RENAMED_KEYS else slot
 
 
 def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
@@ -2014,10 +2018,28 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
     downloaded then or before, the one `current_version` would pick (an import of
     answers kept elsewhere compares with it, ADR-035); None without one.
     """
+    kind, entries = _slot_versions(path, slot)
+    return _newest(
+        kind,
+        (
+            entry
+            for entry in entries
+            if as_of is None
+            or (entry.meta is not None and entry.meta.downloaded_at <= as_of)
+        ),
+    )
+
+
+def _slot_versions(path: Path, slot: str) -> tuple[EntryKind, list[StoreEntry]]:
+    """
+    The kind of a slot and its versions, the interrupted publications left out.
+
+    A broken version raises, as in `current_version`.
+    """
     kind, directory, name, options = _slot_location(path, slot)
-    if not directory.is_dir():
-        return None
     entries: list[StoreEntry] = []
+    if not directory.is_dir():
+        return kind, entries
     for version in sorted(directory.iterdir()):
         if kind == "archive" and (_is_register(version) or _nested_slot(version)):
             continue
@@ -2030,9 +2052,8 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
             continue
         if entry.kind == "problem" or entry.meta is None:
             raise _corrupt_version(slot, entry)
-        if as_of is None or entry.meta.downloaded_at <= as_of:
-            entries.append(entry)
-    return _newest(kind, entries)
+        entries.append(entry)
+    return kind, entries
 
 
 def _corrupt_version(slot: str, entry: StoreEntry) -> ObserwatorDataError:
