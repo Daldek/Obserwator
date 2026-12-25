@@ -260,6 +260,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **„Pominięte niepełne sezony” of the snow cover says which seasons are left out.** The Polish
+  text named the seasons with a month that passes the rule of WMO-No. 1203; the ones left out
+  have a month that fails it. The counts were right.
+- **A climate normal is „norma” and the baseflow „przepływ podstawowy”** in the GUI, its guide and
+  the names of the analyses, as in Hydrolog's handbook; they were „normalna” and „przepływ
+  podziemny”.
 - **A page of `series read` of an hourly series reads the months of the page alone.** The others
   are counted from their indexes: about 2 s for any page of sixty years of a synoptic station,
   where each page took 22 s; the answers are the same byte for byte. The files of the other
