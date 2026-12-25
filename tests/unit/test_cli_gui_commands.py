@@ -254,7 +254,7 @@ def test_the_hand_off_of_annual_maxima_is_the_routes(maxima, gui, cli, rest, ask
     assert cli("series handoff", station=HYDRO, **options, **text)["result"] == changed
     served = rest("series handoff", station=HYDRO, **options, **text).json()
     assert served["result"] == changed
-    assert changed["provenance"]["series"]["options"]["return_periods"] == [2, 10]
+    assert changed["provenance"]["series"]["options"]["return_periods_years"] == [2, 10]
 
 
 @pytest.mark.parametrize(
