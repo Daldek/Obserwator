@@ -256,12 +256,17 @@ def tree(command, path=("obserwator",)):
 
 
 def test_cli_catalog_registers_every_group_and_command_of_the_catalog():
+    # The one command of a group that the catalog must not have: it deletes (ADR-072).
+    beside = {"store": ["prune"]}
     for group, description in CATALOG["groups"].items():
         commands = click_command(group).commands
         assert [name for name, found in commands.items() if not found.hidden] == [
-            spec.name.split(" ", 1)[1]
-            for spec in data_commands()
-            if spec.name.split()[0] == group
+            *(
+                spec.name.split(" ", 1)[1]
+                for spec in data_commands()
+                if spec.name.split()[0] == group
+            ),
+            *beside.get(group, ()),
         ]
         assert description in shown(invoke(group, "--help").output)
     listed = shown(invoke("--help").output)

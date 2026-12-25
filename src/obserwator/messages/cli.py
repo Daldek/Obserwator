@@ -302,6 +302,46 @@ MESSAGES = {
     "admin_column_requests": Text("Requests", "Zapytania"),
     "admin_active": Text("Active", "Aktywny"),
     "admin_inactive": Text("Inactive", "Nieaktywny"),
+    # obserwator store prune
+    "prune_help": Text(
+        "Delete superseded versions of a slot for good. A version that is current, that "
+        "a project pins or that an analysis was computed from stays. Nothing else "
+        "deletes a version.",
+        "Usuń na zawsze zastąpione wersje slotu. Zostaje wersja bieżąca, przypięta "
+        "przez projekt i ta, z której policzono analizę. Nic innego nie usuwa wersji.",
+    ),
+    "prune_metavar_version": Text("DIRECTORY", "KATALOG"),
+    "prune_slot_help": Text(
+        "The slot, as store versions shows it; repeat the flag for more",
+        "Slot, tak jak pokazuje go store versions; dla kolejnych powtórz flagę",
+    ),
+    "prune_version_help": Text(
+        "Only this version of the slot: its directory relative to the root; repeat the "
+        "flag for more. Without it every superseded version of the slot",
+        "Tylko ta wersja slotu: jej katalog względem katalogu głównego; dla kolejnych "
+        "powtórz flagę. Bez niej każda zastąpiona wersja slotu",
+    ),
+    "prune_keep_help": Text(
+        "The list of the versions projects pin, which archiwista version list-pinned "
+        "--json prints",
+        "Lista wersji przypiętych przez projekty, którą wypisuje archiwista version "
+        "list-pinned --json",
+    ),
+    "prune_no_pins_help": Text(
+        "Instead of --keep: no project pins any version",
+        "Zamiast --keep: żaden projekt nie przypina żadnej wersji",
+    ),
+    "prune_root_help": Text(
+        "Root of the slot, by default the configured one",
+        "Katalog główny slotu, domyślnie ten z ustawień",
+    ),
+    "prune_check_help": Text(
+        "Show what would go and what stays and why; delete nothing",
+        "Pokaż, co zniknie, a co zostanie i dlaczego; niczego nie usuwaj",
+    ),
+    "prune_yes_help": Text(
+        "Delete; without it nothing goes", "Usuń; bez tej flagi nic nie zniknie"
+    ),
     # obserwator config
     "config_help": Text(
         "User settings: nogat.toml and environment variables",

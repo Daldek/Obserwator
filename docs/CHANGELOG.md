@@ -86,6 +86,14 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **`obserwator store prune` deletes superseded versions of the slots you name**
+  (`--slot`, `--version-path`;
+  [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).
+  `--check` shows what would go, what stays and why; the deletion needs `--yes`. A version
+  that is current, that a project pins (`--keep` with Archiwista's list, or `--no-pins`) or
+  that stored analyses were computed from stays. Nothing else deletes a version, and neither
+  the REST server nor the MCP server has the command. Its report is `obserwator-prune/1`
+  (`schemas/obserwator-prune-1.schema.json`).
 - **Every request to a provider names the program:** `User-Agent: obserwator/<version>
   (+https://github.com/Daldek/Obserwator)`, IMGW-PIB's archives and current data too, which
   went out under the HTTP library's name

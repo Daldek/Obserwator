@@ -70,6 +70,7 @@ src/obserwator/
 │   ├── served.py         # What a deployment shows of a root: root_contents, shown_providers, shown_datasets, shown_lines, instance_state; for the GUI's session, GET /api/v1/server and store info --contents (ADR-065)
 │   ├── cards.py          # read_station (the station card), read_subdaily (its hours up to now), make_handoff (nogat-handoff/1), and the documents both and the GUI's routes share; ADR-065
 │   ├── export.py         # export_archive, export_series (CSV/JSON/Parquet), export_stations (GeoJSON/CSV); ADR-014
+│   ├── prune.py          # check_prune, prune_store, read_pins: the deletion of superseded versions, called by `store prune` alone (ADR-072)
 │   ├── hec.py            # export_hec, HecExport, HecColumn: a station's H and Q as a table to paste into HEC-RAS or HEC-HMS, or a HEC-DSS 7 file in a ZIP (extra hec); ADR-045
 │   ├── analyses.py       # build_analyses, check_analyses, list/read/export_analyses, compute_analysis (the programs' answers, ADR-016, ADR-064)
 │   ├── catchments.py     # build_catchments, check_catchments, list/export_catchments, read_catchments_index (CAMELS-PL's catchments read from Kartograf's store, ADR-037; extra catchments)
@@ -95,6 +96,7 @@ src/obserwator/
 │   ├── main.py           # Entry point (obserwator command): version, server, mcp, gui, admin, config + catalog groups
 │   ├── gui_cmd.py        # obserwator gui serve (outside the catalog, ADR-013)
 │   ├── config_cmd.py     # obserwator config show (outside the catalog, DEV-18.6)
+│   ├── prune_cmd.py      # obserwator store prune (outside the catalog, ADR-072)
 │   ├── _dispatch.py      # ObserwatorGroup + register_catalog: the only CLI adapter of the catalog; the flags of every command, the log level (ADR-067)
 │   ├── _help.py          # The help of every level, in the language of the call
 │   ├── _render.py        # Summary for a person of the envelope (without --json): one renderer, key-field hints
@@ -795,7 +797,7 @@ Directory tree from the README (moved unchanged); the detailed module tree: "Pac
 ```
 src/obserwator/
 ├── api/          # REST API (FastAPI): routes/commands.py (routes from the catalog), errors.py (problem+json), main.py (/health, /api/v1, /api/v1/server, /llms.txt, /mcp), api_docs.py and nogat/ (the API page /api/v1/docs/), ogcapi.py (/ogcapi/), front.py (the clients' keys), public.py (api_public), caching.py (ETag, Cache-Control), discovery.py (nogat-server/1)
-├── cli/          # CLI: _dispatch.py (commands from the catalog), admin.py, config_cmd.py (config show), gui_cmd.py (gui serve), main.py (version, server, mcp, admin, config, gui)
+├── cli/          # CLI: _dispatch.py (commands from the catalog), admin.py, config_cmd.py (config show), gui_cmd.py (gui serve), prune_cmd.py (store prune), main.py (version, server, mcp, admin, config, gui)
 ├── mcp/          # MCP server (extra obserwator[mcp]): tools from the catalog, stdio and /mcp
 ├── _parsing/     # Parsers of IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB and Copernicus Marine files, listings and station lists (public: obserwator.parsers)
 ├── _data/        # Borders of Poland and Czechia (PRG, RÚIAN; ADR-018), guide templates agents/, test fixtures

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-prune-1.schema.json",
+  "title": "obserwator-prune/1",
+  "description": "What `obserwator store prune` deleted or, with --check, would delete (ADR-072): every version of the named slots, or the named versions alone, each with what happens to it and why it stays. Unknown fields are allowed: adding optional fields keeps the version.",
+  "type": "object",
+  "required": ["schema", "root", "pinned", "to_delete", "deleted", "kept", "freed_bytes", "versions"],
+  "properties": {
+    "schema": {"const": "obserwator-prune/1"},
+    "root": {"description": "The root of the slots", "type": "string", "minLength": 1},
+    "pinned": {
+      "description": "The number of versions in the list of pinned ones; null where the caller said that no project pins any",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "to_delete": {"description": "The versions a check would let go; 0 after a deletion", "type": "integer", "minimum": 0},
+    "deleted": {"description": "The versions deleted; 0 in a check", "type": "integer", "minimum": 0},
+    "kept": {"description": "The versions that stay", "type": "integer", "minimum": 0},
+    "freed_bytes": {
+      "description": "The space the deletion frees; a file that a version which stays shares by a hard link frees nothing",
+      "type": "integer",
+      "minimum": 0
+    },
+    "versions": {"type": "array", "items": {"$ref": "#/$defs/version"}}
+  },
+  "$defs": {
+    "version": {
+      "type": "object",
+      "required": ["slot", "version", "action", "reason", "by", "size_bytes"],
+      "properties": {
+        "slot": {"description": "The slot, as `store versions` names it", "type": "string", "minLength": 1},
+        "version": {"description": "The version's directory relative to the root", "type": "string", "minLength": 1},
+        "action": {
+          "description": "`delete`: it would go; `deleted`: it is gone; `keep`: it stays",
+          "enum": ["delete", "deleted", "keep"]
+        },
+        "reason": {
+          "description": "Why it stays: it is the current one, its slot serves no version (`no_current`), a project pins it, or analyses were computed from it or an observation names it (`referenced`); null for one that goes",
+          "enum": ["current", "no_current", "pinned", "referenced", null]
+        },
+        "by": {
+          "description": "The projects that pin it, or the analyses versions and observations that name it",
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "size_bytes": {"description": "The size of its files", "type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "obserwator-prune/1",
+      "root": "/data/obserwator",
+      "pinned": 12,
+      "to_delete": 1,
+      "deleted": 0,
+      "kept": 1,
+      "freed_bytes": 7912345,
+      "versions": [
+        {"slot": "series:pl.imgw.hydro_subdaily:2026-11", "version": "series/versions/imgw_hydro_subdaily/2026-11/2026-11-29_0a1b2c3d", "action": "delete", "reason": null, "by": [], "size_bytes": 7912345},
+        {"slot": "series:pl.imgw.hydro_subdaily:2026-11", "version": "series/versions/imgw_hydro_subdaily/2026-11/2026-12-01_4e5f6a7b", "action": "keep", "reason": "current", "by": [], "size_bytes": 8012345}
+      ]
+    }
+  ]
+}
