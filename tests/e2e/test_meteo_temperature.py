@@ -110,12 +110,12 @@ def test_temperature_shows_hydrologs_means_days_harmonics_and_coefficient(
     open_page, analysis_url, code
 ):
     temperature = card(open_page, analysis_url, code, "temperature")
-    means = part(temperature, "Średnie, ekstrema i normalna")
+    means = part(temperature, "Średnie, ekstrema i norma")
     result = analysis(analysis_url, code, "temperature.means")
     period = result["period"]
     normal = figure(
         means,
-        f"Normalna {result['reference_first_year']}–{result['reference_last_year']}",
+        f"Norma {result['reference_first_year']}–{result['reference_last_year']}",
     )
     assert number(normal) == pytest.approx(period["normal_c"], abs=0.051)
     assert number(figure(means, "Najwyższa Tmax")) == pytest.approx(period["max_c"])
