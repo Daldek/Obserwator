@@ -955,7 +955,7 @@ def test_the_header_of_the_half_year_files_names_the_columns_read():
     )
 
     assert len(list(parse_semi_annual_csv(codes + SEMI_ANNUAL_COMMA))) == 1
-    with pytest.raises(ObserwatorDataError, match="plwskex in column 8, not 7"):
+    with pytest.raises(ObserwatorDataError, match="plwlks in column 7, not 8"):
         list(
             parse_semi_annual_csv(
                 codes.replace("plwskex,plwlks", "plwlks,plwskex") + SEMI_ANNUAL_COMMA
