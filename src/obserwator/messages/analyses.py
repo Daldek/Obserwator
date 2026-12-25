@@ -237,6 +237,12 @@ MESSAGES = {
         "The series of the station {station} do not allow the analysis {analysis}",
         "Szeregi stacji {station} nie pozwalają na analizę {analysis}",
     ),
+    "private": Text(
+        "The analysis {analysis} is not served by this server: it reads {dataset}, "
+        "whose data are private ([obserwator.capture]); the command line gives it",
+        "Ten serwer nie udostępnia analizy {analysis}: czyta ona {dataset}, a te dane są "
+        "prywatne ([obserwator.capture]); podaje ją wiersz poleceń",
+    ),
     "stored_only": Text(
         "The analysis {analysis} is not computed on request: it reads every month of an "
         "hourly series or of a platform's profiles",

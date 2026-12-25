@@ -79,9 +79,16 @@ from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.instance import Instance, load_instance, provider_of_code
 from obserwator.messages import message
 from obserwator.models import PMaXTPResult
-from obserwator.store import analysis_definitions, current_version
+from obserwator.store import (
+    AnalysisResult,
+    AnalysisSummary,
+    analysis_definitions,
+    current_version,
+    list_analyses,
+)
 from obserwator.store.export import _catalogs
 from obserwator.store.reader import CATCHMENTS, CatchmentsSlot, catchments_slot
+from obserwator.store.served import private_inputs, refuse_private
 from obserwator.store.snapshot import series_slots
 from obserwator.store.types import (
     CommandResult,
@@ -692,6 +699,29 @@ def _analyses_build(scope: Scope, options: dict[str, object]) -> None:
             )
 
 
+def _read_private(scope: Scope, summary: AnalysisSummary) -> bool:
+    """Whether a stored result read a private dataset (ADR-030 D5)."""
+    return any(source.dataset in scope.private for source in summary.inputs)
+
+
+def _analyses_export(scope: Scope, options: dict[str, object]) -> None:
+    """``analyses export`` of a result that read a private dataset: ``not_found``."""
+    station = str(options["station"])
+    private = private_inputs(station)
+    if not private:
+        return
+    stored = list_analyses(
+        cast("Path | None", options.get("version_path")),
+        root=cast("Path | None", options.get("root")),
+        station=station,
+    )
+    named = _names(options.get("analyses"))
+    for item in stored:
+        if not named or item.analysis in named:
+            read = (source.dataset for source in item.inputs)
+            refuse_private(item.analysis, read, private)
+
+
 def _catchments(scope: Scope, options: dict[str, object]) -> None:
     """
     Catchments whose collection is a provider of its own that is ``off`` (ADR-076).
@@ -763,6 +793,7 @@ _RULES: dict[str, Callable[[Scope, dict[str, object]], None]] = {
     "pmaxtp check": _point,
     "pmaxtp sync": _point,
     "analyses build": _analyses_build,
+    "analyses export": _analyses_export,
     "catchments build": _catchments_build,
     "catchments list": _catchments,
     "catchments read": _catchments,
@@ -823,6 +854,7 @@ _ITEMS: dict[str, Callable[[Scope, Any], bool]] = {
     "store list": _scanned,
     "store versions": _scanned,
     "series summary": lambda scope, item: scope.keeps_station(item.station_code),
+    "analyses list": lambda scope, item: not _read_private(scope, item),
 }
 """The items a list keeps; the other lists are already narrowed by their options."""
 
@@ -874,6 +906,16 @@ def _current_rows(
     return replace(envelope, result=replace(reading, rows=rows))
 
 
+def _analysis_read(
+    scope: Scope, envelope: CommandResult[object], options: Mapping[str, object]
+) -> CommandResult[object]:
+    """``analyses read``: ``not_found`` for a result that read a private dataset."""
+    result = cast(AnalysisResult, envelope.result)
+    read = (source.dataset for source in result.inputs)
+    refuse_private(result.analysis, read, scope.private)
+    return envelope
+
+
 _ANSWERS: dict[
     str,
     Callable[
@@ -884,5 +926,6 @@ _ANSWERS: dict[
     "pmaxtp read": _pmaxtp_read,
     "stations export": _stations_export,
     "current read": _current_rows,
+    "analyses read": _analysis_read,
 }
 """How an answer that is no list is reduced to what the instance serves."""

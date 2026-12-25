@@ -52,6 +52,7 @@ from obserwator.store.analyses import (
     stored_analysis,
 )
 from obserwator.store.analysis_registry import _chain, overridable
+from obserwator.store.served import private_inputs, refuse_private
 from obserwator.store.snapshot import Snapshot
 
 PROCESSES = 2
@@ -201,6 +202,8 @@ class Analyses:
         tuple of dict
             ``obserwator-analysis-summary/1`` in registry order; empty when the data
             root has no analyses of the station's provider or none of the station.
+            Empty too where one read a private dataset (`private_inputs`): the analyses
+            of a station are public or private together.
         """
         try:
             summaries = list_analyses(root=self.root, station=station)
@@ -208,6 +211,11 @@ class Analyses:
             if nothing_stored(exc):
                 return ()
             raise
+        private = private_inputs(station)
+        if any(
+            source.dataset in private for item in summaries for source in item.inputs
+        ):
+            return ()
         return tuple(analysis_document(summary) for summary in summaries)
 
     def overrides(self, analysis: str, query: Mapping[str, str]) -> dict[str, Any]:
@@ -242,9 +250,21 @@ class Analyses:
         return checked
 
     def stored(self, station: str, analysis: str) -> dict[str, Any] | None:
-        """The stored result of an id, or None when the data root has none."""
+        """
+        The stored result of an id, or None when the data root has none.
+
+        Raises
+        ------
+        ObserwatorError
+            ``not_found`` (``details.reason`` ``private``) for one that read a private
+            dataset (`refuse_private`).
+        """
         found = stored_analysis(self.root, station, analysis)
-        return None if found is None else analysis_document(found)
+        if found is None:
+            return None
+        read = (source.dataset for source in found.inputs)
+        refuse_private(analysis, read, private_inputs(station))
+        return analysis_document(found)
 
     async def get(
         self,
@@ -328,13 +348,17 @@ class Analyses:
         Raises
         ------
         ObserwatorError
-            ``not_found`` for an id that does not apply, ``missing_dependency``
+            ``not_found`` for an id that does not apply or that a private dataset of
+            the station's provider is read for (`refuse_private`), ``missing_dependency``
             without a program the id needs when the app started, ``source_unavailable``
             when it fails or exceeds `TIMEOUT_S`, ``data_error`` when an analysis
             the id takes a number from gave none, ``rate_limited``
             (``details.retry_after``) when too many computations wait.
         """
-        needed = sorted({item.program for item in _chain(definition_of(analysis))})
+        chain = _chain(definition_of(analysis))
+        read = (key for item in chain for key in item.datasets())
+        refuse_private(analysis, read, private_inputs(station))
+        needed = sorted({item.program for item in chain})
         for tool in needed:
             missing = self._missing.get(tool)
             if missing is not None:

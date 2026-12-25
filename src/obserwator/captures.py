@@ -917,6 +917,17 @@ def publication(key: str, /) -> Publication:
     ).adapter.publication_default(key)
 
 
+def private_datasets() -> tuple[DatasetDescriptor, ...]:
+    """
+    The sources (datasets of a tier other than ``verified``) set ``private``.
+
+    With them the series built from others (``DatasetDescriptor.inputs``, ADR-031) whose
+    state, that of their inputs, is ``private``.
+    """
+    candidates = (*publication_sources(), *(d for d in datasets() if d.inputs))
+    return tuple(d for d in candidates if publication(d.key) == "private")
+
+
 def capture_report() -> tuple[dict[str, object], dict[str, object] | None]:
     """
     The captures of ``config show``: the spool and each source's state, and a problem.
