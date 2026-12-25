@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-hec-1.schema.json",
+  "title": "obserwator-hec/1",
+  "description": "One station's daily or hourly series in a form of HEC-RAS or HEC-HMS returned by `obserwator series hec` (ADR-045): a table to paste (`form` is `table`) or a HEC-DSS file in a ZIP written to a file (`form` is `dss`). Every stamp is of the zone `time_zone`; a daily mean is stamped at the end of its day. Unknown fields are allowed: adding optional fields keeps the version.",
+  "type": "object",
+  "required": ["schema", "dataset", "name", "river", "series_versions", "program", "form", "hec_type", "interval", "time_zone", "start", "end", "start_date", "start_time", "end_date", "end_time", "count", "columns", "tiers", "stage", "gauge_zero_m", "gauge_zero_date", "table", "output", "files"],
+  "allOf": [
+    {"anyOf": [{"required": ["station_code"]}, {"required": ["station"]}]},
+    {"anyOf": [{"required": ["gauge_zero_vertical_crs"]}, {"required": ["gauge_zero_datum"]}]},
+    {
+      "if": {"properties": {"form": {"const": "table"}}},
+      "then": {"properties": {"table": {"type": "string"}, "output": {"type": "null"}, "files": {"maxItems": 0}}},
+      "else": {"properties": {"table": {"type": "null"}, "output": {"type": "string"}, "files": {"minItems": 1}}}
+    }
+  ],
+  "properties": {
+    "schema": {"const": "obserwator-hec/1"},
+    "dataset": {
+      "description": "The key of the dataset, e.g. pl.imgw.hydro_daily",
+      "type": "string",
+      "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+    },
+    "station_code": {
+      "description": "The station's code as its provider writes it (Nogat DAT-2.1)",
+      "$ref": "#/$defs/station_code"
+    },
+    "station": {
+      "deprecated": true,
+      "description": "The old name of `station_code`",
+      "$ref": "#/$defs/station_code"
+    },
+    "name": {
+      "description": "The station's name in the station catalog; null outside it",
+      "type": ["string", "null"]
+    },
+    "river": {
+      "description": "The station's river in the station catalog; null outside it",
+      "type": ["string", "null"]
+    },
+    "series_versions": {
+      "description": "The versions of the series read; for an hourly series the version of each month",
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "program": {
+      "description": "HEC-RAS (`ras`) or HEC-HMS (`hms`)",
+      "enum": ["ras", "hms"]
+    },
+    "form": {
+      "description": "A table to paste, or a HEC-DSS file in a ZIP",
+      "enum": ["table", "dss"]
+    },
+    "hec_type": {
+      "description": "HEC's data type of the values: a daily mean stamped at the end of its day (`PER-AVER`) or an hourly value stamped at its hour (`INST-VAL`)",
+      "enum": ["PER-AVER", "INST-VAL"]
+    },
+    "interval": {"description": "The interval of the rows and records", "enum": ["1DAY", "1HOUR"]},
+    "time_zone": {"description": "The zone of every stamp", "enum": ["UTC", "UTC+01:00"]},
+    "start": {"description": "The stamp of the first row", "$ref": "#/$defs/stamp"},
+    "end": {"description": "The stamp of the last row", "$ref": "#/$defs/stamp"},
+    "start_date": {"description": "The date of `start` in the program's form", "$ref": "#/$defs/hec_date"},
+    "start_time": {"description": "The time of `start` in the program's form", "$ref": "#/$defs/hec_time"},
+    "end_date": {"description": "The date of `end` in the program's form", "$ref": "#/$defs/hec_date"},
+    "end_time": {"description": "The time of `end` in the program's form", "$ref": "#/$defs/hec_time"},
+    "count": {
+      "description": "The number of rows: of intervals from `start` to `end`, both among them",
+      "type": "integer",
+      "minimum": 1
+    },
+    "columns": {
+      "description": "The variables, the stage first",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {"$ref": "#/$defs/column"}
+    },
+    "tiers": {"description": "The tiers of the values, highest first", "$ref": "#/$defs/tiers"},
+    "stage": {
+      "description": "The form of the stage: `elevation`, metres in the height system of the gauge zero, or `gauge`, metres above the gauge zero, which is no elevation; null without the variable H",
+      "enum": ["elevation", "gauge", null]
+    },
+    "gauge_zero_m": {
+      "description": "The gauge zero added to H for an elevation, in metres, as the station catalog has it",
+      "type": ["number", "null"]
+    },
+    "gauge_zero_vertical_crs": {
+      "description": "The height system of the gauge zero (Nogat DAT-5.2), e.g. EPSG:9651",
+      "type": ["string", "null"]
+    },
+    "gauge_zero_datum": {
+      "deprecated": true,
+      "description": "The height system as the station page names it, e.g. EVRF2007; the old name of `gauge_zero_vertical_crs`",
+      "type": ["string", "null"]
+    },
+    "gauge_zero_date": {
+      "description": "The day the station page with the gauge zero was fetched. No earlier zero is known, so the elevations of a period before a change of the zero are shifted by it",
+      "type": ["string", "null"],
+      "format": "date"
+    },
+    "table": {
+      "description": "Form `table`: the rows joined by CRLF, their cells by a tab; a blank cell or line is a missing value (HEC-HMS) or the stage after its end (HEC-RAS)",
+      "type": ["string", "null"]
+    },
+    "output": {"description": "Form `dss`: the path of the ZIP written", "type": ["string", "null"]},
+    "files": {
+      "description": "Form `dss`: the ZIP written",
+      "type": "array",
+      "items": {"$ref": "#/$defs/file"}
+    }
+  },
+  "$defs": {
+    "station_code": {"type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"},
+    "stamp": {"type": "string", "format": "date-time", "pattern": "(Z|\\+01:00)$"},
+    "hec_date": {"type": "string", "pattern": "^[0-3][0-9](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[0-9]{4}$"},
+    "hec_time": {
+      "description": "HEC-RAS: 0100 to 2400, the end of a day; HEC-HMS: 00:00 to 23:00, the end of a day 00:00 of the next",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-4]):?[0-5][0-9]$"
+    },
+    "tiers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["verified", "telemetry", "operational"]}
+    },
+    "column": {
+      "type": "object",
+      "required": ["variable", "parameter", "unit", "first", "last", "count", "tiers", "pathname"],
+      "properties": {
+        "variable": {"description": "The variable of the series: water level or flow", "enum": ["H", "Q"]},
+        "parameter": {"description": "HEC's name of it, the C part of the DSS pathname", "enum": ["STAGE", "FLOW"]},
+        "unit": {"description": "The unit of its values", "enum": ["m", "m3/s"]},
+        "first": {"description": "The stamp of its first value", "$ref": "#/$defs/stamp"},
+        "last": {"description": "The stamp of its last value", "$ref": "#/$defs/stamp"},
+        "count": {"description": "The number of its values, the missing ones not counted", "type": "integer", "minimum": 1},
+        "tiers": {"description": "The tiers of its values, highest first", "$ref": "#/$defs/tiers"},
+        "pathname": {
+          "description": "Form `dss`: the pathname of its record without the block date (part D); null for a table",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": ["path", "size_bytes", "sha256", "status"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "status": {"enum": ["written", "replaced"]}
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "obserwator-hec/1",
+      "dataset": "pl.imgw.hydro_daily",
+      "station_code": "149190310",
+      "station": "149190310",
+      "name": "Raba Górna",
+      "river": "Raba",
+      "series_versions": ["series/versions/imgw_hydro_daily/2026-12-01_10a3ae30"],
+      "program": "ras",
+      "form": "table",
+      "hec_type": "PER-AVER",
+      "interval": "1DAY",
+      "time_zone": "UTC",
+      "start": "2024-09-08T00:00:00Z",
+      "end": "2024-09-10T00:00:00Z",
+      "start_date": "07Sep2024",
+      "start_time": "2400",
+      "end_date": "09Sep2024",
+      "end_time": "2400",
+      "count": 3,
+      "columns": [
+        {"variable": "H", "parameter": "STAGE", "unit": "m", "first": "2024-09-08T00:00:00Z", "last": "2024-09-09T00:00:00Z", "count": 2, "tiers": ["verified"], "pathname": null},
+        {"variable": "Q", "parameter": "FLOW", "unit": "m3/s", "first": "2024-09-08T00:00:00Z", "last": "2024-09-10T00:00:00Z", "count": 3, "tiers": ["verified"], "pathname": null}
+      ],
+      "tiers": ["verified"],
+      "stage": "elevation",
+      "gauge_zero_m": 281.617,
+      "gauge_zero_vertical_crs": "EPSG:9651",
+      "gauge_zero_datum": "EVRF2007",
+      "gauge_zero_date": "2026-12-01",
+      "table": "283.187\t4.75\r\n283.197\t5\r\n\t5.25",
+      "output": null,
+      "files": []
+    }
+  ]
+}
