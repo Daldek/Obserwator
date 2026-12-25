@@ -182,7 +182,7 @@ def test_b_bytes_other_than_the_pinned_release_are_refused_and_nothing_is_writte
         report = sync_store(raw, datasets=[RELEASE])
 
     (item,) = report.items
-    expected = layout_error("2.1.0", NAME, problem)
+    expected = layout_error(_camels.CAMELS_PL, pin, problem)
     assert (item.status, item.error_code) == ("failed", expected.code)
     assert item.error == expected.detail
     assert report.files == ()
@@ -207,7 +207,7 @@ def test_b_a_download_refuses_the_release_before_it_writes_it(
         report = download_archives(RELEASE, **{mode: target})
 
     (item,) = report.items
-    expected = layout_error("2.1.0", NAME, problem)
+    expected = layout_error(_camels.CAMELS_PL, pin, problem)
     assert (item.status, item.error, item.error_code) == (
         "failed",
         expected.detail,
@@ -340,4 +340,6 @@ def test_e_read_archive_refuses_the_stored_release_before_reading_it(
         read_archive(item.version.parent)
 
     assert caught.value.details == {"dataset": RELEASE, "reason": "needs_series"}
-    assert caught.value.detail == message("camels.needs_series", name=NAME)
+    assert caught.value.detail == message(
+        "camels.needs_series", name=NAME, provider="CAMELS"
+    )

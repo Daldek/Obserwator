@@ -1,6 +1,10 @@
 """
 The releases of CAMELS-PL that Obserwator knows and the layout it reads (ADR-036).
 
+`CamelsData` describes one dataset of the CAMELS family (ADR-073): its name, its
+releases and what the ZIP of a release holds. This module gives CAMELS-PL's
+(`CAMELS_PL`), `obserwator._camels_cz` that of ČHMÚ's CAMELS-CZ.
+
 CAMELS-PL (Brzezińska, Marcinkowski, Dolich, Perz, Maharjan, Piniewski, Kardel, Loritz,
 Wrzesiński; Nogat ECO-086) publishes each release as one ZIP on Zenodo, under CC BY 4.0
 except its catchment series derived from E-OBS, which follow the ECA&D/E-OBS data policy
@@ -25,7 +29,7 @@ The members are found by their path pattern below any root folder, never by the 
 (``CAMELS_PL_2.0/``, ``CAMELS_PL_2.1/``): the nine attribute files (`ATTRIBUTE_FILES`),
 one file per gauge of each of the three series folders (`SERIES_FILES`), each with the
 header of `SERIES_HEADERS`. A ZIP whose layout differs is refused with its release
-named and nothing written (`obserwator._parsing.camels.check_layout`). The facts were
+named and nothing written (`obserwator._parsing.camels.layout`). The facts were
 read on 2026-11-22 and 2026-11-29 from the records and the central directories of the
 ZIPs (by HTTP range requests) and from a local copy of 2.1.0.
 """
@@ -33,6 +37,7 @@ ZIPs (by HTTP range requests) and from a local copy of 2.1.0.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -40,6 +45,7 @@ from obserwator.messages.legal import CAMELS_AUTHORS, CAMELS_TITLE
 
 __all__ = [
     "ATTRIBUTE_FILES",
+    "CAMELS_PL",
     "CONCEPT_DOI",
     "CONCEPT_RECORD",
     "RECORDS_PATH",
@@ -48,12 +54,11 @@ __all__ = [
     "SERIES_FILES",
     "SERIES_HEADERS",
     "ZENODO",
+    "CamelsData",
     "Release",
     "SeriesKind",
-    "newest",
     "release",
     "release_of_doi",
-    "release_of_path",
 ]
 
 ZENODO = "https://zenodo.org/"
@@ -69,12 +74,12 @@ CONCEPT_DOI = "10.5281/zenodo.20133182"
 @dataclass(frozen=True)
 class Release:
     """
-    One release of CAMELS-PL as its Zenodo record publishes it.
+    One release of a dataset of the CAMELS family as its Zenodo record publishes it.
 
     Attributes
     ----------
     version : str
-        The release, e.g. ``"2.1.0"``.
+        The release, e.g. ``"2.1.0"``; its record's id where the publisher names none.
     record : str
         The Zenodo record of the release, e.g. ``"23275336"``.
     doi : str
@@ -88,12 +93,12 @@ class Release:
     md5 : str
         The ZIP's MD5 as the record publishes it (its ``checksum``), lower-case hex.
     authors : str
-        L's ``<authors>``: the authors of the citation the release's data description
-        asks for („2 Citation”), in its order and form.
+        The authors of the citation the release asks for (CAMELS-PL's L ``<authors>``,
+        „2 Citation” of its data description), in its order and form.
     year : str
-        L's ``<year>``: the year of that citation.
+        The year of that citation (L's ``<year>``).
     title : str
-        L's ``<title>``: the data set's title in that citation.
+        The data set's title in that citation (L's ``<title>``).
     sha256 : str or None
         The ZIP's SHA-256 where the file was read, else None (the size and the MD5
         pin it).
@@ -120,6 +125,68 @@ class Release:
     def url(self) -> str:
         """The address of the ZIP's bytes: the file's ``content`` in the record."""
         return f"{ZENODO}{self.server_path}/content"
+
+
+SeriesKind = Literal["eobs", "g2dc", "simulations", "daily"]
+"""A series folder of a release: CAMELS-PL's three, CAMELS-CZ's one (``daily``)."""
+
+
+@dataclass(frozen=True)
+class CamelsData:
+    """
+    One dataset of the CAMELS family: its releases and what the ZIP of each holds.
+
+    Attributes
+    ----------
+    name : str
+        The dataset in a text for a person, e.g. ``"CAMELS-PL"``.
+    releases : callable
+        Gives the supported releases, oldest first; the last is the default.
+    refused : Mapping of str to str
+        Known releases Obserwator refuses, by version, with their record.
+    concept_record : str
+        The concept record: Zenodo answers it as its newest release.
+    gauge : re.Pattern
+        The first cell of an attribute row; group 1 is the gauge as the release names it.
+    attribute_files : tuple of (str, re.Pattern)
+        The attribute files, each with its group in the catalog's ``camels`` object.
+    series_files : Mapping of str to re.Pattern
+        One file per gauge of each series folder; group 1 is the gauge.
+    series_headers : Mapping of str to tuple of str
+        The header of every file of a series folder.
+    code_table : re.Pattern or None
+        The member that gives the provider's code of each gauge, where the release names
+        its gauges otherwise.
+    """
+
+    name: str
+    releases: Callable[[], tuple[Release, ...]]
+    refused: Mapping[str, str]
+    concept_record: str
+    gauge: re.Pattern[str]
+    attribute_files: tuple[tuple[str, re.Pattern[str]], ...]
+    series_files: Mapping[SeriesKind, re.Pattern[str]]
+    series_headers: Mapping[SeriesKind, tuple[str, ...]]
+    code_table: re.Pattern[str] | None = None
+
+    @property
+    def supported(self) -> str:
+        """The supported releases, oldest first, for a refusal."""
+        return ", ".join(item.version for item in self.releases())
+
+    def newest(self) -> Release:
+        """The newest supported release: the default of every command."""
+        return self.releases()[-1]
+
+    def release(self, version: str, /) -> Release | None:
+        """The supported release of a version; None for a refused or unknown one."""
+        return next((item for item in self.releases() if item.version == version), None)
+
+    def release_of_path(self, server_path: str, /) -> Release | None:
+        """The supported release whose ZIP a path below `ZENODO` names, else None."""
+        return next(
+            (item for item in self.releases() if item.server_path == server_path), None
+        )
 
 
 # The citation of each release is that of its data description, a PDF in its record
@@ -160,9 +227,6 @@ RELEASES: tuple[Release, ...] = (
 
 REFUSED: dict[str, str] = {"1.0.0": "20133183"}
 """Known releases Obserwator refuses, by version, with their record."""
-
-SeriesKind = Literal["eobs", "g2dc", "simulations"]
-"""The three series folders of a release."""
 
 _GAUGE = r"([0-9]{9})"
 SERIES_FILES: dict[SeriesKind, re.Pattern[str]] = {
@@ -248,6 +312,20 @@ only the catchments wholly inside Poland (733 of 869).
 """
 
 
+CAMELS_PL = CamelsData(
+    name="CAMELS-PL",
+    # Read at each call: `obserwator.testing.camels_releases` pins others for a test.
+    releases=lambda: RELEASES,
+    refused=REFUSED,
+    concept_record=CONCEPT_RECORD,
+    gauge=re.compile(_GAUGE),
+    attribute_files=ATTRIBUTE_FILES,
+    series_files=SERIES_FILES,
+    series_headers=SERIES_HEADERS,
+)
+"""CAMELS-PL: the gauges of its files are IMGW-PIB's codes."""
+
+
 def release(version: str, /) -> Release | None:
     """
     The supported release of a version.
@@ -263,29 +341,7 @@ def release(version: str, /) -> Release | None:
         The release; None for a version Obserwator does not support (refused or
         unknown).
     """
-    return next((item for item in RELEASES if item.version == version), None)
-
-
-def newest() -> Release:
-    """The newest supported release: the default of every command."""
-    return RELEASES[-1]
-
-
-def release_of_path(server_path: str, /) -> Release | None:
-    """
-    The supported release whose ZIP a server path names.
-
-    Parameters
-    ----------
-    server_path : str
-        A path below `ZENODO`, ``api/records/<record>/files/<file>``.
-
-    Returns
-    -------
-    Release or None
-        The release of exactly that path; None for any other.
-    """
-    return next((item for item in RELEASES if item.server_path == server_path), None)
+    return CAMELS_PL.release(version)
 
 
 def release_of_doi(doi: str, /) -> Release | None:

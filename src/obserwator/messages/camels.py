@@ -1,11 +1,15 @@
-"""Messages of CAMELS-PL's adapter and parsers (``providers/pl/camels.py``, ADR-036)."""
+"""
+Messages of the CAMELS family's adapters and parsers (ADR-036, ADR-073).
+
+``{data}`` is the dataset: CAMELS-PL, CAMELS-CZ.
+"""
 
 from obserwator.messages import Text
 
 MESSAGES = {
     "release_unknown": Text(
-        "CAMELS-PL {version} is no release Obserwator supports; supported: {supported}",
-        "CAMELS-PL {version} nie jest wydaniem obsługiwanym przez Obserwatora; "
+        "{data} {version} is no release Obserwator supports; supported: {supported}",
+        "{data} {version} nie jest wydaniem obsługiwanym przez Obserwatora; "
         "obsługiwane: {supported}",
     ),
     "release_refused": Text(
@@ -27,15 +31,15 @@ MESSAGES = {
         "zbioru {key}",
     ),
     "no_option": Text(
-        "The option {option} does not apply to the dataset {key}: a CAMELS-PL release "
+        "The option {option} does not apply to the dataset {key}: a CAMELS release "
         "is one ZIP of every gauge, chosen by the option release",
-        "Opcja {option} nie dotyczy zbioru {key}: wydanie CAMELS-PL to jeden ZIP "
+        "Opcja {option} nie dotyczy zbioru {key}: wydanie CAMELS to jeden ZIP "
         "wszystkich wodowskazów, wybierany opcją release",
     ),
     "release_layout": Text(
-        "The ZIP of CAMELS-PL {version} ({name}) differs from the release Obserwator "
+        "The ZIP of {data} {version} ({name}) differs from the release Obserwator "
         "knows: {problem}; nothing was written",
-        "ZIP CAMELS-PL {version} ({name}) różni się od wydania znanego Obserwatorowi: "
+        "ZIP {data} {version} ({name}) różni się od wydania znanego Obserwatorowi: "
         "{problem}; niczego nie zapisano",
     ),
     "layout_size": Text(
@@ -74,17 +78,17 @@ MESSAGES = {
         "sprawdzeniu jego układu; do tego czasu użyj obsługiwanego ({supported})",
     ),
     "newer_release": Text(
-        "Zenodo names CAMELS-PL {version} (record {record}) the newest release; "
+        "Zenodo names {data} {version} (record {record}) the newest release; "
         "Obserwator supports {supported} and takes a release only after a patch release "
         "has checked its layout",
-        "Zenodo podaje CAMELS-PL {version} (rekord {record}) jako najnowsze wydanie; "
+        "Zenodo podaje {data} {version} (rekord {record}) jako najnowsze wydanie; "
         "Obserwator obsługuje {supported} i przyjmuje wydanie dopiero po sprawdzeniu "
         "jego układu w wydaniu poprawkowym",
     ),
     "concept_failed": Text(
-        "The concept record of CAMELS-PL ({url}) could not be read ({error}): a newer "
+        "The concept record of {data} ({url}) could not be read ({error}): a newer "
         "release would not be told",
-        "Nie udało się odczytać rekordu koncepcji CAMELS-PL ({url}) ({error}): nowsze "
+        "Nie udało się odczytać rekordu koncepcji {data} ({url}) ({error}): nowsze "
         "wydanie nie zostałoby zgłoszone",
     ),
     "bad_number": Text(
@@ -104,26 +108,25 @@ MESSAGES = {
         "{member}: wodowskaz {gauge} występuje dwa razy",
     ),
     "bad_gauge": Text(
-        "{member}, line {line}: {value} is no IMGW-PIB gauge code (nine digits)",
-        "{member}, wiersz {line}: {value} nie jest kodem wodowskazu IMGW-PIB (dziewięć "
-        "cyfr)",
+        "{member}, line {line}: {value} is no gauge of {data}",
+        "{member}, wiersz {line}: {value} nie jest wodowskazem {data}",
     ),
     "needs_series": Text(
-        "A CAMELS-PL release ({name}) holds three series and the attributes of its "
-        "gauges: series build builds each series, stations build --provider CAMELS the "
+        "A CAMELS release ({name}) holds series and the attributes of its "
+        "gauges: series build builds each series, stations build --provider {provider} the "
         "attributes, and series export and stations export export them",
-        "Wydanie CAMELS-PL ({name}) zawiera trzy serie i atrybuty swoich wodowskazów: "
-        "series build buduje każdą serię, stations build --provider CAMELS atrybuty, a "
+        "Wydanie CAMELS ({name}) zawiera serie i atrybuty swoich wodowskazów: "
+        "series build buduje każdą serię, stations build --provider {provider} atrybuty, a "
         "series export i stations export je eksportują",
     ),
     "no_release_held": Text(
-        "The raw root {root} holds no supported CAMELS-PL release: store sync "
-        "--datasets pl.camels.release downloads the newest ({version})",
-        "Repozytorium surowe {root} nie zawiera obsługiwanego wydania CAMELS-PL: store "
-        "sync --datasets pl.camels.release pobiera najnowsze ({version})",
+        "The raw root {root} holds no supported {data} release: store sync "
+        "--datasets {dataset} downloads the newest ({version})",
+        "Repozytorium surowe {root} nie zawiera obsługiwanego wydania {data}: store "
+        "sync --datasets {dataset} pobiera najnowsze ({version})",
     ),
     "release_source": Text(
-        "CAMELS-PL {version}: read the attributes of {file}",
-        "CAMELS-PL {version}: odczytano atrybuty z {file}",
+        "{data} {version}: read the attributes of {file}",
+        "{data} {version}: odczytano atrybuty z {file}",
     ),
 }

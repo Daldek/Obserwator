@@ -2835,7 +2835,9 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
         )
     if descriptor.key in get_provider(descriptor.provider).adapter.large:
         raise ObserwatorValidationError(
-            message("camels.needs_series", name=main.name),
+            message(
+                "camels.needs_series", name=main.name, provider=descriptor.provider
+            ),
             details={"dataset": descriptor.key, "reason": "needs_series"},
         )
     if descriptor.time_unit == "station_list":
