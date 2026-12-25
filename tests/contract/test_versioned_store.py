@@ -705,6 +705,8 @@ def test_lifecycle_head_plan_stale_sync_series_catalog_csv_relabel(tmp_path, img
     assert list(table[0]) == [
         "date",
         "year",
+        "hydro_year",
+        "calendar_year",
         "H [cm]",
         "H_flag",
         "Q [m3/s]",

@@ -58,7 +58,7 @@ def test_lines_and_file_equal_the_former_store_read_output(
 
     target = tmp_path / f"out.{format}"
     assert report.output == target and target.read_bytes() == golden
-    assert [(f.path, f.size_bytes, f.sha256, f.status) for f in report.files] == [
+    assert [(f.path, f.size_bytes, f.sha256, f.status) for f in report.files[:1]] == [
         (target, len(golden), hashlib.sha256(golden).hexdigest(), "written")
     ]
 
@@ -109,11 +109,12 @@ def test_an_existing_output_is_a_conflict_that_force_replaces(root, tmp_path):
 
     report = export_archive(version, output=target, force=True)
 
-    assert [file.status for file in report.files] == ["replaced"]
+    assert [file.status for file in report.files] == ["replaced", "written"]
     assert target.read_bytes() == "".join(export_archive(version)).encode("utf-8")
     assert neighbour.read_bytes() == b"mine"
     # No staging directory is left beside the output.
     assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "PROVENANCE.json",
         "other.csv",
         "out.csv",
         "store",

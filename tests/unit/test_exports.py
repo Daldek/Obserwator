@@ -264,7 +264,16 @@ def test_json_lines_equal_the_file_and_follow_the_chosen_variables(
     assert report.output.read_bytes() == lines.encode("utf-8")
     document = json.loads(lines)
     assert list(document["variables"]) == ["Q", "H"]
-    assert list(document["columns"]) == ["date", "year", "Q", "Q_flag", "H", "H_flag"]
+    assert list(document["columns"]) == [
+        "date",
+        "year",
+        "hydro_year",
+        "calendar_year",
+        "Q",
+        "Q_flag",
+        "H",
+        "H_flag",
+    ]
     rows = len(document["columns"]["date"])
     assert [(item.current, item.total) for item in progress] == [(rows, rows)]
 
