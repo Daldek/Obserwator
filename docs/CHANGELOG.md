@@ -222,6 +222,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **An hourly record of sixty years is read in a fraction of the memory.** `series export`
+  held every hour as an object: 1.4 GB for one synoptic station, and `series read` as much for
+  a page of ten rows, more than a small server has. Now 0.3 GB for CSV and for a page, 0.6 GB
+  for JSON; the files are the same byte for byte.
+- `POST /api/v1/analyses/build` of a server with a provider that is off, as every server has by
+  default, was refused as an invalid slot since the analyses of the wind and of the sea.
 - [USAGE](USAGE.md) reads ČHMÚ's current meteorological values of a station that has a 10-minute
   file; the former example's station has none, so its answer was empty. The guide quotes the note
   of the left-out winters as the page shows it.

@@ -11,6 +11,7 @@ stations.
 import csv
 import io
 import json
+import weakref
 import zipfile
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -21,6 +22,7 @@ import pytest
 import respx
 
 from obserwator._parsing.meteo import synop_term_points
+from obserwator.commands import run_command
 from obserwator.datasets import _archive_from_path
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.fetch import DownloadResult
@@ -28,6 +30,7 @@ from obserwator.store import (
     build_series,
     init_store,
     read_series,
+    reader,
     write_archive,
 )
 from obserwator.store.export import export_series
@@ -356,3 +359,29 @@ def test_the_terms_are_synchronized_and_exported(raw, tmp_path):
     assert row["wind_variable [0/1]"] in {"0.0", "1.0", "0", "1"}
     records = list(read_series(root=data, dataset=SERIES, station=OKECIE))
     assert len(records) == 72
+
+
+def test_the_hours_of_a_station_are_not_held_all_at_once(raw, tmp_path, monkeypatch):
+    # Sixty years of nine variables took 1.4 GB as records, for a page of ten too.
+    store(raw, S1991)
+    data = tmp_path / "data"
+    built(raw, data, date(1992, 7, 1), date(1992, 7, 31))
+    alive, most, made = weakref.WeakValueDictionary(), [0], [0]
+    records = reader._records
+
+    def counted(*args, **options):
+        for record in records(*args, **options):
+            made[0] += 1
+            alive[made[0]] = record
+            most[0] = max(most[0], len(alive))
+            yield record
+
+    monkeypatch.setattr(reader, "_records", counted)
+    given = {"root": data, "dataset": SERIES, "station": OKECIE}
+
+    lines = sum(1 for _ in export_series(**given))
+    page = run_command("series read", options={**given, "limit": 1})
+
+    assert lines == page.page.total + 1
+    assert made[0] == 2 * page.page.total >= 48
+    assert most[0] <= 3

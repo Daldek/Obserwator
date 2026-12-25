@@ -1397,7 +1397,7 @@ async def series_file(request: Request) -> Response:
                 station=code,
                 format="json" if fmt == "json" else "csv",
             )
-            return "".join(lines).encode("utf-8")
+            return b"".join(line.encode("utf-8") for line in lines)
         # Parquet is binary and needs a file: a private one, removed at once.
         folder = Path(tempfile.mkdtemp(prefix="obserwator-gui-file-"))
         try:

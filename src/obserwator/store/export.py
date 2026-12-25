@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from itertools import pairwise
+from itertools import chain, pairwise
 from pathlib import Path
 from typing import Literal, cast, overload
 
@@ -62,6 +62,7 @@ from obserwator.store.reader import (
     _open,
     _series_datasets,
     _series_paths,
+    _StationRecords,
     _variables,
     current_version,
     read_archive,
@@ -918,10 +919,35 @@ def _note(descriptor: DatasetDescriptor, name: str) -> str | None:
     return None if note is None else str(note)
 
 
+class _Months:
+    """The records of a station in the months of an hourly series, made at each iteration."""
+
+    def __init__(self, parts: Sequence[_StationRecords]) -> None:
+        self.parts = parts
+
+    def __iter__(self) -> Iterator[NormalizedRecord]:
+        return chain.from_iterable(self.parts)
+
+    def __len__(self) -> int:
+        return sum(len(part) for part in self.parts)
+
+
+def _by_column(
+    records: Iterable[NormalizedRecord],
+    values: Sequence[Callable[[NormalizedRecord], object]],
+) -> list[list[object]]:
+    """The values of the records column by column, in one pass over the records."""
+    found: list[list[object]] = [[] for _ in values]
+    for record in records:
+        for column, value in zip(found, values, strict=True):
+            column.append(value(record))
+    return found
+
+
 def _series_json(
     head: Mapping[str, object],
     columns: Sequence[_Column],
-    records: Sequence[NormalizedRecord],
+    records: Iterable[NormalizedRecord],
 ) -> tuple[tuple[str, ...], Iterator[str], tuple[str, ...]]:
     """
     Lines of ``obserwator-series-export/1``: the head, one line per column, the end.
@@ -931,19 +957,21 @@ def _series_json(
     """
     opening = _compact({"schema": SERIES_EXPORT_SCHEMA, **head})
     last = len(columns) - 1
-    lines = (
-        f"{_compact(column.name)}:"
-        f"{_compact([column.json_value(record) for record in records])}"
-        f"{',' if number < last else ''}\n"
-        for number, column in enumerate(columns)
-    )
-    return (opening[:-1] + ',"columns":{\n',), lines, ("}}\n",)
+
+    def lines() -> Iterator[str]:
+        found = _by_column(records, [column.json_value for column in columns])
+        for number, column in enumerate(columns):
+            values, found[number] = found[number], []
+            comma = "," if number < last else ""
+            yield f"{_compact(column.name)}:{_compact(values)}{comma}\n"
+
+    return (opening[:-1] + ',"columns":{\n',), lines(), ("}}\n",)
 
 
 def _series_parquet(
     head: Mapping[str, object],
     columns: Sequence[_Column],
-    records: Sequence[NormalizedRecord],
+    records: Iterable[NormalizedRecord],
 ) -> bytes:
     """
     The Parquet file of a series export: the CSV's columns typed, the head as metadata.
@@ -965,12 +993,11 @@ def _series_parquet(
         "timestamp": pa.timestamp("us"),
         "time": pa.timestamp("us", tz="UTC"),
     }
+    found = _by_column(records, [column.value for column in columns])
     table = pa.table(
         {
-            column.header: pa.array(
-                [column.value(record) for record in records], types[column.kind]
-            )
-            for column in columns
+            column.header: pa.array(values, types[column.kind])
+            for column, values in zip(columns, found, strict=True)
         }
     )
     variables = cast(Mapping[str, Mapping[str, object]], head["variables"])
@@ -1267,15 +1294,15 @@ def _series_export(
             details={"option": "year_type", "value": "calendar"},
         )
     target = _target(output, force=force)
+    records: list[NormalizedRecord] | _Months
     if monthly is None:
         versions = [series]
-        records = list(
+        records = suspect = list(
             read_series(series, station=station, variables=names, start=start, end=end)
         )
     else:
         assert root is not None  # the months of a dataset are those of a root
-        versions, records = [], []
-        for path, part in _month_parts(
+        parts = _month_parts(
             paths,
             root=root,
             descriptor=monthly,
@@ -1283,11 +1310,11 @@ def _series_export(
             variables=names,
             start=start,
             end=end,
-        ):
-            found = list(part)
-            if found:
-                versions.append(path)
-                records += found
+        )
+        held = [(path, part) for path, part in parts if len(part)]
+        versions = [path for path, _ in held]
+        records = _Months([part for _, part in held])
+        suspect = list(_Months([part for _, part in held if part.wrong]))
     if not records:
         raise ObserwatorDataError(
             message(
@@ -1300,7 +1327,7 @@ def _series_export(
     # The lines the versions exported hold: PIG-PIB's W names their years and days.
     lines = _version_lines(descriptor, versions)
     _license(descriptor, lines, on_notice)
-    _tell_errors(key, station, records, names, on_notice)
+    _tell_errors(key, station, suspect, names, on_notice)
     columns = _series_columns(descriptor, names, chosen)
     done = message("export.series_exported", station=station)
     label = message("export.station_progress", station=station)

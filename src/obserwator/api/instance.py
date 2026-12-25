@@ -351,6 +351,9 @@ class Scope:
         """
         name = self.spec.name
         given = dict(options)
+        if name == "series read":
+            # Nothing to filter in one station's records, too many to hold beside a page.
+            return run(name, options=given, keep=self.instance.keeps)
         limit = cast("int | None", given.pop("limit", None))
         cursor = cast("str | None", given.pop("cursor", None))
         envelope = run(name, options=given, keep=self.instance.keeps)
