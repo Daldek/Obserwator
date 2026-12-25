@@ -207,6 +207,11 @@ def _today(
     return current
 
 
+def current_options(command: str, options: Mapping[str, Any]) -> dict[str, Any]:
+    """The options of a call as a program with every present name takes them."""
+    return _today(command, options, _RENAMED.get(command, {}))
+
+
 RESULTS = frozenset(f"{tool}-result/1" for tool in TOOLS)
 """The schemas of a tool's answer to a call that succeeded."""
 
