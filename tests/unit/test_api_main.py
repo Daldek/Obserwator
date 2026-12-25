@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 import obserwator
 from obserwator import agent_guide
 from obserwator.api.main import app, cors_options, run_server
+from obserwator.commands import _OLD_COMMANDS
 from obserwator.config import settings
 from tests.contract.nogat import validate
 from tests.contract.support import SERVER_FLAGS, STOP_SIGNAL
@@ -103,8 +104,15 @@ def test_api_main_every_documented_path_is_a_served_route_below_the_base(
         (route["method"], route["path"])
         for route in client.get("/api/v1").json()["routes"]
     ]
-    # Each route once: the catalog's and the server's own document.
-    assert sorted(documented) == sorted([*served, ("GET", "/api/v1/server")])
+    old = [
+        (
+            "POST" if command.writes != "none" else "GET",
+            f"/api/v1/{name.replace(' ', '/')}",
+        )
+        for name, (command, _) in _OLD_COMMANDS.items()
+    ]
+    # Each route once: the catalog's, those of its old names and the server's own document.
+    assert sorted(documented) == sorted([*served, *old, ("GET", "/api/v1/server")])
 
 
 def test_api_main_openapi_is_one_document_at_both_paths(client):
