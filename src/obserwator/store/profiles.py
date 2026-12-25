@@ -105,6 +105,7 @@ __all__ = [
     "ProfileReading",
     "ProfileRow",
     "build_profiles",
+    "month_versions",
     "profile_months",
     "check_profiles",
     "read_profile",
@@ -873,6 +874,29 @@ def _station_months(
     last_day: date | None,
 ) -> Iterator[tuple[str, _ProfileVersion, Mapping[str, Any], Mapping[str, Any]]]:
     """Each month in the bounds whose current version holds the station's profiles."""
+    for month, current, document in _month_documents(
+        path, descriptor, first_day, last_day
+    ):
+        entry = document["stations"].get(station)
+        if entry is not None:
+            yield month, current, document, entry
+
+
+def month_versions(
+    path: Path, descriptor: DatasetDescriptor, *, last: date | None = None
+) -> Iterator[tuple[str, Path, str, Mapping[str, Any]]]:
+    """The current version of every month up to ``last``: its index, SHA-256 and document."""
+    for month, current, document in _month_documents(path, descriptor, None, last):
+        yield month, current.path, str(current.meta["sha256"]), document
+
+
+def _month_documents(
+    path: Path,
+    descriptor: DatasetDescriptor,
+    first_day: date | None,
+    last_day: date | None,
+) -> Iterator[tuple[str, _ProfileVersion, Mapping[str, Any]]]:
+    """Each month in the bounds with its current version and that version's index."""
     first, last = _month_bounds(first_day, last_day)
     base = path / PROFILES_DIR / descriptor.slug
     if not base.is_dir():
@@ -886,12 +910,8 @@ def _station_months(
         and (last is None or child.name <= last)
     ):
         current = _current(_versions(path, descriptor, month))
-        if current is None:
-            continue
-        document = json.loads(current.path.read_bytes())
-        entry = document["stations"].get(station)
-        if entry is not None:
-            yield month, current, document, entry
+        if current is not None:
+            yield month, current, json.loads(current.path.read_bytes())
 
 
 def profile_months(

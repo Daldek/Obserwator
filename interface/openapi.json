@@ -109,7 +109,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             },
             "minItems": 1,
@@ -883,7 +891,8 @@
           "kind": {
             "enum": [
               "hydro",
-              "meteo"
+              "meteo",
+              "sea"
             ],
             "title": "Kind",
             "type": "string"
@@ -974,7 +983,7 @@
         "type": "object"
       },
       "AnalysisSource": {
-        "description": "A series an analysis read and the file its program got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series the program read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.",
+        "description": "A series an analysis read and the file its program got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series the program read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.\nfirst_month, last_month : str or None, optional\n    Of an hourly series or of a platform's profiles, which have a version per\n    month (ADR-076): the first and the last month read (``YYYY-MM``). The version\n    above is then that of the last month, and ``station_sha256`` the SHA-256 of\n    the station's file in every month read. None for any other series.\nmonths : int or None, optional\n    How many months were read.",
         "properties": {
           "dataset": {
             "title": "Dataset",
@@ -983,6 +992,39 @@
           "export_sha256": {
             "title": "Export Sha256",
             "type": "string"
+          },
+          "first_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Month"
+          },
+          "last_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Month"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
           },
           "series_sha256": {
             "title": "Series Sha256",
@@ -1038,7 +1080,7 @@
             ]
           }
         ],
-        "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files, by the names in the registry of analyses: a key of the stored\n    result. ``program_options`` (a property, in the JSON too) has the same options\n    by the names the command has today, for a call to run again (ADR-067 D5).\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.\noverridable : Mapping of str to Mapping, optional\n    The options `compute_analysis` lets change, each with its ``type`` and the\n    bounds it has (`AnalysisOption.schema`).",
+        "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\", \"sea\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files, by the names in the registry of analyses: a key of the stored\n    result. ``program_options`` (a property, in the JSON too) has the same options\n    by the names the command has today, for a call to run again (ADR-067 D5).\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.\noverridable : Mapping of str to Mapping, optional\n    The options `compute_analysis` lets change, each with its ``type`` and the\n    bounds it has (`AnalysisOption.schema`).",
         "properties": {
           "analyses_version": {
             "anyOf": [
@@ -1153,7 +1195,8 @@
           "kind": {
             "enum": [
               "hydro",
-              "meteo"
+              "meteo",
+              "sea"
             ],
             "title": "Kind",
             "type": "string"
@@ -10614,7 +10657,7 @@
     "/api/v1/analyses/build": {
       "post": {
         "deprecated": true,
-        "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator analyses build` or the Python function `build_analyses` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Compute and store the analyses of every station. Hydrolog, Statystyk, Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk, meteorolog and oceanolog (for the sea) on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND and OBSERWATOR_OCEANOLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator analyses build` or the Python function `build_analyses` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_analyses_build",
         "requestBody": {
           "content": {
@@ -10860,7 +10903,7 @@
     },
     "/api/v1/analyses/compute": {
       "get": {
-        "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_analyses_compute",
         "parameters": [
           {
@@ -10981,7 +11024,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             }
           },
@@ -11379,7 +11430,15 @@
                   "mann_kendall.spells.dry",
                   "mann_kendall.temperature.means",
                   "mann_kendall.temperature.frost_days",
-                  "mann_kendall.temperature.summer_days"
+                  "mann_kendall.temperature.summer_days",
+                  "wind_rose",
+                  "wind_rose.seasons",
+                  "sea_wind_rose",
+                  "sea_wind_rose.seasons",
+                  "wave_rose",
+                  "wave_rose.seasons",
+                  "current_rose",
+                  "profile_monthly"
                 ]
               },
               "minItems": 1,
@@ -12091,7 +12150,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             }
           }
@@ -19458,7 +19525,7 @@
     },
     "/api/v1/series/handoff": {
       "get": {
-        "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_handoff",
         "parameters": [
           {
@@ -19636,7 +19703,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             }
           },
@@ -25738,7 +25813,7 @@
       "name": "profiles"
     },
     {
-      "description": "Analyses of the stations computed by Hydrolog, Statystyk and Meteorolog",
+      "description": "Analyses of the stations computed by Hydrolog, Statystyk, Meteorolog and Oceanolog",
       "name": "analyses"
     },
     {

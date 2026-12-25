@@ -1,10 +1,10 @@
 """
 The registry of the analyses Obserwator stores for every station (ADR-016).
 
-An analysis is one call of a command of Hydrolog, Statystyk or Meteorolog (the
-``program`` that computes it, ADR-064) over the whole record of a station: its
+An analysis is one call of a command of Hydrolog, Statystyk, Meteorolog or Oceanolog
+(the ``program`` that computes it, ADR-064) over the whole record of a station: its
 id (dotted, e.g. ``characteristic.Q``, ``threshold_events.Q.swx``), the kind of
-station it serves (``hydro``, ``meteo``), its title (a key of the message
+station it serves (``hydro``, ``meteo``, ``sea``), its title (a key of the message
 catalog), the command and its options, the series files it gives the program
 (the first variant whose datasets hold the station with the variables), the
 options it takes from the result of another analysis of the station or from the
@@ -15,7 +15,9 @@ copied from its result; Obserwator computes none
 (Nogat ECO-059). The one file Obserwator computes itself is a derived input
 (`AnalysisInput.derived`): the half-year characteristics of a ČHMÚ station,
 taken from its daily series with the definitions of IMGW-PIB's half-year file,
-because ČHMÚ publishes none (decided 2026-11-18).
+because ČHMÚ publishes none (decided 2026-11-18). The analyses of the wind and of the
+sea read an hourly series or the profiles of a platform (ADR-077): the station's file
+is then of every month that has ended, and no option of theirs is a person's.
 """
 
 from __future__ import annotations
@@ -45,7 +47,7 @@ __all__ = [
     "get_definition",
 ]
 
-Kind = Literal["hydro", "meteo"]
+Kind = Literal["hydro", "meteo", "sea"]
 OptionType = Literal["integer", "number", "boolean", "string", "array"]
 _INTEGER = re.compile(r"-?[0-9]+")
 # Why a number is outside the bounds of an option, by bound.
@@ -266,6 +268,9 @@ class AnalysisInput:
         of them holds these too; the record carries them on the days that
         dataset gives them, ``missing`` elsewhere. Empty: every dataset of
         the record holds every variable.
+    also : tuple of str, optional
+        Variables the file of an hourly series has beside ``variables`` where the
+        dataset has them: they decide nothing about whether the analysis applies.
     """
 
     option: str
@@ -274,6 +279,7 @@ class AnalysisInput:
     joined: tuple[str, ...] = ()
     derived: str | None = None
     partial: tuple[str, ...] = ()
+    also: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -336,7 +342,7 @@ class AnalysisDefinition:
     ----------
     id : str
         Dotted id, unique in the registry.
-    kind : {"hydro", "meteo"}
+    kind : {"hydro", "meteo", "sea"}
         The kind of station it serves.
     title : str
         Key of its title in the message catalog (``message(title, lang)``).
@@ -362,7 +368,7 @@ class AnalysisDefinition:
         Options of the analyses it depends on that a change given for it
         does not reach: its picks read a position of their result that the
         registry's value fixes (the 10 mm count of ``thresholds_mm``).
-    program : {"hydrolog", "statystyk", "meteorolog"}, optional
+    program : {"hydrolog", "statystyk", "meteorolog", "oceanolog"}, optional
         The tool whose program has the command.
     """
 
@@ -395,6 +401,13 @@ class AnalysisDefinition:
     def option(self, name: str) -> AnalysisOption | None:
         """The overridable option ``name``, or None."""
         return next((item for item in self.overridable if item.name == name), None)
+
+    @property
+    def stored_only(self) -> bool:
+        """Whether it reads a dataset of a version per month: never computed on the fly."""
+        return any(
+            get_dataset(key).time_unit in ("hour", "profile") for key in self.datasets()
+        )
 
 
 # --- definitions -------------------------------------------------------------------------
@@ -1411,7 +1424,132 @@ def _with_levels(
     return tuple(result)
 
 
-_DEFINITIONS = _with_levels([*_hydro(), *_meteo_definitions()])
+# The wind of an hourly series: where the wind had no one direction the file says so
+# in `wind_variable`, which Meteorolog reads by itself.
+_WIND = ("wind_speed", "wind_direction")
+# IMGW-PIB gave the direction in tens of degrees until 2005: 36 sectors hold as many of
+# them each, 16 would hold three or two by turns.
+_WIND_ROSE = {"sectors": 36}
+# A mooring put out again hangs a little deeper or shallower: 1.0 and 1.3 m are one level.
+_DEPTH_STEP = {"depth_step_m": 0.5}
+
+
+def _rose(
+    id: str, kind: Kind, command: str, group: str, item: AnalysisInput, **options: Any
+) -> list[AnalysisDefinition]:
+    """A rose of the whole record (``id``) and one per season (``id``.seasons)."""
+    variant = (AnalysisVariant((item,)),)
+    title = f"analyses.title_{id}"
+    return [
+        _define(
+            id,
+            kind,
+            title,
+            command,
+            variant,
+            options={group: "period" if group == "by" else "record", **options},
+        ),
+        _define(
+            f"{id}.seasons",
+            kind,
+            f"{title}_seasons",
+            command,
+            variant,
+            options={group: "season", **options},
+        ),
+    ]
+
+
+def _wind_definitions() -> list[AnalysisDefinition]:
+    """The wind roses of the stations on land (ADR-077)."""
+    hourly = AnalysisInput(
+        "input_file",
+        ("pl.imgw.meteo_subdaily", "pl.gdanskiewody.meteo_hourly"),
+        _WIND,
+        also=("wind_variable",),
+    )
+    return _rose(
+        "wind_rose", "meteo", "meteorolog wind rose", "by", hourly, **_WIND_ROSE
+    )
+
+
+def _sea_definitions() -> list[AnalysisDefinition]:
+    """The wind, the waves, the currents and the profiles of the sea's platforms."""
+    profiles = ("eu.cmems.adcp_profiles", "eu.cmems.mooring_profiles")
+    currents = ("current_speed", "current_direction")
+    place = tuple(
+        AnalysisPick(option, f"/{option}") for option in ("longitude", "latitude")
+    )
+    return [
+        *_rose(
+            "sea_wind_rose",
+            "sea",
+            "meteorolog wind rose",
+            "by",
+            AnalysisInput("input_file", ("eu.cmems.wind_hourly",), _WIND),
+            **_WIND_ROSE,
+        ),
+        *_rose(
+            "wave_rose",
+            "sea",
+            "oceanolog wave rose",
+            "periods",
+            AnalysisInput(
+                "input_file",
+                ("eu.cmems.mooring_hourly",),
+                ("wave_height", "wave_direction"),
+            ),
+        ),
+        _define(
+            "current_rose",
+            "sea",
+            "analyses.title_current_rose",
+            "oceanolog current rose",
+            (
+                AnalysisVariant(
+                    (AnalysisInput("profile_file", profiles, currents),),
+                    _frozen(_DEPTH_STEP),
+                ),
+                AnalysisVariant(
+                    (
+                        AnalysisInput(
+                            "input_file", ("eu.cmems.mooring_hourly",), currents
+                        ),
+                    )
+                ),
+            ),
+            options={"periods": "record"},
+        ),
+        _define(
+            "profile_monthly",
+            "sea",
+            "analyses.title_profile_monthly",
+            "oceanolog profile monthly",
+            (
+                AnalysisVariant(
+                    (
+                        AnalysisInput(
+                            "input_file",
+                            ("eu.cmems.mooring_profiles",),
+                            ("T", "salinity"),
+                        ),
+                    )
+                ),
+            ),
+            options={"periods": "month", **_DEPTH_STEP},
+            picks=place,
+        ),
+    ]
+
+
+_DEFINITIONS = _with_levels(
+    [
+        *_hydro(),
+        *_meteo_definitions(),
+        *_wind_definitions(),
+        *_sea_definitions(),
+    ]
+)
 _BY_ID = {definition.id: definition for definition in _DEFINITIONS}
 
 
@@ -1435,18 +1573,18 @@ def analysis_definitions(kind: Kind | None = None) -> tuple[AnalysisDefinition, 
     Raises
     ------
     ObserwatorValidationError
-        If ``kind`` is neither ``hydro`` nor ``meteo`` (``details.option``
+        If ``kind`` is not ``hydro``, ``meteo`` or ``sea`` (``details.option``
         ``kind``).
     """
     if kind is None:
         return _DEFINITIONS
-    if kind not in ("hydro", "meteo"):
+    if kind not in ("hydro", "meteo", "sea"):
         raise ObserwatorValidationError(
             message("analyses.unknown_kind", kind=kind),
             details={
                 "option": "kind",
                 "value": _shown(kind),
-                "allowed": ["hydro", "meteo"],
+                "allowed": ["hydro", "meteo", "sea"],
             },
         )
     return tuple(definition for definition in _DEFINITIONS if definition.kind == kind)
@@ -1534,6 +1672,9 @@ def _digest_document(
                         named(item.joined),
                         item.derived,
                         list(item.partial),
+                        # Only where there are some: the digest of every other
+                        # analysis stays that of its stored results.
+                        *([list(item.also)] if item.also else []),
                     ]
                     for item in variant.inputs
                 ],

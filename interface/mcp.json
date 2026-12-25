@@ -9,7 +9,7 @@
         "readOnlyHint": true,
         "title": "obserwator analyses build"
       },
-      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk, Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk, meteorolog and oceanolog (for the sea) on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND and OBSERWATOR_OCEANOLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -117,7 +117,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             },
             "minItems": 1,
@@ -161,7 +169,7 @@
         "readOnlyHint": true,
         "title": "obserwator analyses compute"
       },
-      "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it",
+      "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -268,7 +276,15 @@
               "mann_kendall.spells.dry",
               "mann_kendall.temperature.means",
               "mann_kendall.temperature.frost_days",
-              "mann_kendall.temperature.summer_days"
+              "mann_kendall.temperature.summer_days",
+              "wind_rose",
+              "wind_rose.seasons",
+              "sea_wind_rose",
+              "sea_wind_rose.seasons",
+              "wave_rose",
+              "wave_rose.seasons",
+              "current_rose",
+              "profile_monthly"
             ]
           },
           "options": {
@@ -412,7 +428,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             },
             "minItems": 1,
@@ -614,7 +638,15 @@
               "mann_kendall.spells.dry",
               "mann_kendall.temperature.means",
               "mann_kendall.temperature.frost_days",
-              "mann_kendall.temperature.summer_days"
+              "mann_kendall.temperature.summer_days",
+              "wind_rose",
+              "wind_rose.seasons",
+              "sea_wind_rose",
+              "sea_wind_rose.seasons",
+              "wave_rose",
+              "wave_rose.seasons",
+              "current_rose",
+              "profile_monthly"
             ]
           },
           "root": {
@@ -2087,7 +2119,7 @@
         "readOnlyHint": true,
         "title": "obserwator series handoff"
       },
-      "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it",
+      "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2194,7 +2226,15 @@
               "mann_kendall.spells.dry",
               "mann_kendall.temperature.means",
               "mann_kendall.temperature.frost_days",
-              "mann_kendall.temperature.summer_days"
+              "mann_kendall.temperature.summer_days",
+              "wind_rose",
+              "wind_rose.seasons",
+              "sea_wind_rose",
+              "sea_wind_rose.seasons",
+              "wave_rose",
+              "wave_rose.seasons",
+              "current_rose",
+              "profile_monthly"
             ]
           },
           "options": {

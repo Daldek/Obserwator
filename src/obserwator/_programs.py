@@ -3,7 +3,7 @@ The programs that compute: every number of the stored and on-the-fly analyses (A
 
 Obserwator computes no statistic itself (Nogat ECO-059): it writes the series
 files of a station, runs the calls of the registry in the program of the tool
-that computes them (`TOOLS`: Hydrolog, Statystyk, Meteorolog), in a separate
+that computes them (`TOOLS`: Hydrolog, Statystyk, Meteorolog, Oceanolog), in a separate
 process (``<tool> commands batch``), and keeps every line of its output as the
 tool wrote it. Line ``i`` of the output is the bytes that ``<tool> <command> …
 --json`` prints for call ``i`` alone: the ``<tool>-result/1`` envelope, or the
@@ -129,6 +129,16 @@ TOOLS: Mapping[str, Tool] = {
                 "climate temperature": 2,
                 "climate snow": 2,
                 "climate hydrothermal": 2,
+                "wind rose": 7,
+            },
+        ),
+        Tool(
+            "oceanolog",
+            "Oceanolog",
+            {
+                "wave rose": 3,
+                "current rose": 3,
+                "profile monthly": 2,
             },
         ),
     )
@@ -652,6 +662,8 @@ def _asked(name: str, words: tuple[str, ...]) -> Program:
 def _described(program: Program) -> Program:
     """``program`` with the option names of its commands in `_RENAMED`, asked in one batch."""
     commands = [name for name in program.tool.needs if name in _RENAMED]
+    if not commands:
+        return program  # a batch of no calls is an error
     calls = [Call("commands schema", {"command": name}) for name in commands]
     with tempfile.TemporaryDirectory(prefix="obserwator-program-") as scratch:
         _, lines = program.batch(

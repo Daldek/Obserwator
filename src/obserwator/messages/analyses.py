@@ -68,8 +68,8 @@ MESSAGES = {
         "Identyfikatory analiz: analysis_definitions() albo obserwator analyses list",
     ),
     "unknown_kind": Text(
-        "Unknown kind of station {kind}; allowed: hydro, meteo",
-        "Nieznany rodzaj stacji {kind}; dozwolone: hydro, meteo",
+        "Unknown kind of station {kind}; allowed: hydro, meteo, sea",
+        "Nieznany rodzaj stacji {kind}; dozwolone: hydro, meteo, sea",
     ),
     "option_value_invalid": Text(
         "Invalid value {value} of the option {option}: {reason}",
@@ -236,6 +236,20 @@ MESSAGES = {
     "not_applicable": Text(
         "The series of the station {station} do not allow the analysis {analysis}",
         "Szeregi stacji {station} nie pozwalają na analizę {analysis}",
+    ),
+    "stored_only": Text(
+        "The analysis {analysis} is not computed on request: it reads every month of an "
+        "hourly series or of a platform's profiles",
+        "Analizy {analysis} nie liczymy na żądanie: czyta wszystkie miesiące szeregu "
+        "godzinowego albo profili platformy",
+    ),
+    "hint_stored_only": Text(
+        "Read the stored result: obserwator analyses read",
+        "Odczytaj zapisany wynik: obserwator analyses read",
+    ),
+    "no_month_version": Text(
+        "a month that an analysis was computed from is not there",
+        "brakuje miesiąca, z którego policzono analizę",
     ),
     "dependency_without_result": Text(
         "The analysis {analysis} takes a number of another analysis, which gave none: {reason}",
@@ -561,6 +575,24 @@ MESSAGES = {
         "Współczynnik hydrotermiczny Sielianinowa",
     ),
     "title_snow": Text("Snow cover", "Pokrywa śnieżna"),
+    "title_wind_rose": Text("Wind rose", "Róża wiatrów"),
+    "title_wind_rose_seasons": Text(
+        "Wind roses by season", "Róże wiatrów według pór roku"
+    ),
+    "title_sea_wind_rose": Text("Wind rose above the sea", "Róża wiatrów nad morzem"),
+    "title_sea_wind_rose_seasons": Text(
+        "Wind roses above the sea by season",
+        "Róże wiatrów nad morzem według pór roku",
+    ),
+    "title_wave_rose": Text("Wave rose", "Róża fal"),
+    "title_wave_rose_seasons": Text("Wave roses by season", "Róże fal według pór roku"),
+    "title_current_rose": Text(
+        "Current roses by depth", "Róże prądów według głębokości"
+    ),
+    "title_profile_monthly": Text(
+        "Monthly depth profiles of temperature, salinity and density",
+        "Miesięczne profile temperatury, zasolenia i gęstości",
+    ),
     "title_trend_precipitation_sums": Text(
         "Trend of the annual precipitation sums", "Trend rocznych sum opadów"
     ),

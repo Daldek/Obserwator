@@ -36,7 +36,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) | National provider names, locations named by their dataset, two CSV attribution columns | 2026-11-21 | Accepted |
 | [ADR-029](#adr-029-provider-adapters) | Provider adapters | 2026-11-23 | Accepted |
 | [ADR-030](#adr-030-captures-and-the-operational-tier) | Captures and the operational tier | 2026-11-23 | Accepted; ČHMÚ's missing and short day files told and asked again by its erratum of 2026-12-09; the jobs' order after a boot, their lock, their wait for the network, a poll that reached no source and the telemetry's year before by its erratum of 2026-12-11; the stamps of the harvests' days, ČHMÚ's `gaps.json` and the units of the night, the evening and the weekly run superseded by [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) (a harvest's record beside its answers, Archiwista's schedule); hydro-back asked only the `hoursInterval` values it takes by its erratum of 2026-12-17 |
-| [ADR-031](#adr-031-hourly-series) | Hourly series | 2026-11-23 | Accepted |
+| [ADR-031](#adr-031-hourly-series) | Hourly series | 2026-11-23 | Accepted; D6 amended by [ADR-077](#adr-077-stored-analyses-of-the-wind-and-of-the-sea) |
 | [ADR-032](#adr-032-čhmú-groundwater) | ČHMÚ groundwater | 2026-11-23 | Accepted; D1's required `stations` of `store check\|sync` lifted by [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) D9 |
 | [ADR-033](#adr-033-providers-fed-by-files) | Providers fed by files | 2026-11-23 | Accepted; D2's rule for a new provider's codes amended by its erratum of 2026-12-06 ([ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)) |
 | [ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) | Gdańskie Wody, the first provider of the class `other` | 2026-11-25 | Accepted |
@@ -74,6 +74,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) | The CAMELS family and ČHMÚ's CAMELS-CZ | 2026-12-25 | Accepted; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) |
 | [ADR-074](#adr-074-the-synoptic-terms-as-an-hourly-series) | The synoptic terms as an hourly series | 2026-12-25 | Accepted; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 |
 | [ADR-075](#adr-075-the-wind-of-the-seas-platforms) | The wind of the sea's platforms | 2026-12-25 | Accepted; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5 |
+| [ADR-077](#adr-077-stored-analyses-of-the-wind-and-of-the-sea) | Stored analyses of the wind and of the sea | 2026-12-25 | Accepted; extends [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) and [ADR-064](#adr-064-three-programs-compute-the-analyses), amends [ADR-031](#adr-031-hourly-series) D6 |
 
 ---
 
@@ -2678,3 +2679,30 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** One dataset more; a first `series build` of it reads every file of the platforms once. Catalogs, profiles, `current read` and the stored series do not change.
 
 **Tests.** `tests/unit/test_series_wind.py`.
+
+## ADR-077: Stored analyses of the wind and of the sea
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-059, ECO-085, ECO-107, DAT-8.3; extends [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog), [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) and [ADR-064](#adr-064-three-programs-compute-the-analyses), amends [ADR-031](#adr-031-hourly-series) D6
+
+**Context.** Meteorolog makes a wind rose, Oceanolog the roses of waves and currents and the monthly profiles of a mooring. Each needs hours, and ADR-031 kept the hourly series out of `analyses build`: they have a version per month, a result names one version per dataset, and the newest month changes every day. A page can show such a rose only if it is stored: sixty years of hours are too many to read on request.
+
+**Decisions.**
+
+- **D1 Hourly series and profiles enter `analyses build` for the wind and the sea alone.** Other hourly series (levels, precipitation) stay out until an analysis needs them.
+- **D2 Eight analyses:** `wind_rose` and `sea_wind_rose` (`meteorolog wind rose`), `wave_rose` (`oceanolog wave rose`), each also `.seasons`; `current_rose` (`oceanolog current rose`, per depth); `profile_monthly` (`oceanolog profile monthly`). `sea` is a kind of station of the registry.
+- **D3 Months that have ended.** The running month is left out, so a result changes when a month ends or an ended month gets other data, not every night.
+- **D4 The key of a result** has the digest of the station's files in every month read, in place of one file's. A month that says nothing new of a station computes nothing of it.
+- **D5 Provenance.** An input of the station's record names the version of every month (`months`) and, in the fields of every other input, that of the last one. The index of the analyses lists each version read with its digest, as before, so `store prune` keeps them. A result that is given out has `first_month`, `last_month` and the count.
+- **D6 Stored only.** `analyses compute` refuses these analyses, and they have no options of a person: a request would read hundreds of files.
+- **D7 The files for the programs are written month by month:** the CSV of `series export` with the variables an analysis reads, and `obserwator-profile/1` with the records that have a value.
+- **D8 36 sectors for the wind.** IMGW-PIB gave the direction in tens of degrees until 2005; 16 sectors would hold two or three of them by turns.
+- **D9 Levels every 0.5 m** (`depth_step_m`): a mooring put out again hangs a little deeper or shallower.
+- **D10 Oceanolog is the fourth program,** asked only where a platform's series are held. Without it the wind above the sea is still computed.
+
+**Alternatives rejected.** One more dataset holding a station's whole hourly record: it would copy every month and be written again each night. An input per month in `inputs`: readers take one entry per dataset. The present month included: every rose would be computed every night for one day in sixty years.
+
+**Consequences.** Additive for readers of `obserwator-station-analyses/1`. No stored result is computed again: the digest of every other analysis is as before. A synoptic station since 1966 takes two calls of about 5 s and 400 MB in Meteorolog; a mooring with 600,000 records about as much in Oceanolog. The build first reads the index of every month.
+
+**Tests.** `tests/unit/test_analyses_monthly.py`.

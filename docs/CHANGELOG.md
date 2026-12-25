@@ -50,6 +50,16 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **Stored wind roses, and analyses of the sea's platforms
+  ([ADR-077](DECISIONS.md#adr-077-stored-analyses-of-the-wind-and-of-the-sea)).**
+  `analyses build` computes eight more: `wind_rose` and `wind_rose.seasons` of the stations
+  with an hourly wind, and at Copernicus Marine's platforms the roses of the wind
+  (`sea_wind_rose`), of the waves (`wave_rose`) and of the currents by depth
+  (`current_rose`) and the monthly profiles of temperature, salinity and density
+  (`profile_monthly`). They read every month that has ended and are stored only: nothing
+  computes them on request. **Before the upgrade:** install Meteorolog with `wind rose` of
+  `computation_version` 7 (without it none of Meteorolog's analyses is computed) and, for the
+  platforms, Oceanolog (`OBSERWATOR_OCEANOLOG_COMMAND`). No stored result is computed again.
 - **The hourly series of IMGW-PIB's synoptic stations, `pl.imgw.meteo_subdaily`
   ([ADR-074](DECISIONS.md#adr-074-the-synoptic-terms-as-an-hourly-series)),** since 1966:
   wind speed, direction and gust, air temperature, dew point, humidity, pressure at the
