@@ -606,6 +606,7 @@ def test_results_stored_before_programs_were_named_are_hydrologs(tmp_path, built
     record["hydrolog"] = {"version": "0.12.0"}
     for entry in record["results"]:
         entry.pop("program")
+        entry.pop("computed_with")
         entry.pop("hydrolog", None)
     path.write_text(json.dumps(record), encoding="utf-8")
     document = load(main)
@@ -1067,7 +1068,8 @@ def test_export_gives_the_results_as_one_json_document_or_a_long_csv(built):
     rows = text.splitlines(keepends=True)
     assert all(row.endswith("\r\n") for row in rows)
     assert rows[0] == (
-        "station,analysis,command,series_version,hydrolog_version,formula_versions,"
+        "station_code,station,analysis,command,series_version,hydrolog_version,"
+        "formula_versions,"
         "path,value,derived,program,program_version,computation_version,"
         "attribution,terms_notice\r\n"
     )

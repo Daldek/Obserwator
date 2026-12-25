@@ -894,7 +894,7 @@ def _pace(pace_until: str | None, pace_minutes: object) -> str | None:
     """
     if pace_until is not None and pace_minutes is not None:
         raise ObserwatorValidationError(
-            message("sync.pace_exclusive"),
+            message("sync.pace_exclusive", pace="pace_minutes"),
             details={
                 "option": "pace_minutes",
                 "value": str(pace_minutes),
@@ -3534,7 +3534,7 @@ def sync_store(
     )
     if plan is not None and any(option is not None for option in selectors):
         raise ObserwatorValidationError(
-            message("sync.give_plan_selectors_datasets_years")
+            message("sync.give_plan_selectors_datasets_years", pace="pace_minutes")
         )
     _minutes("dns_wait_minutes", dns_wait_minutes, DNS_WAIT_MAX)
     years = _last_years(last_years, years)

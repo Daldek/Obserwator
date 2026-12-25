@@ -15,7 +15,7 @@ Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Po
 |`GDANSKIEWODY` (Gdańskie Wody), Poland|`pl.gdanskiewody.*`|`^GDANSKIEWODY-[1-9][0-9]{0,2}$`|[gdanskiewody-terms-unknown](https://pomiary.gdanskiewody.pl/account/signup); API key from `keys/obserwator-gdanskie-wody-api.key`, off by default, draft attribution lines|
 |`PIG` (PIG-PIB), Poland|`pl.pig.*`|`^[1-9][0-9]{0,5}$`|CC-BY-4.0|
 |`CAMELS` (CAMELS-PL), Poland|`pl.camels.*`|`^[0-9]{9}$`|CC-BY-4.0|
-|`CMEMS` (Copernicus Marine), no single country|`xx.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default|
+|`CMEMS` (Copernicus Marine), no single country|`eu.cmems.*`|`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`|[Copernicus-Marine-Service](https://marine.copernicus.eu/user-corner/service-commitments-and-licence); off by default|
 |`SMHI`, Sweden|`se.smhi.*`|`^SMHI-[MH][1-9][0-9]{0,7}$`|CC-BY-4.0; off by default|
 |`SYKE` (Syke), Finland|`fi.syke.*`|`^SYKE-[0-9A-Z]{1,10}$`|CC-BY-4.0; off by default|
 |`FMI`, Finland|`fi.fmi.*`|`^FMI-[1-9][0-9]{0,6}$`|CC-BY-4.0; off by default|
@@ -67,7 +67,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`GDANSKIEWODY`|`pl.gdanskiewody.{measurements,hydro_hourly,meteo_hourly,hydro_daily,meteo_daily}`|
 |`PIG`|`pl.pig.{groundwater_readings,groundwater_chemistry,groundwater_watchlist,groundwater_subdaily,groundwater_logger_subdaily}`|
 |`CAMELS`|`pl.camels.{release,forcing_eobs_daily,forcing_g2dc_daily,simulations_daily}`|
-|`CMEMS`|`xx.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
+|`CMEMS`|`eu.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
 |`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent,meteo_daily,hydro_daily_archive,hydro_quarter_archive,hydro_daily}`|
 |`SYKE`|`fi.syke.{level_daily,discharge_daily,temperature_daily,hydro_daily}`|
 |`FMI`|`fi.fmi.{daily_archive,meteo_daily}`|
@@ -78,7 +78,7 @@ Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_rec
 
 Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 
-- `stations`: WIGOS (required for `cz.chmu.*` in `datasets files|download` and for `cz.chmu.meteo_daily`; else optional in `store sync`, none = every station of the listing), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>`, `CMEMS-<platform>` or `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), the last four optional in `store sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `xx.cmems.{monthly,latest}`, in `store sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`, `se.smhi.*`; not before the `first_year` of `datasets list`. `months` only for `pl.*` and `xx.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default: the newest), without other selectors.
+- `stations`: WIGOS (required for `cz.chmu.*` in `datasets files|download` and for `cz.chmu.meteo_daily`; else optional in `store sync`, none = every station of the listing), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>`, `CMEMS-<platform>` or `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), the last four optional in `store sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `eu.cmems.{monthly,latest}`, in `store sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`, `eu.cmems.history`, `se.smhi.*`; not before the `first_year` of `datasets list`. `months` only for `pl.*` and `eu.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default: the newest), without other selectors.
 
 ## Commands
 
@@ -115,7 +115,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `instance area` — Read the area of the operator's instance.
 - `commands list` — List the catalog commands.
 - `commands schema` — Describe a command or the whole catalog.
-- `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output, force]
+- `commands guide` — Generate AGENTS.md, llms.txt or a block for another AGENTS.md. [output, inject, force]
 
 **Network — connects to a source, writes nothing**
 

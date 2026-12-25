@@ -23,8 +23,8 @@ from obserwator.store.profiles import read_profile
 from tests.unit.test_parsing_cmems import netcdf
 from tests.unit.test_provider_errors import planned_station
 
-MOORINGS = "xx.cmems.mooring_hourly"
-PROFILES = "xx.cmems.mooring_profiles"
+MOORINGS = "eu.cmems.mooring_hourly"
+PROFILES = "eu.cmems.mooring_profiles"
 
 
 def flag(dataset, station, day, variable, value, published="value"):
@@ -174,8 +174,8 @@ def write_levels(station, folder, levels):
 def moored(raw, tmp_path, month, parameters, times, **options):
     """Store the file of a platform's month with the given records."""
     rest = f"MO/{month}/NO_TS_MO_Heiligenhafen_{month}.nc"
-    descriptor = get_dataset("xx.cmems.monthly")
-    from obserwator.providers.xx.cmems import ADAPTER
+    descriptor = get_dataset("eu.cmems.monthly")
+    from obserwator.providers.eu.cmems import ADAPTER
 
     archive = ADAPTER.archive_from_path(descriptor, f"{descriptor.server_dir}/{rest}")
     data = netcdf(tmp_path / f"{month}.nc", times, parameters, **options)

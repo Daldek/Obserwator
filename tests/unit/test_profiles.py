@@ -8,7 +8,7 @@ DrogdenCU measures temperature at 4 depths, salinity at 3 and currents at 8 (its
 flagged 3 at some of them) on 2026-11-02 from 03:00 to 09:00 UTC; the buoy 6600367 and the
 tide gauge of Heiligenhafen measure at one level, BSH's ADCP 6600024 currents at 15 depths.
 A parameter at two or more levels is a profile, one at one level a series: the moorings'
-files feed both ``xx.cmems.mooring_profiles`` and ``xx.cmems.mooring_hourly``.
+files feed both ``eu.cmems.mooring_profiles`` and ``eu.cmems.mooring_hourly``.
 """
 
 import json
@@ -43,7 +43,7 @@ from tests.unit.test_parsing_cmems import (
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
 SCHEMA = Path(__file__).parents[2] / "schemas" / "obserwator-profile-1.schema.json"
-MOORINGS = "xx.cmems.mooring_profiles"
+MOORINGS = "eu.cmems.mooring_profiles"
 NOVEMBER = {"start": date(2026, 11, 1), "end": date(2026, 11, 30)}
 SLOT = f"profiles:{MOORINGS}:2026-11"
 SECOND = datetime(2026, 11, 2, 3, tzinfo=UTC)
@@ -154,7 +154,7 @@ def test_a_parameter_at_one_level_is_a_series_and_one_at_several_a_profile(
     data = tmp_path / "data"
 
     hourly = build_series(
-        data, raw_root=raw, dataset="xx.cmems.mooring_hourly", **NOVEMBER
+        data, raw_root=raw, dataset="eu.cmems.mooring_hourly", **NOVEMBER
     )
     profiles = build_series(data, raw_root=raw, dataset=MOORINGS, **NOVEMBER)
 
@@ -168,7 +168,7 @@ def test_a_parameter_at_one_level_is_a_series_and_one_at_several_a_profile(
 
 def test_the_adcps_profiles_come_from_the_adcp_files_only(raw, tmp_path):
     report = build_series(
-        tmp_path / "data", raw_root=raw, dataset="xx.cmems.adcp_profiles", **NOVEMBER
+        tmp_path / "data", raw_root=raw, dataset="eu.cmems.adcp_profiles", **NOVEMBER
     )
 
     assert report.version is not None
@@ -401,7 +401,7 @@ def test_profiles_read_takes_only_the_days_asked(data):
         ({"variables": "sea_level"}, "variables"),
         ({"start": "2026-11-03", "end": "2026-11-02"}, "end"),
         ({"start": "3.11.2026"}, "start"),
-        ({"dataset": "xx.cmems.mooring_hourly"}, "dataset"),
+        ({"dataset": "eu.cmems.mooring_hourly"}, "dataset"),
     ],
 )
 def test_profiles_read_refuses_what_a_profile_dataset_does_not_hold(

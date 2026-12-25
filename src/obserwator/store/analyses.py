@@ -55,7 +55,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
-from obserwator._field_names import computed_as, own_names, program_names
+from obserwator._field_names import (
+    computed_as,
+    computed_with,
+    own_names,
+    program_names,
+)
 from obserwator._jsonable import jsonable
 from obserwator._programs import (
     RESULTS,
@@ -197,6 +202,7 @@ _SOURCE_KEYS = ("dataset", "series_version", "series_sha256", "station_sha256")
 # record's (ADR-046): a result carried into a record written later.
 _PROVENANCE = ("computed_at", "hydrolog", "program", "inputs")
 _CSV_HEADER = (
+    "station_code",
     "station",
     "analysis",
     "command",
@@ -239,6 +245,19 @@ class AnalysisProgram:
     name: str
     version: str
     computation_version: int | None = None
+
+
+def _made_by(
+    program: AnalysisProgram, command: str, formula_versions: Mapping[str, int]
+) -> dict[str, Any] | None:
+    """What computed a result, as ``computed_with`` says it (Nogat DAT-7.3)."""
+    return computed_with(
+        program.name,
+        program.version,
+        command=command,
+        computation_version=program.computation_version,
+        formula_versions=formula_versions,
+    )
 
 
 @dataclass(frozen=True)
@@ -340,6 +359,7 @@ class AnalysisSummary:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-summary/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code", "computed_with")
 
     station: str
     provider: str
@@ -364,6 +384,18 @@ class AnalysisSummary:
     program: AnalysisProgram | None = None
     overridable: Mapping[str, Mapping[str, object]] = field(default_factory=dict)
 
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
+
+    @property
+    def computed_with(self) -> dict[str, Any] | None:
+        """The program, its version and those of its command and formulas."""
+        if self.program is None:
+            return None
+        return _made_by(self.program, self.command, self.formula_versions)
+
 
 @dataclass(frozen=True)
 class AnalysisResult:
@@ -381,6 +413,7 @@ class AnalysisResult:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code", "computed_with")
 
     station: str
     provider: str
@@ -405,6 +438,18 @@ class AnalysisResult:
         default=None, metadata={"omit_none": True}
     )
     program: AnalysisProgram | None = None
+
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
+
+    @property
+    def computed_with(self) -> dict[str, Any] | None:
+        """The program, its version and those of its command and formulas."""
+        if self.program is None:
+            return None
+        return _made_by(self.program, self.command, self.formula_versions)
 
 
 @dataclass(frozen=True)
@@ -518,6 +563,7 @@ class AnalysesReport:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analyses-report/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("computed_with",)
 
     status: Literal["new", "unchanged", "cancelled", "failed"]
     hydrolog_version: str | None
@@ -525,6 +571,11 @@ class AnalysesReport:
     problems: tuple[str, ...] = ()
     files: tuple[FileResult, ...] = ()
     programs: tuple[ProgramState, ...] = ()
+
+    @property
+    def computed_with(self) -> dict[str, Any] | None:
+        """The build's Hydrolog; None when no analysis needed it (read ``programs``)."""
+        return computed_with("hydrolog", self.hydrolog_version)
 
 
 # --------------------------------------------------------------------------
@@ -2130,6 +2181,9 @@ def _record_document(
         if _moment(entry.computed_at) != _moment(computed_at):
             result["computed_at"] = entry.computed_at
         result["program"] = asdict(entry.program)
+        result["computed_with"] = _made_by(
+            entry.program, result["command"], result.get("formula_versions") or {}
+        )
         own = [dict(item) for item in entry.inputs]
         if own != [item for item in inputs if item["dataset"] in result["datasets"]]:
             result["inputs"] = own
@@ -2137,6 +2191,7 @@ def _record_document(
     found = _dataset_lines(item["dataset"] for item in inputs) | lines
     return {
         "schema": STATION_SCHEMA,
+        "station_code": station.code,
         "station": station.code,
         "provider": station.provider.id,
         "kind": station.kind,
@@ -2616,6 +2671,7 @@ def _publish(
             "derived": "analyses",
             "analyses_schema": ANALYSES_SCHEMA,
             "provider": provider.id,
+            "computed_with": computed_with("hydrolog", hydrolog),
             "hydrolog_version": hydrolog,
             "programs": programs,
             "definitions_digest": document["definitions"],
@@ -3496,7 +3552,7 @@ def export_analyses(
     ``attribution`` and ``terms_notice``; then the station's ``attribution``
     and ``terms_notice``. ``csv`` (UTF-8, comma, CRLF) is long: one row per
     scalar leaf of the ``result`` of every ``ok`` analysis,
-    ``station,analysis,command,series_version,hydrolog_version,formula_versions,path,value,derived,program,program_version,computation_version``
+    ``station_code,station,analysis,command,series_version,hydrolog_version,formula_versions,path,value,derived,program,program_version,computation_version``
     with ``formula_versions`` as ``name=version`` pairs joined by ``;``,
     ``path`` a JSON Pointer (RFC 6901) into ``result`` and ``derived`` as in
     ``json`` (empty for null), followed by the attribution columns of
@@ -3592,6 +3648,9 @@ def export_analyses(
                     "options": entry["options"],
                     "status": entry["status"],
                     "computed_at": _entry_computed_at(record, entry),
+                    "computed_with": _made_by(
+                        program, entry["command"], _formula_versions(document)
+                    ),
                     "hydrolog_version": _of_hydrolog(program).get("version"),
                     "series_versions": _series_versions(record, entry),
                     "formula_versions": _formula_versions(document),
@@ -3610,11 +3669,13 @@ def export_analyses(
             )
         export = {
             "schema": EXPORT_SCHEMA,
+            "station_code": code,
             "station": code,
             "provider": provider.id,
             "kind": record["kind"],
             "analyses_version": found.directory.name,
             "series_versions": _record_series(record),
+            "computed_with": computed_with("hydrolog", record["hydrolog"]["version"]),
             "hydrolog_version": record["hydrolog"]["version"],
             "results": results,
             **(
@@ -3647,6 +3708,7 @@ def export_analyses(
                 )
                 for path, value in _leaves(document.get("result")):
                     yield [
+                        code,
                         code,
                         str(entry["analysis"]),
                         str(entry["command"]),

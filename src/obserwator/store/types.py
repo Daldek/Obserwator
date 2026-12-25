@@ -1098,7 +1098,7 @@ class StoreEntry:
         ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,
         ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,
         ``analyses:pl.imgw.analyses``, ``catchments:pl.imgw.catchments``
-        (ADR-037) or ``profiles:xx.cmems.mooring_profiles:2026-11`` (ADR-047); for an
+        (ADR-037) or ``profiles:eu.cmems.mooring_profiles:2026-11`` (ADR-047); for an
         observation, the
         archive slot it belongs to; for a problem, the slot of the version
         or observation it concerns, or None when it concerns neither (e.g.

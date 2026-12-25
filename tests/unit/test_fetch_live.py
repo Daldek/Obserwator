@@ -283,7 +283,14 @@ async def test_fetch_pmaxtp_rejects_coords_outside_poland_before_request(
         fetch_pmaxtp(latitude, longitude)
     with pytest.raises(ObserwatorValidationError, match=word):
         await fetch_pmaxtp_async(latitude, longitude)
-    assert error.value.details == {"option": option, "value": value}
+    low, high = (49.0, 55.0) if option == "latitude" else (14.0, 24.5)
+    assert error.value.details == {
+        "option": option,
+        "value": value,
+        "reason": "out_of_range",
+        "minimum": low,
+        "maximum": high,
+    }
     assert not respx_mock.calls
 
 
@@ -379,8 +386,10 @@ def test_fetch_meteo_current_maps_fields_and_missing_values(respx_mock):
         "latitude": 49.995556,
         "longitude": 18.919167,
         "air_temp_c": 10.4,
+        "air_temp_degc": 10.4,
         "air_temp_date": "2026-10-18 16:10:00",
         "wind_speed_ms": 3.2,
+        "wind_speed_m_per_s": 3.2,
         "wind_speed_date": "2026-10-18 15:40:00",
         "humidity_percent": 81.5,
         "humidity_date": "2026-10-18 15:50:00",

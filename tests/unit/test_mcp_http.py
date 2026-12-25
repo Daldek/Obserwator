@@ -183,6 +183,7 @@ async def test_a_problem_of_rest_is_the_english_error_result(monkeypatch):
         "code": body["code"],
         "title": body["title"],
         "message": body["detail"],
+        "hint": body["hint"],
         "details": body["details"],
         "exit_code": ERROR_CODES["validation_error"].exit_code,
         "command": "pmaxtp fetch",

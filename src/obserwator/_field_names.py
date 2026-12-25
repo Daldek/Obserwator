@@ -1,10 +1,13 @@
 """
-The new field names of Nogat's data model, read beside the old ones (DAT-1.1).
+The new field names of Nogat's data model beside the old ones (DAT-1.1).
 
-A document may hold either name of a field, or both: the new one counts. It is found by
-its presence, never by a version, and what is read goes on under the name Obserwator
-still writes, so nothing past the readers of files and programs sees two names. The
-files themselves stay as they were written (DAT-1.2).
+Read: a document may hold either name of a field, or both: the new one counts. It is
+found by its presence, never by a version, and what is read goes on under the old name.
+The files themselves stay as they were written (DAT-1.2).
+
+Written: every document has the new name and, until 4.0.0, the old one with the same
+value (ADR-069). The values of the two that differ in form, a height system and the
+program of a result, are made here.
 """
 
 from __future__ import annotations
@@ -15,7 +18,10 @@ from typing import Any
 __all__ = [
     "both_names",
     "computed_as",
+    "computed_with",
     "gauge_zero_datum",
+    "gauge_zero_names",
+    "gauge_zero_vertical_crs",
     "own_names",
     "program_names",
 ]
@@ -24,6 +30,7 @@ _NEW_NAMES: Mapping[str, str] = {
     "station": "station_code",
     "gauge_zero_datum": "gauge_zero_vertical_crs",
     "hydrolog_version": "computed_with",
+    "hydrolog": "computed_with",
     "flow_m3s": "flow_m3_per_s",
     "wind_speed_ms": "wind_speed_m_per_s",
     "air_temp_c": "air_temp_degc",
@@ -31,10 +38,11 @@ _NEW_NAMES: Mapping[str, str] = {
     "temperature_c": "temperature_degc",
 }
 _GAUGE_ZERO = _NEW_NAMES["gauge_zero_datum"]
-# The keys of the height systems (DAT-5.2) by the names the catalogs hold for them.
+# The keys of the height systems (DAT-5.2) and the names the catalogs hold for them:
+# those of IMGW-PIB's station pages and of Syke's tables, as published.
 _HEIGHT_SYSTEMS: Mapping[str, str] = {
-    "EPSG:9651": "PL-EVRF2007-NH",
-    "EPSG:9650": "PL-KRON86-NH",
+    "EPSG:9651": "EVRF2007",
+    "EPSG:9650": "Kronsztad86",
     "EPSG:8357": "Bpv",
     "EPSG:7837": "DHHN2016",
     "EPSG:5613": "RH2000",
@@ -43,6 +51,28 @@ _HEIGHT_SYSTEMS: Mapping[str, str] = {
     "EPSG:9663": "EH2000",
     "EPSG:9666": "LAS07",
     "EPSG:5799": "DVR90",
+}
+# The keys by those names and by the other names of the two Polish systems.
+_VERTICAL_CRS: Mapping[str, str] = {
+    **{name: key for key, name in _HEIGHT_SYSTEMS.items()},
+    "PL-EVRF2007-NH": "EPSG:9651",
+    "PL-KRON86-NH": "EPSG:9650",
+    "KRON86": "EPSG:9650",
+}
+_COMPUTED_WITH: Mapping[str, Any] = {
+    "description": "The tool that computed, its version and its command's (DAT-7.3)",
+    "type": ["object", "null"],
+    "required": ["tool", "version"],
+    "properties": {
+        "tool": {"type": "string"},
+        "version": {"type": "string"},
+        "command": {"type": "string"},
+        "computation_version": {"type": ["integer", "null"]},
+        "formula_versions": {
+            "type": "object",
+            "additionalProperties": {"type": "integer"},
+        },
+    },
 }
 
 _DEGREES = (
@@ -96,12 +126,7 @@ def both_names(schema: Mapping[str, Any]) -> dict[str, Any]:
         if new is None:
             fields[name] = form
             continue
-        # The new field names the tool, its version and the command's, not a version.
-        fields[new] = (
-            {"description": "The tool that computed, its version and its command's"}
-            if name == "hydrolog_version"
-            else form
-        )
+        fields[new] = dict(_COMPUTED_WITH) if new == "computed_with" else form
         fields[name] = {
             **form,
             "deprecated": True,
@@ -170,6 +195,58 @@ def gauge_zero_datum(properties: dict[str, Any]) -> dict[str, Any]:
     found["gauge_zero_datum"] = (
         _HEIGHT_SYSTEMS.get(system, system) if isinstance(system, str) else system
     )
+    return found
+
+
+def gauge_zero_vertical_crs(datum: str | None) -> str | None:
+    """
+    The key of the height system a catalog calls ``datum`` (DAT-5.2).
+
+    A name without a key stays as it is.
+    """
+    return None if datum is None else _VERTICAL_CRS.get(datum, datum)
+
+
+def gauge_zero_names(properties: dict[str, Any]) -> dict[str, Any]:
+    """
+    A station's properties with both names of its gauge zero's system.
+
+    A catalog of today holds both, which agree, and is given out as it is; one with
+    either gets the other, one with neither (ČHMÚ's) none.
+    """
+    if (
+        _GAUGE_ZERO in properties
+        and "gauge_zero_datum" in properties
+        and gauge_zero_vertical_crs(properties["gauge_zero_datum"])
+        == properties[_GAUGE_ZERO]
+    ):
+        return properties
+    found = gauge_zero_datum(properties)
+    if "gauge_zero_datum" not in found:
+        return found
+    return {**found, _GAUGE_ZERO: gauge_zero_vertical_crs(found["gauge_zero_datum"])}
+
+
+def computed_with(
+    tool: str,
+    version: str | None,
+    *,
+    command: str | None = None,
+    computation_version: int | None = None,
+    formula_versions: Mapping[str, int] | None = None,
+) -> dict[str, Any] | None:
+    """
+    What computed a result (DAT-7.3), the new form of ``hydrolog_version``.
+
+    None without a version; of a whole record only the tool and its version.
+    """
+    if version is None:
+        return None
+    found: dict[str, Any] = {"tool": tool, "version": version}
+    if command is not None:
+        found["command"] = command
+        found["computation_version"] = computation_version
+        found["formula_versions"] = dict(formula_versions or {})
     return found
 
 

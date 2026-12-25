@@ -85,6 +85,8 @@ class CurrentRow:
         document) for a value of its instant.
     """
 
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code",)
+
     provider: str
     station: str
     variable: str
@@ -94,6 +96,11 @@ class CurrentRow:
     flag: Literal["value", "missing", "no_phenomenon", "accumulated"]
     tier: Tier
     period: str | None = field(default=None, metadata={"omit_none": True})
+
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
 
 
 @dataclass(frozen=True)

@@ -5,7 +5,9 @@ import hashlib
 import importlib
 import io
 import json
+import logging
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -24,6 +26,7 @@ from obserwator import store
 from obserwator.cli import _dispatch
 from obserwator.cli.main import app
 from obserwator.commands import (
+    _meaning,
     check_command,
     command_schema,
     data_commands,
@@ -238,8 +241,8 @@ def run_installed(*args, lang=None, **kwargs):
 
 
 def shown(text):
-    """Rendered help as one line of words (rich wraps lines and draws borders)."""
-    return " ".join(text.replace("│", " ").split())
+    """Rendered help as one line of words."""
+    return " ".join(text.split())
 
 
 def tree(command, path=("obserwator",)):
@@ -253,24 +256,22 @@ def tree(command, path=("obserwator",)):
 
 
 def test_cli_catalog_registers_every_group_and_command_of_the_catalog():
-    root = typer.main.get_command(app)
     for group, description in CATALOG["groups"].items():
-        assert root.commands[group].help == description
         commands = click_command(group).commands
         assert [name for name, found in commands.items() if not found.hidden] == [
             spec.name.split(" ", 1)[1]
             for spec in data_commands()
             if spec.name.split()[0] == group
         ]
-    shown = " ".join(invoke("--help").output.replace("│", " ").split())
+        assert description in shown(invoke(group, "--help").output)
+    listed = shown(invoke("--help").output)
     for group, description in CATALOG["groups"].items():
-        assert f"{group} {description}" in shown
+        assert f"{group} {description}" in listed
 
 
 @pytest.mark.parametrize("spec", data_commands(), ids=lambda spec: spec.name)
 def test_cli_catalog_command_help_and_flags_are_the_catalog(spec):
     command = click_command(spec.name)
-    assert command.help == localize(spec.description, "pl")
     params = {param.name: param for param in command.params}
     reserved = {"schema", "json", "lang"} | ({"check"} if spec.check else set())
     old = {name for option in spec.options for name in option.old_names}
@@ -279,15 +280,25 @@ def test_cli_catalog_command_help_and_flags_are_the_catalog(spec):
     for option in spec.options:
         param = params[option.name]
         assert param.opts == [option.flag, *option.aliases, *option.old_flags]
-        assert param.help == localize(option.help, "pl")
         if option.type == "bool":
             pair = option.name != "force"  # AGI-3.11
             negative = [f"--no-{option.flag[2:]}"] if pair else []
             assert param.secondary_opts == negative
         assert param.envvar is None
-    shown = " ".join(invoke(*spec.name.split(), "--help").output.split())
-    assert localize(spec.description, "pl") in shown
-    assert ("Opcje wymagane" in shown) == any(o.required for o in spec.options)
+    for lang, required in (("pl", "Opcje wymagane:"), ("en", "Required options:")):
+        printed = invoke(*spec.name.split(), "--help", "--lang", lang).stdout
+        text = shown(printed)
+        for sentence in localize(spec.description, lang).split(". "):
+            assert " ".join(sentence.split()) in text
+        assert (required in text) == any(o.required for o in spec.options)
+        for option in spec.options:
+            assert " ".join(localize(option.help, lang).split()) in text, option.name
+            for value in option.choices:
+                assert _meaning(option, value, lang) in text, (option.name, value)
+        # The end is an example that runs as it stands (AGI-3.7).
+        last = printed.rstrip().split("\n\n")[-1].splitlines()
+        assert all(line.startswith("  obserwator ") for line in last[1:])
+        assert parse_command(last[-1]).command == spec.name
 
 
 @pytest.fixture
@@ -374,51 +385,47 @@ def test_cli_catalog_schema_flag_prints_the_commands_schema_envelope(spec):
 # --- język: OBSERWATOR_LANG i --lang ---------------------------------------------------------
 
 
-def test_cli_help_of_every_command_is_polish_by_default():
-    for path, _ in tree(typer.main.get_command(app)):
-        text = shown(invoke(*path[1:], "--help").output)
-        assert f"Użycie: {' '.join(path)} [OPCJE]" in text, path
-        assert "Pokaż pomoc i zakończ." in text, path
-        for english in ("Usage:", "Show this message", "[OPTIONS]", "COMMAND", "ARGS"):
-            assert english not in text, path
-    store_sync = shown(invoke("store", "sync", "--help").output)
-    for element in (
-        "─ Opcje ─",
-        "ŚCIEŻKA",
-    ):
-        assert element in store_sync
-    listed = shown(invoke("--help").output)
-    assert "─ Komendy ─" in listed
-    assert "Użycie: obserwator [OPCJE] KOMENDA [ARGUMENTY]..." in listed
+def test_cli_help_of_every_command_follows_lang_and_is_polish_by_default():
+    usage = {"pl": "Użycie", "en": "Usage"}
+    words = {
+        "pl": (
+            "[OPCJE]",
+            "KOMENDA [ARGUMENTY]...",
+            "Pokaż pomoc",
+            "Opcje każdej komendy:",
+        ),
+        "en": (
+            "[OPTIONS]",
+            "COMMAND [ARGS]...",
+            "Show this",
+            "Options of every command:",
+        ),
+    }
+    for path, command in tree(typer.main.get_command(app)):
+        polish = invoke(*path[1:], "--help").stdout
+        assert polish == invoke(*path[1:], "--lang", "pl", "-h").stdout, path
+        texts = {
+            "pl": polish,
+            "en": invoke("--lang", "en", *path[1:], "--help").stdout,
+        }
+        for lang, text in texts.items():
+            other = "en" if lang == "pl" else "pl"
+            options, commands, help_, title = words[lang]
+            pieces = commands if hasattr(command, "commands") else options
+            assert f"{usage[lang]}: {' '.join(path)} {pieces}" in text, path
+            assert help_ in text and title in text, path
+            assert not any(word in text for word in words[other]), path
+            assert "\x1b[" not in text
+            assert text.rstrip().split("\n\n")[-1].count("  obserwator "), path
 
 
 def test_cli_help_follows_obserwator_lang_en():
-    spec = SPECS["store sync"]
-
     printed = run_installed(
         "store", "sync", "--help", lang="en", capture_output=True, encoding="utf-8"
     )
-    listed = run_installed("--help", lang="en", capture_output=True, encoding="utf-8")
 
     assert printed.returncode == 0, printed.stderr
-    text = shown(printed.stdout)
-    assert str(spec.description) in text
-    for option in spec.options:
-        assert str(option.help) in text, option.name
-    for element in (
-        "Usage: obserwator store sync [OPTIONS]",
-        "─ Options ─",
-        "Show this message and exit.",
-        "PATH",
-    ):
-        assert element in text
-    for word in ("Użycie", "Opcje", "Pokaż", "zmienna"):
-        assert word not in text
-    roots = shown(listed.stdout)
-    assert "─ Commands ─" in roots
-    assert "Usage: obserwator [OPTIONS] COMMAND [ARGS]..." in roots
-    for group, description in command_schema(lang="en")["groups"].items():
-        assert f"{group} {description}" in roots
+    assert printed.stdout == invoke("store", "sync", "--help", "--lang", "en").stdout
 
 
 def test_cli_obserwator_lang_outside_pl_and_en_ends_every_call_with_validation_error(
@@ -432,6 +439,7 @@ def test_cli_obserwator_lang_outside_pl_and_en_ends_every_call_with_validation_e
         "option": "OBSERWATOR_LANG",
         "value": "de",
         "allowed": ["en", "pl"],
+        "reason": "not_allowed",
     }
     # The language is checked before Click parses anything, help included.
     monkeypatch.setattr(settings, "lang", "english")
@@ -767,7 +775,7 @@ def test_cli_without_json_prints_the_main_fields_of_a_document(
         ["PIG", "PL"],
         ["CAMELS", "PL"],
         # ADR-047: Copernicus Marine, no country of its own.
-        ["CMEMS", "XX"],
+        ["CMEMS", "EU"],
         ["SMHI", "SE"],
         ["SYKE", "FI"],
         ["FMI", "FI"],
@@ -833,9 +841,14 @@ def test_cli_without_json_prints_a_partial_outcome_failed_items_first_and_exits_
         (
             POLISH,
             "Błąd: Nieprawidłowe dane wejściowe: Szerokość geograficzna 1.0 poza "
-            "zakresem Polski (49.0–55.0)",
+            "zakresem Polski (49.0–55.0) Wskazówka: Podaj --latitude o wartości od "
+            "49.0 do 55.0",
         ),
-        (ENGLISH, "Error: Invalid input: Latitude 1.0 is outside Poland (49.0–55.0)"),
+        (
+            ENGLISH,
+            "Error: Invalid input: Latitude 1.0 is outside Poland (49.0–55.0) Hint: "
+            "Give --latitude a value from 49.0 to 55.0",
+        ),
     ],
 )
 def test_cli_error_without_json_puts_one_readable_line_before_the_error_document(
@@ -1101,25 +1114,32 @@ def test_cli_catalog_error_leaves_stdout_empty_and_ends_stderr_with_json(
 
 
 @pytest.mark.parametrize(
-    ("args", "option"),
+    ("args", "option", "reason"),
     [
-        (("datasets", "list", "--colour", "red"), "colour"),
-        (("store", "info", "--root", "/r", "--check"), "check"),
-        (("datasets", "files", "--dataset", DAILY, "--years"), "years"),
-        (("store", "sync", "--force=tak"), "force"),
-        (("stor",), None),
-        (("store",), None),
-        ((), None),
-        (("store", "info", "nadmiarowy"), None),
+        (("datasets", "list", "--colour", "red"), "colour", "unknown_option"),
+        (("store", "info", "--root", "/r", "--check"), "check", "unknown_option"),
+        (("store", "info", "--roo", "/r"), "roo", "unknown_option"),
+        (("datasets", "files", "--dataset", DAILY, "--years"), "years", "wrong_type"),
+        (("store", "sync", "--force=tak"), "force", "wrong_type"),
+        (("stor",), None, "unknown_command"),
+        (("store", "syn"), None, "unknown_command"),
+        (("store",), None, None),
+        (("store", "info", "nadmiarowy"), None, None),
     ],
     ids=str,
 )
-def test_cli_catalog_click_syntax_error_is_a_validation_error_line(args, option):
+def test_cli_catalog_click_syntax_error_is_a_validation_error_line(
+    args, option, reason
+):
     document = error_line(invoke(*args), "validation_error")
     assert document["details"].get("option") == option
+    assert document["details"].get("reason") == reason
+    if option is not None:
+        assert document["details"]["flag"] == f"--{option}"
     assert document["details"]["click"]
     words = [str(arg) for arg in args]
-    assert document.get("command") == (" ".join(words[:2]) if len(words) > 1 else None)
+    named = reason != "unknown_command" and len(words) > 1
+    assert document.get("command") == (" ".join(words[:2]) if named else None)
     assert "--help" in document["hint"]
     # parse_command refuses the same words as a mistake of the line.
     with pytest.raises(ObserwatorError) as error:
@@ -1132,18 +1152,18 @@ def test_cli_catalog_click_syntax_error_is_a_validation_error_line(args, option)
 
 
 def test_cli_catalog_unknown_flag_is_reported_in_english_whatever_obserwator_lang():
-    detail = "Unknown option --bogus of the command obserwator datasets list"
+    detail = "Unknown option --zzz of the command obserwator datasets list"
     hint = "obserwator datasets list --help lists the options and commands"
     document = error_line(
-        invoke("datasets", "list", "--bogus", "red"), "validation_error"
+        invoke("datasets", "list", "--zzz", "red"), "validation_error"
     )
     assert (document["message"], document["hint"]) == (detail, hint)
     polish = run_installed(
-        "datasets", "list", "--bogus", "red", lang="pl", capture_output=True
+        "datasets", "list", "--zzz", "red", lang="pl", capture_output=True
     )
     line = json.loads(polish.stderr.decode("utf-8").splitlines()[-1])
     assert (polish.returncode, line["message"], line["hint"]) == (2, detail, hint)
-    assert document["details"]["click"] == "No such option: --bogus"
+    assert document["details"]["click"] == "No such option: --zzz"
 
 
 def test_cli_catalog_unknown_flag_close_to_a_known_one_hints_at_it():
@@ -1234,7 +1254,9 @@ def test_cli_catalog_installed_obserwator_reports_the_error_line_of_the_spec():
     assert result.stderr.decode("utf-8").splitlines()[-1] == (
         '{"schema":"obserwator-error/1","code":"validation_error",'
         '"title":"Invalid input","message":"Latitude 1.0 is outside Poland '
-        '(49.0–55.0)","details":{"option":"latitude","value":1.0},"exit_code":2,'
+        '(49.0–55.0)","hint":"Give --latitude a value from 49.0 to 55.0",'
+        '"details":{"option":"latitude","reason":"out_of_range","minimum":49.0,'
+        '"maximum":55.0,"value":1.0},"exit_code":2,'
         '"command":"pmaxtp fetch"}'
     )
     unknown = run_installed("store", "info", "--colour", "red", capture_output=True)
@@ -1309,3 +1331,144 @@ def test_cli_catalog_installed_obserwator_stream_ends_quietly_when_the_reader_le
     assert all(
         line.startswith(("Informacja:", "[")) for line in result.stderr.splitlines()
     )
+
+
+# --- flagi każdej komendy (AGI-3.10, AGI-3.12, AGI-3.18) ------------------------------------
+
+
+@pytest.mark.parametrize(
+    "flags", [("--json",), ("--lang", "en"), ("--lang=en",), ("-v",), ("--quiet",)]
+)
+def test_cli_a_flag_of_every_command_works_before_the_group_and_after_the_command(
+    flags,
+):
+    call = ("datasets", "files", "--dataset", DAILY, "--years", 2024)
+
+    after = invoke(*call, *flags)
+    before = invoke(*flags, *call)
+    between = invoke(call[0], *flags, *call[1:])
+
+    assert after.exit_code == 0, after.output
+    assert before.stdout == between.stdout == after.stdout
+    assert before.stderr == after.stderr
+    line = [str(word) for word in (*flags, *call)]
+    assert parse_command(line) == parse_command([str(w) for w in (*call, *flags)])
+    call = parse_command(line)
+    written = format_command(call.command, options=call.options, run=call.run)
+    assert parse_command(written).run == call.run
+
+
+def test_cli_version_is_printed_after_any_command_and_a_bare_call_prints_the_help():
+    version = invoke("--version").stdout
+
+    assert invoke("store", "sync", "-V").stdout == version
+    assert invoke("admin", "keys", "--version").stdout == version
+    assert invoke().stdout == invoke("--help").stdout
+    assert invoke("--lang", "en").stdout == invoke("--help", "--lang", "en").stdout
+
+
+def test_cli_verbose_and_quiet_exclude_each_other():
+    document = error_line(
+        invoke("datasets", "list", "--verbose", "--quiet"), "validation_error"
+    )
+    assert document["details"]["reason"] == "exclusive_options"
+    assert "output_dir" not in document["message"]
+
+
+@pytest.mark.parametrize(
+    ("setting", "flags", "written"),
+    [
+        ("warning", (), {"warning", "error"}),
+        ("warning", ("-v",), {"debug", "info", "warning", "error"}),
+        ("warning", ("--quiet",), {"error"}),
+        ("info", (), {"info", "warning", "error"}),
+        ("debug", ("--quiet",), {"error"}),
+    ],
+)
+def test_cli_the_level_of_the_log_and_the_progress(
+    monkeypatch, setting, flags, written
+):
+    monkeypatch.setattr(settings, "log_level", setting)
+
+    def speak(name, /, *, options, on_progress, on_notice, cancel):
+        log = logging.getLogger("obserwator.test")
+        for level in ("debug", "info", "warning", "error"):
+            getattr(log, level)("%s-record", level)
+        on_progress(Progress(1, 2, "file", "done", "codz_2024.zip"))
+        return CommandResult(name, False, "ok", None, ())
+
+    monkeypatch.setattr(_dispatch, "run_command", speak)
+    result = invoke("datasets", "list", *flags)
+
+    assert result.exit_code == 0, result.output
+    assert set(re.findall(r"(\w+)-record", result.stderr)) == written
+    assert ("[1/2] codz_2024.zip" in result.stderr) == ("--quiet" not in flags)
+    assert "record" not in result.stdout
+    assert logging.getLogger("obserwator").level == logging.NOTSET
+
+
+def test_cli_an_unknown_log_level_ends_every_call(monkeypatch):
+    monkeypatch.setattr(settings, "log_level", "loud")
+    for args in (("--help",), ("datasets", "list", "-v"), ("config", "show")):
+        details = error_line(invoke(*args), "validation_error")["details"]
+        assert details["option"] == "OBSERWATOR_LOG_LEVEL"
+        assert details["allowed"] == ["debug", "info", "warning", "error"]
+
+
+def test_cli_an_option_given_twice_warns_until_4_0_0():
+    twice = ("--dataset", "pl.imgw.hydro_monthly", "--dataset", DAILY)
+    result = invoke("datasets", "files", *twice, "--years", 2024, "--json")
+
+    document = envelope(result)
+    assert document["result"][0]["dataset"] == DAILY  # the last one, as before
+    (notice,) = document["notices"]
+    assert notice["code"] == "deprecated"
+    assert "--dataset" in notice["message"] and "4.0.0" in notice["message"]
+    # A list is given with a repeated flag, and a value may look like one.
+    lists = ("--years", 2023, "--years", 2024)
+    assert (
+        envelope(invoke("datasets", "files", *twice[2:], *lists, "--json"))["notices"]
+        == []
+    )
+
+
+@pytest.mark.parametrize("check", [(), ("--check",)])
+@pytest.mark.parametrize(
+    ("command", "flag"),
+    [
+        (("store", "sync"), "--plan"),
+        (("stations", "build"), "--user-locations-file"),
+        (("store", "import"), "--staging-dir"),
+    ],
+)
+def test_cli_a_missing_input_file_is_not_found(tmp_path, command, flag, check):
+    missing = tmp_path / "none"
+    document = error_line(invoke(*command, flag, missing, *check), "not_found")
+
+    assert document["exit_code"] == 3
+    assert document["details"] == {
+        "option": flag[2:].replace("-", "_"),
+        "path": str(missing),
+        "reason": "path_missing",
+    }
+    assert flag in document["hint"]
+
+
+@pytest.mark.parametrize(
+    ("args", "reason", "hint"),
+    [
+        (("datasets", "files", "--years", 2024), "missing_option", "--dataset"),
+        (("datasets", "list", "--limit", "many"), "wrong_type", "--limit"),
+        (("datasets", "list", "--limit", 0), "out_of_range", "1"),
+        (("datasets", "list", "--kind", "ice"), "not_allowed", "hydro"),
+        (
+            ("pmaxtp", "url", "--latitude", 1, "--longitude", 21),
+            "out_of_range",
+            "49",
+        ),
+    ],
+)
+def test_cli_a_refused_value_has_a_shared_reason_and_a_hint(args, reason, hint):
+    document = error_line(invoke(*args), "validation_error")
+    assert document["details"]["reason"] == reason
+    assert hint in document["hint"]

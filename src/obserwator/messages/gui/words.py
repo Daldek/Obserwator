@@ -35,12 +35,12 @@ MESSAGES: dict[str, Text] = {
     "words.platform_type.mo": Text("mooring or buoy", "boja lub stacja kotwiczona"),
     "words.platform_type.ad": Text("ADCP current profiler", "profilomierz prądów ADCP"),
     "words.platform_type.rf": Text("river-flow station", "stacja przepływu rzeki"),
-    "words.dataset.xx_cmems_tide_gauge_hourly.title": Text(
+    "words.dataset.eu_cmems_tide_gauge_hourly.title": Text(
         "Hourly sea level and water temperature of the tide gauges (Copernicus Marine)",
         "Godzinowy poziom morza i temperatura wody mareografów (Copernicus Marine)",
     ),
-    "words.dataset.xx_cmems_tide_gauge_hourly.short": Text("Tide gauges", "Mareografy"),
-    "words.dataset.xx_cmems_tide_gauge_hourly.note": Text(
+    "words.dataset.eu_cmems_tide_gauge_hourly.short": Text("Tide gauges", "Mareografy"),
+    "words.dataset.eu_cmems_tide_gauge_hourly.note": Text(
         "Sea level in metres above the platform's own datum (its catalog's sea-level "
         "datum), never comparable across datums. Each value is the record nearest "
         "the full hour (within 30 minutes), only with the QC flag 1 or 2 (good or "
@@ -52,15 +52,15 @@ MESSAGES: dict[str, Text] = {
         "1 albo 2 (dobra albo prawdopodobnie dobra): dane Copernicus Marine w czasie "
         "zbliżonym do rzeczywistego, po kontroli automatycznej.",
     ),
-    "words.dataset.xx_cmems_mooring_hourly.title": Text(
+    "words.dataset.eu_cmems_mooring_hourly.title": Text(
         "Hourly values of the moorings and buoys at one level (Copernicus Marine)",
         "Godzinowe wartości stacji kotwiczonych i boi z jednego poziomu "
         "(Copernicus Marine)",
     ),
-    "words.dataset.xx_cmems_mooring_hourly.short": Text(
+    "words.dataset.eu_cmems_mooring_hourly.short": Text(
         "Moorings", "Stacje kotwiczone"
     ),
-    "words.dataset.xx_cmems_mooring_hourly.note": Text(
+    "words.dataset.eu_cmems_mooring_hourly.note": Text(
         "A parameter the platform measured at one level in the month (sea level, "
         "temperature, salinity, currents, waves). Each value is the record nearest "
         "the full hour (within 30 minutes), only with the QC flag 1 or 2. Measured at "
@@ -72,18 +72,18 @@ MESSAGES: dict[str, Text] = {
         "Mierzony na dwóch lub więcej głębokościach parametr jest profilem, "
         "wymienionym w „Informacjach o stacji”.",
     ),
-    "words.dataset.xx_cmems_mooring_profiles.title": Text(
+    "words.dataset.eu_cmems_mooring_profiles.title": Text(
         "Hourly profiles of the moorings and buoys (Copernicus Marine)",
         "Godzinowe profile stacji kotwiczonych i boi (Copernicus Marine)",
     ),
-    "words.dataset.xx_cmems_mooring_profiles.short": Text(
+    "words.dataset.eu_cmems_mooring_profiles.short": Text(
         "Mooring profiles", "Profile stacji kotwiczonych"
     ),
-    "words.dataset.xx_cmems_adcp_profiles.title": Text(
+    "words.dataset.eu_cmems_adcp_profiles.title": Text(
         "Hourly current profiles of the ADCPs (Copernicus Marine)",
         "Godzinowe profile prądów profilomierzy ADCP (Copernicus Marine)",
     ),
-    "words.dataset.xx_cmems_adcp_profiles.short": Text("ADCP profiles", "Profile ADCP"),
+    "words.dataset.eu_cmems_adcp_profiles.short": Text("ADCP profiles", "Profile ADCP"),
     "words.dataset.pl_imgw_hydro_daily.title": Text(
         "Daily hydrological data (IMGW-PIB)", "Dane hydrologiczne dobowe (IMGW-PIB)"
     ),

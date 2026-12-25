@@ -534,6 +534,7 @@ async def test_an_error_is_the_english_cli_document():
         "code": "validation_error",
         "title": spec.title,
         "message": raised.value.detail,
+        "hint": "Give --latitude a value from 49.0 to 55.0",
         "details": dict(raised.value.details),
         "exit_code": spec.exit_code,
         "command": "pmaxtp fetch",

@@ -112,7 +112,7 @@ def configure(
         path.write_text(toml, encoding="utf-8")
         monkeypatch.setenv("NOGAT_CONFIG", str(path))
         served_instance.cache_clear()
-        monkeypatch.setattr(rest_app.state, "computing", Computing())
+        monkeypatch.setitem(rest_app.state._state, "computing", Computing())
 
     monkeypatch.setattr("obserwator.store.cards.utc_now", lambda: NOW)
     monkeypatch.setattr(settings, "root", root)

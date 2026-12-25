@@ -26,6 +26,7 @@ import httpx
 
 from obserwator._borders import POLAND
 from obserwator._client import Client
+from obserwator._field_names import gauge_zero_vertical_crs
 from obserwator._parsing import CARRY_DATASETS
 from obserwator._parsing.hydro import normalize_hydro_archive
 from obserwator._parsing.meteo import normalize_meteo_archive, normalize_synop_archive
@@ -276,6 +277,7 @@ _DETAILS_PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "province",
@@ -877,12 +879,16 @@ def _details(row: Mapping[str, Any] | None) -> dict[str, Any]:
     status = row.get("status")
     status = status if isinstance(status, dict) else {}
     zero = _optional_float(page.get("waterGaugeZeroOrdinate")) or None
+    datum = (
+        None
+        if zero is None
+        else _text(page.get("waterGaugeZeroOrdinateReferrenceSystem"))
+    )
     return {
         "established_year": _optional_int(page.get("yearOfEstablishment")),
         "gauge_zero_m": zero,
-        "gauge_zero_datum": None
-        if zero is None
-        else _text(page.get("waterGaugeZeroOrdinateReferrenceSystem")),
+        "gauge_zero_datum": datum,
+        "gauge_zero_vertical_crs": gauge_zero_vertical_crs(datum),
         "river_km": _optional_float(status.get("riverCourseKm")),
         "catchment_area_km2": _optional_float(status.get("catchmentArea")) or None,
         "province": _text(status.get("province")),

@@ -2466,13 +2466,15 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 - **D2 Each old name works everywhere until 4.0.0 and says so.** It is translated in one place, `commands._current_call`, before validation, so Python, the CLI, REST and MCP agree. The answer carries the notice `deprecated` with both names; the CLI writes it on stderr too, also for a call it then refuses. An old and a new name of one option exclude each other.
 - **D3 `store check` and `pmaxtp check` leave the catalog; `store sync --check` and `pmaxtp sync --check` give the same plan.** The old commands keep everything they did, their `--plan` file included. So that nothing is lost, `store sync --plan` reads the envelope which `--check --json` prints, not only the bare plan.
 - **D4 The Python functions keep their parameters.** `sync_store(pace_minutes=…)` is the library's own contract; the catalog maps an option to its parameter (`commands._PARAMETERS`). An error names the option as the catalog does.
-- **D5 The registry of analyses keeps the old option names of the programs.** The key of every stored result holds them, so a new name would compute all of them again. `Program.batch` sends the names that the installed program knows, asked once with its `commands schema`.
+- **D5 The registry of analyses keeps the old option names of the programs.** The key of every stored result holds them, so a new name would compute all of them again. `Program.batch` sends the names that the installed program knows, asked once, command by command, with one batch of `commands schema`.
+- **D6 The behaviour comes in 3.x where no call that works changes.** The flags of every command, the help, the log level, the reasons and hints are added; an error may get another code (a missing file is 3) and a bare call the help. What a working call gives stays until 4.0.0: an option given twice, data lines under `--json`, the bare document of `config show`, `-q`. The checks that need them wait by name in `test_cli_convention.py`.
+- **D7 The help is Obserwator's own text** (`cli/_help.py`), not Rich's: it is built when it is asked for, so it follows `--lang`, and its last lines are examples. The texts of commands outside the catalog are declared by the key of their message.
 
 **Alternatives rejected.** Both names in the catalog: 53 commands, and an agent would have to choose. Names changed at once in 4.0.0: every script would break on one day without a warning before it. The check commands kept as aliases of `sync --check`: their `--plan` writes a file, where that of `sync` reads one.
 
 **Consequences.** The catalog has 49 commands, 46 of them with a REST route; four routes of old names answer with `Deprecation` and `Sunset`. `config show` and `gui serve` stay outside the catalog: the output of the first may not change in 3.x, and the second leaves with the page.
 
-**Tests.** `tests/unit/test_old_names.py` (every old name in Python, the CLI, REST and MCP), `tests/contract/test_cli_convention.py` (Nogat's checks run against the program), `tests/unit/test_programs.py`.
+**Tests.** `tests/unit/test_old_names.py` (every old name in Python, the CLI, REST and MCP), `tests/unit/test_cli_catalog.py` (the flags of every command, the help in both languages, the log), `tests/contract/test_cli_convention.py` (Nogat's checks run against the program), `tests/unit/test_programs.py`.
 
 ---
 
@@ -2496,3 +2498,22 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Alternatives rejected.** Both names in every answer now: a consumer would have to read both before it is told which one stays. The new names written into stored results: a stored version is known by its bytes.
 
 **Tests.** `tests/unit/test_field_names_read.py`, `tests/unit/test_public_schemas.py`.
+
+## ADR-069: The new names written beside the old ones
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-1.1, DAT-1.2, DAT-2.1, DAT-2.2, DAT-4.1, DAT-5.2, DAT-7.3; goes on from [ADR-068](#adr-068-the-new-names-of-fields-are-read-the-old-ones-written) and changes its D4, and [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D15 and [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D1 on the key's first part
+
+**Context.** Every reader of Obserwator's documents takes both names of a field, so the writers can write the new one (DAT-1.1). The old name stays until 4.0.0. The stored series, profiles and analyses take nights to build: a name must not make one of them stale.
+
+**Decisions.**
+
+- **D1 A document has the new name and the old one with equal values.** `station_code` beside `station`, `gauge_zero_vertical_crs` beside `gauge_zero_datum`, `computed_with` beside `hydrolog_version` and `hydrolog`, and the five fields of the current data with their unit's suffix (`flow_m3_per_s`, `wind_speed_m_per_s`, `air_temp_degc`, `water_temp_degc`, `temperature_degc`). In Python the new name is a property of the same object. The page's private addresses under `/api` stay as they are; they go with the page.
+- **D2 Two values differ in form.** `gauge_zero_vertical_crs` is the key of the height system (`EPSG:9651`), `gauge_zero_datum` the provider's word for it (`EVRF2007`); a word without a key stays. Read the other way, `EPSG:9651` and `EPSG:9650` become `EVRF2007` and `Kronsztad86`, the words of IMGW-PIB's station pages, which its catalog holds; ADR-068 gave `PL-EVRF2007-NH`, a name no catalog has. `computed_with` is an object: `tool`, `version`, `command`, `computation_version`, `formula_versions`. Of a whole record or build it names Hydrolog and its version alone, as `hydrolog_version` does.
+- **D3 Copernicus Marine's datasets are `eu.cmems.*`, its country `EU`.** `xx.cmems.*` is an alias, taken as an option, in a slot and in a stored sidecar. The directories hang on the slug (`cmems_…`), so no path changes. A version stored under the old key stays the current one: its key is resolved before its method and its list of known errors are compared, and its files are read under the new key. A month built from now on has the new key.
+- **D4 Nothing is built again for a name.** A record of analyses has the new names from the next time one of the station's analyses is computed. A catalog of stations is the exception: its content has a field more, so the next `stations build` of each provider but ČHMÚ writes one new version of that one file. No fingerprint of an analysis reads the field.
+
+**Alternatives rejected.** The new names only in a new version of each schema: every consumer would change on one day. `gauge_zero_datum` changed to the key: a published field would change its value.
+
+**Tests.** `tests/unit/test_field_names_written.py`, `tests/unit/test_field_names_read.py`.

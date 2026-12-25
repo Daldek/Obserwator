@@ -105,7 +105,7 @@ export function countryName(code) {
 }
 
 /** The country of a provider of no single country (ADR-043: Copernicus Marine, ADR-047), named nowhere. */
-export const NO_COUNTRY = "XX";
+export const NO_COUNTRY = "EU";
 
 /** Providers' short names are sorted as Polish, whatever the page's language. */
 const nameOrder = new Intl.Collator("pl", { sensitivity: "base", numeric: true });

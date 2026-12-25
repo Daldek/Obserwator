@@ -66,7 +66,7 @@ CATALOG_DATASET = "pl.imgw.stations"
 
 RENAMED_KEYS: Mapping[str, str] = MappingProxyType(
     {
-        f"eu.cmems.{name}": f"xx.cmems.{name}"
+        f"xx.cmems.{name}": f"eu.cmems.{name}"
         for name in (
             *("platforms", "latest", "monthly", "history", "stations"),
             *("tide_gauge_hourly", "mooring_hourly", "mooring_profiles"),
@@ -75,10 +75,11 @@ RENAMED_KEYS: Mapping[str, str] = MappingProxyType(
     }
 )
 """
-Dataset keys of Nogat's data model → the keys Obserwator writes (DAT-2.2, ADR-068).
+Renamed dataset keys that are still input: old key → current key (DAT-2.2, ADR-069).
 
-Copernicus Marine's data cover a sea of several countries, so their scope is ``eu``.
-The new key is taken wherever a key is: as an option, in a slot, in a stored sidecar.
+Copernicus Marine's data cover a sea of several countries, so their scope is ``eu``;
+to 3.12 it was ``xx``. The old key is taken wherever a key is: as an option, in a slot,
+in a stored sidecar.
 """
 
 DATASET_KEY_ALIASES: Mapping[str, str] = MappingProxyType(
@@ -958,10 +959,10 @@ CMEMS_DATASET = "cmems_obs-ins_bal_phybgcwav_mynrt_na_irr_202311"
 CMEMS_BUCKET = "https://s3.waw3-1.cloudferro.com/mdl-native-08"
 """The S3 bucket of the product's files: its listing answers ``ListObjectsV2``."""
 _CMEMS_DIR = f"{CMEMS_PRODUCT}/{CMEMS_DATASET}"
-_CMEMS_PLATFORMS = "xx.cmems.platforms"
-_CMEMS_LATEST = "xx.cmems.latest"
-_CMEMS_MONTHLY = "xx.cmems.monthly"
-_CMEMS_HISTORY = "xx.cmems.history"
+_CMEMS_PLATFORMS = "eu.cmems.platforms"
+_CMEMS_LATEST = "eu.cmems.latest"
+_CMEMS_MONTHLY = "eu.cmems.monthly"
+_CMEMS_HISTORY = "eu.cmems.history"
 # The monthly collection begins in January 2020; ``history/`` holds each platform's
 # record before it, from 1860 (Swedish lightships) on.
 _CMEMS_FIRST_YEAR = 2020
@@ -1003,7 +1004,7 @@ def _cmems_collection(
     days (ADR-047).
     """
     return DatasetDescriptor(
-        key=f"xx.cmems.{name}",
+        key=f"eu.cmems.{name}",
         slug=f"cmems_{name}",
         kind="sea",
         title=title,
@@ -1046,7 +1047,7 @@ def _cmems_built(
         for variable in variables
     }
     return DatasetDescriptor(
-        key=f"xx.cmems.{name}",
+        key=f"eu.cmems.{name}",
         slug=f"cmems_{name}",
         kind="sea",
         title=title,
@@ -3270,14 +3271,14 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         datasets=tuple(item.key for item in _DATASETS if item.provider == _CAMELS),
     ),
     # Copernicus Marine (ADR-047): the Baltic Sea's in situ observations, public S3
-    # without a key, the Copernicus Marine Service licence; a source with no single
-    # country, hence ``xx`` (ADR-047 D1).
+    # without a key, the Copernicus Marine Service licence; a sea of several countries,
+    # hence ``eu`` (Nogat DAT-2.2, ADR-069).
     ProviderDescriptor(
         id=_CMEMS,
         short_name=message("legal.cmems_short_name"),
         name=message("legal.cmems_name"),
-        country="XX",
-        key_prefix="xx.cmems",
+        country="EU",
+        key_prefix="eu.cmems",
         base_url=f"{CMEMS_BUCKET}/native/",
         license=_CMEMS_LICENSE,
         processed_attribution=message("legal.cmems_attribution"),
@@ -3338,7 +3339,7 @@ _PROVIDER_BY_NAME = {
     for provider in _PROVIDERS
     for name in (provider.key_prefix, provider.id)
 }
-_PROVIDER_BY_NAME["eu.cmems"] = _PROVIDER_BY_NAME["xx.cmems"]
+_PROVIDER_BY_NAME["xx.cmems"] = _PROVIDER_BY_NAME["eu.cmems"]
 # The last part of a provider's catalog key and of its directory where it is not
 # ``stations``: CAMELS-PL's catalog holds the attributes of its gauges, which are
 # IMGW-PIB's stations (ADR-036).
@@ -3378,7 +3379,7 @@ _BY_NAME = {
     for name in (descriptor.legacy_alias, descriptor.slug, descriptor.key)
     if name is not None
 }
-_BY_NAME |= {new: _BY_NAME[key] for new, key in RENAMED_KEYS.items() if key in _BY_NAME}
+_BY_NAME |= {old: _BY_NAME[key] for old, key in RENAMED_KEYS.items() if key in _BY_NAME}
 _ALLOWED = [descriptor.key for descriptor in _DATASETS]
 _UNSUPPORTED = {
     "meteo/terminowe/opad": (

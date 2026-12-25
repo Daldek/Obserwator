@@ -799,7 +799,7 @@
         "readOnlyHint": true,
         "title": "obserwator commands guide"
       },
-      "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
+      "description": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -810,10 +810,11 @@
           },
           "format": {
             "default": "agents",
-            "description": "Guide format: agents (AGENTS.md) or llms (llms.txt)",
+            "description": "Kind of guide",
             "enum": [
               "agents",
-              "llms"
+              "llms",
+              "agents-md-block"
             ]
           },
           "lang": {
@@ -1268,9 +1269,9 @@
               "pl.pig.groundwater_chemistry",
               "pl.pig.groundwater_watchlist",
               "pl.camels.release",
-              "xx.cmems.latest",
-              "xx.cmems.monthly",
-              "xx.cmems.history",
+              "eu.cmems.latest",
+              "eu.cmems.monthly",
+              "eu.cmems.history",
               "se.smhi.meteo_hourly_archive",
               "se.smhi.meteo_daily_archive",
               "se.smhi.meteo_recent",
@@ -1397,9 +1398,9 @@
               "pl.pig.groundwater_chemistry",
               "pl.pig.groundwater_watchlist",
               "pl.camels.release",
-              "xx.cmems.latest",
-              "xx.cmems.monthly",
-              "xx.cmems.history",
+              "eu.cmems.latest",
+              "eu.cmems.monthly",
+              "eu.cmems.history",
               "se.smhi.meteo_hourly_archive",
               "se.smhi.meteo_daily_archive",
               "se.smhi.meteo_recent",
@@ -1798,10 +1799,10 @@
             "type": "boolean"
           },
           "dataset": {
-            "description": "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+            "description": "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
             "enum": [
-              "xx.cmems.mooring_profiles",
-              "xx.cmems.adcp_profiles"
+              "eu.cmems.mooring_profiles",
+              "eu.cmems.adcp_profiles"
             ]
           },
           "end": {
@@ -1884,14 +1885,14 @@
               "pl.camels.forcing_eobs_daily",
               "pl.camels.forcing_g2dc_daily",
               "pl.camels.simulations_daily",
-              "xx.cmems.tide_gauge_hourly",
-              "xx.cmems.mooring_hourly",
+              "eu.cmems.tide_gauge_hourly",
+              "eu.cmems.mooring_hourly",
               "se.smhi.meteo_daily",
               "se.smhi.hydro_daily",
               "fi.syke.hydro_daily",
               "fi.fmi.meteo_daily",
-              "xx.cmems.mooring_profiles",
-              "xx.cmems.adcp_profiles"
+              "eu.cmems.mooring_profiles",
+              "eu.cmems.adcp_profiles"
             ]
           },
           "end": {
@@ -2002,8 +2003,8 @@
               "pl.camels.forcing_eobs_daily",
               "pl.camels.forcing_g2dc_daily",
               "pl.camels.simulations_daily",
-              "xx.cmems.tide_gauge_hourly",
-              "xx.cmems.mooring_hourly",
+              "eu.cmems.tide_gauge_hourly",
+              "eu.cmems.mooring_hourly",
               "se.smhi.meteo_daily",
               "se.smhi.hydro_daily",
               "fi.syke.hydro_daily",
@@ -2398,8 +2399,8 @@
               "pl.camels.forcing_eobs_daily",
               "pl.camels.forcing_g2dc_daily",
               "pl.camels.simulations_daily",
-              "xx.cmems.tide_gauge_hourly",
-              "xx.cmems.mooring_hourly",
+              "eu.cmems.tide_gauge_hourly",
+              "eu.cmems.mooring_hourly",
               "se.smhi.meteo_daily",
               "se.smhi.hydro_daily",
               "fi.syke.hydro_daily",
@@ -2491,8 +2492,8 @@
               "pl.camels.forcing_eobs_daily",
               "pl.camels.forcing_g2dc_daily",
               "pl.camels.simulations_daily",
-              "xx.cmems.tide_gauge_hourly",
-              "xx.cmems.mooring_hourly",
+              "eu.cmems.tide_gauge_hourly",
+              "eu.cmems.mooring_hourly",
               "se.smhi.meteo_daily",
               "se.smhi.hydro_daily",
               "fi.syke.hydro_daily",
@@ -2645,8 +2646,8 @@
               "pl.camels.forcing_eobs_daily",
               "pl.camels.forcing_g2dc_daily",
               "pl.camels.simulations_daily",
-              "xx.cmems.tide_gauge_hourly",
-              "xx.cmems.mooring_hourly",
+              "eu.cmems.tide_gauge_hourly",
+              "eu.cmems.mooring_hourly",
               "se.smhi.meteo_daily",
               "se.smhi.hydro_daily",
               "fi.syke.hydro_daily",
@@ -3180,9 +3181,9 @@
                 "pl.pig.groundwater_chemistry",
                 "pl.pig.groundwater_watchlist",
                 "pl.camels.release",
-                "xx.cmems.latest",
-                "xx.cmems.monthly",
-                "xx.cmems.history",
+                "eu.cmems.latest",
+                "eu.cmems.monthly",
+                "eu.cmems.history",
                 "se.smhi.meteo_hourly_archive",
                 "se.smhi.meteo_daily_archive",
                 "se.smhi.meteo_recent",
@@ -3206,7 +3207,7 @@
                 "cz.chmu.groundwater_now",
                 "pl.gdanskiewody.station_list",
                 "pl.pig.groundwater_stations",
-                "xx.cmems.platforms",
+                "eu.cmems.platforms",
                 "se.smhi.meteo_stations",
                 "se.smhi.hydro_stations",
                 "fi.syke.sites",

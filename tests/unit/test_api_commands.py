@@ -484,6 +484,7 @@ def test_api_problem_title_detail_and_hint_follow_accept_language(client):
         "option": "lang",
         "value": "de",
         "allowed": ["en", "pl"],
+        "reason": "not_allowed",
     }
     assert refused.json()["hint"] == "Use --lang with one of: en, pl"
     assert polish_refused.json()["hint"] == "Użyj --lang z jedną z wartości: en, pl"
@@ -881,7 +882,14 @@ def test_api_catalog_validation_is_400_with_the_library_detail(client):
 
     body = problem(response, 400, "validation_error")
     assert body["detail"] == "Latitude 1.0 is outside Poland (49.0–55.0)"
-    assert body["details"] == {"option": "latitude", "value": 1.0}
+    assert body["details"] == {
+        "option": "latitude",
+        "value": 1.0,
+        "reason": "out_of_range",
+        "minimum": 49.0,
+        "maximum": 55.0,
+    }
+    assert body["errors"][0]["type"] == "out_of_range"
 
 
 @pytest.mark.parametrize(

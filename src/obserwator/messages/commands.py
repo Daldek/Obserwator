@@ -196,11 +196,13 @@ MESSAGES = {
         "Pobranie {url} do magazynu {root}: plik jest pobierany ponownie i zapisany "
         "jako nowa wersja albo zgłoszony jako bez zmian",
     ),
+    "old_beside_new": Text(
+        "{old} is the old name of {new}: give {new} only",
+        "{old} to dawna nazwa {new}: podaj tylko {new}",
+    ),
     "options_exclude_each_other": Text(
-        "The options {first} and {second} exclude each other: write plain files "
-        "(output_dir) or the store (root), not both",
-        "Opcje {first} i {second} wykluczają się: zapisz zwykłe pliki (output_dir) "
-        "albo magazyn (root), nie oba naraz",
+        "The options {first} and {second} exclude each other",
+        "Opcje {first} i {second} wykluczają się",
     ),
     "store_only_option": Text(
         "The option {name} acts on versions of a store: it is valid only with --root, "
@@ -477,10 +479,10 @@ MESSAGES = {
         "Strona do odczytu: page.next_cursor poprzedniej strony (nieprzezroczysty)",
     ),
     "commands_guide_description": Text(
-        "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or "
-        "English from the command catalog and the registries.",
-        "Wygeneruj AGENTS.md albo llms.txt dla agentów AI. Powstaje po polsku albo "
-        "angielsku z katalogu komend i rejestrów.",
+        "Generate AGENTS.md, llms.txt or a block for another AGENTS.md. It is rendered "
+        "in Polish or English from the command catalog and the registries.",
+        "Wygeneruj AGENTS.md, llms.txt albo blok do innego AGENTS.md. Powstaje po "
+        "polsku albo angielsku z katalogu komend i rejestrów.",
     ),
     "datasets_list_description": Text(
         "List the datasets of the registry. Each gives its key, provider, variables "
@@ -1203,9 +1205,24 @@ MESSAGES = {
         "Opisz komendę albo cały katalog. W dokumencie obserwator-commands/1 każda "
         "komenda ma opcje, skutki, reguły, przykłady i błędy.",
     ),
-    "commands_guide_format_help": Text(
-        "Guide format: agents (AGENTS.md) or llms (llms.txt)",
-        "Format przewodnika: agents (AGENTS.md) albo llms (llms.txt)",
+    "commands_guide_format_help": Text("Kind of guide", "Rodzaj przewodnika"),
+    "commands_guide_inject_help": Text(
+        "AGENTS.md of another repository: Obserwator's block in it is replaced, or added "
+        "when missing (with format agents-md-block)",
+        "AGENTS.md innego repozytorium: blok Obserwatora jest w nim zastępowany albo "
+        "dopisywany (z formatem agents-md-block)",
+    ),
+    "inject_needs_block": Text(
+        "The option inject needs format agents-md-block",
+        "Opcja inject wymaga formatu agents-md-block",
+    ),
+    "path_missing": Text(
+        "The option {name} names a path that does not exist: {path}",
+        "Opcja {name} wskazuje ścieżkę, która nie istnieje: {path}",
+    ),
+    "meaning_format_block": Text(
+        "the block for the AGENTS.md of a repository that uses Obserwator",
+        "blok do AGENTS.md repozytorium, które używa Obserwatora",
     ),
     "datasets_list_family_help": Text(
         "Dataset family: hydro, meteo or groundwater; none = all",
@@ -1837,8 +1854,8 @@ MESSAGES = {
         "Odczyt profili platformy (obserwator-profile/1)",
     ),
     "profiles_dataset_help": Text(
-        "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
-        "Zbiór profili (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+        "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
+        "Zbiór profili (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
     ),
     "profiles_read_station_help": Text(
         "Station code of the platform, e.g. CMEMS-DrogdenCU",
