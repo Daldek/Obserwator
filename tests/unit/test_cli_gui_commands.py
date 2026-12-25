@@ -660,7 +660,7 @@ def outlines_root(fixture_root: Path, tmp_path_factory: pytest.TempPathFactory) 
 
 
 @pytest.mark.parametrize("root", ["outlines"], indirect=True)
-@pytest.mark.parametrize("station", [SKOCZOW, HYDRO, HYDRO_CHMU])
+@pytest.mark.parametrize("station", [SKOCZOW, HYDRO])
 def test_the_catchment_is_the_routes_without_its_files(gui, cli, rest, station):
     shown = gui(f"catchments/{station}")
     files = shown.pop("files", None)
@@ -682,10 +682,12 @@ def test_the_outlines_follow_the_instance(configure, rest):
     configure('[obserwator.instance.providers]\nIMGW = "off"\n')
 
     refused = rest("catchments read", station=SKOCZOW)
+    # ČHMÚ's gauges have CAMELS-CZ's, a provider of its own that is off by default (ADR-076)
     without = rest("catchments read", station=HYDRO_CHMU)
 
     assert refused.status_code == 404
-    assert without.json()["details"]["reason"] == "no_catchments"
+    assert without.status_code == 404
+    assert without.json()["details"]["reason"] == "not_served"
 
 
 def test_a_root_without_catchments_gives_no_outlines(rest):
