@@ -106,6 +106,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`analyses list` of a station with an analysis that a newer Obserwator stored** gives the
+  others, in the CLI, REST, MCP and the GUI; one unknown name refused the whole station, as
+  on a read-only replica updated after its source.
 - [USAGE](USAGE.md) reads ČHMÚ's current meteorological values of a station that has a 10-minute
   file; the former example's station has none, so its answer was empty. The guide quotes the note
   of the left-out winters as the page shows it.

@@ -3233,7 +3233,9 @@ def list_analyses(
     -------
     tuple of AnalysisSummary
         The station's analyses in registry order, without the programs' answers and
-        without a result that is withheld (`read_analysis`).
+        without a result that is withheld (`read_analysis`). One this version does not
+        know, stored by a newer one, is left out (Nogat ECO-085); `export_analyses`
+        gives it as stored.
 
     Raises
     ------
@@ -3248,7 +3250,12 @@ def list_analyses(
     code, provider = _code(station)
     found = _station_version(version, root, provider)
     record = _record(found, code)
-    return tuple(_summary(record, entry, found) for entry in _given(record))
+    known = {definition.id for definition in analysis_definitions()}
+    return tuple(
+        _summary(record, entry, found)
+        for entry in _given(record)
+        if entry["analysis"] in known
+    )
 
 
 def _envelope(document: Mapping[str, Any], datasets: Iterable[str]) -> dict[str, Any]:
