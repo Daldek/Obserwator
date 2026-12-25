@@ -124,6 +124,29 @@ The parameters of the wind, by the In Situ TAC's code: read apart from `PARAMETE
 the series of the platforms' wind alone (ADR-075). Their level is a height above the sea,
 a negative depth.
 """
+_UNITS: Mapping[str, str] = MappingProxyType(
+    {
+        "SLEV": "m",
+        "TEMP": "degrees_C",
+        "PSAL": "0.001",
+        "HCSP": "m s-1",
+        "HCDT": "degree",
+        "EWCT": "m s-1",
+        "NSCT": "m s-1",
+        "VHM0": "m",
+        "VZMX": "m",
+        "VTPK": "s",
+        "VTM02": "s",
+        "VMDR": "degree",
+        "WSPD": "m s-1",
+        "WDIR": "degree",
+        "DEPH": "m",
+    }
+)
+"""
+The ``units`` the format gives each of `PARAMETERS`, of `WIND` and the depth; no other is
+read.
+"""
 _SURFACE: frozenset[str] = frozenset({"SLEV", "VHM0", "VZMX", "VTPK", "VTM02", "VMDR"})
 """Parameters of the sea surface: one series whatever levels the file declares."""
 _ROOT_PATH: Final = "native/"
@@ -744,6 +767,24 @@ def _flags(dataset: Any, code: str, rows: numpy.ndarray, shape: tuple[int, ...])
     return flags.reshape(shape)
 
 
+def _check_unit(dataset: Any, code: str, filename: str) -> None:
+    """
+    Refuse a parameter in another unit than the format's (`_UNITS`).
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the variable's ``units`` is another one or missing.
+    """
+    unit = _attribute(dataset.variables[code], "units")
+    if unit != _UNITS[code]:
+        raise _fail(
+            filename,
+            code,
+            message("cmems.other_unit", unit=unit, expected=_UNITS[code]),
+        )
+
+
 def _levels(variable: Any) -> int:
     """How many levels a parameter has: one without a ``DEPTH`` dimension."""
     return int(variable.shape[1]) if variable.ndim == 2 else 1
@@ -794,7 +835,8 @@ def read_month(
     ObserwatorError
         ``missing_dependency`` without the extra ``obserwator[cmems]``.
     ObserwatorDataError
-        If the file is no NetCDF of the form or lacks ``TIME``.
+        If the file is no NetCDF of the form, lacks ``TIME`` or gives a parameter read
+        in another unit than the format's.
     """
     import numpy
 
@@ -804,6 +846,8 @@ def read_month(
     with _opened(data, filename, path) as dataset:
         platform = _attribute(dataset, "platform_code") or ""
         seconds, usable = _seconds(dataset, filename)
+        if "DEPH" in dataset.variables:
+            _check_unit(dataset, "DEPH", filename)
         rows = _window(seconds, usable, first, last)
         if first is not None and last is not None:
             low = int(
@@ -831,6 +875,7 @@ def read_month(
                 variables is not None and variable_id not in variables
             ):
                 continue
+            _check_unit(dataset, code, filename)
             item = dataset.variables[code]
             levels = _levels(item)
             raw = numpy.ma.asarray(item[rows, ...], dtype="float64")
@@ -961,6 +1006,7 @@ def newest(data: bytes, /, *, filename: str) -> tuple[str, tuple[Newest, ...]]:
         for code, variable_id in PARAMETERS.items():
             if code not in dataset.variables:
                 continue
+            _check_unit(dataset, code, filename)
             item = dataset.variables[code]
             levels = _levels(item)
             values = numpy.ma.filled(

@@ -239,6 +239,13 @@ class TestHydroCurrentData:
             None,
         )
 
+    def test_a_station_at_0_0_has_no_location(self):
+        record = {"id_stacji": "154230020", "stacja": "Wigry", "lat": "0", "lon": "0"}
+
+        data = HydroCurrentData.from_api_response(record)
+
+        assert (data.latitude, data.longitude) == (None, None)
+
     @pytest.mark.parametrize(
         ("flow_date", "expected"),
         [

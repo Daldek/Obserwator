@@ -824,6 +824,11 @@ def test_failed_source_sync_keeps_the_stored_version_for_the_build(store):
             "SPAH_UNIT: unknown unit 'MM'",
         ),
         (
+            # A unit of the other variable: the analyses would compare m3/s with cm.
+            {"hydro_now_get": body("hydro_now_get").replace(b'"CM"', b'"M3_S"')},
+            "SPAH_UNIT: unknown unit 'M3_S'",
+        ),
+        (
             {
                 "meteo_now_get": body("meteo_now_get").replace(
                     b'"0-203-0-90001"', b'"0-203-1-900001"'
@@ -832,7 +837,7 @@ def test_failed_source_sync_keeps_the_stored_version_for_the_build(store):
             "both the hydro and the meteo family: 0-203-1-900001",
         ),
     ],
-    ids=["unit", "two-families"],
+    ids=["unit", "unit-of-the-other", "two-families"],
 )
 def test_invalid_stored_source_fails_the_build_and_publishes_no_catalog(
     store, change, reason

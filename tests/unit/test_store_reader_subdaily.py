@@ -592,8 +592,9 @@ def test_a_missing_file_of_the_station_or_a_changed_index_is_refused(
         read_november(months.november)
 
     parquet.write_bytes(data)
-    text = months.november.read_text(encoding="utf-8")
-    months.november.write_text(text.replace(KLODZKO, "149190310"), encoding="utf-8")
+    # As bytes: written as text on Windows, the file has another size, refused first.
+    index = months.november.read_bytes()
+    months.november.write_bytes(index.replace(KLODZKO.encode(), b"149190310"))
     with pytest.raises(ObserwatorDataError, match="checksum"):
         read_november(months.november)
 

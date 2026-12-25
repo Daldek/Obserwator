@@ -419,25 +419,25 @@ class HydroCurrentData(BaseModel):
     longitude: float | None = Field(default=None, description="Longitude (WGS84)")
     water_level_cm: float | None = Field(default=None, description="Water level [cm]")
     water_level_date: str | None = Field(
-        default=None, description="Date of the water level measurement"
+        default=None, description="Date of the water level measurement (UTC)"
     )
     flow_m3s: float | None = Field(default=None, description="Flow [m³/s]")
     flow_date: str | None = Field(
-        default=None, description="Date of the flow measurement"
+        default=None, description="Date of the flow measurement (UTC)"
     )
     water_temp_c: float | None = Field(
         default=None, description="Water temperature [°C]"
     )
     water_temp_date: str | None = Field(
-        default=None, description="Date of the water temperature measurement"
+        default=None, description="Date of the water temperature measurement (UTC)"
     )
     ice_phenomenon: str | None = Field(default=None, description="Ice phenomenon code")
     ice_phenomenon_date: str | None = Field(
-        default=None, description="Date of the ice phenomenon observation"
+        default=None, description="Date of the ice phenomenon observation (UTC)"
     )
     overgrowth: str | None = Field(default=None, description="Overgrowth code")
     overgrowth_date: str | None = Field(
-        default=None, description="Date of the overgrowth observation"
+        default=None, description="Date of the overgrowth observation (UTC)"
     )
 
     @computed_field(  # type: ignore[prop-decorator]
@@ -493,15 +493,17 @@ class HydroCurrentData(BaseModel):
         Returns
         -------
         HydroCurrentData
-            Parsed measurement; unparsable numbers become None.
+            Parsed measurement; unparsable numbers become None, as does a location at
+            0°, 0° (IMGW-PIB's mark of a station without one).
         """
+        latitude, longitude = _api_point(data)
         return cls(
             station_code=data.get("id_stacji", ""),
             station_name=data.get("stacja", ""),
             river=data.get("rzeka"),
             province=data.get("wojewodztwo", data.get("województwo")),
-            latitude=_safe_float(data.get("lat")),
-            longitude=_safe_float(data.get("lon")),
+            latitude=latitude,
+            longitude=longitude,
             water_level_cm=_safe_float(data.get("stan_wody")),
             water_level_date=data.get("stan_wody_data_pomiaru"),
             flow_m3s=_safe_float(data.get("przeplyw")),
@@ -515,8 +517,14 @@ class HydroCurrentData(BaseModel):
         )
 
 
+def _api_point(data: Mapping[str, Any]) -> tuple[float | None, float | None]:
+    """The latitude and longitude of a record of the IMGW API; None for 0°, 0°."""
+    latitude, longitude = _safe_float(data.get("lat")), _safe_float(data.get("lon"))
+    return (None, None) if latitude == longitude == 0 else (latitude, longitude)
+
+
 def _api_datetime(text: str | None) -> datetime | None:
-    """A measurement time of the IMGW API (``YYYY-MM-DD HH:MM:SS``), or None."""
+    """A measurement time of the IMGW API (``YYYY-MM-DD HH:MM:SS``, UTC), or None."""
     if not text:
         return None
     try:
@@ -543,25 +551,25 @@ class MeteoCurrentData(BaseModel):
     longitude: float | None = Field(default=None, description="Longitude (WGS84)")
     air_temp_c: float | None = Field(default=None, description="Air temperature [°C]")
     air_temp_date: str | None = Field(
-        default=None, description="Date of the air temperature measurement"
+        default=None, description="Date of the air temperature measurement (UTC)"
     )
     wind_speed_ms: float | None = Field(
         default=None, description="Mean wind speed [m/s]"
     )
     wind_speed_date: str | None = Field(
-        default=None, description="Date of the wind speed measurement"
+        default=None, description="Date of the wind speed measurement (UTC)"
     )
     humidity_percent: float | None = Field(
         default=None, description="Relative humidity [%]"
     )
     humidity_date: str | None = Field(
-        default=None, description="Date of the humidity measurement"
+        default=None, description="Date of the humidity measurement (UTC)"
     )
     precipitation_10min_mm: float | None = Field(
         default=None, description="Precipitation of 10 minutes [mm]"
     )
     precipitation_10min_date: str | None = Field(
-        default=None, description="Date of the precipitation measurement"
+        default=None, description="Date of the precipitation measurement (UTC)"
     )
 
     @computed_field(description="Air temperature [°C]")  # type: ignore[prop-decorator]
@@ -592,11 +600,12 @@ class MeteoCurrentData(BaseModel):
         MeteoCurrentData
             Parsed measurement; a missing or unparsable value is None.
         """
+        latitude, longitude = _api_point(data)
         return cls(
             station_code=data.get("kod_stacji", ""),
             station_name=data.get("nazwa_stacji", ""),
-            latitude=_safe_float(data.get("lat")),
-            longitude=_safe_float(data.get("lon")),
+            latitude=latitude,
+            longitude=longitude,
             air_temp_c=_safe_float(data.get("temperatura_powietrza")),
             air_temp_date=data.get("temperatura_powietrza_data"),
             wind_speed_ms=_safe_float(data.get("wiatr_srednia_predkosc")),
@@ -620,10 +629,10 @@ class SynopData(BaseModel):
     station_code: str = Field(description="Station code")
     station_name: str = Field(description="Station name")
     measurement_date: str | None = Field(
-        default=None, description="Date of the measurement"
+        default=None, description="Date of the measurement (UTC)"
     )
     measurement_hour: int | None = Field(
-        default=None, description="Hour of the measurement"
+        default=None, description="Hour of the measurement (UTC)"
     )
     temperature_c: float | None = Field(
         default=None, description="Air temperature [°C]"

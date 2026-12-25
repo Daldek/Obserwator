@@ -76,6 +76,7 @@ from types import MappingProxyType
 from typing import Any, Final, Literal
 from urllib.parse import parse_qs
 
+from obserwator._parsing.chmu import check_hour_unit
 from obserwator._provider_errors import Bound, bounds, errors_digest
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
@@ -553,12 +554,17 @@ def _hydro_back(answer: Spooled, reading: _Reading, tier: _Tier) -> bool:
 
 
 def _chmu_points(
-    content: bytes, station: str
+    content: bytes, station: str, address: str
 ) -> Iterator[tuple[str, list[tuple[object, object]]]]:
     """
     The series ``H``, ``Q`` and ``TH`` of a station's object in a ČHMÚ day file.
 
     A file of ``recent`` or ``now``: each variable with its ``(time, value)`` points.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If a series is not in the unit of its variable; ``address`` names the file.
     """
     body = _json(content)
     objects = body.get("objList") if isinstance(body, dict) else None
@@ -573,6 +579,7 @@ def _chmu_points(
             variable = _RECENT_SERIES.get(con) if isinstance(con, str) else None
             if variable is None or not isinstance(points, list):
                 continue
+            check_hour_unit(entry, filename=address)
             yield (
                 variable,
                 [
@@ -597,7 +604,7 @@ def _chmu_recent(answer: Spooled, reading: _Reading, tier: _Tier) -> bool:
     station = match[1]
     before = _instant(answer.time).date()
     held = False
-    for variable, points in _chmu_points(answer.content, station):
+    for variable, points in _chmu_points(answer.content, station, answer.address):
         if _put_points(tier, station, variable, points, reading, before=before):
             held = True
     return held
@@ -743,7 +750,8 @@ def _chmu_hourly(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> b
     Raises
     ------
     ObserwatorDataError
-        If the file is no JSON object of the station of its name.
+        If the file is no JSON object of the station of its name, or a series is not in
+        the unit of its variable.
     """
     filename = item.version.relative
     station = item.archive.station_code
@@ -791,6 +799,7 @@ def _chmu_hourly(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> b
         rows = table.get("values") if isinstance(table, dict) else None
         if variable is None or not isinstance(rows, list):
             continue
+        check_hour_unit(entry, filename=filename)
         pairs = (
             (row[0], row[1]) for row in rows if isinstance(row, list) and len(row) == 2
         )
@@ -860,7 +869,7 @@ def _chmu_now_tail(answer: Answer, base: str) -> Iterator[_Points]:
     if head != base or not name.endswith(".json"):
         return
     station = name.removesuffix(".json")
-    for variable, points in _chmu_points(answer.content, station):
+    for variable, points in _chmu_points(answer.content, station, answer.url):
         yield station, variable, points
 
 
@@ -901,6 +910,11 @@ def tail_hours(
     dict of str to dict of datetime to float
         Per variable (``H``, ``Q``, ``T``) with a value, the value of each full hour
         (UTC, the start of the hour), in time order.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If a series of ČHMÚ's file is not in the unit of its variable.
     """
     found: dict[str, dict[datetime, float]] = {}
     for answer in answers:

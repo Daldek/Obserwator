@@ -104,6 +104,12 @@ MESSAGES = {
         "Row {line}: repeated station code {code} in the location file",
         "Wiersz {line}: powtórzony kod stacji {code} w pliku położeń",
     ),
+    "location_row_too_long": Text(
+        "Row {line}: station {code} has more cells than the header, so its location is "
+        "not read; write the degrees with a point (52.23), not a comma",
+        "Wiersz {line}: stacja {code} ma więcej komórek niż nagłówek, więc jej położenia "
+        "nie odczytano; stopnie zapisz z kropką (52.23), nie z przecinkiem",
+    ),
     "series_index_invalid_code": Text(
         "Series index {relative}: skipped an invalid station code '{code}'",
         "Indeks szeregu {relative}: pominięto niepoprawny kod stacji '{code}'",

@@ -71,6 +71,7 @@ from obserwator._parsing.smhi import (
     FACTORS,
     HOSTS,
     PROVIDER,
+    UNITS,
     Api,
     Listed,
     Parameter,
@@ -911,8 +912,8 @@ class SmhiAdapter(ProviderAdapter):
             For a file of no daily parameter (``no_parser_archive``): a file of an
             hourly parameter or of the 15-minute discharge, which no series reads yet.
         ObserwatorDataError
-            If the file is not the station's and parameter's form (``smhi.other_file``)
-            or cannot be read.
+            If the file is not the station's and parameter's form (``smhi.other_file``),
+            names another unit than the parameter's (`UNITS`) or cannot be read.
         """
         variable = _daily_variable(archive)
         code = archive.station_code or ""
@@ -927,6 +928,17 @@ class SmhiAdapter(ProviderAdapter):
             raise ObserwatorDataError(
                 message("smhi.other_file", url=archive.url),
                 details={"url": archive.url},
+            )
+        expected = UNITS[files.api, archive.param]
+        if head.unit != expected:
+            raise ObserwatorDataError(
+                message(
+                    "smhi.other_unit",
+                    url=archive.url,
+                    unit=head.unit,
+                    expected=expected,
+                ),
+                details={"url": archive.url, "unit": head.unit},
             )
         ends: dict[tuple[str, str], datetime] = (
             {} if context is None else context.state.setdefault(_ENDS, {})

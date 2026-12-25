@@ -88,7 +88,9 @@ def isolate(tool: str) -> None:
     """
     Give the session's process its own user directories and guard the real ones.
 
-    Called once, before the package is imported: its settings are made at import.
+    Called once, before the package is imported: its settings are made at import. On
+    Windows the start of a program is not checked: its command is one line of text there
+    and its directories are not those of ``XDG_*``.
 
     Parameters
     ----------
@@ -123,7 +125,7 @@ def isolate(tool: str) -> None:
             for path in given[:2] if event in ("os.rename", "os.link") else given[:1]:
                 if _inside(path):
                     _refuse(f"{event} {os.fsdecode(path)}")  # type: ignore[arg-type]
-        elif event == "subprocess.Popen":
+        elif event == "subprocess.Popen" and sys.platform != "win32":
             executable, words, _, environment = given
             program = executable or (words[0] if isinstance(words, list) else words)
             if Path(os.fsdecode(program)).parent != programs:  # type: ignore[arg-type]

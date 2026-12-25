@@ -1,4 +1,4 @@
-# Obserwator — guide for agents (version 3.12.1)
+# Obserwator — guide for agents (version 3.13.0)
 
 > Generated from the command catalog: `obserwator commands guide --format agents`. Do not edit by hand.
 

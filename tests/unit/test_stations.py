@@ -34,11 +34,12 @@ METEO_CSV = (
     '"249190310","RABA GÓRNA","GR2"\n'
 )
 # Current-data API answers: coordinates as texts (as IMGW-PIB publishes them) or
-# numbers; SAN ESCOBAR and the meteo RABA GÓRNA are not reported, a row without a
-# point and a code off the list are ignored.
+# numbers; SAN ESCOBAR is at 0°, 0°, IMGW-PIB's mark of no location; the meteo RABA
+# GÓRNA is without a point, and a code off the list is ignored.
 HYDRO_API = [
     {"id_stacji": "150190340", "stacja": "ŁÓDŹ", "lat": "51.7592", "lon": "19.4560"},
     {"id_stacji": "149190310", "stacja": "RABA GÓRNA", "lat": 49.61, "lon": 20.05},
+    {"id_stacji": "149190300", "stacja": "SAN ESCOBAR", "lat": "0", "lon": "0"},
     {"id_stacji": "149190399", "stacja": "POZA LISTĄ", "lat": "50.0", "lon": "20.0"},
 ]
 METEO_API = [
@@ -105,7 +106,7 @@ async def test_live_imgw_stations_carry_the_coordinates_of_the_current_data_api(
     assert [(s.station_code, s.latitude, s.longitude) for s in stations] == [
         ("150190340", 51.7592, 19.456),
         ("149190310", 49.61, 20.05),
-        # Listed, but not reported by the API: no coordinates.
+        # Reported at 0°, 0°: no coordinates.
         ("149190300", None, None),
         ("251190470", 51.72, 19.4),
         ("249190310", None, None),
