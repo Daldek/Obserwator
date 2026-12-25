@@ -55,7 +55,7 @@ The fixtures of `tests/e2e/conftest.py`: `gui_url` (the fixture root of both pro
 
 |File|Tests|Description|
 |---|---|---|
-|`tests/conftest.py`|-|Shared fixtures; autouse `isolated_reference_dir` (`settings.reference_dir` in a temporary directory)|
+|`tests/conftest.py`, `tests/user_directories.py`|-|Shared fixtures; autouse `isolated_reference_dir` (`settings.reference_dir` in a temporary directory). The data, cache, state and settings of this machine's user (`~/.local/share/nogat` and the like) are replaced for the whole session, for the programs tests start too, and a test that reaches for the real ones fails (`tests/unit/test_user_directories.py`)|
 |`tests/fixtures/programs/`|-|Recorded programs of the stored analyses: `fake_program.py <tool>` answers `commands list` with `catalogs.json` (the commands, `computation_version` and options of the three tools) and `commands batch` with `answers.json` (real answers on `complete_pl_cz`); its `FAKE_PROGRAM_*` variables steer it|
 |`tests/unit/test_public_store_api.py`|262|`__all__` == the store API + ČHMÚ + `agent_guide` + stored analyses ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog)), removed names absent, light imports|
 |`tests/unit/test_cli_catalog.py`|222|CLI generated from the catalog: envelope, errors, exit codes, streams, help languages, the default root of each kind|
@@ -136,6 +136,7 @@ uv run pytest --cov=obserwator
 ```
 tests/
 ├── conftest.py              # Shared fixtures; autouse isolated_reference_dir (settings.reference_dir in tmp)
+├── user_directories.py      # The user's own directories out of the tests' reach
 ├── fixtures/store/          # Synthetic archives, listings and recorded HTTP responses of IMGW-PIB and ČHMÚ (fictional stations; real files of two ČHMÚ groundwater objects)
 ├── fixtures/operational/    # Answers recorded on 2026-11-23 for ADR-030's harvests (recordings.json: address, status, headers, file, SHA-256): hydro-back's series, the telemetry's listings and a cut zip, ČHMÚ's now metadata, recent, now and hourly files; october/: a harvest of October 2026 for 151160060 and 150160180 and the October telemetry cut to them (ADR-031)
 ├── fixtures/programs/       # Recorded programs of the stored analyses (fake_program.py, catalogs.json, answers.json)

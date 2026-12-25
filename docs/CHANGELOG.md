@@ -271,6 +271,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   stays the current one; nothing is built again for the name. The next `stations build`
   writes a new version of the catalog of each provider but ČHMÚ, for the new field of the
   gauge zero.
+- **Typer 0.15.4 is the oldest that works** (extra `cli`); older ones fail with the Click of
+  today.
 - **A missing input file of a command is `not_found`, exit code 3** (`--plan`,
   `--user-locations-file`, `--staging-dir`), where it was `data_error` or a failed plan.
 - **`obserwator` without a command prints the help and exits 0;** it was an error.

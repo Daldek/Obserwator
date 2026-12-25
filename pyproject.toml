@@ -51,7 +51,7 @@ api = [
 
 # Command-line interface
 cli = [
-    "typer>=0.9",
+    "typer>=0.15.4",
     "rich>=13.0",
 ]
 
