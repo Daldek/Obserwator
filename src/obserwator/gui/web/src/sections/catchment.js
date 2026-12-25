@@ -1,12 +1,13 @@
-// „Zlewnia” (ADR-037): the gauge's CAMELS-PL catchment (catchment.js,
-// api/catchments/{code}): its area on the GRS 1980 ellipsoid, the gauges upstream (their
+// „Zlewnia” (ADR-037): the gauge's catchment of CAMELS-PL or, of a ČHMÚ gauge, of
+// CAMELS-CZ (ADR-076; catchment.js, api/catchments/{code}, `source_name`): its area on
+// the GRS 1980 ellipsoid, the gauges upstream (their
 // catchments lie within it; the largest first) as links that select them, one the
 // catalogs lack named without a link, „Granice zlewni: CAMELS-PL <version>” with the
-// release's DOI, the reason of a boundary CAMELS-PL publishes invalid and Obserwator
+// release's DOI, the reason of a boundary published invalid and Obserwator
 // repaired, how far the map simplifies the outlines and the two files of
 // `export_catchments` (GeoJSON, GeoPackage: `obserwator_catchment_<code>`). The map
 // draws the catchment and, faintly, those upstream; none downstream (map.js). A station
-// CAMELS-PL holds no catchment of says so. Only of a hydrological station of the
+// the collection holds no catchment of says so. Only of a hydrological station of a
 // provider whose gauges the catchments cover (catchment.js `hasCatchments`); the
 // catchment's lines go to the strip (`ResultLines`), the card has no part of its own.
 //
@@ -16,12 +17,15 @@
 // the strip (`report(doc, false)`); „tylko ta stacja i wodowskazy powyżej” (#6): the list
 // and the map hold only this station and the gauges upstream of it (main.js).
 
-import { CatchmentView, hasCatchments, useCatchment } from "../catchment.js";
+import { CatchmentView, catchmentsOf, hasCatchments, useCatchment } from "../catchment.js";
 import { fmt, html, t, useContext, useEffect } from "../lib.js";
 import { Figures, ResultLines, Section } from "./common.js";
 
 /** The names of the formats of a catchment file. */
 const FORMATS = { geojson: "GeoJSON", gpkg: "GeoPackage" };
+
+/** What „i” says of the boundaries of each provider's gauges. */
+const INFO = { IMGW: "station.catchment.info", CHMU: "station.catchment.info_camels_cz" };
 
 /** An area in km², one decimal (as „Informacje o stacji” gives the catalog's). */
 function area(value) {
@@ -32,12 +36,12 @@ function area(value) {
  * The gauges upstream: a link selects one the catalogs hold (and opens it on its own in
  * a new tab), one they lack is only named.
  *
- * @param {{items: object[], onSelect: (code: string) => void}} props `upstream` of
- *   api/catchments/{code}
+ * @param {{items: object[], source: string, onSelect: (code: string) => void}} props
+ *   `upstream` and `source_name` of api/catchments/{code}
  * @returns {object}
  */
-function Upstream({ items, onSelect }) {
-  if (!items.length) return html`<p class="note" data-part="upstream-none">${t("station.catchment.upstream_none")}</p>`;
+function Upstream({ items, source, onSelect }) {
+  if (!items.length) return html`<p class="note" data-part="upstream-none">${t("station.catchment.upstream_none", { source })}</p>`;
   const choose = (event, code) => {
     // A plain click selects the gauge here; a modified one opens its own page
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -78,18 +82,18 @@ function Catchment({ station, session, onSelect }) {
     report(doc);
     return () => report(doc, false);
   }, [doc]);
-  const release = session.root.catchments.release;
+  const { release, source_name: source } = catchmentsOf(session, station.provider);
   const tolerance = doc ? Math.max(doc.map.tolerance_m, doc.upstream.length ? doc.map.upstream_tolerance_m : 0) : 0;
-  return html`<${Section} info=${t("station.catchment.info")} guide="catchment">
+  return html`<${Section} info=${t(INFO[station.provider])} guide="catchment">
     ${view ? html`<${Choices} view=${view} />` : null}
     ${shown ? null : html`<p class="note" data-part="hidden">${t("station.catchment.hidden")}</p>`}
     ${state.loading ? html`<p class="muted" role="status">${t("station.catchment.loading")}</p>` : null}
     ${state.error ? html`<p class="ana-error" role="alert">${state.error.message}</p>` : null}
-    ${state.none ? html`<p class="note-box" data-part="no-catchment">${t("station.catchment.none", { release })}</p>` : null}
+    ${state.none ? html`<p class="note-box" data-part="no-catchment">${t("station.catchment.none", { source, release })}</p>` : null}
     ${doc
       ? html`<${Figures} items=${[{ label: t("station.catchment.area"), value: area(doc.area_km2) }]} />
-          <${Upstream} items=${doc.upstream} onSelect=${onSelect} />
-          ${doc.repaired ? html`<p class="note" data-part="repaired">${t("station.catchment.repaired", { reason: doc.repaired })}</p>` : null}
+          <${Upstream} items=${doc.upstream} source=${source} onSelect=${onSelect} />
+          ${doc.repaired ? html`<p class="note" data-part="repaired">${t("station.catchment.repaired", { source, reason: doc.repaired })}</p>` : null}
           <h4>${t("station.catchment.files")}</h4>
           <p class="catchment-files" data-part="files">
             ${Object.entries(doc.files).map(
@@ -97,7 +101,7 @@ function Catchment({ station, session, onSelect }) {
             )}
           </p>
           <p class="small muted" data-part="release">
-            ${t("station.catchment.release", { release: doc.release.version })}${doc.release.doi
+            ${t("station.catchment.release", { source, release: doc.release.version })}${doc.release.doi
               ? html`${" · "}<a href=${`https://doi.org/${doc.release.doi}`} target="_blank" rel="noopener">doi:${doc.release.doi}</a>`
               : null}
           </p>
@@ -107,7 +111,7 @@ function Catchment({ station, session, onSelect }) {
 }
 
 /**
- * The section „Zlewnia”: of a hydrological station of the catchments' provider while the
+ * The section „Zlewnia”: of a hydrological station of a provider with catchments while the
  * data root holds catchments (`shown`, given the station and api/session).
  */
 export const CATCHMENT = {

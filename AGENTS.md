@@ -142,7 +142,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `store import` — Import the files of a provider fed by files.
 - `series build` — Build the Parquet series of a dataset from the raw root.
 - `analyses build` — Compute and store the analyses of every station.
-- `catchments build` — Build the CAMELS-PL catchments.
+- `catchments build` — Build the catchments of a provider's gauges.
 
 ## Flags and values
 

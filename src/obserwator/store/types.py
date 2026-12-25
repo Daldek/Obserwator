@@ -1097,7 +1097,7 @@ class StoreEntry:
         ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,
         ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,
         ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,
-        ``analyses:pl.imgw.analyses``, ``catchments:pl.imgw.catchments``
+        ``analyses:pl.imgw.analyses``, ``catchments:cz.chmu.catchments``
         (ADR-037) or ``profiles:eu.cmems.mooring_profiles:2026-11`` (ADR-047); for an
         observation, the
         archive slot it belongs to; for a problem, the slot of the version

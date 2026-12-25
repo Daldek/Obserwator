@@ -534,7 +534,8 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT}, "station"),
         ({"root": ROOT, "station": "149180100", "version_path": "x"}, "version_path"),
     ],
-    "catchments list": [({"root": ROOT, "stations": ["0-203-1-001000"]}, "stations")],
+    # ČHMÚ's meteorological station has no catchment
+    "catchments list": [({"root": ROOT, "stations": ["0-203-0-11518"]}, "stations")],
     "catchments export": [
         ({"root": ROOT, "format": "shp"}, "format"),
         ({"root": ROOT, "station": "15301"}, "station"),

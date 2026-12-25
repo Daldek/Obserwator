@@ -288,7 +288,7 @@ class ProviderAdapter(Protocol):
         Its server's name in the texts of a failed request: the short name by default
         (IMGW-PIB's is ``IMGW``, as the texts of 3.0.0 named it).
     groups : frozenset of str
-        Command groups of its data only (``current``, ``pmaxtp``, ``catchments``):
+        Command groups of its data only (``current``, ``pmaxtp``):
         the catalog narrowed to another provider leaves them out, but for ``current
         read``, which reads the current values of every provider with
         `current_sources` (ADR-043).

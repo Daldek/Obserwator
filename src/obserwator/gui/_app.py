@@ -156,7 +156,7 @@ from obserwator.store.served import (
     shown_lines,
     shown_providers,
 )
-from obserwator.store.snapshot import Snapshot, slice_document
+from obserwator.store.snapshot import Snapshot, Version, slice_document
 from obserwator.store.types import StationFeature
 from obserwator.use_records import (
     USE_RECORDS_FILE,
@@ -477,7 +477,7 @@ async def session(request: Request) -> Response:
     )
     held = (
         None
-        if served_catchments(snapshot, instance) is None
+        if served_catchments(snapshot, instance, "IMGW") is None
         else await _thread(lambda: _readable_catchments(state, snapshot))
     )
     lines = await _thread(
@@ -851,41 +851,49 @@ def _readable_catchments(
     state: GuiState, snapshot: Snapshot
 ) -> ServedCatchments | None:
     """
-    The current catchments for the session: their lines and the strip's (`screen_lines`).
+    CAMELS-PL's current catchments for the session: their lines and the strip's.
 
-    None when the catchments cannot be read: the page still opens, and their routes
-    answer the error.
+    CAMELS-CZ's lines name one record, so its origins show them (`STRIP_ORIGINS`). None
+    when the catchments cannot be read: the page still opens, and their routes answer the
+    error.
     """
     try:
-        return state.root.catchments(snapshot)
+        return state.root.catchments(snapshot, "IMGW")
     except ObserwatorError:
         return None
 
 
-async def _served_catchments(request: Request, snapshot: Snapshot) -> ServedCatchments:
-    """The current catchments as the deployment serves them; else ``not_found``."""
-    served = await _thread(lambda: _gui(request).root.catchments(snapshot))
-    if served is None:
+async def _served_catchments(
+    request: Request, snapshot: Snapshot, code: str
+) -> tuple[ServedCatchments, Version]:
+    """The current catchments a station's are among, as served; else ``not_found``."""
+    state = _gui(request)
+    provider = snapshot.features[code].provider
+    version = served_catchments(snapshot, state.config.instance, provider)
+    served = (
+        None
+        if version is None
+        else await _thread(lambda: state.root.catchments(snapshot, provider))
+    )
+    if served is None or version is None:
         raise no_catchments()
-    return served
+    return served, version
 
 
 @_route
 async def catchment(request: Request) -> Response:
     """
-    A gauge's CAMELS-PL catchment: area, the gauges upstream, the map's outlines, files.
+    A gauge's catchment: area, the gauges upstream, the map's outlines, files.
 
     The document of `catchment_document`, as ``catchments read`` gives it, with the
     page's files (`file_links`): only the gauges upstream that the deployment
     serves (its instance's ``keep``), the outlines at the stored levels within
-    `MAP_VERTICES`, the release and the catchments' lines (S, P, L and LP with RD).
+    `MAP_VERTICES`, the release and the catchments' lines.
     """
     params.only(request.query_params, ())
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
-    served = await _served_catchments(request, snapshot)
-    version = snapshot.catchments
-    assert version is not None
+    served, version = await _served_catchments(request, snapshot, code)
     etag = _etag(request, "catchment", snapshot.key, version.sha256, code)
     unchanged = not_modified(request, etag)
     if unchanged is not None:
@@ -900,7 +908,7 @@ async def catchment(request: Request) -> Response:
 
 @_route
 async def catchment_file_route(request: Request) -> Response:
-    """A gauge's CAMELS-PL catchment as a file, made by `export_catchments` (GeoJSON, GPKG)."""
+    """A gauge's catchment as a file, made by `export_catchments` (GeoJSON, GPKG)."""
     query = request.query_params
     params.only(query, ("format",))
     fmt = cast(
@@ -910,10 +918,8 @@ async def catchment_file_route(request: Request) -> Response:
     state = _gui(request)
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
-    served = await _served_catchments(request, snapshot)
+    served, version = await _served_catchments(request, snapshot, code)
     served.summary(code)
-    version = snapshot.catchments
-    assert version is not None
     etag = _etag(request, "catchment-file", snapshot.key, version.sha256, code, fmt)
     unchanged = not_modified(request, etag)
     if unchanged is not None:

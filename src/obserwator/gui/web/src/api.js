@@ -106,7 +106,7 @@ export const api = {
   /** The files of a station: each series and the stored analyses in each format, with command lines. */
   downloads: (code) => get(`api/downloads/${enc(code)}`),
   /**
-   * A gauge's CAMELS-PL catchment (ADR-037): {station, held, release, version} and, when
+   * A gauge's catchment (ADR-037): {station, held, source_name, release, version} and, when
    * held, {area_km2, upstream: [{code, name, river, area_km2, station}], map: {tolerance_m,
    * upstream_tolerance_m, catchment, upstream}, files: {geojson, gpkg: {file, url}},
    * attribution, terms_notice}. Asked once per page for the map and the section „Zlewnia”

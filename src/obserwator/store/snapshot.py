@@ -183,7 +183,7 @@ class Version:
         The versions of each program that computed stored analyses, by tool, as
         their sidecar records them; empty for the other kinds.
     release : str or None
-        The CAMELS-PL release the catchments were read from (``2.1.0``), as their
+        The CAMELS release the catchments were read from (``2.1.0``), as their
         sidecar records it; None for the other kinds.
     stamp : tuple of (int, int)
         The size and the time of the last change of the main file [bytes, ns]: a
@@ -688,9 +688,9 @@ class Snapshot:
     analyses : Mapping of str to Version
         The current stored analyses of each provider that has them (ADR-016); not
         part of `key`, since the answers made from them name their version.
-    catchments : Version or None
-        The current CAMELS-PL catchments (ADR-037), None without any; not part of
-        `key` either.
+    catchments : Mapping of str to Version
+        The current catchments of each provider whose gauges have them (ADR-037); not
+        part of `key` either.
     joined : Mapping of str to frozenset of str
         The codes of the stations each provider's catalog joined (`ProviderAdapter.joins`,
         ADR-036), by the joining provider: those whose properties hold its groups.
@@ -707,7 +707,7 @@ class Snapshot:
     layer: Mapping[str, Any] = field(default_factory=dict)
     layer_etag: str = ""
     analyses: Mapping[str, Version] = field(default_factory=dict)
-    catchments: Version | None = None
+    catchments: Mapping[str, Version] = field(default_factory=dict)
     joined: Mapping[str, frozenset[str]] = field(default_factory=dict)
     profiles: Mapping[str, Profiles] = field(default_factory=dict)
     every: bool = False

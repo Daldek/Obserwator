@@ -125,14 +125,71 @@ ANALYSES_FILE: Final = "analyses.json"
 ANALYSES_DIR: Final = "analyses/versions"
 CATCHMENTS_SCHEMA: Final = "obserwator-catchments/1"
 CATCHMENTS_FILE: Final = "catchments.json"
-# The CAMELS-PL catchments of IMGW-PIB's gauges (ADR-037), read from Kartograf's store:
-# one slot, its versions in <CATCHMENTS_DIR>/<label>_<sha8>/, each with its index, the
-# catchments at full resolution (stations/) and simplified for the map (map/).
-CATCHMENTS_KEY: Final = "pl.imgw.catchments"
-CATCHMENTS_SLOT: Final = f"catchments:{CATCHMENTS_KEY}"
-CATCHMENTS_DIR: Final = "catchments/versions/imgw_catchments"
-CATCHMENTS_PROVIDER: Final = "IMGW"
 CATCHMENTS_SUBDIRS: Final = ("stations", "map")
+
+
+@dataclass(frozen=True)
+class CatchmentsSlot:
+    """
+    The catchments of one provider's gauges, read from Kartograf's store (ADR-037, ADR-076).
+
+    One slot, its versions in ``<directory>/<label>_<sha8>/``, each with its index, the
+    catchments at full resolution (``stations/``) and simplified for the map (``map/``).
+
+    Attributes
+    ----------
+    provider : str
+        The provider whose gauges these are.
+    follows : str
+        The provider whose state an instance's servers ask besides: that of the
+        collection, where its licence is stricter (CAMELS-CZ), else ``provider``.
+    collection : str
+        The name of the collection the catchments come from.
+    key : str
+        The dataset key of the versions' sidecars.
+    directory : str
+        The directory of the versions, relative to the data root.
+    """
+
+    provider: str
+    follows: str
+    collection: str
+    key: str
+    directory: str
+
+    @property
+    def slot(self) -> str:
+        """The slot: ``catchments:<key>``."""
+        return f"catchments:{self.key}"
+
+
+CATCHMENTS: Final[Mapping[str, CatchmentsSlot]] = {
+    item.provider: item
+    for item in (
+        CatchmentsSlot(
+            "IMGW",
+            "IMGW",
+            "CAMELS-PL",
+            "pl.imgw.catchments",
+            "catchments/versions/imgw_catchments",
+        ),
+        CatchmentsSlot(
+            "CHMU",
+            "CAMELSCHMU",
+            "CAMELS-CZ",
+            "cz.chmu.catchments",
+            "catchments/versions/chmu_catchments",
+        ),
+    )
+}
+"""The catchments' slots by the provider whose gauges they are of."""
+
+
+def catchments_slot(slot: str | None) -> CatchmentsSlot | None:
+    """The catchments a slot (``catchments:<key>``) names, None for any other slot."""
+    return next((item for item in CATCHMENTS.values() if item.slot == slot), None)
+
+
 PROFILES_SCHEMA: Final = "obserwator-profiles/1"
 PROFILES_FILE: Final = "profiles.json"
 # The profiles of a platform (ADR-047): a slot per profile dataset and calendar month,
@@ -804,7 +861,8 @@ def _slot_provider(slot: str | None) -> str | None:
             None,
         )
     if kind == "catchments":
-        return CATCHMENTS_PROVIDER if key == CATCHMENTS_KEY else None
+        found = catchments_slot(slot)
+        return None if found is None else found.provider
     origin = _registry_origin(key) if key else None
     return None if origin is None else origin[1]
 
@@ -898,9 +956,11 @@ def _entry(
                     ),
                 )
         if kind == "catchments":
+            named = catchments_slot(slot)
             if (
-                meta.dataset != CATCHMENTS_KEY
-                or meta.provider != CATCHMENTS_PROVIDER
+                named is None
+                or meta.dataset != named.key
+                or meta.provider != named.provider
                 or meta.extra.get("derived") != "catchments"
             ):
                 raise _Invalid(
@@ -1200,7 +1260,7 @@ _SLOT_GRAMMAR = message(
     monthly=", ".join(item.key for item in datasets() if monthly_series(item)),
     values=", ".join(_CATALOG_DATASETS.values()),
     analyses=", ".join(f"{owner.key_prefix}.analyses" for owner in providers()),
-    catchments=CATCHMENTS_SLOT,
+    catchments=", ".join(item.slot for item in CATCHMENTS.values()),
     profiles=", ".join(item.key for item in datasets() if builds_profiles(item)),
 )
 _PMAXTP_KEY = "pl.imgw.pmaxtp"
@@ -1566,11 +1626,14 @@ def _scan_catchments(root: Path, versions: Path, known: _Known) -> Iterator[Stor
     Catchments versions and problems below ``catchments/versions/`` (ADR-037).
 
     The directory ``imgw_catchments`` holds the versions of the slot
-    ``catchments:pl.imgw.catchments``; any other element is unknown.
+    ``catchments:pl.imgw.catchments``, ``chmu_catchments`` those of
+    ``catchments:cz.chmu.catchments`` (`CATCHMENTS`); any other element is unknown.
     """
-    slot_dir = PurePosixPath(CATCHMENTS_DIR).name
+    slots = {
+        PurePosixPath(item.directory).name: item.slot for item in CATCHMENTS.values()
+    }
     for child in _directories(root, versions):
-        if isinstance(child, StoreEntry) or child.name != slot_dir:
+        if isinstance(child, StoreEntry) or child.name not in slots:
             yield child if isinstance(child, StoreEntry) else _unknown(root, child)
             continue
         for version in _directories(root, child):
@@ -1578,7 +1641,7 @@ def _scan_catchments(root: Path, versions: Path, known: _Known) -> Iterator[Stor
                 root,
                 version,
                 "catchments",
-                CATCHMENTS_SLOT,
+                slots[child.name],
                 CATCHMENTS_FILE,
                 known,
                 subdirs=CATCHMENTS_SUBDIRS,
@@ -1746,7 +1809,7 @@ def iter_store(
         ``stations/versions/<provider catalog>/<label>_<sha8>``,
         ``pmaxtp/versions/<method>/<cell>/<label>_<sha8>``,
         ``analyses/versions/<key prefix>/<label>_<sha8>``,
-        ``catchments/versions/imgw_catchments/<label>_<sha8>`` or
+        ``catchments/versions/<imgw|chmu>_catchments/<label>_<sha8>`` or
         ``profiles/versions/<slug>/<YYYY-MM>/<label>_<sha8>``), mapped to the
         names of its data files: the main file of the version, e.g.
         ``("codz_2024.zip",)``. Such a version comes back as an entry with
@@ -1892,10 +1955,10 @@ def _slot_location(
             ANALYSES_FILE,
             {"subdirs": ("stations",)},
         )
-    if slot == CATCHMENTS_SLOT:
+    if (catchments := catchments_slot(slot)) is not None:
         return (
             "catchments",
-            _validate_slot(root, CATCHMENTS_DIR),
+            _validate_slot(root, catchments.directory),
             CATCHMENTS_FILE,
             {"subdirs": CATCHMENTS_SUBDIRS},
         )
@@ -1935,8 +1998,9 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         ``pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>``,
         ``analyses:<provider key prefix>.analyses``
         (``analyses:pl.imgw.analyses``, ``analyses:cz.chmu.analyses``),
-        ``catchments:pl.imgw.catchments`` (CAMELS-PL's catchments of IMGW-PIB's
-        gauges, ADR-037) or, of a profile dataset, ``profiles:<key>:<YYYY-MM>``
+        ``catchments:pl.imgw.catchments`` or ``catchments:cz.chmu.catchments`` (the
+        catchments of IMGW-PIB's and ČHMÚ's gauges, ADR-037, ADR-076) or, of a
+        profile dataset, ``profiles:<key>:<YYYY-MM>``
         (one slot per calendar month, ADR-047; e.g.
         ``profiles:eu.cmems.mooring_profiles:2026-11``). A key of
         ``datasets.RENAMED_KEYS`` names the same slot. Station

@@ -248,12 +248,14 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     view = data_commands(provider="CHMU")
 
     groups = {command.name.split()[0] for command in view}
-    assert not groups & {"pmaxtp", "catchments"}
+    assert "pmaxtp" not in groups
+    # The catchments of its gauges are CAMELS-CZ's (ADR-076)
+    assert "catchments" in groups
     # Of the group `current` only the neutral `current read` (ADR-043) is ČHMÚ's.
     assert [c.name for c in view if c.name.startswith("current ")] == ["current read"]
-    # Without IMGW-PIB's six current, five pmaxtp and three catchments commands,
-    # current poll's and store import (fed by files)
-    assert len(view) == 33
+    # Without IMGW-PIB's six current and five pmaxtp commands, current poll's and store
+    # import (fed by files)
+    assert len(view) == 37
     for command in view:
         for option in command.options:
             if option.name in ("dataset", "datasets"):

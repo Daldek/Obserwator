@@ -62,7 +62,7 @@
     },
     {
       "name": "CatchmentsReport",
-      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, release: str | None, catchments: int, gauges: int, repaired: tuple[str, ...], upstream_pairs: int, files: tuple[obserwator.output.FileResult, ...] = ())"
+      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, release: str | None, catchments: int, gauges: int, repaired: tuple[str, ...], upstream_pairs: int, files: tuple[obserwator.output.FileResult, ...] = (), provider: str = 'IMGW')"
     },
     {
       "name": "CommandCall",
@@ -458,7 +458,7 @@
     },
     {
       "name": "build_catchments",
-      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, kartograf_root: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.catchments.CatchmentsReport"
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, provider: str = 'IMGW', kartograf_root: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.catchments.CatchmentsReport"
     },
     {
       "name": "build_pmaxtp_url",
@@ -478,7 +478,7 @@
     },
     {
       "name": "check_catchments",
-      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, kartograf_root: str | os.PathLike[str] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None) -> obserwator.store.types.StorePlan"
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, provider: str = 'IMGW', kartograf_root: str | os.PathLike[str] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None) -> obserwator.store.types.StorePlan"
     },
     {
       "name": "check_command",
@@ -566,7 +566,7 @@
     },
     {
       "name": "export_catchments",
-      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, station: str | None = None, format: Literal['geojson', 'gpkg'] = 'geojson', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, provider: str | None = None, station: str | None = None, format: Literal['geojson', 'gpkg'] = 'geojson', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
     },
     {
       "name": "export_hec",
@@ -670,7 +670,7 @@
     },
     {
       "name": "list_catchments",
-      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, stations: collections.abc.Iterable[str] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> tuple[obserwator.store.catchments.CatchmentSummary, ...]"
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, provider: str | None = None, stations: collections.abc.Iterable[str] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> tuple[obserwator.store.catchments.CatchmentSummary, ...]"
     },
     {
       "name": "list_commands",

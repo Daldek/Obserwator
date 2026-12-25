@@ -2550,7 +2550,7 @@
     },
     {
       "check": "catchments build",
-      "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.",
+      "description": "Build the catchments of a provider's gauges. They are read from Kartograf's store, CAMELS-PL's for IMGW-PIB or CAMELS-CZ's for ČHMÚ: each gauge gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2605,12 +2605,12 @@
       "group": "catchments",
       "i18n": {
         "pl": {
-          "description": "Zbuduj zlewnie CAMELS-PL. Są czytane z magazynu Kartografa dla wodowskazów IMGW-PIB: każdy dostaje zlewnię w pełnej rozdzielczości i uproszczoną do mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa zostawiają bieżącą wersję.",
+          "description": "Zbuduj zlewnie wodowskazów dostawcy. Są czytane z magazynu Kartografa, z CAMELS-PL dla IMGW-PIB albo z CAMELS-CZ dla ČHMÚ: każdy wodowskaz dostaje zlewnię w pełnej rozdzielczości i uproszczoną do mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa zostawiają bieżącą wersję.",
           "rules": [
-            "magazyn Kartografa: kartograf_root, inaczej domyślny magazyn Kartografa (KARTOGRAF_ROOT, potem root w nogat.toml w sekcji kartograf, inaczej <data_dir>/kartograf); potrzebuje CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) i dodatku catchments",
+            "magazyn Kartografa: kartograf_root, inaczej domyślny magazyn Kartografa (KARTOGRAF_ROOT, potem root w nogat.toml w sekcji kartograf, inaczej <data_dir>/kartograf); potrzebuje CAMELS-PL albo CAMELS-CZ (kartograf hydro download --product camels --country pl|cz --whole-country) i dodatku catchments",
             "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
           ],
-          "summary": "Zbuduj zlewnie CAMELS-PL."
+          "summary": "Zbuduj zlewnie wodowskazów dostawcy."
         }
       },
       "name": "catchments build",
@@ -2628,7 +2628,27 @@
           "type": "string"
         },
         {
-          "description": "Kartograf's store to read CAMELS-PL's catchments and gauges from; default: Kartograf's default store (KARTOGRAF_ROOT)",
+          "default": "IMGW",
+          "description": "Whose gauges: IMGW (IMGW-PIB, from CAMELS-PL) or CHMU (ČHMÚ, from CAMELS-CZ)",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Kartograf's store to read the catchments from; default: Kartograf's default store (KARTOGRAF_ROOT)",
           "flags": [
             "--kartograf-root"
           ],
@@ -2655,15 +2675,15 @@
       },
       "result_type": "CatchmentsReport",
       "rules": [
-        "Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments",
+        "Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL or CAMELS-CZ (kartograf hydro download --product camels --country pl|cz --whole-country) and the extra catchments",
         "store only: no output_dir, the input or the result of the command is the store"
       ],
       "store_only": true,
-      "summary": "Build the CAMELS-PL catchments."
+      "summary": "Build the catchments of a provider's gauges."
     },
     {
       "check": "catchments export",
-      "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.",
+      "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one of a provider; the file carries the attribution: the citation of CAMELS-PL or CAMELS-CZ with the provider's lines.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -2704,7 +2724,7 @@
       "group": "catchments",
       "i18n": {
         "pl": {
-          "description": "Wyeksportuj zlewnie do GeoJSON albo GeoPackage. Jednego wodowskazu albo wszystkie; plik niesie atrybucję: cytowanie CAMELS-PL z liniami IMGW-PIB.",
+          "description": "Wyeksportuj zlewnie do GeoJSON albo GeoPackage. Jednego wodowskazu albo wszystkie jednego dostawcy; plik niesie atrybucję: cytowanie CAMELS-PL albo CAMELS-CZ z liniami dostawcy.",
           "rules": [
             "format=gpkg wymaga output; REST zwraca każdy format jako załącznik",
             "output to jeden plik: istniejący plik wymaga force, a plik w magazynie to konflikt"
@@ -2741,13 +2761,32 @@
           "type": "string"
         },
         {
-          "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
+          "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "One gauge's catchment (its code; default: every catchment of the provider)",
           "flags": [
             "--station"
           ],
           "label": "Station",
           "name": "station",
-          "pattern": "^(IMGW:)?[0-9]{9}$",
+          "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
           "required": false,
           "type": "string"
         },
@@ -2827,7 +2866,7 @@
     },
     {
       "check": null,
-      "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the CAMELS-PL release.",
+      "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the release of CAMELS-PL or CAMELS-CZ.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2870,7 +2909,7 @@
       "group": "catchments",
       "i18n": {
         "pl": {
-          "description": "Wypisz zlewnie. Każda podaje powierzchnię, wodowskazy powyżej i wydanie CAMELS-PL.",
+          "description": "Wypisz zlewnie. Każda podaje powierzchnię, wodowskazy powyżej i wydanie CAMELS-PL albo CAMELS-CZ.",
           "rules": [],
           "summary": "Wypisz zlewnie."
         }
@@ -2904,18 +2943,37 @@
           "type": "string"
         },
         {
-          "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
+          "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Only these gauges (comma-separated codes of one provider), in this order (default: every gauge by code)",
           "flags": [
             "--stations"
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^(IMGW:)?[0-9]{9}$",
+            "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
             "type": "string"
           },
           "label": "Stations",
           "name": "stations",
-          "pattern": "^(IMGW:)?[0-9]{9}$",
+          "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
           "required": false,
           "type": "array"
         },
@@ -3498,7 +3556,7 @@
               "value": "analyses export"
             },
             {
-              "meaning": "Build the CAMELS-PL catchments.",
+              "meaning": "Build the catchments of a provider's gauges.",
               "value": "catchments build"
             },
             {
@@ -10109,7 +10167,7 @@
               "value": "analyses"
             },
             {
-              "meaning": "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
+              "meaning": "Stored version of the catchments of a provider's gauges (CAMELS-PL, CAMELS-CZ)",
               "value": "catchments"
             },
             {
@@ -10730,7 +10788,7 @@
               "value": "analyses"
             },
             {
-              "meaning": "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
+              "meaning": "Stored version of the catchments of a provider's gauges (CAMELS-PL, CAMELS-CZ)",
               "value": "catchments"
             },
             {

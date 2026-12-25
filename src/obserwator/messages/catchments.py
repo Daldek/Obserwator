@@ -1,4 +1,4 @@
-"""Messages of the CAMELS-PL catchments read from Kartograf's store (``store/catchments.py``, ADR-037)."""
+"""Messages of the catchments read from Kartograf's store (``store/catchments.py``, ADR-037)."""
 
 from obserwator.messages import Text
 
@@ -14,16 +14,28 @@ MESSAGES = {
         "Zainstaluj Obserwatora z dodatkiem catchments: {install}",
     ),
     "hint_download": Text(
-        "Fetch the catchments of CAMELS-PL into Kartograf's store first: kartograf "
-        "hydro download --product camels --country pl --whole-country (give the store "
-        "with --kartograf-root, else Kartograf's default store is read)",
-        "Najpierw pobierz zlewnie CAMELS-PL do magazynu Kartografa: kartograf hydro "
-        "download --product camels --country pl --whole-country (magazyn wskaż przez "
-        "--kartograf-root, inaczej czytany jest domyślny magazyn Kartografa)",
+        "Fetch the catchments of {source} into Kartograf's store first: kartograf "
+        "hydro download --product camels --country {country} --whole-country (give the "
+        "store with --kartograf-root, else Kartograf's default store is read)",
+        "Najpierw pobierz zlewnie {source} do magazynu Kartografa: kartograf hydro "
+        "download --product camels --country {country} --whole-country (magazyn wskaż "
+        "przez --kartograf-root, inaczej czytany jest domyślny magazyn Kartografa)",
     ),
     "hint_build": Text(
-        "Build them from Kartograf's store: obserwator catchments build",
-        "Zbuduj je z magazynu Kartografa: obserwator catchments build",
+        "Build them from Kartograf's store: obserwator catchments build --provider "
+        "{provider}",
+        "Zbuduj je z magazynu Kartografa: obserwator catchments build --provider "
+        "{provider}",
+    ),
+    "no_collection": Text(
+        "No collection gives the catchments of the gauges of {provider}: name one of "
+        "{allowed}",
+        "Żaden zbiór nie podaje zlewni wodowskazów dostawcy {provider}: podaj jednego z "
+        "{allowed}",
+    ),
+    "other_provider": Text(
+        "The catchments version {version} is of the gauges of {provider}",
+        "Wersja zlewni {version} dotyczy wodowskazów dostawcy {provider}",
     ),
     "no_kartograf_store": Text(
         "No Kartograf store at {root}",
@@ -34,18 +46,18 @@ MESSAGES = {
         "{root} nie jest magazynem Kartografa: nie ma pliku {marker}",
     ),
     "no_kartograf_file": Text(
-        "The Kartograf store {root} has no {unit} of {segment}: no CAMELS-PL release "
+        "The Kartograf store {root} has no {unit} of {segment}: no {source} release "
         "was fetched into it",
         "Magazyn Kartografa {root} nie ma pliku {unit} segmentu {segment}: nie "
-        "pobrano do niego żadnego wydania CAMELS-PL",
+        "pobrano do niego żadnego wydania {source}",
     ),
     "kartograf_sidecar_unreadable": Text(
         "The sidecar of {path} in Kartograf's store cannot be read",
         "Nie można odczytać pliku metadanych {path} w magazynie Kartografa",
     ),
     "kartograf_file_unexpected": Text(
-        "{path} is no file of {dataset} in EPSG:2180 with its release in the sidecar",
-        "{path} nie jest plikiem {dataset} w EPSG:2180 z wydaniem w pliku metadanych",
+        "{path} is no file of {dataset} in {crs} with its release in the sidecar",
+        "{path} nie jest plikiem {dataset} w {crs} z wydaniem w pliku metadanych",
     ),
     "kartograf_without_lines": Text(
         "The sidecar of {path} carries no attribution lines",
@@ -66,18 +78,16 @@ MESSAGES = {
         "Nie można odczytać warstwy {path}: {reason}",
     ),
     "fields": Text(
-        "The layer of {path} must have the fields gauge_id, gauge_name and "
-        "water_body_name, it has: {fields}",
-        "Warstwa {path} musi mieć pola gauge_id, gauge_name i water_body_name, ma: "
-        "{fields}",
+        "The layer of {path} must have the fields {needed}, it has: {fields}",
+        "Warstwa {path} musi mieć pola {needed}, ma: {fields}",
     ),
     "crs": Text(
-        "The layer of {path} is in {crs}, not in EPSG:2180",
-        "Warstwa {path} jest w układzie {crs}, nie w EPSG:2180",
+        "The layer of {path} is in {crs}, not in {needed}",
+        "Warstwa {path} jest w układzie {crs}, nie w {needed}",
     ),
     "bad_code": Text(
-        "Feature {row} of {path} has no IMGW-PIB code of nine digits: {code}",
-        "Obiekt {row} pliku {path} nie ma dziewięciocyfrowego kodu IMGW-PIB: {code}",
+        "Feature {row} of {path} has no station code of {provider}: {code}",
+        "Obiekt {row} pliku {path} nie ma kodu stacji dostawcy {provider}: {code}",
     ),
     "no_geometry": Text(
         "The gauge {station} has no geometry in {path}",
@@ -105,8 +115,8 @@ MESSAGES = {
         "powierzchni",
     ),
     "gauge_without_catchment": Text(
-        "The gauge {station} of CAMELS-PL's gauging stations has no catchment",
-        "Wodowskaz {station} z listy wodowskazów CAMELS-PL nie ma zlewni",
+        "The gauge {station} of the gauging stations of {source} has no catchment",
+        "Wodowskaz {station} z listy wodowskazów {source} nie ma zlewni",
     ),
     "read": Text(
         "Read {count} catchments from Kartograf's store",
@@ -135,20 +145,20 @@ MESSAGES = {
         "Opublikowano wersję zlewni {version}",
     ),
     "plan_missing": Text(
-        "No catchments version yet: a build reads CAMELS-PL {release} from Kartograf's "
+        "No catchments version yet: a build reads {source} {release} from Kartograf's "
         "store",
-        "Brak wersji zlewni: budowa odczyta CAMELS-PL {release} z magazynu Kartografa",
+        "Brak wersji zlewni: budowa odczyta {source} {release} z magazynu Kartografa",
     ),
     "plan_current": Text(
-        "The version {version} was built from CAMELS-PL {release} as Kartograf's store "
+        "The version {version} was built from {source} {release} as Kartograf's store "
         "holds it now",
-        "Wersję {version} zbudowano z CAMELS-PL {release} w takiej postaci, w jakiej "
+        "Wersję {version} zbudowano z {source} {release} w takiej postaci, w jakiej "
         "jest teraz w magazynie Kartografa",
     ),
     "plan_newer": Text(
-        "Kartograf's store holds other files (CAMELS-PL {release}) than those of the "
+        "Kartograf's store holds other files ({source} {release}) than those of the "
         "version {version}, or the method changed: a build writes a new version",
-        "Magazyn Kartografa zawiera inne pliki (CAMELS-PL {release}) niż te, z których "
+        "Magazyn Kartografa zawiera inne pliki ({source} {release}) niż te, z których "
         "zbudowano wersję {version}, albo zmieniła się metoda: budowa zapisze nową "
         "wersję",
     ),
@@ -174,20 +184,20 @@ MESSAGES = {
         "Brak wersji zlewni w {version}",
     ),
     "no_version": Text(
-        "The data root holds no catchments",
-        "Katalog danych nie zawiera zlewni",
+        "The data root holds no catchments of the gauges of {provider}",
+        "Katalog danych nie zawiera zlewni wodowskazów dostawcy {provider}",
     ),
     "version_collision": Text(
         "Another catchments version holds the directory {path}",
         "Katalog {path} zajmuje inna wersja zlewni",
     ),
     "station_code": Text(
-        "{station} is no IMGW-PIB gauge code of nine digits",
-        "{station} nie jest dziewięciocyfrowym kodem wodowskazu IMGW-PIB",
+        "{station} is no station code of {provider}",
+        "{station} nie jest kodem stacji dostawcy {provider}",
     ),
     "no_catchment": Text(
-        "The gauge {station} has no catchment in CAMELS-PL {release}",
-        "Wodowskaz {station} nie ma zlewni w CAMELS-PL {release}",
+        "The gauge {station} has no catchment in {source} {release}",
+        "Wodowskaz {station} nie ma zlewni w {source} {release}",
     ),
     "exported": Text(
         "Exported {count} catchments",
