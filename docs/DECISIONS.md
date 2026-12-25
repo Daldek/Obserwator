@@ -74,6 +74,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) | The CAMELS family and ČHMÚ's CAMELS-CZ | 2026-12-25 | Accepted; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) |
 | [ADR-074](#adr-074-the-synoptic-terms-as-an-hourly-series) | The synoptic terms as an hourly series | 2026-12-25 | Accepted; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 |
 | [ADR-075](#adr-075-the-wind-of-the-seas-platforms) | The wind of the sea's platforms | 2026-12-25 | Accepted; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5 |
+| [ADR-076](#adr-076-the-catchments-of-čhmús-gauges) | The catchments of ČHMÚ's gauges | 2026-12-25 | Accepted; extends [ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store), completes [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) |
 
 ---
 
@@ -2623,7 +2624,7 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 - **D7 CC BY-NC 4.0 governs,** the stricter of the two, until the authors say otherwise. The provider is off in the servers by default (`served_by_default`): neither its datasets, nor its attributes on ČHMÚ's stations, nor its lines are served until `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The command line and the library read it.
 - **D8 Lines.** LC, the citation the record asks for with the DOI of the record read, and LCP on every product; EL, the Copernicus credit of ERA5-Land, on its series, the attributes (the climate indices are its means of 1981–2020) and the ZIP; ČHMÚ's C and CP on its forcing, the attributes and the ZIP. LC names one record, so nothing fills it.
 
-**Alternatives rejected.** A second adapter copied from CAMELS-PL's. A switch of its own beside `e_obs`: the state of a provider is one already, off by default, and covers every route. The code from the gauge's name: wrong for nine. The boundaries of the release's shapefile: geometry comes from Kartograf ([ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)), which has no product of it yet, so ČHMÚ's stations have no catchment. The record's two other ZIPs: `CAMELS-CZ-Hourly.zip` was not asked for, and `Caravan-Extension-CZ.zip` (913 MB) repeats ERA5-Land and the attributes with the same values; its days are more (read for one gauge: 1950-01-02 to 2025-07-29), which nobody has asked for yet.
+**Alternatives rejected.** A second adapter copied from CAMELS-PL's. A switch of its own beside `e_obs`: the state of a provider is one already, off by default, and covers every route. The code from the gauge's name: wrong for nine. The boundaries of the release's shapefile: geometry comes from Kartograf ([ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)), which had no product of it then; [ADR-076](#adr-076-the-catchments-of-čhmús-gauges) reads them there. The record's two other ZIPs: `CAMELS-CZ-Hourly.zip` was not asked for, and `Caravan-Extension-CZ.zip` (913 MB) repeats ERA5-Land and the attributes with the same values; its days are more (read for one gauge: 1950-01-02 to 2025-07-29), which nobody has asked for yet.
 
 **Consequences.** Additive under ECO-085: the provider, its three datasets and catalog, 33 variables, the origins `camels_cz`, `camels_cz_chmu` and `era5_land`. LC, LCP and EL are rows of Nogat DEV §20 (ECO-136), at the end of its order; the regulamin's template has no block of them yet. A release that ČHMÚ confirms as CC BY 4.0 needs another LC and another default.
 
@@ -2678,3 +2679,30 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** One dataset more; a first `series build` of it reads every file of the platforms once. Catalogs, profiles, `current read` and the stored series do not change.
 
 **Tests.** `tests/unit/test_series_wind.py`.
+
+## ADR-076: The catchments of ČHMÚ's gauges
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-136, ECO-059, DEV §20 (C, CP, LC, LCP), AGI-4.1; extends [ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store), completes [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz); Kartograf ADR-076
+
+**Context.** [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) left the boundaries of CAMELS-CZ out, since Kartograf had no product of them. It now keeps the shapefile of the release, five files as one version, in WGS 84. ADR-037's build was written for one collection: CAMELS-PL's two GeoPackages in EPSG:2180.
+
+**Decisions.**
+
+- **D1 One build for the family.** What differs is a row of `_COLLECTIONS`: Kartograf's dataset, segment and units, the fields, the two coordinate systems, the licence and the line of the processing. IMGW-PIB's versions stay `unchanged`.
+- **D2 A slot of the national provider:** `catchments:cz.chmu.catchments` in `catchments/versions/chmu_catchments/`, provider `CHMU`, for ADR-037 C1's reason: the gauges are ČHMÚ's.
+- **D3 The option `provider`** of `catchments build` (default `IMGW`), `list` and `export` (default: the provider of the gauges named, else `IMGW`). `catchments read` needs none: the code tells.
+- **D4 Codes come from the attribute table,** read by the function that reads them for the series. Of Žatec's two gauges with one station number the one ADR-073 keeps is kept; the other is named by the warning `gauge_left_out`.
+- **D5 Lengths and overlaps are computed in UTM zone 33N,** because a tolerance of 20 m has no meaning in degrees. The full outline keeps the published coordinates and is not projected there and back. The area is the ellipsoid's, as before.
+- **D6 What the shapefile does not give stays null:** the name, the water body and the point. The gauge is located by ČHMÚ's catalog.
+- **D7 The catchments are served only where both ČHMÚ and `CAMELSCHMU` are.** The first is on by default, the second off, and the licence, CC BY-NC 4.0, is the second's. Otherwise the boundaries would reach a public service through the national provider. This holds for the commands, the stored version's path, `store list` and the GUI.
+- **D8 `catchments_by_provider`** stands beside `catchments` in `store info --contents` and the GUI's session. `catchments` stays IMGW-PIB's, which the web portal's page reads.
+
+**Checked on the release of 2025-11-30:** 248 catchments of 249 outlines, 1,595 pairs of a gauge and one upstream, no invalid outline, 235 s, 76 MB. The areas differ from the published ones by at most 0.004 %.
+
+**Alternatives rejected.** A slot of the provider `CAMELSCHMU`: „Zlewnia” belongs to ČHMÚ's station, and an instance filters by it. Overlaps in degrees: the snapping and the tolerances are metres. The names from the attribute files: they lie in the raw root, which the build does not read, and ČHMÚ's catalog has them. Building both providers in one call: either collection may be absent, and their licences differ.
+
+**Consequences.** Additive under ECO-085: one slot, one directory, one option, one field. A reader that knows the one slot must learn the second before it is written to a store it scans. The extra `catchments` keeps its lower bound, since an older Kartograf answers `not_found` with the command to run.
+
+**Tests.** `tests/unit/test_catchments_cz.py`, `tests/unit/gui/test_camels_cz.py`, `tests/unit/test_api_instance.py`.

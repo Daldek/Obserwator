@@ -1,5 +1,5 @@
 """
-The CAMELS-PL catchments of the GUI (ADR-037): the strip's lines and a gauge's files.
+The catchments of the GUI (ADR-037): the strip's lines of CAMELS-PL and a gauge's files.
 
 What a gauge's answer holds is `obserwator.store.catchment_map`'s, which the command
 ``catchments read`` gives too; the page's own are the addresses of its files.
@@ -28,7 +28,7 @@ PROCESSED = str(message("legal.camels_processed_attribution"))
 
 def screen_lines(served: ServedCatchments) -> list[dict[str, object]]:
     """
-    The catchments' lines as the strip declares them (Nogat kit's ``screen-lines``).
+    CAMELS-PL's lines as the strip declares them (Nogat kit's ``screen-lines``).
 
     The citation of the release (L, the line naming its DOI) byte for byte, shown as its
     short form LK „Źródło: CAMELS-PL <version>, CC BY 4.0” with „CAMELS-PL <version>”

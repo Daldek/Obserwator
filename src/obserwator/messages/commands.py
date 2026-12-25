@@ -1152,14 +1152,14 @@ MESSAGES = {
         "SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
     ),
     "catchments_build_description": Text(
-        "Build the CAMELS-PL catchments. They are read from Kartograf's store for "
-        "IMGW-PIB's gauges: each gets its catchment at full resolution and simplified "
-        "for the map, its area and the gauges upstream; unchanged Kartograf files keep "
-        "the current version.",
-        "Zbuduj zlewnie CAMELS-PL. Są czytane z magazynu Kartografa dla wodowskazów "
-        "IMGW-PIB: każdy dostaje zlewnię w pełnej rozdzielczości i uproszczoną do "
-        "mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa "
-        "zostawiają bieżącą wersję.",
+        "Build the catchments of a provider's gauges. They are read from Kartograf's "
+        "store, CAMELS-PL's for IMGW-PIB or CAMELS-CZ's for ČHMÚ: each gauge gets its "
+        "catchment at full resolution and simplified for the map, its area and the "
+        "gauges upstream; unchanged Kartograf files keep the current version.",
+        "Zbuduj zlewnie wodowskazów dostawcy. Są czytane z magazynu Kartografa, z "
+        "CAMELS-PL dla IMGW-PIB albo z CAMELS-CZ dla ČHMÚ: każdy wodowskaz dostaje "
+        "zlewnię w pełnej rozdzielczości i uproszczoną do mapy, jej powierzchnię i "
+        "wodowskazy powyżej; niezmienione pliki Kartografa zostawiają bieżącą wersję.",
     ),
     "catchments_read_description": Text(
         "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all "
@@ -1169,25 +1169,29 @@ MESSAGES = {
     ),
     "catchments_list_description": Text(
         "List the catchments. Each gives the gauge's area, the gauges upstream and the "
-        "CAMELS-PL release.",
+        "release of CAMELS-PL or CAMELS-CZ.",
         "Wypisz zlewnie. Każda podaje powierzchnię, wodowskazy powyżej i wydanie "
-        "CAMELS-PL.",
+        "CAMELS-PL albo CAMELS-CZ.",
     ),
     "catchments_export_description": Text(
-        "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the "
-        "file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.",
+        "Export catchments as GeoJSON or GeoPackage. One gauge's or every one of a "
+        "provider; the file carries the attribution: the citation of CAMELS-PL or "
+        "CAMELS-CZ with the provider's lines.",
         "Wyeksportuj zlewnie do GeoJSON albo GeoPackage. Jednego wodowskazu albo "
-        "wszystkie; plik niesie atrybucję: cytowanie CAMELS-PL z liniami IMGW-PIB.",
+        "wszystkie jednego dostawcy; plik niesie atrybucję: cytowanie CAMELS-PL albo "
+        "CAMELS-CZ z liniami dostawcy.",
     ),
     "catchments_rule_kartograf": Text(
         "Kartograf's store: kartograf_root, else Kartograf's default store "
         "(KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else "
-        "<data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product "
-        "camels --country pl --whole-country) and the extra catchments",
+        "<data_dir>/kartograf); it needs CAMELS-PL or CAMELS-CZ (kartograf hydro "
+        "download --product camels --country pl|cz --whole-country) and the extra "
+        "catchments",
         "magazyn Kartografa: kartograf_root, inaczej domyślny magazyn Kartografa "
         "(KARTOGRAF_ROOT, potem root w nogat.toml w sekcji kartograf, inaczej "
-        "<data_dir>/kartograf); potrzebuje CAMELS-PL (kartograf hydro download "
-        "--product camels --country pl --whole-country) i dodatku catchments",
+        "<data_dir>/kartograf); potrzebuje CAMELS-PL albo CAMELS-CZ (kartograf hydro "
+        "download --product camels --country pl|cz --whole-country) i dodatku "
+        "catchments",
     ),
     "catchments_export_rule_gpkg": Text(
         "format=gpkg needs output; REST answers every format as an attachment",
@@ -1505,20 +1509,30 @@ MESSAGES = {
         "zlewnie są czytane",
     ),
     "kartograf_root_help": Text(
-        "Kartograf's store to read CAMELS-PL's catchments and gauges from; default: "
-        "Kartograf's default store (KARTOGRAF_ROOT)",
-        "Magazyn Kartografa, z którego czytane są zlewnie i wodowskazy CAMELS-PL; "
-        "domyślnie: domyślny magazyn Kartografa (KARTOGRAF_ROOT)",
+        "Kartograf's store to read the catchments from; default: Kartograf's default "
+        "store (KARTOGRAF_ROOT)",
+        "Magazyn Kartografa, z którego czytane są zlewnie; domyślnie: domyślny magazyn "
+        "Kartografa (KARTOGRAF_ROOT)",
+    ),
+    "catchments_build_provider_help": Text(
+        "Whose gauges: IMGW (IMGW-PIB, from CAMELS-PL) or CHMU (ČHMÚ, from CAMELS-CZ)",
+        "Czyje wodowskazy: IMGW (IMGW-PIB, z CAMELS-PL) albo CHMU (ČHMÚ, z CAMELS-CZ)",
+    ),
+    "catchments_provider_help": Text(
+        "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the "
+        "gauges named, else IMGW",
+        "Czyje wodowskazy: IMGW (IMGW-PIB) albo CHMU (ČHMÚ); domyślnie dostawca "
+        "podanych wodowskazów, inaczej IMGW",
     ),
     "catchments_stations_help": Text(
-        "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: "
-        "every gauge by code)",
-        "Tylko te wodowskazy (kody IMGW-PIB rozdzielone przecinkami), w tej kolejności "
-        "(domyślnie wszystkie według kodu)",
+        "Only these gauges (comma-separated codes of one provider), in this order "
+        "(default: every gauge by code)",
+        "Tylko te wodowskazy (kody jednego dostawcy rozdzielone przecinkami), w tej "
+        "kolejności (domyślnie wszystkie według kodu)",
     ),
     "catchments_station_help": Text(
-        "One gauge's catchment (IMGW-PIB code; default: every catchment)",
-        "Zlewnia jednego wodowskazu (kod IMGW-PIB; domyślnie wszystkie zlewnie)",
+        "One gauge's catchment (its code; default: every catchment of the provider)",
+        "Zlewnia jednego wodowskazu (jego kod; domyślnie wszystkie zlewnie dostawcy)",
     ),
     "catchments_export_format_help": Text(
         "Export format: geojson or gpkg (a GeoPackage, needs output)",
@@ -1549,6 +1563,12 @@ MESSAGES = {
     "pattern_imgw_station": Text(
         "IMGW-PIB station code of 9 digits, alone or as IMGW:<code>",
         "kod stacji IMGW-PIB z 9 cyfr, sam albo jako IMGW:<kod>",
+    ),
+    "pattern_catchment_station": Text(
+        "code of a gauge: 9 digits of IMGW-PIB or a WIGOS identifier of ČHMÚ, e.g. "
+        "0-203-1-001000",
+        "kod wodowskazu: 9 cyfr IMGW-PIB albo identyfikator WIGOS ČHMÚ, np. "
+        "0-203-1-001000",
     ),
     "pattern_synop_station": Text(
         "synoptic station code of 5 digits",
@@ -1595,8 +1615,10 @@ MESSAGES = {
         "Analizy stacji obliczone programami Hydrolog, Statystyk i Meteorolog",
     ),
     "group_catchments": Text(
-        "CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store",
-        "Zlewnie CAMELS-PL wodowskazów IMGW-PIB, czytane z magazynu Kartografa",
+        "Catchments of IMGW-PIB's (CAMELS-PL) and ČHMÚ's (CAMELS-CZ) gauges, read from "
+        "Kartograf's store",
+        "Zlewnie wodowskazów IMGW-PIB (CAMELS-PL) i ČHMÚ (CAMELS-CZ), czytane z "
+        "magazynu Kartografa",
     ),
     "group_commands": Text(
         "Description of the command catalog",
@@ -1904,8 +1926,8 @@ MESSAGES = {
         "Zapisana wersja analiz stacji dostawcy",
     ),
     "meaning_kind_catchments": Text(
-        "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
-        "Zapisana wersja zlewni CAMELS-PL wodowskazów IMGW-PIB",
+        "Stored version of the catchments of a provider's gauges (CAMELS-PL, CAMELS-CZ)",
+        "Zapisana wersja zlewni wodowskazów dostawcy (CAMELS-PL, CAMELS-CZ)",
     ),
     "meaning_kind_profiles": Text(
         "Stored version of a month of a platform's profiles",

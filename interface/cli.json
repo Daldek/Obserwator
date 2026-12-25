@@ -557,6 +557,12 @@
             },
             {
               "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
               "name": "--root",
               "required": false,
               "type": "string"
@@ -617,6 +623,12 @@
             {
               "default": null,
               "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
               "required": false,
               "type": "string"
             },
@@ -704,6 +716,12 @@
             {
               "default": null,
               "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
               "required": false,
               "type": "string"
             },

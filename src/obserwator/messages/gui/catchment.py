@@ -1,16 +1,16 @@
-"""A gauge's CAMELS-PL catchment (ADR-037): the section „Zlewnia”, the map, the errors."""
+"""A gauge's catchment (ADR-037, ADR-076): the section „Zlewnia”, the map, the errors."""
 
 from obserwator.messages import Text
 
 MESSAGES: dict[str, Text] = {
     # The server's answers
     "errors.no_catchments": Text(
-        "The data root holds no catchments.",
-        "Katalog danych nie zawiera zlewni.",
+        "The data root holds no catchments of this provider's gauges.",
+        "Katalog danych nie zawiera zlewni wodowskazów tego dostawcy.",
     ),
     "errors.no_catchment": Text(
-        "The station {station} has no catchment in CAMELS-PL {release}.",
-        "Stacja {station} nie ma zlewni w CAMELS-PL {release}.",
+        "The station {station} has no catchment in {source} {release}.",
+        "Stacja {station} nie ma zlewni w {source} {release}.",
     ),
     # The section „Zlewnia” of the station panel
     "station.catchment.title": Text("Catchment", "Zlewnia"),
@@ -23,6 +23,20 @@ MESSAGES: dict[str, Text] = {
         "The area is measured on the GRS 1980 ellipsoid.",
         "Zlewnia wodowskazu tak, jak publikuje ją CAMELS-PL: granice wykonane na "
         "zamówienie IMGW-PIB dla jego wodowskazów.\n\n"
+        "Mapa rysuje ją z lekkim wypełnieniem, a delikatnie także zlewnie wodowskazów "
+        "powyżej, które leżą w jej obrębie; wodowskazów poniżej nie rysuje. Oba wybory na "
+        "początku karty obowiązują też przy kolejnych wodowskazach.\n\n"
+        "Powierzchnia jest mierzona na elipsoidzie GRS 1980.",
+    ),
+    "station.catchment.info_camels_cz": Text(
+        "The gauge's catchment as ČHMÚ's CAMELS-CZ publishes it, for non-commercial use "
+        "(CC BY-NC 4.0).\n\n"
+        "The map draws it with a light fill and, faintly, the catchments of the gauges "
+        "upstream, which lie within it; the gauges downstream are not drawn. Both choices "
+        "at the top of the card hold for the next gauges too.\n\n"
+        "The area is measured on the GRS 1980 ellipsoid.",
+        "Zlewnia wodowskazu tak, jak publikuje ją zbiór CAMELS-CZ instytutu ČHMÚ, do "
+        "użytku niekomercyjnego (CC BY-NC 4.0).\n\n"
         "Mapa rysuje ją z lekkim wypełnieniem, a delikatnie także zlewnie wodowskazów "
         "powyżej, które leżą w jej obrębie; wodowskazów poniżej nie rysuje. Oba wybory na "
         "początku karty obowiązują też przy kolejnych wodowskazach.\n\n"
@@ -42,28 +56,28 @@ MESSAGES: dict[str, Text] = {
     ),
     "station.catchment.loading": Text("Loading the catchment…", "Wczytuję zlewnię…"),
     "station.catchment.none": Text(
-        "CAMELS-PL {release} has no catchment of this station.",
-        "CAMELS-PL {release} nie ma zlewni tej stacji.",
+        "{source} {release} has no catchment of this station.",
+        "{source} {release} nie ma zlewni tej stacji.",
     ),
     "station.catchment.area": Text("Catchment area", "Powierzchnia zlewni"),
     "station.catchment.upstream": Text(
         "Gauges upstream ({count})", "Wodowskazy powyżej ({count})"
     ),
     "station.catchment.upstream_none": Text(
-        "No other CAMELS-PL gauge lies upstream of this one.",
-        "Powyżej tego wodowskazu nie ma innego wodowskazu CAMELS-PL.",
+        "No other {source} gauge lies upstream of this one.",
+        "Powyżej tego wodowskazu nie ma innego wodowskazu {source}.",
     ),
     "station.catchment.not_in_catalog": Text(
         "Not in the catalogs of this service", "Brak w katalogach serwisu"
     ),
     "station.catchment.release": Text(
-        "Catchment boundaries: CAMELS-PL {release}",
-        "Granice zlewni: CAMELS-PL {release}",
+        "Catchment boundaries: {source} {release}",
+        "Granice zlewni: {source} {release}",
     ),
     "station.catchment.repaired": Text(
-        "CAMELS-PL publishes this boundary as an invalid geometry ({reason}); Obserwator "
+        "{source} publishes this boundary as an invalid geometry ({reason}); Obserwator "
         "repaired it and kept its area.",
-        "CAMELS-PL publikuje tę granicę jako niepoprawną geometrię ({reason}); "
+        "{source} publikuje tę granicę jako niepoprawną geometrię ({reason}); "
         "Obserwator ją naprawił, zachowując powierzchnię.",
     ),
     "station.catchment.simplified": Text(

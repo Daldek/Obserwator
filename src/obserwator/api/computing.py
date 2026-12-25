@@ -127,7 +127,8 @@ class Kept:
     snapshot : Snapshot
         The current versions, as the instance serves them.
     catchments : ServedCatchments or None
-        The catchments served; None without any that can be read.
+        IMGW-PIB's catchments served, whose L names its release (`shown_lines`); None
+        without any that can be read.
     programs : Mapping of str to str or None
         The version of each program of the analyses; None for one that cannot compute.
     """
@@ -197,8 +198,8 @@ class _Reading:
         assert self._data is not None
         held = None
         with suppress(ObserwatorError):
-            if served_catchments(snapshot, self._instance) is not None:
-                held = self._data.catchments(snapshot)
+            if served_catchments(snapshot, self._instance, "IMGW") is not None:
+                held = self._data.catchments(snapshot, "IMGW")
         try:
             return describe(Kept(snapshot, held, programs))
         except ObserwatorError as exc:
@@ -371,9 +372,10 @@ class Computing:
         if command == "catchments read":
             known_station(snapshot, station)
             served = None
-            if served_catchments(snapshot, served_instance()) is not None:
-                served = data.catchments(snapshot)
-            version = snapshot.catchments
+            owner = provider_of_code(station)
+            version = served_catchments(snapshot, served_instance(), owner)
+            if owner is not None and version is not None:
+                served = data.catchments(snapshot, owner)
             if served is None or version is None:
                 raise no_catchments()
             document = catchment_document(

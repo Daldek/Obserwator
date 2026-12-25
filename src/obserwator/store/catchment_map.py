@@ -1,11 +1,11 @@
 """
-The CAMELS-PL catchment of a gauge as a map draws it (ADR-037), for the GUI and ``catchments read``.
+The catchment of a gauge as a map draws it (ADR-037), for the GUI and ``catchments read``.
 
-The data root's current catchments version (`build_catchments`) is read once per version,
-IMGW-PIB catalog and instance: its index and the summary of each gauge the instance serves
-(`list_catchments` with the instance's ``keep``, ADR-025: the catchments follow IMGW-PIB's
-filter and the area clip), whose gauges upstream are named only when served too. A
-gauge's answer holds its summary, the gauges upstream (the largest catchment first), the
+The current catchments version of the gauge's provider (`build_catchments`) is read once per
+version, catalog of that provider and instance: its index and the summary of each gauge the
+instance serves (`list_catchments` with the instance's ``keep``, ADR-025: the catchments
+follow the provider's filter and the area clip), whose gauges upstream are named only when
+served too. A gauge's answer holds its summary, the gauges upstream (the largest catchment first), the
 outlines the map draws (the gauge's catchment and, faint, those upstream; none
 downstream). The outlines come from the levels the version stores for the map
 (`MAP_TOLERANCES`: 20 m and 200 m), chosen by `MAP_VERTICES`: the finest level within it
@@ -37,7 +37,7 @@ from obserwator.store.catchments import (
     list_catchments,
     read_catchments_index,
 )
-from obserwator.store.reader import CATCHMENTS_SLOT, current_version, read_catalog
+from obserwator.store.reader import CATCHMENTS, current_version, read_catalog
 from obserwator.store.snapshot import CATALOG_SLOTS, Snapshot, _version
 from obserwator.store.types import StationFeature
 
@@ -73,7 +73,7 @@ class ServedCatchments:
 
     @property
     def release(self) -> str:
-        """The CAMELS-PL release of the version (``2.1.0``)."""
+        """The release of the version's collection (``2.1.0``)."""
         return str(self.index.release["version"])
 
     def summary(self, code: str) -> CatchmentSummary:
@@ -88,7 +88,12 @@ class ServedCatchments:
         found = self.summaries.get(code)
         if found is None:
             raise ObserwatorError(
-                message("gui.errors.no_catchment", station=code, release=self.release),
+                message(
+                    "gui.errors.no_catchment",
+                    station=code,
+                    source=self.index.slot.collection,
+                    release=self.release,
+                ),
                 code="not_found",
                 details={"option": "station", "value": code, "reason": "no_catchment"},
             )
@@ -195,21 +200,23 @@ def catchment_document(
     -------
     dict
         ``station``, ``held`` (whether the version holds a catchment of it that the
-        instance serves), the ``release`` read and the ``version``; of a catchment held
-        also CAMELS-PL's ``name`` and ``water_body``, ``area_km2``, ``repaired``
+        instance serves), the ``source_name`` and the ``release`` of the collection read
+        and the ``version``; of a catchment held also the collection's ``name`` and
+        ``water_body`` (null in CAMELS-CZ, which gives none), ``area_km2``, ``repaired``
         (GEOS's reason or null), the gauges ``upstream`` (``code``, ``name`` and
-        ``river`` of the catalog, else CAMELS-PL's, ``area_km2``, ``station``: whether
+        ``river`` of the catalog, else the collection's, ``area_km2``, ``station``: whether
         the catalogs hold it), the ``map`` (``tolerance_m`` of the gauge's outline and
         ``upstream_tolerance_m``, ``vertices``, the Feature ``catchment`` and the
-        FeatureCollection ``upstream``), the ``license`` and the lines (S, P, L and LP
-        with RD). A station without one is no error: the page asks of every gauge it may have one
-        of, and says CAMELS-PL holds none.
+        FeatureCollection ``upstream``), the ``license`` and the version's lines
+        (`CatchmentsIndex.lines`). A station without one is no error: the page asks of
+        every gauge it may have one of, and says the collection holds none.
     """
     index = served.index
     head = {
         "schema": SCHEMA,
         "station_code": code,
         "station": code,
+        "source_name": index.slot.collection,
         "release": dict(index.release),
         "version": dict(version),
     }
@@ -259,7 +266,7 @@ def catchment_document(
 
 
 def no_catchments() -> ObserwatorError:
-    """``not_found`` of a data root without catchments."""
+    """``not_found`` of a data root without catchments of the station's provider."""
     return ObserwatorError(
         message("gui.errors.no_catchments"),
         code="not_found",
@@ -271,8 +278,8 @@ def read_catchment(root: RootArg | None = None, /, *, station: str) -> dict[str,
     """
     Read the catchment of a gauge and those upstream of it, simplified for a map.
 
-    CAMELS-PL's catchments in the data root (`build_catchments`, ADR-037), their
-    outlines at the finest stored level a page draws at once (`map_levels`);
+    CAMELS-PL's or CAMELS-CZ's catchments in the data root (`build_catchments`,
+    ADR-037), their outlines at the finest stored level a page draws at once (`map_levels`);
     `export_catchments` gives the outlines of 2 m.
 
     Parameters
@@ -286,13 +293,14 @@ def read_catchment(root: RootArg | None = None, /, *, station: str) -> dict[str,
     -------
     dict
         ``obserwator-catchment/1`` (`catchment_document`); ``held`` is False for a
-        station CAMELS-PL has no catchment of.
+        station the collection has no catchment of.
 
     Raises
     ------
     ObserwatorError
         ``not_found`` for a station the current catalogs do not hold, or a data root
-        without catchments (``details.reason`` ``no_catchments``).
+        without catchments of its provider's gauges (``details.reason``
+        ``no_catchments``).
     ObserwatorDataError
         If the catchments differ from their sidecar.
     ObserwatorStoreError
@@ -307,7 +315,8 @@ def read_catchment(root: RootArg | None = None, /, *, station: str) -> dict[str,
         for feature in (read_catalog(root=path, provider=provider) if held else ())
     }
     known_station(Snapshot(features=features), station)
-    version = _version(CATCHMENTS_SLOT, path)
+    catchments = CATCHMENTS.get(provider or "")
+    version = None if catchments is None else _version(catchments.slot, path)
     if version is None:
         raise no_catchments()
     served = read_served(version.path, path, None)

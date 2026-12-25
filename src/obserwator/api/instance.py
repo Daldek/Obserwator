@@ -23,8 +23,9 @@ catalog command its `Scope`, or None without an instance:
   area is ``not_found`` (``outside_area``); a command whose answer would hold stations
   outside a clipped area and cannot be reduced exactly is ``forbidden``
   (``instance_clip``); ``stations find`` and ``stations export`` without a provider name
-  the one provider served; ``catchments build`` while IMGW-PIB is ``off`` is
-  ``forbidden`` (``not_served``; the catchments are of IMGW-PIB's gauges, ADR-037); a
+  the one provider served; ``catchments build`` of a provider that is ``off`` is
+  ``forbidden`` (``not_served``, ADR-037), and catchments of a collection that is a
+  provider of its own and ``off`` (CAMELS-CZ, ADR-076) are ``not_found``; a
   dataset under the E-OBS data policy (`ProviderAdapter.restricted`: CAMELS-PL's release,
   E-OBS series and simulations, ADR-036) that an option or a plan item names is
   ``not_found`` (``restricted``) while ``e_obs`` is off (`Instance.serves_dataset`), also
@@ -75,12 +76,12 @@ from obserwator.datasets import (
     providers,
 )
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
-from obserwator.instance import Instance, load_instance
+from obserwator.instance import Instance, load_instance, provider_of_code
 from obserwator.messages import message
 from obserwator.models import PMaXTPResult
 from obserwator.store import analysis_definitions, current_version
 from obserwator.store.export import _catalogs
-from obserwator.store.reader import CATCHMENTS_PROVIDER
+from obserwator.store.reader import CATCHMENTS, CatchmentsSlot, catchments_slot
 from obserwator.store.types import (
     CommandResult,
     DataCommand,
@@ -549,12 +550,16 @@ def _version_provider(parts: Sequence[str]) -> str | None:
 
     ``series/versions/<slug>/`` names its dataset, ``analyses/versions/<key prefix>/``
     its provider, ``archives/versions/<server path>`` the dataset whose server
-    directory it lies in, ``catchments/versions/`` IMGW-PIB (ADR-037); PMAXTP has its
-    own switch (`scope_of`).
+    directory it lies in, ``catchments/versions/<directory>/`` the provider its slot
+    follows (`CatchmentsSlot.follows`, ADR-037, ADR-076); PMAXTP has its own switch
+    (`scope_of`).
     """
     tree, rest = parts[0], parts[2:]
     if tree == "catchments":
-        return CATCHMENTS_PROVIDER
+        directory = "/".join(parts[:3])
+        return next(
+            (i.follows for i in CATCHMENTS.values() if i.directory == directory), None
+        )
     try:
         if tree == "series":
             return get_dataset(rest[0]).provider
@@ -682,19 +687,44 @@ def _analyses_build(scope: Scope, options: dict[str, object]) -> None:
             )
 
 
+def _catchments(scope: Scope, options: dict[str, object]) -> None:
+    """
+    Catchments whose collection is a provider of its own that is ``off`` (ADR-076).
+
+    ČHMÚ's gauges are served by default, CAMELS-CZ's boundaries of their catchments are
+    not: their licence is stricter. The provider is the one named, else that of the
+    stations, else IMGW-PIB (`choose_index`); a version is refused by its path
+    (`Scope.version`).
+    """
+    codes = [*_names(options.get("station")), *_names(options.get("stations"))]
+    named = options.get("provider") or (provider_of_code(codes[0]) if codes else None)
+    found = CATCHMENTS.get(str(named))
+    if found is not None and not _serves_collection(scope.instance, found):
+        raise _not_found(
+            _not_served(found.follows), "not_served", "provider", found.provider
+        )
+
+
+def _serves_collection(instance: Instance, item: CatchmentsSlot) -> bool:
+    """Whether the collection of the catchments, a provider of its own, is served."""
+    return item.follows == item.provider or instance.serves(item.follows)
+
+
 def _catchments_build(scope: Scope, options: dict[str, object]) -> None:
     """
-    ``catchments build`` while IMGW-PIB is ``off``: it writes catchments of its gauges.
+    ``catchments build`` of a provider that is ``off``: it writes catchments of its gauges.
 
-    The catchments follow the IMGW-PIB filter (ADR-037), so a build (and its plan) is
+    The catchments follow the provider's filter (ADR-037), so a build (and its plan) is
     refused as ``analyses build`` is with data of a provider that is ``off``.
     """
-    if not scope.instance.serves(CATCHMENTS_PROVIDER):
+    _catchments(scope, options)
+    provider = str(options.get("provider", "IMGW"))
+    if not scope.instance.serves(provider):
         raise ObserwatorError(
             message(
                 "api.command_touches_off_provider",
                 command=scope.spec.name,
-                provider=get_provider(CATCHMENTS_PROVIDER).short_name,
+                provider=get_provider(provider).short_name,
             ),
             code="forbidden",
             details={"reason": "not_served"},
@@ -729,6 +759,9 @@ _RULES: dict[str, Callable[[Scope, dict[str, object]], None]] = {
     "pmaxtp sync": _point,
     "analyses build": _analyses_build,
     "catchments build": _catchments_build,
+    "catchments list": _catchments,
+    "catchments read": _catchments,
+    "catchments export": _catchments,
 }
 """What a command refuses or narrows beyond the options every command guards."""
 
@@ -757,10 +790,15 @@ def _scanned(scope: Scope, item: Any) -> bool:
     served (`Instance.complete`). One of a dataset under the E-OBS data policy is
     kept only with ``e_obs`` (`Instance.serves_dataset`, ADR-036), and one of a private
     source never, as every other route leaves it out (`obserwator.api.publication`).
+    Catchments of a collection that is a provider of its own are kept while that one is
+    served too (ADR-076).
     """
     instance = scope.instance
     if item.provider is None:
         return instance.complete
+    catchments = catchments_slot(item.slot)
+    if catchments is not None and not _serves_collection(instance, catchments):
+        return False
     key = _slot_dataset(item.slot)
     if key in scope.private:
         return False

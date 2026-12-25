@@ -14,6 +14,8 @@ from pathlib import Path
 from unittest import mock
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+import pytest
+
 from obserwator import _camels_cz
 from obserwator._camels import Release
 from obserwator.attribution import attribution
@@ -28,6 +30,7 @@ RELEASE = "cz.camelschmu.release"
 ERA5_LAND = "cz.camelschmu.forcing_era5land_daily"
 CHMU = "cz.camelschmu.forcing_chmu_daily"
 SPINDLER = "0-203-1-001000"
+LABSKA = "0-203-1-004000"
 RENAMED = "0-203-1-163300"
 ZATEC = "0-203-1-216000"
 MEMBERS = {
@@ -98,6 +101,20 @@ def chmu_catalog(data: Path, points: dict[str, tuple[float, float]]) -> None:
         problems=[],
         lines=lines,
     )
+
+
+def kartograf_store(base: Path) -> Path:
+    """
+    A Kartograf store of CAMELS-CZ's catchments (its ADR-076), of fictional outlines.
+
+    `SPINDLER` lies within `LABSKA`; `RENAMED` and `ZATEC` stand apart. Skips the test
+    where the Kartograf installed is older.
+    """
+    testing = pytest.importorskip("kartograf.testing")
+    if not hasattr(testing, "build_camels_cz_store"):
+        pytest.skip("Kartograf without the catchments of CAMELS-CZ")
+    root: Path = testing.build_camels_cz_store(base / "kartograf").root
+    return root
 
 
 def add_camels_cz(base: Path, data: Path) -> None:
