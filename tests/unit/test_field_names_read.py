@@ -8,6 +8,7 @@ renamed its fields is taken over, never computed again (DAT-7.3).
 
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -25,12 +26,15 @@ from obserwator import (
 from obserwator._field_names import both_names, program_names
 from obserwator._parsing.files import parse_series_export
 from obserwator.api.main import app
+from obserwator.commands import command_for_version
 from obserwator.datasets import get_dataset, get_provider, resolve_dataset_key
-from obserwator.store import init_store
+from obserwator.store import build_series, init_store, iter_store
 from obserwator.store.writer import _canonical
 from tests.contract.support import load, sha256, use_fake_programs
 from tests.unit.test_analyses import copy
+from tests.unit.test_parsing_cmems import DROGDEN, DROGDEN_CU, fixture
 from tests.unit.test_parsing_files import collection, feature, stations
+from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
 RENAMING = (
     "hydrometrics rating-curve",
@@ -247,6 +251,33 @@ def test_a_catalog_of_the_new_key_and_names_is_the_slot_of_the_old_key(
     assert read_meta(version / old.name).dataset_key == "eu.cmems.stations"
     assert station.properties["gauge_zero_datum"] == "EVRF2007"
     assert station.properties["location_source"] == "eu.cmems.platforms"
+
+
+@pytest.mark.parametrize(
+    ("name", "file", "kind"),
+    [
+        ("tide_gauge_hourly", DROGDEN, "series"),
+        ("mooring_profiles", DROGDEN_CU, "profiles"),
+    ],
+)
+def test_a_month_of_the_new_key_is_a_version_of_its_slot(tmp_path, name, file, kind):
+    """A month a later release builds: its sidecar has `eu.cmems.*` and the country EU."""
+    raw = init_store(tmp_path / "raw").root
+    folder = "TG" if kind == "series" else "MO"
+    store(raw, archive_of(MONTHLY, f"{folder}/202611/{file}"), fixture(file))
+    root, new = tmp_path / "data", f"eu.cmems.{name}"
+    month = {"start": date(2026, 11, 1), "end": date(2026, 11, 30)}
+    built = build_series(root, raw_root=raw, dataset=new, **month).version
+    path = built.with_name(f"{built.name}.meta.json")
+    meta = load(path) | {"dataset": new, "country": "EU"}
+    meta["request"]["dataset"] = new
+    path.write_bytes(_canonical(meta))
+
+    assert [entry.kind for entry in iter_store(root)] == [kind]
+    assert current_version(root, slot=f"{kind}:{new}:2026-11").version == built
+    if kind == "series":
+        call = command_for_version(built, root=root)
+        assert resolve_dataset_key(new) == call.options["dataset"]
 
 
 def test_a_key_of_the_sea_is_taken_with_its_area_or_as_before():

@@ -1,7 +1,7 @@
 {
   "commands": [
     {
-      "line": "hydrolog hydrometrics rating-curve --level-column H --discharge-column Q --date-column date --input-file '<file>' --first-year '<picked>' --last-year '<picked>'",
+      "line": "hydrolog hydrometrics rating-curve --level-column H --discharge-column Q --date-column date --input-file '<file>' --years '<picked>'",
       "producer": "Hydrolog"
     },
     {
@@ -41,7 +41,7 @@
       "producer": "Hydrolog"
     },
     {
-      "line": "hydrolog stats low-flow --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>'",
+      "line": "hydrolog stats low-flow --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>' --return-periods-years 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0",
       "producer": "Hydrolog"
     },
     {
@@ -157,15 +157,15 @@
       "producer": "Statystyk"
     },
     {
-      "line": "statystyk series frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --parameter Q --half-year-file '<file>'",
+      "line": "statystyk series frequency --distribution all --fit-method l_moments --confidence-level 0.95,0.68 --parameter Q --half-year-file '<file>' --return-periods-years 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0",
       "producer": "Statystyk"
     },
     {
-      "line": "statystyk series frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>'",
+      "line": "statystyk series frequency --distribution all --fit-method l_moments --confidence-level 0.95,0.68 --value-column Q --date-column date --input-file '<file>' --return-periods-years 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0",
       "producer": "Statystyk"
     },
     {
-      "line": "statystyk series frequency --distribution all --fit-method l_moments --return-periods 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0 --confidence-level 0.95,0.68 --values '<picked>'",
+      "line": "statystyk series frequency --distribution all --fit-method l_moments --confidence-level 0.95,0.68 --values '<picked>' --return-periods-years 1.0101010101,1.0204081633,1.0526315789,1.1111111111,1.25,1.4285714286,1.6666666667,2.0,2.5,3.3333333333,5.0,6.6666666667,10.0,14.2857142857,20.0,33.3333333333,50.0,66.6666666667,100.0,142.8571428571,200.0,333.3333333333,500.0,666.6666666667,1000.0",
       "producer": "Statystyk"
     },
     {
@@ -185,7 +185,7 @@
       "producer": "Statystyk"
     },
     {
-      "line": "statystyk series homogeneity --alpha 0.05 --values '<picked>' --years '<picked>'",
+      "line": "statystyk series homogeneity --alpha 0.05 --values '<picked>' --value-years '<picked>'",
       "producer": "Statystyk"
     },
     {
@@ -253,7 +253,7 @@
       "producer": "Statystyk"
     },
     {
-      "line": "statystyk series trend --alpha 0.05 --values '<picked>' --years '<picked>'",
+      "line": "statystyk series trend --alpha 0.05 --values '<picked>' --value-years '<picked>'",
       "producer": "Statystyk"
     }
   ],
