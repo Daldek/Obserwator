@@ -89,6 +89,13 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`store sync` of ČHMÚ's station files works on a new computer.** With a raw root that did
+  not exist yet, the check and the run ended with `store_unavailable`, and the hint named the
+  same command again; only `store init` helped. The root is now made with the first file, as
+  for the other datasets. Also in 3.13.0 and before.
+- A directory of plain files (`--output-dir`) given as the raw root is told apart from a
+  store: the error of `series build` has a hint. `datasets download` says that `series
+  build` reads only what `--root` stores, and `pmaxtp fetch` what `ks`, `sg` and `rb` are.
 - `current read` of one station without a current value says so: the warning `no_current_values` in
   `notices`, on standard error and through `on_notice` of `read_current`. The answer was empty
   without a word. It stays a success (exit code 0) without rows.

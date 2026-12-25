@@ -496,10 +496,11 @@ MESSAGES = {
     "datasets_download_description": Text(
         "Download the source files of a dataset. "
         "Plain files (--output-dir) are named like the provider's server paths, an "
-        "existing one needs --force; --root stores versions.",
+        "existing one needs --force; --root stores versions, the only files series "
+        "build reads.",
         "Pobierz pliki źródłowe zbioru. Zwykłe "
         "pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący "
-        "plik wymaga --force; --root zapisuje wersje.",
+        "plik wymaga --force; --root zapisuje wersje i tylko je czyta series build.",
     ),
     "datasets_providers_description": Text(
         "List the data providers. Each gives its country, license, station code "
@@ -651,10 +652,14 @@ MESSAGES = {
     "pmaxtp_fetch_description": Text(
         "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw "
         "root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); "
-        "pmaxtp sync always asks IMGW-PIB.",
+        "pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] "
+        "by duration [min] and probability of exceedance [%], data.sg their upper "
+        "confidence bounds and data.rb their estimation errors.",
         "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, "
         "inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, "
-        "fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
+        "fetched_at); pmaxtp sync zawsze pyta IMGW-PIB. data.ks zawiera wysokości "
+        "(kwantyle) [mm] według czasu trwania [min] i prawdopodobieństwa przewyższenia "
+        "[%], data.sg ich górne granice ufności, a data.rb błędy ich oszacowania.",
     ),
     "pmaxtp_url_description": Text(
         "Build the PMAXTP API URL of a point. Offline, without downloading.",

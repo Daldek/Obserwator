@@ -394,11 +394,13 @@ def _open(root: RootArg, *, kind: RootKind | None = None) -> Path:
     """
     info = _inspect(_safe_root(root.root if isinstance(root, StoreHandle) else root))
     if not info.supported:
-        missing = info.problem_codes == ("missing_store",)
+        hint = None
+        if info.problem_codes == ("missing_store",):
+            hint = _missing_hint(info.root, kind)
+        elif info.problem_codes == ("missing_marker",) and kind == "raw":
+            hint = message("errors.hint_no_raw_root")
         raise ObserwatorStoreError(
-            "; ".join(info.problems),
-            details={"reason": "unsupported"},
-            hint=_missing_hint(info.root, kind) if missing else None,
+            "; ".join(info.problems), details={"reason": "unsupported"}, hint=hint
         )
     if kind is not None and info.store_schema != _SCHEMAS[kind]:
         raise _wrong_root(info.root, kind)
