@@ -17,6 +17,10 @@ Beside the list, `Bound` holds the limits no true value of a variable passes, wh
 the provider and the station: world records and the freezing of water, never statistics
 (`_BOUNDS`). A value beyond them is flagged alike, so a fault nobody has named yet is
 no value either.
+
+``files`` of the same document names the source files that cannot be read, by slot
+(`damaged_files`): a sync reports such a file as before and does not end ``partial``
+because of it.
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from functools import cache
 from importlib.resources import files
-from typing import Final
+from typing import Any, Final
 
 from obserwator.datasets import get_dataset
 from obserwator.messages import Message, message
@@ -181,9 +185,21 @@ def bounds(dataset: str, /) -> Mapping[str, Bound]:
 
 
 @cache
+def _document() -> Mapping[str, Any]:
+    text = files("obserwator").joinpath("_data", _FILE).read_bytes()
+    document: Mapping[str, Any] = json.loads(text)
+    return document
+
+
+@cache
 def _all() -> tuple[ProviderError, ...]:
-    document = json.loads(files("obserwator").joinpath("_data", _FILE).read_bytes())
-    return tuple(_entry(item) for item in document["errors"])
+    return tuple(_entry(item) for item in _document()["errors"])
+
+
+@cache
+def damaged_files() -> frozenset[str]:
+    """The slots of the source files known to be damaged (ADR-059 D8)."""
+    return frozenset(str(item["slot"]) for item in _document()["files"])
 
 
 @cache

@@ -417,6 +417,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
   a summary for a person without it; it named the envelope only. USAGE says that uv brings
   Kartograf from its tag with the extras `catchments` and `full` of release 3.12.1, and that
   `pip` does not.
+- **Three files that Syke publishes damaged no longer make every `store sync` of its water
+  temperature end `partial`** (exit code 10,
+  [ADR-059](DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong) D8).
+  They stay `failed` items of the report, with the notice `known_damaged_file` (`info`), are
+  asked for each time and are stored once Syke repairs them. A new damaged file, or a server
+  that does not answer, still makes a run `partial`.
 
 ## [3.12.1] - 2026-12-24
 
