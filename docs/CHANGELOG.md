@@ -34,6 +34,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
   envelope; `config show --json` prints the bare `obserwator-config/1`, in 4.0.0 as the
   `result` of the envelope; `-q` is `--query`, in 4.0.0 `--quiet`; `admin delete --force`
   is `--yes`.
+- **The web GUI: `obserwator gui serve`, `obserwator.gui` with its private API and the extra
+  `gui`** ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)). The site of the
+  ecosystem moves to Latarnik, its front, which reads `obserwator server`; a computer with
+  Obserwator alone has the commands, the library, the REST API and the MCP server. 4.0.0
+  does not come before 2027-11-01. `gui serve` works as before and says so on standard error
+  and in its help; every answer of the GUI carries `Deprecation` and `Sunset`.
 
 ### Added
 
@@ -69,6 +75,24 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **`obserwator server` asks a provider once for all its clients in every mode (Nogat
+  AGI-6.8),** not only behind a front or with `api_public`. `current *` and
+  `current read` are asked again after 10 minutes and, while the provider fails, served for
+  an hour at most with the notice `current_data_kept`; one station asked by its code, or
+  one kind of warnings, is kept for 10 minutes, `stations find` with `source=live` and a
+  point of `pmaxtp fetch` for a day. `Cache-Control` gives the time left (it was
+  `max-age=0`). `store sync --check` asks on every request, as before, and so do the
+  commands, the library and `obserwator mcp`. The collections `latest-*` are served for an
+  hour at most too, on every server.
+- The ETag of current data and PMAXTP is made from the time the provider was asked.
+- **The paths of the OpenAPI document are those below the API's base (Nogat AGI-6.2):**
+  `/stations/find`, no longer `/api/v1/stations/find`, and `servers` is that base,
+  `../v1` at `/api/v1/openapi.json` and `api/v1` at `/openapi.json`. No address of the
+  server changes, nor an `operationId`, a parameter, an answer or the `rest.path` of the
+  catalog. A client generated from the document is to be generated again; a program that
+  reads its `paths` as they are written puts the base before them. `GET /api/v1`,
+  `/health` and `/llms.txt`, which lie outside the base, answer as before and are named
+  in the description, no longer among the operations.
 - **Typer 0.15.4 is the oldest that works** (extra `cli`); older ones fail with the Click of
   today.
 - **A missing input file of a command is `not_found`, exit code 3** (`--plan`,
@@ -86,6 +110,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
   the old ones or those of the same convention; no stored result is computed again.
 - The code between two releases carries the development version `3.14.0.dev0` (Nogat REL-1.1); it
   called itself 3.13.1, a release it is not.
+
+### Removed
+
+- **The regulamin of a public GUI and the draft for other operators.** `terms.html` of a GUI
+  with `[nogat.operator]` links to the regulamin on the service's site, `terms.html` of the
+  `obserwator` address of `[nogat.gui]`, and the start warns that it only links. **Before the
+  upgrade:** whoever serves this GUI at that very address names a regulamin of his own in
+  `[obserwator.instance] terms`, which is shown as before; without it the page would link to
+  itself. `GET /api/v1/server` names `terms` only with such a file.
 
 ### Fixed
 

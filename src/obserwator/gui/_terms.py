@@ -1,26 +1,21 @@
 """
-The regulamin of a public GUI (Nogat DEV-15.7): the kit's terms filled for the deployment.
+``terms.html`` of a public GUI: a link to the regulamin, or the operator's own.
 
-A port of ``fill`` of Nogat's ``scripts/terms.py`` (the reference of the filling,
-``design/README.md`` "Kit"): first the blocks, between ``<!-- block: <name> -->`` and
-``<!-- /block -->`` lines, are kept for Obserwator's data sources and dropped
-otherwise; then every ``{{name}}`` becomes its value, HTML-escaped. A field without a
-value, or a ``{{`` left, means no page and no link.
-
-An operator's instance (ADR-025 D9; Nogat DEV-15.7, ECO-079) serves its own
-regulamin instead: the Markdown of ``[obserwator.instance] terms``, written from the
-kit's draft ``nogat-terms-operator.md``, is built by `build`, a port of Nogat's
-``build`` (its Markdown subset; raw HTML is escaped, never passed on), and filled the
-same way; one the deployment cannot fill refuses the start.
+The regulamin of the service is on its site (``terms.html`` of the ``obserwator`` address
+of ``[nogat.gui]``), and the page links to it. An operator's instance (ADR-025 D9) shows
+the Markdown of its ``[obserwator.instance] terms``: `build` makes the page of it (a
+Markdown subset; raw HTML is escaped, never passed on) and `fill` keeps the blocks,
+between ``<!-- block: <name> -->`` and ``<!-- /block -->`` lines, of the data sources
+served, then puts a value, HTML-escaped, for every ``{{name}}``. A field without a value,
+or a ``{{`` left, refuses the start.
 """
 
 from __future__ import annotations
 
 import html
-import logging
 import re
 from collections.abc import Iterable, Mapping
-from pathlib import Path
+from urllib.parse import urljoin
 
 from obserwator.datasets import providers
 from obserwator.exceptions import ObserwatorValidationError
@@ -28,8 +23,6 @@ from obserwator.gui._config import GuiConfig
 from obserwator.instance import SECTION
 from obserwator.messages import message
 from obserwator.store.snapshot import served_providers
-
-_LOG = logging.getLogger(__name__)
 
 BLOCKS: tuple[str, ...] = (
     "imgw",
@@ -71,7 +64,7 @@ KNOWN_BLOCKS: frozenset[str] = frozenset(
         "osm",
     }
 )
-"""The blocks a GUI may list (Nogat's ``BLOCKS``, kit 1.3.0)."""
+"""The blocks a regulamin may have."""
 PLACEHOLDERS: frozenset[str] = frozenset(
     {
         "service_name",
@@ -86,11 +79,9 @@ PLACEHOLDERS: frozenset[str] = frozenset(
         "mail_transfer",
         "software_licence",
         "source_url",
-        "tokens_href",
-        "kit_href",
     }
 )
-"""Every field of the template (Nogat's ``PLACEHOLDERS``, kit 1.1.0)."""
+"""Every field of a regulamin."""
 OPTIONAL: frozenset[str] = frozenset(
     {"processor_transfer", "processor_cookie", "mail_transfer"}
 )
@@ -106,8 +97,27 @@ OPERATOR_FIELDS: Mapping[str, str] = {
     "mail_transfer": "mail_transfer",
 }
 """The field of each key of ``[nogat.operator]``."""
-TEMPLATE = Path("nogat") / "nogat-terms.html"
-"""The kit's template, relative to the GUI's web directory."""
+PAGE = "terms.html"
+"""The page, on the GUI and on the service's site."""
+_FRAME = """<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<link rel="stylesheet" href="nogat/tokens.css">
+<link rel="stylesheet" href="css/terms.css">
+</head>
+<body>
+<main class="terms">
+{body}
+</main>
+<footer class="terms-footer">
+<a href="{{{{service_url}}}}">{back}</a>
+</footer>
+</body>
+</html>
+"""
 
 PLACEHOLDER = re.compile(r"\{\{([a-z][a-z0-9_]*)\}\}")
 BLOCK = re.compile(
@@ -151,7 +161,7 @@ def fill(template: str, values: Mapping[str, str], blocks: Iterable[str]) -> str
     Parameters
     ----------
     template : str
-        The kit's ``nogat-terms.html``.
+        What `build` made of a regulamin.
     values : Mapping of str to str
         A value for every field of the template; only those of `OPTIONAL` may be
         empty.
@@ -237,19 +247,12 @@ def _values(config: GuiConfig) -> dict[str, str]:
         },
         "software_licence": "MIT",
         "source_url": "https://github.com/Daldek/Obserwator",
-        "tokens_href": "nogat/tokens.css",
-        "kit_href": "nogat/",
     }
 
 
-def terms_page(config: GuiConfig, web: Path) -> bytes | None:
+def terms_page(config: GuiConfig) -> bytes | None:
     """
     ``terms.html`` of the deployment, or None when the GUI is not public.
-
-    On an instance with ``terms`` (ADR-025 D9) it is the operator's regulamin, built
-    from its Markdown with `build` and filled as the kit's page; otherwise the kit's
-    regulamin 1.0 (``nogat-terms.html``). Either keeps the source blocks of
-    `served_blocks` only.
 
     Parameters
     ----------
@@ -257,15 +260,13 @@ def terms_page(config: GuiConfig, web: Path) -> bytes | None:
         The settings: ``operator`` (``[nogat.operator]``), the ``obserwator``
         address of ``gui`` (``[nogat.gui]``), the base maps (their blocks) and the
         instance.
-    web : Path
-        The GUI's web directory, holding the kit in ``nogat/``.
 
     Returns
     -------
     bytes or None
-        The filled page in UTF-8. The kit's: None without a usable
-        ``[nogat.operator]``, without the GUI's own address, or when the filling
-        fails (logged as a warning).
+        The page in UTF-8: the operator's regulamin, else the link to the site's. None
+        without a regulamin of the operator's when ``[nogat.operator]`` or the GUI's own
+        address is missing.
 
     Raises
     ------
@@ -275,33 +276,33 @@ def terms_page(config: GuiConfig, web: Path) -> bytes | None:
         or one the operator writes by hand), ``details.option`` ``instance.terms``:
         the server does not start (fail closed).
     """
-    instance = config.instance
-    if instance is not None and instance.terms is not None:
-        terms = instance.terms
-        try:
-            frame = (web / TEMPLATE).read_text(encoding="utf-8")
-            page = fill(
-                build(terms.text, frame), _values(config), served_blocks(config)
-            )
-        except ValueError as exc:
-            raise ObserwatorValidationError(
-                message("instance.terms_unfilled", path=terms.path, reason=str(exc)),
-                details={"option": f"{SECTION}.terms", "path": str(terms.path)},
-            ) from None
-        return page.encode("utf-8")
-    service_url = config.gui.get("obserwator")
-    if config.operator is None or not service_url:
-        return None
-    template = (web / TEMPLATE).read_text(encoding="utf-8")
+    terms = None if config.instance is None else config.instance.terms
+    if terms is None:
+        address = regulamin_address(config)
+        if address is None:
+            return None
+        text = str(message("gui.public.terms_on_the_site", lang="pl", url=address))
+        return fill(build(text), _values(config), ()).encode("utf-8")
     try:
-        page = fill(template, _values(config), served_blocks(config))
+        page = fill(build(terms.text), _values(config), served_blocks(config))
     except ValueError as exc:
-        _LOG.warning("%s", message("gui.public.terms_not_served", reason=str(exc)))
-        return None
+        raise ObserwatorValidationError(
+            message("instance.terms_unfilled", path=terms.path, reason=str(exc)),
+            details={"option": f"{SECTION}.terms", "path": str(terms.path)},
+        ) from None
     return page.encode("utf-8")
 
 
-# --- the operator's regulamin: a port of ``build`` of Nogat's ``scripts/terms.py`` -------
+def regulamin_address(config: GuiConfig) -> str | None:
+    """The regulamin on the site a public GUI links to; None when it shows its own or none."""
+    service_url = config.gui.get("obserwator")
+    own = config.instance is not None and config.instance.terms is not None
+    if own or config.operator is None or not service_url:
+        return None
+    return urljoin(service_url, PAGE)
+
+
+# --- the page of a regulamin's Markdown -----------------------------------------------
 
 _MARKER = re.compile(r"^<!-- (?:block: (?P<name>[a-z][a-z0-9-]*)|/block) -->$")
 _HEADING = re.compile(r"^(?P<level>#{2,3}) (?P<text>.+)$")
@@ -314,10 +315,6 @@ _INLINE = re.compile(
     r"|\*\*(?P<strong>.+?)\*\*"
     r"|`(?P<code>[^`]+)`"
 )
-_BODY = re.compile(
-    r'(?s)(?P<head>.*<main class="nogat-terms">\n).*?(?P<foot></main>.*)'
-)
-_TITLE = re.compile(r"<title>.*?</title>")
 
 
 def _inline(text: str) -> str:
@@ -341,9 +338,9 @@ def _inline(text: str) -> str:
     return "".join(out)
 
 
-def build(source: str, frame: str) -> str:
+def build(source: str) -> str:
     """
-    The HTML template of a regulamin in the kit's Markdown subset (Nogat ``build``).
+    The HTML template of a regulamin in a Markdown subset.
 
     ``#`` to ``###`` headings, paragraphs, ``-`` and ``1.`` lists (a block marker
     inside a list keeps it open), ``>`` quotes with one line per paragraph,
@@ -359,8 +356,7 @@ def build(source: str, frame: str) -> str:
     Returns
     -------
     str
-        The page's template: the kit's head (tokens and ``nogat-terms.css``), the body
-        and the footer linking back to the service.
+        The page: its head, the body and the footer linking back to the service.
 
     Raises
     ------
@@ -416,10 +412,8 @@ def build(source: str, frame: str) -> str:
                 close()
             paragraph.append(line)
     close()
-    found = _BODY.fullmatch(frame)
-    if found is None:
-        raise ValueError(message("gui.public.terms_no_title"))
-    head = _TITLE.sub(
-        lambda _: f"<title>{html.escape(title, quote=False)}</title>", found["head"]
+    return _FRAME.format(
+        title=html.escape(title, quote=False),
+        body="\n".join(body),
+        back=message("gui.public.terms_back", lang="pl"),
     )
-    return head + "\n".join(body) + "\n" + found["foot"]

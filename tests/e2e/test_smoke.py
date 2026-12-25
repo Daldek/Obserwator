@@ -179,7 +179,7 @@ def test_every_view_opens_cleanly(
     assert page.evaluate("document.documentElement.scrollWidth") <= width
 
     page = open_page("terms.html", base=public_url, ready=False, **options)
-    page.locator("main.nogat-terms h1").wait_for(timeout=WAIT)
+    page.locator("main.terms h1").wait_for(timeout=WAIT)
     settle(page)
 
 

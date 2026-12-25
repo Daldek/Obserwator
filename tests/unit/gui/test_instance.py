@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-import obserwator
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.gui._terms import terms_page
 from obserwator.instance import Instance, parse_instance
@@ -22,7 +21,6 @@ from tests.unit.gui.conftest import (
     gui_config,
 )
 
-WEB = Path(obserwator.__file__).parent / "gui" / "web"
 SQUARE = [[14.0, 49.5], [16.0, 49.5], [16.0, 50.6], [14.0, 50.6], [14.0, 49.5]]
 """Bohemia's west of the fixture root: four of its located ČHMÚ stations."""
 INSIDE = {"0-203-0-90000000002", METEO_CHMU, HYDRO_CHMU, "0-203-1-CB900003"}
@@ -45,12 +43,9 @@ GUI = {"obserwator": "https://wody.example/"}
 
 
 def operator_terms() -> str:
-    """The kit's draft for operators as an operator fills it by hand."""
-    draft = (WEB / "nogat" / "nogat-terms-operator.md").read_text(encoding="utf-8")
-    text = draft[draft.index("# Regulamin") :]
-    return text.replace("{{operator_address}}", "ul. Testowa 1, 00-001 Gdańsk").replace(
-        "{{operator_register}}", "KRS 0000000000"
-    )
+    """The regulamin an operator wrote."""
+    path = Path(__file__).parents[2] / "fixtures" / "instance" / "regulamin.md"
+    return path.read_text(encoding="utf-8")
 
 
 def instance(tmp_path: Path, **table: object) -> Instance:
@@ -370,22 +365,7 @@ def test_the_operator_serves_its_own_regulamin_of_the_sources_served(
     assert "<h3>ČHMÚ</h3>" in page
     assert "IMGW-PIB: dane publiczne" not in page
     assert "opady maksymalne PMAXTP" not in page
-    assert "niekomercyjn" not in page
     assert "{{" not in page and "<!--" not in page.split("</head>", 1)[1]
-
-
-def test_the_kit_regulamin_of_an_instance_keeps_the_served_blocks_only(
-    make_client, tmp_path
-):
-    client = make_client(instance=clipped(tmp_path), operator=OPERATOR, gui=GUI)
-
-    page = client.get("/terms.html").text
-
-    assert "<h3>ČHMÚ</h3>" in page
-    assert "IMGW-PIB: dane publiczne" not in page
-    assert "IMGW-PIB: serwis hydrologiczny" not in page
-    assert "opady maksymalne PMAXTP" not in page
-    assert "PIG-PIB: monitoring wód podziemnych" not in page
 
 
 def test_an_operator_regulamin_the_deployment_cannot_fill_is_refused(tmp_path):
@@ -396,7 +376,7 @@ def test_an_operator_regulamin_the_deployment_cannot_fill_is_refused(tmp_path):
     )
 
     with pytest.raises(ObserwatorValidationError) as caught:
-        terms_page(config, WEB)
+        terms_page(config)
 
     assert caught.value.details["option"] == "instance.terms"
     (tmp_path / "hand.md").write_text(
@@ -411,7 +391,7 @@ def test_an_operator_regulamin_the_deployment_cannot_fill_is_refused(tmp_path):
         instance=clipped(tmp_path, terms="hand.md"),
     )
     with pytest.raises(ObserwatorValidationError):
-        terms_page(filled, WEB)
+        terms_page(filled)
 
 
 # --- the start of the server ------------------------------------------------------------

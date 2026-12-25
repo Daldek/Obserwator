@@ -5,6 +5,7 @@ Shared pytest fixtures for Obserwator tests.
 import atexit
 import os
 import shutil
+import sys
 import tempfile
 
 import pytest
@@ -67,6 +68,14 @@ def isolated_pmaxtp(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("OBSERWATOR_CACHE_DIR", str(tmp_path_factory.mktemp("cache")))
     if "OBSERWATOR_RAW_ROOT" not in os.environ:
         monkeypatch.setenv("OBSERWATOR_DATA_DIR", str(tmp_path_factory.mktemp("home")))
+
+
+@pytest.fixture(autouse=True)
+def fresh_provider_cache():
+    """No answer the REST server kept of a provider reaches the next test."""
+    server = sys.modules.get("obserwator.api.main")
+    if server is not None:
+        server.app.state.live = server.LiveCache(log=server.SERVER_LOG)
 
 
 @pytest.fixture(scope="session")

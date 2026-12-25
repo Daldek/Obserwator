@@ -4702,7 +4702,7 @@ def _envelope(
 
     A list command's items are paged by the ``limit`` and ``cursor`` of ``options``
     (all of them without ``limit``) and the envelope's ``page`` counts them; the lines
-    are those of the result (of the page) and its options (ADR-012). A public REST
+    are those of the result (of the page) and its options (ADR-012). The REST
     server makes the envelope of an answer of its own cache so (`obserwator.api.public`).
 
     Parameters

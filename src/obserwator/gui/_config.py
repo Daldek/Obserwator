@@ -151,10 +151,9 @@ class GuiConfig:
             allowed_hosts=tuple(settings.allowed_hosts),
         )
         if instance is not None and instance.terms is not None:
-            from obserwator.gui import WEB_DIR
             from obserwator.gui._terms import terms_page
 
-            terms_page(config, WEB_DIR)  # one the deployment cannot fill: no start
+            terms_page(config)  # one the deployment cannot fill: no start
         return config
 
 

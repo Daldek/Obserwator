@@ -22,9 +22,9 @@ The answers under ``/api/v1`` and ``/ogcapi`` carry an ETag and the
 ``Cache-Control`` of their class (`obserwator.api.caching`, ADR-044). With a file of its
 clients' keys the server serves a front (`Front`, `obserwator.api.front`, ADR-062): every
 request but ``/health`` needs a client's key, each key has its limit, the writing routes
-and ``/mcp`` are refused, and the commands that ask a provider answer from the server's
-own cache (``app.state.live``, a `LiveCache`, which the ``latest-*`` collections read in
-any mode). The deprecated ``OBSERWATOR_API_PUBLIC=true`` (`PublicMode`,
+and ``/mcp`` are refused. The commands that ask a provider answer from the server's own
+cache in every mode (``app.state.live``, a `LiveCache`, which the ``latest-*`` collections
+read too). The deprecated ``OBSERWATOR_API_PUBLIC=true`` (`PublicMode`,
 `obserwator.api.public`) does the same for each client address, without a key.
 
 The server keeps Nogat's logs (DEV-12.4 to DEV-12.9) with `SERVER_LOG`: the access log
@@ -62,7 +62,13 @@ from obserwator._install import install_command
 from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
 from obserwator.api import api_docs, discovery, ogcapi
-from obserwator.api.caching import Caching, DistinctVary, EncodedTag, cached
+from obserwator.api.caching import (
+    NO_STORE,
+    Caching,
+    DistinctVary,
+    EncodedTag,
+    cached,
+)
 from obserwator.api.computing import Computing
 from obserwator.api.errors import (
     EXCEPTION_HANDLERS,
@@ -74,7 +80,6 @@ from obserwator.api.front import Front, front_keys
 from obserwator.api.instance import check_start, served_instance
 from obserwator.api.public import LiveCache, PublicMode
 from obserwator.api.routes import commands
-from obserwator.api.schemas import HealthCheck
 from obserwator.commands import command_schema
 from obserwator.config import check_config, settings
 from obserwator.nogat_logging import AccessLog, ServerLog
@@ -105,6 +110,7 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
 * `GET|POST /api/v1/<group>/<command>` — one route per catalog command
   (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the
   description of the options: `GET /api/v1/commands/schema`.
+* `GET /health` — the uptime path: `status`, `app` and `version`, without a key.
 * `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API
   base, capabilities, OGC API, GUI, regulamin and lines.
 * `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of
@@ -133,6 +139,10 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
   `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,
   an hour for the current series, the remaining life of the server's cache for current
   data; `Vary: Accept-Encoding, Accept-Language`.
+* Current data, PMAXTP and `stations find` with `source=live` come from the server's own
+  cache, which asks a provider once for all clients: current data again after 600 s and,
+  while the provider fails, the last ones for an hour at most, with the notice
+  `current_data_kept`; a point of PMAXTP and a list of stations after a day.
 
 ## A server for a front
 
@@ -141,9 +151,7 @@ configuration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a
 for the tools that call it: every request but `/health` carries `Authorization: Bearer
 <key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`
 included) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and
-`store sync --check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's
-own cache (current data at most 600 s old, PMAXTP of a point a day, then from its store
-and the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`
+`store sync --check` too; each key is limited to `OBSERWATOR_REQUEST_LIMIT`
 requests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);
 answers are `Cache-Control: public`. Without that file no key is asked for.
 
@@ -153,7 +161,7 @@ key, for each client address.
 ## Store
 
 By default the data is NOT kept on the server: the API gives direct links to the
-IMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work
+IMGW-PIB and ČHMÚ servers and reads the current data from them. The store commands work
 only on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the
 downloaded sources (`store sync|export`, `pmaxtp sync|read`), and
 `OBSERWATOR_ROOT`, the data root of what is built from them (series, station
@@ -170,6 +178,8 @@ before 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is writ
 it is kept, by the command line or the Python library.
 """
 API_VERSION = __version__
+API_BASE = "/api/v1"
+"""The base of the API, which the OpenAPI document's ``servers`` names."""
 
 
 def _mcp_app() -> Starlette | None:
@@ -319,7 +329,7 @@ app = FastAPI(
     # AGI-6.12, obserwator.api.api_docs): no Swagger UI, no ReDoc
     docs_url=None,
     redoc_url=None,
-    openapi_url="/openapi.json",
+    openapi_url="/api/v1/openapi.json",
     root_path_in_servers=False,
     openapi_tags=[
         *(
@@ -330,7 +340,7 @@ app = FastAPI(
         ),
         {
             "name": "System",
-            "description": "Server state, the list of routes and the guide",
+            "description": "What the server serves",
         },
     ],
     exception_handlers=EXCEPTION_HANDLERS,
@@ -343,7 +353,11 @@ _OPENAPI = app.openapi
 
 def _openapi_here() -> dict[str, Any]:
     """
-    The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2).
+    The OpenAPI document of ``/api/v1/openapi.json`` (Nogat AGI-6.2).
+
+    Its paths are those below the API's base, and ``servers`` is that base, relative to
+    the document, so it reads right behind any prefix. ``/api/v1``, ``/health`` and
+    ``/llms.txt`` lie outside the base: the description names them.
 
     A client's key opens every operation that reads (Nogat AGI-6.13); a server without
     clients' keys asks for none. A writing route needs the run key but for its plan.
@@ -358,30 +372,32 @@ def _openapi_here() -> dict[str, Any]:
             "description": "The key of a front or a calling tool; every operation but "
             "/health needs one on a server with a file of its clients' keys",
         }
-        for path, item in document["paths"].items():
+        for item in document["paths"].values():
             for method, operation in item.items():
-                if path == "/health":
-                    continue
                 if method == "post":
                     operation["security"].append({})
                 else:
                     operation["security"] = [{}, {"ClientKey": []}]
                 operation["responses"]["401"] = NO_CLIENT_KEY
-        app.openapi_schema = {**document, "servers": [{"url": "."}]}
+        paths = {
+            path.removeprefix(API_BASE): item
+            for path, item in document["paths"].items()
+        }
+        app.openapi_schema = {
+            **document,
+            "servers": [{"url": "../v1"}],
+            "paths": paths,
+        }
     return app.openapi_schema
 
 
 app.openapi = _openapi_here  # type: ignore[method-assign]
 
 
-@app.get("/api/v1/openapi.json", include_in_schema=False)
-async def versioned_openapi() -> JSONResponse:
-    """The OpenAPI document at its versioned path (Nogat AGI-6.2).
-
-    The same document as ``/openapi.json``; its relative ``servers`` URL names the
-    server's root from this path too, so it reads right behind a prefix.
-    """
-    return JSONResponse({**app.openapi(), "servers": [{"url": "../.."}]})
+@app.api_route("/openapi.json", methods=["GET", "HEAD"], include_in_schema=False)
+async def root_openapi() -> JSONResponse:
+    """The same document at its former path, ``servers`` relative to that path."""
+    return JSONResponse({**app.openapi(), "servers": [{"url": "api/v1"}]})
 
 
 # Middleware
@@ -435,16 +451,17 @@ async def root() -> RedirectResponse:
     return RedirectResponse(api_docs.PAGE.removeprefix("/"))
 
 
-@app.get("/health", response_model=HealthCheck, tags=["System"], summary="Uptime path")
+@app.get("/health", include_in_schema=False)
 async def health_check(request: Request) -> Response:
     """The uptime path of monitors (Nogat AGI-6.11): the state, the tool and its version.
 
     It reads no data and asks no provider; never kept by a cache (``no-store``), outside
     every limit and without a client's key. ``HEAD`` gets the same headers without the body.
     """
-    response = JSONResponse(HealthCheck(version=API_VERSION).model_dump(mode="json"))
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Content-Language"] = "en"
+    response = JSONResponse(
+        {"status": "ok", "app": environment.TOOL, "version": API_VERSION},
+        headers={"Cache-Control": NO_STORE, "Content-Language": "en"},
+    )
     if request.method == "HEAD":
         return Response(status_code=200, headers=dict(response.headers))
     return response
@@ -453,7 +470,7 @@ async def health_check(request: Request) -> Response:
 app.add_api_route("/health", health_check, methods=["HEAD"], include_in_schema=False)
 
 
-@app.get("/api/v1", tags=["System"], summary="API routes")
+@app.get(API_BASE, include_in_schema=False)
 async def api_info(request: Request) -> Response:
     """List the routes of the command catalog."""
     response = JSONResponse(
@@ -524,18 +541,7 @@ def _server(request: Request) -> Response:
     )
 
 
-@app.get(
-    "/llms.txt",
-    tags=["System"],
-    summary="The llms.txt guide",
-    response_class=Response,
-    responses={
-        200: {
-            "description": "The guide in the llms.txt format (markdown)",
-            "content": {"text/markdown": {"schema": {"type": "string"}}},
-        }
-    },
-)
+@app.get("/llms.txt", include_in_schema=False)
 async def llms_txt(request: Request) -> Response:
     """
     Guide for AI agents in the llms.txt format.
