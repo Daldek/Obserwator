@@ -260,9 +260,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
-- **„Pominięte niepełne sezony” of the snow cover says which seasons are left out.** The Polish
-  text named the seasons with a month that passes the rule of WMO-No. 1203; the ones left out
-  have a month that fails it. The counts were right.
 - **A climate normal is „norma” and the baseflow „przepływ podstawowy”** in the GUI, its guide and
   the names of the analyses, as in Hydrolog's handbook; they were „normalna” and „przepływ
   podziemny”.
@@ -292,6 +289,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - `current read` of one station without a current value says so: the warning `no_current_values` in
   `notices`, on standard error and through `on_notice` of `read_current`. The answer was empty
   without a word. It stays a success (exit code 0) without rows.
+- The GUI has its own words, Polish and English, for Statystyk's new notice
+  `short_months_left_out`; it would have shown the program's English.
 - The Polish note of the left-out winters on the card „Śnieg” names the right month: a winter is
   left out for a month that has too few measurements. It said so of a month that counts.
 - The GUI's hint and guide give the classes of the seasonality index SI as Meteorolog computes
