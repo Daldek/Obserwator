@@ -1331,7 +1331,8 @@ and the extra `obserwator[hec]`, x86-64 Linux and Windows only). The series is o
 with a HEC type (`hec_type` of `datasets list`): `pl.imgw.hydro_daily` and `cz.chmu.hydro_daily`
 (PER-AVER, a day's value stamped at the end of the day: HEC-RAS `2400` of that day, HEC-HMS
 `00:00` of the next) and `pl.imgw.hydro_subdaily` and `cz.chmu.hydro_subdaily` (INST-VAL, stamped
-at the hour). `--variables` (`Q`, `H` or `H,Q`) and `--program` (`ras`, `hms`) are required.
+at the hour). IMGW-PIB's daily water level before 2009-11-01 is mostly the reading of 06:00 UTC, no
+mean: a stage that begins earlier has the notice `level_not_daily_mean`. `--variables` (`Q`, `H` or `H,Q`) and `--program` (`ras`, `hms`) are required.
 
 ```python
 from datetime import date
@@ -2060,7 +2061,7 @@ Data is written only where the user says: `--output-dir` (plain files), `--root`
 > - **encoding** — the standard is CP1250, but e.g. `codz_2023.zip` is UTF-8 with a BOM;
 > - **quotes** — the 2024 daily and monthly files have whole rows wrapped in quotes (with doubled quotes inside).
 >
-> The parsers (`parse_zip_file`) **detect the separator, encoding and quoting variant automatically, per file**. Verified on real data for the years 2019-2024 (all intervals).
+> The parsers (`parse_zip_file`) **detect the separator, encoding and quoting variant automatically, per file**. Verified on real data for the years 2019-2024 (all intervals). They leave out a row they cannot read and give a value that is no number as None; `on_notice` gets the numbers of both (`rows_left_out`, `values_not_read`). A series build refuses such a file. A header row that names the known columns in another order is refused by both.
 
 ### IMGW-PIB meteorological data (1950-present)
 - **up to 2000**: 5-year folders; **from 2001**: yearly folders
