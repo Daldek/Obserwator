@@ -51,6 +51,7 @@ __all__ = [
     "Tool",
     "known_program",
     "open_program",
+    "present_options",
     "program_words",
 ]
 
@@ -183,7 +184,8 @@ Options the tools renamed (Nogat AGI-3.20): the new name with the old, or the tw
 
 The registry keeps the old names, since the key of every stored result has them
 (`obserwator.store.analysis_registry.definition_digest`): a new one would compute them
-all again. `Program.batch` sends the name that the installed program knows.
+all again. `Program.batch` sends the name that the installed program knows, and a call
+that is shown or handed off has the new ones (`present_options`).
 """
 
 
@@ -205,6 +207,16 @@ def _today(
         first, last = (str(given.get(name, "")) for name in old)
         current[new] = first if first == last else f"{first}-{last}"
     return current
+
+
+def present_options(command: str, options: Mapping[str, Any]) -> dict[str, Any]:
+    """
+    The registry's ``options`` of a call by the names ``command`` has today.
+
+    For a person or a program that runs the call again; the tools take the old names
+    until a release of theirs, which then refuses them.
+    """
+    return _today(command, options, _RENAMED.get(command, {}))
 
 
 RESULTS = frozenset(f"{tool}-result/1" for tool in TOOLS)

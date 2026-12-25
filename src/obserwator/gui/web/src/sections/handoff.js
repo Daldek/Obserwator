@@ -41,7 +41,7 @@ export function withResult(doc, analysis) {
     ...(terms.length ? { terms_notice: terms } : {}),
     provenance: {
       ...doc.provenance,
-      analysis: { source: name, analysis: analysis.analysis, command: `${name} ${analysis.command}`, version, options: analysis.options },
+      analysis: { source: name, analysis: analysis.analysis, command: `${name} ${analysis.command}`, version, options: analysis.program_options },
     },
     result: { analysis: analysis.analysis, program: analysis.program, result: analysis.envelope.result },
   };

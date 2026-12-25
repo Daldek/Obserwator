@@ -46,6 +46,7 @@ from obserwator import (
     read_meta,
     read_series_index,
 )
+from obserwator._jsonable import jsonable
 from obserwator._programs import TOOLS, _today, open_program
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import run_command
@@ -80,6 +81,7 @@ VERSION = "1.2.3"  # the fakes' version
 SLOTS = {"IMGW": "pl.imgw", "CHMU": "cz.chmu"}
 METEO = "123750000"  # an IMGW-PIB precipitation station of the fixture
 CHMU_METEO = "0-203-0-90001"  # a ČHMÚ climate station of the fixture
+CHMU_GAUGE = "0-203-1-900001"  # a ČHMÚ gauge of the fixture
 # The options of the series files the programs read (AnalysisInput.option).
 SERIES_FILES = {
     item.option
@@ -1014,6 +1016,29 @@ def test_list_and_read_give_the_programs_answers_with_their_provenance(
         (version.relative_to(built), built),
     ):
         assert list_analyses(given, root=root, station=station) == summaries
+
+
+def test_a_stored_call_is_shown_by_the_names_its_program_has_today(built):
+    stored = {path: path.read_bytes() for path in built.rglob("analyses/**/*.json")}
+    (summary,) = (
+        item
+        for item in list_analyses(root=built, station=CHMU_GAUGE)
+        if item.analysis == "rating_curve"
+    )
+    result = read_analysis(root=built, station=CHMU_GAUGE, analysis="rating_curve")
+    document = json.loads(next(iter(export_analyses(root=built, station=CHMU_GAUGE))))
+    (exported,) = (
+        item for item in document["results"] if item["analysis"] == "rating_curve"
+    )
+
+    years = {name: summary.options[name] for name in ("first_year", "last_year")}
+    for shown in (jsonable(summary), jsonable(result), exported):
+        assert years.items() <= shown["options"].items()
+        assert shown["program_options"] == {
+            **{k: v for k, v in summary.options.items() if k not in years},
+            "years": f"{years['first_year']}-{years['last_year']}",
+        }
+    assert {path: path.read_bytes() for path in stored} == stored
 
 
 def test_export_gives_the_results_as_one_json_document_or_a_long_csv(built):
