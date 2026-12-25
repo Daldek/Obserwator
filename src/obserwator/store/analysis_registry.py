@@ -1435,11 +1435,17 @@ _DEPTH_STEP = {"depth_step_m": 0.5}
 
 
 def _rose(
-    id: str, kind: Kind, command: str, group: str, item: AnalysisInput, **options: Any
+    id: str,
+    kind: Kind,
+    titles: tuple[str, str],
+    command: str,
+    group: str,
+    item: AnalysisInput,
+    **options: Any,
 ) -> list[AnalysisDefinition]:
     """A rose of the whole record (``id``) and one per season (``id``.seasons)."""
     variant = (AnalysisVariant((item,)),)
-    title = f"analyses.title_{id}"
+    title, seasons = titles
     return [
         _define(
             id,
@@ -1452,7 +1458,7 @@ def _rose(
         _define(
             f"{id}.seasons",
             kind,
-            f"{title}_seasons",
+            seasons,
             command,
             variant,
             options={group: "season", **options},
@@ -1469,7 +1475,13 @@ def _wind_definitions() -> list[AnalysisDefinition]:
         also=("wind_variable",),
     )
     return _rose(
-        "wind_rose", "meteo", "meteorolog wind rose", "by", hourly, **_WIND_ROSE
+        "wind_rose",
+        "meteo",
+        ("analyses.title_wind_rose", "analyses.title_wind_rose_seasons"),
+        "meteorolog wind rose",
+        "by",
+        hourly,
+        **_WIND_ROSE,
     )
 
 
@@ -1484,6 +1496,7 @@ def _sea_definitions() -> list[AnalysisDefinition]:
         *_rose(
             "sea_wind_rose",
             "sea",
+            ("analyses.title_sea_wind_rose", "analyses.title_sea_wind_rose_seasons"),
             "meteorolog wind rose",
             "by",
             AnalysisInput("input_file", ("eu.cmems.wind_hourly",), _WIND),
@@ -1492,6 +1505,7 @@ def _sea_definitions() -> list[AnalysisDefinition]:
         *_rose(
             "wave_rose",
             "sea",
+            ("analyses.title_wave_rose", "analyses.title_wave_rose_seasons"),
             "oceanolog wave rose",
             "periods",
             AnalysisInput(
