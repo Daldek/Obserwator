@@ -34,11 +34,11 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 The release with the CLI and the GUI:
 
 ```bash
-uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"
+uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0"
 obserwator --version
 ```
 
-`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator --version` prints the installed version. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`stations build`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
+`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator --version` prints the installed version. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`stations build`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.13.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
 
 | Extra | Adds |
 |---|---|
@@ -53,7 +53,7 @@ obserwator --version
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 
-Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Install release 3.12.1 with these extras by uv, as above: `pip` would take the project from PyPI. Listing and exporting built catchments need no extra.
+Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Install release 3.13.0 with these extras by uv, as above: `pip` would take the project from PyPI. Listing and exporting built catchments need no extra.
 
 `analyses build` and the choices computed on request in the GUI run three programs, each the tool of its own numbers (Nogat ECO-107): **Hydrolog**, **Statystyk** and **Meteorolog**. Install each in an environment of its own and name it in its setting. Reading the stored analyses needs none of them. On Linux and macOS, with the release tag of each tool in place of `<version>`:
 
@@ -227,7 +227,7 @@ reading = read_current(provider="IMGW", kind="hydro", station="149190310")
 for row in reading.rows:
     print(row.variable, row.value, row.unit, row.time.isoformat())
 read_current(provider="CHMU", kind="hydro", variables=["H", "Q"])            # every ČHMÚ station: 1 + 548 sequential requests
-read_current(provider="CHMU", kind="meteo", station="0-203-0-11799")       # ČHMÚ meteo: one station only
+read_current(provider="CHMU", kind="meteo", station="0-203-0-11798")       # ČHMÚ meteo: one station only
 read_current(provider="PIG", kind="groundwater", station="6495")
 read_current(provider="GDANSKIEWODY", kind="meteo", variables="P,Tair")    # its key; forbidden without it
 read_current(provider="CMEMS", kind="sea", station="CMEMS-Drogden")         # Copernicus Marine: one platform only
@@ -235,7 +235,7 @@ read_current(provider="CMEMS", kind="sea", station="CMEMS-Drogden")         # Co
 
 ```bash
 obserwator current read --provider IMGW --kind hydro --station 149190310 --json
-obserwator current read --provider CHMU --kind meteo --station 0-203-0-11799 --variables Tair,P
+obserwator current read --provider CHMU --kind meteo --station 0-203-0-11798 --variables Tair,P
 obserwator current read --provider CHMU --kind hydro --check      # the addresses asked first; no request
 curl "http://localhost:8000/api/v1/current/read?provider=IMGW&kind=hydro&station=149190310&variables=H,Q"
 ```
@@ -782,7 +782,7 @@ subset = compute_analysis(data, station="149190310", analysis="characteristic.Q"
 - **A build that lost most results is not published:** when more than half of the results computed again that were good in the current version (20 or more of them) fail or are not called, the provider's `status` is `failed`, `problems` says how many, the exit code is 10 or 11, and the current version stays. Nothing of such a build is kept for the next one.
 - **One analysis with changed options:** `analyses compute` (`compute_analysis`, [ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands)) runs the analysis's program now and stores nothing (`stored` false). `--options` is one text, `name=value` joined by `;`, the items of a list by commas; the names and their bounds are in `overridable` of `analyses list`, and `analyses compute` refuses any other (`validation_error`, `details.option`). Without `--options` it computes the analysis as `analyses build` does. A computation takes 30 s at most. A server computes two at a time, keeps the last 500 results in memory and refuses a request past its queue (`rate_limited`; `OBSERWATOR_ANALYSES_QUEUE`), as the GUI does.
 - **Withheld results:** `water_level_zones.H` (Rybczyński's zones) is not given out while its stored `formula_versions` say `rybczynski_zones` 1, because the upper limit of the medium zone was computed by a wrong rule. `analyses list` leaves it out, `analyses read` answers `not_found` with `details.reason` `withheld`, and `analyses export` leaves it out, names it in `withheld` of its JSON and gives the notice `analysis_withheld`. The stored files stay as they are; the next `analyses build` computes the zones by the corrected rule, and a choice on request (`compute_analysis`) already does.
-- **Options on the fly:** `compute_analysis` takes only the overridable options of the analysis or of an analysis it depends on (`analysis_definitions()` lists them with types and bounds), never a file or a column, minus `locked` (e.g. `durations_days` for `precipitation_quantiles.2d`, whose pick reads a position of that list); anything else is `validation_error`. `timeout` (30 s) bounds the whole computation (`source_unavailable`, `details.reason="timeout"`). It is a Python function only, not a catalog command, so REST and MCP never start a program on request.
+- **Options on the fly:** `compute_analysis` takes only the overridable options of the analysis or of an analysis it depends on (`analysis_definitions()` lists them with types and bounds), never a file or a column, minus `locked` (e.g. `durations_days` for `precipitation_quantiles.2d`, whose pick reads a position of that list); anything else is `validation_error`. `timeout` (30 s) bounds the whole computation (`source_unavailable`, `details.reason="timeout"`). The command `analyses compute` calls it, in REST and MCP too.
 - **Spells:** the stored `spells.dry`/`spells.wet` list only spells of 10 days or more; their summaries count every spell.
 - **Half-years of ČHMÚ:** ČHMÚ publishes no half-year characteristics, so `characteristic.{H,Q,T}.half_years` of a ČHMÚ station read the file Obserwator computes of its daily series (`cz.chmu.hydro_daily`) with the definitions of IMGW-PIB's `pl.imgw.hydro_semiannual`, in the columns `series export` gives of that file: per hydrological year (XI–X) `winter` (XI–IV) and `summer` (V–X) with the lowest, mean and highest daily value, the first and last day of each extreme and the number of its runs of days, and `annual` with the mean of the year only, as IMGW-PIB publishes it; a half-year with a day without a value has no values. IMGW-PIB stations read IMGW-PIB's published file; the flood frequency, homogeneity and seasonality of ČHMÚ stations read the daily series. Such a result says so: `derived` is `"half_years"` in its entry of `stations/<code>.json`, in `AnalysisSummary` and `AnalysisResult` and in `export_analyses` (`json`: per result; `csv`: the column `derived` after `value`); it is None (an empty cell) where an analysis read the provider's series ([ADR-016](DECISIONS.md#adr-016-stored-analyses-computed-by-hydrolog), erratum 2026-11-21).
 - **Analyses of one provider:** every analysis of the registry exists for IMGW-PIB and ČHMÚ except `threshold_events.{H,Q}.{spa1,spa2,spa3,q50,drought}` (ČHMÚ only: days beyond ČHMÚ's own levels of its station catalog) and `snow` (snow depth, which ČHMÚ's daily series lack until `cz.chmu.meteo_daily` reads ČHMÚ's daily snow); a station gets the analyses its series allow.
@@ -1022,7 +1022,7 @@ obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --method AMP
 export OBSERWATOR_RAW_ROOT=/dane/obserwator-raw OBSERWATOR_ROOT=/dane/obserwator
 obserwator store init                                 # the raw root (obserwator-store.json)
 obserwator store init --kind data                     # the data root (obserwator-data.json; the first build also creates it)
-obserwator store sync --datasets pl.imgw.hydro_monthly --years 2022-2023 --plan plan.json --check
+obserwator store sync --datasets pl.imgw.hydro_monthly --years 2022-2023 --check --json > plan.json
 obserwator store sync --plan plan.json               # raw archives only, into the raw root
 obserwator series build --dataset pl.imgw.hydro_monthly      # reads the raw root (--raw-root), writes the data root
 obserwator series build --dataset pl.imgw.hydro_daily --stations 151170040,251170140 --years 2001-2025 --root /dane/zlewnia  # a subset (ADR-026)
@@ -1073,7 +1073,7 @@ obserwator datasets list --provider CHMU
 obserwator stations find --kind hydro --query spindleruv --provider CHMU
 obserwator datasets files --dataset cz.chmu.hydro_daily --stations 0-203-1-001000 --years 2024-2025
 obserwator datasets download --dataset cz.chmu.hydro_daily --stations 0-203-1-001000 --years 2025-2026 -o dane  # 2026: not_published
-obserwator store sync --datasets cz.chmu.hydro_daily --stations 0-203-1-001000 --years 2024-2026 --plan plan-cz.json --check
+obserwator store sync --datasets cz.chmu.hydro_daily --stations 0-203-1-001000 --years 2024-2026 --check --json > plan-cz.json
 obserwator store sync --plan plan-cz.json
 obserwator series build --dataset cz.chmu.hydro_daily
 obserwator store sync --datasets cz.chmu.hydro_stations,cz.chmu.meteo_stations,cz.chmu.hydro_now,cz.chmu.meteo_now
@@ -1141,6 +1141,7 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator store list` | `iter_store` | — | `GET /api/v1/store/list` |
 | `obserwator store versions` | `current_versions` | — | `GET /api/v1/store/versions` |
 | `obserwator store sync` | `sync_store` | `check_store` | `POST /api/v1/store/sync` |
+| `obserwator store import` | `import_files` | `check_import` | `POST /api/v1/store/import` |
 | `obserwator stations build` | `build_catalog` | `check_catalog` | `POST /api/v1/stations/build` |
 | `obserwator store export` | `export_archive` | `check_command` | `GET /api/v1/store/export` |
 | `obserwator series build` | `build_series` | `check_series` | `POST /api/v1/series/build` |
@@ -1172,7 +1173,7 @@ The seven `POST` routes write a store and are deprecated: 4.0.0, not before 2027
 
 Outside the catalog: `obserwator --version`, `obserwator server`, `obserwator mcp`, `obserwator gui serve` (section [GUI](#gui)), `obserwator config show` (section [Configuration](#configuration)) and `obserwator admin keys|create|revoke|delete|stats`, which manages the REST API keys of `api_keys.json` (`OBSERWATOR_API_KEYS_FILE`), not the GUI's admin key (section [Admin panel](#admin-panel)); nothing checks these keys: `obserwator admin` is deprecated, says so on every call, and goes with the file in v4.0.0.
 
-**Options.** Flag = `--` + option name with `-` instead of `_`; a truth value is `--x` or `--no-x`, apart from `--force`; the one short form is `-o` (`--output-dir`). Write target (DEV-19.1): `--output-dir` (`-o`) writes plain files into a directory, `--root` writes to the versioned store, the raw root of a download or the data root of a build (the options are mutually exclusive; with neither of them, the default root of the command's kind: [ADR-017](DECISIONS.md#adr-017-the-data-root)), `--output` (no short form) writes one export file, and `--force` replaces existing plain files. `--raw-root` names the raw root that `series build` and `stations build` read and never write (default: the raw root of `OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`). Lists: comma-separated values or a repeated flag. List commands have `--limit` and `--cursor` (the opaque `page.next_cursor` of the previous page; any other text → `validation_error` with `details.option="cursor"`). `--provider` (`IMGW` for IMGW-PIB or `CHMU` for ČHMÚ) narrows `datasets list`, `stations find`, `stations export` and `store list` to one provider (omitted = both) and selects the catalog in `stations build` (default `IMGW`). `--check` (only in commands with a `--check` column) prints the plan without writing and without downloading data, `--schema` — the description of the command options without running it, `--json` (every command) — the envelope instead of the summary for a person, `--lang pl|en` (every command) — the language of that summary and of the stderr lines. Dataset-dependent rules (e.g. `--stations` for `cz.chmu.*`) are in `x-obserwator.rules` of the schema. `OBSERWATOR_LANG=en` switches the CLI help and the default `--lang` of the summary to English (a value outside `pl|en` → `validation_error`, code 2).
+**Options.** Flag = `--` + option name with `-` instead of `_`; a truth value is `--x` or `--no-x`, apart from `--force`; the one short form is `-o` (`--output-dir`). Write target (DEV-19.1): `--output-dir` (`-o`) writes plain files into a directory, `--root` writes to the versioned store, the raw root of a download or the data root of a build (the options are mutually exclusive; with neither of them, the default root of the command's kind: [ADR-017](DECISIONS.md#adr-017-the-data-root)), `--output` (no short form) writes one export file, and `--force` replaces existing plain files. `--raw-root` names the raw root that `series build` and `stations build` read and never write (default: the raw root of `OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`). Lists: comma-separated values or a repeated flag. List commands have `--limit` and `--cursor` (the opaque `page.next_cursor` of the previous page; any other text → `validation_error` with `details.option="cursor"`). `--provider` (an id of `datasets providers`, e.g. `IMGW` for IMGW-PIB or `CHMU` for ČHMÚ) narrows `datasets list`, `stations find`, `stations export` and `store list` to one provider (omitted = every provider; a live `stations find` then asks those served by default, [Stations](#stations)) and selects the catalog in `stations build` (default `IMGW`). `--check` (only in commands with a `--check` column) prints the plan without writing and without downloading data, `--schema` — the description of the command options without running it, `--json` (every command) — the envelope instead of the summary for a person, `--lang pl|en` (every command) — the language of that summary and of the stderr lines. Dataset-dependent rules (e.g. `--stations` for `cz.chmu.*`) are in `x-obserwator.rules` of the schema. `OBSERWATOR_LANG=en` switches the CLI help and the default `--lang` of the summary to English (a value outside `pl|en` → `validation_error`, code 2).
 
 **Flags of every command.** Before the group or after the command: `-h`/`--help`, `-V`/`--version`, `--json`, `--lang pl|en` (also the language of the help), `-v`/`--verbose` and `--quiet` (AGI-3.10; `-q` is still `--query` and becomes `--quiet` in 4.0.0). `obserwator` alone prints the help. The help of a command names the meaning of each value of an option and ends with examples.
 
@@ -1234,7 +1235,7 @@ obserwator stations build
 obserwator gui serve   # click the gauge on the map
 ```
 
-`warszawa.csv` holds each day's water level H [cm], discharge Q [m3/s] and water temperature T [degC] with their flags and the source lines IMGW-PIB requires. Every command takes `--json` for one machine-readable line; `obserwator commands list` lists all 44.
+`warszawa.csv` holds each day's water level H [cm], discharge Q [m3/s] and water temperature T [degC] with their flags and the source lines IMGW-PIB requires. Every command takes `--json` for one machine-readable line; `obserwator commands list` lists all 49.
 
 ### Exports (ADR-014)
 
@@ -1250,7 +1251,7 @@ of `series hec` and `pmaxtp fetch|read`: `schemas/obserwator-hec-1.schema.json`,
 ```python
 from obserwator import export_series, export_stations
 
-geojson = "".join(export_stations("/data/obserwator"))            # both providers, with series
+geojson = "".join(export_stations("/data/obserwator"))            # every provider, with series
 export_stations("/data/obserwator", provider="CHMU", kind="hydro", series=False,
                 format="csv", output="chmu_hydro.csv")
 document = "".join(export_series(root="/data/obserwator", dataset="pl.imgw.hydro_daily",
@@ -1295,12 +1296,12 @@ level, with the hydrological years of `--years` (`1991-2020`, `1991-`) or the wh
 numbers (`--analysis`, by default `flood_frequency.Q`; the level has none by default; `--options`
 changes the options of the analysis, which its program then computes now). The document names the
 attribution lines and terms of the data and, when `[nogat.gui]` gives the GUI's address, the station's
-page (`producer.page`). A station without hydrological data is `not_found`, a period without a value
-`no_data`.
+page (`producer.page`). A station without hydrological data and a period without a value are
+`not_found`.
 
 ```bash
 obserwator stations read --station 149190310 --json                                     # what there is of the station
-obserwator series handoff --station 149190310 --years 1991 --years 2020 --json
+obserwator series handoff --station 149190310 --years 1991-2020 --json
 obserwator series handoff --station 149190310 --resolution annual --json
 ```
 
@@ -1564,7 +1565,7 @@ Every other address is a static file of `gui/web/` (`index.html` at `/`, `guide/
 
 ### Base maps
 
-The map's background is one of the base maps of Nogat's catalogue (`gui/web/nogat/nogat-basemaps.json`, kit 1.5.0; Nogat DEV-15.15, DEV-15.19, [ADR-040](DECISIONS.md#adr-040-the-maps-base-maps-are-nogats-shared-catalogue)) that the deployment allows, every entry by default, in the catalogue's order:
+The map's background is one of the base maps of Nogat's catalogue (`gui/web/nogat/nogat-basemaps.json`, kit 1.6.0; Nogat DEV-15.15, DEV-15.19, [ADR-040](DECISIONS.md#adr-040-the-maps-base-maps-are-nogats-shared-catalogue)) that the deployment allows, every entry by default, in the catalogue's order:
 
 | Id | Label (Polish, English page) | Provider's origin | Drawn as | Regulamin blocks |
 |---|---|---|---|---|
@@ -1638,7 +1639,7 @@ mail_transfer = "Mogą być przetwarzane poza Europejskim Obszarem Gospodarczym.
 
 `name`, `email`, `terms_effective`, `processor` and `mail_provider` must have a value; `processor_transfer`, `processor_cookie` and `mail_transfer` are sentences of the terms, empty or left out when they do not apply. A table with a required key missing or empty is not used. With a usable `[nogat.operator]` and the `obserwator` address the GUI is public:
 
-- **Terms (DEV-15.7).** `terms.html` beside the start page (its former path `regulamin.html` answers `308` to it): the `nogat-terms.html` of Nogat's kit 1.5.0 (regulamin 1.2, copied into `gui/web/nogat/`), filled from `[nogat.operator]`, the `obserwator` address and Obserwator's own values (name, MIT licence, source address), with the blocks of its data sources kept (IMGW-PIB, hydro.imgw.pl, PMAXTP, ČHMÚ, GUGiK and ČÚZK for the packaged borders) and those the allowed base maps name (`osm` while `openfreemap` or `gugik-osm` is allowed, `gugik` while `gugik-osm` or `gugik-ortho` is, which the borders keep anyway; section [Base maps](#base-maps)). The page links it, always in a new tab, in three places: a small quiet „Regulamin” at the bottom of the left panel of every view (the last item of the left sheet on a phone), the app menu „Aplikacje”, and „Regulamin serwisu” of the welcome window of a first visit (the kit's content of „Źródła i warunki”, whose dialog links it too). There is no footer statement: the service's statement („Serwis jest niekomercyjny i bezpłatny…”, Nogat DEV-15.8) opens § 3 of the regulamin. Without the two tables there is neither page (`404`) nor link; a template that cannot be filled is logged and not served.
+- **Terms (DEV-15.7).** `terms.html` beside the start page (its former path `regulamin.html` answers `308` to it): the `nogat-terms.html` of Nogat's kit 1.6.0 (regulamin 1.2, copied into `gui/web/nogat/`), filled from `[nogat.operator]`, the `obserwator` address and Obserwator's own values (name, MIT licence, source address), with the blocks of its data sources kept (IMGW-PIB, hydro.imgw.pl, PMAXTP, ČHMÚ, GUGiK and ČÚZK for the packaged borders) and those the allowed base maps name (`osm` while `openfreemap` or `gugik-osm` is allowed, `gugik` while `gugik-osm` or `gugik-ortho` is, which the borders keep anyway; section [Base maps](#base-maps)). The page links it, always in a new tab, in three places: a small quiet „Regulamin” at the bottom of the left panel of every view (the last item of the left sheet on a phone), the app menu „Aplikacje”, and „Regulamin serwisu” of the welcome window of a first visit (the kit's content of „Źródła i warunki”, whose dialog links it too). There is no footer statement: the service's statement („Serwis jest niekomercyjny i bezpłatny…”, Nogat DEV-15.8) opens § 3 of the regulamin. Without the two tables there is neither page (`404`) nor link; a template that cannot be filled is logged and not served.
 
 The other rules hold in every deployment whose own directory lies apart from the data root:
 
@@ -1701,7 +1702,7 @@ The checks of „Stan”, each `ok`, `warning` or `failed` with a detail in the 
 
 An operator runs Obserwator on his own infrastructure from the same code; everything that is his lives in his files, never in the checkout ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).
 
-**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
+**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
 
 **Files under one configuration directory** (`/config` in a container, `NOGAT_CONFIG=/config/nogat.toml`): `nogat.toml`, the area, the logo, the regulamin and the secret files. Relative paths of `[obserwator.instance]` start at `nogat.toml`'s directory.
 
@@ -1760,7 +1761,7 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 | `current read` | an `off` provider (`provider`) or a station not served → 404 before any request; a source `private` in `[obserwator.capture]` → 404 (`private`); served while IMGW-PIB is `off` for the other providers |
 | `current hydro`, `meteo`, `hydro-states` | IMGW-PIB `off` → 404 before any request; a station not served → 404; with `clip` the items outside the area dropped |
 | `current synop`, `current warnings` | IMGW-PIB `off` → 404; synop with `clip` → 403 (no locations); warnings are regional, served unfiltered |
-| `pmaxtp fetch`, `url`, `check`, `sync`, `read` | `pmaxtp = "off"` → 404 before any request; with `clip` a point (or a read cell) outside the area → 404 |
+| `pmaxtp fetch`, `url`, `sync`, `read` | `pmaxtp = "off"` → 404 before any request; with `clip` a point (or a read cell) outside the area → 404 |
 | `store info`, `store list`, `store versions` | providers and entries of the served providers only, none of a private source; take the list for a copy of the root from the command line, which leaves nothing out |
 | `store sync`, `stations build` | a dataset, provider or station not served → 404 before any request; with `clip` a per-station dataset without stations → 403 |
 | `store import` | the provider file of a provider `off` → 404 (`not_served`) before anything is read |
@@ -1776,6 +1777,15 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 **The edge.** Both servers listen on `127.0.0.1` (`obserwator gui serve --port 8060`, `obserwator server --host 127.0.0.1 --port 8000`) behind the operator's reverse proxy with TLS; set `FORWARDED_ALLOW_IPS` to the proxy's address (a REST server with its clients' keys does not read it: section [Serving the API publicly](#serving-the-api-publicly)). A rule of the edge (SSO, Cloudflare Access or an IP list) guards `/admin`, `/admin/*` and `/api/admin/*` on every instance, and everything when the data are private: Obserwator has no accounts (SECURITY.md, threat model).
 
 **Backup and move.** Copy the two roots (`rsync -aH`, hard links kept), `state_dir` (logs) and the configuration directory; on the new host install the same tag and point `NOGAT_CONFIG` at the copy. A server refuses a data root of a layout its version does not read, with a hint, so an older release never serves a newer root.
+
+**An update.** A server starts from what an earlier one read of the data root and kept in `<cache_dir>/obserwator/roots/` ([ADR-066](DECISIONS.md#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)). Without that file (the first start on a host, an update from before 3.13.0, a release that keeps it in another form) it reads the whole root first: minutes, on a large root and a busy disk up to an hour, while a page has no stations. So make the file before the switch, with the new version and the service's own user, `cache_dir` and settings; the old server runs on:
+
+```bash
+obserwator server --prepare --check   # what would be read; reads no data file, writes nothing
+obserwator server --prepare           # reads it and keeps it; exit code 0 = the next start answers in seconds
+```
+
+`--json` prints the envelope with `obserwator-prepared/1`: `ready` (the file is there), `versions` and `to_read`. A call that was stopped (Ctrl+C, a reboot) goes on where it was, at most a minute back. A `cache_dir` that cannot be written is refused before anything is read (`io_error`, `details.reason` `root_not_kept`). The file serves `obserwator gui serve` with the same data root and settings too.
 
 ### A provider fed by files
 
@@ -1923,7 +1933,7 @@ Where an agent starts:
 
 **Language.** Machine output is in English (AGI-9.2): the envelope, the error `message` and `hint`, notices, plan lines, `commands list|schema|guide` descriptions (`command_schema()`, `list_commands()`, `agent_guide()`), `AGENTS.md`, `llms.txt`, the OpenAPI document, REST responses without an `Accept-Language` header and the MCP server. Polish catalog texts (command descriptions, option help, rules, groups, error and dataset titles) are available on explicit request: `lang="pl"`, `--lang pl`, `Accept-Language: pl`. `OBSERWATOR_LANG` (default `pl`) applies only to human-facing CLI text: help, progress lines, the summary printed without `--json` and the readable error line, all of which `--lang` overrides per call; the last error line and the envelope of `--json` are always in English, and with `--json` the `--lang` of `commands list|schema` defaults to English, not to `OBSERWATOR_LANG`. An agent decides by `code`, `status` and JSON fields; the language does not change the contract.
 
-**Command effects.** `effects` of `command_schema` (`read_only`, `writes`: `none`, `add` — only new files and versions, `replace` — may replace a user file; `network`, `idempotent`, `destructive`) and the options' `writes` (e.g. `output`, `force`, `plan` in `store sync --check`) tell what a command will do before it runs; every writing command has a plan (`--check`, `?check=true`, `check: true`), named by `check`.
+**Command effects.** `effects` of `command_schema` (`read_only`, `writes`: `none`, `add` — only new files and versions, `replace` — may replace a user file; `network`, `idempotent`, `destructive`) and the options' `writes` (e.g. `output`, `force`) tell what a command will do before it runs; every writing command has a plan (`--check`, `?check=true`, `check: true`), named by `check`.
 
 ### MCP server
 
@@ -1941,10 +1951,10 @@ Where an agent starts:
 }
 ```
 
-- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1", "obserwator", "mcp"]`.
+- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0", "obserwator", "mcp"]`.
 - Writes: `"args": ["mcp", "--allow-writes", "--allow-dir", "/dane/obserwator", "--allow-dir", "/dane/obserwator-raw"]` (or `OBSERWATOR_MCP_ALLOW_WRITES=true`; `--allow-dir` can be repeated). Without `--allow-writes` the server does not write: writing commands have the `check` argument fixed to `true` and return an `obserwator-plan/1` plan, and writing options (`output_dir`, `output`, `force`, `plan`) are unavailable (an attempt → `forbidden`, `details.reason="writes_disabled"`). With the flag, `check` defaults to `true` and writing requires `check: false` — the user decides about writes in the configuration, not the model. Writing without `--allow-dir` is `forbidden` (`no_allowed_dir`), and a target (`root`, `raw_root`, `output_dir`, `output` or a default root) outside these directories is `forbidden` (`outside_allowed_dirs`).
 - Language: the MCP server always speaks English (tool descriptions, instructions, error documents; AGI-9.2), regardless of `OBSERWATOR_LANG`. There is no `--lang` option; an agent gets Polish text only on explicit request (the `lang: "pl"` argument of the `obserwator_commands_list`, `obserwator_commands_schema`, `obserwator_commands_guide` tools).
-- `root` as in the CLI: a tool argument, else the default root of the command's kind — the data root (`OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator`) or, for the commands of the raw root, the raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`); `raw_root` of `obserwator_series_build` and `obserwator_store_catalog` defaults to the raw root. With `--allow-dir` every root a call uses, a default root included, must lie within one of the directories; relative paths are resolved from the server's working directory, and the server instructions give the working directory and both default roots.
+- `root` as in the CLI: a tool argument, else the default root of the command's kind — the data root (`OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator`) or, for the commands of the raw root, the raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`); `raw_root` of `obserwator_series_build` and `obserwator_stations_build` defaults to the raw root. With `--allow-dir` every root a call uses, a default root included, must lie within one of the directories; relative paths are resolved from the server's working directory, and the server instructions give the working directory and both default roots.
 
 Tool result: `structuredContent` = the `obserwator-result/1` envelope (the same bytes as CLI stdout with `--json`, also as text), `isError=false` also for `partial` and `failed`. Error: `isError=true` and the `obserwator-error/1` document of the CLI error line (with the tool's `command`, in English) as `structuredContent` and as text. List commands without `limit` return a page of 50 items (at most `OBSERWATOR_API_MAX_LIMIT`; next pages with `cursor` = `page.next_cursor`); streams (`store export`, `series export`, `analyses export`, `commands guide` without `output`) — text up to 256 KiB with the envelope `result={schema: "obserwator-stream/1", format, bytes, lines}`, larger → `validation_error` (narrow the selection, read page by page with `series read` or write a file with the `output` option; writing requires `--allow-writes` and an `--allow-dir` directory). Progress is sent as `notifications/progress`; cancelling the request stops work between files. The list of 44 tools with descriptions is about 88 KB of JSON (read-only mode, measured on 2026-12-06 with `profiles read` and the option `analyses` of `analyses build`).
 
@@ -1965,8 +1975,8 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 The 49 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
 
 ```bash
-claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1" obserwator mcp
-codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1" obserwator mcp
+claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0" obserwator mcp
+codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0" obserwator mcp
 ```
 
 Cursor reads `.cursor/mcp.json`:
@@ -1976,7 +1986,7 @@ Cursor reads `.cursor/mcp.json`:
   "mcpServers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0", "obserwator", "mcp"]
     }
   }
 }
@@ -1989,7 +1999,7 @@ VS Code reads `.vscode/mcp.json`, whose key is `servers`:
   "servers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.12.1", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0", "obserwator", "mcp"]
     }
   }
 }
@@ -2148,7 +2158,7 @@ A container created before 3.0.0 keeps Docker's default `json-file` log, uncappe
 - **Requests to the providers (the GUI).** Each fetch of current data, of a station's live tail or of a PMAXTP point is one app record with `event` `upstream_fetch`, written when it ends (`request_id` null for current data, fetched in the background; a PMAXTP fetch has its request's id): `info` with `IMGW-PIB <source>: answered in <ms> ms, <n> records` (`<source>`: `states`, `hydro`, `meteo`, `synop`; PMAXTP `pmaxtp` without the records and never the point), `warning` with `IMGW-PIB <source>: failed after <ms> ms, <code>: <reason>` when IMGW-PIB fails (`<code>` of the error registry, e.g. `source_unavailable`), `error` with the trace (`internal_error`) when the program fails on the answer. A live tail's record names its provider and never the station: `<provider> live tail: answered in <ms> ms, <n> hours` or `<provider> live tail: failed after <ms> ms, <code>: <reason>`. So the failures of the providers and the number of requests to them can be read: `jq -r 'select(.event == "upstream_fetch") | .message' app-*.jsonl`.
 - **What is not logged.** No client address, cookie, header, request body or uploaded file name; static content the same for every client answered below `400`: the GUI's page files (`css/`, `src/`, `vendor/`, `nogat/`, the same under `v/<build>/`, `theme-init.js`, `favicon.ico`, `robots.txt`, `apple-touch-icon.png` and `apple-touch-icon-precomposed.png`), its guide `guide/`, the packaged borders `data/`, `terms.html`, and the former paths `instrukcja/` and `regulamin.html`; the REST server's API page `/api/v1/docs/` with its two files and the redirects to it (`/api/v1/docs`, `/docs`, `/redoc`), `/openapi.json`, `/api/v1/openapi.json`, `/llms.txt`, `/api/v1` and `/api/v1/commands/schema`.
 - **Deletion.** The server deletes a file once its date is 14 days old, at start and at each 00:00 UTC; no cron, journald or Docker setting is needed.
-- **Standard output and error** get only the lifecycle records and the `error` and `critical` app records reduced to their `event` and error `type` (no request id, no message), whatever else is configured: the journal or a container's log names no request. No setting changes a level: `OBSERWATOR_LOG_LEVEL` is gone (it configured nothing; a value left in the environment is ignored).
+- **Standard output and error** get only the lifecycle records and the `error` and `critical` app records reduced to their `event` and error `type` (no request id, no message), whatever else is configured: the journal or a container's log names no request. No setting changes a level: `OBSERWATOR_LOG_LEVEL` is that of a command's log, not of the servers'.
 - **Use** is counted only by the GUI's daily totals in `<data_dir>/obserwator/stats.jsonl` (DEV-15.11) and, of Copernicus Marine's data, by both servers' records of use in `<data_dir>/obserwator/use-records.jsonl` (the licence's point 2.6, [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems)), never from the logs.
 
 The operator reads the logs with `jq` (not installed on every host: `apt install jq` as root once, or its static release binary in `~/.local/bin`): every record but the ordinary requests, in time order:
@@ -2161,7 +2171,7 @@ jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' ~/.local
 
 ## Configuration
 
-A setting comes from the first of: a command-line option, the `OBSERWATOR_<KEY>` variable, the same key in the `.env` file of the working directory, the `NOGAT_<KEY>` variable (only the shared keys `data_dir`, `cache_dir`, `state_dir`, `lang`, `basemaps`), the `[obserwator]` and `[nogat]` sections of the `nogat.toml` file (in this order; `[nogat]` holds only shared keys: those and `basemap_mirrors`), the default value. `nogat.toml` lies in the user configuration directory (`platformdirs.user_config_path("nogat")`, e.g. `~/.config/nogat/nogat.toml`) or at the path from `NOGAT_CONFIG`; a missing default file is not an error, a missing file named by `NOGAT_CONFIG` or an unreadable or invalid file ends every `obserwator` call with a `validation_error`. Credentials never come from `nogat.toml`: the REST server's run key and a provider's key are key files, `keys/obserwator-<name>.key` beside the default `nogat.toml` (also when `NOGAT_CONFIG` names another file) or the file a variable `OBSERWATOR_<NAME>_KEY_FILE` names, the GUI's admin key `OBSERWATOR_ADMIN_API_KEY` or the file of `OBSERWATOR_ADMIN_API_KEY_FILE`; the variables come from the environment or `.env`. The tool writes nothing into the working directory: the roots of the store lie under `data_dir` (`<data_dir>/obserwator-raw` and `<data_dir>/obserwator`), the cache under `cache_dir` (`<cache_dir>/obserwator`), and the servers' logs and the capture spool under `state_dir` (`<state_dir>/obserwator/logs`, `<state_dir>/obserwator/captures`).
+A setting comes from the first of: a command-line option, the `OBSERWATOR_<KEY>` variable, the same key in the `.env` file of the working directory, the `NOGAT_<KEY>` variable (only the shared keys `data_dir`, `cache_dir`, `state_dir`, `lang`, `log_level`, `basemaps`), the `[obserwator]` and `[nogat]` sections of the `nogat.toml` file (in this order; `[nogat]` holds only shared keys: those and `basemap_mirrors`), the default value. `nogat.toml` lies in the user configuration directory (`platformdirs.user_config_path("nogat")`, e.g. `~/.config/nogat/nogat.toml`) or at the path from `NOGAT_CONFIG`; a missing default file is not an error, a missing file named by `NOGAT_CONFIG` or an unreadable or invalid file ends every `obserwator` call with a `validation_error`. Credentials never come from `nogat.toml`: the REST server's run key and a provider's key are key files, `keys/obserwator-<name>.key` beside the default `nogat.toml` (also when `NOGAT_CONFIG` names another file) or the file a variable `OBSERWATOR_<NAME>_KEY_FILE` names, the GUI's admin key `OBSERWATOR_ADMIN_API_KEY` or the file of `OBSERWATOR_ADMIN_API_KEY_FILE`; the variables come from the environment or `.env`. The tool writes nothing into the working directory: the roots of the store lie under `data_dir` (`<data_dir>/obserwator-raw` and `<data_dir>/obserwator`), the cache under `cache_dir` (`<cache_dir>/obserwator`), and the servers' logs and the capture spool under `state_dir` (`<state_dir>/obserwator/logs`, `<state_dir>/obserwator/captures`).
 
 ```toml
 [nogat]   # keys shared by all tools of the ecosystem
@@ -2490,7 +2500,7 @@ Beta (`Development Status :: 4 - Beta`); the version is `obserwator --version`, 
 | [README.md](../README.md) | what Obserwator is, installation from the release tag and a first use |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | layers, store layout, data flow, CI/CD |
 | [CODEBASE.md](CODEBASE.md) | public API, command catalog, option and error tables, data formats |
-| [DECISIONS.md](DECISIONS.md) | architecture decision records [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) to [ADR-064](DECISIONS.md#adr-064-three-programs-compute-the-analyses) |
+| [DECISIONS.md](DECISIONS.md) | architecture decision records [ADR-001](DECISIONS.md#adr-001-versioned-imgw-store) to [ADR-067](DECISIONS.md#adr-067-one-convention-of-names-old-ones-until-400) |
 | [PRD.md](PRD.md) | product requirements and scope |
 | [CHANGELOG.md](CHANGELOG.md) | changes per release, including the breaking changes and the migration from IMGWTools 2.1.1 |
 

@@ -110,6 +110,12 @@ MESSAGES: dict[str, Text] = {
         "Odczyt katalogu danych nie został zachowany na następny start, który odczyta "
         "go całego od nowa: {reason}",
     ),
+    "server.root_not_prepared": Text(
+        "The reading of the data root was not kept: the directory {path} cannot be "
+        "written or lies in the data root. Set cache_dir (OBSERWATOR_CACHE_DIR).",
+        "Odczyt katalogu danych nie został zachowany: do katalogu {path} nie można pisać "
+        "albo leży on w katalogu danych. Ustaw cache_dir (OBSERWATOR_CACHE_DIR).",
+    ),
     "server.upstream_records": Text(
         "IMGW-PIB {source}: answered in {duration_ms} ms, {records} records",
         "IMGW-PIB {source}: odpowiedź w {duration_ms} ms, rekordów: {records}",

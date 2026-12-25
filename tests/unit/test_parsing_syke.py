@@ -10,6 +10,7 @@ cut to a few rows).
 """
 
 import gzip
+import re
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -233,6 +234,14 @@ def test_a_year_of_another_table_or_year_is_refused(quantity, year):
             year=year,
             filename="x",
         )
+
+
+def test_a_value_that_is_no_number_is_refused_and_not_read_as_missing():
+    data = fixture("Vedenkorkeus-3314-2005.json")
+    changed = re.sub(rb'"Arvo":\s*"?[-0-9.]+"?', b'"Arvo":"12,5"', data, count=1)
+    assert changed != data
+    with pytest.raises(ObserwatorDataError, match="12,5"):
+        read_year(changed, quantity="W", year=2005, filename="x")
 
 
 def test_a_year_with_a_next_page_is_refused():

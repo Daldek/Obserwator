@@ -44,6 +44,7 @@ import numpy
 import pytest
 
 from obserwator._parsing.cmems import (
+    _UNITS,
     PROVIDER,
     describe,
     file_name,
@@ -84,14 +85,23 @@ def utc(day, hour, minute=0):
     return datetime(2026, 11, day, hour, minute, tzinfo=UTC)
 
 
-def netcdf(path, times, parameters, *, time_flags=None, depths=None, attributes=None):
+def netcdf(
+    path,
+    times,
+    parameters,
+    *,
+    time_flags=None,
+    depths=None,
+    attributes=None,
+    units=None,
+):
     """
     Write a NetCDF4-classic file of the In Situ TAC's form; its bytes.
 
     ``parameters`` maps a code to its values and QC flags, one per time (a level's
     value, or a list of the levels'; None no value). ``depths`` None is a scalar
     ``DEPH`` of 0 m and values of one level, a list one depth per level, a list of
-    lists one per time and level.
+    lists one per time and level. ``units`` are the parameters' where not the form's.
     """
     with netCDF4.Dataset(path, "w", format="NETCDF4_CLASSIC") as out:
         out.setncatts(
@@ -115,8 +125,10 @@ def netcdf(path, times, parameters, *, time_flags=None, depths=None, attributes=
                 "DEPH", "f4", shape if per_time else ("DEPTH",), fill_value=FILL
             )
             depth[:] = numpy.ma.masked_invalid(numpy.array(depths, dtype=float))
+        depth.units = _UNITS["DEPH"]
         for code, (values, qc) in parameters.items():
             variable = out.createVariable(code, "f4", shape, fill_value=FILL)
+            variable.units = (units or {}).get(code, _UNITS[code])
             variable[:] = numpy.ma.masked_invalid(numpy.array(values, dtype=float))
             flag = out.createVariable(f"{code}_QC", "i1", shape, fill_value=-127)
             flag[:] = qc
@@ -601,6 +613,17 @@ def test_a_netcdf_file_without_time_is_a_data_error(tmp_path):
 
     with pytest.raises(ObserwatorDataError, match=r"plain\.nc \(TIME\)"):
         read_month((tmp_path / "plain.nc").read_bytes(), filename="plain.nc")
+
+
+@pytest.mark.parametrize("read", [read_month, newest])
+def test_a_parameter_in_another_unit_is_a_data_error(read, tmp_path):
+    times = [datetime(2026, 11, 1, hour, tzinfo=UTC) for hour in range(2)]
+    data = netcdf(
+        tmp_path / "cm.nc", times, {"SLEV": ([27.0, 28.0], 1)}, units={"SLEV": "cm"}
+    )
+
+    with pytest.raises(ObserwatorDataError, match=r"cm\.nc \(SLEV\).*'cm', not in 'm'"):
+        read(data, filename="cm.nc")
 
 
 # --------------------------------------------------------------------------

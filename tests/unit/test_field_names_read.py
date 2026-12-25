@@ -70,11 +70,14 @@ def renamed_programs(monkeypatch, tmp_path):
     overlay = tmp_path / "answers.json"
     overlay.write_text(json.dumps(answers), encoding="utf-8")
     monkeypatch.setenv("FAKE_PROGRAM_ANSWERS", str(overlay))
+    # Statystyk and Meteorolog raised these two once more before they renamed fields.
+    before = ("series duration-curve", "climate temperature")
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", ",".join(before))
 
     def release():
         overlay.write_text(new_names(json.dumps(answers)), encoding="utf-8")
         monkeypatch.setenv("FAKE_PROGRAM_VERSION", "2.0.0")
-        monkeypatch.setenv("FAKE_PROGRAM_RAISED", ",".join(RENAMING))
+        monkeypatch.setenv("FAKE_PROGRAM_RAISED", ",".join((*before, *RENAMING)))
 
     return release
 
@@ -128,7 +131,7 @@ def test_a_new_result_is_read_with_the_names_of_a_stored_one(
     new = read_analysis(root=after, station=station, analysis=MEANS)
     assert "tmean_c" in json.dumps(old.envelope["result"])
     assert new.envelope["result"] == old.envelope["result"]
-    assert (old.program.computation_version, new.program.computation_version) == (2, 3)
+    assert (old.program.computation_version, new.program.computation_version) == (3, 4)
     # The trend took its values from the field by its new name.
     trends = [
         read_analysis(root=root, station=station, analysis=TREND).options["values"]

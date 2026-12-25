@@ -14,6 +14,8 @@ its own. The current CAMELS-PL catchments (ADR-037) are read once per version an
 catalog through `list_catchments` and `read_catchments_index` (`ServedCatchments`). What
 a reading found of the indexes stays in ``cache_dir`` (`obserwator.gui._kept_root`), so a
 restarted server has its snapshot in seconds and asks the root behind the requests.
+`DataRoot.prepare` makes that file without a server, for the first start of a new version
+(``obserwator server --prepare``), and `DataRoot.prepared` says what it would read.
 """
 
 from __future__ import annotations
@@ -24,17 +26,20 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from functools import partial
 from itertools import chain
 from pathlib import Path
 from typing import Any, Literal
 
+from obserwator._readers import Readers
 from obserwator.datasets import Kind, get_provider
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui import _kept_root
 from obserwator.gui._http import etag_of
 from obserwator.gui._kept_root import Reading
 from obserwator.instance import Instance
+from obserwator.messages import message
 from obserwator.store import (
     StationFeature,
     export_stations,
@@ -44,6 +49,7 @@ from obserwator.store.reader import (
     CATCHMENTS_PROVIDER,
     CATCHMENTS_SLOT,
     _open,
+    _slot_location,
     version_trace,
 )
 from obserwator.store.served import ANALYSES_SLOTS
@@ -150,6 +156,53 @@ def import_readers() -> None:
     for module in READER_MODULES:
         with contextlib.suppress(ImportError):
             importlib.import_module(module)
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """
+    What the next start of a server finds of its data root (``obserwator-prepared/1``).
+
+    Attributes
+    ----------
+    root : Path
+        The data root.
+    file : Path
+        The file in ``cache_dir`` a server starts from (`obserwator.gui._kept_root`).
+    ready : bool
+        Whether the file is there: a server then answers in seconds, with the versions
+        the file has, and looks at the root behind the requests.
+    versions : int
+        The current versions the root has of what the server serves.
+    to_read : int
+        Those of them the file does not have: read by `DataRoot.prepare`, or else by the
+        server, before its first answer when the file is not there.
+    """
+
+    root: Path
+    file: Path
+    ready: bool
+    versions: int
+    to_read: int
+
+    def to_dict(self) -> dict[str, Any]:
+        """The document ``obserwator-prepared/1``."""
+        return {
+            "schema": "obserwator-prepared/1",
+            "root": str(self.root),
+            "file": str(self.file),
+            "ready": self.ready,
+            "versions": self.versions,
+            "to_read": self.to_read,
+        }
+
+
+def _not_prepared(file: Path) -> ObserwatorError:
+    return ObserwatorError(
+        message("gui.server.root_not_prepared", path=file.parent),
+        code="io_error",
+        details={"reason": "root_not_kept", "path": str(file.parent)},
+    )
 
 
 class DataRoot:
@@ -298,6 +351,7 @@ class DataRoot:
         self,
         current: Callable[[str], Version | None],
         months: Callable[[str, str], list[str]] | None = None,
+        readers: Readers | None = None,
     ) -> Versions:
         """The current versions of what is served, each asked of ``current``."""
         return read_versions(
@@ -306,34 +360,130 @@ class DataRoot:
             profile_datasets(),
             current=current,
             months=months,
+            readers=readers,
         )
 
-    def _reread(self) -> None:
+    def prepared(self) -> Prepared:
+        """
+        What `prepare` would read: the directories of the versions are looked at, no file.
+
+        Raises
+        ------
+        ObserwatorError
+            When the root is no data root; ``io_error`` (``details.reason``
+            ``root_not_kept``) when ``cache_dir`` cannot be written or lies in it.
+        """
+        _open(self.path, kind="data")
+        place = self._kept_file()
+        if not _kept_root.keeps(place, self.path):
+            raise _not_prepared(place)
+        last = _kept_root.load(place, self.path, use=False)
+        readers = Readers(_kept_root.READERS)
+        trees = (version_trace(self.path / t, readers=readers) for t in VERSION_TREES)
+        found = _kept_root.states(chain.from_iterable(trees))
+        kept = _kept_root.earlier(place, self.path, last, found)
+        asked: list[bool] = []
+
+        def current(slot: str) -> Version | None:
+            if str(_slot_location(self.path, slot)[1]) in found:
+                asked.append(kept.holds(slot, found))
+            return None
+
+        self._ask(current)
+        for slot in (*ANALYSES_SLOTS.values(), CATCHMENTS_SLOT):
+            current(slot)
+        return Prepared(
+            self.path, place, bool(last.slots), len(asked), asked.count(False)
+        )
+
+    def prepare(self, progress: Callable[[], None] | None = None) -> Prepared:
+        """
+        Read the root as a server's first start does and keep it for that start.
+
+        Only what the kept file does not hold is read; a call that was stopped goes on
+        where it was (`obserwator.gui._kept_root`).
+
+        Parameters
+        ----------
+        progress : callable, optional
+            Called after each file read, in any thread: two for a version of a series
+            or of profiles, one for any other.
+
+        Returns
+        -------
+        Prepared
+            What the start finds now.
+
+        Raises
+        ------
+        ObserwatorError
+            As `prepared`, before anything is read, and why the root cannot be read (a
+            broken version is named).
+        """
+        place = self._kept_file()
+        if not _kept_root.keeps(place, self.path):
+            raise _not_prepared(place)
+        self._reread(progress)
+        assert self._snapshot is not None
+        if self._snapshot.error is not None:
+            raise self._snapshot.error
+        after = self.prepared()
+        if not after.ready:
+            raise _not_prepared(place)
+        return after
+
+    def _reread(self, progress: Callable[[], None] | None = None) -> None:
         """
         Read the current versions; the catalogs and series again when they changed.
 
         Nothing is read while no directory of a version changed (`version_trace`) and
         the same datasets are served; when one did, only what the kept file does not hold
-        (`Reading`).
+        (`Reading`), several files at a time.
         """
+        readers = Readers(_kept_root.READERS)
+        last = self._snapshot
+        # A look once a minute finds the directories in memory: one thread is faster
+        looking = readers if self._trace is None else None
         trace = (
-            tuple(version_trace(self.path / name) for name in VERSION_TREES),
+            tuple(version_trace(self.path / t, readers=looking) for t in VERSION_TREES),
             series_datasets(self._e_obs),
             profile_datasets(),
         )
-        last = self._snapshot
         if last is not None and last.error is None and trace == self._trace:
             return
         place = self._kept_file()
-        kept = _kept_root.load(place, self.path)
+        unfinished = _kept_root.partial_of(place)
+        had = _kept_root.load(place, self.path)
+        found = _kept_root.states(chain.from_iterable(trace[0]))
         reading = Reading(
-            self.path, kept, _kept_root.states(chain.from_iterable(trace[0]))
+            self.path,
+            _kept_root.earlier(place, self.path, had, found),
+            found,
+            partial(_kept_root.keep, unfinished, self.path),
+            progress,
         )
         try:
+            self._take(reading, trace, readers)
+        except BaseException:
+            reading.stop()
+            raise
+        known = self._versions
+        if known is None:
+            reading.stop()
+            return
+        if (left := reading.left(known, had)) is None or _kept_root.keep(
+            place, self.path, left
+        ):
+            _kept_root.forget(unfinished)
+
+    def _take(self, reading: Reading, trace: object, readers: Readers) -> None:
+        """The snapshot of what ``reading`` finds, or why there is none."""
+        try:
             _open(self.path, kind="data")
-            versions = self._ask(reading.current)
+            versions = self._ask(reading.current, readers=readers)
             snapshot, known = self._snapshot, self._versions
             if snapshot is None or versions != known:
+                reading.read(versions, readers)
                 snapshot = self._read(versions, reading)
                 known = versions if snapshot.error is None else None
             if snapshot.error is None:
@@ -342,8 +492,6 @@ class DataRoot:
             self._snapshot, self._versions = Snapshot(error=exc), None
             return
         self._snapshot, self._versions, self._trace = snapshot, known, trace
-        if known is not None and (left := reading.left(known)) is not None:
-            _kept_root.keep(place, self.path, left)
 
     @staticmethod
     def _beside(

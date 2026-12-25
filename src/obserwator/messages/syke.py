@@ -65,6 +65,9 @@ MESSAGES = {
         "{url}: the table has more than {pages} pages",
         "{url}: tabela ma więcej niż {pages} stron",
     ),
+    "not_number": Text(
+        "the value {value!r} is no number", "wartość {value!r} nie jest liczbą"
+    ),
     "other_file": Text(
         "{url} is no file of Syke's tables or years",
         "{url} nie jest plikiem tabel ani lat Syke",
