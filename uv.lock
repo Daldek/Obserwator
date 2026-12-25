@@ -903,7 +903,7 @@ wheels = [
 [[package]]
 name = "kartograf"
 version = "0.16.0.dev0"
-source = { git = "https://github.com/Daldek/Kartograf.git?rev=6c7ddc01d163de143e79ce921d65bb54848a359a#6c7ddc01d163de143e79ce921d65bb54848a359a" }
+source = { git = "https://github.com/Daldek/Kartograf.git?rev=8c431cfa6531c44e5a743b164dc14a6f98954eb4#8c431cfa6531c44e5a743b164dc14a6f98954eb4" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1403,8 +1403,8 @@ requires-dist = [
     { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'full') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'full')", specifier = ">=0.1.33" },
     { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'hec') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'hec')", specifier = ">=0.1.33" },
     { name = "httpx", specifier = ">=0.25" },
-    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?rev=6c7ddc01d163de143e79ce921d65bb54848a359a" },
-    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?rev=6c7ddc01d163de143e79ce921d65bb54848a359a" },
+    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?rev=8c431cfa6531c44e5a743b164dc14a6f98954eb4" },
+    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?rev=8c431cfa6531c44e5a743b164dc14a6f98954eb4" },
     { name = "mcp", marker = "extra == 'full'", specifier = ">=2.3,<3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "netcdf4", marker = "extra == 'cmems'", specifier = ">=1.7.5" },
