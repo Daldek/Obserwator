@@ -89,6 +89,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`analyses list` of a station with an analysis that a newer Obserwator stored** gives the
+  others, in the CLI, REST, MCP and the GUI; one unknown name refused the whole station, as
+  on a read-only replica updated after its source.
 - **`store sync` of ČHMÚ's station files works on a new computer.** With a raw root that did
   not exist yet, the check and the run ended with `store_unavailable`, and the hint named the
   same command again; only `store init` helped. The root is now made with the first file, as
