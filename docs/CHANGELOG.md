@@ -56,6 +56,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   as well as a bare `obserwator-plan/1`.
 - **`commands schema` gives each option its `unit`** (`min`, `deg`) and the names it had,
   `deprecated_names`.
+- `parse_daily_csv`, `parse_monthly_csv`, `parse_semi_annual_csv` and `parse_zip_file` take
+  `on_notice`: it gets the number of rows they left out (`rows_left_out`) and of values that
+  are no number, such as `12,5`, given as None (`values_not_read`).
 
 ### Changed
 
@@ -96,6 +99,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - A value of Syke that is no number is an error, no longer a day without a value.
 - `current read` of a groundwater point of PIG passes over measurements dated in the future.
 - The descriptions of the times in `current hydro` and `current meteo` say that they are UTC.
+- **`series hec` tells when IMGW-PIB's daily stage is no daily mean.** Before 2009-11-01 it is
+  mostly the reading of 06:00 UTC, while the HEC type says PER-AVER; the new notice is
+  `level_not_daily_mean`. The values are as before.
+- A file of IMGW-PIB whose header row names the known columns in another order is refused (daily
+  precipitation, half-year extremes): the columns are read by their position.
 
 ## [3.13.0] - 2026-12-25
 
