@@ -423,6 +423,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   They stay `failed` items of the report, with the notice `known_damaged_file` (`info`), are
   asked for each time and are stored once Syke repairs them. A new damaged file, or a server
   that does not answer, still makes a run `partial`.
+- The command that installs a missing extra (`store`, `mcp`, …) is right in a development version too: it
+  names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
+  tag of a release that did not exist.
 
 ## [3.12.1] - 2026-12-24
 
