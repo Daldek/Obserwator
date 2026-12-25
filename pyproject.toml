@@ -79,7 +79,7 @@ gui = [
 ]
 
 # CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037):
-# Kartograf at its commit in Nogat's candidate-33 while its release is pending
+# Kartograf at its commit in Nogat's candidate-35 while its release is pending
 # (REL-5.3), by address, since the name on PyPI is another project's and pip does not
 # read `[tool.uv.sources]`. 0.14 has `store_root` and `iter_store` of CAMELS-PL's
 # segment, sidecars with the release's full citation as line L (since 0.10.0, its
