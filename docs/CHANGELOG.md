@@ -84,6 +84,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - **A truth value has both forms, `--x` and `--no-x`,** apart from `--force`.
 - **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
   the old ones or those of the same convention; no stored result is computed again.
+- The code between two releases carries the development version `3.14.0.dev0` (Nogat REL-1.1); it
+  called itself 3.13.0, a release it is not.
 
 ### Fixed
 
@@ -136,6 +138,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `series hec` of the same is; it was `data_error` (`500`).
 - **`current read` names a kind it refuses in words** („wody podziemne”), and the provider by
   its name; `details.allowed` still has the kinds as the option takes them.
+- **Three files that Syke publishes damaged no longer make every `store sync` of its water
+  temperature end `partial`** (exit code 10,
+  [ADR-059](DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong) D8).
+  They stay `failed` items of the report, with the notice `known_damaged_file` (`info`), are
+  asked for each time and are stored once Syke repairs them. A new damaged file, or a server
+  that does not answer, still makes a run `partial`.
+- The command that installs a missing extra (`store`, `mcp`, …) is right in a development version too: it
+  names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
+  tag of a release that did not exist.
 
 ## [3.13.0] - 2026-12-25
 

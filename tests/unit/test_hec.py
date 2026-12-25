@@ -31,6 +31,7 @@ from obserwator import (
     read_series,
     run_command,
 )
+from obserwator._install import install_command
 from obserwator.datasets import archive_files
 from obserwator.fetch import DownloadResult
 from obserwator.store import hec as _hec
@@ -608,6 +609,6 @@ def test_without_hecdss_the_dss_form_is_a_missing_dependency_and_writes_nothing(
         "missing_dependency",
         {"extra": "hec"},
     )
-    assert "obserwator[hec]" in str(refused.value.hint)
+    assert install_command("hec") in str(refused.value.hint)
     assert not target.exists()
     assert table.table == "3.25"

@@ -127,6 +127,12 @@ MESSAGES = {
         "{server_path}: the server headers changed since the plan was checked",
         "{server_path}: nagłówki serwera zmieniły się od sprawdzenia planu",
     ),
+    "known_damaged_file": Text(
+        "{path}: {problem}; the provider's file is known to be damaged, so the run "
+        "does not end partial because of it",
+        "{path}: {problem}; o uszkodzeniu tego pliku dostawcy wiadomo, więc przebieg nie "
+        "kończy się przez niego częściowo",
+    ),
     "timeout_waiting_for_server": Text(
         "Timed out waiting for the {source} server: {reason}",
         "Przekroczono czas odpowiedzi serwera {source}: {reason}",
