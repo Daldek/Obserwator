@@ -57,6 +57,7 @@ src/obserwator/
 ├── captures.py           # captures of current data (ADR-030): the spool in state_dir, [obserwator.capture], current poll
 ├── _pmaxtp_kept.py       # PMAXTP of a point from the raw root or the answers kept by grid cell, before IMGW-PIB (ADR-058)
 ├── use_records.py        # records of use of Copernicus Marine's data a server served (licence 2.6, ADR-047): use-records.jsonl
+├── nogat_http.py         # who asks a provider and when it is asked again: reference module, byte copy, never edited (ADR-071)
 ├── nogat_logging.py      # Nogat's server logs: reference module, byte copy, never edited (ADR-019)
 ├── attribution.py        # provider attribution lines and terms notice of every product (ADR-012)
 ├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), xx/cmems.py (Copernicus Marine, ADR-047), se/smhi.py, fi/syke.py and fi/fmi.py (SMHI, Syke and FMI, ADR-048), files.py (every provider fed by files, ADR-033)

@@ -1170,7 +1170,7 @@ def _poll_one(
     _mark_poll(source.dataset, asked)
     try:
         with Client(timeout=timeout) as client:
-            response = client.get(source.url, headers=dict(source.headers))
+            response = client.get(source.url)
     except httpx.HTTPError as exc:
         if not _reached(exc):
             _unmark_poll(source.dataset, asked, last)

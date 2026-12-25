@@ -465,6 +465,7 @@ Obserwator/
 │   ├── _borders.py       # Packaged state borders of Poland and Czechia (ADR-018), read by the catalog, the GUI and attribution
 │   ├── _http_headers.py  # Security headers of both servers (nosniff, Referrer-Policy, Permissions-Policy)
 │   ├── _file_names.py    # The names of the files both servers send (Nogat DEV-19.21): obserwator_<content>_<qualifiers>.<extension>
+│   ├── nogat_http.py     # Nogat's reference module, copied byte for byte: the name and the retries of a request (ADR-071)
 │   ├── nogat_logging.py  # Nogat's reference logging module, copied byte for byte: logs of both servers (ADR-019)
 │   ├── _version.py       # Version, single source (pyproject reads it)
 │   ├── fetch.py          # PUBLIC: fetch_* (live), download_archives, download_* -> DownloadResult; PacedSession (the harvests' pacing, backoff and gzip)

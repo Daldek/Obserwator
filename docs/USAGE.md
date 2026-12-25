@@ -933,7 +933,7 @@ An error is an `obserwator-error/1` document with `code`, `title`, `message`, `h
 |---|---|---|
 | `validation_error` | 2 | an option is wrong or missing: fix `details.option` as `hint` says |
 | `conflict` | 4 | the target is taken (`details.reason`, for example `output_exists`): `--force` replaces plain files |
-| `source_unavailable` | 5 | network, HTTP or timeout at IMGW-PIB, ČHMÚ, Gdańskie Wody or PIG-PIB (also its `{"error"}` answer or one that is not JSON): retry the same call later |
+| `source_unavailable` | 5 | network, HTTP or timeout at IMGW-PIB, ČHMÚ, Gdańskie Wody or PIG-PIB (also its `{"error"}` answer or one that is not JSON): the request was already sent three times where that could help: retry the same call later |
 | `store_unavailable` | 8 | no root, no marker or a root of the other kind (`details.reason`: `not_configured`, `no_marker`, `wrong_root`): run `store init` or pass the right `--root` |
 | `missing_dependency` | 6 | an extra is not installed: install the extra the hint names |
 | `forbidden` | 12 | a root outside MCP's `--allow-dir`, or a provider's API key missing or refused (`details.reason` `missing_credentials`, `invalid_credentials`): set the variable the hint names |

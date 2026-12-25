@@ -55,7 +55,6 @@ from obserwator.exceptions import (
     io_error,
 )
 from obserwator.fetch import (
-    _IDENTIFY,
     DEFAULT_TIMEOUT,
     DOWNLOAD_TIMEOUT,
     UNPUBLISHED,
@@ -2208,7 +2207,6 @@ def check_store(
         answer_seconds=None,
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
-        headers=_IDENTIFY if listed or publication or released or periods else None,
         event_hooks={"request": [count]},
     ) as client:
         if sources:
@@ -3175,7 +3173,6 @@ def _download(
             answer_seconds=None,
             timeout=DOWNLOAD_TIMEOUT,
             follow_redirects=True,
-            headers=_IDENTIFY,
         ) as own:
             return _download(archive, client=own, cancel=cancel)
     return get_provider(descriptor.provider).adapter.download(
@@ -3785,13 +3782,6 @@ def _sync_plan(
     # The stations a source refused as unknown in this run (FMI's fmisid, ADR-048):
     # the first refusal is the station's one item, its other files are not asked.
     unknown: set[tuple[str, str | None]] = set()
-    # ČHMÚ requests name obserwator/<version>, also those
-    # of its station sources, which have no listing signal.
-    identify = any(
-        item.signal == "listing"
-        or get_provider(get_dataset(item.archive.dataset).provider).adapter.identifies
-        for item in plan.items
-    )
     newest = (
         max(
             (
@@ -3810,7 +3800,6 @@ def _sync_plan(
         answer_seconds=None,
         timeout=DEFAULT_TIMEOUT,
         follow_redirects=True,
-        headers=_IDENTIFY if identify else None,
     ) as client:
         for index, item in enumerate(plan.items, start=1):
             if (item.archive.dataset, item.archive.station_code) in unknown:

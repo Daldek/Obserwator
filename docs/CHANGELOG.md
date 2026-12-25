@@ -86,6 +86,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **Every request to a provider names the program:** `User-Agent: obserwator/<version>
+  (+https://github.com/Daldek/Obserwator)`, IMGW-PIB's archives and current data too, which
+  went out under the HTTP library's name
+  ([ADR-071](DECISIONS.md#adr-071-one-way-to-ask-a-provider), Nogat DAT-9.3).
+- **A failed request is sent again (Nogat DEV-13.2):** no answer, `408`, `429` and `5xx`, three
+  attempts in all, after 2 and 4 seconds or what `Retry-After` asks; a provider that asks for
+  more than a minute is not asked again. A file lost on the way is downloaded again from its
+  start. An error of a source that is down comes up to 6 seconds later, and after three
+  timeouts instead of one. The paced harvests keep their steps of 1, 2 and 4 minutes.
 - **When the day of a daily value begins
   ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv), Nogat
   DAT-3.3).** `intervals` in `datasets list` and in a newly built `series.json`, `interval` of

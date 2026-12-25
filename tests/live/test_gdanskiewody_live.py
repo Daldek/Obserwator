@@ -18,11 +18,11 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 
+from obserwator._client import USER_AGENT
 from obserwator._parsing.gdanskiewody import day_points, read_stations
 from obserwator.config import provider_key
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
-from obserwator.fetch import _IDENTIFY
 from obserwator.providers.pl import gdanskiewody
 from obserwator.providers.pl.gdanskiewody import ADAPTER
 
@@ -43,7 +43,7 @@ def client() -> Iterator[httpx.Client]:
             "needs keys/obserwator-gdanskie-wody-api.key or "
             "OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE"
         )
-    with httpx.Client(timeout=30.0, headers=_IDENTIFY) as session:
+    with httpx.Client(timeout=30.0, headers={"User-Agent": USER_AGENT}) as session:
         yield session
 
 

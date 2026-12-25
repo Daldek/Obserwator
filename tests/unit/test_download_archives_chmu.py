@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from obserwator._version import __version__
+from obserwator._client import USER_AGENT
 from obserwator.commands import _status
 from obserwator.datasets import archive_files, get_provider
 from obserwator.exceptions import ObserwatorValidationError
@@ -90,7 +90,7 @@ def test_unpublished_year_is_a_successful_not_published_item(respx_mock, tmp_pat
     (notice,) = [event for event in events if isinstance(event, Notice)]
     assert notice.message == f"{provider.license.attribution}. {provider.notice}"
     assert {call.request.headers["User-Agent"] for call in respx_mock.calls} == {
-        f"obserwator/{__version__}"
+        USER_AGENT
     }
 
 

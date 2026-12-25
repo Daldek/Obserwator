@@ -16,6 +16,7 @@ import httpx
 import pytest
 import respx
 
+from obserwator._client import USER_AGENT
 from obserwator._parsing.chmu import parse_listing
 from obserwator._version import __version__
 from obserwator.datasets import archive_files, get_provider
@@ -369,9 +370,7 @@ def test_first_publication_heads_then_gets_and_writes_chmu_sidecars(root, server
         for H in (H1_2023, H1_2024)
         for method in ("HEAD", "GET")
     ]
-    assert {call.request.headers["User-Agent"] for call in server.calls} == {
-        f"obserwator/{__version__}"
-    }
+    assert {call.request.headers["User-Agent"] for call in server.calls} == {USER_AGENT}
     assert [(item.slot, item.status) for item in report.items] == [
         (f"archive:{HYDRO}:H_{S1}_DQ_2023.json", "new"),
         (f"archive:{HYDRO}:H_{S1}_DQ_2024.json", "new"),
@@ -561,7 +560,9 @@ def test_unusable_listing_fails_every_item_of_its_directory(
     assert [(item.status, item.error_code) for item in report.items] == [
         ("failed", code)
     ] * 4
-    assert traffic(server) == [("GET", f"{DAILY}/")]
+    # One listing for all four files; an answer 5xx is asked three times (ADR-071).
+    asked = 3 if code == "source_unavailable" else 1
+    assert traffic(server) == [("GET", f"{DAILY}/")] * asked
 
     # Without years the files are unknown: one check_failed action per station.
     unknown = check_store(root, datasets=[HYDRO], stations=[S1, S2])

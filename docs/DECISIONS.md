@@ -2540,3 +2540,26 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Alternatives rejected.** `interval` as a list of periods: a reader of DAT-3.3 expects one object and would refuse it. A comment line above the CSV's header: DAT-6.2 has one header row.
 
 **Tests.** `tests/unit/test_series_interval.py`, `tests/unit/test_exports.py`.
+
+---
+
+## ADR-071: One way to ask a provider
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-9.3, DEV-13.2, DEV-15.6; the pace of the harvests stays that of [ADR-030](#adr-030-captures-and-the-operational-tier) D9
+
+**Context.** Three names went out: `obserwator/<version>` to most providers, `Obserwator/<version> (+address)` to hydro.imgw.pl, the HTTP library's own to IMGW-PIB's archives and API. Only the harvests and PIG-PIB's queries asked again; one lost connection failed a file or a page's request.
+
+**Decisions.**
+
+- **D1 The client does it.** `_client.Client` and `AsyncClient`, the only clients of the package, put the name on every request and send a failed GET or HEAD again. Which failure and after how long is Nogat's `nogat_http.py`, a byte copy. The caller gets the last answer; only that one reaches the capture spool.
+- **D2 A provider's floor holds for a retry too.** SMHI, FMI, Syke and Gdańskie Wody give their pacer in the request's extension `BEFORE_RETRY`: it is called after the pause, so two requests are never closer than the floor. SMHI's own second request after a closed connection is gone: it went out at once, within the floor.
+- **D3 A streamed file is asked for again whole.** What broke may be the body, so its reader repeats the download from the start (`fetch._whole`) and leaves nothing of the lost one.
+- **D4 The harvests keep their own steps** (`retries=False`): 1, 2 and 4 minutes, counted in the time they have to their deadline. PIG-PIB's queries are POSTs and keep the same steps in `arcgis_query`.
+- **D5 The second try of a scheduled download is Archiwista's.** It alone has the schedule ([ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule)) and repeats a failed run an hour later by the same module. `store sync` asks then only for what is still missing. A second one here would ask the provider twice over.
+- **D6 Not repeated:** an answer past the bounds of size or time, a redirect loop, any other `4xx`.
+
+**Alternatives rejected.** A helper called at each request: twenty places, of which one would be forgotten. A transport of httpx with `retries`: it repeats a failed connection only, without a pause of ours and never for a status.
+
+**Tests.** `tests/unit/test_fetch.py`, `tests/unit/test_provider_smhi.py`.
