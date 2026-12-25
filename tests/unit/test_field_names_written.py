@@ -32,8 +32,8 @@ from obserwator.commands import command_for_version
 from obserwator.current import CurrentRow
 from obserwator.store import build_series, init_store
 from obserwator.store.writer import _canonical
+from tests.contract.support import RABA as STATION
 from tests.contract.support import load, sha256, use_fake_programs
-from tests.unit.test_analyses import RABA as STATION
 from tests.unit.test_analyses import copy
 from tests.unit.test_parsing_cmems import DROGDEN, DROGDEN_CU, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
