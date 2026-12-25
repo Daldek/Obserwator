@@ -53,6 +53,7 @@ from obserwator.api.errors import problem_response
 from obserwator.api.front import front_keys, serves_public
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
+from obserwator.current import no_values
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
     PmaxtpMethod,
@@ -539,5 +540,9 @@ class LiveCache:
         """
         if command == PMAXTP:
             return whole
-        result = _LIVE[command].narrow(options, whole.result)
-        return _envelope(command, options, result, whole.notices)
+        result: Any = _LIVE[command].narrow(options, whole.result)
+        notices = whole.notices
+        station = options.get("station")
+        if command == _current.COMMAND and station is not None and not result.rows:
+            notices = (*notices, no_values(result.provider, str(station)))
+        return _envelope(command, options, result, notices)

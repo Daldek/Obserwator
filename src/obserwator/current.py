@@ -23,7 +23,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from types import MappingProxyType
-from typing import ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar, Literal
 
 from obserwator.attribution import (
     Attribution,
@@ -40,6 +40,9 @@ from obserwator.messages import message
 from obserwator.models import Tier
 from obserwator.providers.base import CurrentValue
 from obserwator.variables import get_variable, source_codes
+
+if TYPE_CHECKING:  # the store loads only for a reading that needs its types
+    from obserwator.store.types import Notice, NoticeHook
 
 __all__ = [
     "CURRENT_BY_STATION",
@@ -337,6 +340,7 @@ def read_current(
     station: str | None = None,
     variables: str | Sequence[str] | None = None,
     timeout: float = DEFAULT_TIMEOUT,
+    on_notice: NoticeHook | None = None,
 ) -> CurrentReading:
     """
     Read the current values of a provider's stations of one kind (``current read``).
@@ -368,6 +372,9 @@ def read_current(
         None reads all of them.
     timeout : float, optional
         Timeout of each request in seconds.
+    on_notice : NoticeHook or None, optional
+        Receives the warning ``no_current_values`` when ``station`` is given and has no
+        row.
 
     Returns
     -------
@@ -404,8 +411,21 @@ def read_current(
         chosen, station=station, variables=frozenset(wanted), timeout=timeout
     )
     rows = _rows(values, owner, get_dataset(source).tier, wanted)
+    if station is not None and not rows and on_notice is not None:
+        on_notice(no_values(owner, station))
     lines = _lines(source, rows, datetime.now(UTC).date())
     return CurrentReading(owner, chosen, rows, lines.attribution, lines.terms_notice)
+
+
+def no_values(provider: str, station: str) -> Notice:
+    """The warning of a reading of one station without a row."""
+    from obserwator.store.types import Notice
+
+    return Notice(
+        "warning",
+        "no_current_values",
+        message("current.no_values", provider=provider, station=station),
+    )
 
 
 def current_urls(*, provider: str, kind: str, station: str | None = None) -> list[str]:

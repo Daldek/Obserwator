@@ -786,7 +786,7 @@
     },
     {
       "name": "read_current",
-      "signature": "(*, provider: str, kind: str, station: str | None = None, variables: str | collections.abc.Sequence[str] | None = None, timeout: float = 30.0) -> obserwator.current.CurrentReading"
+      "signature": "(*, provider: 'str', kind: 'str', station: 'str | None' = None, variables: 'str | Sequence[str] | None' = None, timeout: 'float' = 30.0, on_notice: 'NoticeHook | None' = None) -> 'CurrentReading'"
     },
     {
       "name": "read_instance_area",

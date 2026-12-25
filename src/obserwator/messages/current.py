@@ -33,6 +33,12 @@ MESSAGES = {
         "Give at least one variable, or none for all of them",
         "Podaj co najmniej jedną zmienną albo żadnej, aby czytać wszystkie",
     ),
+    "no_values": Text(
+        "The current data of {provider} hold no value of station {station}: it does not "
+        "measure this now, or no station has this code (stations find looks it up)",
+        "Dane bieżące {provider} nie mają wartości stacji {station}: teraz tego nie mierzy "
+        "albo żadna stacja nie ma tego kodu (szuka go stations find)",
+    ),
     "unreadable_answer": Text(
         "The answer of {url} cannot be read as current data: {reason}",
         "Odpowiedzi {url} nie da się odczytać jako danych bieżących: {reason}",
