@@ -4,6 +4,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [3.13.1] - 2026-12-25
+
+A patch for everyone who starts with ČHMÚ's data on a new computer. Who has a raw root
+already, and who takes no data of ČHMÚ, need not upgrade: no stored file and no result
+changes.
+
+### Fixed
+
+- **`store sync` of ČHMÚ's station files works with a raw root that does not exist yet**
+  (`cz.chmu.hydro_daily`, `hydro_hourly`, `meteo_daily`, the groundwater datasets; the
+  command line, Python and MCP). The check and the run ended with `store_unavailable`, and
+  the hint named the same command again; only `obserwator store init` helped. The root is
+  made with the first file now, as for the other datasets.
+
 ## [3.13.0] - 2026-12-25
 
 A minor release: every command, option, route and document of 3.x stays, the old names of the
