@@ -3159,7 +3159,7 @@
             {
               "default": false,
               "name": "--prepare",
-              "negative": null,
+              "negative": "--no-prepare",
               "required": false,
               "type": "boolean"
             },

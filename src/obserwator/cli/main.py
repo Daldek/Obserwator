@@ -157,7 +157,9 @@ def server(
         help="cli.server_port_help",
     ),
     reload: bool = typer.Option(False, help="cli.server_reload_help"),
-    prepare: bool = typer.Option(False, "--prepare", help="cli.server_prepare_help"),
+    prepare: bool = typer.Option(
+        False, "--prepare/--no-prepare", help="cli.server_prepare_help"
+    ),
     check: bool = typer.Option(False, "--check", help="cli.server_check_help"),
 ) -> None:
     """

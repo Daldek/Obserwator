@@ -186,7 +186,10 @@ def _served(work: Path, root: Path) -> Iterator[str]:
     lines: queue.Queue[str] = queue.Queue()
     threading.Thread(target=_drain, args=(process.stderr, lines), daemon=True).start()
     try:
-        start = json.loads(lines.get(timeout=DEADLINE_S))
+        line = lines.get(timeout=DEADLINE_S)
+        if line.startswith("Deprecated: "):  # the notice of the GUI's removal
+            line = lines.get(timeout=DEADLINE_S)
+        start = json.loads(line)
         assert start["event"] == "start", start
         yield start["settings"]["url"]
     finally:
