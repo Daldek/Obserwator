@@ -64,7 +64,11 @@ async def test_obserwator_mcp_serves_the_english_tools_of_its_mode_over_stdio(
         expected = (await memory.list_tools()).tools
     command, *prefix = obserwator_executable()
     server = StdioServerParameters(
-        command=command, args=[*prefix, "mcp", *args], env=env, cwd=tmp_path
+        command=command,
+        args=[*prefix, "mcp", *args],
+        # The SDK hands on HOME alone, which leads to the user's own directories
+        env={k: v for k, v in os.environ.items() if "OBSERWATOR_" not in k} | env,
+        cwd=tmp_path,
     )
     options = {"kind": "hydro", "limit": 1}
 

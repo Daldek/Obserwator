@@ -9,24 +9,14 @@ import tempfile
 
 import pytest
 
-# Keep the servers' logs of the whole session out of the user's state directory.
-# ``obserwator.config.settings`` and the log of ``obserwator.api.main``
-# (``<state_dir>/obserwator/logs``) are made when first imported, which the conftest
-# files below this one do before any hook or fixture runs, so the variable is set when
-# this file is imported; the servers that tests start as programs inherit it. A test
-# that checks the logs gives its own ``OBSERWATOR_STATE_DIR`` or ``ServerLog``. The
-# directory goes when the session's process ends, also after a collection error.
-_STATE_ENV = "OBSERWATOR_STATE_DIR"
-_SESSION_STATE = tempfile.mkdtemp(prefix="obserwator-tests-state-")
-os.environ[_STATE_ENV] = _SESSION_STATE
-atexit.register(shutil.rmtree, _SESSION_STATE, ignore_errors=True)
+from tests import user_directories
 
-# So is the cache directory: a fixture of the session or of a module runs before the
-# directory of each test (`isolated_pmaxtp`) is set.
-_CACHE_ENV = "OBSERWATOR_CACHE_DIR"
-_SESSION_CACHE = tempfile.mkdtemp(prefix="obserwator-tests-cache-")
-os.environ[_CACHE_ENV] = _SESSION_CACHE
-atexit.register(shutil.rmtree, _SESSION_CACHE, ignore_errors=True)
+# The data, the cache, the state and the settings of this machine's user, whose server may
+# run beside the tests, are out of their reach: ``obserwator.config.settings`` and the log
+# of ``obserwator.api.main`` are made when first imported, which the conftest files below
+# this one do before any hook or fixture runs, so this stands first. A test that checks
+# one of the directories gives its own.
+user_directories.isolate("OBSERWATOR")
 
 # Nor does the user's ``nogat.toml`` reach the session: its settings (the roots, the
 # publication of the captures in ``[obserwator.capture]``) would decide what tests see,
@@ -39,9 +29,6 @@ _SESSION_CONFIG = tempfile.mkdtemp(prefix="obserwator-tests-config-")
 os.environ[_CONFIG_ENV] = os.path.join(_SESSION_CONFIG, "nogat.toml")
 with open(os.environ[_CONFIG_ENV], "w", encoding="utf-8"):
     pass
-# The key files stand in the user configuration directory wherever NOGAT_CONFIG points
-# (Nogat DEV-13.1): the machine's own must not reach the tests either.
-os.environ["XDG_CONFIG_HOME"] = _SESSION_CONFIG
 atexit.register(shutil.rmtree, _SESSION_CONFIG, ignore_errors=True)
 
 # The builds keep their scratch in the session's temporary directory: where nothing
@@ -49,6 +36,15 @@ atexit.register(shutil.rmtree, _SESSION_CONFIG, ignore_errors=True)
 # D13), among the files tests compare. The variable names tempfile's own directory;
 # the programs that tests start inherit it. A test of that default removes it.
 os.environ.setdefault("TMPDIR", tempfile.gettempdir())
+
+
+@pytest.fixture(autouse=True)
+def user_directories_untouched():
+    """Fail the test that reached for the user's own directories, also where it went on."""
+    yield
+    found = user_directories.touched[:]
+    user_directories.touched.clear()
+    assert found == []
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +64,7 @@ def isolated_reference_dir(tmp_path_factory, monkeypatch):
 @pytest.fixture(autouse=True)
 def isolated_pmaxtp(tmp_path_factory, monkeypatch):
     """Each test starts without PMAXTP kept in ``cache_dir`` or in the user's raw root."""
-    monkeypatch.setenv(_CACHE_ENV, str(tmp_path_factory.mktemp("cache")))
+    monkeypatch.setenv("OBSERWATOR_CACHE_DIR", str(tmp_path_factory.mktemp("cache")))
     if "OBSERWATOR_RAW_ROOT" not in os.environ:
         monkeypatch.setenv("OBSERWATOR_DATA_DIR", str(tmp_path_factory.mktemp("home")))
 
