@@ -55,6 +55,7 @@ from obserwator.exceptions import (
 from obserwator.messages import message, reason
 from obserwator.models import Flag, Measurement, NormalizedRecord, Precision
 from obserwator.store.content import stored_form
+from obserwator.store.root_lock import reading
 from obserwator.store.types import (
     Cancel,
     Notice,
@@ -2092,6 +2093,37 @@ def build_series(
     raw = _raw(raw_root)
     descriptor = _series_descriptor(dataset, profiles=True)
     _build_options(descriptor, stations=stations, years=years, start=start, end=end)
+    with reading(raw, path):
+        return _build(
+            path,
+            raw,
+            dataset,
+            descriptor,
+            stations=stations,
+            years=years,
+            start=start,
+            end=end,
+            on_progress=on_progress,
+            on_notice=on_notice,
+            cancel=cancel,
+        )
+
+
+def _build(
+    path: Path,
+    raw: Path,
+    dataset: str,
+    descriptor: DatasetDescriptor,
+    *,
+    stations: Iterable[str] | None,
+    years: YearsArg | None,
+    start: date | None,
+    end: date | None,
+    on_progress: ProgressHook | None,
+    on_notice: NoticeHook | None,
+    cancel: Cancel | None,
+) -> SeriesReport:
+    """`build_series` once its arguments are checked and its roots opened and held."""
     if builds_profiles(descriptor):
         # The profiles of a platform (ADR-047): one version per month, as an hour's.
         from obserwator.store.profiles import build_profiles

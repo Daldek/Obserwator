@@ -9,6 +9,7 @@ from pathlib import Path
 
 import typer
 
+from obserwator._jsonable import iso_utc
 from obserwator.cli._dispatch import (
     _EXIT_CODES,
     ObserwatorCommand,
@@ -23,7 +24,7 @@ from obserwator.cli._render import render
 from obserwator.config import store_root
 from obserwator.messages import message
 from obserwator.store.prune import check_prune, prune_store, read_pins, slots_root
-from obserwator.store.types import CommandResult
+from obserwator.store.types import CommandResult, Notice
 
 COMMAND = "store prune"
 
@@ -49,6 +50,9 @@ def prune(
         None, "--keep", metavar="cli.metavar_path", help="cli.prune_keep_help"
     ),
     no_pins: bool = typer.Option(False, "--no-pins", help="cli.prune_no_pins_help"),
+    old_list: bool = typer.Option(
+        False, "--allow-old-list", help="cli.prune_old_list_help"
+    ),
     root: Path | None = typer.Option(
         None, "--root", metavar="cli.metavar_path", help="cli.prune_root_help"
     ),
@@ -75,12 +79,17 @@ def prune(
                     slots=slot,
                     versions=version_path,
                     pins=pins,
+                    old_list=old_list,
                     cancel=requested.is_set,
                 )
-        result = CommandResult(COMMAND, check, "ok", report, ())
+        notices: tuple[Notice, ...] = ()
+        if check and pins is not None and pins.old and not old_list:
+            old = message("prune.list_is_old", listed_at=iso_utc(pins.listed_at))
+            notices = (Notice("warning", "old_list", old),)
+        result = CommandResult(COMMAND, check, "ok", report, notices)
         envelope = result.to_json(root=report.root)
         lang = _output().lang
-        text = _json(envelope) if as_json else render(envelope, (), lang)
+        text = _json(envelope) if as_json else render(envelope, notices, lang)
         _to_stdout(typer.echo, text)
     except (KeyboardInterrupt, Exception) as exc:
         raise typer.Exit(_failure(exc, COMMAND)) from None

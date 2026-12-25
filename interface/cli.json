@@ -4037,6 +4037,13 @@
           "options": [
             {
               "default": false,
+              "name": "--allow-old-list",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
               "name": "--check",
               "negative": null,
               "required": false,

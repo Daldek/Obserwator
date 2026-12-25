@@ -91,7 +91,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).
   `--check` shows what would go, what stays and why; the deletion needs `--yes`. A version
   that is current, that a project pins (`--keep` with Archiwista's list, or `--no-pins`) or
-  that stored analyses were computed from stays. Nothing else deletes a version, and neither
+  that stored analyses were computed from stays. A list made of no project is refused, one
+  older than a day needs `--allow-old-list`, and a running build or download stops the
+  deletion. Nothing else deletes a version, and neither
   the REST server nor the MCP server has the command. Its report is `obserwator-prune/1`
   (`schemas/obserwator-prune-1.schema.json`).
 - **Every request to a provider names the program:** `User-Agent: obserwator/<version>
@@ -447,6 +449,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **A build that runs longer than 24 hours keeps its files.** Another write took them for
+  abandoned ones and removed them, even while the build still wrote.
 - **`current hydro` gives `flow_stale` again.** The CLI, REST and MCP left this computed field
   out although the OpenAPI document requires it (3.12.1 and before too; Python has it), so a
   front showed a discharge a year old as a current one.

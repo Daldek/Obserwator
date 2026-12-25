@@ -17,18 +17,20 @@ left in ``.incoming`` the next ``store prune`` removes.
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import json
 import os
 import shutil
 import socket
-import time
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar, Literal, cast
 
+from obserwator._jsonable import iso_utc
 from obserwator.exceptions import (
     ObserwatorCancelledError,
     ObserwatorDataError,
@@ -50,6 +52,7 @@ from obserwator.store.reader import (
     _slot_versions,
     renamed_slot,
 )
+from obserwator.store.root_lock import RootInUse, deleting
 from obserwator.store.types import Cancel, PathArg, RootKind, StoreEntry
 from obserwator.store.writer import (
     _OBSERVATIONS,
@@ -57,6 +60,7 @@ from obserwator.store.writer import (
     _check_replica,
     _cleanup,
     _fsync_dir,
+    _in_use,
     _remove_stale,
     open_store,
 )
@@ -64,6 +68,7 @@ from obserwator.store.writer import (
 __all__ = [
     "PRUNE_SCHEMA",
     "Pin",
+    "PinList",
     "PruneReport",
     "PrunedVersion",
     "check_prune",
@@ -75,7 +80,7 @@ __all__ = [
 PRUNE_SCHEMA = "obserwator-prune/1"
 """Schema of the report of ``store prune``."""
 _STAGING = "prune_"
-_STALE_SECONDS = 24 * 60 * 60
+_OLD_LIST = timedelta(days=1)
 
 Kept = Literal["current", "no_current", "pinned", "referenced"]
 
@@ -98,6 +103,31 @@ class Pin:
     version: str
     sha256: str
     projects: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PinList:
+    """
+    The versions all projects pin, as `read_pins` read them.
+
+    Attributes
+    ----------
+    projects : int
+        The number of projects the list was made of, at least one.
+    listed_at : datetime
+        The time of its file (UTC).
+    pins : tuple of Pin
+        The versions; none when no project pins any.
+    """
+
+    projects: int
+    listed_at: datetime
+    pins: tuple[Pin, ...]
+
+    @property
+    def old(self) -> bool:
+        """Whether it is older than a day: a pin made since would not be in it."""
+        return datetime.now(UTC) - self.listed_at > _OLD_LIST
 
 
 @dataclass(frozen=True)
@@ -138,8 +168,12 @@ class PruneReport:
     ----------
     root : Path
         The root.
+    projects : int or None
+        The number of projects the list of pinned versions was made of; None without one.
+    listed_at : datetime or None
+        The time of that list's file (UTC).
     pinned : int or None
-        The number of versions in the list of pinned ones; None without a list.
+        The number of versions in it.
     to_delete, deleted, kept : int
         The numbers of versions by what happens to them.
     freed_bytes : int
@@ -152,6 +186,8 @@ class PruneReport:
     SCHEMA: ClassVar[str] = PRUNE_SCHEMA
 
     root: Path
+    projects: int | None
+    listed_at: datetime | None
     pinned: int | None
     to_delete: int
     deleted: int
@@ -160,7 +196,7 @@ class PruneReport:
     versions: tuple[PrunedVersion, ...]
 
 
-def read_pins(path: PathArg, /) -> tuple[Pin, ...]:
+def read_pins(path: PathArg, /) -> PinList:
     """
     Read the list ``archiwista version list-pinned --json`` prints.
 
@@ -168,14 +204,18 @@ def read_pins(path: PathArg, /) -> tuple[Pin, ...]:
     ------
     ObserwatorDataError
         If the file is no such list: read as an empty one it would let every pinned
-        version go.
+        version go. So is a list made of no project: an Archiwista that knows no project
+        directory (another account, a new configuration) prints that.
     """
     source = Path(path)
     try:
-        document = json.loads(source.read_text(encoding="utf-8"))
-        if type(document["projects"]) is not int:
+        with source.open(encoding="utf-8") as stream:
+            listed_at = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, UTC)
+            document = json.load(stream)
+        projects = document["projects"]
+        if type(projects) is not int or projects < 0:
             raise ValueError("projects")
-        return tuple(_pin(item) for item in document["items"])
+        pins = tuple(_pin(item) for item in document["items"])
     except OSError as exc:
         raise io_error(exc) from exc
     except (ValueError, KeyError, TypeError) as exc:
@@ -184,6 +224,13 @@ def read_pins(path: PathArg, /) -> tuple[Pin, ...]:
             details={"option": "keep", "path": str(source), "reason": "invalid_list"},
             hint=message("prune.hint_list"),
         ) from exc
+    if projects == 0:
+        raise ObserwatorDataError(
+            message("prune.list_of_no_project", path=source),
+            details={"option": "keep", "path": str(source), "reason": "no_projects"},
+            hint=message("prune.hint_no_project"),
+        )
+    return PinList(projects, listed_at, pins)
 
 
 def _pin(item: Mapping[str, Any]) -> Pin:
@@ -225,7 +272,7 @@ def check_prune(
     *,
     slots: Sequence[str],
     versions: Sequence[str] = (),
-    pins: Sequence[Pin] | None,
+    pins: PinList | None,
 ) -> PruneReport:
     """
     Tell what `prune_store` would delete and what stays and why; nothing is written.
@@ -239,7 +286,7 @@ def check_prune(
     versions : sequence of str, optional
         The versions alone to look at, each a directory of one of ``slots`` relative to
         the root; without them every version of the slots.
-    pins : sequence of Pin or None
+    pins : PinList or None
         The versions the projects pin (`read_pins`); None: no project pins any.
 
     Returns
@@ -260,8 +307,8 @@ def check_prune(
         what the analyses were computed from, cannot be told.
     """
     path = _opened(root, slots)
-    _check_writers(path)
-    return _plan(path, slots, versions, pins)
+    with _held(path):
+        return _plan(path, slots, versions, pins)
 
 
 def prune_store(
@@ -270,7 +317,8 @@ def prune_store(
     *,
     slots: Sequence[str],
     versions: Sequence[str] = (),
-    pins: Sequence[Pin] | None,
+    pins: PinList | None,
+    old_list: bool = False,
     cancel: Cancel | None = None,
 ) -> PruneReport:
     """
@@ -280,6 +328,8 @@ def prune_store(
     ----------
     root, slots, versions, pins
         As in `check_prune`.
+    old_list : bool, optional
+        Take a list older than a day.
     cancel : Cancel or None, optional
         Polled before each version; ``True`` stops with `ObserwatorCancelledError`.
 
@@ -291,19 +341,40 @@ def prune_store(
     Raises
     ------
     ObserwatorStoreConflictError
-        If one of ``versions`` has to stay: then nothing is deleted. Else as
-        `check_prune`.
+        If one of ``versions`` has to stay or the list is older than a day: then nothing
+        is deleted. Else as `check_prune`.
     ObserwatorCancelledError
         If ``cancel`` stopped it; ``details.deleted`` names what is gone.
     """
     path = _opened(root, slots)
+    if pins is not None and pins.old and not old_list:
+        raise ObserwatorStoreConflictError(
+            message("prune.list_is_old", listed_at=iso_utc(pins.listed_at)),
+            details={
+                "option": "keep",
+                "reason": "old_list",
+                "listed_at": iso_utc(pins.listed_at),
+            },
+            hint=message("prune.hint_list_is_old"),
+        )
+    with _held(path):
+        return _pruned(path, slots, versions, pins, cancel)
+
+
+def _pruned(
+    path: Path,
+    slots: Sequence[str],
+    versions: Sequence[str],
+    pins: PinList | None,
+    cancel: Cancel | None,
+) -> PruneReport:
+    """`prune_store` of a root it holds."""
     incoming = path / ".incoming"
     if incoming.is_dir():
         for left in incoming.iterdir():
             if left.name.startswith(_STAGING) and not left.is_symlink():
                 _remove_stale(left)
         _cleanup(incoming)
-    _check_writers(path)
     plan = _plan(path, slots, versions, pins)
     if versions:
         _refuse_kept(plan)
@@ -347,9 +418,24 @@ def _opened(root: PathArg, slots: Sequence[str]) -> Path:
     return path
 
 
+@contextlib.contextmanager
+def _held(root: Path) -> Iterator[None]:
+    """Hold the root against builds (`root_lock`), one that nothing uses now."""
+    try:
+        with deleting(root):
+            _check_writers(root)
+            yield
+    except RootInUse as exc:
+        raise ObserwatorStoreConflictError(
+            message("prune.root_is_read"),
+            details={"reason": "root_in_use", "path": str(root)},
+            hint=message("prune.hint_root_is_read"),
+        ) from exc
+
+
 def _check_writers(root: Path) -> None:
     """
-    Refuse a root that something writes.
+    Refuse a root that something writes: a download, or a build the lock does not show.
 
     A build publishes what it computed of the versions it found at its start: one that
     is superseded and deleted meanwhile would leave a result without its source.
@@ -357,9 +443,8 @@ def _check_writers(root: Path) -> None:
     incoming = root / ".incoming"
     if not incoming.is_dir():
         return
-    cutoff = time.time() - _STALE_SECONDS
     for child in sorted(incoming.iterdir()):
-        if not child.name.startswith(_STAGING) and child.lstat().st_mtime >= cutoff:
+        if not child.name.startswith(_STAGING) and _in_use(child):
             raise ObserwatorStoreConflictError(
                 message("prune.root_is_written", name=child.name),
                 details={"reason": "root_in_use", "path": str(child)},
@@ -402,7 +487,7 @@ def _plan(
     root: Path,
     slots: Sequence[str],
     named: Sequence[str],
-    pins: Sequence[Pin] | None,
+    pins: PinList | None,
 ) -> PruneReport:
     found: list[tuple[str, EntryKind, list[StoreEntry]]] = []
     for given in dict.fromkeys(renamed_slot(slot) for slot in slots):
@@ -429,7 +514,9 @@ def _plan(
             version = _relative(root, directory)
             if version not in chosen:
                 continue
-            why, by = _stays(entry, version, current, pins or (), users)
+            why, by = _stays(
+                entry, version, current, () if pins is None else pins.pins, users
+            )
             if why is None:
                 going.add(version)
             items.append(
@@ -445,7 +532,9 @@ def _plan(
     items.sort(key=lambda item: item.version)
     return PruneReport(
         root=root,
-        pinned=None if pins is None else len(pins),
+        projects=None if pins is None else pins.projects,
+        listed_at=None if pins is None else pins.listed_at,
+        pinned=None if pins is None else len(pins.pins),
         to_delete=len(going),
         deleted=0,
         kept=len(items) - len(going),

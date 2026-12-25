@@ -70,6 +70,7 @@ src/obserwator/
 │   ├── served.py         # What a deployment shows of a root: root_contents, shown_providers, shown_datasets, shown_lines, instance_state; for the GUI's session, GET /api/v1/server and store info --contents (ADR-065)
 │   ├── cards.py          # read_station (the station card), read_subdaily (its hours up to now), make_handoff (nogat-handoff/1), and the documents both and the GUI's routes share; ADR-065
 │   ├── export.py         # export_archive, export_series (CSV/JSON/Parquet), export_stations (GeoJSON/CSV); ADR-014
+│   ├── root_lock.py      # reading, deleting: the lock that keeps builds and `store prune` apart (ADR-072 D8)
 │   ├── prune.py          # check_prune, prune_store, read_pins: the deletion of superseded versions, called by `store prune` alone (ADR-072)
 │   ├── hec.py            # export_hec, HecExport, HecColumn: a station's H and Q as a table to paste into HEC-RAS or HEC-HMS, or a HEC-DSS 7 file in a ZIP (extra hec); ADR-045
 │   ├── analyses.py       # build_analyses, check_analyses, list/read/export_analyses, compute_analysis (the programs' answers, ADR-016, ADR-064)

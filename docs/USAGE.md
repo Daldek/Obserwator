@@ -1930,9 +1930,12 @@ obserwator store prune --slot series:pl.imgw.hydro_subdaily:2026-11 --keep pinne
 - `--check` lists every version of the slot: what would go, what stays and why, and the space it frees. Nothing goes without `--yes`, and there is no way back but a backup.
 - The current version stays, and so do a pinned one and one that stored analyses were computed from. When superseded analyses are the only ones that need a series, name both slots.
 - `--version-path <directory>` takes that version of the slot alone; it may be repeated, as may `--slot`. If one of the named versions has to stay, nothing is deleted.
-- `--no-pins` in place of `--keep` says that no project pins anything. A file that is not Archiwista's list is refused.
+- `--no-pins` in place of `--keep` says that no project pins anything. A file that is not Archiwista's list is refused, and so is a list made of no project: make it as the user whose Archiwista knows the project directories. `projects` in the report says how many it was made of.
+- A list older than a day is refused, since what was pinned later is not in it; `--check` shows its time and warns. `--allow-old-list` takes it.
 - The slots of one call lie in one root: `series:`, `catalog:`, `analyses:`, `catchments:` and `profiles:` in the data root, `archive:` and `pmaxtp:` in the raw root. A deleted raw version may be nowhere else: its provider keeps the newest file only.
-- Run it while no build and no download writes the root, or it refuses (`conflict`, `root_in_use`). A replica is refused too; its transfer keeps it in step.
+- It refuses while a build reads the root or a build or a download writes it (`conflict`, `root_in_use`); what an interrupted one left in `.incoming` counts for 24 hours. A build that reads is known by a lock in `<state_dir>/obserwator/roots`, so delete on the host that builds, with the same `state_dir`. Builds of another host, and on Windows, are seen only while they write: do not delete while one runs.
+- After a build, open the GUI once and wait a minute before you delete: its first answer after a quiet time may still come from the version before.
+- A replica is refused; its transfer keeps it in step.
 - An interrupted deletion leaves a readable root; the next `store prune` finishes it.
 
 The REST server, the MCP server and `commands batch` do not have this command.

@@ -139,6 +139,7 @@ from obserwator.store.reader import (
     read_meta,
     read_series_index,
 )
+from obserwator.store.root_lock import reading
 from obserwator.store.series import _hydro_year
 from obserwator.store.types import (
     Cancel,
@@ -3077,6 +3078,20 @@ def build_analyses(
     named = _named(analyses)
     refuse_root(_write_root(root), kind="data")
     path = _data_root(root)
+    with reading(path):
+        return _build(path, count, selected, named, on_progress, on_notice, cancel)
+
+
+def _build(
+    path: Path,
+    count: int,
+    selected: tuple[str, ...] | None,
+    named: tuple[str, ...] | None,
+    on_progress: ProgressHook | None,
+    on_notice: NoticeHook | None,
+    cancel: Cancel | None,
+) -> AnalysesReport:
+    """`build_analyses` once its arguments are checked and its root opened and held."""
     programs = _Programs()
     if cancel is not None and cancel():
         return AnalysesReport("cancelled", None, ())
