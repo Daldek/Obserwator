@@ -9,13 +9,16 @@ whose sources are ``private`` (ADR-030 D5) is ``not_found`` before any request.
 
 from __future__ import annotations
 
+import json
 import shutil
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 from obserwator.attribution import attribution
+from obserwator.datasets import _source_address, get_dataset
 from obserwator.exceptions import ObserwatorConnectionError
+from obserwator.providers.base import Answer
 from obserwator.store.live_tail import TAIL_HOURS, LiveTail
 from tests.unit.gui.conftest import HYDRO, HYDRO_CHMU, METEO
 from tests.unit.gui.hourly import CHMU, IMGW, FakeTail, plant_hours
@@ -234,6 +237,22 @@ def test_the_hours_of_an_answer_before_a_failure_stay_only_on_a_private_server(
     assert good.start is not None
     assert failed.error is fetch.failure
     assert (failed.start == good.start) is kept
+
+
+def test_a_tail_in_another_unit_is_an_error_and_no_hours(clock):
+    def fetch(provider, code, hours):
+        address = f"{_source_address(get_dataset('cz.chmu.hydro_current'))}/{code}.json"
+        points = [{"dt": f"{clock.now:%Y-%m-%dT%H}:00:00Z", "value": 1730}]
+        series = [{"tsConID": "Q", "unit": "L_S", "tsData": points}]
+        body = json.dumps({"objList": [{"objID": code, "tsList": series}]}).encode()
+        return (Answer(address, clock.now, 200, body, "cz.chmu.hydro_current"),)
+
+    tail = LiveTail(fetch, clock=lambda: clock.seconds, now=lambda: clock.now).get(
+        "CHMU", HYDRO_CHMU, None
+    )
+
+    assert tail.start is None
+    assert "L_S" in tail.error.detail
 
 
 def test_only_a_hydrological_station_has_the_chart(chart):

@@ -38,6 +38,7 @@ from typing import Any, ClassVar, Literal, NoReturn, get_args
 
 from obserwator._file_names import ascii_text, hec_file_name
 from obserwator._install import install_command
+from obserwator._provider_errors import LEVEL_CHANGE, LEVEL_DATASET
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.datasets import (
@@ -862,8 +863,10 @@ def export_hec(
         Replace an existing ``output``.
     on_notice : NoticeHook or None, optional
         Receives the ``license_terms`` notice, the stage's (``stage_elevation`` with
-        the zero, its datum and its page's day, or ``stage_gauge``: no elevation) and
-        ``unverified`` when a value is operational data.
+        the zero, its datum and its page's day, or ``stage_gauge``: no elevation),
+        ``level_not_daily_mean`` when IMGW-PIB's daily stage begins before 2009-11-01,
+        from which it is the mean of the day (ADR-059), and ``unverified`` when a value
+        is operational data.
     cancel : Cancel or None, optional
         Polled before the file is written; returning True aborts the export.
 
@@ -974,6 +977,20 @@ def export_hec(
     _license(descriptor, lines, on_notice)
     if chosen is not None:
         _stage_notice(chosen, found_station, on_notice)
+        # A daily value's stamp is the midnight after its day.
+        first = columns[0].first.date()
+        if (
+            on_notice is not None
+            and descriptor.key == LEVEL_DATASET
+            and first <= LEVEL_CHANGE
+        ):
+            on_notice(
+                Notice(
+                    "warning",
+                    "level_not_daily_mean",
+                    message("hec.level_not_daily_mean", day=LEVEL_CHANGE),
+                )
+            )
     tiers = tuple(
         tier for tier in _TIERS if any(tier in column.tiers() for column in columns)
     )

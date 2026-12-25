@@ -34,6 +34,12 @@ from obserwator.datasets import get_dataset
 from obserwator.messages import Message, message
 from obserwator.models import Measurement, NormalizedRecord
 
+LEVEL_DATASET: Final = "pl.imgw.hydro_daily"
+LEVEL_CHANGE: Final = date(2009, 11, 1)
+"""
+IMGW-PIB's daily water level is the mean of the day from this day on; before it is mostly
+the reading of 06:00 UTC (measured 2026-12-24 against the telemetry, ADR-059).
+"""
 _FILE: Final = "provider_errors.json"
 _REASONS: Final[Mapping[str, Message]] = {
     item.key.partition(".")[2]: item

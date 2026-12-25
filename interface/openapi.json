@@ -4005,7 +4005,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the flow measurement",
+            "description": "Date of the flow measurement (UTC)",
             "title": "Flow Date"
           },
           "flow_m3s": {
@@ -4054,7 +4054,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the ice phenomenon observation",
+            "description": "Date of the ice phenomenon observation (UTC)",
             "title": "Ice Phenomenon Date"
           },
           "latitude": {
@@ -4102,7 +4102,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the overgrowth observation",
+            "description": "Date of the overgrowth observation (UTC)",
             "title": "Overgrowth Date"
           },
           "province": {
@@ -4160,7 +4160,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the water level measurement",
+            "description": "Date of the water level measurement (UTC)",
             "title": "Water Level Date"
           },
           "water_temp_c": {
@@ -4184,7 +4184,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the water temperature measurement",
+            "description": "Date of the water temperature measurement (UTC)",
             "title": "Water Temp Date"
           }
         },
@@ -4695,7 +4695,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the air temperature measurement",
+            "description": "Date of the air temperature measurement (UTC)",
             "title": "Air Temp Date"
           },
           "humidity_date": {
@@ -4707,7 +4707,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the humidity measurement",
+            "description": "Date of the humidity measurement (UTC)",
             "title": "Humidity Date"
           },
           "humidity_percent": {
@@ -4755,7 +4755,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the precipitation measurement",
+            "description": "Date of the precipitation measurement (UTC)",
             "title": "Precipitation 10Min Date"
           },
           "precipitation_10min_mm": {
@@ -4789,7 +4789,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the wind speed measurement",
+            "description": "Date of the wind speed measurement (UTC)",
             "title": "Wind Speed Date"
           },
           "wind_speed_ms": {
@@ -9769,7 +9769,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the measurement",
+            "description": "Date of the measurement (UTC)",
             "title": "Measurement Date"
           },
           "measurement_hour": {
@@ -9781,7 +9781,7 @@
                 "type": "null"
               }
             ],
-            "description": "Hour of the measurement",
+            "description": "Hour of the measurement (UTC)",
             "title": "Measurement Hour"
           },
           "precipitation_mm": {
@@ -10193,7 +10193,7 @@
   "info": {
     "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store sync --check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's\nown cache (current data at most 600 s old, PMAXTP of a point a day, then from its store\nand the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data live. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store sync|export`, `pmaxtp sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|list`); `series build` and `stations build` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
     "title": "Obserwator API",
-    "version": "3.12.1"
+    "version": "3.13.0"
   },
   "openapi": "3.1.0",
   "paths": {

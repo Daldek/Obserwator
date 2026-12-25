@@ -50,7 +50,7 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
@@ -65,6 +65,7 @@ from obserwator._programs import (
     known_program,
     open_program,
 )
+from obserwator._provider_errors import LEVEL_CHANGE, LEVEL_DATASET
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
@@ -1150,10 +1151,6 @@ def _picked(
     return values
 
 
-# IMGW-PIB's daily water level is the mean of the day from this day on; before it is
-# mostly the reading of 06:00 UTC (measured 2026-12-24 against the telemetry, ADR-059).
-_LEVEL_DATASET: Final = "pl.imgw.hydro_daily"
-_LEVEL_CHANGE: Final = date(2009, 11, 1)
 _OF_TIME: Final = frozenset({"series trend", "series homogeneity"})
 
 
@@ -1220,15 +1217,15 @@ def _own_notices(
     if (
         definition.command in _OF_TIME
         and "H" in definition.id.split(".")
-        and _LEVEL_DATASET in datasets
+        and LEVEL_DATASET in datasets
     ):
         years = [year for year in options.get("years") or () if isinstance(year, int)]
-        if years and min(years) < _hydro_year(_LEVEL_CHANGE) <= max(years):
+        if years and min(years) < _hydro_year(LEVEL_CHANGE) <= max(years):
             add(
                 "warning",
                 "level_definition_changed",
-                message("analyses.level_definition_changed", day=_LEVEL_CHANGE),
-                {"date": _LEVEL_CHANGE.isoformat()},
+                message("analyses.level_definition_changed", day=LEVEL_CHANGE),
+                {"date": LEVEL_CHANGE.isoformat()},
             )
     variables = {name for item in planned.variant.inputs for name in item.variables}
     for key in datasets:

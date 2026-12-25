@@ -714,7 +714,7 @@
     },
     {
       "name": "parse_daily_csv",
-      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord]]"
+      "signature": "(content: str | bytes, encoding: str = 'cp1250', *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord]]"
     },
     {
       "name": "parse_gdanskiewody_month",
@@ -738,11 +738,11 @@
     },
     {
       "name": "parse_monthly_csv",
-      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroMonthlyRecord]]"
+      "signature": "(content: str | bytes, encoding: str = 'cp1250', *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroMonthlyRecord]]"
     },
     {
       "name": "parse_semi_annual_csv",
-      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroSemiAnnualRecord]]"
+      "signature": "(content: str | bytes, encoding: str = 'cp1250', *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroSemiAnnualRecord]]"
     },
     {
       "name": "parse_series_export",
@@ -754,7 +754,7 @@
     },
     {
       "name": "parse_zip_file",
-      "signature": "(zip_data: bytes, interval: str) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord | obserwator.models.HydroMonthlyRecord | obserwator.models.HydroSemiAnnualRecord]]"
+      "signature": "(zip_data: bytes, interval: str, *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord | obserwator.models.HydroMonthlyRecord | obserwator.models.HydroSemiAnnualRecord]]"
     },
     {
       "name": "poll_current",

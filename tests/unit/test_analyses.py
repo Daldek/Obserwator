@@ -46,7 +46,7 @@ from obserwator import (
     read_meta,
     read_series_index,
 )
-from obserwator._programs import TOOLS, open_program
+from obserwator._programs import TOOLS, _today, open_program
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import run_command
 from obserwator.messages import message
@@ -1422,7 +1422,7 @@ def test_every_line_stored_by_the_real_programs_is_the_answer_of_its_single_call
     report = build_analyses(root, workers=2)
 
     assert report.status == "new", report.problems
-    words = {tool.id: open_program(tool).words for tool in TOOLS.values()}
+    programs = {tool.id: open_program(tool) for tool in TOOLS.values()}
     calls = []
     for item in report.providers:
         assert item.version is not None
@@ -1437,10 +1437,12 @@ def test_every_line_stored_by_the_real_programs_is_the_answer_of_its_single_call
 
     def single(call):
         directory, entry, line = call
+        command = entry["command"]
+        program = programs[tool_of(command)]
+        # A record keeps the registry's names of the options; a batch sends the program's.
+        options = _today(command, entry["options"], program.options.get(command, ()))
         answered = subprocess.run(
-            [*words[tool_of(entry["command"])], *entry["command"].split()]
-            + cli_options(entry["options"])
-            + ["--json"],
+            [*program.words, *command.split(), *cli_options(options), "--json"],
             cwd=directory,
             capture_output=True,
             timeout=600,
