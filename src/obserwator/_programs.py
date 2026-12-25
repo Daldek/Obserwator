@@ -136,8 +136,9 @@ TOOLS: Mapping[str, Tool] = {
 
 _YEARS = {"years": ("first_year", "last_year")}
 _REFERENCE = {"reference_years": ("reference_first_year", "reference_last_year")}
+_RETURN_PERIODS = {"return_periods_years": ("return_periods",)}
 _RENAMED: Mapping[str, Mapping[str, tuple[str, ...]]] = {
-    "series frequency": _YEARS,
+    "series frequency": {**_YEARS, **_RETURN_PERIODS},
     "series threshold-events": _YEARS,
     "series seasonality": _YEARS,
     "series harmonics": _YEARS,
@@ -151,7 +152,6 @@ _RENAMED: Mapping[str, Mapping[str, tuple[str, ...]]] = {
     **dict.fromkeys(
         (
             "stats characteristic",
-            "stats low-flow",
             "stats low-flow-sequences",
             "stats regime",
             "stats runoff-volume",
@@ -160,6 +160,7 @@ _RENAMED: Mapping[str, Mapping[str, tuple[str, ...]]] = {
         ),
         _YEARS,
     ),
+    "stats low-flow": {**_YEARS, **_RETURN_PERIODS},
     "climate precipitation": {**_YEARS, **_REFERENCE},
     "climate spells": _YEARS,
     "climate spi": {**_YEARS, **_REFERENCE},
