@@ -624,6 +624,14 @@ def test_parquet_dates_as_text_time_or_date(days):
     }
 
 
+def test_a_parquet_time_that_is_no_midnight_is_refused():
+    # Midnight of 2 June in Poland, written in UTC: its date would be 1 June.
+    days = [datetime(2026, 6, 1, 22, 0)]
+    data = parquet(pyarrow.table({"date": days, "H [cm]": [2.0]}))
+    with pytest.raises(ObserwatorDataError, match="2026-06-01 22:00:00"):
+        series(data)
+
+
 def test_parquet_nan_value_is_refused():
     refused(parquet(pyarrow.table({"date": ["2026-01-01"], "H [cm]": [float("nan")]})))
 
