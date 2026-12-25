@@ -132,6 +132,21 @@ def test_a_command_that_needs_the_root_says_when_to_ask_again(
     assert answered.status_code == 200
 
 
+def test_a_stored_series_is_given_while_the_root_is_read(client, gate):
+    asked = {"station": HYDRO, "dataset": "pl.imgw.hydro_daily"}
+
+    pending = client.get("/api/v1/server").json()["services"][0]["pending"]
+    hec = {"program": "hms", "variables": "Q"}
+    answers = [
+        client.get(f"/api/v1/series/{name}", params={**asked, **more})
+        for name, more in (("read", {}), ("export", {}), ("hec", hec))
+    ]
+
+    assert "capabilities" in pending
+    assert [answer.status_code for answer in answers] == [200] * 3
+    assert not gate.open.is_set()
+
+
 def test_the_start_of_the_server_reads_the_root(client, gate):
     gate.open.set()
     with client:

@@ -62,12 +62,12 @@ from obserwator.store.export import (
 from obserwator.store.reader import (
     _month_parts,
     _open,
+    _series_index,
     _series_paths,
     current_version,
     read_catalog,
     read_meta,
     read_series,
-    read_series_index,
 )
 from obserwator.store.series import _version_lines
 from obserwator.store.types import Cancel, Notice, NoticeHook, PathArg
@@ -914,7 +914,7 @@ def export_hec(
     )
     if monthly is None:
         (series,) = paths
-        descriptor = get_dataset(read_series_index(series).dataset)
+        descriptor = get_dataset(_series_index(series, station).dataset)
     else:
         descriptor = monthly
     _refuse_dataset(descriptor, tz=tz)

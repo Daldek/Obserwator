@@ -32,6 +32,7 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
 )
 from obserwator.fetch import fetch_hydro_current, fetch_meteo_current
+from obserwator.messages import localize
 from obserwator.providers.pl import gdanskiewody
 from tests.unit.test_paced import FakeClock
 from tests.unit.test_station_sources import hydro_answer, meteo_answer
@@ -642,3 +643,13 @@ def test_every_value_of_the_current_answers_keeps_its_own_time(server):
             if name.endswith("_date") and value
         }
         assert given and kept == given
+
+
+def test_a_refused_kind_is_named_in_words():
+    with pytest.raises(ObserwatorValidationError) as error:
+        read_current(provider="CHMU", kind="groundwater")
+
+    assert localize(error.value.detail, "pl") == (
+        "ČHMÚ nie ma danych bieżących tego rodzaju: wody podziemne"
+    )
+    assert error.value.details["allowed"] == ["hydro", "meteo"]

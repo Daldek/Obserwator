@@ -171,6 +171,17 @@ CURRENT_BY_STATION: frozenset[tuple[str, Kind]] = frozenset(
 """The providers and kinds read for one station only (ČHMÚ's meteorological data)."""
 
 
+def _kind_text(kind: str) -> str:
+    """A kind of data in words, for a sentence; the word itself when it is none."""
+    words = {
+        "hydro": message("current.kind_hydro"),
+        "meteo": message("current.kind_meteo"),
+        "groundwater": message("current.kind_groundwater"),
+        "sea": message("current.kind_sea"),
+    }
+    return words.get(kind, kind)
+
+
 def _wanted(
     variables: str | Sequence[str] | None, provider: str, kind: Kind
 ) -> tuple[str, ...]:
@@ -193,8 +204,8 @@ def _wanted(
                 message(
                     "current.variable_not_served",
                     variable=name,
-                    kind=kind,
-                    provider=provider,
+                    kind=_kind_text(kind),
+                    provider=get_provider(provider).short_name,
                     variables=", ".join(served),
                 ),
                 details={"option": "variables", "value": name, "allowed": list(served)},
@@ -251,9 +262,8 @@ def check_request(
         raise ObserwatorValidationError(
             message(
                 "current.kind_not_served",
-                provider=owner.id,
-                kind=kind,
-                kinds=", ".join(kinds),
+                provider=owner.short_name,
+                kind=_kind_text(kind),
             ),
             details={"option": "kind", "value": kind, "allowed": list(kinds)},
         )
@@ -278,7 +288,11 @@ def check_request(
         )
     if station is None and (owner.id, chosen) in CURRENT_BY_STATION:
         raise ObserwatorValidationError(
-            message("current.station_required", provider=owner.id, kind=chosen),
+            message(
+                "current.station_required",
+                provider=owner.short_name,
+                kind=_kind_text(chosen),
+            ),
             details={"option": "station", "reason": "per_station"},
         )
     return owner.id, chosen, wanted

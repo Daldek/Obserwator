@@ -129,10 +129,10 @@ from obserwator.store.reader import (
     ANALYSES_SCHEMA,
     _open,
     _relative,
+    _series_index,
     current_version,
     read_catalog,
     read_meta,
-    read_series_index,
 )
 from obserwator.store.series import _hydro_year
 from obserwator.store.types import (
@@ -570,7 +570,10 @@ class _Catalog:
     properties: Mapping[str, Mapping[str, Any]]
 
 
-def _current_series(root: Path, keys: Iterable[str]) -> dict[str, _Series]:
+def _current_series(
+    root: Path, keys: Iterable[str], station: str | None = None
+) -> dict[str, _Series]:
+    """The current series of datasets; with ``station`` their indexes hold it alone."""
     found: dict[str, _Series] = {}
     for key in dict.fromkeys(keys):
         entry = current_version(root, slot=f"series:{key}")
@@ -581,7 +584,7 @@ def _current_series(root: Path, keys: Iterable[str]) -> dict[str, _Series]:
             entry.version,
             _relative(root, entry.version.parent),
             entry.meta.sha256,
-            read_series_index(entry.version),
+            _series_index(entry.version, station),
         )
     return found
 
@@ -3792,8 +3795,8 @@ def compute_analysis(
         bounds; never a file or a column. As text, pairs ``name=value``
         separated by ``;``, the items of a list by commas.
     timeout : float, optional
-        Seconds for the whole computation (30 by default); a process is
-        killed past it.
+        Seconds for the series files and the programs (30 by default); a process is
+        killed past it. Finding the station's series and the programs comes before.
     cancel : Cancel or None, optional
         Polled while a program runs; ``True`` kills it.
 
@@ -3831,7 +3834,10 @@ def compute_analysis(
     seconds = _timeout(timeout)
     path = _data_root(root)
     chain = _chain(definition)
-    series = _current_series(path, (key for item in chain for key in item.datasets()))
+    keys = (key for item in chain for key in item.datasets())
+    series = _current_series(
+        path, (key for key in keys if get_dataset(key).provider == provider.id), code
+    )
     catalog = (
         _current_catalog(path, provider)
         if any(pick.analysis is None for item in chain for pick in item.picks)

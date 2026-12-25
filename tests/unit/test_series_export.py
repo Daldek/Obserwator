@@ -521,11 +521,12 @@ def test_month_and_half_year_ranges_match_the_period_start(
     ] == expected
 
 
-def test_empty_range_is_a_data_error(root):
+def test_a_range_without_a_record_is_no_data(root):
     version = store(root, MONTHLY, [2024])
     with pytest.raises(ObserwatorDataError, match="is empty") as error:
         export_series(version, station=STATION, start=date(2024, 2, 2))
-    assert error.value.code == "data_error"
+    assert error.value.code == "no_data"
+    assert error.value.details == {"reason": "no_values", "station": STATION}
 
 
 def test_an_output_in_a_store_is_a_conflict_without_writing(hydro_year, root):

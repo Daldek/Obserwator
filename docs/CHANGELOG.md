@@ -123,6 +123,19 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `level_not_daily_mean`. The values are as before.
 - A file of IMGW-PIB whose header row names the known columns in another order is refused (daily
   precipitation, half-year extremes): the columns are read by their position.
+- **An analysis on request always gets an answer a page can go on with.** The limit of 30 s
+  held for the programs alone: the wait for one of the two places, for the programs' first
+  answer and for the series came on top, up to a minute and more, past what a front waits.
+  A request to a server now waits 45 s at most, then is `rate_limited` with `Retry-After`
+  and `details.reason` `analysis_running`; the computation goes on, and the next request has
+  its result.
+- **An analysis on request reads only its station's part of its provider's series, once.** It
+  read the indexes of every provider's series and checked the entries of every station in them,
+  up to four times in one request.
+- **`series export` of a range without a record is `no_data`** (exit code 14, `404`), as
+  `series hec` of the same is; it was `data_error` (`500`).
+- **`current read` names a kind it refuses in words** („wody podziemne”), and the provider by
+  its name; `details.allowed` still has the kinds as the option takes them.
 
 ## [3.13.0] - 2026-12-25
 
