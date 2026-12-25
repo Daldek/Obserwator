@@ -82,14 +82,14 @@ _DEGREES = (
 )
 _PROGRAMS: Mapping[str, tuple[int, Mapping[str, str]]] = {
     "hydrometrics rating-curve": (
-        4,
+        7,  # 4 to 6 are releases that changed more than names
         {
             "reference_discharge_m3_per_s": "reference_discharge_m3s",
             "discharge_at_reference_m3_per_s": "discharge_at_reference_m3s",
         },
     ),
     "hydrometrics water-level-zones": (
-        4,
+        7,
         {
             "frequency_percent": "frequency_pct",
             "duration_percent": "duration_pct",

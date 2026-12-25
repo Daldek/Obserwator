@@ -70,8 +70,8 @@ def renamed_programs(monkeypatch, tmp_path):
     overlay = tmp_path / "answers.json"
     overlay.write_text(json.dumps(answers), encoding="utf-8")
     monkeypatch.setenv("FAKE_PROGRAM_ANSWERS", str(overlay))
-    # Statystyk and Meteorolog raised these two once more before they renamed fields.
-    before = ("series duration-curve", "climate temperature")
+    # The programs raised these for other reasons before they renamed fields.
+    before = ("series duration-curve", "climate temperature", *3 * RENAMING[:2])
     monkeypatch.setenv("FAKE_PROGRAM_RAISED", ",".join(before))
 
     def release():
@@ -106,6 +106,22 @@ def test_a_program_that_renamed_its_fields_computes_nothing_again(
 
     assert again.status == "unchanged"
     assert {item.results_computed for item in again.providers} == {0}
+
+
+def test_a_version_that_changed_more_than_names_is_computed_again(
+    fixture_root, tmp_path, monkeypatch
+):
+    use_fake_programs(monkeypatch)
+    root = copy(fixture_root, tmp_path / "store")
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "")
+    build_analyses(root)
+    # Hydrolog 0.17.2: these two have version 4, with the old names
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", ",".join(RENAMING[:2]))
+
+    again = build_analyses(root)
+
+    assert again.status == "new"
+    assert sum(item.results_computed for item in again.providers) > 0
 
 
 def test_a_new_result_is_read_with_the_names_of_a_stored_one(
