@@ -78,16 +78,17 @@ gui = [
     "uvicorn[standard]>=0.24",
 ]
 
-# CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037): Kartograf
-# at its release tag (REL-5.1), by address, since the name on PyPI is another project's
-# and pip does not read `[tool.uv.sources]`. 0.14 has `store_root` and `iter_store` of
-# CAMELS-PL's segment, sidecars with the release's full citation as line L (since 0.10.0,
-# its ADR-062 erratum 2, Nogat ECO-100) and `kartograf.testing.build_camels_store`. The
+# CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037):
+# Kartograf at its commit in Nogat's candidate-33 while its release is pending
+# (REL-5.3), by address, since the name on PyPI is another project's and pip does not
+# read `[tool.uv.sources]`. 0.14 has `store_root` and `iter_store` of CAMELS-PL's
+# segment, sidecars with the release's full citation as line L (since 0.10.0, its
+# ADR-062 erratum 2, Nogat ECO-100) and `kartograf.testing.build_camels_store`. The
 # build calls the geometry libraries itself (GeoPackage, WGS84, repair, simplification),
 # declared here as well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared
 # boundaries.
 catchments = [
-    "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.0",
+    "kartograf @ git+https://github.com/Daldek/Kartograf.git@27ab1909f05deda874b9e864e35623eb78e42105",
     "pyogrio>=0.10",
     "pyproj>=3.6",
     "shapely>=2.2",
