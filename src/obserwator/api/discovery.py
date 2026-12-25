@@ -58,14 +58,22 @@ from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.computing import Computing, Kept
 from obserwator.api.front import front_keys
+from obserwator.api.instance import served_instance
 from obserwator.api.ogcapi import data_root, station_layers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import _GROUP_PROVIDERS
-from obserwator.datasets import builds_series, datasets, providers
+from obserwator.config import check_config, check_root_layout, settings
+from obserwator.datasets import (
+    builds_series,
+    check_provider_files,
+    datasets,
+    providers,
+)
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._analyses import PROCESSES, TIMEOUT_S
 from obserwator.gui._catchments import screen_lines
+from obserwator.gui._root import DataRoot
 from obserwator.instance import Instance
 from obserwator.messages import message
 from obserwator.store.served import (
@@ -288,6 +296,37 @@ def begin(instance: Instance | None, computing: Computing) -> None:
     root = data_root()
     if root is not None:
         computing.described(root, partial(_describe, root, instance))
+
+
+def root_to_prepare() -> DataRoot:
+    """
+    The data root as this server would read it, for ``obserwator server --prepare``.
+
+    With the server's own settings and instance, which decide what is served and so what
+    is read; no key is needed, as no request is answered.
+
+    Raises
+    ------
+    ObserwatorError
+        A problem of ``nogat.toml`` or its instance; ``store_unavailable``
+        (``details.reason`` ``not_configured``, ``root_invalid``) without a data root the
+        server can use.
+    """
+    check_config()
+    check_provider_files()
+    instance = served_instance()
+    root, variable = settings.root, "OBSERWATOR_ROOT"
+    if root is None or not root.is_absolute():
+        unset = root is None
+        raise ObserwatorError(
+            message("api.root_not_configured", variable=variable)
+            if unset
+            else message("api.root_must_be_absolute", variable=variable),
+            code="store_unavailable",
+            details={"reason": "not_configured" if unset else "root_invalid"},
+        )
+    check_root_layout(root)
+    return DataRoot(root, scope=instance)
 
 
 def server_document(

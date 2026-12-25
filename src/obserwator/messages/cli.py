@@ -209,6 +209,42 @@ MESSAGES = {
         "Reload the server when the code changes (development mode)",
         "Przeładuj serwer po zmianie kodu (tryb deweloperski)",
     ),
+    "server_prepare_help": Text(
+        "Start no server: read the data root and keep that reading in cache_dir, so that "
+        "the next start of the server answers in seconds. For the first start of a new "
+        "version, with the settings of the service; a call that was stopped goes on "
+        "where it was",
+        "Nie uruchamiaj serwera: odczytaj katalog danych i zachowaj ten odczyt w "
+        "cache_dir, żeby następny start serwera odpowiadał po kilku sekundach. Przed "
+        "pierwszym startem nowej wersji, z ustawieniami usługi; przerwane wywołanie "
+        "zaczyna od miejsca, w którym stanęło",
+    ),
+    "server_check_help": Text(
+        "With --prepare: only say what would be read; no data file is read and nothing "
+        "is written",
+        "Z --prepare: tylko powiedz, co zostałoby odczytane; nie czyta plików danych i "
+        "niczego nie zapisuje",
+    ),
+    "server_check_alone": Text(
+        "The option --check of obserwator server needs --prepare",
+        "Opcja --check komendy obserwator server wymaga --prepare",
+    ),
+    "server_preparing": Text(
+        "Reading the data root: {files} files read",
+        "Odczyt katalogu danych: przeczytano plików: {files}",
+    ),
+    "server_ready": Text(
+        "The next start of the server answers in seconds, from {file}",
+        "Następny start serwera odpowie po kilku sekundach, z {file}",
+    ),
+    "server_not_ready": Text(
+        "The next start of the server first reads the data root: there is no {file}",
+        "Następny start serwera najpierw odczyta katalog danych: nie ma pliku {file}",
+    ),
+    "server_to_read": Text(
+        "Current versions in the data root: {versions}; still to read: {read}",
+        "Bieżące wersje w katalogu danych: {versions}; do odczytania: {read}",
+    ),
     "mcp_help": Text(
         "Run the MCP server for AI agents on the standard input and output.\n\n"
         "The tools of the server are the catalog commands. Without --allow-writes "
