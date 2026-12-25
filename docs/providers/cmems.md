@@ -36,6 +36,9 @@ The parameters read ([ADR-047](../DECISIONS.md#adr-047-copernicus-marines-baltic
 | `VTPK` | `wave_period_peak` | s | `sea_surface_wave_period_at_variance_spectral_density_maximum` | `eu.cmems.mooring_hourly` |
 | `VTM02` | `wave_period_mean` | s | `sea_surface_wave_mean_period_from_variance_spectral_density_second_frequency_moment` | `eu.cmems.mooring_hourly` |
 | `VMDR` | `wave_direction` | deg | `sea_surface_wave_from_direction` | `eu.cmems.mooring_hourly` |
+| `WSPD` | `wind_speed` | m/s | `wind_speed` | `eu.cmems.wind_hourly` |
+| `WDIR` | `wind_direction` | deg | `wind_from_direction` | `eu.cmems.wind_hourly` |
+| `DEPH` of `WSPD` | `wind_height` | m, upwards | `height` | `eu.cmems.wind_hourly` |
 
 Sea level and the waves are surface values, always a series; the other parameters are a series where a file's month holds them at one level, a profile where it holds two or more. The ADCPs give only profiles. `current read --provider CMEMS --kind sea` gives the newest single-level values of a platform's day in `latest/`.
 
@@ -49,4 +52,4 @@ Sea level and the waves are surface values, always a series; the other parameter
 
 1. What records a public service is expected to keep under point 2.6 beyond the sync's versions and the counts of use (a question to Copernicus Marine's support).
 2. The backfill of `monthly/` (1.76 GB) and `history/` (0.73 GB) onto the shared store at night, paced, over as many nights as needed, and the deployment (`CMEMS = "visible"`): to be decided; a clipped instance's area ([ADR-025](../DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)) must take in the sea.
-3. Later steps: Oceanolog's analyses of these stations and the GUI's cards for the sea (a minor after 3.8.0, which draws the platforms with a minimal panel); river flow `RVFL` and meteorology if asked.
+3. Later steps: Oceanolog's analyses of these stations and the GUI's cards for the sea (a minor after 3.8.0, which draws the platforms with a minimal panel); river flow `RVFL` and the rest of the meteorology if asked (the wind is read since 2026-12-25, [ADR-074](../DECISIONS.md#adr-074-the-wind-of-the-seas-platforms)).

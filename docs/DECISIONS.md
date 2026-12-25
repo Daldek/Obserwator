@@ -72,6 +72,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-071](#adr-071-one-way-to-ask-a-provider) | One way to ask a provider | 2026-12-25 | Accepted |
 | [ADR-072](#adr-072-the-operator-deletes-superseded-versions) | The operator deletes superseded versions | 2026-12-25 | Accepted; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 |
 | [ADR-073](#adr-073-the-synoptic-terms-as-an-hourly-series) | The synoptic terms as an hourly series | 2026-12-25 | Accepted; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 |
+| [ADR-074](#adr-074-the-wind-of-the-seas-platforms) | The wind of the sea's platforms | 2026-12-25 | Accepted; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5 |
 
 ---
 
@@ -2622,3 +2623,24 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** One dataset more in the data root and one more in the raw root; the variables `P_6h` and `wind_variable` are new. The files are about 1 MB for five hourly years of a station and 1.5 MB for a month of the country. A month of the country's 59 stations takes about 1.5 MB in the data root. The hourly series of the other providers do not change.
 
 **Tests.** `tests/unit/test_synop_terms.py`, `tests/fixtures/control/imgw_synop_terms/`.
+
+## ADR-074: The wind of the sea's platforms
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-085, AGI-4.1; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5
+
+**Context.** A model of the sea needs the wind over the water at the places where it is measured, with the height of the measurement. 57 of Copernicus Marine's fixed platforms in the Baltic list the wind speed `WSPD` and the direction `WDIR` (45 moorings and masts, 9 tide gauges, 3 ADCPs), in files the store already holds. ADR-047 left them unread. The 15 files of November 2026 that name them were read: six have values, all of moorings; the nine tide gauges' columns are empty. The wind lies at a level of its own above the sea, `DEPH` -5 to -10 m; one file gives it the depth 0.
+
+**Decisions.**
+
+- **D1 One series for the wind of every type of platform:** `eu.cmems.wind_hourly`, from the months and the records, as the other hourly series (one version a month, the record nearest each full hour, a value with the QC flag 1 or 2). It reads the files of all four types.
+- **D2 Three variables:** `wind_speed`, `wind_direction` (where the wind blows from) and `wind_height`, the metres above the sea at which the hour's wind was measured. The height stands beside each value, because a platform may change its instruments. No value is brought to 10 m: that takes a profile of the wind, which is the reader's choice.
+- **D3 No height is said where the file does not give one:** a depth of 0 is the surface of the sea, where nobody measures wind.
+- **D4 The gust (`GSPD`) is not read;** 13 platforms list it and nothing needs it yet.
+
+**Alternatives rejected.** The wind as more variables of `tide_gauge_hourly` and `mooring_hourly`: a stored month would lack the columns that a later one has, or every month would be built again. The height in the catalog of stations: one number per platform, without the time it holds for.
+
+**Consequences.** One dataset more; a first `series build` of it reads every file of the platforms once. Catalogs, profiles, `current read` and the stored series do not change.
+
+**Tests.** `tests/unit/test_series_wind.py`.

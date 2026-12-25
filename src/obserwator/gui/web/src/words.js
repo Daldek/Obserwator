@@ -295,6 +295,7 @@ const DIGITS = {
   wind_speed: 1,
   wind_direction: 0,
   wind_variable: 0,
+  wind_height: 1,
   wind_gust: 1,
   Tair: 1,
   dew_point: 1,

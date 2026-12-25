@@ -67,7 +67,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 |`GDANSKIEWODY`|`pl.gdanskiewody.{measurements,hydro_hourly,meteo_hourly,hydro_daily,meteo_daily}`|
 |`PIG`|`pl.pig.{groundwater_readings,groundwater_chemistry,groundwater_watchlist,groundwater_subdaily,groundwater_logger_subdaily}`|
 |`CAMELS`|`pl.camels.{release,forcing_eobs_daily,forcing_g2dc_daily,simulations_daily}`|
-|`CMEMS`|`eu.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,mooring_profiles,adcp_profiles}`|
+|`CMEMS`|`eu.cmems.{latest,monthly,history,tide_gauge_hourly,mooring_hourly,wind_hourly,mooring_profiles,adcp_profiles}`|
 |`SMHI`|`se.smhi.{meteo_hourly_archive,meteo_daily_archive,meteo_recent,meteo_daily,hydro_daily_archive,hydro_quarter_archive,hydro_daily}`|
 |`SYKE`|`fi.syke.{level_daily,discharge_daily,temperature_daily,hydro_daily}`|
 |`FMI`|`fi.fmi.{daily_archive,meteo_daily}`|

@@ -97,18 +97,18 @@ _BOUNDS: Final[Mapping[str, Bound]] = {
     "Tmean": _AIR,
 }
 # The strongest gust measured (Barrow Island, 10 April 1996; the same WMO archive) and
-# the circle: bounds of the synoptic terms alone, for a bound more in another dataset
-# builds its series again (`errors_digest`).
+# the circle: bounds of two series alone, for a bound more in another dataset builds its
+# series again (`errors_digest`).
 _WIND: Final = Bound(0.0, 113.2, message("provider_errors.bound_wind"))
+_DIRECTION: Final = Bound(0.0, 360.0, message("provider_errors.bound_wind_direction"))
 _DATASET_BOUNDS: Final[Mapping[str, Mapping[str, Bound]]] = {
     "pl.imgw.meteo_subdaily": {
         "wind_speed": _WIND,
         "wind_gust": _WIND,
-        "wind_direction": Bound(
-            0.0, 360.0, message("provider_errors.bound_wind_direction")
-        ),
+        "wind_direction": _DIRECTION,
         "P_6h": _RAIN,
-    }
+    },
+    "eu.cmems.wind_hourly": {"wind_speed": _WIND, "wind_direction": _DIRECTION},
 }
 _WATER: Final[Mapping[str, Bound]] = {
     "hydro": _RIVER,

@@ -265,6 +265,7 @@ def test_a_month_gives_its_days_and_the_next_first_hour_a_day_its_own():
     [
         ("eu.cmems.tide_gauge_hourly", {"TG"}),
         ("eu.cmems.mooring_hourly", {"MO"}),
+        ("eu.cmems.wind_hourly", {"TG", "MO", "AD", "RF"}),
         ("eu.cmems.mooring_profiles", {"MO"}),
         ("eu.cmems.adcp_profiles", {"AD"}),
     ],

@@ -120,6 +120,7 @@ _METEO: tuple[Kind, ...] = ("meteo",)
 _GROUNDWATER: tuple[Kind, ...] = ("groundwater",)
 _WATER: tuple[Kind, ...] = ("hydro", "groundwater")
 _SEA: tuple[Kind, ...] = ("sea",)
+_AIR: tuple[Kind, ...] = ("meteo", "sea")
 # The datasets whose files or answers name a variable by a provider's own code.
 _IMGW_HYDRO_DAILY = "pl.imgw.hydro_daily"
 _IMGW_HYDRO_MONTHLY = "pl.imgw.hydro_monthly"
@@ -150,6 +151,8 @@ _SIMULATIONS = "pl.camels.simulations_daily"
 # Copernicus Marine's three collections of the fixed platforms' files (ADR-047): every
 # one names its parameters by the In Situ TAC's codes.
 _CMEMS = ("eu.cmems.latest", "eu.cmems.monthly", "eu.cmems.history")
+# The two of them the series of the wind reads (ADR-074).
+_CMEMS_SERIES = ("eu.cmems.monthly", "eu.cmems.history")
 # SMHI's metobs (ADR-048 D4): a parameter's number, in its archive of hourly or daily
 # values, and of a daily one in its last four months (the hourly ones' last months wait
 # for the hourly series, decided 2026-12-08); hydroobs: a parameter's
@@ -637,7 +640,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "wind_speed",
         "m/s",
         "m/s",
-        _METEO,
+        _AIR,
         message("variables.wind_speed"),
         standard_name="wind_speed",
         providers={
@@ -649,6 +652,7 @@ _REGISTRY: tuple[Variable, ...] = (
             "CHMU": (("F", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("windlevel", _GDANSKIEWODY),),
             "CAMELS": (("wind_speed_mean", _FORCINGS),),
+            "CMEMS": (("WSPD", _CMEMS_SERIES),),
             "SMHI": (("4", _SMHI_HOURS),),
         },
     ),
@@ -656,7 +660,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "wind_direction",
         "deg",
         "deg",
-        _METEO,
+        _AIR,
         message("variables.wind_direction"),
         standard_name="wind_from_direction",
         providers={
@@ -666,6 +670,7 @@ _REGISTRY: tuple[Variable, ...] = (
             ),
             "CHMU": (("D", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
+            "CMEMS": (("WDIR", _CMEMS_SERIES),),
             "SMHI": (("3", _SMHI_HOURS),),
         },
     ),
@@ -676,6 +681,16 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.wind_variable"),
         providers={"IMGW": (("KRWR=999", _IMGW_SYNOP_TERMS),)},
+    ),
+    # The depth ``DEPH`` of the level of ``WSPD``, turned upwards (ADR-074).
+    _variable(
+        "wind_height",
+        "m",
+        "m",
+        _SEA,
+        message("variables.wind_height"),
+        standard_name="height",
+        providers={"CMEMS": (("DEPH[WSPD]", _CMEMS_SERIES),)},
     ),
     # ADR-048 D4: SMHI's and FMI's gusts; FMI's code comes with its adapter.
     _variable(

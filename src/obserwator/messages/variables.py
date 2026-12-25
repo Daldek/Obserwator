@@ -184,6 +184,10 @@ MESSAGES = {
         "Czy wiatr nie miał jednego kierunku: 1, gdy stacja podała wiatr zmienny, "
         "inaczej 0",
     ),
+    "wind_height": Text(
+        "Height above the surface at which the wind was measured",
+        "Wysokość nad powierzchnią, na której zmierzono wiatr",
+    ),
     "wind_gust": Text(
         "Wind gust: the highest speed of the wind's short gusts in the period of the "
         "value",

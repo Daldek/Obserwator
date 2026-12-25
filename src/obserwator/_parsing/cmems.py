@@ -61,6 +61,7 @@ __all__ = [
     "GOOD_QC",
     "PARAMETERS",
     "PROVIDER",
+    "WIND",
     "Description",
     "FileName",
     "Hours",
@@ -114,6 +115,14 @@ PARAMETERS: Mapping[str, str] = MappingProxyType(
 The parameters Obserwator reads, by the In Situ TAC's code, with the id of each in the
 registry of variables (``obserwator.variables``): sea level, water temperature,
 practical salinity, the current's speed, direction and components, and the waves.
+"""
+WIND: Mapping[str, str] = MappingProxyType(
+    {"WSPD": "wind_speed", "WDIR": "wind_direction"}
+)
+"""
+The parameters of the wind, by the In Situ TAC's code: read apart from `PARAMETERS` for
+the series of the platforms' wind alone (ADR-074). Their level is a height above the sea,
+a negative depth.
 """
 _SURFACE: frozenset[str] = frozenset({"SLEV", "VHM0", "VZMX", "VTPK", "VTM02", "VMDR"})
 """Parameters of the sea surface: one series whatever levels the file declares."""
@@ -748,6 +757,7 @@ def read_month(
     path: Path | None = None,
     month: tuple[date, date] | None = None,
     variables: Collection[str] | None = None,
+    parameters: Mapping[str, str] = PARAMETERS,
 ) -> MonthContent:
     """
     The hourly values and profiles of a file's parameters in one month.
@@ -770,7 +780,9 @@ def read_month(
     month : tuple of datetime.date or None, optional
         The first and last day of the month: only its hours; None for every hour.
     variables : collection of str or None, optional
-        The registry ids wanted; None for every one of `PARAMETERS`.
+        The registry ids wanted; None for every one of ``parameters``.
+    parameters : mapping of str to str, optional
+        The codes read with the registry id of each: `PARAMETERS` or `WIND`.
 
     Returns
     -------
@@ -814,7 +826,7 @@ def read_month(
             nearest = chosen[hours[chosen] == low]
             return int(gaps[nearest[0]]) if len(nearest) else None
 
-        for code, variable_id in PARAMETERS.items():
+        for code, variable_id in parameters.items():
             if code not in dataset.variables or (
                 variables is not None and variable_id not in variables
             ):

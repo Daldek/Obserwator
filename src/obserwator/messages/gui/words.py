@@ -72,6 +72,19 @@ MESSAGES: dict[str, Text] = {
         "Mierzony na dwóch lub więcej głębokościach parametr jest profilem, "
         "wymienionym w „Informacjach o stacji”.",
     ),
+    "words.dataset.eu_cmems_wind_hourly.title": Text(
+        "Hourly wind of the platforms (Copernicus Marine)",
+        "Godzinowy wiatr platform (Copernicus Marine)",
+    ),
+    "words.dataset.eu_cmems_wind_hourly.short": Text("Wind", "Wiatr"),
+    "words.dataset.eu_cmems_wind_hourly.note": Text(
+        "The wind at the platform's own height, given beside it in metres above the "
+        "sea, not at 10 metres. Each value is the record nearest the full hour (within "
+        "30 minutes), only with the QC flag 1 or 2.",
+        "Wiatr na wysokości własnej platformy, podanej obok w metrach nad morzem, a nie "
+        "na 10 metrach. Każda wartość to zapis najbliższy pełnej godziny (do 30 minut), "
+        "tylko z flagą QC 1 albo 2.",
+    ),
     "words.dataset.eu_cmems_mooring_profiles.title": Text(
         "Hourly profiles of the moorings and buoys (Copernicus Marine)",
         "Godzinowe profile stacji kotwiczonych i boi (Copernicus Marine)",
@@ -367,6 +380,9 @@ MESSAGES: dict[str, Text] = {
     "words.variable.wind_speed": Text("wind speed", "prędkość wiatru"),
     "words.variable.wind_direction": Text("wind direction", "kierunek wiatru"),
     "words.variable.wind_variable": Text("variable wind (0/1)", "wiatr zmienny (0/1)"),
+    "words.variable.wind_height": Text(
+        "height of the wind measurement", "wysokość pomiaru wiatru"
+    ),
     "words.variable.wind_gust": Text("wind gust", "poryw wiatru"),
     "words.variable.tair": Text("air temperature", "temperatura powietrza"),
     "words.variable.dew_point": Text("dew point", "punkt rosy"),

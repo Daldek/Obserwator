@@ -6206,6 +6206,10 @@
               "value": "eu.cmems.mooring_hourly"
             },
             {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
+            },
+            {
               "meaning": "SMHI — daily meteorological data",
               "value": "se.smhi.meteo_daily"
             },
@@ -6529,6 +6533,10 @@
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
               "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -7789,6 +7797,10 @@
               "value": "eu.cmems.mooring_hourly"
             },
             {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
+            },
+            {
               "meaning": "SMHI — daily meteorological data",
               "value": "se.smhi.meteo_daily"
             },
@@ -8067,6 +8079,10 @@
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
               "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -8480,6 +8496,10 @@
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
               "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",

@@ -152,6 +152,7 @@ def test_providers_follow_the_registry_table():
         "eu.cmems.history",
         "eu.cmems.tide_gauge_hourly",
         "eu.cmems.mooring_hourly",
+        "eu.cmems.wind_hourly",
         "eu.cmems.mooring_profiles",
         "eu.cmems.adcp_profiles",
     )

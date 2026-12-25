@@ -42,7 +42,9 @@ from obserwator import fetch as _fetch
 from obserwator._client import Client
 from obserwator._parsing.cmems import (
     FIXED_TYPES,
+    PARAMETERS,
     PROVIDER,
+    WIND,
     Description,
     ListedFile,
     Platform,
@@ -119,6 +121,8 @@ _TYPES: Mapping[str, str] = MappingProxyType(
         "eu.cmems.adcp_profiles": "AD",
     }
 )
+_WIND_SERIES = "eu.cmems.wind_hourly"
+"""The series of the wind, which every type of platform may measure (ADR-074)."""
 """The type of platform whose files each series or profile dataset reads."""
 _PROPERTIES = (
     "station_code",
@@ -672,8 +676,8 @@ class CmemsAdapter(ProviderAdapter):
 
     def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
         """Whether a series or profile dataset reads a file: a month or record of its type."""
-        return archive.dataset in (MONTHLY, HISTORY) and archive.param == _TYPES.get(
-            series.key
+        return archive.dataset in (MONTHLY, HISTORY) and (
+            series.key == _WIND_SERIES or archive.param == _TYPES.get(series.key)
         )
 
     def hourly_points(
@@ -694,6 +698,10 @@ class CmemsAdapter(ProviderAdapter):
         gives at the same depth, where its record is as near or nearer; a platform
         without a file of the month gets no hour of it.
 
+        The series of the wind reads its parameters alone, and beside each speed the
+        height it was measured at: the level's depth turned upwards, no value where the
+        file gives the sea surface or nothing (ADR-074).
+
         Raises
         ------
         ObserwatorDataError
@@ -702,11 +710,13 @@ class CmemsAdapter(ProviderAdapter):
         if archive.station_code is None:
             return
         month = context.month if context is not None else None
+        wind = context is not None and context.series == _WIND_SERIES
         found = read_month(
             data,
             filename=archive.server_path,
             path=context.file if context is not None else None,
             month=month,
+            parameters=WIND if wind else PARAMETERS,
         )
         before = month is not None and self.before_month(archive, month[0])
         for hours in found.hours:
@@ -725,6 +735,17 @@ class CmemsAdapter(ProviderAdapter):
                 hours.variable,
                 [(moment.isoformat(), value) for moment, value in hours.points],
             )
+            if hours.variable == "wind_speed":
+                level = hours.depth
+                height = None if level is None or level >= 0 else -level
+                yield (
+                    archive.station_code,
+                    "wind_height",
+                    [
+                        (moment.isoformat(), None if value is None else height)
+                        for moment, value in hours.points
+                    ],
+                )
 
     def profile_points(
         self,

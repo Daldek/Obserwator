@@ -1229,6 +1229,12 @@ MESSAGES = {
         "boi (poziom morza, temperatura, zasolenie, prądy, falowanie): dane "
         "operacyjne, niezweryfikowane",
     ),
+    "title_cmems_wind_hourly": Text(
+        "Copernicus Marine — hourly wind of the fixed platforms of every type, with "
+        "the height it is measured at: operational data, unverified",
+        "Copernicus Marine — godzinowy wiatr platform stałych każdego typu, z "
+        "wysokością pomiaru: dane operacyjne, niezweryfikowane",
+    ),
     "title_cmems_mooring_profiles": Text(
         "Copernicus Marine — hourly profiles of the moorings and buoys (temperature, "
         "salinity, currents at two or more depths): operational data, unverified",
@@ -1258,6 +1264,12 @@ MESSAGES = {
         "with the QC flag 1 or 2",
         "Jedyny poziom parametru platformy w miesiącu (levels jej katalogu): zapis "
         "najbliższy pełnej godziny (do 30 minut), wartość tylko z flagą QC 1 lub 2",
+    ),
+    "note_cmems_wind_height": Text(
+        "Height above the sea surface at which the wind of the hour was measured, from "
+        "the depth of its level in the file; no value where the file does not give one",
+        "Wysokość nad powierzchnią morza, na której zmierzono wiatr godziny, z "
+        "głębokości jego poziomu w pliku; brak wartości, gdy plik jej nie podaje",
     ),
     "note_cmems_profile": Text(
         "Each depth with a record of the parameter, at the time nearest each full hour "

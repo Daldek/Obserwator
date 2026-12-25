@@ -94,6 +94,10 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `pl.imgw.meteo_synop_terms`, are no longer download-only: `store sync` keeps them, then
   `series build --dataset pl.imgw.meteo_subdaily --start … --end …` builds one version per
   month. `meteorolog wind rose` reads its export.
+- **The hourly wind of Copernicus Marine's fixed platforms, `eu.cmems.wind_hourly`
+  ([ADR-074](DECISIONS.md#adr-074-the-wind-of-the-seas-platforms)):** `wind_speed`,
+  `wind_direction` and `wind_height`, the metres above the sea at which the wind was
+  measured, built from the monthly files and records the raw root already holds.
 - **`obserwator store prune` deletes superseded versions of the slots you name**
   (`--slot`, `--version-path`;
   [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).

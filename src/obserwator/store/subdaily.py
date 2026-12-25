@@ -1105,6 +1105,7 @@ class _Inputs:
             on_notice=on_notice,
             month=(month.first, month.last),
             state={},
+            series=self.descriptor.key,
         )
 
     def picked(self, month: _Month) -> tuple[list[tuple[_Slot, _Input]], list[str]]:

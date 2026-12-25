@@ -1005,6 +1005,9 @@ _CMEMS_LEVELLED = {
     "current_east": "m/s",
     "current_north": "m/s",
 }
+# The wind above the sea, of every type of platform; the height it is measured at beside
+# it (ADR-074).
+_CMEMS_WIND = {"wind_speed": "m/s", "wind_direction": "deg", "wind_height": "m"}
 _CMEMS_CURRENTS = {
     name: unit for name, unit in _CMEMS_LEVELLED.items() if name.startswith("current")
 }
@@ -1027,7 +1030,12 @@ def _cmems_collection(
         title=title,
         server_dir=f"{_CMEMS_DIR}/{name}",
         parser=None,
-        variables={**_CMEMS_SEA_LEVEL, **_CMEMS_LEVELLED, **_CMEMS_WAVES},
+        variables={
+            **_CMEMS_SEA_LEVEL,
+            **_CMEMS_LEVELLED,
+            **_CMEMS_WAVES,
+            **({} if name == "latest" else _CMEMS_WIND),
+        },
         time_unit="hour",
         year_type="calendar" if name != "history" else "none",
         first_year=_CMEMS_FIRST_YEAR if name != "history" else None,
@@ -1059,6 +1067,8 @@ def _cmems_built(
             if variable == "sea_level"
             else "datasets.note_cmems_profile"
             if time_unit == "profile"
+            else "datasets.note_cmems_wind_height"
+            if variable == "wind_height"
             else "datasets.note_cmems_hourly"
         )
         for variable in variables
@@ -2835,6 +2845,12 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         "hour",
         {**_CMEMS_SEA_LEVEL, **_CMEMS_LEVELLED, **_CMEMS_WAVES},
         message("datasets.title_cmems_mooring_hourly"),
+    ),
+    _cmems_built(
+        "wind_hourly",
+        "hour",
+        _CMEMS_WIND,
+        message("datasets.title_cmems_wind_hourly"),
     ),
     _cmems_built(
         "mooring_profiles",
