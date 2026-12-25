@@ -297,7 +297,7 @@ MESSAGES: dict[str, Text] = {
     "errors.stripes_no_normal": Text(
         "The normal of the annual mean temperature of the station {station} cannot be "
         "computed, not even over its whole record: the climate stripes have no centre.",
-        "Normalnej średniej rocznej temperatury stacji {station} nie da się policzyć "
+        "Normy średniej rocznej temperatury stacji {station} nie da się policzyć "
         "nawet z całego zapisu: paski klimatyczne nie mają środka skali.",
     ),
     "errors.stripes_no_spread": Text(

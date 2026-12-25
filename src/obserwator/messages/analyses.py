@@ -453,7 +453,7 @@ MESSAGES = {
     ),
     "title_runoff_volume": Text("Runoff volumes", "Objętości odpływu"),
     "title_baseflow": Text(
-        "Baseflow and the baseflow index", "Przepływ podziemny i wskaźnik BFI"
+        "Baseflow and the baseflow index", "Przepływ podstawowy i wskaźnik BFI"
     ),
     "title_trend_q_max": Text("Trend of WQ", "Trend WQ"),
     "title_trend_q_mean": Text("Trend of SQ", "Trend SQ"),
@@ -516,7 +516,7 @@ MESSAGES = {
         "Trend of NW of the summer half-year (V–X)", "Trend NW półrocza letniego (V–X)"
     ),
     "title_precipitation_sums": Text(
-        "Precipitation sums, normal and anomaly", "Sumy opadów, normalna i anomalia"
+        "Precipitation sums, normal and anomaly", "Sumy opadów, norma i anomalia"
     ),
     "title_precipitation_maxima": Text(
         "Maximum precipitation of 1 to 10 days", "Maksymalne opady 1–10 dni"
@@ -560,7 +560,7 @@ MESSAGES = {
     ),
     "title_temperature_means": Text(
         "Air temperature: means, extremes, normal and anomaly",
-        "Temperatura powietrza: średnie, ekstrema, normalna i anomalia",
+        "Temperatura powietrza: średnie, ekstrema, norma i anomalia",
     ),
     "title_temperature_days": Text(
         "Characteristic days of air temperature",

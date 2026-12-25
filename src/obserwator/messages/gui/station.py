@@ -146,7 +146,7 @@ MESSAGES: dict[str, Text] = {
     ),
     "station.camels.figure.runoff_ratio": Text("Runoff ratio", "Współczynnik odpływu"),
     "station.camels.figure.baseflow_index": Text(
-        "Baseflow index", "Wskaźnik odpływu podziemnego"
+        "Baseflow index", "Wskaźnik przepływu podstawowego"
     ),
     "station.camels.figure.frac_snow": Text("Share of snowfall", "Udział opadu śniegu"),
     "station.camels.figure.forests_and_seminatural_areas_perc": Text(
